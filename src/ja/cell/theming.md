@@ -67,7 +67,7 @@ const instance = await Spreadsheet.mount(host, {
 | 罫線 | `--fc-rule`、`--fc-rule-strong`、`--fc-rule-soft` | グリッド線と区切り線です。 |
 | 見出し | `--fc-header-bg`、`--fc-header-rule` | 行見出しと列見出しの塗りつぶしと、見出しセル間の罫線です。既定値は `--fc-bg-rail` と `--fc-rule` で、Mac プラットフォームは独自の値を設定します。 |
 | 選択 | `--fc-accent`、`--fc-accent-strong`、`--fc-accent-soft`、`--fc-selection-fill` | フォーカスと選択範囲です。 |
-| セルの値 | `--fc-cell-error-fg`、`--fc-cell-formula-fg`、`--fc-cell-bool-fg`、`--fc-cell-num-fg` | 値の種類ごとの文字色です。 |
+| セルの値 | `--fc-cell-auto-fg`、`--fc-cell-error-fg`、`--fc-cell-formula-fg`、`--fc-cell-bool-fg`、`--fc-cell-num-fg` | 値の種類ごとの文字色です。`--fc-cell-auto-fg` は色を指定していないセル文字の自動色で、`paper` と `contrast` では純粋な黒、`ink` では `--fc-fg` に従います。`paper` では、ほかの 4 つの値トークンもこの色を既定値にしています。 |
 | 文字組み | `--fc-font-ui`、`--fc-font-mono`、`--fc-text-cell`、`--fc-cell-text-size`、`--fc-text-header` | フォントとセルのサイズです。`--fc-cell-text-size` はグリッドとセル内エディターが実際に使うサイズで、既定値は `--fc-text-cell` です。Mac プラットフォームは 16px（12 pt）を設定するため、Mac ではこちらを上書きしてください。 |
 | ダイアログ | `--fc-radius-md`、`--fc-shadow-8`、`--fc-shadow-16` | 浮動 UI とダイアログです。 |
 
