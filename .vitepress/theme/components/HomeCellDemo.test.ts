@@ -18,7 +18,7 @@ it('keeps the function picker result and displayed grid in sync without extra ch
     await page.getByRole('button', { name: new RegExp(`^${name} `) }).click()
     expect(cellNumber(instance, 1, 5)).toEqual({ kind: 'number', value })
     expect(cellNumber(instance, 1, 4)).toEqual({ kind: 'text', value: name })
-    expect(wrapper.find('.fln-demo-result strong').text()).toBe(value.toLocaleString('en-US'))
+    expect(wrapper.find('.fln-demo-result strong').text()).toBe(String(value))
   }
   expect(
     instance.commands.execute({
@@ -41,7 +41,7 @@ it('spills array functions down column F and clears the spill when switching bac
   expect(cellNumber(instance, 1, 5)).toEqual({ kind: 'number', value: 1890 })
   expect(cellNumber(instance, 6, 5)).toEqual({ kind: 'number', value: 1280 })
   expect(result().text()).toContain('F2:F7')
-  expect(result().find('strong').text()).toBe('1,890, 1,750, 1,610, 1,560, 1,420, 1,280')
+  expect(result().find('strong').text()).toBe('1890, 1750, 1610, 1560, 1420, 1280')
 
   await page.getByRole('button', { name: /^FILTER / }).click()
   expect(cellNumber(instance, 4, 5)).toEqual({ kind: 'text', value: 'Jun' })
@@ -53,5 +53,5 @@ it('spills array functions down column F and clears the spill when switching bac
   for (let row = 2; row <= 6; row += 1)
     expect(cellNumber(instance, row, 5)).toEqual({ kind: 'blank' })
   expect(result().text()).not.toContain('F2:F')
-  expect(result().find('strong').text()).toBe('1,890')
+  expect(result().find('strong').text()).toBe('1890')
 })
