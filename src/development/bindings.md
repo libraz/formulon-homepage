@@ -1,3 +1,7 @@
+---
+description: 'What the Formulon bindings do and do not do: they translate host types and call the C ABI, while calculation and locale behavior stay in the core.'
+---
+
 # Bindings
 
 Bindings expose workbook operations to host environments while keeping calculation in the core. Each binding adapts host types and operations, then calls the C ABI.

@@ -1,3 +1,7 @@
+---
+description: 'Basic Formulon concepts: workbook, sheet, cell, and range addressing, formula versus calculated value versus display text, and recalculation.'
+---
+
 # Basic concepts
 
 Formulon works with spreadsheet files without starting Excel. Before choosing a package, distinguish the calculation engine, the interface around it, and the workbook data they share.

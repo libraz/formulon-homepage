@@ -18,6 +18,35 @@ const japanese = new Set(
 const problems = []
 for (const page of english) if (!japanese.has(page)) problems.push(`Missing Japanese page: ${page}`)
 for (const page of japanese) if (!english.has(page)) problems.push(`Missing English page: ${page}`)
+
+// Every page carries its own description; a page without one falls back to the site default in
+// search results and link cards.
+const descriptionLength = { en: [50, 160], ja: [30, 120] }
+const descriptionOf = (page) => {
+  const frontmatter = readFileSync(join(source, page), 'utf8').match(/^---\n([\s\S]*?)\n---\n/)
+  const line = frontmatter?.[1].match(/^description:[ \t]*(.*)$/m)
+  if (!line) return null
+  const value = line[1].trim()
+  if (value.startsWith("'")) return value.slice(1, -1).replaceAll("''", "'")
+  if (value.startsWith('"')) return value.slice(1, -1)
+  return value
+}
+const seenDescriptions = { en: new Map(), ja: new Map() }
+for (const page of pages) {
+  const locale = page.startsWith('ja/') ? 'ja' : 'en'
+  const description = descriptionOf(page)
+  if (!description) {
+    problems.push(`Missing description: ${page}`)
+    continue
+  }
+  const [min, max] = descriptionLength[locale]
+  if (description.length < min || description.length > max)
+    problems.push(`Description length ${description.length} outside ${min}-${max}: ${page}`)
+  const other = seenDescriptions[locale].get(description)
+  if (other) problems.push(`Duplicate description: ${page} and ${other}`)
+  else seenDescriptions[locale].set(description, page)
+}
+
 if (!existsSync(output))
   throw new Error('Build the site before checking its rendered routes and anchors.')
 const documents = new Map(walk(output, '.html').map((path) => [path, readFileSync(path, 'utf8')]))

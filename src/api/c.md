@@ -1,3 +1,7 @@
+---
+description: 'Reference for the Formulon C11 ABI: building the library, the fm_workbook_t handle, pointer ownership and lifetime rules, and every function family.'
+---
+
 <script setup>
 import reference from '@/data/api-reference.json'
 </script>

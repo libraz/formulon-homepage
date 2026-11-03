@@ -1,3 +1,7 @@
+---
+description: 'Answers on running Formulon without Excel: function and locale coverage, .xlsx support, runtime choice, data privacy, MCP, and licensing.'
+---
+
 <script setup>
 import { MCP_TOOL_COUNT } from '@/data/facts'
 </script>

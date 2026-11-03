@@ -1,3 +1,7 @@
+---
+description: 'Reference for the formulon command-line tool: the eval, recalc, dump, and paginate commands, their options, exit codes, and loss warnings.'
+---
+
 # CLI Reference
 
 The `formulon` binary ships as `formulon-<version>-<os>-<arch>.tar.gz` on GitHub Releases for darwin-arm64, linux-x64, and linux-arm64. [CLI workflows](/runtimes/cli) shows the download and first run.

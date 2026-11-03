@@ -1,3 +1,7 @@
+---
+description: 'What Formulon deliberately leaves out, including VBA execution, legacy .xls, chart rendering, Power Query and a spreadsheet UI, and the reason for each.'
+---
+
 # Non-goals
 
 These are deliberate boundaries. They keep the engine small and easier to verify, and they make the supported scope explicit when a workbook depends on one of them.

@@ -1,3 +1,7 @@
+---
+description: 'Which Formulon tests to run for a change: core tests, Excel oracle verification, packaging smoke tests, cross-surface parity and fuzz diagnostics.'
+---
+
 # Test Matrix
 
 The test surface is broader than a single `make test` because Formulon ships multiple packages from one source tree. The core, Oracle, packaging, and cross-surface agreement checks catch different categories of regression.

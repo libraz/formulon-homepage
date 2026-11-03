@@ -1,3 +1,7 @@
+---
+description: 'Capture new Excel oracle data for Formulon: Microsoft 365 Excel requirements, capture commands per track, promoting a workbook target, and review.'
+---
+
 # Oracle Contribution
 
 Oracle generation captures results from a real Excel installation. Verification reads committed goldens and needs no Excel, so it runs in CI.

@@ -1,3 +1,7 @@
+---
+description: 'Check which .xlsx and .xlsb features Formulon can read, write and preserve in a round-trip, plus load limits and what affects recalculation.'
+---
+
 # File Format Support
 
 ## Summary

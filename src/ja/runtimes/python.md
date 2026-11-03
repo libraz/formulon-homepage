@@ -1,4 +1,9 @@
-# Python 連携
+---
+title: Python 向けの Excel 計算エンジン
+description: formulon パッケージを使い、Python のスクリプト、ノートブック、データパイプラインから Excel を起動せずにブックを再計算・編集できます。
+---
+
+# Python 向けの Excel 計算エンジン
 
 `formulon` パッケージを使うと、スクリプト、ノートブック、テスト、データパイプラインから、Excel を起動せずにワークブックを再計算・編集できます。
 

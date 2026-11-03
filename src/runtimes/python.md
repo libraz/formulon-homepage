@@ -1,4 +1,9 @@
-# Python Integration
+---
+title: Excel Calculation Engine for Python
+description: Install the formulon package to recalculate and edit Excel workbooks from Python scripts, notebooks, and pipelines without launching Excel.
+---
+
+# Excel Calculation Engine for Python
 
 The `formulon` package recalculates and edits Excel workbooks from scripts, notebooks, tests, and data pipelines without launching Excel.
 

@@ -1,3 +1,7 @@
+---
+description: Read, create, and edit Excel charts in .xlsx and .xlsb workbooks, and resolve each series against current cell values. Formulon does not render charts.
+---
+
 # Charts
 
 This page covers the engine's chart model. For a browser UI that draws and edits charts, use the [formulon-cell chart guide and demo](/cell/charts).

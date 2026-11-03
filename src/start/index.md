@@ -1,3 +1,7 @@
+---
+description: 'Start with Formulon: choose where it runs, install it, evaluate one formula, recalculate one .xlsx workbook, and compare the result with Excel.'
+---
+
 # Start
 
 Formulon is a headless spreadsheet calculation engine. Choose where it will run, verify the installation with a small formula, then test a representative workbook.

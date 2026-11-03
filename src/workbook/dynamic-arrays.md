@@ -1,3 +1,7 @@
+---
+description: How Formulon spills dynamic-array formulas into neighboring cells, handles collisions and legacy CSE array formulas, and recalculates spill ranges.
+---
+
 # Dynamic Arrays
 
 Dynamic arrays let one formula return multiple values that *spill* into neighboring cells. The anchor cell holds the formula; the surrounding spill range holds the computed values. Formulon models the spill shape, dependency edges, and collision behavior as part of recalculation.

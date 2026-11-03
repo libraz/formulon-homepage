@@ -1,5 +1,5 @@
 ---
-title: formulon-cell
+title: 'formulon-cell：Excel 風の表計算コンポーネント'
 description: ブラウザアプリケーションに Excel 風の表計算 UI を組み込む方法です。
 ---
 

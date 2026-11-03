@@ -1,3 +1,7 @@
+---
+description: 'Workflow patterns for Formulon: browser upload, Node service, Python batch job, CI regression check, AI agent editing, and an embedded spreadsheet UI.'
+---
+
 # Scenarios
 
 These pages show how Formulon fits into concrete workflows. Each scenario uses a different runtime or product — pick the one closest to your deployment, then read the matching [Runtime](/runtimes/) page for setup details.
@@ -27,6 +31,7 @@ After the one-formula quick start, test one representative workbook as early as 
 | [Browser workbook upload](/scenarios/browser-upload) | WASM | Recalculate a user-uploaded `.xlsx` without sending it to a server |
 | [Node service recalculation](/scenarios/node-service) | Native Node / WASM | Recalculate uploaded or internally generated workbooks behind an API |
 | [Python batch recalculation](/scenarios/python-batch) | Python | Recalculate reports or models in jobs and notebooks |
+| [openpyxl returns None](/scenarios/openpyxl-formula-values) | Python | Fill in the formula values openpyxl reads as `None` |
 | [CI workbook regression](/scenarios/ci-regression) | CLI | Detect formula and value drift in automated checks |
 | [Agent workbook editing](/mcp/) | MCP | Let AI agents open, edit, recalculate, and save `.xlsx` or `.xlsb` through `formulon-mcp` |
 | [Spreadsheet UI in a web app](/cell/) | formulon-cell (WASM) | Show and edit a workbook inside your own page; beta, evaluate before shipping to end users |

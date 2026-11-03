@@ -1,3 +1,7 @@
+---
+description: formulon-mcp が提供する全ツールの入力、既定値、上限、レスポンス形式を、ワークブック・セル・レイアウト・プレビュー・数式監査ごとに整理したリファレンスです。
+---
+
 <script setup>
 import { MCP_TOOL_COUNT } from '@/data/facts'
 </script>

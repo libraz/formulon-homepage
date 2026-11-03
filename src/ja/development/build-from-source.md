@@ -1,3 +1,7 @@
+---
+description: 'make で Formulon をソースからビルドする手順です。ネイティブのデバッグ・リリースビルド、CMake プリセット、WASM・Python・Native Node の各パッケージを扱います。'
+---
+
 # ソースからビルド
 
 ほとんどのコントリビュータが必要とするのは `make build` と `make test` だけです。それ以外のターゲットは実行環境固有の作業（WASM / Python / Native Node）とリリース時のステージングに使います。

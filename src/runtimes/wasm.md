@@ -1,4 +1,9 @@
-# WASM Integration
+---
+title: Excel Formulas in the Browser with WebAssembly
+description: 'Run the Formulon engine as WebAssembly in browsers, workers, and Node with @libraz/formulon: entry points, threads, memory limits, and bundler setup.'
+---
+
+# Excel Formulas in the Browser with WebAssembly
 
 `@libraz/formulon` runs the engine as WebAssembly in browsers, workers, and Node.
 

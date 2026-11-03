@@ -1,3 +1,7 @@
+---
+description: 'Choose a Formulon Excel locale profile for a Mac or Windows host and see how it changes function names, separators, currency and text handling.'
+---
+
 # Locale Profiles
 
 Excel behavior is not fully locale-neutral. Function names, separators, date parsing, width handling, currency, and text behavior can vary by platform and locale. Formulon therefore exposes named profiles instead of a single global compatibility mode.

@@ -1,3 +1,7 @@
+---
+description: Formulon calculates .xlsx and .xlsb workbooks without Excel, in a browser, Node, Python, a CLI, or an MCP server, with results checked against Excel.
+---
+
 # Why Formulon
 
 Formulon is for products that need to calculate Excel workbooks without running Excel. It reads `.xlsx` and `.xlsb`, evaluates and recalculates formulas, edits cells and structure, and writes the file back, all in your own process. The same C++17 engine is packaged for the browser, Node, Python, the shell, and AI agents.

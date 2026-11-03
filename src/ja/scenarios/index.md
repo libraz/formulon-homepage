@@ -1,3 +1,7 @@
+---
+description: ブラウザでのアップロード、Node サービス、Python のバッチ、CI の回帰検出、AI エージェント編集、Web アプリ内の表計算 UI まで、利用パターンを紹介します。
+---
+
 # 利用例
 
 Formulon を具体的な処理の流れに組み込む例です。シナリオごとに使う実行入口や製品が異なります。デプロイ先に近いものを選び、設定詳細は対応する [実行環境](/ja/runtimes/) ページを参照してください。
@@ -27,6 +31,7 @@ Formulon を具体的な処理の流れに組み込む例です。シナリオ�
 | [ブラウザでワークブックを開く](/ja/scenarios/browser-upload) | WASM | `.xlsx` をサーバーに送らずブラウザ内で再計算 |
 | [Node サービスで再計算](/ja/scenarios/node-service) | Native Node / WASM | アップロードまたは社内生成したワークブックを API の裏側で再計算 |
 | [Python で一括再計算](/ja/scenarios/python-batch) | Python | ジョブやノートブックで帳票やモデルを再計算 |
+| [openpyxl で値が None になる](/ja/scenarios/openpyxl-formula-values) | Python | openpyxl が `None` と読む数式セルの値を書き込む |
 | [CI でワークブックの回帰を検出](/ja/scenarios/ci-regression) | CLI | 自動チェックで数式や計算値のずれを検出 |
 | [AI エージェントからワークブックを編集](/ja/mcp/) | MCP | `formulon-mcp` 経由でエージェントが `.xlsx` または `.xlsb` を開いて編集・再計算・保存 |
 | [Web アプリの表計算 UI](/ja/cell/) | formulon-cell（WASM） | 自分のページの中でワークブックを表示・編集。ベータ版なので、エンドユーザー向けに出す前に評価が必要 |

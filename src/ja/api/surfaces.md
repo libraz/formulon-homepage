@@ -1,3 +1,7 @@
+---
+description: Formulon の JavaScript/WASM、Native Node、Python、CLI、C の各パッケージを、実行環境、成熟度、メソッドの違いで比較し、差異があるときの対処を示します。
+---
+
 # パッケージと実行入口
 
 | 実行入口 | パッケージ | 実行環境 |

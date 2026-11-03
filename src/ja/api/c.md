@@ -1,3 +1,7 @@
+---
+description: Formulon の C11 ABI のリファレンスです。ライブラリのビルド、fm_workbook_t ハンドル、ポインタの所有権と有効期間の規則、関数ファミリーを扱います。
+---
+
 <script setup>
 import reference from '@/data/api-reference.json'
 </script>

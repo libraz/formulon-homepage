@@ -1,3 +1,7 @@
+---
+description: Store, evaluate, and save Excel conditional formatting rules, from value thresholds to color scales, data bars, and icon sets, and read back what matched.
+---
+
 # Conditional Formats
 
 Formulon stores conditional-format rules on a worksheet, evaluates them on request, and saves them with the workbook. The engine does not paint cells. `evaluateCfRange()` tells the host which rules matched each cell and what to draw; the host combines that with the cell's own style.

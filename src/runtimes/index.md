@@ -1,3 +1,7 @@
+---
+description: 'Compare the Formulon runtimes: WebAssembly, Python, Native Node, and the CLI share one engine and differ in packaging, memory, and error handling.'
+---
+
 # Runtimes
 
 Formulon ships one calculation core through several host surfaces. Choose by deployment constraints, not by formula semantics. If two runtimes disagree on a workbook, treat that as a bug or a documented compatibility gap.

@@ -1,3 +1,7 @@
+---
+description: 'How Formulon separates spreadsheet error values such as #DIV/0! from host failures, and how to handle each one across its bindings.'
+---
+
 # Error Model
 
 Spreadsheet errors are **first-class values**. A formula returning `#DIV/0!` did not crash — it produced an error value, and the host API call that retrieved it succeeded. This separation is preserved across every binding.

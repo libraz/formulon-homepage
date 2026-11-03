@@ -1,3 +1,8 @@
+---
+title: 'formulon-mcp: Excel MCP Server for AI Agents'
+description: formulon-mcp is a local MCP server that lets an AI agent open, edit, recalculate, preview, and save .xlsx and .xlsb workbooks without Excel.
+---
+
 # formulon-mcp
 
 `@libraz/formulon-mcp` is a local [MCP](https://modelcontextprotocol.io/) server for Formulon. It lets an AI agent open `.xlsx` and `.xlsb` workbooks, read and edit cells, recalculate formulas, render a preview image, and save the result, all without Excel. The Formulon engine runs as WASM inside the server process, and edits stay in memory until a save tool writes them out.

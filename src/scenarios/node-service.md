@@ -1,3 +1,7 @@
+---
+description: Recalculate uploaded or generated .xlsx workbooks in a Node service behind an API, and choose between the Native Node addon and WebAssembly.
+---
+
 # Node Service Recalculation
 
 Use this pattern when a server-side Node service accepts an uploaded or internally generated workbook, recalculates it, and returns either values, diagnostics, or a saved workbook. Choose Native Node when deployment can build or stage a platform binary from the source tree; choose WASM when portability matters more than native throughput.

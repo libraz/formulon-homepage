@@ -1,3 +1,7 @@
+---
+description: 'Reference for every formulon-mcp tool: inputs, defaults, limits, and response shapes for workbook, cell, layout, preview, and formula-audit calls.'
+---
+
 <script setup>
 import { MCP_TOOL_COUNT } from '@/data/facts'
 </script>

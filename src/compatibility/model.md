@@ -1,3 +1,7 @@
+---
+description: 'How Formulon treats Excel compatibility as a measured property: oracle data captured per profile, plus a registry of accepted divergences.'
+---
+
 # Compatibility Model
 
 Formulon treats compatibility as a *measured property*. It does not claim generic Excel behavior; it targets named profiles backed by generated oracle data. That gives the project two concrete things to do — capture oracle data per profile, and surface accepted divergences explicitly.

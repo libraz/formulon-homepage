@@ -1,3 +1,7 @@
+---
+description: Use the formulon CLI in CI to snapshot workbook formulas and recalculated values as text, so a changed .xlsx shows up as a readable git diff.
+---
+
 # CI Workbook Regression
 
 Use the CLI to make workbook changes visible in code review. A workbook that someone hand-edited in Excel is otherwise an opaque binary; running it through Formulon turns the diff into something a reviewer can read. This pays off when spreadsheet outputs are part of your product contract.

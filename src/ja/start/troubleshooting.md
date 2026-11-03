@@ -1,3 +1,7 @@
+---
+description: 'SharedArrayBuffer のエラー、Vite の node: 警告、ワークブックの読み込み失敗、Python の WASM エラー、Excel との結果の違いへの対処です。'
+---
+
 # トラブルシュート
 
 よくある組み込み時の失敗を扱います。

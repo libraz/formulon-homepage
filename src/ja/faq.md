@@ -1,3 +1,7 @@
+---
+description: Excel なしで動かせるか、対応する関数・ロケール・.xlsx の範囲、実行環境の選び方、データの扱い、MCP、ライセンスをまとめた FAQ です。
+---
+
 <script setup>
 import { MCP_TOOL_COUNT } from '@/data/facts'
 </script>

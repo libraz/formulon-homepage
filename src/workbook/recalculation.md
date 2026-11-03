@@ -1,3 +1,7 @@
+---
+description: 'How recalculation turns edits into updated values: dependency tracking, full and partial recalc, clock pinning, iteration, and What-If data tables.'
+---
+
 # Recalculation
 
 Recalculation is the step that turns workbook edits into updated calculated values. Every host surface — WASM, Python, Native Node, CLI, MCP — flows through the same recalculation core, so behavior should not drift between runtimes.

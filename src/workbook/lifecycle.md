@@ -1,3 +1,7 @@
+---
+description: 'Follow a workbook from open to save: load .xlsx or .xlsb bytes, edit cells, recalculate, then read values or write bytes, plus threading and reuse notes.'
+---
+
 # Workbook Lifecycle
 
 Most Formulon integrations follow the same lifecycle: open bytes, mutate, recalculate, read or save. Knowing where each step happens helps separate calculation responsibilities from IO, UI, and persistence.

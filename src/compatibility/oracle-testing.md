@@ -1,4 +1,9 @@
-# Oracle Testing
+---
+title: 'Testing Results against Excel 365'
+description: 'Compare Formulon with results captured from Microsoft 365 Excel: run the golden tests, resolve a mismatch, and read the divergence and closure checks.'
+---
+
+# Testing Results against Excel 365
 
 Oracle tests compare Formulon with results captured from Microsoft 365 Excel for a named case, profile, and Excel build. They record observed behavior for those inputs; they do not claim complete Excel coverage.
 

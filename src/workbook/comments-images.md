@@ -1,3 +1,7 @@
+---
+description: Work with cell notes, threaded comments, pictures, shapes, table slicers, and sparkline groups in a workbook, including image bytes and drawing anchors.
+---
+
 # Comments and images
 
 The workbook model separates cell notes, threaded discussions, people, and drawing objects, which include pictures, charts, shapes, and table slicers. Sparkline groups are covered here too, because they live in the worksheet extension list beside the drawing. Charts are drawing objects too; the drawing methods below apply to them, and chart content is covered in [Charts](/workbook/charts). The APIs expose their stored metadata and media bytes; they do not render drawings.

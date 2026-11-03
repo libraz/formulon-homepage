@@ -1,3 +1,7 @@
+---
+description: Install Formulon for JavaScript and WebAssembly, Python, or the CLI, or build it from source, with the Node and Python version requirements.
+---
+
 # Install
 
 Use the surface that matches where the workbook will run.

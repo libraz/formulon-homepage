@@ -1,3 +1,7 @@
+---
+description: The formulon command evaluates formulas, recalculates .xlsx files, dumps workbook contents, and paginates print areas from a shell or CI job.
+---
+
 # CLI Workflows
 
 The `formulon` command runs the engine from shell scripts, CI jobs, and issue reproductions, with no host-language integration to write.

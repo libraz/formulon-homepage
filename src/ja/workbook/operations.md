@@ -1,3 +1,7 @@
+---
+description: WASM、Native Node、Python の API で行うワークブックの構造編集です。シート、セル、行と列、名前、結合、テーブル、スタイル、印刷設定を扱います。
+---
+
 # ワークブック操作
 
 Workbook API はセルの変更と再計算に加えて、構造編集も扱います。WASM、Native Node、Python は同じ C ABI に沿って広い Workbook API を公開し、CLI は再計算と調査に絞っています。

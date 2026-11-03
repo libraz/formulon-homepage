@@ -1,3 +1,7 @@
+---
+description: '@libraz/formulon の WASM モジュールのリファレンスです。createFormulon、Status、Value 型、Workbook の各メソッドを説明します。'
+---
+
 <script setup>
 import reference from '@/data/api-reference.json'
 </script>

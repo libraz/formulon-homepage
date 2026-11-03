@@ -1,3 +1,7 @@
+---
+description: 'Start here when a workbook result differs from Excel: links to formula coverage, file formats, locale profiles, error values and oracle testing.'
+---
+
 # Compatibility
 
 Formulon treats compatibility as something you can inspect and reproduce. Use this section when a workbook result differs from Excel, or when you want to understand which formulas and file features are implemented.

@@ -1,3 +1,7 @@
+---
+description: 'Recalculate a user-uploaded .xlsx in the browser with WebAssembly so the file never reaches a server: load, edit inputs, recalc, and save.'
+---
+
 # Browser Workbook Upload
 
 Use this pattern when a user uploads an `.xlsx`, your app recalculates it locally, and the browser returns values or a modified workbook — without ever sending the file to a server.

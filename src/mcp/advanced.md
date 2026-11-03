@@ -1,3 +1,7 @@
+---
+description: Look up Excel function names by profile, discover Workbook methods, and call allowlisted low-level methods through formulon-mcp, with pitfalls to avoid.
+---
+
 # Advanced Workbook API
 
 The dedicated MCP tools cover common workbook work. The server declares `@libraz/formulon` with the `^0.18.0` dependency range; confirm the installed engine version in each catalog response. `formulon_workbook_api` and `formulon_workbook_call` expose a controlled route to additional methods in the installed Formulon `Workbook` class. The API catalog is read from the package that the server actually loaded, including its signatures, documentation, access mode, and referenced TypeScript declarations. Discover the method first, then call the exact installed signature.

@@ -1,3 +1,7 @@
+---
+description: 'Pick the Formulon package for your host: WebAssembly in the browser, Native Node, Python, the CLI, MCP for AI agents, or the C ABI.'
+---
+
 # Choose a Surface
 
 Formulon packages the same C++ core for several hosts. Each package is a *surface*: the API and distribution format one host sees.

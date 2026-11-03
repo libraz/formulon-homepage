@@ -1,3 +1,7 @@
+---
+description: formulon Python パッケージのリファレンスです。Workbook、Value、FormulonError、列挙型、各メソッドを説明します。
+---
+
 <script setup>
 import reference from '@/data/api-reference.json'
 </script>

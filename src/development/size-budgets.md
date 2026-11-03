@@ -1,3 +1,7 @@
+---
+description: 'The soft and hard size limits Formulon sets on its WASM package, uncompressed and Brotli, and what to measure and cut when a build nears the ceiling.'
+---
+
 # Size Budgets
 
 Browser transfer size and load time increase with each byte, so the WASM package has explicit size limits. Native Node, Python, and CLI builds are not subject to these WASM size gates. The WASM build still dictates the dependency policy for the whole core.

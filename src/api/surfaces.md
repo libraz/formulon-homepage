@@ -1,3 +1,7 @@
+---
+description: 'Compare the Formulon surfaces (C ABI, JavaScript/WASM, Native Node, Python, CLI) by maturity and method differences, and what to do when they disagree.'
+---
+
 # Package Surfaces
 
 | Surface | Package | Runtime |

@@ -1,3 +1,7 @@
+---
+description: 'Contributor guide for Formulon: build from source, run the test matrix, update Excel oracle data, and find the core, bindings and release steps.'
+---
+
 # Development
 
 This section covers contributor workflows: building, testing, updating oracle data, and finding the relevant implementation.

@@ -1,3 +1,7 @@
+---
+description: 'Reference for the @libraz/formulon WASM module: createFormulon, the Status envelope, Value types, and every Workbook method, for browser, worker, and Node.'
+---
+
 <script setup>
 import reference from '@/data/api-reference.json'
 </script>

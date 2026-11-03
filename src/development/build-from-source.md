@@ -1,3 +1,7 @@
+---
+description: 'Build Formulon from source with make: native debug and release builds, CMake presets, and the WASM, Python and Native Node packages with their toolchains.'
+---
+
 # Build From Source
 
 Most contributors only need `make build` and `make test`. The other targets exist for surface-specific work (WASM, Python, Native Node) and release-time staging.

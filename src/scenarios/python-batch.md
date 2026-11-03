@@ -1,4 +1,9 @@
-# Python Batch Recalculation
+---
+title: Recalculate .xlsx Files in Python
+description: 'Recalculate Excel reports and models in Python scheduled jobs and notebooks: load a template, set inputs, recalc, validate, and save the .xlsx.'
+---
+
+# Recalculate .xlsx Files in Python
 
 Use Python when spreadsheet recalculation is part of a scheduled job, notebook, or data pipeline. The same engine that runs in the browser runs here — only the host language changes.
 

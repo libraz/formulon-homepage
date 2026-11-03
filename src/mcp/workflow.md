@@ -1,3 +1,7 @@
+---
+description: 'The formulon-mcp session loop: open a workbook, inspect, edit cells, recalculate, preview, save, and close, with Excel profiles, dirty flags, and errors.'
+---
+
 # MCP workflow
 
 `formulon-mcp` keeps an opened workbook in a named in-memory session. The usual workflow is:

@@ -1,3 +1,7 @@
+---
+description: 'Formulon が 1 つの C++17 計算コアを軸に構成され、WASM、Native Node、Python、CLI、MCP が C ABI 経由でそれを使う仕組みと、分割の理由を説明します。'
+---
+
 # アーキテクチャ
 
 Formulon は 1 つの計算コアと、その周りを薄く包むパッケージング層で構成されています。WASM / Native Node / Python / CLI / MCP / `formulon-cell` のいずれも、同じ C++17 コアを C ABI 経由で利用します。

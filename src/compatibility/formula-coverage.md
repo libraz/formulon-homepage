@@ -1,3 +1,7 @@
+---
+description: 'Find out which Excel function names Formulon recognizes, which run locally, and which are stubs for cloud services such as COPILOT or WEBSERVICE.'
+---
+
 # Formula Coverage
 
 This page explains which Excel function names Formulon recognizes and which of them execute locally. Internally, it reflects the runtime registry report from `RegistryCatalog.CoverageReport` and the availability annotations in `tools/catalog/function_status.tsv`.

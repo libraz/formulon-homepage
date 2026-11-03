@@ -1,3 +1,7 @@
+---
+description: 'Read the state a renderer needs: display text and number formats, row and column geometry in points, theme colors, effective styles, pagination.'
+---
+
 # Presentation, geometry, and pagination
 
 Formulon exposes the workbook state that a renderer needs. It does not draw cells or pages. Coordinates are zero-based; physical geometry is returned in points.

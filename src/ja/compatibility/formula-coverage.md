@@ -1,3 +1,7 @@
+---
+description: 'Formulon が認識する Excel 関数名のうち、ローカルで実行できるものと、COPILOT や WEBSERVICE などの外部サービス向けスタブになるものを確認できます。'
+---
+
 # 数式カバレッジ
 
 このページは、Formulon が認識する Excel 関数名の一覧と、各関数をローカルで評価できるかどうかを説明します。内部的には、実行時レジストリの `RegistryCatalog.CoverageReport` と、`tools/catalog/function_status.tsv` の対応状況注記に基づきます。

@@ -1,3 +1,7 @@
+---
+description: JavaScript と WebAssembly、Python、CLI 向けの Formulon のインストール方法です。ソースからのビルドと、Node・Python のバージョン要件も扱います。
+---
+
 # インストール
 
 ワークブックを動かす場所に合う実行入口を選びます。

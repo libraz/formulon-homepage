@@ -1,3 +1,7 @@
+---
+description: Formulon の API リファレンスの入口です。C API、WASM API、Native Node、Python API、CLI の各ページと、それらを比較する一覧へ案内します。
+---
+
 # API リファレンス
 
 実行入口が決まっていて、具体的な API 詳細が必要な場合に読むセクションです。

@@ -1,3 +1,7 @@
+---
+description: 'How Formulon evaluates Excel formulas: the function catalog, references and arrays, error values, number formats, and locale-sensitive behavior.'
+---
+
 # Formula Engine
 
 The evaluator is designed to match Excel semantics for scalar values, ranges, arrays, errors, references, and locale-sensitive behavior. The function catalog is registered at startup; bindings expose enough of it to evaluate any registered function.

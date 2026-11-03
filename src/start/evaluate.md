@@ -1,3 +1,7 @@
+---
+description: Evaluate a single Excel formula with Formulon from WASM, Native Node, Python, or the CLI, or against cells in an already loaded workbook.
+---
+
 # Evaluate a Formula
 
 Evaluate a formula on its own when you need a spreadsheet result without loading a workbook file. To evaluate against cells in a workbook you already loaded, see [Evaluating against a loaded workbook](#evaluating-against-a-loaded-workbook).

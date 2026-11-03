@@ -1,3 +1,7 @@
+---
+description: Definitions of Formulon terms such as dirty cell, precedents, spill, round trip, Excel compatibility profile, and MCP session.
+---
+
 # Glossary
 
 These terms describe workbook data, calculation, and the layers that expose the engine. For a first walkthrough, read [Basic concepts](/start/concepts).

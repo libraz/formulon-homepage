@@ -1,5 +1,5 @@
 ---
-title: formulon-cell
+title: 'formulon-cell: Excel-like Spreadsheet Component'
 description: Embed an Excel-like spreadsheet UI in a browser application.
 ---
 

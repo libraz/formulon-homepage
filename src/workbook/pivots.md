@@ -1,3 +1,7 @@
+---
+description: Create and configure Excel PivotTables from a pivot cache, project them into cells with pivotLayout(), and read a pivot definition back.
+---
+
 # PivotTables
 
 A PivotTable has two separate parts: a **pivot cache** holding the source fields and records, and a **pivot table** that places and aggregates those fields on a worksheet. Create the cache first, give it a worksheet source, then create and configure the pivot table.

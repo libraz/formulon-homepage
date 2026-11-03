@@ -1,3 +1,7 @@
+---
+description: 'The checks to run before publishing a Formulon release, from core tests and oracle verification to size budgets, parity tests and publish verification.'
+---
+
 # Release Checklist
 
 A successful package build is not enough. The release is healthy only when every surface agrees on workbook behavior and the compatibility claims still line up with reality.

@@ -1,3 +1,7 @@
+---
+description: 'The constraints on Formulon''s C++17 core: no exceptions or RTTI, few dependencies, and no browser, Python or CLI assumptions, so it embeds predictably.'
+---
+
 # C++ Core
 
 The core is C++17 and follows a small-dependency, predictable-embedding approach. The same C++ source can be built as a native library, a WebAssembly module, or a CLI binary.

@@ -1,4 +1,9 @@
-# Oracle テスト
+---
+title: 'Excel 365 の実機結果との照合テスト'
+description: 'Microsoft 365 Excel で採取した結果と Formulon を照合します。ゴールデンテストの実行、不一致への対処、差異登録と網羅確認の読み方を説明します。'
+---
+
+# Excel 365 の実機結果との照合テスト
 
 Oracle テストは、対象ケース・プロファイル・Excel ビルドを指定して Microsoft 365 Excel から取得した結果と Formulon を比較します。記録するのはその入力で観測した挙動です。Excel 全体を網羅する保証ではありません。
 

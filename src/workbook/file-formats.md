@@ -1,3 +1,7 @@
+---
+description: Which Excel file formats Formulon reads and writes (.xlsx, .xlsm, .xltx, .xlsb), what is preserved on save, what is evaluated, and what is out of scope.
+---
+
 # File Formats
 
 Formulon focuses on modern Office Open XML and binary spreadsheet formats. The same calculation core sits behind every reader and writer, so the format layer is responsible for shape preservation and feature mapping rather than calculation behavior.

@@ -1,3 +1,7 @@
+---
+description: 'Reference for the formulon Python package: the Workbook class, Value and ValueKind, FormulonError, enums, and every method, running on wasmtime.'
+---
+
 <script setup>
 import reference from '@/data/api-reference.json'
 </script>

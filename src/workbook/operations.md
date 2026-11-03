@@ -1,3 +1,7 @@
+---
+description: 'Structural workbook edits in the WASM, Native Node, and Python APIs: sheets, cells, rows, columns, names, merges, tables, styles, and print settings.'
+---
+
 # Workbook Operations
 
 Workbook APIs expose structural edits in addition to cell mutation and recalculation. WASM, Native Node, and Python expose broad Workbook APIs through the same C ABI; the CLI focuses on recalculation and inspection rather than fine-grained edits.

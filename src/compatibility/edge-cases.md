@@ -1,3 +1,7 @@
+---
+description: 'See where Formulon matches Excel down to rounding residues, date serials, text coercion, error precedence and spills, using captured Excel values.'
+---
+
 # How Far Compatibility Goes
 
 Formulon follows Excel's observed results down to rounding residues, text coercion, error precedence, and array shape. It also reproduces the stored formula text and workbook behavior that affect the next edit or save. The reference is a captured Excel result for a named profile and build.

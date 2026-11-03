@@ -1,4 +1,9 @@
-# WASM 連携
+---
+title: WebAssembly でブラウザから Excel の数式を計算する
+description: '@libraz/formulon で Formulon を WebAssembly としてブラウザ・ワーカー・Node で動かします。エントリポイント、スレッド版、メモリ上限、バンドラーを説明します。'
+---
+
+# WebAssembly でブラウザから Excel の数式を計算する
 
 `@libraz/formulon` は、ブラウザ、ワーカー、Node でエンジンを WebAssembly として動かします。
 

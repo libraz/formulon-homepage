@@ -1,3 +1,7 @@
+---
+description: Use @libraz/formulon-native, an N-API addon with the WASM Workbook API, built from source to avoid WASM heap copies in Node services.
+---
+
 # Native Node Integration
 
 `@libraz/formulon-native` (`packages/npm-native` in the engine repository) is a Node.js [N-API](https://nodejs.org/api/n-api.html) addon with the same Workbook API as the WASM package. It runs as a native binary, so it has no WASM heap copies, no 32-bit address-space ceiling, and no cross-origin isolation requirement.

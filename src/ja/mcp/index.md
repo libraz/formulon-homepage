@@ -1,3 +1,8 @@
+---
+title: formulon-mcp：AI エージェント向けの Excel MCP サーバー
+description: formulon-mcp は、AI エージェントが Excel なしで .xlsx と .xlsb を開き、編集、再計算、プレビュー、保存できるローカル MCP サーバーです。
+---
+
 # formulon-mcp
 
 `@libraz/formulon-mcp` は Formulon 用のローカル [MCP](https://modelcontextprotocol.io/) サーバーです。AI エージェントが `.xlsx` と `.xlsb` のワークブックを開き、セルを読み書きし、数式を再計算し、プレビュー画像を描画して保存するまでを、Excel なしで実行できます。Formulon エンジンはサーバープロセス内で WASM として動き、編集内容は保存ツールで書き出すまでメモリ上にだけ存在します。

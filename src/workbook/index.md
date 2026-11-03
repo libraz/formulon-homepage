@@ -1,3 +1,7 @@
+---
+description: 'Overview of the Formulon workbook engine: how it opens .xlsx and .xlsb files, models and edits sheets, recalculates formulas, and saves the result.'
+---
+
 # Workbook Engine
 
 This section explains how Formulon models, edits, recalculates, and saves workbooks. The runtime pages cover how to call the engine from each host; these pages cover what the engine does once called. The flow is the same on every host. Packaging, memory ownership, and error reporting are what differ.

@@ -1,4 +1,9 @@
-# Recalculate a Workbook
+---
+title: Recalculate an Excel Workbook without Excel
+description: Load .xlsx bytes, change input cells, recalculate formulas, and save the workbook from JavaScript, Python, or the CLI with no Excel installed.
+---
+
+# Recalculate an Excel Workbook without Excel
 
 Load workbook bytes, change inputs, recalculate, and save new bytes. No desktop application is involved.
 

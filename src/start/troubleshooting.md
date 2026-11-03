@@ -1,3 +1,7 @@
+---
+description: 'Fix common Formulon problems: SharedArrayBuffer errors, Vite node: import warnings, invalid workbook loads, Python WASM errors, and mismatches with Excel.'
+---
+
 # Troubleshooting
 
 This page covers common integration failures.

@@ -1,3 +1,7 @@
+---
+description: 'How Formulon is built around one C++17 calculation core that WASM, Native Node, Python, CLI and MCP reach through the C ABI, and why it is split this way.'
+---
+
 # Architecture
 
 Formulon is organized around a single calculation core with thin packaging layers. Every host surface — WASM, Native Node, Python, CLI, MCP, `formulon-cell` — uses the same C++17 core through the C ABI.

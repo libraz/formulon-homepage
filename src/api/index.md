@@ -1,3 +1,7 @@
+---
+description: 'Entry point to the Formulon API reference: pick the C API, WASM API, Native Node, Python API, or CLI page, plus the surface matrix comparing them.'
+---
+
 # API Reference
 
 Use this section when you know which runtime you are integrating and need exact surface details.

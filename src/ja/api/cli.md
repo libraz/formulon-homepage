@@ -1,3 +1,7 @@
+---
+description: formulon コマンドラインツールのリファレンスです。eval、recalc、dump、paginate の各コマンドとオプション、終了コード、損失警告を扱います。
+---
+
 # CLI リファレンス
 
 `formulon` バイナリは GitHub Releases の `formulon-<version>-<os>-<arch>.tar.gz` として、darwin-arm64、linux-x64、linux-arm64 向けに配布しています。ダウンロードと最初の実行は [CLI ワークフロー](/ja/runtimes/cli) を参照してください。

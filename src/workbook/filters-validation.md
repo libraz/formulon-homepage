@@ -1,3 +1,7 @@
+---
+description: Apply typed AutoFilters and run data-validation checks on an in-memory workbook without a UI, and see how filter state differs from row visibility.
+---
+
 # Filters and validation
 
 Typed AutoFilters and data-validation checks expose spreadsheet decisions without requiring a UI. They operate on the in-memory workbook and use zero-based sheet, row, and column indices.
