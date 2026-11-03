@@ -100,6 +100,13 @@ function routeOf(relativePath: string): string {
 
 const localeOf = (relativePath: string): Locale => (relativePath.startsWith('ja/') ? 'ja' : 'en')
 
+/** Social card for the product a page belongs to; sources live in assets/og/. */
+function ogImageOf(relativePath: string): string {
+  const path = relativePath.replace(/^ja\//, '')
+  const card = path.startsWith('cell/') ? 'cell' : path.startsWith('mcp/') ? 'mcp' : 'formulon'
+  return `${siteUrl}/og/${card}.png`
+}
+
 /** The same page in the other language. */
 function alternateRoute(relativePath: string): string {
   return relativePath.startsWith('ja/')
@@ -139,6 +146,7 @@ const useCasesSidebar = [
       { text: 'Browser workbook upload', link: '/scenarios/browser-upload' },
       { text: 'Node service recalculation', link: '/scenarios/node-service' },
       { text: 'Python batch recalculation', link: '/scenarios/python-batch' },
+      { text: 'openpyxl returns None', link: '/scenarios/openpyxl-formula-values' },
       { text: 'CI workbook regression', link: '/scenarios/ci-regression' }
     ]
   }
@@ -346,6 +354,7 @@ const jaUseCasesSidebar = [
       { text: 'ブラウザで開く', link: '/ja/scenarios/browser-upload' },
       { text: 'Node サービスで再計算', link: '/ja/scenarios/node-service' },
       { text: 'Python で一括再計算', link: '/ja/scenarios/python-batch' },
+      { text: 'openpyxl で値が None', link: '/ja/scenarios/openpyxl-formula-values' },
       { text: 'CI で回帰検査', link: '/ja/scenarios/ci-regression' }
     ]
   }
@@ -687,8 +696,9 @@ export default defineConfig({
     const url = `${siteUrl}${routeOf(pageData.relativePath)}`
     const altLang: Locale = lang === 'ja' ? 'en' : 'ja'
     const altUrl = `${siteUrl}${alternateRoute(pageData.relativePath)}`
-    const title = pageData.frontmatter.title || seo.title
+    const title = pageData.frontmatter.title || pageData.title || seo.title
     const desc = description || seo.description
+    const image = ogImageOf(pageData.relativePath)
 
     return [
       ['link', { rel: 'canonical', href: url }],
@@ -698,8 +708,13 @@ export default defineConfig({
       ['meta', { property: 'og:url', content: url }],
       ['meta', { property: 'og:locale', content: lang }],
       ['meta', { property: 'og:locale:alternate', content: altLang }],
+      ['meta', { property: 'og:image', content: image }],
+      ['meta', { property: 'og:image:width', content: '1200' }],
+      ['meta', { property: 'og:image:height', content: '630' }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
       ['meta', { name: 'twitter:title', content: title }],
       ['meta', { name: 'twitter:description', content: desc }],
+      ['meta', { name: 'twitter:image', content: image }],
       ['link', { rel: 'alternate', hreflang: lang, href: url }],
       ['link', { rel: 'alternate', hreflang: altLang, href: altUrl }],
       [

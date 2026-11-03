@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#ffffff"/>
+  <rect x="0" y="0" width="1200" height="6" fill="#1d4ed8"/>
+  <g font-family="Outfit, sans-serif">
+    <text x="80" y="150" font-size="30" font-weight="600" fill="#1d4ed8">formulon-cell</text>
+    <text x="80" y="250" font-size="50" font-weight="600" fill="#101828" letter-spacing="-0.5">Excel-like spreadsheet</text>
+    <text x="80" y="318" font-size="50" font-weight="600" fill="#101828" letter-spacing="-0.5">component for the web</text>
+  </g>
+  <text x="80" y="384" font-family="Geist, sans-serif" font-size="25" fill="#344054">Browser · React · Vue</text>
+  <text x="80" y="550" font-family="'JetBrains Mono', monospace" font-size="20" fill="#667085">formulon.libraz.net</text>
+  <rect x="680" y="100" width="460" height="430" rx="14" fill="#f6f8fb"/>
+  <rect x="700" y="120" width="420" height="390" rx="6" fill="#ffffff" stroke="#e4e7ec"/>
+  <text x="716" y="150" font-family="Geist, sans-serif" font-size="16" font-weight="600" fill="#1d4ed8">Home</text>
+  <rect x="716" y="158" width="42" height="2.5" fill="#1d4ed8"/>
+  <text x="782" y="150" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#344054">Insert</text>
+  <text x="848" y="150" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#344054">Formulas</text>
+  <text x="938" y="150" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#344054">Data</text>
+  <line x1="700" y1="166" x2="1120" y2="166" stroke="#e4e7ec"/>
+  <rect x="716" y="180" width="30" height="30" rx="5" fill="#f6f8fb" stroke="#e4e7ec"/>
+  <rect x="760" y="180" width="30" height="30" rx="5" fill="#f6f8fb" stroke="#e4e7ec"/>
+  <rect x="804" y="180" width="30" height="30" rx="5" fill="#f6f8fb" stroke="#e4e7ec"/>
+  <rect x="848" y="180" width="30" height="30" rx="5" fill="#f6f8fb" stroke="#e4e7ec"/>
+  <rect x="892" y="180" width="30" height="30" rx="5" fill="#f6f8fb" stroke="#e4e7ec"/>
+  <rect x="936" y="180" width="30" height="30" rx="5" fill="#f6f8fb" stroke="#e4e7ec"/>
+  <line x1="700" y1="224" x2="1120" y2="224" stroke="#e4e7ec"/>
+  <rect x="700" y="224" width="420" height="38" fill="#f6f8fb"/>
+  <rect x="700" y="224" width="36" height="228" fill="#f6f8fb"/>
+  <line x1="736" y1="224" x2="1120" y2="224" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="736" y1="262" x2="1120" y2="262" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="736" y1="300" x2="1120" y2="300" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="736" y1="338" x2="1120" y2="338" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="736" y1="376" x2="1120" y2="376" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="736" y1="414" x2="1120" y2="414" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="736" y1="452" x2="1120" y2="452" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="736" y1="224" x2="736" y2="452" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="832" y1="224" x2="832" y2="452" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="928" y1="224" x2="928" y2="452" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="1024" y1="224" x2="1024" y2="452" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="1120" y1="224" x2="1120" y2="452" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="700" y1="224" x2="700" y2="452" stroke="#e4e7ec"/>
+  <text x="784.0" y="249" font-family="Geist, sans-serif" font-size="15" fill="#667085" text-anchor="middle">A</text>
+  <text x="880.0" y="249" font-family="Geist, sans-serif" font-size="15" fill="#667085" text-anchor="middle">B</text>
+  <text x="976.0" y="249" font-family="Geist, sans-serif" font-size="15" fill="#667085" text-anchor="middle">C</text>
+  <text x="1072.0" y="249" font-family="Geist, sans-serif" font-size="15" fill="#667085" text-anchor="middle">D</text>
+  <text x="718.0" y="287" font-family="Geist, sans-serif" font-size="15" fill="#667085" text-anchor="middle">1</text>
+  <text x="718.0" y="325" font-family="Geist, sans-serif" font-size="15" fill="#667085" text-anchor="middle">2</text>
+  <text x="718.0" y="363" font-family="Geist, sans-serif" font-size="15" fill="#667085" text-anchor="middle">3</text>
+  <text x="718.0" y="401" font-family="Geist, sans-serif" font-size="15" fill="#667085" text-anchor="middle">4</text>
+  <text x="718.0" y="439" font-family="Geist, sans-serif" font-size="15" fill="#667085" text-anchor="middle">5</text>
+  <text x="822" y="287" font-family="Geist, sans-serif" font-size="16" font-weight="600" fill="#101828" text-anchor="end">Q1</text>
+  <text x="918" y="287" font-family="Geist, sans-serif" font-size="16" font-weight="600" fill="#101828" text-anchor="end">Q2</text>
+  <text x="1014" y="287" font-family="Geist, sans-serif" font-size="16" font-weight="600" fill="#101828" text-anchor="end">Q3</text>
+  <text x="1110" y="287" font-family="Geist, sans-serif" font-size="16" font-weight="600" fill="#101828" text-anchor="end">Total</text>
+  <text x="822" y="325" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#101828" text-anchor="end">4,200</text>
+  <text x="918" y="325" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#101828" text-anchor="end">5,100</text>
+  <text x="1014" y="325" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#101828" text-anchor="end">4,800</text>
+  <text x="1110" y="325" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#101828" text-anchor="end">14,100</text>
+  <text x="822" y="363" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#101828" text-anchor="end">3,900</text>
+  <text x="918" y="363" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#101828" text-anchor="end">4,400</text>
+  <text x="1014" y="363" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#101828" text-anchor="end">5,600</text>
+  <text x="1110" y="363" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#101828" text-anchor="end">13,900</text>
+  <text x="822" y="401" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#101828" text-anchor="end">2,750</text>
+  <text x="918" y="401" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#101828" text-anchor="end">3,050</text>
+  <text x="1014" y="401" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#101828" text-anchor="end">3,300</text>
+  <text x="1110" y="401" font-family="Geist, sans-serif" font-size="16" font-weight="400" fill="#101828" text-anchor="end">9,100</text>
+  <rect x="832" y="300" width="192" height="76" fill="#1d4ed8" fill-opacity="0.07" stroke="#1d4ed8" stroke-width="2"/>
+  <rect x="1020" y="372" width="8" height="8" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.5"/>
+  <line x1="700" y1="474" x2="1120" y2="474" stroke="#e4e7ec"/>
+  <text x="720" y="498" font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#101828">Sheet1</text>
+  <text x="790" y="498" font-family="Geist, sans-serif" font-size="15" fill="#667085">Sheet2</text>
+</svg>

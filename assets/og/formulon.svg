@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#ffffff"/>
+  <rect x="0" y="0" width="1200" height="6" fill="#1d4ed8"/>
+  <g font-family="Outfit, sans-serif">
+    <text x="80" y="150" font-size="30" font-weight="600" fill="#1d4ed8">Formulon</text>
+    <text x="80" y="250" font-size="50" font-weight="600" fill="#101828" letter-spacing="-0.5">Recalculate Excel</text>
+    <text x="80" y="318" font-size="50" font-weight="600" fill="#101828" letter-spacing="-0.5">workbooks without Excel</text>
+  </g>
+  <text x="80" y="384" font-family="Geist, sans-serif" font-size="25" fill="#344054">WebAssembly · Python · Node · CLI</text>
+  <text x="80" y="550" font-family="'JetBrains Mono', monospace" font-size="20" fill="#667085">formulon.libraz.net</text>
+  <rect x="680" y="100" width="460" height="430" rx="14" fill="#f6f8fb"/>
+  <rect x="700" y="120" width="420" height="44" rx="6" fill="#ffffff" stroke="#e4e7ec"/>
+  <text x="714" y="149" font-family="'JetBrains Mono', monospace" font-size="17" fill="#667085" font-style="italic">fx</text>
+  <text x="750" y="149" font-family="'JetBrains Mono', monospace" font-size="17" fill="#101828">=SUMIFS(C2:C7,B2:B7,"East")</text>
+  <rect x="700" y="184" width="420" height="276" fill="#ffffff"/>
+  <line x1="700" y1="184" x2="1120" y2="184" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="700" y1="230" x2="1120" y2="230" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="700" y1="276" x2="1120" y2="276" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="700" y1="322" x2="1120" y2="322" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="700" y1="368" x2="1120" y2="368" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="700" y1="414" x2="1120" y2="414" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="700" y1="460" x2="1120" y2="460" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="700" y1="184" x2="700" y2="460" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="805" y1="184" x2="805" y2="460" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="910" y1="184" x2="910" y2="460" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="1015" y1="184" x2="1015" y2="460" stroke="#e4e7ec" stroke-width="1"/>
+  <line x1="1120" y1="184" x2="1120" y2="460" stroke="#e4e7ec" stroke-width="1"/>
+  <text x="712" y="214" font-family="Geist, sans-serif" font-size="18" font-weight="600" fill="#344054">Region</text>
+  <text x="1108" y="214" font-family="Geist, sans-serif" font-size="18" font-weight="600" fill="#344054" text-anchor="end">East total</text>
+  <text x="898" y="214" font-family="Geist, sans-serif" font-size="18" font-weight="600" fill="#344054" text-anchor="end" style="font-variant-numeric:tabular-nums">Sales</text>
+  <text x="712" y="260" font-family="Geist, sans-serif" font-size="18" font-weight="400" fill="#101828">East</text>
+  <text x="898" y="260" font-family="Geist, sans-serif" font-size="18" font-weight="400" fill="#101828" text-anchor="end" style="font-variant-numeric:tabular-nums">12,400</text>
+  <text x="712" y="306" font-family="Geist, sans-serif" font-size="18" font-weight="400" fill="#101828">West</text>
+  <text x="898" y="306" font-family="Geist, sans-serif" font-size="18" font-weight="400" fill="#101828" text-anchor="end" style="font-variant-numeric:tabular-nums">9,850</text>
+  <text x="712" y="352" font-family="Geist, sans-serif" font-size="18" font-weight="400" fill="#101828">East</text>
+  <text x="898" y="352" font-family="Geist, sans-serif" font-size="18" font-weight="400" fill="#101828" text-anchor="end" style="font-variant-numeric:tabular-nums">18,600</text>
+  <text x="712" y="398" font-family="Geist, sans-serif" font-size="18" font-weight="400" fill="#101828">North</text>
+  <text x="898" y="398" font-family="Geist, sans-serif" font-size="18" font-weight="400" fill="#101828" text-anchor="end" style="font-variant-numeric:tabular-nums">7,300</text>
+  <text x="712" y="444" font-family="Geist, sans-serif" font-size="18" font-weight="400" fill="#101828">East</text>
+  <text x="898" y="444" font-family="Geist, sans-serif" font-size="18" font-weight="400" fill="#101828" text-anchor="end" style="font-variant-numeric:tabular-nums">17,250</text>
+  <rect x="1015" y="230" width="105" height="46" fill="#eff5ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="1108" y="260" font-family="Geist, sans-serif" font-size="18" font-weight="600" fill="#1d4ed8" text-anchor="end">48,250</text>
+  <text x="700" y="502" font-family="Geist, sans-serif" font-size="17" fill="#667085">Checked against real Excel 365 results</text>
+</svg>
