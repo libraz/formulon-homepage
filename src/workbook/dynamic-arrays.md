@@ -23,6 +23,7 @@ A legacy Ctrl+Shift+Enter (CSE) array formula is stored as one formula over a fi
 - Spill ranges are computed from the formula's result shape (scalar, row, column, or 2-D array).
 - A formula that changes shape dirties dependent cells and recomputes their spill anchors.
 - Collisions — when a spill would overwrite a non-empty cell — return `#SPILL!` rather than silently overwriting data.
+- A result of more than one cell cannot spill into a table: when its spill range touches a table, the anchor cell included, the formula returns `#SPILL!`. Removing or moving the table lets it spill again on the next recalculation.
 - Spill winners and legacy array blocks resolve in a fixed recalc order, so the same workbook gives the same result on every run.
 - A scalar error broadcasts against an array: the error appears in every element rather than being dropped.
 - Dimension mismatches (e.g. mixing a 3-row argument with a 5-row argument under implicit broadcasting) follow Excel's error rules per function family.
