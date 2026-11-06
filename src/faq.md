@@ -230,6 +230,10 @@ The common failures are not usually simple arithmetic. They are unsupported exte
 
 Start with a small set of representative workbooks, dump the formulas, compare outputs against the target Excel profile, and keep those files in CI.
 
+### Why does a read return the old value after I edited a cell?
+
+Recalculation is explicit. `getValue`, `getValues` and `getDisplayText` (Python `get_value`, `get_values`, `get_display_text`) return the value as of the last full `recalc()`, and an edit does not refresh it. Call `wb.recalc()` after the edits, and use `wb.hasDirtyCells()` (Python `has_dirty_cells()`) to check whether edits are still waiting: it is `true` after any edit, and also right after loading a workbook that has formulas. `recalcViewport` computes only the cells you ask for and leaves the flag set while other dependents are pending. See [Recalculation](/workbook/recalculation).
+
 ### Is this legally tied to Microsoft Excel?
 
 No Microsoft runtime, service, SDK, or product license is required by Formulon at runtime. Excel is used as a reference implementation during development to capture oracle data.

@@ -6,7 +6,7 @@ description: Excel のピボットテーブルをピボットキャッシュか�
 
 ピボットテーブルは、元データの列とレコードを保持する **ピボットキャッシュ** と、それらをシート上で分類・集計する **ピボットテーブル** から構成されます。最初にキャッシュを作成し、ワークシートソースを設定してからピボットテーブルを作成・設定してください。
 
-Formulon は、設定済みのキャッシュをワークシートのセルへ投影します。ピボットの作成時や編集時に、レポートが起点のセルへ書き込まれ、`ws.getPivotLayout(pivotIndex)` は同じ投影結果をセルの一覧として返します。キャッシュやそのレコードを変更すると、ピボットは保留状態になります（`ws.isPivotProjectionPending(pivotIndex)`）。`ws.projectPivot(pivotIndex)` でレポートを書き込み直します。元シートからピボットキャッシュを再構築したり、外部接続を実行したりはしません。新規キャッシュの内容は明示的に設定し、宣言したワークシートソースは元データと一致させます。
+Formulon は、設定済みのキャッシュをワークシートのセルへ投影します。ピボットの作成時や編集時に、レポートが起点のセルへ書き込まれ、`ws.getPivotLayout(pivot)` は同じ投影結果をセルの一覧として返します。キャッシュやそのレコードを変更すると、ピボットは保留状態になります（`ws.isPivotProjectionPending(pivot)`）。`ws.projectPivot(pivot)` でレポートを書き込み直します。`pivot` を取るメソッドはどれも、ピボットの番号（`ws.listPivots()` での位置）か名前を受け取るので、`ws.getPivotLayout('SalesSummary')` と書けます。同名のピボットがあれば最初のものが使われ、存在しない名前は `StatusCode.NotFound` を投げます。元シートからピボットキャッシュを再構築したり、外部接続を実行したりはしません。新規キャッシュの内容は明示的に設定し、宣言したワークシートソースは元データと一致させます。
 
 ピボット項目のグループ化、ラベル、順序は、ワークブックで選択した Excel 互換性プロファイルを使います。Mac プロファイルは各ロケールの実測照合順序を使い、Windows プロファイルは Windows Excel 365 ja-JP で実測した Windows の単語順を使います。プロファイルは実行時の状態で、ワークブックには保存されません。詳しくは [テキスト照合](/ja/compatibility/text-collation) を参照してください。
 
@@ -27,15 +27,11 @@ const ws = wb.sheet(0)
 
 const cacheId = wb.addPivotCache()
 wb.setPivotCacheWorksheetSource(cacheId, { present: true, ref: 'A1:C3', sheet: 'Sheet1' })
-ws.setText(0, 0, 'Region')
-ws.setText(0, 1, 'Product')
-ws.setText(0, 2, 'Sales')
-ws.setText(1, 0, 'East')
-ws.setText(1, 1, 'Widget')
-ws.setNumber(1, 2, 10)
-ws.setText(2, 0, 'West')
-ws.setText(2, 1, 'Gadget')
-ws.setNumber(2, 2, 30)
+ws.setValues('A1', [
+  ['Region', 'Product', 'Sales'],
+  ['East', 'Widget', 10],
+  ['West', 'Gadget', 30],
+])
 wb.addPivotCacheField(cacheId, 'Region')
 wb.addPivotCacheField(cacheId, 'Product')
 wb.addPivotCacheField(cacheId, 'Sales')
@@ -45,12 +41,12 @@ const rows = [
 ]
 for (const [region, product, sales] of rows) {
   const record = wb.addPivotCacheRecord(cacheId)
-  wb.setPivotCacheRecordText(cacheId, record, 0, region)
-  wb.setPivotCacheRecordText(cacheId, record, 1, product)
-  wb.setPivotCacheRecordNumber(cacheId, record, 2, sales)
+  wb.setPivotCacheRecordValue(cacheId, record, 0, region)
+  wb.setPivotCacheRecordValue(cacheId, record, 1, product)
+  wb.setPivotCacheRecordValue(cacheId, record, 2, sales)
 }
 
-const pivot = ws.addPivot('SalesSummary', cacheId, 0, 4)
+const pivot = ws.addPivot({ name: 'SalesSummary', cacheId, anchorRow: 0, anchorCol: 4 })
 const regionField = ws.addPivotField(pivot, { sourceName: 'Region', axis: PivotAxis.Row })
 const productField = ws.addPivotField(pivot, { sourceName: 'Product', axis: PivotAxis.Row })
 const salesField = ws.addPivotField(pivot, { sourceName: 'Sales', axis: PivotAxis.Value })
@@ -60,12 +56,12 @@ ws.addPivotDataField(pivot, {
   name: 'Sum of Sales', fieldIndex: salesField, aggregation: PivotAggregation.Sum,
   numberFormat: String(fmt),
 })
-ws.setPivotFieldNumberFormat(pivot, salesField, String(fmt))
+ws.updatePivotField(pivot, salesField, { numberFormat: String(fmt) })
 
 const layout = ws.getPivotLayout(pivot)
 const labels = layout.cells.map((cell) => cell.value.text).filter(Boolean)
 if (!labels.includes('East') || !labels.includes('West')) throw new Error('Pivot row labels are missing')
-console.log(labels, ws.getValue(0, 4).text) // E1 holds the projected header
+console.log(labels, ws.getValue('E1').text) // E1 holds the projected header
 ```
 
 ```python [Python]
@@ -78,26 +74,22 @@ with Workbook.create_default() as wb:
     ws = wb[0]
     cache_id = wb.add_pivot_cache()
     wb.set_pivot_cache_worksheet_source(cache_id, PivotWorksheetSource(ref='A1:C3', sheet='Sheet1'))
-    ws.set_text(0, 0, 'Region')
-    ws.set_text(0, 1, 'Product')
-    ws.set_text(0, 2, 'Sales')
-    ws.set_text(1, 0, 'East')
-    ws.set_text(1, 1, 'Widget')
-    ws.set_number(1, 2, 10)
-    ws.set_text(2, 0, 'West')
-    ws.set_text(2, 1, 'Gadget')
-    ws.set_number(2, 2, 30)
+    ws.set_values('A1', [
+        ['Region', 'Product', 'Sales'],
+        ['East', 'Widget', 10],
+        ['West', 'Gadget', 30],
+    ])
     wb.add_pivot_cache_field(cache_id, 'Region')
     wb.add_pivot_cache_field(cache_id, 'Product')
     wb.add_pivot_cache_field(cache_id, 'Sales')
 
     for region, product, sales in [('East', 'Widget', 10), ('West', 'Gadget', 30)]:
         record = wb.add_pivot_cache_record(cache_id)
-        wb.set_pivot_cache_record_text(cache_id, record, 0, region)
-        wb.set_pivot_cache_record_text(cache_id, record, 1, product)
-        wb.set_pivot_cache_record_number(cache_id, record, 2, sales)
+        wb.set_pivot_cache_record_value(cache_id, record, 0, region)
+        wb.set_pivot_cache_record_value(cache_id, record, 1, product)
+        wb.set_pivot_cache_record_value(cache_id, record, 2, sales)
 
-    pivot = ws.add_pivot('SalesSummary', cache_id, 0, 4)
+    pivot = ws.add_pivot(name='SalesSummary', cache_id=cache_id, anchor_row=0, anchor_col=4)
     region_field = ws.add_pivot_field(pivot, PivotFieldInput(source_name='Region', axis=PivotAxis.ROW))
     product_field = ws.add_pivot_field(pivot, PivotFieldInput(source_name='Product', axis=PivotAxis.ROW))
     sales_field = ws.add_pivot_field(pivot, PivotFieldInput(source_name='Sales', axis=PivotAxis.VALUE))
@@ -107,18 +99,18 @@ with Workbook.create_default() as wb:
         name='Sum of Sales', field_index=sales_field, aggregation=PivotAggregation.SUM,
         number_format=str(fmt_id),
     ))
-    ws.set_pivot_field_number_format(pivot, sales_field, str(fmt_id))
+    ws.update_pivot_field(pivot, sales_field, number_format=str(fmt_id))
 
     layout = ws.get_pivot_layout(pivot)
     labels = [cell.value.text for cell in layout.cells if cell.value.text]
     if 'East' not in labels or 'West' not in labels:
         raise RuntimeError('Pivot row labels are missing')
-    print(labels, ws.get_value(0, 4).text)
+    print(labels, ws.get_value('E1').text)
 ```
 
 :::
 
-ワークブックの座標はすべて 0 始まりです。そのためピボットの起点 `(0, 4)` は `E1` です。新規ピボットを保存するにはキャッシュソースの設定が必要です。設定なしでは Excel が修復を提案するパッケージになるため、`save()` は失敗します。起点は投影したレポートの位置を示し、エンジンはそのレポートを `E1` とその周辺のセルへ書き込みます。保存するとピボットテーブルの定義とキャッシュが保持され、Excel が表示と更新を行えます。
+ワークブックの座標はすべて 0 始まりです。キャッシュの値は、セルごとに 1 回の `setPivotCacheRecordValue`（Python は `set_pivot_cache_record_value`）で書きます。`value` の型（`number`、`string`、`boolean`、`null`、`ErrorValue`）から型別の書き込みを選び、`{ date: true }` は数値を日付のシリアル値として扱います（ほかの型では `TypeError`）。共有アイテムの `addPivotCacheFieldSharedItem(cacheId, field, value, { date })` も同じ形です。そのためピボットの起点 `anchorRow: 0, anchorCol: 4` は `E1` です。新規ピボットを保存するにはキャッシュソースの設定が必要です。設定なしでは Excel が修復を提案するパッケージになるため、`save()` は失敗します。起点は投影したレポートの位置を示し、エンジンはそのレポートを `E1` とその周辺のセルへ書き込みます。保存するとピボットテーブルの定義とキャッシュが保持され、Excel が表示と更新を行えます。
 
 以下の短いコードは続きとして実行する例です。上の完全な例のセットアップの後、ワークブックを開いたまま挿入するか、新しいワークブックでセットアップを繰り返してください。
 
@@ -146,7 +138,7 @@ ws.add_pivot_field_shared_item(pivot, 0, 2, visible=False)  # field_index=0、ca
 
 ## 投影結果を調べる
 
-`ws.getPivotLayout(pivotIndex)` / `get_pivot_layout()` は、投影した `rect`（なければ `null`）と `cells` を返します。各セルは `row`、`col`、`value`、`kind`（`PivotCellKind`）、`depth`、`fieldName`、`numberFormat` を持ちます。ピボットを評価するだけで、何も書き込みません。エンジンはピボットの作成時や編集時にレポートをワークシートのセルへ書き込みます。キャッシュやレコードを変更すると `ws.isPivotProjectionPending(pivotIndex)` が `true` になり、`ws.projectPivot(pivotIndex)` を実行するまでシートのセルは古いままです。保存するとピボットテーブルの定義とキャッシュが保持され、Excel が表示と更新を行えます。
+`ws.getPivotLayout(pivot)` / `get_pivot_layout()` は、投影した `rect`（なければ `null`）と `cells` を返します。各セルは `row`、`col`、`value`、`kind`（`PivotCellKind`）、`depth`、`fieldName`、`numberFormat` を持ちます。ピボットを評価するだけで、何も書き込みません。エンジンはピボットの作成時や編集時にレポートをワークシートのセルへ書き込みます。キャッシュやレコードを変更すると `ws.isPivotProjectionPending(pivot)` が `true` になり、`ws.projectPivot(pivot)` を実行するまでシートのセルは古いままです。保存するとピボットテーブルの定義とキャッシュが保持され、Excel が表示と更新を行えます。
 
 投影結果のコードも同じライフサイクル規則に従います。ワークブックを開いたまま実行するか、新しいワークブックでセットアップを繰り返してください。
 
@@ -167,7 +159,7 @@ for cell in layout.cells:
 
 ## 既存のピボットを設定する
 
-設定ごとに、ピボットを持つ `Sheet` ハンドルの個別のメソッドがあり、`(pivotIndex, …)` を受け取ります。表に別名がない限り、Python では snake_case の名前を使います。
+構造を変える設定ごとに、ピボットを持つ `Sheet` ハンドルの個別のメソッドがあり、`(pivot, …)` を受け取ります。`pivot` は番号か名前です。フィールドやアイテムのプロパティは、パッチを取る `updatePivotField` と `updatePivotItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去できるキーを消去します。表に別名がない限り、Python では snake_case の名前を使います。
 
 | 作業 | JavaScript（`ws`） |
 | --- | --- |
@@ -175,33 +167,34 @@ for cell in layout.cells:
 | 総計、名前、配置先 | `setPivotGrandTotals`、`setPivotName`、`setPivotAnchor` |
 | フィールドの配置と順序 | `setPivotFieldAxis`、`setPivotRowFieldOrder`、`setPivotColumnFieldOrder` |
 | 並べ替え | `setPivotFieldSort` |
-| 小計 | `addPivotFieldSubtotalFn`、`clearPivotFieldSubtotalFns`、`setPivotFieldSubtotalTop` |
-| アイテムの表示・非表示 | `addPivotFieldItem`、`addPivotFieldSharedItem`、`setPivotFieldItemVisible`、`clearPivotFieldItems` |
+| 小計 | `addPivotFieldSubtotalFn`、`clearPivotFieldSubtotalFns`、`updatePivotField({ subtotalTop })` |
+| フィールドのプロパティ | `updatePivotField(pivot, field, { customName, numberFormat, defaultSubtotal, insertBlankRow, fillDownLabels, showAll, subtotalTop })`（Python は `update_pivot_field(pivot, field, custom_name=…)`） |
+| アイテムの表示・非表示 | `addPivotFieldItem`、`addPivotFieldSharedItem`、`updatePivotItem(pivot, field, item, { visible, showDetail, caption })`、`clearPivotFieldItems` |
 | 値フィールド | `addPivotDataField`、`setPivotDataField`、`clearPivotDataFields` |
 | ラベルフィルターと値フィルター | `addPivotFilter`、`listPivotFilters`、`removePivotFilter`、`clearPivotFilters` |
 | 日付のグループ化 | `setPivotFieldDateGroup`、`clearPivotFieldDateGroup` |
 
 ### 定義を読み戻す
 
-ピボットの定義は、セッション内で作ったものでもファイルから読み込んだものでも読み戻せます。ゲッターはいずれも `Sheet` ハンドルのメソッドで `pivotIndex` を受け取り、Python は snake_case で `pivot_index` を使います。
+ピボットの定義は、セッション内で作ったものでもファイルから読み込んだものでも読み戻せます。ゲッターはいずれも `Sheet` ハンドルのメソッドで `pivot`（番号か名前）を受け取り、Python は snake_case を使います。
 
 | 読み取る内容 | JavaScript（`ws`） | Python |
 | --- | --- | --- |
-| シート上の数、名前、キャッシュ ID | `getPivotCount`、`getPivotName`、`getPivotCacheId` | `get_pivot_count`、`get_pivot_name`、`get_pivot_cache_id` |
+| シート上のピボット、名前、キャッシュ ID | `listPivots`（各要素は `{ name, cacheId }`）、`getPivotName`、`getPivotCacheId` | `list_pivots`、`get_pivot_name`、`get_pivot_cache_id` |
 | 総計 | `getPivotGrandTotals`（`rows`、`columns`） | `get_pivot_grand_totals` |
 | テーブルスタイル | `getPivotStyleInfo` | `get_pivot_style_info` |
 | 軸の順序 | `getPivotRowFieldOrder`、`getPivotColumnFieldOrder` | `get_pivot_row_field_order`、`get_pivot_column_field_order` |
-| フィールドとアイテム | `listPivotFields`、`getPivotFieldItemCount`、`getPivotFieldItem` | `pivot_field_count`、`pivot_field_at`、`pivot_field_item_count`、`pivot_field_item_at` |
+| フィールドとアイテム | `listPivotFields`、`listPivotFieldItems`、`getPivotFieldItem` | `list_pivot_fields`、`list_pivot_field_items`、`get_pivot_field_item` |
 | データフィールド | `listPivotDataFields` | `list_pivot_data_fields` |
 | フィルター | `listPivotFilters` | `list_pivot_filters` |
 
 `listPivotFields()` は、各フィールドの `axis`（どの軸にも置かれていなければ `null`）、並べ替え、表示形式、日付グループ、小計を返します。`defaultSubtotal` / `default_subtotal` は自動小計を表示するかどうかで、カスタムの集計関数があるときは常に `false` です。`subtotalFns` / `subtotal_fns` はそれらの関数を `PivotAggregation` の昇順で並べたものです。`listPivotDataFields()` は `PivotDataFieldInput` と同じメンバーを返し、未設定の `showAsBaseField` / `showAsBaseItem` は `null` です。
 
-`ws.setPivotStyleInfo(pivotIndex, info)` / `set_pivot_style_info()` は、テーブルスタイル名と、行見出し・列見出し・縞模様（行）・縞模様（列）・最後の列の各トグルを設定します。省略したフラグは `false` です。新しいピボットは、行見出し・列見出し・最後の列をオンにした `PivotStyleLight16` で始まります。定義にスタイル要素がない場合、`getPivotStyleInfo()` は `null`（Python は `None`）を返します。
+`ws.setPivotStyleInfo(pivot, patch)` / `set_pivot_style_info()` は、テーブルスタイル名と、行見出し・列見出し・縞模様（行）・縞模様（列）・最後の列の各トグルを設定します。省略したキーは値を保ちます。新しいピボットは、行見出し・列見出し・最後の列をオンにした `PivotStyleLight16` で始まります。定義にスタイル要素がない場合、`getPivotStyleInfo()` は `null`（Python は `None`）を返します。
 
 名前を指定せずに追加または置換したデータフィールドには、プロファイルのピボット用語から名前が付きます。英語のプロファイルでは `Sum of Sales`、`ja_JP` では `合計 / Sales` です。
 
-`ws.setPivotFieldSort(pivotIndex, fieldIndex, order, byField)` / `set_pivot_field_sort()` / `fm_sheet_set_pivot_field_sort` は `PivotSortOrder` を受け取ります。`Descending`（`0`）、`Ascending`（`1`）、`Manual`（`2`）のいずれかで、Python では `PivotSortOrder.DESCENDING` / `ASCENDING` / `MANUAL`、C では `FM_PIVOT_SORT_DESCENDING` / `_ASCENDING` / `_MANUAL` です。それ以外の値は拒否されます。`Manual` はフィールドのアイテムを `addPivotFieldItem()` で追加した順に保ち、by-field キーは取りません。保存時は `sortType="manual"` になります。それ以外の順序では、by-field キーが空ならラベルで並べ替えます。ラベルで追加したアイテムはキャッシュの共有アイテムのうち同じラベルのものに結び付くため、保存される `<item x>` はキャッシュと一致します。
+`ws.setPivotFieldSort(pivot, fieldIndex, order, { byField })`（Python は `set_pivot_field_sort(pivot, field_index, order, by_field=None)`、C は `fm_sheet_set_pivot_field_sort`）は `PivotSortOrder` を受け取ります。`Descending`（`0`）、`Ascending`（`1`）、`Manual`（`2`）のいずれかで、Python では `PivotSortOrder.DESCENDING` / `ASCENDING` / `MANUAL`、C では `FM_PIVOT_SORT_DESCENDING` / `_ASCENDING` / `_MANUAL` です。それ以外の値は拒否されます。`Manual` はフィールドのアイテムを `addPivotFieldItem()` で追加した順に保ち、by-field キーは取りません。保存時は `sortType="manual"` になります。それ以外の順序では、by-field キーが空ならラベルで並べ替えます。ラベルで追加したアイテムはキャッシュの共有アイテムのうち同じラベルのものに結び付くため、保存される `<item x>` はキャッシュと一致します。
 
 `addPivotField()` と `setPivotFieldAxis()` は、行フィールドと列フィールドの順序をフィールドの配置先に合わせて保ちます。行軸や列軸に追加したフィールドは、順序を別に設定しなくても表示されます。ピボットのフィールドはキャッシュのフィールドと位置で対応するため、`addPivotField()` が返すインデックスはキャッシュフィールドの位置で、同じ元の名前を再び追加するとそのフィールドを更新します。`setPivotRowFieldOrder()` / `setPivotColumnFieldOrder()` は軸のメンバー全体を設定し、リストに含めなかったフィールドは軸から外れ、重複するインデックスは拒否されます。`clearPivotFields()` は両方の順序を空にし、フィールドを削除します。
 
@@ -215,7 +208,7 @@ for cell in layout.cells:
 
 ### 日付を明示した日数単位でグループ化する
 
-`ws.setPivotFieldDateGroup(pivotIndex, fieldIndex, { periods, calendar, intervalDays, start, end })` は、Excel の「グループ化」コマンドと同じように日付フィールドをグループ化します。`periods` は `PivotDatePeriod` のビット（`Seconds`、`Minutes`、`Hours`、`Days`、`Months`、`Quarters`、`Years`）の組み合わせで、各期間はグループ用のフィールドとしてピボットキャッシュの末尾に細かい順に追加されます。`PivotDatePeriod.Days` で `intervalDays` を 1 より大きくすると、Excel の日数間隔によるグループ化です。週専用の粒度はないため、7 日単位なら `intervalDays: 7` / `interval_days=7` を使います。以下のコードは、`OrderDate` フィールドを持つ別のピボットを前提にしています。`dateField` には、そのフィールドを追加したときに返されたインデックスを渡します。`calendar` の既定は `PivotCalendar.Gregorian`、`intervalDays` は `1`、`start` / `end` は `NaN` で、`NaN` ならフィールドのデータ最小値を開始値、データ最大値に 1 日を加えた値を終了値として自動設定します。`start` / `end` を明示する場合は Excel のシリアル値です。ラベルは単位区間の日付範囲になり、明示した範囲より前後の値は `<start` / `>end` と表示されます。単位が 0、`Days` 以外の期間と組み合わせた 1 より大きい日数間隔、開始値が終了値より後、空または未知のマスク、日付以外を含むフィールドは `StatusCode.InvalidArgument` で拒否されます。
+`ws.setPivotFieldDateGroup(pivot, fieldIndex, { periods, calendar, intervalDays, start, end })` は、Excel の「グループ化」コマンドと同じように日付フィールドをグループ化します。`periods` は `PivotDatePeriod` のビット（`Seconds`、`Minutes`、`Hours`、`Days`、`Months`、`Quarters`、`Years`）の組み合わせで、各期間はグループ用のフィールドとしてピボットキャッシュの末尾に細かい順に追加されます。`PivotDatePeriod.Days` で `intervalDays` を 1 より大きくすると、Excel の日数間隔によるグループ化です。週専用の粒度はないため、7 日単位なら `intervalDays: 7` / `interval_days=7` を使います。以下のコードは、`OrderDate` フィールドを持つ別のピボットを前提にしています。`dateField` には、そのフィールドを追加したときに返されたインデックスを渡します。`calendar` の既定は `PivotCalendar.Gregorian`、`intervalDays` は `1`、`start` / `end` は `NaN` で、`NaN` ならフィールドのデータ最小値を開始値、データ最大値に 1 日を加えた値を終了値として自動設定します。`start` / `end` を明示する場合は Excel のシリアル値です。ラベルは単位区間の日付範囲になり、明示した範囲より前後の値は `<start` / `>end` と表示されます。単位が 0、`Days` 以外の期間と組み合わせた 1 より大きい日数間隔、開始値が終了値より後、空または未知のマスク、日付以外を含むフィールドは `StatusCode.InvalidArgument` で拒否されます。
 
 日付フィールドのインデックスには `addPivotField()` / `add_pivot_field()` の戻り値を使います。
 

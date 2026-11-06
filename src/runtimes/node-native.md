@@ -32,10 +32,10 @@ console.log(formulon.evalFormula('=SUM(1,2,3)').number) // 6
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  ws.setFormula(0, 0, '=1+2')
+  ws.setFormula('A1', '=1+2')
   wb.recalc()
 
-  const result = ws.getValue(0, 0)
+  const result = ws.getValue('A1')
   if (result.kind === formulon.ValueKind.Number) {
     console.log(result.number) // 3
   }
@@ -56,7 +56,7 @@ Choose WASM when you need a browser or cannot ship a native addon.
 
 ## API surface
 
-Native Node has the same `Workbook` and `Sheet` methods and enums as the WASM package, documented in [WASM API](/api/wasm#main-workbook-methods), with the same arguments, return values, and `FormulonError` failures. Like the WASM package, `createFormulon()` (the default and a named export) resolves to a frozen `Formulon` object. It holds `Workbook`, `FormulonError`, the value tables, and the module functions `evalFormula`, `getVersion`, `getStatusName`, `getErrorDisplayName`, `setLogMinLevel`, `setLogSink`, and `mergeFunctionMetadata`. The staged `index.d.ts` is the authoritative declaration file.
+Native Node has the same `Workbook` and `Sheet` methods and enums as the WASM package, documented in [WASM API](/api/wasm#main-workbook-methods), with the same arguments, return values, and `FormulonError` failures. Like the WASM package, `createFormulon()` (the default and a named export) resolves to a frozen `Formulon` object. It holds `Workbook`, `FormulonError`, the value tables, `ErrorDisplayName`, and the module functions `evalFormula`, `getVersion`, `getStatusName`, `setLogMinLevel`, `setLogSink`, `mergeFunctionMetadata`, and the state-free helpers (`getFunctionMetadata`, `listFunctionNames`, `localizeFormula`, `canonicalizeFormula`, `getLocaleFacts`, `compareText`, `getImageInfo`, and the rest of the list in the [WASM API](/api/wasm#module)). The staged `index.d.ts` is the authoritative declaration file.
 
 | Difference | WASM | Native Node |
 | --- | --- | --- |

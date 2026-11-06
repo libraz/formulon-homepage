@@ -16,6 +16,8 @@ Consider this three-cell chain:
 
 If `A1` changes to `12`, `B1` and `C1` become dirty, but their cached values stay `20` and `21` until recalculation. A successful full `recalc()` updates them to `24` and `25`. This is why hosts must recalculate before they rely on values across the workbook; a partial recalculation only updates the requested cells and the formulas they read.
 
+Recalculation is always explicit: a read (`getValue`, `getValues`, `getDisplayText`) returns the value as of the last full `recalc()` or `recalcParallel()`, never a fresh evaluation. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) tells whether edits have been made since then. It covers cells, names, the profile, and row, column and sheet edits, but not volatile functions: a workbook whose only formula is `=NOW()` reports `false` after `recalc()`. A workbook that has formulas reports `true` right after `load()`, since loaded formulas start dirty. `recalcViewport` computes the cells it needs but does not shrink the dirty set, so a dependent left outside the requested rectangle keeps the flag `true`; a failed `recalc()` leaves it set. Calling it from inside the iterative-progress callback throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, like every other `Workbook` method.
+
 ::: info Glossary: dependency graph
 A directed graph the engine builds from formulas. Each formula cell points to the cells (or named ranges, or external links) it reads from, so the recalc engine can compute things in the right order and recompute only what changed.
 :::
@@ -141,15 +143,15 @@ A full `recalc()` fills the result cells by substituting each value into the inp
 ```ts [JavaScript]
 // Column input B1 receives the values in A3:A5; B3:B5 holds =B1*2 results.
 const ws = wb.sheet(0)
-ws.setNumber(0, 1, 10) // B1
-ws.setFormula(1, 1, '=B1*2') // B2, the formula row
-for (const [i, v] of [1, 2, 3].entries()) ws.setNumber(2 + i, 0, v)
+ws.setNumber('B1', 10)
+ws.setFormula('B2', '=B1*2') // the formula row
+ws.setValues('A3', [[1], [2], [3]])
 ws.addDataTable({
   rect: { firstRow: 2, firstCol: 1, lastRow: 4, lastCol: 1 },
   colInput: { row: 0, col: 1 },
 })
 wb.recalc()
-console.log(ws.getValue(3, 1)) // { kind: 1, number: 4 }
+console.log(ws.getValue('B4')) // { kind: 1, number: 4 }
 console.log(ws.getDataTable(3, 1)?.twoDimensional) // false
 ```
 
@@ -157,13 +159,12 @@ console.log(ws.getDataTable(3, 1)?.twoDimensional) // false
 from formulon import CellRect
 
 ws = wb[0]
-ws.set_number(0, 1, 10)  # B1, the column input cell
-ws.set_formula(1, 1, "=B1*2")  # B2, the formula row
-for i, v in enumerate([1, 2, 3]):
-    ws.set_number(2 + i, 0, v)
+ws.set_number("B1", 10)  # the column input cell
+ws.set_formula("B2", "=B1*2")  # the formula row
+ws.set_values("A3", [[1], [2], [3]])
 ws.add_data_table(CellRect(2, 1, 4, 1), col_input=(0, 1))  # first_row, first_col, last_row, last_col
 wb.recalc()
-print(ws.get_value(3, 1).to_python())  # 4.0
+print(ws.get_value("B4").to_python())  # 4.0
 print(ws.get_data_table(3, 1).two_dimensional)  # False
 ```
 

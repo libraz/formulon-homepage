@@ -39,10 +39,10 @@ try {
   wb.setPinnedNow({ year: 2026, month: 10, day: 9, hour: 9, minute: 30, second: 0 })
 
   const ws = wb.sheet('Sheet1')
-  ws.setNumber(3, 1, 125000) // B4: (row, col), 0-based
+  ws.setNumber('B4', 125000)
   wb.recalc()
 
-  const forecast = ws.getValue(5, 1) // B6, holding =B4*1.1
+  const forecast = ws.getValue('B6') // holding =B4*1.1
   if (forecast.kind === ValueKind.Number) console.log(forecast.number) // 137500
 
   await writeFile('output.xlsx', wb.save())
@@ -68,10 +68,10 @@ with Workbook.load(blob) as wb:
     wb.set_pinned_now(datetime(2026, 10, 9, 9, 30, 0))
 
     ws = wb["Sheet1"]
-    ws.set_number(3, 1, 125_000)  # B4: (row, col), 0-based
+    ws.set_number("B4", 125_000)
     wb.recalc()
 
-    forecast = ws.get_value(5, 1)  # B6, holding =B4*1.1
+    forecast = ws.get_value("B6")  # holding =B4*1.1
     print(forecast.to_python())  # 137500.0
     output = wb.save()
 
@@ -79,7 +79,7 @@ with open("output.xlsx", "wb") as f:
     f.write(output)
 ```
 
-`Workbook.load` also accepts a path or a binary stream, and `save` accepts a destination in the same forms; the example passes bytes to keep the file handling visible.
+`Workbook.load` also accepts a path or a binary stream, and `save` accepts a destination in the same forms; the example passes bytes to keep the file handling visible. `wb.save("output.xlsb")` picks XLSB from the extension, and any other path writes XLSX.
 
 ## CLI
 

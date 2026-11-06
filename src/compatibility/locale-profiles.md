@@ -19,7 +19,7 @@ Formulon ships 28 profile IDs: `{mac,win}-365-{ja_JP,en_US,de_DE,fr_FR,zh_CN,ko_
 | Mac Excel 365 | `mac-365-` followed by all 14 locale codes | All 14 are measured. `mac-365-ja_JP` is the primary formula and conditional-formatting oracle; the other 13 locales have their own formula goldens. |
 | Windows Microsoft 365 | `win-365-` followed by all 14 locale codes | `win-365-ja_JP` is measured and is the workbook (PivotTable and print) oracle. The other 13 Windows profiles are estimates until a Windows capture replaces them. |
 
-`wb.getLocaleFacts(profileId)` (Python: `formulon.get_locale_facts(profile_id)`) exposes two measurement flags. `measured` describes the scalar locale facts; `collationMeasured` describes text ordering separately. The latter is true for all Mac profiles and false for every Windows profile, including `win-365-ja_JP`. Neither flag says whether a particular formula is implemented. Python uses `collation_measured`; the C record uses the same snake-case field.
+`formulon.getLocaleFacts(profileId)` (Python: `formulon.get_locale_facts(profile_id)`) exposes two measurement flags. `measured` describes the scalar locale facts; `collationMeasured` describes text ordering separately. The latter is true for all Mac profiles and false for every Windows profile, including `win-365-ja_JP`. Neither flag says whether a particular formula is implemented. Python uses `collation_measured`; the C record uses the same snake-case field.
 
 ## Locale facts
 
@@ -42,7 +42,7 @@ The following values are the current `getLocaleFacts()` data. The `array` column
 | `it_IT` | `,` | `.` | `;` | `\ .` | `VERO` / `FALSO` | `dmy` | `€`, suffix, space, 2 decimals |
 | `nl_NL` | `,` | `.` | `;` | `\ ;` | `WAAR` / `ONWAAR` | `dmy` | `€`, prefix, space, 2 decimals |
 
-`getLocaleFacts()` also exposes localized error names in `errorNames`, and `wb.listLocaleErrorNames(profileId)` (Python: `formulon.list_locale_error_names()`) returns the same list. The profile controls R1C1 letters, date and time names, and `TEXT()` format rules internally, but those fields are not part of the public `LocaleFacts` result. Do not infer any of them from the currency or separator table.
+`getLocaleFacts()` also exposes localized error names in `errorNames`, and `formulon.listLocaleErrorNames(profileId)` (Python: `formulon.list_locale_error_names()`) returns the same list. The profile controls R1C1 letters, date and time names, and `TEXT()` format rules internally, but those fields are not part of the public `LocaleFacts` result. Do not infer any of them from the currency or separator table.
 
 ## Code pages and width rules
 
@@ -93,7 +93,7 @@ The profile-controlled areas include:
 - sheet-name rules: `History` in any case is refused on add and rename under `win-*` profiles and accepted under `mac-*`; and
 - PivotTable labels and layout defaults.
 
-Formulas are stored with English function names and invariant separators. The profile changes how formula text is interpreted and how results are rendered; it does not change the stored formula syntax. `wb.getFunctionMetadata(name)` (Python: `formulon.get_function_metadata(name)`) is locale-invariant and returns structural metadata. Use the profile-aware localization methods when the user-facing function name or formula text must change. The [workbook language guide](/workbook/language) covers that boundary and the [cell language-switching guide](/cell/language-switching) covers editor behavior.
+Formulas are stored with English function names and invariant separators. The profile changes how formula text is interpreted and how results are rendered; it does not change the stored formula syntax. `formulon.getFunctionMetadata(name)` (Python: `formulon.get_function_metadata(name)`) is locale-invariant and returns structural metadata. Use the profile-aware localization methods when the user-facing function name or formula text must change. The [workbook language guide](/workbook/language) covers that boundary and the [cell language-switching guide](/cell/language-switching) covers editor behavior.
 
 ::: warning Do not silently switch profiles
 A workbook recalculated under a different profile can produce different results even when the formulas look the same. Persist the profile targeted by the application and assert it at startup.

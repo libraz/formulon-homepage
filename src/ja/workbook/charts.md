@@ -16,7 +16,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 
 グラフは、それを持つ `Sheet` ハンドル上の `objectId` で指定します。`ws.listDrawingObjects()` はアンカー付きのオブジェクトをすべて返し、種別が `DrawingObjectKind.Chart` のものがグラフです。その `objectId` を各グラフメソッドに渡します。`ws.addChart` は新しいグラフの ID を返します。
 
-グラフの移動、サイズ変更、重なり順の変更、スナップショット、削除には、画像と共通の描画メソッド `setDrawingAnchor`、`setDrawingZOrder`、`snapshotDrawing`、`restoreDrawing`、`removeDrawing` を使います。詳しくは[コメントと画像](/ja/workbook/comments-images#drawing-anchors)を参照してください。
+グラフの移動、サイズ変更、重なり順の変更、スナップショット、削除には、画像と共通の描画メソッド `setDrawingAnchor`、`setDrawingZOrder`、`snapshotDrawing`、`restoreDrawing`、`removeDrawingObject` を使います。詳しくは[コメントと画像](/ja/workbook/comments-images#drawing-anchors)を参照してください。
 
 グラフの内部では、プロットグループを `plots` のインデックス、系列を `index`（`c:idx` の値。編集しても変わりません）、軸を `id` で指定します。
 
@@ -25,7 +25,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | メソッド | 戻り値 |
 | --- | --- |
 | `ws.getChart(objectId)` | 型付きの `Chart`。そのグラフがなければ `null` |
-| `ws.getChartData(objectId)` | `ChartData`。現在のセル値に対して解決した系列。存在しないグラフでは `FormulonError` を投げます |
+| `ws.getChartData(objectId)` | `ChartData`。現在のセル値に対して解決した系列。存在しないグラフでは `StatusCode.NotFound` の `FormulonError` を投げます。`getChartPreview` と `removeDrawingObject` も、存在しない id で同じです |
 | `ws.getChartPreview(objectId, overrides)` | `ChartData`。`overrides` を適用したものとして解決した結果。ワークブックは変更されません |
 
 `chart` には、名前、説明、タイトル、凡例、`blanksAs`、`plotVisibleOnly`、`plots`、`axes`、非表示のカテゴリ、`source` が含まれます。`source` はすべての系列の元になった範囲、方向、見出しのフラグを記録し、系列が共通の範囲を持たない場合は `null` です。各プロットは種類、グループ化、系列ごとの参照、塗りつぶし、線、マーカー、データ要素、データラベルを持ちます。作成できる 7 種類以外のグラフ（レーダー、株価、サーフェスなど）も読み取れます。`ChartPlotType` はすべてのプロットグループを表し、`isChartex`、`isPivotChart`、`onChartsheet` で特殊な形式を判別できます。
@@ -56,7 +56,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | --- | --- |
 | `setChartType(objectId, plot, kind, grouping?)` | プロットグループの種類を置き換え、各系列の参照、index、順序を保ちます。系列の色、線、データ要素の書式は Excel の種類変更規則に従います。 |
 | `setChartTitle(objectId, title)` | タイトル文字列、削除を表す `null`、またはタイトルオブジェクトを受け取ります。 |
-| `setChartLegend(objectId, position, overlay, hiddenSeries?)` | 位置（`None` で凡例を削除）、重なり、非表示にする凡例項目。 |
+| `setChartLegend(objectId, patch)` | `patch` は `{ position, overlay, hiddenSeries }` です。省略したキーは値を保つため、`{ position: ChartLegendPosition.Right }` は `overlay` を変えません。`null` で凡例を削除します。凡例のないグラフでは、パッチから凡例を作り、省略したキーは Excel の既定（`Right`、`false`、`[]`）になります。`position` と `hiddenSeries` に `null` は渡せません。Python は `set_chart_legend(object_id, position=..., overlay=...)` と `set_chart_legend(object_id, None)` です。 |
 | `setChartAxis(objectId, axisId, patch)` | 表示、タイトル、`min`、`max`、`majorUnit`、`numberFormat`、`majorGridlines`、`reversed`、`logBase`、`crosses` と `crossesAt`、`tickLabelPosition`。 |
 | `setChartDisplay(objectId, patch)` | `blanksAs`、`plotVisibleOnly`、`naAsBlank`。空白セルの扱い、非表示セルを除外するかどうか、`#N/A` を空白として描くかどうか。 |
 | `setChartSeries(objectId, plot, seriesIndex, patch)` | 系列の参照、塗りつぶし、線、マーカー、スムージング、データラベル。 |
@@ -67,9 +67,9 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | `addChartSeries(objectId, plot, patch)` | 系列を末尾に追加します。パッチには `values`（散布図では `y`）が必要です。 |
 | `removeChartSeries(objectId, plot, seriesIndex)` | 系列を削除します。 |
 
-パッチでは、`undefined` のフィールドは変更なし、`null` は削除を表します。Python のパッチは `TypedDict` で、キーを省略すると変更なし、`None` は削除です。プロットの種類にないフィールドは拒否されます。`holeSize`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `nextTo`、`low`、`high`、`none` のいずれかで、`null` で既定に戻ります。色は ARGB の整数（`0xAARRGGBB`）です。
+パッチでは、`undefined` のフィールドは変更なし、`null` は削除を表します。Python ではパッチのフィールドがキーワード専用引数（`ws.set_chart_plot(object_id, 0, gap_width=80)`）で、既定値の `UNCHANGED` は変更なし、`None` は削除です。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。プロットの種類にないフィールドは拒否されます。`holeSize`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `nextTo`、`low`、`high`、`none` のいずれかで、`null` で既定に戻ります。色は ARGB の整数（`0xAARRGGBB`）です。
 
-`setChartTitle` は文字列、`null`、`{ kind, text?, formula? }`（Python は `ChartTitleInfo`）を受け取ります。`ChartTitleKind.Auto` を指定すると Excel の自動タイトルに戻ります。`setChartAxis` の `title` パッチにも同じタイトルオブジェクトを指定できます。マーカー記号には `x`、`star`、`plus`、`dot`、`dash` があります。`picture` マーカーは読み取れますが、マーカーパッチから設定できません。
+`setChartTitle` は文字列、`null`、`{ kind, text?, formula? }`（Python は `ChartTitle`）を受け取ります。`ChartTitleKind.Auto` を指定すると Excel の自動タイトルに戻ります。`setChartAxis` の `title` パッチにも同じタイトルオブジェクトを指定できます。マーカー記号には `x`、`star`、`plus`、`dot`、`dash` があります。`picture` マーカーは読み取れますが、マーカーパッチから設定できません。
 
 系列の `name`、`categories`、`x` に空文字列を渡すとその参照を削除します。`values`、`y`、`size` に空文字列を渡すと拒否されます。
 
@@ -92,10 +92,7 @@ const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 const rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
-rows.forEach((row, r) => row.forEach((v, c) => {
-  if (typeof v === 'number') ws.setNumber(r, c, v)
-  else ws.setText(r, c, v)
-}))
+ws.setValues('A1', rows)
 
 const objectId = ws.addChart({
   kind: ChartInsertKind.Column,
@@ -121,12 +118,7 @@ from formulon import ChartInsertKind, ChartLegendPosition, Workbook
 rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
 with Workbook.create_default() as wb:
     ws = wb[0]
-    for r, row in enumerate(rows):
-        for c, v in enumerate(row):
-            if isinstance(v, str):
-                ws.set_text(r, c, v)
-            else:
-                ws.set_number(r, c, v)
+    ws.set_values('A1', rows)
 
     object_id = ws.add_chart(
         ChartInsertKind.COLUMN, 'A1:B5',
@@ -135,9 +127,9 @@ with Workbook.create_default() as wb:
 
     chart = ws.get_chart(object_id)
     series_idx = chart.plots[0].series[0].index
-    ws.set_chart_series(object_id, 0, series_idx, {'fill': {'color': 0xFF2F6FED}})
-    ws.set_chart_axis(object_id, chart.axes[1].id, {'title': 'Units', 'min': 0})
-    ws.set_chart_plot(object_id, 0, {'gap_width': 80})
+    ws.set_chart_series(object_id, 0, series_idx, fill={'color': 0xFF2F6FED})
+    ws.set_chart_axis(object_id, chart.axes[1].id, title='Units', min=0)
+    ws.set_chart_plot(object_id, 0, gap_width=80)
 
     data = ws.get_chart_data(object_id)
     print(data.categories.labels, data.series[0].values)  # ['Q1', 'Q2', 'Q3', 'Q4'] [120.0, 150.0, 90.0, 180.0]

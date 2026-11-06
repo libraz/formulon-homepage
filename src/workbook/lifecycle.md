@@ -75,7 +75,7 @@ Cells, formulas, sheet structure, defined names, tables, styles, and many other 
 
 ## Recalculate
 
-When edits have been applied, calling `wb.recalc()` brings all dirty cached values back in sync with formulas. `ws.recalcViewport(rect)` updates only the dirty formula cells needed for the requested output rectangle of one sheet and leaves unrelated dirty cells pending. See [Recalculation](/workbook/recalculation) for the dependency closure, volatile functions, and iterative calculation.
+When edits have been applied, calling `wb.recalc()` brings all dirty cached values back in sync with formulas. `ws.recalcViewport(rect)` updates only the dirty formula cells needed for the requested output rectangle of one sheet and leaves unrelated dirty cells pending. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) reports whether edits have been made since the last full recalculation; a workbook with formulas reports `true` right after `load`, and `recalcViewport` does not clear it. See [Recalculation](/workbook/recalculation) for the dependency closure, volatile functions, and iterative calculation.
 
 ## Read or save
 
@@ -86,13 +86,13 @@ When every formula cache must be current, run a successful full `recalc()` befor
 ```ts [JavaScript]
 const ws = wb.sheet(0)
 wb.recalc()
-const value = ws.getValue(0, 0) // { kind: ValueKind.Number, number: ... }
+const value = ws.getValue('A1') // { kind: ValueKind.Number, number: ... }
 ```
 
 ```python [Python]
 with Workbook.load(blob) as wb:
     wb.recalc()
-    value = wb[0].get_value(0, 0)
+    value = wb[0].get_value("A1")
     saved = wb.save()
 ```
 
@@ -101,7 +101,7 @@ with Workbook.load(blob) as wb:
 …or save the entire workbook back to bytes:
 
 ```ts
-const saved = wb.save() // Uint8Array; wb.save(formulon.WorkbookFormat.Xlsb) writes XLSB
+const saved = wb.save() // Uint8Array; wb.save(formulon.WorkbookFormat.Xlsb) writes XLSB; Python wb.save("out.xlsb") picks XLSB from the extension
 ```
 
 After a successful full recalculation, the saved bytes contain formula / cached-value pairs for downstream consumers that do not run a calculation engine.

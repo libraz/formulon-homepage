@@ -35,7 +35,7 @@ Read means Formulon can parse the structure. Write means it can emit it. Preserv
   ] }
 ]" />
 
-The CLI picks the output container from the `-o` file extension. Bindings pick it from the explicit `WorkbookFormat` passed to `save(format)` (Python: `save(format=...)`), which defaults to XLSX. Readers inspect package contents, so a file name does not select the input format.
+The CLI picks the output container from the `-o` file extension. Bindings pick it from the explicit `WorkbookFormat` passed to `save(format)` (Python: `save(format=...)`), which defaults to XLSX; Python `save(path)` also picks XLSB for a `.xlsb` extension when no `format` is given. Readers inspect package contents, so a file name does not select the input format.
 
 ## Load limits
 

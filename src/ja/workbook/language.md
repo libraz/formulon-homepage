@@ -18,20 +18,20 @@ description: ローカライズされた数式を保存用の英語表記へ変�
 
 ## 数式全体を変換する
 
-両方向の変換にプロファイル ID を指定します。JavaScript では `wb.localizeFormula(formula, profileId)` と `wb.canonicalizeFormula(formula, profileId)`、Python ではワークブックを必要としないモジュール関数 `formulon.localize_formula()` と `formulon.canonicalize_formula()` を使います。これらの呼び出しは文字列を変換し、ワークブックの計算プロファイルは変更しません。
+両方向の変換にプロファイル ID を指定します。JavaScript では `formulon.localizeFormula(formula, profileId)` と `formulon.canonicalizeFormula(formula, profileId)`、Python ではモジュール関数 `formulon.localize_formula()` と `formulon.canonicalize_formula()` を使います。どちらもワークブックは不要です。これらの呼び出しは文字列を変換し、ワークブックの計算プロファイルは変更しません。
 
 ::: code-group
 
 ```ts [JavaScript]
-// wb は Workbook、ws = wb.sheet(0) です。
+// formulon は createFormulon() が解決したオブジェクト、wb は Workbook、ws = wb.sheet(0) です。
 const profile = 'mac-365-de_DE'
-const displayed = wb.localizeFormula('=SUM(1,2.5)', profile)
+const displayed = formulon.localizeFormula('=SUM(1,2.5)', profile)
 console.log(displayed) // =SUMME(1;2,5)
 
-const stored = wb.canonicalizeFormula(displayed, profile)
-ws.setFormula(0, 0, stored)
+const stored = formulon.canonicalizeFormula(displayed, profile)
+ws.setFormula('A1', stored)
 wb.recalc()
-console.log(ws.getValue(0, 0)) // { kind: 1, number: 3.5 }
+console.log(ws.getValue('A1')) // { kind: 1, number: 3.5 }
 ```
 
 ```python [Python]
@@ -42,9 +42,9 @@ profile = "mac-365-de_DE"
 displayed = formulon.localize_formula("=SUM(1,2.5)", profile)
 print(displayed)  # =SUMME(1;2,5)
 stored = formulon.canonicalize_formula(displayed, profile)
-ws.set_formula(0, 0, stored)
+ws.set_formula("A1", stored)
 wb.recalc()
-print(ws.get_value(0, 0).to_python())  # 3.5
+print(ws.get_value("A1").to_python())  # 3.5
 ```
 
 :::
@@ -55,20 +55,20 @@ CLI は保存用の英語表記で数式を受け取ります。数式全体の�
 
 ## 関数名を変換する
 
-関数選択 UI には `wb.localizeFunctionName(canonicalName, profileId)` と `wb.canonicalizeFunctionName(localizedName, profileId)` を使います。Python ではモジュール関数 `formulon.localize_function_name()` と `formulon.canonicalize_function_name()` です。未知のプロファイルや関数を指定すると、`FormulonError`（`StatusCode.InvalidArgument`。Python は `InvalidArgumentError`）が投げられます。
+関数選択 UI には `formulon.localizeFunctionName(canonicalName, profileId)` と `formulon.canonicalizeFunctionName(localizedName, profileId)` を使います。Python ではモジュール関数 `formulon.localize_function_name()` と `formulon.canonicalize_function_name()` です。未知のプロファイルや関数を指定すると、`FormulonError`（`StatusCode.InvalidArgument`。Python は `InvalidArgumentError`）が投げられます。
 
 ドイツ語、フランス語、スペイン語（スペイン・メキシコ）、ブラジルのポルトガル語、ロシア語、イタリア語、オランダ語のプロファイルには、その言語の関数名があります。日本語で名前が変わるのは `DBCS`、`DOLLAR`、`USDOLLAR` だけで、繁体字中国語では `DBCS` だけです。簡体字中国語、韓国語、タイ語、米国英語では英語の関数名のままです。関数名が同じでも、区切り文字、通貨、文字列の比較方法が同じとは限りません。
 
-`wb.getFunctionMetadata(name)`（Python は `formulon.get_function_metadata(name)`）は保存用の関数名に対する引数の数や実装状況を返し、未知の名前には `null`（`None`）を返します。結果はロケールに依存せず、翻訳済みの説明や引数ヘルプは含みません。UI に必要な場合はホスト側のカタログから提供します。
+`formulon.getFunctionMetadata(name)`（Python は `formulon.get_function_metadata(name)`）は保存用の関数名に対する引数の数や実装状況を返し、未知の名前には `null`（`None`）を返します。結果はロケールに依存せず、翻訳済みの説明や引数ヘルプは含みません。UI に必要な場合はホスト側のカタログから提供します。
 
 ## 区切り文字と表示規則を調べる
 
-ブラウザのロケールから推測せず、`wb.getLocaleFacts(profileId)` を使います。戻り値は情報のオブジェクトそのもので、未知のプロファイルでは `FormulonError` が投げられます。Python のモジュール関数 `formulon.get_locale_facts(profile_id)` も同じ情報を返します。
+ブラウザのロケールから推測せず、`formulon.getLocaleFacts(profileId)` を使います。戻り値は情報のオブジェクトそのもので、未知のプロファイルでは `FormulonError` が投げられます。Python のモジュール関数 `formulon.get_locale_facts(profile_id)` も同じ情報を返します。
 
 ::: code-group
 
 ```ts [JavaScript]
-const facts = wb.getLocaleFacts('mac-365-de_DE')
+const facts = formulon.getLocaleFacts('mac-365-de_DE')
 console.log(facts.decimalSeparator, facts.listSeparator) // , ;
 console.log(facts.trueName, facts.falseName) // WAHR FALSCH
 ```

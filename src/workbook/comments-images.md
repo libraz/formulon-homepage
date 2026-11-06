@@ -18,13 +18,13 @@ The C calls are `fm_sheet_get_threaded_comment_count`, `fm_sheet_get_threaded_co
 
 ## Image bytes and drawing anchors {#drawing-anchors}
 
-`wb.getImageInfo(bytes)` recognizes PNG, JPEG, GIF, and BMP bytes and returns `ImageFormat` plus pixel dimensions without changing the workbook. `ws.listDrawingObjects()` lists pictures, charts, shapes, groups, connectors, and other anchored objects. Picture metadata includes the `objectId`, anchor kind, `AnchorEditAs`, cell coordinates, offsets and sizes in EMU (English Metric Units; 12,700 per point), `name`, `description`, `mediaPath`, and `imageFormat`. `ws.getImage(objectId)` returns a copy of the picture as `{ format, pxWidth, pxHeight, bytes }`, or `null` when the sheet has no such picture (Python `get_image()` returns the bytes or `None`).
+`formulon.getImageInfo(bytes)` recognizes PNG, JPEG, GIF, and BMP bytes and returns `ImageFormat` plus pixel dimensions; it reads no workbook, so it lives on the `formulon` object (Python `formulon.get_image_info(data)`). `ws.listDrawingObjects()` lists pictures, charts, shapes, groups, connectors, and other anchored objects. Picture metadata includes the `objectId`, anchor kind, `AnchorEditAs`, cell coordinates, offsets and sizes in EMU (English Metric Units; 12,700 per point), `name`, `description`, `mediaPath`, and `imageFormat`. `ws.getImage(objectId)` returns a copy of the picture as `{ format, pxWidth, pxHeight, bytes }`, or `null` when the sheet has no such picture (Python `get_image()` returns the bytes or `None`).
 
-`ws.addImage(bytes, { name, description, anchor })` accepts a one-cell or two-cell `anchor` (`anchorKind`, `editAs`, `row`, `col`, offsets, `widthEmu`, `heightEmu`) and returns the object id. Existing absolute anchors can be read through `listDrawingObjects`, but this API cannot insert an absolute anchor. `AnchorEditAs` controls how a two-cell picture follows edits. A zero width or height uses the probed pixel size in EMU. `ws.removeDrawingObject(objectId)` removes a picture or chart while leaving other drawing objects; unused media is removed when no object references it. One-cell and two-cell picture anchors update with row and column insertions and deletions.
+`ws.addImage(bytes, { name, description, anchor })` accepts a one-cell or two-cell `anchor` (`anchorKind`, `editAs`, `row`, `col`, offsets, `widthEmu`, `heightEmu`) and returns the object id. Existing absolute anchors can be read through `listDrawingObjects`, but this API cannot insert an absolute anchor. `AnchorEditAs` controls how a two-cell picture follows edits. A zero width or height uses the probed pixel size in EMU. `ws.removeDrawingObject(objectId)` removes a picture or chart while leaving other drawing objects and throws `StatusCode.NotFound` for an unknown id; unused media is removed when no object references it. One-cell and two-cell picture anchors update with row and column insertions and deletions.
 
 `ws.setDrawingAnchor(objectId, anchor)` moves or resizes an existing picture or chart while keeping its id, name, and other elements (for a picture, crop, rotation, and flips). It accepts one-cell or two-cell placements; a zero width or height keeps the current size. `ws.setDrawingZOrder(objectId, index)` moves the picture or chart to an object-list index, where `0` is the back and the last index is the top. `ws.snapshotDrawing(objectId)` captures an opaque, versioned byte string containing the object's list position, element, relationships, and media or chart parts. `ws.restoreDrawing(bytes)` replaces the object with the same id at its recorded position and returns the id, or accepts `{ newId: true }` to add a copy on top with a fresh id. A snapshot can be restored into another sheet. Parsed OOXML drawings are required; retained XLSB drawings report `StatusCode.IoDrawingUnparseable`.
 
-The C calls are `fm_workbook_get_image_info`, `fm_sheet_get_drawing_object_count`, `fm_sheet_get_drawing_object_at`, `fm_sheet_get_image`, `fm_sheet_add_image`, `fm_sheet_remove_drawing`, `fm_sheet_set_drawing_anchor`, `fm_sheet_set_drawing_z_order`, `fm_sheet_snapshot_drawing`, and `fm_sheet_restore_drawing`. The renderer and hit testing remain outside this API.
+The C calls are `fm_get_image_info`, `fm_sheet_get_drawing_object_count`, `fm_sheet_get_drawing_object_at`, `fm_sheet_get_image`, `fm_sheet_add_image`, `fm_sheet_remove_drawing`, `fm_sheet_set_drawing_anchor`, `fm_sheet_set_drawing_z_order`, `fm_sheet_snapshot_drawing`, and `fm_sheet_restore_drawing`. The renderer and hit testing remain outside this API.
 
 ::: code-group
 
@@ -36,7 +36,7 @@ using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='), c => c.charCodeAt(0))
 
-console.log(wb.getImageInfo(png)) // { format: 1, pxWidth: 1, pxHeight: 1 }
+console.log(formulon.getImageInfo(png)) // { format: 1, pxWidth: 1, pxHeight: 1 }
 const objectId = ws.addImage(png, { name: 'dot', anchor: { row: 0, col: 0 } })
 console.log(ws.listDrawingObjects())
 console.log(ws.getImage(objectId).bytes.length)
@@ -50,12 +50,13 @@ console.log(ws.listThreadedComments().length, wb.listPeople().length) // 0 0
 ```
 
 ```python [Python]
+import formulon
 from formulon import Workbook
 
 png = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010804000000b51c0c020000000b4944415478da6364f80f00010501012718e3660000000049454e44ae426082')
 with Workbook.create_default() as wb:
     ws = wb[0]
-    print(wb.get_image_info(png))
+    print(formulon.get_image_info(png))
     object_id = ws.add_image(png, name='dot', row=0, col=0)
     print(ws.list_drawing_objects())
     print(len(ws.get_image(object_id)))

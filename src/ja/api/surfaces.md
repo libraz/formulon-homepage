@@ -59,14 +59,16 @@ description: Formulon の JavaScript/WASM、Native Node、Python、CLI、C の�
 | ワークブックの解放 | `wb.dispose()` または `using` 宣言。メソッド実行中は `TypeError` | `wb.dispose()` または `using` 宣言。メソッド実行中は `TypeError` | `wb.close()` または `with` ブロック |
 | メモリ使用量の推定 | — | `wb.getMemoryUsage()` | `wb.get_memory_usage()` |
 | 並列再計算 | `wb.recalcParallel()`。ワーカーを使うのは `@libraz/formulon/threads` だけ | `wb.recalcParallel()` | — |
-| スカラーの読み取り専用評価 | `ws.evaluateFormula()` | `ws.evaluateFormula()` | —（`ws.evaluate_formula_array()` を使う） |
+| スカラーの読み取り専用評価 | `ws.evaluateFormula()` | `ws.evaluateFormula()` | `ws.evaluate_formula()` |
 | 反復計算の進捗コールバック | `wb.setIterativeProgress()` | `wb.setIterativeProgress()` | — |
 | ログの受け取り先 | `formulon.setLogSink()` | `formulon.setLogSink()` | —（`formulon.set_log_min_level()` のみ） |
-| プロファイルと関数カタログのヘルパー | `wb` のメソッド: `localizeFormula()`、`getLocaleFacts()`、`compareText()`、`getFunctionMetadata()` など | WASM と同じ | モジュール関数: `formulon.localize_formula()`、`formulon.get_locale_facts()`、`formulon.compare_text()`、`formulon.get_function_metadata()` など |
+| プロファイル、関数カタログ、画像のヘルパー | `formulon` のメンバー: `localizeFormula()`、`getLocaleFacts()`、`compareText()`、`getFunctionMetadata()`、`getImageInfo()` など | WASM と同じ | モジュール関数: `formulon.localize_formula()`、`formulon.get_locale_facts()`、`formulon.compare_text()`、`formulon.get_function_metadata()`、`formulon.get_image_info()` など |
 | 失敗の型とコード | `FormulonError`。`code` は `StatusCode.InvalidArgument` | WASM と同じ | サブクラスを持つ `FormulonError`。`code` は `StatusCode.INVALID_ARGUMENT` |
-| スタイルの一括登録 | —（`addFont()`、`addFill()`、`addBorder()`、`addCellXf()` を 1 件ずつ呼ぶ） | — | `wb.add_batch()` |
+| エラーの表示名 | `ErrorDisplayName[code]` | `ErrorDisplayName[code]` | `ErrorCode.display_name` |
+| セルへの添字アクセス | —（`ws.getValue('A1')`） | — | `ws['A1']`、`ws[row, col]`、および同じ形の代入 |
+| シートの取得 | `wb.sheet(key)`、`wb.listSheets()` | WASM と同じ | `wb[key]`、`len(wb)`、反復、`in`、および `wb.sheet(key)` |
 
-引数の契約はバインディング間で共通です。2 つの JS パッケージは、エンジン呼び出しの前にすべての位置引数を検査します。引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError` で、どちらのパッケージも既定値で補いません。型が正しい呼び出しをエンジンが拒否した場合は `FormulonError` を送出し、不正な値には `StatusCode.InvalidArgument`（2）を使います。`@libraz/formulon-native` の TypeScript 宣言は `@libraz/formulon` と同じ列挙型（`PivotAxis`、`PivotAggregation`、`PivotSortOrder` など）を使うため、一方のパッケージの型で書いたコードは他方でもコンパイルできます。Python は `Value` のペイロードを検証し（`ValueError` または `TypeError`）、整数引数の範囲を検査します（`ValueError`）。`FormulonError` のサブクラスは `ValueError`、`KeyError`、`IndexError` も兼ねます。C ABI は不正な UTF-8 を `FM_STATUS_BINDING_UTF8ENCODING_ERROR`（7002）で拒否し、インデックス、個数、アウトラインレベルの引数の範囲を検査します。どのバインディングもこれらのステータスを返します。C の公開レコードは固定レイアウトなので、ネイティブのクライアントはリンクするヘッダーに合わせて再コンパイルする必要があります。
+セルの引数は 3 つのバインディングすべてで `(row, col)` と A1 文字列のどちらでも受け取り、矩形は `'A1:B2'` を受け取ります。コレクションは `list*` で読み、テーブル、ピボット、条件付き書式のルール、保護範囲は番号でも名前でも指定できます。引数の契約はバインディング間で共通です。2 つの JS パッケージは、エンジン呼び出しの前にすべての位置引数を検査します。引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError` で、どちらのパッケージも既定値で補いません。型が正しい呼び出しをエンジンが拒否した場合は `FormulonError` を送出し、不正な値には `StatusCode.InvalidArgument`（2）を使います。`@libraz/formulon-native` の TypeScript 宣言は `@libraz/formulon` と同じ列挙型（`PivotAxis`、`PivotAggregation`、`PivotSortOrder` など）を使うため、一方のパッケージの型で書いたコードは他方でもコンパイルできます。Python は `Value` のペイロードを検証し（`ValueError` または `TypeError`）、整数引数の範囲を検査します（`ValueError`）。`FormulonError` のサブクラスは `ValueError`、`KeyError`、`IndexError` も兼ねます。C ABI は不正な UTF-8 を `FM_STATUS_BINDING_UTF8ENCODING_ERROR`（7002）で拒否し、インデックス、個数、アウトラインレベルの引数の範囲を検査します。どのバインディングもこれらのステータスを返します。C の公開レコードは固定レイアウトなので、ネイティブのクライアントはリンクするヘッダーに合わせて再コンパイルする必要があります。
 
 CLI が公開するのは一部だけです。並列再計算の `--threads`、`--iterative`、4 つのサブコマンドがあります。
 

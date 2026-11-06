@@ -25,7 +25,7 @@ Within a chart, a plot group is addressed by its index in `plots`, a series by i
 | Method | Returns |
 | --- | --- |
 | `ws.getChart(objectId)` | The typed `Chart`, or `null` when the sheet has no such chart |
-| `ws.getChartData(objectId)` | `ChartData`: series resolved against the current cell values; throws `FormulonError` for an unknown chart |
+| `ws.getChartData(objectId)` | `ChartData`: series resolved against the current cell values; throws `FormulonError` with `StatusCode.NotFound` for an unknown chart; `getChartPreview` and `removeDrawingObject` do the same for an unknown id |
 | `ws.getChartPreview(objectId, overrides)` | The same, as if `overrides` were applied; the workbook is unchanged |
 
 `chart` carries the name, description, title, legend, `blanksAs`, `plotVisibleOnly`, `plots`, `axes`, hidden categories, and `source`. `source` records the range, direction, and header flags the series were split from, or is `null` when the series do not share one. Each plot has its type, grouping, and per-series references, fill, line, marker, data points and data labels. A chart type outside the seven creatable kinds, such as radar, stock or surface, is still readable: `ChartPlotType` covers every plot group, and `isChartex`, `isPivotChart` and `onChartsheet` tell the special forms apart.
@@ -56,7 +56,7 @@ Every edit throws `FormulonError` on failure and returns nothing, except `addCha
 | --- | --- |
 | `setChartType(objectId, plot, kind, grouping?)` | Replaces a plot group's type while keeping each series' references, idx and order. Series colors, lines and point formatting follow Excel's type-change rules. |
 | `setChartTitle(objectId, title)` | Accepts title text, `null` to remove the title, or a title object. |
-| `setChartLegend(objectId, position, overlay, hiddenSeries?)` | Position (`None` removes the legend), overlay, and the hidden legend entries. |
+| `setChartLegend(objectId, patch)` | `patch` is `{ position, overlay, hiddenSeries }`; an omitted key keeps its value, so `{ position: ChartLegendPosition.Right }` leaves `overlay` alone. `null` removes the legend. A chart with no legend gets one from the patch, with Excel's defaults (`Right`, `false`, `[]`) for the keys left out. `position` and `hiddenSeries` cannot be `null`. Python: `set_chart_legend(object_id, position=..., overlay=...)` and `set_chart_legend(object_id, None)`. |
 | `setChartAxis(objectId, axisId, patch)` | Visibility, title, `min`, `max`, `majorUnit`, `numberFormat`, `majorGridlines`, `reversed`, `logBase`, `crosses` with `crossesAt`, and `tickLabelPosition`. |
 | `setChartDisplay(objectId, patch)` | `blanksAs`, `plotVisibleOnly`, and `naAsBlank`: how blanks plot, whether hidden cells are skipped, and whether `#N/A` draws as blank. |
 | `setChartSeries(objectId, plot, seriesIndex, patch)` | A series' references, fill, line, marker, smoothing and data labels. |
@@ -67,9 +67,9 @@ Every edit throws `FormulonError` on failure and returns nothing, except `addCha
 | `addChartSeries(objectId, plot, patch)` | Appends a series; the patch must set `values` (`y` for a scatter plot). |
 | `removeChartSeries(objectId, plot, seriesIndex)` | Removes a series. |
 
-In a patch, an `undefined` field means keep and `null` means clear. In Python the patch is a `TypedDict`: an omitted key means keep and `None` means clear. A field the plot type does not have is rejected, and `holeSize` (10 to 90) applies to doughnut plots only. On an axis, a `null` `logBase` makes the axis linear, `crosses: ChartAxisCrosses.At` reads `crossesAt`, and `tickLabelPosition` is `nextTo`, `low`, `high` or `none`, with `null` restoring the default. Colors are ARGB integers (`0xAARRGGBB`).
+In a patch, an `undefined` field means keep and `null` means clear. In Python the patch fields are keyword-only arguments (`ws.set_chart_plot(object_id, 0, gap_width=80)`) that default to `UNCHANGED`, which means keep, and `None` means clear; a nested field such as `fill` is a `TypedDict` that follows the same rule. A field the plot type does not have is rejected, and `holeSize` (10 to 90) applies to doughnut plots only. On an axis, a `null` `logBase` makes the axis linear, `crosses: ChartAxisCrosses.At` reads `crossesAt`, and `tickLabelPosition` is `nextTo`, `low`, `high` or `none`, with `null` restoring the default. Colors are ARGB integers (`0xAARRGGBB`).
 
-`setChartTitle` accepts text, `null`, or `{ kind, text?, formula? }` (`ChartTitleInfo` in Python). Use `ChartTitleKind.Auto` to return the chart to Excel's automatic title. The `title` patch on `setChartAxis` accepts the same title object. Marker symbols include `x`, `star`, `plus`, `dot` and `dash`; `picture` markers can be read but cannot be set with a marker patch.
+`setChartTitle` accepts text, `null`, or `{ kind, text?, formula? }` (`ChartTitle` in Python). Use `ChartTitleKind.Auto` to return the chart to Excel's automatic title. The `title` patch on `setChartAxis` accepts the same title object. Marker symbols include `x`, `star`, `plus`, `dot` and `dash`; `picture` markers can be read but cannot be set with a marker patch.
 
 An empty string for a series' `name`, `categories` or `x` removes that reference; an empty `values`, `y` or `size` is rejected.
 
@@ -92,10 +92,7 @@ const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 const rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
-rows.forEach((row, r) => row.forEach((v, c) => {
-  if (typeof v === 'number') ws.setNumber(r, c, v)
-  else ws.setText(r, c, v)
-}))
+ws.setValues('A1', rows)
 
 const objectId = ws.addChart({
   kind: ChartInsertKind.Column,
@@ -121,12 +118,7 @@ from formulon import ChartInsertKind, ChartLegendPosition, Workbook
 rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
 with Workbook.create_default() as wb:
     ws = wb[0]
-    for r, row in enumerate(rows):
-        for c, v in enumerate(row):
-            if isinstance(v, str):
-                ws.set_text(r, c, v)
-            else:
-                ws.set_number(r, c, v)
+    ws.set_values('A1', rows)
 
     object_id = ws.add_chart(
         ChartInsertKind.COLUMN, 'A1:B5',
@@ -135,9 +127,9 @@ with Workbook.create_default() as wb:
 
     chart = ws.get_chart(object_id)
     series_idx = chart.plots[0].series[0].index
-    ws.set_chart_series(object_id, 0, series_idx, {'fill': {'color': 0xFF2F6FED}})
-    ws.set_chart_axis(object_id, chart.axes[1].id, {'title': 'Units', 'min': 0})
-    ws.set_chart_plot(object_id, 0, {'gap_width': 80})
+    ws.set_chart_series(object_id, 0, series_idx, fill={'color': 0xFF2F6FED})
+    ws.set_chart_axis(object_id, chart.axes[1].id, title='Units', min=0)
+    ws.set_chart_plot(object_id, 0, gap_width=80)
 
     data = ws.get_chart_data(object_id)
     print(data.categories.labels, data.series[0].values)  # ['Q1', 'Q2', 'Q3', 'Q4'] [120.0, 150.0, 90.0, 180.0]

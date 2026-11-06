@@ -25,7 +25,7 @@ On Mac profiles, `compare` includes measured expansions and the compare-only ter
 
 Every `mac-*` profile uses an order-preserving key generated from measured Mac Excel tables. The key contains primary, secondary, dynamic, and compare-only tertiary weights, plus the measured rules for word-sort symbols and trailing ignorable marks. Each locale has its own table and its own formula oracle; the tables are not a universal Unicode collation.
 
-The Windows profiles build keys from the same locale tables under host rules measured on Windows Excel 365 ja-JP, a Windows word sort. Hyphen and apostrophe count only after every other difference, `æ` equals `ae`, half-width kana sort before full-width and katakana before hiragana, and Thai prefix vowels keep their position and sort before the consonants. Width differs only at comparison strength, kana type also at dynamic strength. Han order follows the locale's own rule. Collation order is reported as not measured for every Windows profile, including `win-365-ja_JP`, whose scalar locale facts are measured. `wb.getLocaleFacts(profileId).collationMeasured` (Python: `formulon.get_locale_facts(profile_id).collation_measured`) distinguishes the two: true for Mac profiles and false for Windows profiles.
+The Windows profiles build keys from the same locale tables under host rules measured on Windows Excel 365 ja-JP, a Windows word sort. Hyphen and apostrophe count only after every other difference, `æ` equals `ae`, half-width kana sort before full-width and katakana before hiragana, and Thai prefix vowels keep their position and sort before the consonants. Width differs only at comparison strength, kana type also at dynamic strength. Han order follows the locale's own rule. Collation order is reported as not measured for every Windows profile, including `win-365-ja_JP`, whose scalar locale facts are measured. `formulon.getLocaleFacts(profileId).collationMeasured` (Python: `formulon.get_locale_facts(profile_id).collation_measured`) distinguishes the two: true for Mac profiles and false for Windows profiles.
 
 ### Results that differ between Mac and Windows
 
@@ -83,7 +83,7 @@ Do not replace these rules with `Intl.Collator` defaults or a single Unicode nor
 
 ## Compare text outside a formula
 
-Use `wb.compareText(a, b, strength, profileId)` (Python: `formulon.compare_text(a, b, strength, profile_id)`) when a host UI needs the same comparison as the engine. It returns `-1`, `0`, or `1`. `wb.getCollationClasses(values, strength, profileId)` (Python: `formulon.get_collation_classes(...)`) groups typed values and returns `{ classIds, classCount }`. Class IDs start at 0 in ascending `SORT` order: numbers, text, booleans, errors by code, then blanks. A number and its text spelling stay in different classes. IDs belong to one call; retain typed values rather than storing IDs across calls.
+Use `formulon.compareText(a, b, strength, profileId)` (Python: `formulon.compare_text(a, b, strength, profile_id)`) when a host UI needs the same comparison as the engine. It returns `-1`, `0`, or `1`. `formulon.getCollationClasses(values, strength, profileId)` (Python: `formulon.get_collation_classes(...)`) groups typed values and returns `{ classIds, classCount }`. Class IDs start at 0 in ascending `SORT` order: numbers, text, booleans, errors by code, then blanks. A number and its text spelling stay in different classes. IDs belong to one call; retain typed values rather than storing IDs across calls.
 
 ::: code-group
 
@@ -91,12 +91,7 @@ Use `wb.compareText(a, b, strength, profileId)` (Python: `formulon.compare_text(
 import createFormulon, { CollationStrength } from '@libraz/formulon' // native: the staged index.mjs
 
 const formulon = await createFormulon()
-const wb = formulon.Workbook.createDefault()
-try {
-  console.log(wb.compareText('straße', 'strasse', CollationStrength.Compare, 'mac-365-en_US')) // 0
-} finally {
-  wb.dispose()
-}
+console.log(formulon.compareText('straße', 'strasse', CollationStrength.Compare, 'mac-365-en_US')) // 0
 ```
 
 ```python [Python]
@@ -125,7 +120,7 @@ try {
   const ws = wb.sheet(0)
   for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
     wb.setExcelProfileId(profile)
-    ws.setFormula(0, 0, '=SORT({"coop";"co-op"})')
+    ws.setFormula('A1', '=SORT({"coop";"co-op"})')
     wb.recalc()
     console.log(profile, [0, 1].map(row => ws.getDisplayText(row, 0).text))
   }
@@ -143,7 +138,7 @@ try {
   const ws = wb.sheet(0)
   for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
     wb.setExcelProfileId(profile)
-    ws.setFormula(0, 0, '=SORT({"coop";"co-op"})')
+    ws.setFormula('A1', '=SORT({"coop";"co-op"})')
     wb.recalc()
     console.log(profile, [0, 1].map(row => ws.getDisplayText(row, 0).text))
   }
@@ -159,7 +154,7 @@ with Workbook.create_default() as wb:
     ws = wb[0]
     for profile in ("mac-365-ja_JP", "win-365-ja_JP"):
         wb.set_excel_profile_id(profile)
-        ws.set_formula(0, 0, '=SORT({"coop";"co-op"})')
+        ws.set_formula("A1", '=SORT({"coop";"co-op"})')
         wb.recalc()
         print(profile, [ws.get_display_text(row, 0).text for row in (0, 1)])
 ```

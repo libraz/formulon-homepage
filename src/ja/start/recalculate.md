@@ -39,10 +39,10 @@ try {
   wb.setPinnedNow({ year: 2026, month: 10, day: 9, hour: 9, minute: 30, second: 0 })
 
   const ws = wb.sheet('Sheet1')
-  ws.setNumber(3, 1, 125000) // B4。(row, col) で 0 始まり
+  ws.setNumber('B4', 125000)
   wb.recalc()
 
-  const forecast = ws.getValue(5, 1) // B6。数式 =B4*1.1 を持つ
+  const forecast = ws.getValue('B6') // 数式 =B4*1.1 を持つ
   if (forecast.kind === ValueKind.Number) console.log(forecast.number) // 137500
 
   await writeFile('output.xlsx', wb.save())
@@ -68,10 +68,10 @@ with Workbook.load(blob) as wb:
     wb.set_pinned_now(datetime(2026, 10, 9, 9, 30, 0))
 
     ws = wb["Sheet1"]
-    ws.set_number(3, 1, 125_000)  # B4。(row, col) で 0 始まり
+    ws.set_number("B4", 125_000)
     wb.recalc()
 
-    forecast = ws.get_value(5, 1)  # B6。数式 =B4*1.1 を持つ
+    forecast = ws.get_value("B6")  # 数式 =B4*1.1 を持つ
     print(forecast.to_python())  # 137500.0
     output = wb.save()
 
@@ -79,7 +79,7 @@ with open("output.xlsx", "wb") as f:
     f.write(output)
 ```
 
-`Workbook.load` はパスやバイナリストリームも受け取り、`save` も同じ形式の保存先を受け取ります。この例ではファイルの扱いが見えるように、バイト列を渡しています。
+`Workbook.load` はパスやバイナリストリームも受け取り、`save` も同じ形式の保存先を受け取ります。この例ではファイルの扱いが見えるように、バイト列を渡しています。`wb.save("output.xlsb")` は拡張子から XLSB を選び、それ以外のパスは XLSX で書きます。
 
 ## CLI
 

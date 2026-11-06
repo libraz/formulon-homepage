@@ -19,7 +19,7 @@ Formulon は 28 個のプロファイル ID を提供します。形式は `{mac
 | Mac Excel 365 | 14 ロケールすべてに対する `mac-365-` | 14 個すべて実測済みです。`mac-365-ja_JP` が数式と条件付き書式の主 Oracle で、ほかの 13 ロケールにも専用の数式ゴールデンがあります。 |
 | Windows Microsoft 365 | 14 ロケールすべてに対する `win-365-` | `win-365-ja_JP` は実測済みで、ワークブック（ピボットテーブルと印刷）の Oracle です。ほかの 13 個は、Windows での取得に置き換わるまで推定値です。 |
 
-`wb.getLocaleFacts(profileId)`（Python では `formulon.get_locale_facts(profile_id)`）は測定状況を 2 つのフラグで返します。`measured` は区切り文字や通貨などのロケール情報、`collationMeasured` は文字列の照合順序についての測定状況です。後者はすべての Mac プロファイルで true、`win-365-ja_JP` を含むすべての Windows プロファイルで false です。どちらも個々の関数が実装済みかどうかは示しません。Python と C のフィールド名は `collation_measured` です。
+`formulon.getLocaleFacts(profileId)`（Python では `formulon.get_locale_facts(profile_id)`）は測定状況を 2 つのフラグで返します。`measured` は区切り文字や通貨などのロケール情報、`collationMeasured` は文字列の照合順序についての測定状況です。後者はすべての Mac プロファイルで true、`win-365-ja_JP` を含むすべての Windows プロファイルで false です。どちらも個々の関数が実装済みかどうかは示しません。Python と C のフィールド名は `collation_measured` です。
 
 ## ロケール情報
 
@@ -42,7 +42,7 @@ Formulon は 28 個のプロファイル ID を提供します。形式は `{mac
 | `it_IT` | `,` | `.` | `;` | `\ .` | `VERO` / `FALSO` | `dmy` | `€`、suffix、空白、2 桁 |
 | `nl_NL` | `,` | `.` | `;` | `\ ;` | `WAAR` / `ONWAAR` | `dmy` | `€`、prefix、空白、2 桁 |
 
-`getLocaleFacts()` は、ローカライズされたエラー名も `errorNames` で返します。同じ一覧は `wb.listLocaleErrorNames(profileId)`（Python では `formulon.list_locale_error_names()`）でも取得できます。R1C1 の文字、日付・時刻名、`TEXT()` の書式規則はプロファイルが内部で制御しますが、公開されている `LocaleFacts` の結果には含まれません。これらを通貨や区切り文字の表から推測しないでください。
+`getLocaleFacts()` は、ローカライズされたエラー名も `errorNames` で返します。同じ一覧は `formulon.listLocaleErrorNames(profileId)`（Python では `formulon.list_locale_error_names()`）でも取得できます。R1C1 の文字、日付・時刻名、`TEXT()` の書式規則はプロファイルが内部で制御しますが、公開されている `LocaleFacts` の結果には含まれません。これらを通貨や区切り文字の表から推測しないでください。
 
 ## コードページと文字幅
 
@@ -93,7 +93,7 @@ Formulon は 28 個のプロファイル ID を提供します。形式は `{mac
 - シート名の規則（`win-*` プロファイルでは、追加と名前変更で大文字小文字を問わず `History` を拒否し、`mac-*` プロファイルでは受け付けます）
 - ピボットテーブルのラベルとレイアウトの既定値
 
-数式は、英語の関数名と不変の区切り文字で保存されます。プロファイルが変えるのは数式テキストの解釈と結果の表示であり、保存形式ではありません。`wb.getFunctionMetadata(name)`（Python では `formulon.get_function_metadata(name)`）はロケールに依存せず、構造的なメタデータを返します。利用者向けの関数名や数式テキストを変える場合は、プロファイル対応のローカライズメソッドを使ってください。[ワークブックの言語ガイド](/ja/workbook/language)で境界を、[セルの言語切り替え](/ja/cell/language-switching)でエディターの挙動を説明しています。
+数式は、英語の関数名と不変の区切り文字で保存されます。プロファイルが変えるのは数式テキストの解釈と結果の表示であり、保存形式ではありません。`formulon.getFunctionMetadata(name)`（Python では `formulon.get_function_metadata(name)`）はロケールに依存せず、構造的なメタデータを返します。利用者向けの関数名や数式テキストを変える場合は、プロファイル対応のローカライズメソッドを使ってください。[ワークブックの言語ガイド](/ja/workbook/language)で境界を、[セルの言語切り替え](/ja/cell/language-switching)でエディターの挙動を説明しています。
 
 ::: warning プロファイルを暗黙に切り替えない
 同じ数式に見えても、別プロファイルで再計算すると結果が変わる場合があります。アプリが対象にするプロファイル ID を永続化し、起動時に確認してください。

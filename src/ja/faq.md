@@ -230,6 +230,10 @@ WASM、Python、CLI、Native Node は同じ C++ コアを使います。応答�
 
 まず代表的なワークブックを少数用意し、数式をダンプし、対象 Excel プロファイルと出力を比較し、そのファイルを CI に入れてください。
 
+### セルを編集したのに、読み取りが古い値を返すのはなぜですか？
+
+再計算は明示的です。`getValue`、`getValues`、`getDisplayText`（Python は `get_value`、`get_values`、`get_display_text`）が返すのは最後の全体 `recalc()` の時点の値で、編集しても更新されません。編集のあとに `wb.recalc()` を呼んでください。編集が再計算を待っているかどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で確認できます。編集のあとは `true` で、数式を持つワークブックを読み込んだ直後も `true` です。`recalcViewport` は指定したセルだけを計算し、ほかの依存セルが残る間はフラグを下げません。[再計算](/ja/workbook/recalculation) を参照してください。
+
 ### Microsoft Excel と法的に結びついていますか？
 
 実行時に Microsoft のランタイム、サービス、SDK、製品ライセンスは必要ありません。Excel は開発時に Oracle データを取得するための参照実装として使います。

@@ -84,7 +84,7 @@ Python's `Workbook.load(data)` raises `FormulonError` the same way (`InvalidArgu
 
 ## Formula returns an Excel error
 
-Excel errors are values. `#DIV/0!`, `#VALUE!`, and `#NAME?` do not mean the host API failed. Check `value.kind` for `ValueKind.Error` and read `value.errorCode` (`error_code` in Python); `formulon.getErrorDisplayName(code)` (Python `get_error_display_name`) turns the code into text such as `#DIV/0!`.
+Excel errors are values. `#DIV/0!`, `#VALUE!`, and `#NAME?` do not mean the host API failed. Check `value.kind` for `ValueKind.Error` and read `value.errorCode` (`error_code` in Python); `ErrorDisplayName[code]` (Python `error_code.display_name`) turns the code into text such as `#DIV/0!`, with no workbook needed.
 
 The CLI follows the same rule for malformed `eval` syntax: `formulon eval '=SUM('` prints `#NAME?` to stdout and exits `0`. Check stdout when a script must reject malformed formula text; a non-zero exit is reserved for usage, IO, or engine failures.
 

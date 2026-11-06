@@ -7,7 +7,7 @@ description: 'Structural workbook edits in the WASM, Native Node, and Python API
 The `Workbook` and `Sheet` handles expose structural edits in addition to cell mutation and recalculation. WASM, Native Node, and Python expose broad APIs through the same C ABI; the CLI focuses on recalculation and inspection rather than fine-grained edits. Whole-workbook operations (sheets, names, tables, styles, settings) are called on `wb`; everything that targets one sheet is called on its `Sheet` handle `ws = wb.sheet(key)`. A failed call throws `FormulonError` whose `code` is the `StatusCode` named below; Python spells the members `StatusCode.INVALID_SHEET_NAME` and so on.
 
 ::: info Glossary: zero-based coordinates
-Binding addresses are `(row, col)` on a `Sheet` handle, with all indices starting at 0. `Sheet1!A1` is `(0, 0)` on `wb.sheet(0)`. The numeric form avoids locale-specific address parsing and matches the C ABI. The A1 helpers `ws.get('A1')`, `ws.set('A1', value)` and the one-string forms of `getFormula` / `setFormula` accept one cell of that sheet; use other A1 text only where a CLI or formula explicitly expects it.
+Binding addresses are `(row, col)` on a `Sheet` handle, with all indices starting at 0. `Sheet1!A1` is `(0, 0)` on `wb.sheet(0)`. The numeric form avoids locale-specific address parsing and matches the C ABI. Every method that takes a cell also accepts one A1 string of that sheet in place of the pair (`ws.setValue('A1', 42)`), and a method that takes a rectangle accepts `'A1:B2'`. A sheet-qualified or multi-cell string where one cell is expected throws `StatusCode.InvalidArgument`.
 :::
 
 ## Sheets
@@ -53,15 +53,15 @@ import createFormulon, { ValueKind } from '@libraz/formulon'
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-ws.setNumber(0, 0, 10) // A1
-ws.setBool(0, 1, true) // B1
-ws.setText(0, 2, 'sku-001') // C1
-ws.setFormula(0, 3, '=SUM(A1:A10)') // D1
-ws.setBlank(0, 4) // E1
+ws.setNumber('A1', 10)
+ws.setBool('B1', true)
+ws.setText('C1', 'sku-001')
+ws.setFormula('D1', '=SUM(A1:A10)')
+ws.setBlank('E1')
 wb.recalc()
-const result = ws.getValue(0, 3)
+const result = ws.getValue('D1')
 if (result.kind === ValueKind.Number) console.log(result.number) // 10
-console.log(ws.get('C1')) // { kind: 3, text: 'sku-001' }
+console.log(ws.getValue('C1')) // { kind: 3, text: 'sku-001' }
 ```
 
 ```python [Python]
@@ -69,34 +69,34 @@ from formulon import Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    ws.set_number(0, 0, 10)
-    ws.set_bool(0, 1, True)
-    ws.set_text(0, 2, "sku-001")
-    ws.set_formula(0, 3, "=SUM(A1:A10)")
-    ws.set_blank(0, 4)
+    ws.set_number("A1", 10)
+    ws.set_bool("B1", True)
+    ws.set_text("C1", "sku-001")
+    ws.set_formula("D1", "=SUM(A1:A10)")
+    ws.set_blank("E1")
     wb.recalc()
-    print(ws.get_value(0, 3).to_python())  # 10.0
+    print(ws.get_value("D1").to_python())  # 10.0
 ```
 
 :::
 
 ::: warning Setting a formula does not evaluate it
-`setFormula()` only mutates the model. The result is `Blank` until `recalc()` (or `ws.recalcViewport()`) is called. Hosts that read values after edits should always trigger a recalc.
+`setFormula()` only mutates the model. The result is `Blank` until `recalc()` (or `ws.recalcViewport()`) is called. Hosts that read values after edits should always trigger a recalc; `wb.hasDirtyCells()` (Python `has_dirty_cells()`) says whether one is pending.
 :::
 
 ## Inspect a range
 
-`ws.getFormula(row, col)` (or `ws.getFormula('B3')`) returns the formula in Excel's stored-entry spelling, not the original input text. For example, `1.50` reads back as `1.5`, a unary `+5` as `5`, and Excel-dropped whitespace is removed; legacy (non-dynamic-array) formulas include Excel's implied `@`. This normalization also applies to defined names, conditional-format formulas, and data-validation formulas. A leading `=` is included only when it is present in the stored text. `ws.getFormulaR1C1(row, col)` parses the stored formula and formats it relative to the cell without a leading `=`. Both return the string, or `null` when no formula is stored. Python uses `get_formula()` and `get_formula_r1c1()` and returns the string or `None`.
+`ws.getFormula(row, col)` (or `ws.getFormula('B3')`) returns the formula in Excel's stored-entry spelling, not the original input text. For example, `1.50` reads back as `1.5`, a unary `+5` as `5`, and Excel-dropped whitespace is removed; legacy (non-dynamic-array) formulas include Excel's implied `@`. This normalization also applies to defined names, conditional-format formulas, and data-validation formulas. A leading `=` is always included. `ws.getFormulaR1C1(row, col)` parses the stored formula and formats it relative to the cell, also with a leading `=`. Both return the string, or `null` when no formula is stored. Python uses `get_formula()` and `get_formula_r1c1()` and returns the string or `None`.
 
 Public formula setters reject a malformed non-empty formula before mutating the workbook. Cell formulas, defined names, conditional-format formulas, and data-validation formulas throw `FormulonError` with `StatusCode.ParserUnexpectedToken` (1000). Entry also rejects tabs, carriage returns, and whitespace between a built-in function name and `(`. Nonzero number literals outside Excel's numeric range, such as `1E308` or `1E-310`, throw the same error instead of entering calculation as `#NUM!` or `0`. A malformed formula that was already stored in an input file is preserved verbatim for round-trip, evaluates to `#NAME?`, and makes `getFormulaR1C1()` throw `StatusCode.ParserUnexpectedToken`; formula setters never create that state.
 
-`ws.getCellsInRange(range, cursor, limit)` returns `{ cells, nextCursor }` in row-major order. Each entry has `row`, `col`, `formula`, and the current cached `value`. The inclusive `range` has `firstRow`, `firstCol`, `lastRow`, and `lastCol`. Omit the cursor for the first page, then pass back `nextCursor` until it is `null`. Omitted or zero `limit` means at most 65,536 entries. Populated cells include formulas, non-blank values, and spill phantoms; styled blanks are not included. Recalculate before enumeration when current formula values are needed.
+`ws.getCellsInRange(range, cursor, limit)` (the range is a `CellRect` or `'A1:B2'`) returns `{ cells, nextCursor }` in row-major order. Each entry has `row`, `col`, `formula`, and the current cached `value`. The inclusive `range` has `firstRow`, `firstCol`, `lastRow`, and `lastCol`. Omit the cursor for the first page, then pass back `nextCursor` until it is `null`. Omitted or zero `limit` means at most 65,536 entries. Populated cells include formulas, non-blank values, and spill phantoms; styled blanks are not included. Recalculate before enumeration when current formula values are needed.
 
 Python's `ws.get_cells_in_range(cell_range, cursor=None, limit=None)` takes a `CellRect` and returns a `CellsInRange` with `cells` and `next_cursor`; completion is `None`. Treat cursors as continuation tokens, not page numbers. JavaScript cursors must be non-negative safe integers. `ws.getMergesInRange(range)` / `get_merges_in_range()` lists merges intersecting a rectangle.
 
 `wb.listExternalLinks()` / `wb.list_external_links()` enumerate the external-link records in document order; the C layer exposes `fm_workbook_get_external_link_count` and `fm_workbook_get_external_link`. Entering a bracket- or path-spelled reference to an unregistered external book from a cell, defined name, conditional-format rule, or data-validation rule appends a record without renumbering existing links. A book already present in any letter case is reused.
 
-`ws.getCellCount()` and `ws.getCellAt(index)` enumerate written coordinates, including cells written by value, formula, or format setters and `setBlank`, plus spill phantoms. Clearing a cell keeps its slot; unwritten gaps are not counted. Indices are dense in `[0, cellCount)` and ordered by `(row, col)`. Python's `get_cell_count()` / `get_cell_at()` and the C functions `fm_sheet_get_cell_count` / `fm_sheet_get_cell_at` follow the same contract. Do not mutate the sheet during enumeration.
+`ws.listCells(range?)` returns every cell that holds a value or a formula, over the whole sheet or one range (a `CellRect` or `'A1:B2'`), in row-major order, as `RangeCell[]`: formula cells, non-blank values, and spill phantoms. Cells that are blank, whether written with `setBlank` or only styled, are not listed. Python's `list_cells()` returns `Cell` records. Unlike `getCellsInRange`, it has no cursor or limit, and it is the only enumeration of the sheet's cells; there is no count-and-index pair. `ws.getValues(range)` / `get_values(range)` reads a block as a dense array instead (see [A1 addresses and block access](/api/wasm#a1)); `ws.setValues(a1, values)` writes one.
 
 ## Structure
 
@@ -116,7 +116,7 @@ ws.delete_columns(3, 1)  # start column, count
 
 :::
 
-References that move with the inserted or deleted range are shifted, including `$`-anchored references; this structural rewrite differs from copying a formula. Surviving ranges shrink or expand as appropriate. A reference that ends up inside deleted space cannot be shifted anywhere, and collapses to `#REF!` rather than quietly pointing at whatever moved up into its place. Per-cell formats inherited by inserted rows or columns can materialize style-only cells, so an insert can increase `ws.getCellCount()`.
+References that move with the inserted or deleted range are shifted, including `$`-anchored references; this structural rewrite differs from copying a formula. Surviving ranges shrink or expand as appropriate. A reference that ends up inside deleted space cannot be shifted anywhere, and collapses to `#REF!` rather than quietly pointing at whatever moved up into its place. Per-cell formats inherited by inserted rows or columns can materialize style-only cells.
 
 An insert or delete that cuts through a data table, a legacy array block, or a PivotTable, or that would push one of them or a table past the grid edge, fails with `StatusCode.PreconditionFailed` and leaves the workbook unchanged, as Excel refuses it. Deleting the whole block removes it instead.
 
@@ -131,42 +131,41 @@ An inserted row inherits the row style, custom height, per-cell formats, and any
 ::: code-group
 
 ```ts [JavaScript]
-for (const [row, v] of [10, 20, 30].entries()) ws.setNumber(row, 0, v)
+ws.setValues('A1', [[10], [20], [30]])
 wb.setDefinedName({ name: 'Sales', formula: 'Sheet1!$A$1:$A$3' }) // workbook scope
 wb.setDefinedName({ name: 'Rate', formula: '0.1', localSheetId: 0 }) // local to sheet 0
-ws.setFormula(0, 1, '=SUM(Sales)*(1+Rate)')
+ws.setFormula('B1', '=SUM(Sales)*(1+Rate)')
 ws.addMerge({ firstRow: 4, firstCol: 0, lastRow: 4, lastCol: 2 })
-ws.addHyperlink(5, 0, { target: 'https://formulon.libraz.net', display: 'Docs' })
-ws.addHyperlink(6, 0, { target: null, display: 'Back to top', location: 'Sheet1!A1' })
+ws.addHyperlink('A6', { target: 'https://formulon.libraz.net', display: 'Docs' })
+ws.addHyperlink('A7', { target: null, display: 'Back to top', location: 'Sheet1!A1' })
 ws.setRowHidden(2, 2, true) // first row, last row
 ws.setColumnOutline(3, 5, 1) // first column, last column, level
 wb.recalc()
-console.log(ws.getValue(0, 1).number) // 66
+console.log(ws.getValue('B1').number) // 66
 ```
 
 ```python [Python]
 from formulon import CellRect, DefinedNameInput
 
-for row, value in enumerate((10, 20, 30)):
-    ws.set_number(row, 0, value)
+ws.set_values("A1", [[10], [20], [30]])
 wb.set_defined_name(DefinedNameInput("Sales", "Sheet1!$A$1:$A$3"))  # workbook scope
 wb.set_defined_name(DefinedNameInput("Rate", "0.1", local_sheet_id=0))  # local to sheet 0
-ws.set_formula(0, 1, "=SUM(Sales)*(1+Rate)")
+ws.set_formula("B1", "=SUM(Sales)*(1+Rate)")
 ws.add_merge(CellRect(4, 0, 4, 2))
-ws.add_hyperlink(5, 0, target="https://formulon.libraz.net", display="Docs")
-ws.add_hyperlink(6, 0, target=None, display="Back to top", location="Sheet1!A1")
+ws.add_hyperlink("A6", target="https://formulon.libraz.net", display="Docs")
+ws.add_hyperlink("A7", target=None, display="Back to top", location="Sheet1!A1")
 ws.set_row_hidden(2, 2, True)
 ws.set_column_outline(3, 5, 1)
 wb.recalc()
-print(ws.get_value(0, 1).to_python())  # 66.0
+print(ws.get_value("B1").to_python())  # 66.0
 ```
 
 :::
 
-- `wb.setDefinedName({ name, formula, localSheetId, comment, hidden })` writes one name. An omitted or `null` `localSheetId` is workbook scope, otherwise it is a zero-based sheet index. A defined-name formula is stored without a leading `=` and read back in that form; a formula that starts with `==` is rejected with `StatusCode.ParserUnexpectedToken`, and an empty formula with `StatusCode.InvalidArgument` (remove a name with `wb.removeDefinedName(name, localSheetId)`). `wb.listDefinedNames()` enumerates names with their `localSheetId`, and `wb.getDefinedName(name, localSheetId)` returns one or `null`. Python uses `set_defined_name(DefinedNameInput(...))`, `list_defined_names()`, and `get_defined_name(name, local_sheet_id=None)`.
+- `wb.setDefinedName({ name, formula, localSheetId, comment, hidden })` writes one name. An omitted or `null` `localSheetId` is workbook scope, otherwise it is a zero-based sheet index. A defined-name formula is accepted with or without a leading `=` and read back with it; a formula that starts with `==` is rejected with `StatusCode.ParserUnexpectedToken`, and an empty formula with `StatusCode.InvalidArgument` (remove a name with `wb.removeDefinedName(name, scope?)`). `wb.listDefinedNames()` enumerates names with their `localSheetId`, and `wb.getDefinedName(name, scope?)` returns one or `null`. `scope` is a `SheetRef` (an index, a name, or a `Sheet`) for a sheet-scoped name, and `null` or omitted for workbook scope. Python uses `set_defined_name(DefinedNameInput(...))`, `list_defined_names()`, and `get_defined_name(name, scope=None)`.
 - `comment` and `hidden` are part of the same record. Writing a name that already exists in that scope replaces it as a whole, so an omitted `comment` or `hidden` returns to its default (no comment, visible); pass the attributes again when only the formula changes.
-- `ws.listMerges()` lists every merge on a sheet. `ws.removeMerge(range)` removes each merge that overlaps the range, `ws.removeMergeAt(i)` removes one by index, and `ws.clearMerges()` removes all of them.
-- A hyperlink takes a URL as `target`, or a `null` `target` and an A1 `location` for a destination inside the workbook. `ws.listHyperlinks()` reads them back (each with its `rect`, and an empty `target` for an in-workbook link); `ws.removeHyperlink(row, col)`, `ws.removeHyperlinkAt(index)`, and `ws.clearHyperlinks()` remove them.
+- `ws.listMerges()` lists every merge on a sheet. `ws.removeMerge(range)` removes each merge that overlaps the range (`'A1:B2'` also works) and throws `StatusCode.NotFound` when none does, and `ws.clearMerges()` removes all of them.
+- A hyperlink takes a URL as `target`, or a `null` `target` and an A1 `location` for a destination inside the workbook. `ws.listHyperlinks()` reads them back (each with its `rect`, and an empty `target` for an in-workbook link); `ws.removeHyperlink(row, col)` (or `removeHyperlink('A6')`) removes one and throws `StatusCode.NotFound` when the cell has none, and `ws.clearHyperlinks()` removes them all.
 - `ws.setRowHidden()` / `setColumnHidden()` and `setRowOutline()` / `setColumnOutline()` take an inclusive span `(first, last, ...)` and change layout only. The outline level runs from 0 to 7, the deepest Excel stores; a higher level fails with `StatusCode.InvalidArgument`. Ordinary formulas still read hidden rows, as `SUM` does above; `SUBTOTAL` 101–111 skips them.
 - `ws.setRowCollapsed()` / `setColumnCollapsed()` (Python: `set_row_collapsed()` / `set_column_collapsed()`) set the `collapsed` flag on the row or column that summarises an outline group, and `ws.listRowOverrides()` / `ws.listColumnOverrides()` report it. `<sheetFormatPr outlineLevelRow outlineLevelCol>` is derived from the deepest row and column levels on every save, XLSX and XLSB, so Excel shows the outline gutter's symbols.
 - `ws.getSheetProtection()` / `ws.setSheetProtection(protection)` read and replace the `<sheetProtection>` flags as a whole; `null` or `enabled: false` removes protection on save. The engine stores the flags and does not enforce locks.
@@ -193,15 +192,15 @@ Phonetic guides can be read and written as an ordered set of UTF-16 text spans w
 
 `getWorkbookProtection()` / `setWorkbookProtection(protection)` read and replace `<workbookProtection>`: `lockStructure`, `lockWindows`, `lockRevision`, the legacy password hashes, and the `workbook*` and `revisions*` algorithm, hash, salt, and spin-count fields. Hashes are stored as the host computes them, the engine does not enforce the locks, and attributes the record does not model are kept. An all-empty record removes the element. Python uses `get_workbook_protection()` / `set_workbook_protection()` with a `WorkbookProtection`.
 
-A sheet's `<protectedRange>` entries are listed with `ws.listProtectedRanges()` and managed with `ws.addProtectedRange(range)`, `ws.updateProtectedRange(index, range)`, and `ws.removeProtectedRange(index)`. Each entry has a `name` (non-empty and unique on the sheet), a `ranges` list of one or more `CellRect` rectangles, and the password hash, algorithm, salt, spin count, and security descriptor fields. The ranges move with row and column edits. Python uses `list_protected_ranges()`, `add_protected_range()`, `update_protected_range()`, and `remove_protected_range()`.
+A sheet's `<protectedRange>` entries are listed with `ws.listProtectedRanges()` and managed with `ws.addProtectedRange(range)`, `ws.updateProtectedRange(protectedRange, range)`, and `ws.removeProtectedRange(protectedRange)`, where `protectedRange` is the entry's index or its name. Each entry has a `name` (non-empty and unique on the sheet), a `ranges` list of one or more `CellRect` rectangles, and the password hash, algorithm, salt, spin count, and security descriptor fields. The ranges move with row and column edits. Python uses `list_protected_ranges()`, `add_protected_range()`, `update_protected_range()`, and `remove_protected_range()`.
 
 ### Tables and AutoFilter
 
-WASM, Native Node, and Python can author worksheet tables on `wb`. JavaScript uses `addTable()` / `updateTable()` / `removeTable()`; Python uses `add_table()` / `update_table()` / `remove_table()`. A table is addressed by its workbook-wide index, the position `listTables()` reports. The table's `columns` list must have exactly one name per column in `range`; when `headerRow` is enabled, the caller still writes those header cells. Partial updates preserve omitted metadata, and an existing table AutoFilter is retargeted by changing only the table's `rect`.
+WASM, Native Node, and Python can author worksheet tables on `wb`. JavaScript uses `addTable()` / `updateTable()` / `removeTable()`; Python uses `add_table()` / `update_table()` / `remove_table()`. A table is addressed by its workbook-wide index, the position `listTables()` reports, or by its `displayName` (`wb.removeTable('Sales')`); an unknown name throws `StatusCode.NotFound`. The table's `columns` list must have exactly one name per column in `range`; when `headerRow` is enabled, the caller still writes those header cells. Partial updates preserve omitted metadata, and an existing table AutoFilter is retargeted by changing only the table's `rect`.
 
-`wb.listTables()` reads each table's `<tableStyleInfo>` (`styleName`, `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes`; the toggles read false when the element is absent), the `headerRowCount` and `totalsRowCount`, and each column's `totalsRowFunction`, `totalsRowLabel`, and `totalsRowFormula`. Python's `list_tables()` yields the same fields. `updateTable()` changes the style and toggles (an empty `styleName` removes the style) and the `headerRow` / `totalsRow` flags; Python also has `set_table_style_info()`. `wb.setTableColumnTotals(tableIndex, column, { function, label, formula })` (Python: `set_table_column_totals()`) sets one column's totals-row function, with `formula` required for `'custom'`. While the totals row is shown, the column's totals cell follows: `SUBTOTAL(109,Table[Column])` and the other 1xx codes for a built-in function, the formula for a custom one, else the label as text. Turning `totalsRow` on writes every column's totals cell.
+`wb.listTables()` reads each table's `<tableStyleInfo>` (`styleName`, `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes`; the toggles read false when the element is absent), the `headerRowCount` and `totalsRowCount`, and each column's `totalsRowFunction`, `totalsRowLabel`, and `totalsRowFormula`. Python's `list_tables()` yields the same fields. `updateTable()` changes the style and toggles (an empty `styleName` removes the style) and the `headerRow` / `totalsRow` flags, in Python as keyword arguments. `wb.setTableColumnTotals(table, column, { function, label, formula })` (Python: `set_table_column_totals()`) sets one column's totals-row function, with `formula` required for `'custom'`. While the totals row is shown, the column's totals cell follows: `SUBTOTAL(109,Table[Column])` and the other 1xx codes for a built-in function, the formula for a custom one, else the label as text. Turning `totalsRow` on writes every column's totals cell.
 
-Passing `name` to `updateTable()` (Python: `rename_table()`; C: `fm_workbook_rename_table`) renames the table and rewrites structured references to the old name in cell formulas, defined names, conditional formats, data validations, calculated-column and totals-row formulas, and chart series. A pivot cache sourced from the table follows. A bare table name used as a reference is not rewritten, and the update is all-or-nothing.
+Passing `name` to `updateTable()` (Python: `update_table(table, name=...)`; C: `fm_workbook_rename_table`) renames the table and rewrites structured references to the old name in cell formulas, defined names, conditional formats, data validations, calculated-column and totals-row formulas, and chart series. A pivot cache sourced from the table follows. A bare table name used as a reference is not rewritten, and the update is all-or-nothing.
 
 Custom table and PivotTable styles are listed with `wb.listTableStyles()`, read by name with `getTableStyle(name)`, added or replaced by name with `setTableStyle(style)`, and removed with `removeTableStyle(name)`. Python uses `list_table_styles()`, `get_table_style()`, `set_table_style()`, and `remove_table_style()`. A style is a name, `table` and `pivot` flags saying which objects may use it, and one `elements` entry per formatted region (`wholeTable`, `headerRow`, `firstRowStripe`, and so on) that points at a differential format by `dxfId`. The name must not be a built-in style name, and each element type may appear once. `getTableStyleDefaults()` / `setTableStyleDefaults({ tableStyle, pivotStyle })` read and write the workbook's default table and PivotTable style names; an empty string removes one.
 
@@ -211,11 +210,11 @@ WASM, Native Node, and Python also expose typed sheet and table AutoFilters. Set
 
 Row and column insert/delete operations move sheet and table AutoFilter ranges with their cells and remove a filter if an edit consumes its entire range. Filter-column offsets shift when columns are inserted or deleted inside the filtered range.
 
-Sheet visibility is a three-state value. JavaScript uses `SheetVisibility.Visible`, `Hidden`, and `VeryHidden` with `ws.setVisibility(visibility)`; Python uses `ws.set_visibility(visibility)`. `ws.getView()` / `get_view()` reports it as `visibility`. A value outside the enum, or hiding the only visible sheet, throws `StatusCode.InvalidArgument`.
+Sheet visibility is a three-state value. JavaScript uses `SheetVisibility.Visible`, `Hidden`, and `VeryHidden` with `ws.setView({ visibility })`; Python uses `ws.set_view(visibility=...)`. `ws.getView()` / `get_view()` reports it as `visibility`. A value outside the enum, or hiding the only visible sheet, throws `StatusCode.InvalidArgument`.
 
 ### Author worksheet print settings
 
-The `Sheet` handle has typed setters for page setup, margins, print options, header/footer, print area, print titles, and manual row/column breaks (`setPageSetup()`, `setPageMargins()`, `setPrintOptions()`, `setHeaderFooter()`, `setPrintArea()`, `setPrintTitles()`, `addRowBreak()`, and `addColumnBreak()`). Python exposes the corresponding `set_page_setup()`, `set_page_margins()`, `set_print_options()`, `set_header_footer()`, `set_print_area()`, `set_print_titles()`, `add_row_break()`, and `add_column_break()` methods. Raw XML setters such as `setPageSetupXml()` remain available for unmodeled fields, and malformed fragments are rejected. Header/footer section strings use Excel's decoded syntax; write a literal ampersand as `&&`.
+The `Sheet` handle has typed setters for page setup, margins, print options, header/footer, print area, print titles, and manual row/column breaks (`setPageSetup()`, `setPageMargins()`, `setPrintOptions()`, `setHeaderFooter()`, `setPrintArea()`, `setPrintTitles()`, `addRowBreak()`, and `addColumnBreak()`). `setPrintOptions` and `setHeaderFooter` take a patch: an omitted key keeps its value, and a header or footer text field is cleared by `null` or `''`. `getPrintArea()` returns `null` when no print area is set. Python exposes the corresponding `set_page_setup()`, `set_page_margins()`, `set_print_options()`, `set_header_footer()`, `set_print_area()`, `set_print_titles()`, `add_row_break()`, and `add_column_break()` methods. Raw XML setters such as `setPageSetupXml()` remain available for unmodeled fields, and malformed fragments are rejected. Header/footer section strings use Excel's decoded syntax; write a literal ampersand as `&&`.
 
 `ws.setRangeXfIndex(range, xfIndex)` (Python `set_range_xf_index(rect, xf_index)`) applies a cell-style XF index across an inclusive rectangle in one call. Missing cells are materialized as styled blanks, which is useful for ruling an empty report area.
 
@@ -274,14 +273,14 @@ Ad-hoc evaluation answers "what would this formula return at this cell?" without
 ::: code-group
 
 ```ts [JavaScript]
-const result = ws.evaluateFormula(0, 0, '=A1+B1')
+const result = ws.evaluateFormula('A1', '=A1+B1')
 if (result.kind === ValueKind.Number) console.log(result.number)
-const array = ws.evaluateFormulaArray(0, 0, '=SEQUENCE(2)')
+const array = ws.evaluateFormulaArray('A1', '=SEQUENCE(2)')
 console.log(array.rows, array.cols, array.cells) // 2 1 [ [ { kind: 1, number: 1 } ], [ { kind: 1, number: 2 } ] ]
 ```
 
 ```python [Python]
-rows = ws.evaluate_formula_array(0, 0, "=SEQUENCE(2)")  # list of rows of Value
+rows = ws.evaluate_formula_array("A1", "=SEQUENCE(2)")  # list of rows of Value
 print([[v.to_python() for v in row] for row in rows])  # [[1.0], [2.0]]
 ```
 
@@ -289,7 +288,7 @@ print([[v.to_python() for v in row] for row in rows])  # [[1.0], [2.0]]
 
 The call does not mutate the workbook or join the dependency graph, so nothing it evaluates becomes dirty on a later edit. `ws.evaluateFormula(row, col, formula)` reduces an array result to its top-left element: `=SEQUENCE(3)` returns `1`, not a 3-row spill. `ws.evaluateFormulaArray()` / `evaluate_formula_array()` return the whole array, as `{ rows, cols, cells }` in JavaScript and a list of rows in Python. A self-reference reads the target cell's cached value instead of raising `#REF!`, because the formula never joins the dependency graph. Written into a real cell, the same formula spills normally; see [Dynamic arrays](/workbook/dynamic-arrays).
 
-Python has no workbook-context scalar evaluator on `Sheet`. Take the top-left element of `evaluate_formula_array()`, or use the module-level `formulon.eval_formula()`, which evaluates against a fresh one-sheet workbook.
+Python has the same scalar evaluator, `ws.evaluate_formula(a1, formula)`, next to `evaluate_formula_array()`; the module-level `formulon.eval_formula()` evaluates against a fresh one-sheet workbook instead.
 
 `ws.evaluateCfFormula(row, col, anchorRow, anchorCol, formula)` (Python `evaluate_cf_formula()`) evaluates a conditional-format predicate under the same read-only rule. It also shifts relative references from the rule's anchor and applies Excel's predicate coercion (error, blank, text, and numeric zero are `false`; any other number is `true`), so the result matches what a real rule would evaluate to at that cell. JavaScript returns it as a Boolean `Value`; Python returns a `bool`.
 
@@ -307,7 +306,7 @@ The normal edit path and the ad-hoc path answer different questions — the firs
 ]" label="Ad-hoc path: evaluateFormula, read-only, scalar-only" caption="The ad-hoc path is a disposable what-if query: nothing it evaluates becomes dirty on a later edit." />
 
 ::: tip Discovering what is implemented
-`wb.listFunctionNames()` (WASM / Native Node), `formulon.list_function_names()` (Python), and `formulon_function_lookup` (MCP) enumerate registered functions at runtime. Use them to verify a target Excel version's surface rather than reading the static docs. For a function picker, `formulon.mergeFunctionMetadata()` (on the `Formulon` object of both npm packages) / `formulon.merge_function_metadata()` (Python) overlays host-supplied localized descriptions on the engine's metadata, in locale-override, entry-default, then engine-value precedence.
+`formulon.listFunctionNames()` (WASM / Native Node), `formulon.list_function_names()` (Python), and `formulon_function_lookup` (MCP) enumerate registered functions at runtime. Use them to verify a target Excel version's surface rather than reading the static docs. For a function picker, `formulon.mergeFunctionMetadata()` (on the `Formulon` object of both npm packages) / `formulon.merge_function_metadata()` (Python) overlays host-supplied localized descriptions on the engine's metadata, in locale-override, entry-default, then engine-value precedence.
 :::
 
 ## Read next

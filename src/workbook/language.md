@@ -18,20 +18,20 @@ The engine stores formulas with English function names, decimal points and invar
 
 ## Translate an entire formula
 
-Use a profile id for both directions. In JavaScript the calls are `wb.localizeFormula(formula, profileId)` and `wb.canonicalizeFormula(formula, profileId)`; in Python they are the module-level `formulon.localize_formula()` and `formulon.canonicalize_formula()`, which need no workbook. These calls translate text without changing the workbook's calculation profile.
+Use a profile id for both directions. In JavaScript the calls are `formulon.localizeFormula(formula, profileId)` and `formulon.canonicalizeFormula(formula, profileId)`; in Python they are the module-level `formulon.localize_formula()` and `formulon.canonicalize_formula()`. Neither needs a workbook. These calls translate text without changing the workbook's calculation profile.
 
 ::: code-group
 
 ```ts [JavaScript]
-// wb is a Workbook; ws = wb.sheet(0).
+// formulon is the object createFormulon() resolved to; wb is a Workbook; ws = wb.sheet(0).
 const profile = 'mac-365-de_DE'
-const displayed = wb.localizeFormula('=SUM(1,2.5)', profile)
+const displayed = formulon.localizeFormula('=SUM(1,2.5)', profile)
 console.log(displayed) // =SUMME(1;2,5)
 
-const stored = wb.canonicalizeFormula(displayed, profile)
-ws.setFormula(0, 0, stored)
+const stored = formulon.canonicalizeFormula(displayed, profile)
+ws.setFormula('A1', stored)
 wb.recalc()
-console.log(ws.getValue(0, 0)) // { kind: 1, number: 3.5 }
+console.log(ws.getValue('A1')) // { kind: 1, number: 3.5 }
 ```
 
 ```python [Python]
@@ -42,9 +42,9 @@ profile = "mac-365-de_DE"
 displayed = formulon.localize_formula("=SUM(1,2.5)", profile)
 print(displayed)  # =SUMME(1;2,5)
 stored = formulon.canonicalize_formula(displayed, profile)
-ws.set_formula(0, 0, stored)
+ws.set_formula("A1", stored)
 wb.recalc()
-print(ws.get_value(0, 0).to_python())  # 3.5
+print(ws.get_value("A1").to_python())  # 3.5
 ```
 
 :::
@@ -55,20 +55,20 @@ The rewrite covers function names, decimal points, argument and array separators
 
 ## Translate a function name
 
-For a function picker, use `wb.localizeFunctionName(canonicalName, profileId)` and `wb.canonicalizeFunctionName(localizedName, profileId)` (module-level `formulon.localize_function_name()` and `formulon.canonicalize_function_name()` in Python). An unknown profile or function throws `FormulonError` with `StatusCode.InvalidArgument` (Python `InvalidArgumentError`).
+For a function picker, use `formulon.localizeFunctionName(canonicalName, profileId)` and `formulon.canonicalizeFunctionName(localizedName, profileId)` (module-level `formulon.localize_function_name()` and `formulon.canonicalize_function_name()` in Python). An unknown profile or function throws `FormulonError` with `StatusCode.InvalidArgument` (Python `InvalidArgumentError`).
 
 German, French, Spanish (Spain and Mexico), Brazilian Portuguese, Russian, Italian and Dutch profiles have localized function names. Japanese renames only `DBCS`, `DOLLAR` and `USDOLLAR`, and Traditional Chinese renames only `DBCS`. Simplified Chinese, Korean, Thai and US English keep the English names. A language's unchanged function names do not imply that its separators, currency or text comparisons are unchanged.
 
-`wb.getFunctionMetadata(name)` (Python `formulon.get_function_metadata(name)`) describes the canonical function's arity and availability, and returns `null` (`None`) for an unknown name. Its result is locale-invariant; it does not provide localized descriptions or argument help. Supply those from a host-owned catalog when the UI needs them.
+`formulon.getFunctionMetadata(name)` (Python `formulon.get_function_metadata(name)`) describes the canonical function's arity and availability, and returns `null` (`None`) for an unknown name. Its result is locale-invariant; it does not provide localized descriptions or argument help. Supply those from a host-owned catalog when the UI needs them.
 
 ## Inspect separators and display rules
 
-Use `wb.getLocaleFacts(profileId)` rather than guessing from the browser's locale. It returns the facts object directly, and an unknown profile throws `FormulonError`. Python's module-level `formulon.get_locale_facts(profile_id)` returns the same facts.
+Use `formulon.getLocaleFacts(profileId)` rather than guessing from the browser's locale. It returns the facts object directly, and an unknown profile throws `FormulonError`. Python's module-level `formulon.get_locale_facts(profile_id)` returns the same facts.
 
 ::: code-group
 
 ```ts [JavaScript]
-const facts = wb.getLocaleFacts('mac-365-de_DE')
+const facts = formulon.getLocaleFacts('mac-365-de_DE')
 console.log(facts.decimalSeparator, facts.listSeparator) // , ;
 console.log(facts.trueName, facts.falseName) // WAHR FALSCH
 ```

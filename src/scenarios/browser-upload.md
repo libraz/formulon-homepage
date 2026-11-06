@@ -42,7 +42,7 @@ export async function recalcUpload(file: File) {
 
   try {
     wb.recalc()
-    const cell = wb.sheet(0).getValue(0, 0)
+    const cell = wb.sheet(0).getValue('A1')
     return { cell, bytes: wb.save() }
   } finally {
     wb.dispose()
@@ -110,7 +110,7 @@ Listing a buffer in the transfer list moves it to the receiver instead of copyin
 | Failure | Where it shows up | How to handle |
 | --- | --- | --- |
 | File is not a valid `.xlsx` | `Workbook.load()` throws `FormulonError` (`e.code`, `e.message`) | Show "this file is not a supported Excel workbook" |
-| Cell-level Excel error | `cell.kind === ValueKind.Error` | Render `formulon.getErrorDisplayName(cell.errorCode)`; the upload itself succeeded |
+| Cell-level Excel error | `cell.kind === ValueKind.Error` | Render `formulon.ErrorDisplayName[cell.errorCode]`; the upload itself succeeded |
 | Save failed | `wb.save()` throws `FormulonError` | Surface the message; keep the original bytes available |
 | Stub engine active (only when using `formulon-cell`'s `WorkbookHandle` with `preferStub: true`) | `isUsingStub()` returns true | Warn the user that calculations are disabled |
 

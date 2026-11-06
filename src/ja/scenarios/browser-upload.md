@@ -42,7 +42,7 @@ export async function recalcUpload(file: File) {
 
   try {
     wb.recalc()
-    const cell = wb.sheet(0).getValue(0, 0)
+    const cell = wb.sheet(0).getValue('A1')
     return { cell, bytes: wb.save() }
   } finally {
     wb.dispose()
@@ -110,7 +110,7 @@ worker.postMessage(buffer, [buffer])
 | 失敗 | 検出箇所 | 対応 |
 | --- | --- | --- |
 | `.xlsx` として不正 | `Workbook.load()` が `FormulonError` を送出（`e.code`、`e.message`） | 「対応していない Excel ファイルです」と表示 |
-| セルの Excel エラー | `cell.kind === ValueKind.Error` | `formulon.getErrorDisplayName(cell.errorCode)` で `#DIV/0!` などの表示文字列に変換して表示。アップロード自体は成功扱い |
+| セルの Excel エラー | `cell.kind === ValueKind.Error` | `formulon.ErrorDisplayName[cell.errorCode]` で `#DIV/0!` などの表示文字列に変換して表示。アップロード自体は成功扱い |
 | 保存失敗 | `wb.save()` が `FormulonError` を送出 | メッセージを出し、元のバイト列を保持 |
 | 簡易エンジンが有効（`formulon-cell` の `WorkbookHandle` を `preferStub: true` で使った場合） | `isUsingStub()` が true | 計算機能が無効である旨をユーザーに通知 |
 

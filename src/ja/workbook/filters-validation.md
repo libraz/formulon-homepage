@@ -58,7 +58,7 @@ import createFormulon, { FilterKind, ValueKind } from '@libraz/formulon'
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-for (const [row, value] of ['Name', 'Ada', 'Bob'].entries()) ws.setText(row, 0, value)
+ws.setValues('A1', [['Name'], ['Ada'], ['Bob']])
 ws.setAutoFilter({
   range: { firstRow: 0, firstCol: 0, lastRow: 2, lastCol: 0 },
   columns: [{ colId: 0, kind: FilterKind.Values, values: ['Ada'] }],
@@ -78,8 +78,7 @@ from formulon import AutoFilter, AutoFilterColumn, CellRect, DataValidationInput
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    for row, value in enumerate(("Name", "Ada", "Bob")):
-        ws.set_text(row, 0, value)
+    ws.set_values("A1", [["Name"], ["Ada"], ["Bob"]])
     ws.set_auto_filter(AutoFilter(CellRect(0, 0, 2, 0), [AutoFilterColumn(0, kind=FilterKind.VALUES, values=["Ada"])]))
     print(ws.evaluate_auto_filter().match)  # [True, False]
     ws.add_validation(DataValidationInput(type=3, ranges=[CellRect(0, 1, 0, 1)], formula1='"Open,Closed"'))

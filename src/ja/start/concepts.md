@@ -38,20 +38,20 @@ A1 形式のアドレスは、行が 1、列が A から始まります。API �
 
 ```ts [JavaScript]
 const ws = wb.sheet('Sheet1') // wb.sheet(0) ならシート番号で選ぶ
-ws.setNumber(0, 0, 100) // A1。(row, col) の順に書く
-ws.setFormula('B1', '=A1*2') // A1 形式のアドレスで数式を書く
+ws.setValue('A1', 100) // A1 形式のアドレス
+ws.setFormula('B1', '=A1*2')
 wb.recalc()
-ws.getValue(0, 1) // { kind: ValueKind.Number, number: 200 }
-ws.get('B1') // 同じセルを A1 形式のアドレスで読む
+ws.getValue('B1') // { kind: ValueKind.Number, number: 200 }
+ws.getValue(0, 1) // 同じセルを (row, col) で読む
 ```
 
 ```python [Python]
 ws = wb["Sheet1"]  # wb.sheet("Sheet1") と同じ。wb[0] ならシート番号で選ぶ
-ws.set_number(0, 0, 100)  # A1。(row, col) の順に書く
-ws.set_formula("B1", "=A1*2")  # A1 形式のアドレスで数式を書く
+ws.set_value("A1", 100)  # A1 形式のアドレス
+ws.set_formula("B1", "=A1*2")
 wb.recalc()
-ws.get_value(0, 1)  # Value(kind=ValueKind.NUMBER, number=200.0, ...)
-ws["B1"]  # 200.0。A1 形式のアドレスで読み、Python のネイティブな値で返る
+ws.get_value("B1")  # Value(NUMBER, 200.0)
+ws["B1"]  # 200.0。Python のネイティブな値。ws[0, 1] も同じセル
 ```
 
 :::
@@ -70,9 +70,9 @@ ws["B1"]  # 200.0。A1 形式のアドレスで読み、Python のネイティ�
 - ハンドルは、シートの追加、コピー、移動、名前変更のあとも同じシートを指します。現在の位置と名前は `ws.index` と `ws.name` で読めます。
 - `removeSheet` のあとは、そのハンドルのあらゆる呼び出しが `StatusCode.NotFound` で失敗します。ワークブックを破棄（Python では close）したあとは、`StatusCode.BindingInvalidHandle`（Python は `WorkbookClosedError`）で失敗します。
 
-セルの指し方は、ハンドルごとに 2 通りあります。`(row, col)` を取るメソッド（`setNumber`、`setText`、`setBool`、`setValue`、`getValue` など）は、0 始まりの座標を受け取ります。A1 ヘルパーは `get`、`set`、および `setFormula` / `getFormula` の 1 文字列形式で、`B3`、`$B$3`、`b3` のような 1 つのセルを受け取ります。シート名付きのアドレス（`Sheet1!B3`）や複数セル（`B3:C4`）は、シートがハンドルで決まっているため `StatusCode.InvalidArgument` で失敗します。
+ハンドルのメソッドは、セルを引数に取るとき 2 つの形式を受け付けます。0 始まりの座標 `(row, col)`（`setNumber(0, 1, 5)`）と、`B3`、`$B$3`、`b3` のような A1 文字列 1 つ（`setNumber('B3', 5)`）です。矩形を取るメソッドは、`CellRect` に加えて `'A1:B2'` も受け取ります。シート名付きのアドレス（`Sheet1!B3`）や、1 セルを期待する位置の複数セル（`B3:C4`）は、シートがハンドルで決まっているため `StatusCode.InvalidArgument` で失敗します。Python の `ws["B3"]` と `ws[row, col]` は、ネイティブな値を読み書きします。
 
-読み取りが返すのは、直前の `recalc()` でキャッシュされた値です。その後に書いた数式セルは空白として読め、参照元が変わったセルも古い結果のままです。どちらも、`recalc()` を再度実行すると更新されます。
+読み取りが返すのは、直前の全体 `recalc()` でキャッシュされた値です。その後に書いた数式セルは空白として読め、参照元が変わったセルも古い結果のままです。どちらも、`recalc()` を再度実行すると更新されます。再計算を待っている編集があるかどうかは、`wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で分かります。
 
 ## 数式・計算結果・表示文字列を区別する
 

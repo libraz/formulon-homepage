@@ -22,11 +22,11 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 `ws.getDisplayText(row, col)` は、セルの有効な表示形式を使って保存値を 1 つ表示用テキストに変換します。結果は `{ text, displayStatus }`（Python は `text` と `display_status` を持つ `DisplayText`）で、`displayStatus` は `DisplayStatus.Ok`、`Overflow`、`InvalidFormat` のいずれかです。オーバーフロー（たとえば負の数に日付の表示形式を適用した場合）のテキストは `########` で、不正な書式コードは標準の表示になります。`wb.formatValue(value, formatCode)` はセルを読まず、指定した形式で値を変換します。
 
-`ws.getView()` は、ズーム、固定する行と列の数、タブの表示状態、枠線、行列見出し、ゼロ表示、右から左への表示、タブ選択、表示モード、スクロール起点（`topLeftRow`、`topLeftCol`）、ペイン起点（`paneTopLeftRow`、`paneTopLeftCol`）、分割位置（`splitX`、`splitY`）、`showFormulas`、`showOutlineSymbols` を読み取ります。各項目には `Sheet` ハンドルの設定メソッドがあります。`setZoom`、`setFreeze`、`setVisibility`、`setShowGridLines`、`setShowRowColHeaders`、`setShowZeros`、`setShowFormulas`、`setShowOutlineSymbols`、`setRightToLeft`、`setTabSelected`、`setViewMode`、`setTopLeft`、`setPaneTopLeft`、`setSplit` です。Python では `set_zoom`、`set_split` のように snake_case になります。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
+`ws.getView()` は、ズーム、固定する行と列の数、タブの表示状態、枠線、行列見出し、ゼロ表示、右から左への表示、タブ選択、表示モード、スクロール起点（`topLeftRow`、`topLeftCol`）、ペイン起点（`paneTopLeftRow`、`paneTopLeftCol`）、分割位置（`splitX`、`splitY`）、`showFormulas`、`showOutlineSymbols` を読み取ります。書き込みは 1 回の呼び出しで行います。`ws.setView(patch)` は `SheetView` のフィールド（`zoomScale`、`freezeRows`、`freezeCols`、`splitX`、`splitY`、`topLeftRow`、`topLeftCol`、`paneTopLeftRow`、`paneTopLeftCol`、`visibility`、`showGridLines`、`showRowColHeaders`、`showZeros`、`showFormulas`、`showOutlineSymbols`、`rightToLeft`、`tabSelected`、`viewMode`）の任意の部分集合を受け取り、省略したキーは値を保ちます。`ws.setView({ zoomScale: 125, showGridLines: false })` はその 2 項目だけを変更し、`{}` は何も変更せず、キーに `null` を渡すと `TypeError` です。Python では `ws.set_view(zoom_scale=125, show_grid_lines=False)` と書きます。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
 
-`ws.setTopLeft(row, col)` はスクロール起点を設定します。固定または分割されたビューでは、`ws.setPaneTopLeft(row, col)` で右下ペインの最初の表示セルを設定します。このセルは固定した行と列より後ろにある必要があり、ペインのないビューでは `StatusCode.InvalidArgument` で拒否されます。固定を変更すると、ペイン起点は固定されていない最初のセルに戻ります。
+`topLeftRow` と `topLeftCol` はスクロール起点を設定します。固定または分割されたビューでは、`paneTopLeftRow` と `paneTopLeftCol` で右下ペインの最初の表示セルを設定します。このセルは固定した行と列より後ろにある必要があり、ペインのないビューにこれを設定するパッチは `StatusCode.InvalidArgument` で拒否されます。検査はマージ後の状態に対して行うため、ペインがまだないビューでも `setView({ freezeRows: 1, paneTopLeftRow: 3 })` は受け付けられます。固定を変更すると、ペイン起点は固定されていない最初のセルに戻ります。
 
-`ws.setSplit(xTwips, yTwips)` は、ビューを固定せずに、各軸の twips 単位のオフセットで分割します。`0` はその軸を分割せず、`0, 0` は分割を解除します。分割は固定を置き換え、固定は分割を置き換えます。どちらの変更でもペイン起点とアクティブペインはリセットされ、アクティブな選択は保持されます。負の値や有限でない値は `StatusCode.InvalidArgument` で失敗します。ビューが固定されている間、`splitX` と `splitY` は `0` を返します。
+`splitX` と `splitY` は、ビューを固定せずに、各軸の twips 単位のオフセットで分割します。`0` はその軸を分割せず、`0, 0` は分割を解除します。分割は固定を置き換え、固定は分割を置き換えるため、0 でない固定と 0 でない分割を同時に指定するパッチは `TypeError` になります。どちらの変更でもペイン起点とアクティブペインはリセットされ、アクティブな選択は保持されます。負の値や有限でない値は `StatusCode.InvalidArgument` で失敗し、表示中の唯一のシートを非表示にする指定も同じです。パッチ全体は書き込む前に検査しますが、エンジンが途中で報告した失敗では、すでに適用したフィールドが残ります。ビューが固定されている間、`splitX` と `splitY` は `0` を返します。
 
 `ws.getSelection()` はアクティブペインのアクティブセルと選択範囲を返し、`ws.setSelection({ activeRow, activeCol, ranges })` はそれらを置き換えます。`ranges` を省略するとアクティブセルだけが選択されます。固定または分割されたビューでは、他のペインがそれぞれの選択を保持し、保存時にはペインごとに 1 つの選択を書き出します。ビューにないペインの選択は保存時に破棄され、どの選択範囲にも入らないアクティブセルは先頭の範囲の左上セルに移ります。Python では `get_selection()` と `set_selection(SheetSelection(active_row, active_col, ranges))` を使います。
 
@@ -34,7 +34,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 ## ジオメトリ
 
-`ws.getCellRectPt(range, mode)` は、両端を含む `CellRect` を覆う矩形を、A1 の左上隅を原点としたポイント単位で返します。`ws.getColumnWidthPt(col, mode)` と `ws.getRowHeightPt(row)` は実際に使われる寸法を返し、非表示の行と列の寸法は 0 になります。`GeometryMode.Display` は画面用の幅モデルを使い、`GeometryMode.Print` はページ分割に使う DPI に依存しないモデルを使います。`ws.getWidthModel(mode)` は Normal フォントの補正値と文字単位からポイント単位への変換情報を返します。`ws.convertColumnCharsToPt(mode, chars)` と `ws.convertColumnPtToChars(mode, pt)` は 2 つの単位を相互変換します（Python の `convert_column_chars_to_pt(chars, mode)` は mode が最後の引数です）。
+`ws.getCellRectPt(range, mode)` は、両端を含む `CellRect`（`'A1:B2'` も可）を覆う矩形を、A1 の左上隅を原点としたポイント単位で返します。`ws.getColumnWidthPt(col, mode?)` と `ws.getRowHeightPt(row)` は実際に使われる寸法を返し、非表示の行と列の寸法は 0 になります。`GeometryMode.Display` は画面用の幅モデルを使い、`GeometryMode.Print` はページ分割に使う DPI に依存しないモデルを使います。`ws.getWidthModel(mode)` は Normal フォントの補正値と文字単位からポイント単位への変換情報を返します。`ws.convertColumnCharsToPt(chars, mode?)` と `ws.convertColumnPtToChars(pt, mode?)` は 2 つの単位を相互変換します。mode は最後の引数で、既定は `GeometryMode.Display` です。mode を先頭に置く呼び出しは `RangeError` になりますが、先頭の mode が `0` か `1` の場合は誤読され得ます（Python は `convert_column_chars_to_pt(chars, mode=GeometryMode.DISPLAY)`）。
 
 列幅は、`<col width>` が保持する Excel の保存幅です。列の余白を含めた文字数で表します。Normal フォントが Calibri 11 の場合、Excel が 8.43 文字と表示する列は 9.140625 として保存されます。`ws.setColumnWidth`、`ws.listColumnOverrides`、`convertColumnCharsToPt`、`convertColumnPtToChars`、既定の列幅はすべてこの単位です。画面表示では、`convertColumnCharsToPt` が幅を Normal フォントの最大数字幅のピクセル単位に丸め、`convertColumnPtToChars` は指定したポイント数に対応する保存幅を返します。フォント表が空のワークブックの印刷レイアウトは、Calibri 11 のモデルを使います。
 
@@ -44,7 +44,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 `wb.getThemeColors()` は 12 色のテーマカラーと、テーマパーツ、既定テーマ、解析不能なテーマのどれを使ったかを示す `ThemeSource` を返し、`wb.getThemeFonts()` は主要フォントと本文フォントを返します。テーマパーツがない場合の現在の Office 既定値は、アクセント 1 が `#156082`、主要 Latin フォントが `Aptos Display`、本文 Latin フォントが `Aptos Narrow`、主要 East Asian フォントが `游ゴシック Light`、本文 East Asian フォントが `游ゴシック` です。`wb.setThemeColors` と `wb.setThemeFonts` でワークブックのテーマを更新でき、`wb.clearTheme()` はカスタムテーマパーツとそのリレーションシップを削除して、次回の読み取りで既定テーマへ戻します。Excel が保存時に独自のテーマパーツを追加する場合があります。`wb.resolveColor(spec, context)` は RGB、テーマ、インデックス、自動色を ARGB に解決します。`ColorContext` によって、フォント、塗りつぶし、枠線での自動色の意味が決まります。
 
-テーマはスクリプトごとのフォールバックフォントも主要・本文のフォントセットごとに持ちます。`wb.getThemeScriptFont(major, script)` は 1 項目を読み取り（セットにそのスクリプトがなければ `null`）、`wb.setThemeScriptFont({ major, script, typeface })`（Python は `get_theme_script_font(major=..., script=...)` / `set_theme_script_font()`）は他の項目を保持したまま 1 項目を更新し、未知の 4 文字スクリプトは末尾に追加します。East Asian フォントが明示されていない場合だけ、報告されるフォントは `Jpan` へフォールバックします。明示的な設定がある場合はそちらが優先されます。テーマパーツがないワークブックで最初に呼ぶと、既定の全リストを持つテーマを作成します。スクリプトは 4 文字の ASCII 英字、書体名は空でない文字列で指定し、満たさない場合は `StatusCode.InvalidArgument` が投げられます。
+テーマはスクリプトごとのフォールバックフォントも主要・本文のフォントセットごとに持ちます。`wb.getThemeScriptFont({ major, script })` は 1 項目を読み取り（セットにそのスクリプトがなければ `null`）、`wb.setThemeScriptFont({ major, script, typeface })`（Python は `get_theme_script_font(major=..., script=...)` / `set_theme_script_font()`）は他の項目を保持したまま 1 項目を更新し、未知の 4 文字スクリプトは末尾に追加します。East Asian フォントが明示されていない場合だけ、報告されるフォントは `Jpan` へフォールバックします。明示的な設定がある場合はそちらが優先されます。テーマパーツがないワークブックで最初に呼ぶと、既定の全リストを持つテーマを作成します。スクリプトは 4 文字の ASCII 英字、書体名は空でない文字列で指定し、満たさない場合は `StatusCode.InvalidArgument` が投げられます。
 
 フォントレコードには `outline`、`shadow`、`condense`、`extend` の切り替えがあり、値は `boolean | null` です。`null` は要素がないことを表し、差分フォントでは設定を変更せず、`false` なら設定を解除します。塗りつぶしレコードは `gradient`（`GradientFill`）を持てます。`type` は線形なら `0`、パスなら `1`、`degree` は線形の角度、`left`、`right`、`top`、`bottom`（0〜1）はパスグラデーションの焦点位置、`stops` は位置と色の一覧です。`gradient` がある場合、パターンのフィールドは無視されます。塗りつぶしレコードと差分書式（`wb.addFill`、`wb.addDxf`）はどちらも読み書きでき、Python では `Font`、`Fill`、`GradientFill` のレコードが対応します。
 
@@ -52,7 +52,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 ## ページ分割
 
-`ws.getPagination()` は、定義された印刷範囲、物理ページ数、用紙、余白、印刷可能矩形、倍率、ページ順、印刷タイトル、各ページのレイアウト、各改ページが手動かどうかを返します。印刷範囲が定義されていない場合、`printArea` は空のままですが、ページ分割は使用範囲へフォールバックします。入力は `ws.setPageSetup`、`setPageMargins`、`setPrintArea`、`setPrintTitles`、`addRowBreak` などの行・列改ページメソッドで設定します。
+`ws.getPagination()` は、定義された印刷範囲、物理ページ数、用紙、余白、印刷可能矩形、倍率、ページ順、印刷タイトル、各ページのレイアウト、各改ページが手動かどうかを返します。印刷範囲が定義されていない場合、`printArea` は空のままですが、ページ分割は使用範囲へフォールバックします。入力は `ws.setPageSetup`、`setPageMargins`、`setPrintArea`、`setPrintTitles`、`addRowBreak` などの行・列改ページメソッドで設定します。印刷範囲が未定義のとき、`ws.getPrintArea()` は `null` を返します。
 
 C 層では `fm_sheet_get_pagination` と `fm_pagination_*` の読み取り関数が同じモデルを公開します。ジオメトリ、表示、テーマ、スタイルの関数は `src/c_api/formulon_c.h` の `fm_sheet_*`、`fm_workbook_get_theme_*`、`fm_workbook_clear_theme`、`fm_workbook_resolve_color`、`fm_sheet_get_effective_style` です。
 
@@ -64,8 +64,8 @@ import createFormulon, { GeometryMode } from '@libraz/formulon'
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-ws.setNumber(0, 0, 123.45)
-const text = ws.getDisplayText(0, 0)
+ws.setNumber('A1', 123.45)
+const text = ws.getDisplayText('A1')
 const rect = ws.getCellRectPt({ firstRow: 0, firstCol: 0, lastRow: 0, lastCol: 0 }, GeometryMode.Display)
 const theme = wb.getThemeColors()
 const pages = ws.getPagination()
@@ -77,8 +77,8 @@ from formulon import CellRect, GeometryMode, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    ws.set_number(0, 0, 123.45)
-    text = ws.get_display_text(0, 0)
+    ws.set_number('A1', 123.45)
+    text = ws.get_display_text('A1')
     rect = ws.get_cell_rect_pt(CellRect(0, 0, 0, 0), GeometryMode.DISPLAY)
     theme = wb.get_theme_colors()
     pages = ws.get_pagination()

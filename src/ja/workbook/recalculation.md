@@ -16,6 +16,8 @@ description: 編集内容を最新の計算結果に反映する再計算の仕�
 
 `A1` を `12` に変更すると、`B1` と `C1` は再計算待ちになりますが、再計算するまではキャッシュ値 `20` と `21` のままです。全体の `recalc()` が成功すると `24` と `25` に更新されます。ワークブック全体の値を使う前に再計算が必要なのはこのためです。部分再計算は、指定したセルとその数式が読むセルだけを更新します。
 
+再計算は常に明示的です。読み取り（`getValue`、`getValues`、`getDisplayText`）が返すのは最後の全体 `recalc()` または `recalcParallel()` の時点の値で、新たに評価した値ではありません。`wb.hasDirtyCells()`（Python は `has_dirty_cells()`）は、それ以降に編集があったかを返します。対象はセル、名前、プロファイル、行・列・シートの編集で、揮発性関数は含みません。`=NOW()` だけを持つワークブックは `recalc()` の後に `false` を返します。数式を持つワークブックは、読み込んだ数式が再計算待ちで始まるため、`load()` の直後に `true` を返します。`recalcViewport` は必要なセルを計算しますが再計算待ちの集合は縮まないため、指定した矩形の外に残った依存セルがあればフラグは `true` のままです。失敗した `recalc()` はフラグを残します。反復計算の進捗コールバックの中から呼ぶと、ほかの `Workbook` メソッドと同じく `StatusCode.GraphRecalcReentrant` の `FormulonError` を投げます。
+
 ::: info 用語: dependency graph（依存関係グラフ）
 数式から構築される有向グラフです。各数式セルは参照しているセル・定義名・外部リンクを指しており、エンジンはこれを使って計算順序を決めます。
 :::
@@ -139,15 +141,15 @@ What-If データテーブル（`<f t="dataTable">`）は、値に固定され�
 ```ts [JavaScript]
 // 列入力セル B1 に A3:A5 の値を代入し、B3:B5 に =B1*2 の結果を入れる
 const ws = wb.sheet(0)
-ws.setNumber(0, 1, 10) // B1
-ws.setFormula(1, 1, '=B1*2') // B2（数式の行）
-for (const [i, v] of [1, 2, 3].entries()) ws.setNumber(2 + i, 0, v)
+ws.setNumber('B1', 10)
+ws.setFormula('B2', '=B1*2') // 数式の行
+ws.setValues('A3', [[1], [2], [3]])
 ws.addDataTable({
   rect: { firstRow: 2, firstCol: 1, lastRow: 4, lastCol: 1 },
   colInput: { row: 0, col: 1 },
 })
 wb.recalc()
-console.log(ws.getValue(3, 1)) // { kind: 1, number: 4 }
+console.log(ws.getValue('B4')) // { kind: 1, number: 4 }
 console.log(ws.getDataTable(3, 1)?.twoDimensional) // false
 ```
 
@@ -155,13 +157,12 @@ console.log(ws.getDataTable(3, 1)?.twoDimensional) // false
 from formulon import CellRect
 
 ws = wb[0]
-ws.set_number(0, 1, 10)  # B1（列入力セル）
-ws.set_formula(1, 1, "=B1*2")  # B2（数式の行）
-for i, v in enumerate([1, 2, 3]):
-    ws.set_number(2 + i, 0, v)
+ws.set_number("B1", 10)  # 列入力セル
+ws.set_formula("B2", "=B1*2")  # 数式の行
+ws.set_values("A3", [[1], [2], [3]])
 ws.add_data_table(CellRect(2, 1, 4, 1), col_input=(0, 1))  # first_row, first_col, last_row, last_col
 wb.recalc()
-print(ws.get_value(3, 1).to_python())  # 4.0
+print(ws.get_value("B4").to_python())  # 4.0
 print(ws.get_data_table(3, 1).two_dimensional)  # False
 ```
 

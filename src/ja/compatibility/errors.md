@@ -47,7 +47,7 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 | `#PYTHON!` | `PY` セルの評価中に発生したエラー |
 | `#UNKNOWN!` | 認識できない、または対応付けのないエラーコード |
 
-これが `ErrorCode` の全 17 種です（`src/value.h` の `kErrorTable`）。各バインディングの表示ヘルパーは、入力ワークブックから引き継いだだけのものも含めて 17 種すべてを扱います。`#PYTHON!` が出ても Formulon が Python を実行するわけではなく、`#GETTING_DATA` が出てもネットワークに接続するわけではありません。
+これが `ErrorCode` の全 17 種です（`src/value.h` の `kErrorTable`）。表示名はこの表から生成され、入力ワークブックから引き継いだだけのものも含めて 17 種すべてを扱います。JavaScript は `ErrorDisplayName[code]`（`formulon` のメンバーでもあります）、Python は `ErrorCode.display_name` で、どちらもワークブックなしで使えます。表にないコードには名前がなく、`ErrorDisplayName[999]` は `undefined`、Python の `ErrorCode(999)` は `ValueError` を送出します。`#PYTHON!` が出ても Formulon が Python を実行するわけではなく、`#GETTING_DATA` が出てもネットワークに接続するわけではありません。
 
 バインディングはこれらをホスト言語の例外に変換せず、値として保持してください（API 誤用・入出力失敗を報告する場合を除く）。
 
@@ -65,7 +65,7 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 | C ABI | 非ゼロ `fm_status_t` + `fm_last_error_message()` / `fm_last_error_context()` |
 | MCP | 構造化データを含む MCP エラー応答 |
 
-何も見つからないときに `null` を返すと文書化されているメソッド（`getDefinedName`、`getComment`、`parseReference`）は、例外を送出しません。
+自然キーの検索で何も見つからず、`null` を返すと文書化されているメソッド（`getDefinedName`、`getComment`、`parseReference`）は、例外を送出しません。存在しないテーブル、ピボット、条件付き書式のルール、保護範囲、描画オブジェクトを指定した呼び出し（`removeTable('Missing')`、`removeDrawingObject(id)`、`getChartData(id)`）は `StatusCode.NotFound` を投げ、一覧の末尾を超える番号は `IndexOutOfRange` を投げます。
 
 Python の例外はすべて `FormulonError` のサブクラスで、`code` によって選ばれます。各サブクラスは組み込み例外も継承するので、汎用の `except` 節でも対応する失敗を捕捉できます。
 
@@ -92,7 +92,7 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 
 | ステータス | 返る場合 |
 | --- | --- |
-| `InvalidArgument`（2） | 個数やアウトラインレベル（7 超）が範囲外、表示中の唯一のシートを非表示にしようとした、シートハンドルに渡した A1 アドレスにシート名が付いている、または複数セルにまたがっている。 |
+| `InvalidArgument`（2） | 個数やアウトラインレベル（7 超）が範囲外、表示中の唯一のシートを非表示にしようとした、シートハンドルに渡した A1 アドレスにシート名が付いている・複数セルにまたがっている・アドレスではない、ブロックの読み取りが 4,194,304 セルを超える、または条件付き書式のルールをシートがすでに使っている id で追加した。 |
 | `IndexOutOfRange`（5054） | コレクションのインデックスが末尾を超えている（たとえばセル XF テーブルの外の `xf_index`）。 |
 | `SheetIndexOutOfRange`（5050） | シートのインデックスが最後のシートを超えている。 |
 | `CannotRemoveLastSheet`（5052） | 唯一のシートを削除しようとした。 |
@@ -145,13 +145,13 @@ const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  ws.setFormula(0, 0, '=1/0')
+  ws.setFormula('A1', '=1/0')
   wb.recalc()
 
-  const value = ws.getValue(0, 0)
+  const value = ws.getValue('A1')
   if (value.kind === formulon.ValueKind.Error) {
     // cell error: surface it to the user, do not throw.
-    console.log(formulon.getErrorDisplayName(value.errorCode)) // #DIV/0!
+    console.log(formulon.ErrorDisplayName[value.errorCode]) // #DIV/0!
   } else if (value.kind === formulon.ValueKind.Number) {
     console.log(value.number)
   }
@@ -171,12 +171,12 @@ const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  ws.setFormula(0, 0, '=1/0')
+  ws.setFormula('A1', '=1/0')
   wb.recalc()
 
-  const value = ws.getValue(0, 0)
+  const value = ws.getValue('A1')
   if (value.kind === formulon.ValueKind.Error) {
-    console.log(formulon.getErrorDisplayName(value.errorCode)) // #DIV/0!
+    console.log(formulon.ErrorDisplayName[value.errorCode]) // #DIV/0!
   }
 } finally {
   wb.dispose()
@@ -184,22 +184,21 @@ try {
 ```
 
 ```python [Python]
-import formulon
 from formulon import FormulonError, ValueKind, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     try:
-        ws.set_formula(0, 0, "=1/0")
+        ws.set_formula("A1", "=1/0")
         wb.recalc()
-        v = ws.get_value(0, 0)
+        v = ws.get_value("A1")
     except FormulonError as e:
         # host failure: the call itself did not complete.
         print(e.code.name, e.message)
     else:
         if v.kind is ValueKind.ERROR:
             # cell error: surface it to the user, do not raise.
-            print(formulon.get_error_display_name(v.error_code))  # #DIV/0!
+            print(v.error_code.display_name)  # #DIV/0!
         elif v.kind is ValueKind.NUMBER:
             print(v.number)
 ```

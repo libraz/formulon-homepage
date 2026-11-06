@@ -16,13 +16,13 @@ Python ABI タグ・プラットフォームタグ・ネイティブコードの
 
 ## トップレベル API
 
-モジュール関数（`formulon.eval_formula`、`formulon.get_version`、`formulon.get_error_display_name`、`formulon.set_log_min_level`、プロファイルと関数カタログのヘルパー、`formulon.merge_function_metadata`）は、ワークブックとシートのメソッドと一緒に [関数とメソッド](#functions-and-methods) に載せています。`formulon.__version__` はインストール済みパッケージのバージョンです。`set_log_min_level()` はプロセス全体に効きます。既定の `LogLevel.OFF` では何も出力せず、`WARN` 以下にすると 1 行 1 件の JSON を stderr に書きます。Python にはログの受け取り先を渡すコールバックはありません。主な型は、ワークブックのハンドル `Workbook`、シートのハンドル `Sheet`、セル値のレコード `Value` とその種類を表す enum `ValueKind`、ホスト側の失敗を表す例外 `FormulonError` です。
+モジュール関数（`formulon.eval_formula`、`formulon.get_version`、`formulon.get_status_name`、`formulon.set_log_min_level`、プロファイル・関数カタログ・`formulon.get_image_info` のヘルパー、`formulon.merge_function_metadata`）は、ワークブックとシートのメソッドと一緒に [関数とメソッド](#functions-and-methods) に載せています。`formulon.__version__` はインストール済みパッケージのバージョンです。`set_log_min_level()` はプロセス全体に効きます。既定の `LogLevel.OFF` では何も出力せず、`WARN` 以下にすると 1 行 1 件の JSON を stderr に書きます。Python にはログの受け取り先を渡すコールバックはありません。主な型は、ワークブックのハンドル `Workbook`、シートのハンドル `Sheet`、セル値のレコード `Value` とその種類を表す enum `ValueKind`、ホスト側の失敗を表す例外 `FormulonError` です。
 
 パッケージは、ワークブックとシートのメソッドが使う enum とデータクラスのレコード（`Cell`、`Comment`、`ConditionalFormat`、`DataValidation`、`Pagination`、`PivotLayout`、`ThemeFonts` など。一覧は `formulon.__all__`）も公開します。
 
 | 分野 | enum |
 | --- | --- |
-| 値とステータス | `ErrorCode`（`NULL = 0`、`DIV0 = 1`、… `UNKNOWN = 16`）、`StatusCode`（`FormulonError` の `code`） |
+| 値とステータス | `ErrorCode`（`NULL = 0`、`DIV0 = 1`、… `UNKNOWN = 16`。`ErrorCode.DIV0.display_name` は `#DIV/0!`）、`StatusCode`（`FormulonError` の `code`） |
 | 寸法と表示 | `GeometryMode`（`DISPLAY = 0`、`PRINT = 1`）、`DisplayStatus`（`OK = 0`、`OVERFLOW = 1`、`INVALID_FORMAT = 2`） |
 | AutoFilter | `FilterKind`、`FilterOperator`、`DynamicFilterType`、`SortBy`、`SortMethod`、`DateTimeGrouping` |
 | 入力規則 | `ValidationErrorStyle`（`STOP = 0`、`WARNING = 1`、`INFORMATION = 2`） |
@@ -42,9 +42,9 @@ from formulon import Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    ws.set_formula(0, 0, "=SUM(1,2,3)")
+    ws.set_formula("A1", "=SUM(1,2,3)")
     wb.recalc()
-    print(ws.get_value(0, 0).to_python())  # 6.0
+    print(ws.get_value("A1").to_python())  # 6.0
 ```
 
 `create_default()` は Calibri 11 を含む通常の 1 シートワークブックを作成します。`create_for_profile(profile_id)` は選択したプロファイルを記録し、本文用フォントと必要なロケールのふりがな用フォント、ローカライズされた `Normal` スタイルと最初のシート名、セル XF の配置、ふりがな設定、ページ余白、Mac の行の高さと基本列幅といった新規ワークブックの既定値を適用します。テーマパーツは書き込まないため、作成直後のワークブックは既定の Office テーマを使うものとして読まれます。Windows の行・列の寸法はエンジンの既定値です。`Workbook.load(source)` は `bytes`、ファイルパス、バイナリストリームを受け取り、`.xlsx` か `.xlsb` かをバイト列から判別します。`Workbook()` を直接呼ぶと `TypeError` になります。
@@ -55,25 +55,69 @@ with Workbook.create_default() as wb:
 
 | オブジェクト | 取得方法 | 担当する操作 |
 | --- | --- | --- |
-| `formulon`（モジュール） | `import formulon` | 数式 1 つの評価、バージョンとログ、関数カタログ、プロファイルのヘルパー、テキスト比較 |
+| `formulon`（モジュール） | `import formulon` | 数式 1 つの評価、バージョンとログ、関数カタログ、プロファイルのヘルパー、テキスト比較、画像情報 |
 | `wb`（`Workbook`） | `Workbook.create_default()`、`create_empty()`、`create_for_profile(id)`、`load(source)` | 保存、再計算と計算設定、プロファイル、シート管理、定義名、テーブル、セルスタイル、テーマ、ユーザー、ピボットキャッシュ |
 | `ws`（`Sheet`） | `wb[key]`、`wb.sheet(key)`、`wb.list_sheets()`、`wb.add_sheet(name)`、`wb.copy_sheet(...)`、`wb.get_active_sheet()`、`for ws in wb` | セルと数式、評価、構造編集、行と列、表示、印刷設定、結合、コメント、入力規則、条件付き書式、描画、グラフ、ピボットテーブル |
 
-シートの操作はシート引数を取りません。行と列は 0 始まりです。
+シートの操作はシート引数を取りません。行と列は 0 始まりです。セルを引数に取るメソッドは、`(row, col)` と A1 文字列のどちらでも受け取ります。
 
 ```python
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]  # インデックスで指定。wb["Sheet1"] や wb.sheet("Sheet1") でも取得できます
-    ws.set_number(0, 0, 2)  # A1
-    ws.set_number(1, 0, 3)  # A2
-    ws.set_formula(2, 0, "=SUM(A1:A2)")  # A3
+    ws.set_value("A1", 2)
+    ws.set_value("A2", 3)
+    ws.set_formula("A3", "=SUM(A1:A2)")
     wb.recalc()
-    print(ws.get_value(2, 0).to_python(), ws["A3"], ws.name, ws.index)
+    print(ws.get_value("A3").to_python(), ws[2, 0], ws.name, ws.index)  # 5.0 5.0 Sheet1 0
 ```
 
-`wb[key]` と `wb.sheet(key)` は、シート名（大文字小文字を区別しない）、0 始まりのインデックス、`Sheet` のいずれかを受け取ります。`len(wb)` はシート数で、ワークブックを反復するとシート順にハンドルが得られます。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb[0] is wb["Sheet1"]` が成り立ちます。ハンドルは `add_sheet`、`copy_sheet`、`move_sheet`、`rename_sheet` の後も同じシートを指し続けます。`remove_sheet` の後は、そのハンドルのすべての操作が `NotFoundError` を送出し、`close()` の後はすべての操作が `WorkbookClosedError` を送出します。`ws["A1"]` は `ws.get("A1").to_python()` を返し、`ws["A1"] = value` は `ws.set("A1", value)` と同じです。
+`wb[key]` と `wb.sheet(key)` は、シート名（大文字小文字を区別しない）、0 始まりのインデックス、`Sheet` のいずれかを受け取ります。`len(wb)` はシート数で、ワークブックを反復するとシート順にハンドルが得られます。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb[0] is wb["Sheet1"]` が成り立ちます。ハンドルは `add_sheet`、`copy_sheet`、`move_sheet`、`rename_sheet` の後も同じシートを指し続けます。`remove_sheet` の後は、そのハンドルのすべての操作が `NotFoundError` を送出し、`close()` の後はすべての操作が `WorkbookClosedError` を送出します。`ws["A1"]` と `ws[row, col]` はセルのネイティブな値（`ws.get_value(...).to_python()`）を返し、`ws["A1"] = value` と `ws[row, col] = value` は `set_value` と同じ規則で書き込みます。範囲のキー（`ws["A1:B2"]`）は `InvalidArgumentError`、整数やスライスのキーは `TypeError` です。ブロックには `get_values()` を使います。
+
+### A1 アドレスとブロックの読み書き {#a1}
+
+セルを引数に取るメソッドは、`(row, col)` の組の代わりに A1 文字列 1 つも受け取ります（`ws.set_number("A1", 5)`、`ws.evaluate_cf_formula("B2", "A1", "=TRUE")`）。セルの組を 2 つ取るメソッドは、両方を座標で渡すか両方を A1 で渡すかのどちらかで、混在させると `TypeError` になります。座標は位置引数だけで受け付け、`row=` と `col=` は使えません。その後ろの引数はキーワードで渡せます（`ws.set_value("A1", value=1)`）。シート名の接頭辞が付いた文字列、1 セルを期待する位置の範囲、アドレスではない文字列（`"Sheet1!A1"`、`"A1:B2"`、`""`）は `InvalidArgumentError` を送出します。矩形の引数は `CellRect` に加えて `"A1:B2"` も受け取ります。
+
+`ws.get_values(range)` はブロックの行を `Value` のリストのリストで返し、空のセルは空白の `Value`、スピルした値も含みます。4,194,304 セルを超える範囲は `InvalidArgumentError` です。`ws.set_values(a1, values)`（または `set_values(row, col, values)`）は、長方形の行の並びを `set_value` と同じ規則で書き込みます。`None` は空白、`=` で始まるテキストはテキストのままです。最初のセルを書く前に、すべての要素と形を検証します。エンジン自身が途中で拒否した書き込みでは、それまでに書いたセルが残ります。`ws.list_cells(range=None)` は、値を持つセルだけを `Cell` レコードで返します。
+
+```python
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_values("A1", [[1, "x"], [True, None]])
+    print([[v.kind.name for v in row] for row in ws.get_values("A1:B2")])
+    # [['NUMBER', 'TEXT'], ['BOOL', 'BLANK']]
+```
+
+### 再計算と読み取り {#dirty}
+
+再計算は明示的なままです。読み取り（`get_value`、`get_values`、`get_display_text`）が返すのは、最後の全体 `recalc()` の時点の値です。`wb.has_dirty_cells()` は、それ以降に編集があれば `True` です。数式を持つワークブックは `load()` の直後から `True`、新規または値だけのワークブックは `False` を返します。`recalc_viewport` は表示中のセルを計算しますが、このフラグは下げません。`NOW()` のような揮発性関数はフラグを立てません。
+
+```python
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_value("A1", 1)
+    ws.set_formula("B1", "A1+1")
+    print(wb.has_dirty_cells())  # True
+    wb.recalc()
+    print(wb.has_dirty_cells(), ws["B1"])  # False 2.0
+```
+
+### 部分更新、列挙、名前による指定 {#patches}
+
+部分更新は、既定値が `formulon.UNCHANGED` のキーワード専用引数で行います。省略した引数は値を保ち、`None` は消去できるものを消去します。この形のメソッドは `ws.set_view`、`ws.update_pivot_field`、`ws.update_pivot_item`、`ws.set_pivot_style_info`、`ws.set_print_options`、`ws.set_header_footer`、`ws.set_chart_legend`、`wb.update_table`、`ws.set_pivot_options`、`ws.set_format_defaults`、`wb.set_iterative`、`wb.set_pivot_cache_options` です。`ws.set_chart_legend(object_id, None)` は凡例を削除します。
+
+```python
+ws.set_view(zoom_scale=125, show_grid_lines=False)  # ほかのビューのフィールドは値を保ちます
+```
+
+コレクションは `list_*` メソッド 1 つで読み、毎回新しいリストを返します。`list_fonts()`、`list_fills()`、`list_borders()`、`list_cell_xfs()`、`list_cell_style_xfs()`、`list_dxfs()`、`list_pivots()`、`list_pivot_field_items(pivot, field)`、`list_pivot_cache_fields(cache_id)`、`list_pivot_cache_field_shared_items(cache_id, field)`、`ws.list_cells()` です。件数とインデックスの組はなく、残るのは `get_pivot_cache_record_count` だけです。
+
+テーブル、ピボット、条件付き書式のルール、保護範囲は、番号でも名前でも指定できます。`ws.remove_pivot("Pivot1")`、`wb.remove_table("Sales")` のように書きます。テーブルは `display_name`、条件付き書式のルールは id で照合します。数字に見える文字列も名前として扱い、`bool` は `TypeError` です。最初に一致したものが使われ、一致がなければ `NotFoundError`、範囲外の番号は `IndexOutOfRangeError` です。
 
 ## プロファイルのヘルパー
 
@@ -222,13 +266,13 @@ print(order, classes.class_ids, classes.class_count)
 
 行と列のスタイル、`ws.clear_cell_xf_index()` と `ws.set_cell_xf_index(..., 0)` の違い、`ws.get_range_style_bases()` → `ws.remap_range_style()` による編集と、`ws.snapshot_range_style()` / `ws.restore_range_style()` による元に戻す用の記録は [ワークブック操作](/ja/workbook/operations) に従います。`wb.get_theme_fonts()` はテーマの 4 つの書体を返し、`wb.get_theme_script_font(major=..., script=...)` / `wb.set_theme_script_font()` は 1 つのスクリプトのエントリを読み書きします。スクリプト別フォントの規則は [表示とレイアウト](/ja/workbook/presentation) にあります。
 
-Python にはスカラーでシートの数式を評価する API がありません。`ws.evaluate_formula_array(row, col, formula)` は結果全体を読み取り専用で `Value` の行のリストとして返し、`ws.evaluate_cf_formula(row, col, anchor_row, anchor_col, formula)` は条件付き書式の述語を評価して `bool` を返します。
+`ws.evaluate_formula(row, col, formula)` は数式を読み取り専用で評価して `Value` を 1 つ返します（配列の結果は左上の要素です）。`ws.evaluate_formula_array(row, col, formula)` は結果全体を `Value` の行のリストとして返し、`ws.evaluate_cf_formula(row, col, anchor_row, anchor_col, formula)` は条件付き書式の述語を評価して `bool` を返します。どれも座標の代わりに A1 文字列を受け取ります。
 
-`wb.get_iterative()` は `IterativeSettings(enabled, max_iterations, max_change)` を返します。エンジンは `max_iterations` の上限を `32767` に丸め、丸めた値を報告します。`wb.set_iterative(enabled=..., max_iterations=..., max_change=...)` はキーワード引数を受け取り、省略した引数は保存済みの値を保ちます。`wb.add_batch()` は、フォント、塗りつぶし、罫線、表示形式、XF を 1 回の呼び出しで登録します。
+`wb.get_iterative()` は `IterativeSettings(enabled, max_iterations, max_change)` を返します。エンジンは `max_iterations` の上限を `32767` に丸め、丸めた値を報告します。`wb.set_iterative(enabled=..., max_iterations=..., max_change=...)` はキーワード引数を受け取り、省略した引数は保存済みの値を保ちます。
 
 `wb.set_calc_mode(mode)` は `CalcMode` を受け取ります。`AUTO_NO_TABLE` のとき、`recalc()` は `wb.recalc_data_tables()` を呼ぶまでデータテーブルの結果を飛ばします。`get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ `set_` で始まる対の関数があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
-`wb.get_active_sheet()` / `wb.set_active_sheet(sheet)` はアクティブなタブを読み書きし、`Sheet` ハンドルを返す／受け取ります。設定したシートはタブ選択状態がそのシートだけになり、非表示のシートは拒否されます。アクティブなシートを非表示にするか削除すると、右側で最初に見えるシートが、なければ左側で最も近い見えるシートがアクティブになります。`ws.set_top_left()` と `ws.set_pane_top_left()` は、ビューと右下ペインのスクロール起点を設定し、`ws.get_selection()` / `ws.set_selection()` はアクティブなペインの選択範囲を扱います。`ws.set_split(x_twips, y_twips)` は、固定せずにツイップ単位でビューを分割します。分割は固定を置き換え、固定も分割を置き換えます。`0, 0` で分割を解除します。`ws.get_view()` は `SheetView` 全体を返し、`show_formulas` と `show_outline_symbols` も含みます。この 2 つの setter は `ws.set_show_formulas()` と `ws.set_show_outline_symbols()` です。
+`wb.get_active_sheet()` / `wb.set_active_sheet(sheet)` はアクティブなタブを読み書きし、`Sheet` ハンドルを返す／受け取ります。設定したシートはタブ選択状態がそのシートだけになり、非表示のシートは拒否されます。アクティブなシートを非表示にするか削除すると、右側で最初に見えるシートが、なければ左側で最も近い見えるシートがアクティブになります。`ws.set_view(...)` は `SheetView` のフィールドをキーワードで書き込みます（スクロール起点の `top_left_row` / `top_left_col` と `pane_top_left_row` / `pane_top_left_col`、ツイップ単位の `split_x` / `split_y`、`freeze_rows` / `freeze_cols`、`show_*` フラグ、`zoom_scale`、`view_mode`、`right_to_left`、`tab_selected`、`visibility`）。`ws.get_view()` はレコード全体を返します。固定と分割は排他で、両方を設定すると `TypeError` になります。分割は固定を置き換え、固定も分割を置き換え、`0` でどちらも解除します。引数はマージ後の状態に対して検査してから書き込みます。エンジンが途中で失敗を報告した場合は、すでに適用したフィールドが残ります。`ws.get_selection()` / `ws.set_selection()` はアクティブなペインの選択範囲を扱います。
 
 `ws.set_row_collapsed()` と `ws.set_column_collapsed()` は、`list_row_overrides()` と `list_column_overrides()` が報告するアウトラインの `collapsed` フラグを設定します。アウトラインレベルが 7 を超えると `FormulonError` を送出します。
 
@@ -238,17 +282,17 @@ Python にはスカラーでシートの数式を評価する API がありま�
 
 `ws.list_sparkline_groups()`、`ws.add_sparkline_group()`、`ws.update_sparkline_group()`、`ws.set_sparkline_group_sparklines()`、`ws.remove_sparkline_group()` は、シートの `x14:sparklineGroups` を管理します。更新ではレコードの外側にある属性と子要素を保ちます。
 
-`ws.list_slicers()`、`ws.add_slicer(table, column, ...)`、`ws.update_slicer()`、`ws.remove_slicer()` はテーブルのスライサーを管理します。`table` はワークブック全体で通し番号になったテーブルのインデックスで、テーブルは別のシートにあってもかまいません。追加するとスライサーのパーツ、キャッシュ、拡張エントリ、定義名、描画フレームが作られます。スライサーを削除すると、ほかのスライサーが使っていなければキャッシュも削除されます。テーブルやシートを削除すると、それに結び付いたスライサーも削除されます。ピボットキャッシュに対するスライサーはそのまま通過し、列挙されません。
+`ws.list_slicers()`、`ws.add_slicer(table, column, ...)`、`ws.update_slicer()`、`ws.remove_slicer()` はテーブルのスライサーを管理します。`table` はインデックスまたは `display_name` で、テーブルは別のシートにあってもかまいません。追加するとスライサーのパーツ、キャッシュ、拡張エントリ、定義名、描画フレームが作られます。スライサーを削除すると、ほかのスライサーが使っていなければキャッシュも削除されます。テーブルやシートを削除すると、それに結び付いたスライサーも削除されます。ピボットキャッシュに対するスライサーはそのまま通過し、列挙されません。
 
 `wb.get_workbook_protection()` / `wb.set_workbook_protection()` は `<workbookProtection>` を読み書きし、`ws.list_protected_ranges()`、`ws.add_protected_range()`、`ws.update_protected_range()`、`ws.remove_protected_range()` はシートの `<protectedRange>` を管理します。パスワードのハッシュは、ホストが計算した値のまま保存します。どちらの保護もセルの編集では強制されません。
 
-`wb.rename_table(table_index, name, display_name=None)` はテーブル名を変更し、セル、定義名、条件付き書式、入力規則、集計列と集計行の数式、グラフ系列にある構造化参照も書き換えます。そのテーブルを元にしたピボットキャッシュも追従します。`wb.set_table_style_info()` はスタイル名と、先頭列・最終列・行縞・列縞の切り替えを設定し、`wb.set_table_column_totals()` は 1 列の集計関数、ラベル、数式を設定します。集計行をオンにすると、各列の集計セルが書き込まれます。`wb.get_table_style()`、`wb.set_table_style()`、`wb.remove_table_style()`、`wb.get_table_style_defaults()`、`wb.set_table_style_defaults()` は、カスタムの `<tableStyles>` と、テーブル・ピボットテーブルの既定スタイル名を管理します。`ws.get_pivot_style_info()` / `ws.set_pivot_style_info()` はピボットテーブルのスタイルを読み書きします。`wb.set_defined_name(DefinedNameInput(...))` は、同じスコープに同名の定義名がなければ追加し、あればすべての属性を置き換えます。そのためコメントや非表示フラグを省略すると既定値に戻ります。
+`wb.update_table(table, name=..., display_name=...)` はテーブル名を変更し、セル、定義名、条件付き書式、入力規則、集計列と集計行の数式、グラフ系列にある構造化参照も書き換えます。そのテーブルを元にしたピボットキャッシュも追従します。同じ呼び出しでスタイル名と、先頭列・最終列・行縞・列縞の切り替えも設定できます。`wb.set_table_column_totals()` は 1 列の集計関数、ラベル、数式を設定します。集計行をオンにすると、各列の集計セルが書き込まれます。`wb.get_table_style()`、`wb.set_table_style()`、`wb.remove_table_style()`、`wb.get_table_style_defaults()`、`wb.set_table_style_defaults()` は、カスタムの `<tableStyles>` と、テーブル・ピボットテーブルの既定スタイル名を管理します。`ws.get_pivot_style_info()` / `ws.set_pivot_style_info(pivot, ...)` はピボットテーブルのスタイルを読み書きします。`wb.set_defined_name(DefinedNameInput(...))` は、同じスコープに同名の定義名がなければ追加し、あればすべての属性を置き換えます。そのためコメントや非表示フラグを省略すると既定値に戻ります。
 
 `ws.get_comment_visible()` / `ws.set_comment_visible()` は、従来のメモを常時表示するかどうかを読み書きします。`ws.get_cell_show_phonetic()` / `ws.set_cell_show_phonetic()` はセルごとの「ふりがなの表示」フラグを読み書きします。保存ファイルに記録されるのは定数と空白セルだけで、数式セルには記録されません。
 
 `wb.add_sheet()` と `wb.rename_sheet()` は、空の名前、UTF-16 で 31 文字を超える名前、`: \ / ? * [ ]` を含む名前、アポストロフィで始まるか終わる名前、大文字小文字を畳み込んだ結果がほかのシート名と一致する名前に対して、`StatusCode.INVALID_SHEET_NAME` の `FormulonError` を送出します。既定を含む `win-*` プロファイルでは、大文字小文字を問わず `History` も拒否され、`mac-*` プロファイルは受け付けます。表示中の唯一のシートを非表示にするか削除すると `FormulonError` を送出します。データテーブル、従来の配列ブロック、ピボットテーブルを横切る行・列の挿入と削除や、それらやテーブルをグリッドの端の外へ押し出す挿入も同様です。
 
-`ws.set_visibility()` は `SheetVisibility.VISIBLE`、`HIDDEN`、`VERY_HIDDEN` を受け取り、`ws.get_view().visibility` は解決済みの 3 状態の値を返します。`ws.set_range_xf_index()` は、両端を含む矩形に 1 つのスタイル XF インデックスを適用し、存在しないセルを書式だけの空白セルとして作ります。
+`ws.set_view(visibility=...)` は `SheetVisibility.VISIBLE`、`HIDDEN`、`VERY_HIDDEN` を受け取り、`ws.get_view().visibility` は解決済みの 3 状態の値を返します。`ws.set_range_xf_index()` は、両端を含む矩形に 1 つのスタイル XF インデックスを適用し、存在しないセルを書式だけの空白セルとして作ります。
 
 `wb.add_table(range=..., name=..., columns=[...])` の `columns` は範囲の幅と一致している必要があり、ヘッダーセルは呼び出し側が書き込みます。`wb.update_table()` は `None` を渡したフィールドを保ち、既存のテーブル AutoFilter は範囲を付け替えても条件と拡張を保ちます。`ws.get_auto_filter_xml()` / `ws.set_auto_filter_xml()` は、ワークシートの AutoFilter を完全な不透明の `<autoFilter>` 断片として読み書きし、空文字列で削除します。行・列の挿入と削除では、AutoFilter の `ref` と、モデル化された条件・並べ替えのオフセットがセルと一緒に移動します。不透明のままのワークシート XML はバイト単位で保たれます。
 
@@ -262,15 +306,15 @@ Python にはスカラーでシートの数式を評価する API がありま�
 
 寸法のメソッドは、96 DPI の画面モデルに `GeometryMode.DISPLAY` を、DPI に依存しないページ分割モデルに `GeometryMode.PRINT` を使います。`ws.get_display_text()` と `wb.format_value()` は、値が書式で表現できる範囲を超える場合に `########` とともに `DisplayStatus.OVERFLOW` を、書式コードが不正な場合に `DisplayStatus.INVALID_FORMAT` を返します。不正な書式は標準の表示にフォールバックします。
 
-`wb.get_image_info(data)` は、ワークブックを変更せずに PNG、JPEG、GIF、BMP の寸法を読み取ります。`ws.list_drawing_objects()` はアンカー付きオブジェクトを文書順に返します。`ws.get_image()` は画像のバイト列をコピーし、`ws.add_image()` は既存の描画内容を保ち、`ws.remove_drawing_object()` は画像またはグラフを削除して、ほかのオブジェクトが参照していなければメディアも解放します。スレッドコメントのメソッドは返信を含み、ユーザーのリストは `wb.list_people()` などで管理します。コメントやメンションが参照しているユーザーの削除は失敗します。
+`formulon.get_image_info(data)` は、ワークブックを変更せずに PNG、JPEG、GIF、BMP の寸法を読み取ります。`ws.list_drawing_objects()` はアンカー付きオブジェクトを文書順に返します。`ws.get_image()` は画像のバイト列をコピーし、`ws.add_image()` は既存の描画内容を保ち、`ws.remove_drawing_object()` は画像またはグラフを削除して、ほかのオブジェクトが参照していなければメディアも解放します。スレッドコメントのメソッドは返信を含み、ユーザーのリストは `wb.list_people()` などで管理します。コメントやメンションが参照しているユーザーの削除は失敗します。
 
 AutoFilter の条件は、行の表示状態とは別に保存されます。一致するセルは `ws.evaluate_auto_filter()` で調べ、非表示の行は `ws.apply_auto_filter()` で更新します。`ws.clear_auto_filter()` は AutoFilter の範囲を残したまま条件を削除します。`ws.validate_value()` は提案された値を保存せずに検証し、`ws.get_invalid_cells()` は既存の違反を列挙します。
 
-`ws.get_pagination()` は `Pagination` を返します。`page_count`、`print_area`、`row_breaks`、`column_breaks`、`paper`、`margins`、`printable`、`scale`、`page_order`、`print_titles`、`pages`、`row_break_manual`、`column_break_manual` を持ちます。`paper` はポイント単位の寸法、向き、保存された用紙コードが既知だったかどうかを報告します。`pages` は物理ページを印刷順に並べます。印刷範囲が宣言されていない場合、`print_area` は空のままで、ページ分割は使用範囲にフォールバックします。手動改ページのリストは、改ページのリストと並行します。
+`ws.get_pagination()` は `Pagination` を返します。`page_count`、`print_area`、`row_breaks`、`column_breaks`、`paper`、`margins`、`printable`、`scale`、`page_order`、`print_titles`、`pages`、`row_break_manual`、`column_break_manual` を持ちます。`paper` はポイント単位の寸法、向き、保存された用紙コードが既知だったかどうかを報告します。`pages` は物理ページを印刷順に並べます。印刷範囲が宣言されていない場合、`print_area` は空のままで、ページ分割は使用範囲にフォールバックします（`ws.get_print_area()` は `None` を返します）。手動改ページのリストは、改ページのリストと並行します。
 
 `ws.set_formula()` は、不正な数式テキストを `StatusCode.PARSER_UNEXPECTED_TOKEN` で拒否し、以前の数式とキャッシュ値を変更しません。XLSX や XLSB ファイルにすでに保存されている不正な数式は読み込みでき、`recalc()` の後のセルの値は `#NAME?` になります。ワンショットの `formulon.eval_formula()` はアドホックな経路を取り、不正な入力に対して `#NAME?` を値として返します。
 
-`ws.get_cell_count()` / `ws.get_cell_at(index)` は、書式だけの空白セル、`set_blank` で書き込んだセル、スピル先のセルを含む書き込み済み座標を `(row, col)` の順に列挙します。未書き込みの隙間は含みません。列挙中はシートを変更しないでください。`ws.get_cells_in_range()` と違い、明示的に書き込んだ空白セルも含みます。詳しくは [ワークブック操作](/ja/workbook/operations) の「範囲を調べる」を参照してください。
+`ws.list_cells(range=None)` は、値を持つセルを行優先の順に `Cell` レコードで列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。`ws.get_cells_in_range()` と違い、カーソルと上限はありません。詳しくは [ワークブック操作](/ja/workbook/operations) の「範囲を調べる」を参照してください。
 
 ## 保存時の診断
 
@@ -301,7 +345,7 @@ with Workbook.create_default() as wb:
 
 `dropped_part_count` と `dropped_relationship_count` は 1 つのパーツの破棄で両方が増えることがあります。失われたオブジェクトの総数として足し合わせないでください。
 
-`wb.save(dest=None, *, format=WorkbookFormat.XLSX)` は、`dest` を省略するとアーカイブを `bytes` で返します。`dest` にパスまたはバイナリストリームを渡すとそこにバイト列を書き込み、戻り値は `None` です。
+`wb.save(dest=None, *, format=None)` は、`dest` を省略するとアーカイブを `bytes` で返します。`dest` にパスまたはバイナリストリームを渡すとそこにバイト列を書き込み、戻り値は `None` です。`format` を省略した場合、拡張子が `.xlsb`（大文字小文字は区別しません）のパスは XLSB、それ以外の保存先（ストリームや `dest` なしを含む）は XLSX で書きます。拡張子が決めるのは入れ物の形式だけです。明示した `format` が `.xlsx` または `.xlsb` の拡張子と食い違うと `InvalidArgumentError` になります。`wb.save_with_diagnostics(dest=None, *, format=None)` も同じ規則で、`dest` を渡した場合でも、書いたバイト列を `SaveDiagnostics.bytes` に常に返します。
 
 ## 時計の固定
 
@@ -328,16 +372,16 @@ with Workbook.create_default() as wb:
 import formulon
 from formulon import ValueKind
 
-value = ws.get_value(0, 0)
+value = ws.get_value("A1")
 if value.kind is ValueKind.NUMBER:
     print(value.number)
 elif value.kind is ValueKind.ERROR:
-    print(formulon.get_error_display_name(value.error_code))
+    print(value.error_code.display_name)
 ```
 
 `Value` は生成時にペイロードを検証します。`kind` は `ValueKind` に変換され、その種類が取らないペイロードや、必要なペイロードの欠落は `ValueError`、型の違うペイロードは `TypeError` になります。したがって `Value(ValueKind.NUMBER)` と `Value(ValueKind.BLANK, text="a")` は失敗し、`bool` は数値として受け付けません。
 
-Python の `Value` が持つのは `error_code` だけで、`error_text` フィールドはありません。Excel の表記（`#DIV/0!`、`#VALUE!` など）は `formulon.get_error_display_name(value.error_code)` で取得します。
+Python の `Value` が持つのは `error_code` だけで、`error_text` フィールドはありません。Excel の表記（`#DIV/0!`、`#VALUE!` など）は `value.error_code.display_name` で取得します。`ExcelError.__str__` も同じ文字列です。表にない `ErrorCode` の値は `ValueError` になります。
 
 ## エラー処理 {#error-handling}
 
@@ -346,7 +390,7 @@ Python の `Value` が持つのは `error_code` だけで、`error_text` フィ�
 | サブクラス | 兼ねる例外 | 送出される場面 |
 | --- | --- | --- |
 | `InvalidArgumentError` | `ValueError` | `StatusCode.INVALID_ARGUMENT`。空のワークブックのバイト列や不明なプロファイル ID など |
-| `NotFoundError` | `KeyError` | 何にも一致しない名前やキー。削除したシートのハンドルを含む |
+| `NotFoundError` | `KeyError` | 何にも一致しない名前やキー。削除したシートのハンドル、テーブル・ピボット・ルール・保護範囲の名前、`remove_drawing_object`・`get_chart_data`・`get_chart_preview` に渡した存在しない id を含む |
 | `IndexOutOfRangeError` | `IndexError` | コレクションの末尾を超えたインデックス。シートのインデックスを含む |
 | `WorkbookClosedError` | `ValueError` | 閉じたワークブックや、その `Sheet` ハンドルに対する呼び出し |
 
@@ -359,7 +403,7 @@ from formulon import Workbook, ValueKind, FormulonError
 try:
     with Workbook.load(blob) as wb:
         wb.recalc()
-        v = wb[0].get_value(0, 0)
+        v = wb[0].get_value("A1")
         if v.kind is ValueKind.ERROR:
             handle_cell_error(v)
 except FormulonError as e:

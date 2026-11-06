@@ -102,7 +102,7 @@ Excel エラーはホスト言語の例外ではなく **値** として扱い�
 | `#GETTING_DATA` | Excel の非同期検索用プレースホルダー。Formulon は外部データを取得しません |
 
 ::: tip セルエラーとホスト失敗は別物
-`#DIV/0!` を返す数式は API として **失敗していません**。呼び出しは成功しており、結果がエラー値なのです。`ws.getValue(row, col)` で読み、`value.kind === ValueKind.Error` で判定してください。`value.errorCode` がエラーの種類を表します。不正なバイト列、無効なハンドル、IO 失敗などのホスト側の失敗は、`FormulonError` が投げられる（CLI では非ゼロの終了コードになる）という別の経路で報告されます。
+`#DIV/0!` を返す数式は API として **失敗していません**。呼び出しは成功しており、結果がエラー値なのです。`ws.getValue(row, col)`（`ws.getValue('B4')` も可）で読み、`value.kind === ValueKind.Error` で判定してください。`value.errorCode` がエラーの種類を表します。不正なバイト列、無効なハンドル、IO 失敗などのホスト側の失敗は、`FormulonError` が投げられる（CLI では非ゼロの終了コードになる）という別の経路で報告されます。
 :::
 
 ## 座標
@@ -115,7 +115,7 @@ Excel エラーはホスト言語の例外ではなく **値** として扱い�
 | `Sheet1!B4` | `wb.sheet(0)` | `(3, 1)` |
 | `Sheet2!C10` | `wb.sheet(1)` | `(9, 2)` |
 
-A1 テキストは CLI 引数・数式文字列・MCP ツール入力、および `Sheet` ハンドルの A1 補助（`ws.get('B4')`、`ws.set('B4', value)`）など、明示的に要求している場面でのみ受け付けます。
+A1 テキストは CLI 引数・数式文字列・MCP ツール入力、および `Sheet` のメソッドのセル引数・矩形引数（`ws.getValue('B4')`、`ws.setValue('B4', value)`、`ws.getValues('A1:B2')`）が期待する場面で受け付けます。セル引数はそのシートの 1 セルを受け取り、シート名付きの文字列や複数セルの文字列は `InvalidArgument` です。
 
 ## ロケール依存挙動
 

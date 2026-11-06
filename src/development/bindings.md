@@ -34,9 +34,10 @@ A thin per-host layer that translates host types (`Uint8Array`, `bytes`, `bytear
 ## Responsibilities
 
 - Convert host buffers to workbook bytes accepted by the C ABI.
-- Manage workbook handles and lifetimes (`delete()` in WASM, context manager in Python, `dispose()` plus GC fallback in Native Node, CLI process lifetime, MCP session lifetime).
+- Manage workbook handles and lifetimes (`dispose()` in WASM, context manager in Python, `dispose()` plus GC fallback in Native Node, CLI process lifetime, MCP session lifetime).
 - Convert spreadsheet values to host values, preserving `ValueKind` so cell errors remain values rather than exceptions.
 - Surface calculation and IO errors without losing spreadsheet error values.
+- Accept an A1 string or `(row, col)` for every cell argument and `'A1:B2'` for every rectangle, read every collection with one `list*` method, and resolve a table, pivot, rule or protected-range name to its index. These conveniences live in the binding facade; the C ABI keeps numeric indexes.
 - Expose the function and structural API documented under [API](/api/) per host.
 
 Locale behavior stays in the core. The C ABI and the JS/Python bindings pass full Excel profile ids for profile selection, function-name translation, formula localization, and locale facts. Human-readable function metadata remains a host concern and is locale-invariant in the engine catalog.
@@ -61,7 +62,7 @@ The npm WASM binding publishes a single-threaded `@libraz/formulon` entry and a 
 | Binding | Host idioms it handles | What it never touches |
 | --- | --- | --- |
 | WASM | `Uint8Array`, status-bearing return values, `ValueKind` enum, async module factory, serial or pthread entry selection | Function semantics, file parsing, calculation graph |
-| Native Node | N-API `Buffer`, sync API shape, `dispose()` and `memoryUsage()` | Function semantics, file parsing, calculation graph |
+| Native Node | N-API `Buffer`, sync API shape, `dispose()` and `getMemoryUsage()` | Function semantics, file parsing, calculation graph |
 | Python | `bytes`, context manager, `FormulonError`, `Value.to_python()` | Function semantics, file parsing, calculation graph |
 | CLI | `argv`, stdin / stdout / stderr, exit codes | Function semantics, file parsing, calculation graph |
 | MCP | JSON inputs / outputs, session map, allowlist dispatch | Function semantics, file parsing, calculation graph |

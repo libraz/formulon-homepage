@@ -32,7 +32,7 @@ Formulon recognizes **526** Excel function names: **511 real implementations, in
 
 Formulon evaluates almost every recognized function locally, but it does not embed Microsoft 365 cloud services, a Python cloud runtime, an HTTP client, an OLAP cube connection, an RTD COM provider, or Copilot.
 
-The panel below reads the same registry at runtime: `wb.listFunctionNames()` for the index and `wb.getFunctionMetadata(name)` for canonical name, arity, and availability class. Its counts come from the engine, not from this page. Its try-it field evaluates a call, so you can see what a recognized-but-unavailable name returns. Function metadata is locale-invariant and carries no human-readable signatures or descriptions; a host can merge its own localized help catalog on top.
+The panel below reads the same registry at runtime: `formulon.listFunctionNames()` for the index and `formulon.getFunctionMetadata(name)` for canonical name, arity, and availability class. Its counts come from the engine, not from this page. Its try-it field evaluates a call, so you can see what a recognized-but-unavailable name returns. Function metadata is locale-invariant and carries no human-readable signatures or descriptions; a host can merge its own localized help catalog on top.
 
 <FunctionLookupDemo />
 

@@ -77,14 +77,14 @@ const formulon = await createFormulon()
 const profile = 'mac-365-de_DE'
 const wb = formulon.Workbook.createDefault()
 try {
-  const displayed = wb.localizeFormula('=SUM(1.5,TRUE)', profile) // '=SUMME(1,5;WAHR)'
-  const canonical = wb.canonicalizeFormula(displayed, profile) // '=SUM(1.5,TRUE)'
+  const displayed = formulon.localizeFormula('=SUM(1.5,TRUE)', profile) // '=SUMME(1,5;WAHR)'
+  const canonical = formulon.canonicalizeFormula(displayed, profile) // '=SUM(1.5,TRUE)'
 } finally {
   wb.dispose()
 }
 ```
 
-`localizeFormula()` はテキスト変換です。関数名、区切り文字、小数点、真偽値名、エラー名を変換し、文字列、引用符付きシート名、外部修飾子、構造化参照の角括弧は保持します。カスタムエディターに必要な区切り文字、名前、日付順、通貨、ローカライズ済みエラー名は `getLocaleFacts(profile)` から取得できます。Python では同じ関数をモジュール直下の `localize_formula`、`canonicalize_formula`、`get_locale_facts` として使えます。エンジンのプロファイルは 28 個あり、`mac-*` と `win-365-ja_JP` は Excel との実測値、残りの Windows プロファイルは推定ロケールデータです。
+`localizeFormula()` は `formulon` オブジェクトにあるテキスト変換で、ワークブックは不要です。関数名、区切り文字、小数点、真偽値名、エラー名を変換し、文字列、引用符付きシート名、外部修飾子、構造化参照の角括弧は保持します。カスタムエディターに必要な区切り文字、名前、日付順、通貨、ローカライズ済みエラー名は `formulon.getLocaleFacts(profile)` から取得できます。Python では同じ関数をモジュール直下の `localize_formula`、`canonicalize_formula`、`get_locale_facts` として使えます。エンジンのプロファイルは 28 個あり、`mac-*` と `win-365-ja_JP` は Excel との実測値、残りの Windows プロファイルは推定ロケールデータです。
 
 ## 読み込み済みワークブックに対する評価 {#evaluating-against-a-loaded-workbook}
 
@@ -95,7 +95,7 @@ try {
 :::
 
 ::: tip 配列全体を返す `evaluateFormulaArray`
-スピルした結果全体が必要な場合は `ws.evaluateFormulaArray(row, col, formula)` を使います。戻り値は `{ rows, cols, cells }` の形の `EvalArray` で、各値は `cells[r][c]` に入ります。スカラーの結果は 1×1 の配列として返ります。Python の `evaluate_formula_array(...)` は同じ内容を、`Value` の行のリストとして返します。
+スピルした結果全体が必要な場合は `ws.evaluateFormulaArray(row, col, formula)`（`evaluateFormulaArray('B6', formula)` でも可）を使います。戻り値は `{ rows, cols, cells }` の形の `EvalArray` で、各値は `cells[r][c]` に入ります。スカラーの結果は 1×1 の配列として返ります。Python の `evaluate_formula_array(...)` は同じ内容を、`Value` の行のリストとして返します。
 :::
 
 ### JavaScript / WASM と Native Node
@@ -109,9 +109,9 @@ const wb = formulon.Workbook.load(xlsxBytes)
 try {
   const ws = wb.sheet(0)
 
-  // 行 5、列 1（B6）に `=B4*1.1` を入力したかのように評価する。
+  // B6（行 5、列 1）に `=B4*1.1` を入力したかのように評価する。
   // 何も書き込まず、ワークブックの実際のセルを参照して解決する。
-  const preview = ws.evaluateFormula(5, 1, '=B4*1.1')
+  const preview = ws.evaluateFormula('B6', '=B4*1.1')
 
   if (preview.kind === ValueKind.Number) {
     console.log(preview.number)
@@ -123,6 +123,16 @@ try {
 
 Native Node パッケージ（`@libraz/formulon-native`、ソースからビルド）にも、同じ `Sheet` ハンドルに同じ形の `evaluateFormula` / `evaluateCfFormula` があります。詳細は [Native Node 連携](/ja/runtimes/node-native) を参照してください。
 
-::: warning Python で利用できる評価 API
-Python には一般的なスカラーの `evaluate_formula` 相当はありません。一方、条件付き書式の述語には `evaluate_cf_formula`、完全な配列結果には `evaluate_formula_array` を使えます。何も書き込まずにワークブックの文脈でスカラーを評価するには、グリッドの先頭要素を取ります。`ws.evaluate_formula_array(5, 1, "=B4*1.1")[0][0]` が該当します。数式を保存するには、`set_formula` で書き込んで `recalc()` を呼んでください。
-:::
+### Python
+
+```python
+from formulon import Workbook
+
+with Workbook.load(xlsx_bytes) as wb:
+    ws = wb[0]
+    # B6 に `=B4*1.1` を入力したかのように評価する。何も書き込まない。
+    preview = ws.evaluate_formula("B6", "=B4*1.1")
+    print(preview.to_python())
+```
+
+`evaluate_formula` は JavaScript の呼び出しと同じ規則です。読み取り専用で、スカラーのみ、配列は左上の要素に縮めます。`evaluate_formula_array` はグリッド全体を `Value` の行のリストで返し、`evaluate_cf_formula` は条件付き書式の述語を評価して `bool` を返します。数式を保存するには、`set_formula` で書き込んで `recalc()` を呼んでください。

@@ -22,7 +22,7 @@ import createFormulon from '@libraz/formulon'
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-;[40, 75, 90, 60].forEach((value, row) => ws.setNumber(row, 0, value))
+ws.setValues('A1', [[40], [75], [90], [60]])
 
 // Light red fill. Set both colours: Excel paints a solid dxf fill with bgColor.
 const red = 0xffffc7ce
@@ -47,8 +47,7 @@ from formulon import CellRect, ConditionalFormatInput, DifferentialFormat, Fill,
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    for row, value in enumerate([40, 75, 90, 60]):
-        ws.set_number(row, 0, value)
+    ws.set_values('A1', [[40], [75], [90], [60]])
 
     # Light red fill. Set both colours: Excel paints a solid dxf fill with bgColor.
     red = 0xFFFFC7CE
@@ -74,7 +73,7 @@ Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメ�
 
 ## 差分書式
 
-`wb.addDxf()` / `add_dxf()` はワークブックの `dxf` テーブルにレコードを追加し、その番号を返します。この番号がルールの `dxfId` です。レコードには `font`、`fill`、`border`、`numFmt`（Python は `font`、`fill`、`border`、`num_fmt_id` / `num_fmt_code`）を必要なものだけ入れます。入れなかった項目は、セルのその部分の書式を変えません。1 つのレコードを複数のルールで共有できます。`wb.getDxf()` / `get_dxf()` でレコードを読み出し、`wb.getDxfCount()` / `get_dxf_count()` でテーブルの件数を取得します。
+`wb.addDxf()` / `add_dxf()` はワークブックの `dxf` テーブルにレコードを追加し、その番号を返します。この番号がルールの `dxfId` です。レコードには `font`、`fill`、`border`、`numFmt`（Python は `font`、`fill`、`border`、`num_fmt_id` / `num_fmt_code`）を必要なものだけ入れます。入れなかった項目は、セルのその部分の書式を変えません。1 つのレコードを複数のルールで共有できます。`wb.getDxf()` / `get_dxf()` でレコードを読み出し、`wb.listDxfs()` / `list_dxfs()` でテーブル全体を列挙します。
 
 塗りつぶしは `pattern: 1`（単色）を指定し、色を `fgArgb` だけでなく `bgArgb` にも設定します。Excel は単色の差分書式を背景色で塗るためです。フォントは変更したい項目だけを設定します。たとえば太字なら `bold: true`、文字色なら `colorArgb` です。省略した項目や `null` の項目は、レコードでは指定されません。差分書式のフォントは、`size` が数値のときだけ `<sz>` を持ちます。サイズのないフォントはセルのサイズを変えません。`size` を持つフォントはレコードと一緒に保存されるので、その場合は既定値の 11 のままにするか、本文フォントのサイズに合わせてください。
 
@@ -151,7 +150,7 @@ import createFormulon, { CfMatchKind } from '@libraz/formulon'
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-;[10, 40, 70, 100].forEach((value, row) => ws.setNumber(row, 0, value))
+ws.setValues('A1', [[10], [40], [70], [100]])
 const ranges = [{ firstRow: 0, firstCol: 0, lastRow: 3, lastCol: 0 }]
 const min = { type: 3 }
 const max = { type: 4 }
@@ -189,8 +188,7 @@ from formulon import (CellRect, CfColor, Cfvo, ColorScale, ConditionalFormatInpu
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    for row, value in enumerate([10, 40, 70, 100]):
-        ws.set_number(row, 0, value)
+    ws.set_values('A1', [[10], [40], [70], [100]])
     ranges = [CellRect(0, 0, 3, 0)]
     low, high = Cfvo(3), Cfvo(4)  # min, max
 
@@ -228,9 +226,9 @@ with Workbook.create_default() as wb:
 
 ## ルールの読み出しと削除
 
-`ws.listCfRules()` / `list_cf_rules()` は、シート上のすべてのルールを 1 つの平坦な一覧として優先順位順に返します。`ws.addCfRule()` が返す番号は、この一覧での新しいルールの位置です。`ws.removeCfRule(index)` は 1 つのルールを、`ws.clearCfRules()` はすべてのルールを削除します。ルールを追加・削除すると一覧の番号が振り直されるので、番号を使う前に一覧を読み直してください。
+`ws.listCfRules()` / `list_cf_rules()` は、シート上のすべてのルールを 1 つの平坦な一覧として優先順位順に返します。`ws.addCfRule()` が返す番号は、この一覧での新しいルールの位置です。`ws.removeCfRule(cfRule)` は 1 つのルールを、`ws.clearCfRules()` はすべてのルールを削除します。`cfRule` は一覧での位置かルールの `id`（`ws.removeCfRule(rules[0].id)`）で、存在しない id は `StatusCode.NotFound` を投げます。ルールを追加・削除すると一覧の番号が振り直されるので、番号を使う前に一覧を読み直してください。id は動きません。`addCfRule` は、シートがすでに使っている `id` を `StatusCode.InvalidArgument` で拒否します。
 
-読み出したルールは、視覚ルールの設定も含めてそのまま `addCfRule()` / `add_cf_rule()` に渡せます。Python が返す `ConditionalFormat` レコードは、`ConditionalFormatInput` と同じ項目を持ちます。
+読み出したルールは、視覚ルールの設定も含めてそのまま `addCfRule()` / `add_cf_rule()` に渡せます。`formula1` と `formula2` は先頭に `=` が付いて読み出され、`=` の有無を問わず受け付けるため、往復しても二重になりません。Python が返す `ConditionalFormat` レコードは、`ConditionalFormatInput` と同じ項目を持ちます。
 
 ## 保存と読み込み
 

@@ -39,7 +39,7 @@ def recalc_report(input_path: Path, output_path: Path, revenue: float) -> None:
     with Workbook.load(input_path.read_bytes()) as wb:
         wb.set_excel_profile_id("win-365-en_US")
         wb.set_pinned_now(datetime.datetime(2026, 10, 9, 9, 30, 0))
-        wb[0].set_number(3, 1, revenue)  # B4 on Sheet1
+        wb[0].set_number("B4", revenue)  # B4 on Sheet1
         wb.recalc()
         output_path.write_bytes(wb.save())
 
@@ -55,26 +55,26 @@ import datetime
 from formulon import Workbook, ValueKind
 
 INPUTS = [
-    (0, 3, 1, 125_000.0),   # B4: revenue
-    (0, 4, 1,  80_000.0),   # B5: COGS
-    (0, 5, 1,  12_000.0),   # B6: marketing
+    ("Sheet1", "B4", 125_000.0),   # revenue
+    ("Sheet1", "B5",  80_000.0),   # COGS
+    ("Sheet1", "B6",  12_000.0),   # marketing
 ]
 
 with Workbook.load(template_bytes) as wb:
     wb.set_excel_profile_id("win-365-en_US")
     wb.set_pinned_now(datetime.datetime(2026, 10, 9, 9, 30, 0))
-    for sheet, row, col, value in INPUTS:
-        wb[sheet].set_number(row, col, value)
+    for sheet, cell, value in INPUTS:
+        wb[sheet].set_number(cell, value)
     wb.recalc()
 
-    margin = wb[0].get_value(8, 1)  # B9: gross margin
+    margin = wb[0].get_value("B9")  # gross margin
     if margin.kind is ValueKind.NUMBER and margin.number < 0:
         raise RuntimeError(f"Negative margin: {margin.number}")
 
     output_path.write_bytes(wb.save())
 ```
 
-`set_number` / `set_text` / `set_formula` are the canonical mutators on a `Sheet` (`wb[0]` by index, `wb["Sheet1"]` by name); coordinates are zero-based `(row, col)`. See [Workbook operations](/workbook/operations).
+`set_number` / `set_text` / `set_formula` are the canonical mutators on a `Sheet` (`wb[0]` by index, `wb["Sheet1"]` by name); a cell is an A1 string or a zero-based `(row, col)` pair. For a block, `ws.set_values("B4", [[125_000.0], [80_000.0], [12_000.0]])` writes the three inputs at once. See [Workbook operations](/workbook/operations).
 
 ## Validation pattern
 
@@ -100,10 +100,10 @@ from formulon import Workbook, FormulonError, ValueKind
 try:
     with Workbook.load(blob) as wb:
         wb.recalc()
-        value = wb[0].get_value(0, 0)
+        value = wb[0].get_value("A1")
         if value.kind is ValueKind.ERROR:
             # Cell-level Excel error — surface as data, not as exception
-            log.warning("cell error: %s", value.error_code)
+            log.warning("cell error: %s", value.error_code.display_name)
 except FormulonError as e:
     # Host failure — unreadable workbook bytes or another engine status error
     log.error("formulon host failure: %s", e)

@@ -32,10 +32,10 @@ console.log(formulon.evalFormula('=SUM(1,2,3)').number) // 6
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  ws.setFormula(0, 0, '=1+2')
+  ws.setFormula('A1', '=1+2')
   wb.recalc()
 
-  const result = ws.getValue(0, 0)
+  const result = ws.getValue('A1')
   if (result.kind === formulon.ValueKind.Number) {
     console.log(result.number) // 3
   }
@@ -56,7 +56,7 @@ Native Node が向いているのは次の場合です。
 
 ## API の範囲
 
-Native Node は、WASM パッケージと同じ `Workbook` と `Sheet` のメソッドと enum を持ちます。[WASM API](/ja/api/wasm#main-workbook-methods) に記載があり、引数、戻り値、`FormulonError` による失敗も同じです。WASM パッケージと同様に、`createFormulon()`（既定のエクスポートであり名前付きエクスポートでもあります）は凍結された `Formulon` オブジェクトを返します。このオブジェクトは `Workbook`、`FormulonError`、値のテーブル、およびモジュール関数の `evalFormula`、`getVersion`、`getStatusName`、`getErrorDisplayName`、`setLogMinLevel`、`setLogSink`、`mergeFunctionMetadata` を持ちます。正確な定義は配置された `index.d.ts` を確認してください。
+Native Node は、WASM パッケージと同じ `Workbook` と `Sheet` のメソッドと enum を持ちます。[WASM API](/ja/api/wasm#main-workbook-methods) に記載があり、引数、戻り値、`FormulonError` による失敗も同じです。WASM パッケージと同様に、`createFormulon()`（既定のエクスポートであり名前付きエクスポートでもあります）は凍結された `Formulon` オブジェクトを返します。このオブジェクトは `Workbook`、`FormulonError`、値のテーブル、`ErrorDisplayName`、モジュール関数の `evalFormula`、`getVersion`、`getStatusName`、`setLogMinLevel`、`setLogSink`、`mergeFunctionMetadata`、および状態を持たないヘルパー（`getFunctionMetadata`、`listFunctionNames`、`localizeFormula`、`canonicalizeFormula`、`getLocaleFacts`、`compareText`、`getImageInfo` など。一覧は [WASM API](/ja/api/wasm#module) にあります）を持ちます。正確な定義は配置された `index.d.ts` を確認してください。
 
 | 違い | WASM | Native Node |
 | --- | --- | --- |

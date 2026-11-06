@@ -21,13 +21,13 @@ print(formulon.eval_formula("=SUM(1,2,3)").to_python())  # 6.0
 
 with Workbook.create_default() as wb:
     ws = wb.sheet(0)                    # wb["Sheet1"] でもよい
-    ws.set_number(1, 0, 21)             # Sheet1!A2
-    ws.set_formula(0, 0, "=A2*2")       # Sheet1!A1
+    ws.set_number("A2", 21)             # Sheet1!A2
+    ws.set_formula("A1", "=A2*2")       # Sheet1!A1
     wb.recalc()
-    print(ws.get_value(0, 0).to_python())  # 42.0
+    print(ws.get_value("A1").to_python())  # 42.0
 ```
 
-セルの操作は、`wb.sheet(key)`（または `wb[key]`）が返す `Sheet` ハンドルにあり、座標は 0 始まりの `(row, col)` です。`with` ブロックを抜けると、例外が発生した場合も含めてワークブックを解放します。コンテキストマネージャーを使えない箇所では `close()` を呼んでください。
+セルの操作は、`wb.sheet(key)`（または `wb[key]`）が返す `Sheet` ハンドルにあり、セルは 0 始まりの `(row, col)` の組か、A1 文字列 1 つで指定します。`with` ブロックを抜けると、例外が発生した場合も含めてワークブックを解放します。コンテキストマネージャーを使えない箇所では `close()` を呼んでください。
 
 ::: tip 向いている用途
 バッチジョブや分析ワークフローの一部にスプレッドシートが含まれるなら Python、ワークブックをブラウザ内にとどめたいなら WASM を使います。
@@ -51,7 +51,7 @@ with open("input.xlsx", "rb") as f:
 
 with Workbook.load(blob) as wb:
     ws = wb.sheet(0)
-    ws.set_number(3, 1, 125_000.0)
+    ws.set_number("B4", 125_000.0)
     wb.recalc()
     output = wb.save()
 
@@ -64,7 +64,7 @@ with open("output.xlsx", "wb") as f:
 ## 他の実行環境との違い
 
 - `recalc()` は直列に実行します。Python には `recalc_parallel()` がないため、並列スケジューラが必要な場合は `@libraz/formulon/threads`、Native Node、CLI の `--threads` を使います。
-- スカラーの `Sheet.evaluate_formula()` はありません。`eval_formula()` は新規ワークブックで評価し、`Sheet.evaluate_formula_array()` は読み込んだワークブックに対して読み取り専用で評価します。
+- `eval_formula()` は新規ワークブックで評価し、`Sheet.evaluate_formula()` と `Sheet.evaluate_formula_array()` は読み込んだワークブックに対して読み取り専用で評価します。
 - ワークシートを解析するときのメモリ上限は npm の WASM ビルドと同じです。[メモリの上限](/ja/runtimes/wasm#memory-limits) を参照してください。
 
 ほかのバインディングとの違いは [メソッド差分](/ja/api/surfaces#method-differences) にまとめています。

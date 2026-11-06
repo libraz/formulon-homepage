@@ -38,20 +38,20 @@ The engine API has two levels. A `Workbook` holds the operations that concern th
 
 ```ts [JavaScript]
 const ws = wb.sheet('Sheet1') // wb.sheet(0) selects by index
-ws.setNumber(0, 0, 100) // A1, written (row, col)
-ws.setFormula('B1', '=A1*2') // a formula, addressed in A1 form
+ws.setValue('A1', 100) // A1 address
+ws.setFormula('B1', '=A1*2')
 wb.recalc()
-ws.getValue(0, 1) // { kind: ValueKind.Number, number: 200 }
-ws.get('B1') // the same cell by A1 address
+ws.getValue('B1') // { kind: ValueKind.Number, number: 200 }
+ws.getValue(0, 1) // the same cell by (row, col)
 ```
 
 ```python [Python]
 ws = wb["Sheet1"]  # wb.sheet("Sheet1"); wb[0] selects by index
-ws.set_number(0, 0, 100)  # A1, written (row, col)
-ws.set_formula("B1", "=A1*2")  # a formula, addressed in A1 form
+ws.set_value("A1", 100)  # A1 address
+ws.set_formula("B1", "=A1*2")
 wb.recalc()
-ws.get_value(0, 1)  # Value(kind=ValueKind.NUMBER, number=200.0, ...)
-ws["B1"]  # 200.0, the cell by A1 address as a native Python value
+ws.get_value("B1")  # Value(NUMBER, 200.0)
+ws["B1"]  # 200.0, the cell as a native Python value; ws[0, 1] is the same cell
 ```
 
 :::
@@ -70,9 +70,9 @@ A handle identifies a sheet, not a position or a name:
 - A handle follows its sheet across add, copy, move, and rename. `ws.index` and `ws.name` report the current position and name.
 - After `removeSheet`, every use of that handle throws `StatusCode.NotFound`. After the workbook is disposed (Python: closed), every use throws `StatusCode.BindingInvalidHandle` (Python `WorkbookClosedError`).
 
-Each handle offers two ways to address a cell. The `(row, col)` methods (`setNumber`, `setText`, `setBool`, `setValue`, `getValue`, and the rest) take 0-based coordinates. The A1 helpers `get` and `set`, and the one-string forms of `setFormula` and `getFormula`, take one cell such as `B3`, `$B$3`, or `b3`. An A1 address with a sheet name (`Sheet1!B3`) or more than one cell (`B3:C4`) fails with `StatusCode.InvalidArgument`, because the handle already fixes the sheet.
+Every method of a handle that takes a cell accepts two forms: 0-based coordinates `(row, col)` (`setNumber(0, 1, 5)`) or one A1 string such as `B3`, `$B$3`, or `b3` (`setNumber('B3', 5)`). A method that takes a rectangle accepts `'A1:B2'` as well as a `CellRect`. An A1 address with a sheet name (`Sheet1!B3`) or more than one cell where one is expected (`B3:C4`) fails with `StatusCode.InvalidArgument`, because the handle already fixes the sheet. Python `ws["B3"]` and `ws[row, col]` read and write native values.
 
-Reads return the value cached by the last `recalc()`. A formula cell written after that recalculation reads as blank, and a cell whose precedent changed keeps its old result, until `recalc()` runs again.
+Reads return the value cached by the last full `recalc()`. A formula cell written after that recalculation reads as blank, and a cell whose precedent changed keeps its old result, until `recalc()` runs again. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) reports whether edits are waiting for that recalculation.
 
 ## A formula, its value, and its display are different
 

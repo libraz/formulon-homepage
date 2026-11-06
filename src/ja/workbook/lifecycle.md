@@ -75,7 +75,7 @@ WASM の `Workbook` インスタンスは通常の JS オブジェクトでは�
 
 ## 再計算
 
-編集を適用したら `wb.recalc()` を呼び、すべての再計算待ちセルのキャッシュ値を数式の最新結果に揃えます。`ws.recalcViewport(rect)` は、1 枚のシートについて表示したい矩形とその範囲が参照する依存関係だけを更新し、それ以外の再計算待ちセルを残します。詳しくは [再計算](/ja/workbook/recalculation) を参照してください。
+編集を適用したら `wb.recalc()` を呼び、すべての再計算待ちセルのキャッシュ値を数式の最新結果に揃えます。`ws.recalcViewport(rect)` は、1 枚のシートについて表示したい矩形とその範囲が参照する依存関係だけを更新し、それ以外の再計算待ちセルを残します。`wb.hasDirtyCells()`（Python は `has_dirty_cells()`）は、最後の全体再計算以降に編集があったかを返します。数式を持つワークブックは `load` の直後から `true` で、`recalcViewport` では下がりません。詳しくは [再計算](/ja/workbook/recalculation) を参照してください。
 
 ## 読む / 保存する
 
@@ -86,13 +86,13 @@ WASM の `Workbook` インスタンスは通常の JS オブジェクトでは�
 ```ts [JavaScript]
 const ws = wb.sheet(0)
 wb.recalc()
-const value = ws.getValue(0, 0) // { kind: ValueKind.Number, number: ... }
+const value = ws.getValue('A1') // { kind: ValueKind.Number, number: ... }
 ```
 
 ```python [Python]
 with Workbook.load(blob) as wb:
     wb.recalc()
-    value = wb[0].get_value(0, 0)
+    value = wb[0].get_value("A1")
     saved = wb.save()
 ```
 
@@ -101,7 +101,7 @@ with Workbook.load(blob) as wb:
 または、ワークブック全体をバイト列として書き出せます。
 
 ```ts
-const saved = wb.save() // Uint8Array。wb.save(formulon.WorkbookFormat.Xlsb) は XLSB を書き出す
+const saved = wb.save() // Uint8Array。wb.save(formulon.WorkbookFormat.Xlsb) は XLSB を書き出す。Python の wb.save("out.xlsb") は拡張子から XLSB を選ぶ
 ```
 
 全体再計算の成功後に保存したバイト列には、計算エンジンを持たない下流ツールが参照できる数式とキャッシュ値が含まれます。

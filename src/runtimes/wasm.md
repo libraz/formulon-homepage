@@ -21,7 +21,7 @@ const result = formulon.evalFormula('=SUM(1,2,3)')
 if (result.kind === formulon.ValueKind.Number) console.log(result.number) // 6
 ```
 
-The package is ESM-only and needs Node 22 or newer outside the browser. `createFormulon()` is async and loads `formulon.wasm`; call it once per worker or process and keep the returned `Formulon` object, which is frozen and holds `Workbook`, `evalFormula`, and the value tables.
+The package is ESM-only and needs Node 22 or newer outside the browser. `createFormulon()` is async and loads `formulon.wasm`; call it once per worker or process and keep the returned `Formulon` object, which is frozen and holds `Workbook`, `evalFormula`, the function-catalog and locale helpers, and the value tables.
 
 ## Choose an entry point
 

@@ -22,7 +22,7 @@ import createFormulon from '@libraz/formulon'
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-;[40, 75, 90, 60].forEach((value, row) => ws.setNumber(row, 0, value))
+ws.setValues('A1', [[40], [75], [90], [60]])
 
 // Light red fill. Set both colours: Excel paints a solid dxf fill with bgColor.
 const red = 0xffffc7ce
@@ -47,8 +47,7 @@ from formulon import CellRect, ConditionalFormatInput, DifferentialFormat, Fill,
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    for row, value in enumerate([40, 75, 90, 60]):
-        ws.set_number(row, 0, value)
+    ws.set_values('A1', [[40], [75], [90], [60]])
 
     # Light red fill. Set both colours: Excel paints a solid dxf fill with bgColor.
     red = 0xFFFFC7CE
@@ -74,7 +73,7 @@ Native Node (`@libraz/formulon-native`) has the same methods as the WASM package
 
 ## Differential formats
 
-`wb.addDxf()` / `add_dxf()` appends a record to the workbook's `dxf` table and returns its index, which is the rule's `dxfId`. A record holds any of `font`, `fill`, `border`, and `numFmt` (Python: `font`, `fill`, `border`, `num_fmt_id` / `num_fmt_code`); a part left out does not change that aspect of the cell. Several rules can share one record. `wb.getDxf()` / `get_dxf()` reads a record back and `wb.getDxfCount()` / `get_dxf_count()` returns the table size.
+`wb.addDxf()` / `add_dxf()` appends a record to the workbook's `dxf` table and returns its index, which is the rule's `dxfId`. A record holds any of `font`, `fill`, `border`, and `numFmt` (Python: `font`, `fill`, `border`, `num_fmt_id` / `num_fmt_code`); a part left out does not change that aspect of the cell. Several rules can share one record. `wb.getDxf()` / `get_dxf()` reads a record back and `wb.listDxfs()` / `list_dxfs()` lists the whole table.
 
 For a fill, use `pattern: 1` (solid) and give `bgArgb` the colour as well as `fgArgb`: Excel draws a solid differential fill from its background colour. For a font, set only the fields to change, such as `bold: true` or `colorArgb`; a field left out or `null` is not stated by the record. A differential font carries `<sz>` only when `size` is a number: a font without one leaves the cell's size unchanged, whereas a font with `size` saves it with the record, so then keep the default 11 or set it to the body font size.
 
@@ -151,7 +150,7 @@ import createFormulon, { CfMatchKind } from '@libraz/formulon'
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-;[10, 40, 70, 100].forEach((value, row) => ws.setNumber(row, 0, value))
+ws.setValues('A1', [[10], [40], [70], [100]])
 const ranges = [{ firstRow: 0, firstCol: 0, lastRow: 3, lastCol: 0 }]
 const min = { type: 3 }
 const max = { type: 4 }
@@ -189,8 +188,7 @@ from formulon import (CellRect, CfColor, Cfvo, ColorScale, ConditionalFormatInpu
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    for row, value in enumerate([10, 40, 70, 100]):
-        ws.set_number(row, 0, value)
+    ws.set_values('A1', [[10], [40], [70], [100]])
     ranges = [CellRect(0, 0, 3, 0)]
     low, high = Cfvo(3), Cfvo(4)  # min, max
 
@@ -228,9 +226,9 @@ A set can draw its own icons instead of the ones its `name` implies. Give `icons
 
 ## Read back and remove rules
 
-`ws.listCfRules()` / `list_cf_rules()` returns every rule on the sheet in one flattened list, in priority order. `ws.addCfRule()` returns the new rule's position in that list. `ws.removeCfRule(index)` removes one rule, and `ws.clearCfRules()` removes all of them. Adding or removing a rule renumbers the list, so read it again before using an index.
+`ws.listCfRules()` / `list_cf_rules()` returns every rule on the sheet in one flattened list, in priority order. `ws.addCfRule()` returns the new rule's position in that list. `ws.removeCfRule(cfRule)` removes one rule, and `ws.clearCfRules()` removes all of them. `cfRule` is the rule's position in the list or its `id` (`ws.removeCfRule(rules[0].id)`), and an unknown id throws `StatusCode.NotFound`. Adding or removing a rule renumbers the list, so read it again before using an index; an id does not move. `addCfRule` rejects an `id` that the sheet already uses with `StatusCode.InvalidArgument`.
 
-A rule read back can be passed to `addCfRule()` / `add_cf_rule()` unchanged, visual payloads included. Python returns a `ConditionalFormat` record, which carries the same fields as `ConditionalFormatInput`.
+A rule read back can be passed to `addCfRule()` / `add_cf_rule()` unchanged, visual payloads included. A `formula1` or `formula2` reads back with a leading `=` and is accepted with or without one, so a round trip never doubles it. Python returns a `ConditionalFormat` record, which carries the same fields as `ConditionalFormatInput`.
 
 ## Saving and loading
 

@@ -102,7 +102,7 @@ Excel errors are values, not host-language exceptions. The table below lists com
 | `#GETTING_DATA` | Excel's asynchronous lookup placeholder; Formulon does not fetch external data |
 
 ::: tip Cell error vs host error
-A formula returning `#DIV/0!` is not an API failure. The host call succeeded; it produced an error *value*. Read it with `ws.getValue(row, col)` and test `value.kind === ValueKind.Error`; `value.errorCode` identifies the error. Host-side failures (bad bytes, missing handle, IO error) throw `FormulonError` (or exit non-zero in the CLI) instead.
+A formula returning `#DIV/0!` is not an API failure. The host call succeeded; it produced an error *value*. Read it with `ws.getValue(row, col)` (or `ws.getValue('B4')`) and test `value.kind === ValueKind.Error`; `value.errorCode` identifies the error. Host-side failures (bad bytes, missing handle, IO error) throw `FormulonError` (or exit non-zero in the CLI) instead.
 :::
 
 ## Coordinates
@@ -115,7 +115,7 @@ Bindings use zero-based numeric coordinates, written `(row, col)` on a `Sheet` h
 | `Sheet1!B4` | `wb.sheet(0)` | `(3, 1)` |
 | `Sheet2!C10` | `wb.sheet(1)` | `(9, 2)` |
 
-A1 text is accepted only where a CLI argument, formula string, MCP tool input, or the A1 helpers of a `Sheet` handle (`ws.get('B4')`, `ws.set('B4', value)`) explicitly expect it.
+A1 text is accepted where a CLI argument, formula string, MCP tool input, or a cell or rectangle argument of a `Sheet` method (`ws.getValue('B4')`, `ws.setValue('B4', value)`, `ws.getValues('A1:B2')`) expects it. A cell argument takes one cell of that sheet; a sheet-qualified or multi-cell string is `InvalidArgument`.
 
 ## Locale-sensitive behavior
 

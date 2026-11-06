@@ -84,7 +84,7 @@ Python の `Workbook.load(data)` も同じように `FormulonError` を送出し
 
 ## 数式が Excel エラーを返す
 
-Excel エラーは値です。`#DIV/0!`、`#VALUE!`、`#NAME?` はホスト API の失敗ではありません。`value.kind` が `ValueKind.Error` かを確認し、`value.errorCode`（Python は `error_code`）を読んでください。`formulon.getErrorDisplayName(code)`（Python は `get_error_display_name`）を使うと、コードを `#DIV/0!` などの文字列に変換できます。
+Excel エラーは値です。`#DIV/0!`、`#VALUE!`、`#NAME?` はホスト API の失敗ではありません。`value.kind` が `ValueKind.Error` かを確認し、`value.errorCode`（Python は `error_code`）を読んでください。`ErrorDisplayName[code]`（Python は `error_code.display_name`）を使うと、ワークブックなしでコードを `#DIV/0!` などの文字列に変換できます。
 
 CLI も同じ規則です。不正な `eval` 構文（`formulon eval '=SUM('`）は `#NAME?` を stdout に出力して終了コード `0` を返します。数式テキストの不正を検出する場合は stdout を確認してください。非 0 終了は使い方、I/O、エンジンの失敗に使われます。
 

@@ -47,7 +47,7 @@ Handle a host failure through its channel, then retry or fix the integration. A 
 | `#PYTHON!` | Error raised while evaluating a `PY` cell |
 | `#UNKNOWN!` | Unrecognized or unmapped error code |
 
-This is the full, wired `ErrorCode` set (`src/value.h`'s `kErrorTable`). The display helpers in each binding cover all 17 codes, including names that may be preserved from an input workbook. `#PYTHON!` does not mean Formulon executes Python, and `#GETTING_DATA` does not mean it performs a live network lookup.
+This is the full, wired `ErrorCode` set (`src/value.h`'s `kErrorTable`). The display names are generated from that table and cover all 17 codes, including names that may be preserved from an input workbook: `ErrorDisplayName[code]` in JavaScript (also a member of `formulon`) and `ErrorCode.display_name` in Python, both usable without a workbook. A code outside the table has no name: `ErrorDisplayName[999]` is `undefined` and Python's `ErrorCode(999)` raises `ValueError`. `#PYTHON!` does not mean Formulon executes Python, and `#GETTING_DATA` does not mean it performs a live network lookup.
 
 Bindings should preserve these values instead of converting them into host exceptions unless the host API is reporting an API misuse or IO failure.
 
@@ -65,7 +65,7 @@ The panel below reads that set out of the running engine and runs both channels 
 | C ABI | non-zero `fm_status_t` plus `fm_last_error_message()` / `fm_last_error_context()` |
 | MCP | MCP error response with structured payload |
 
-A method that finds nothing and is documented to return `null` (`getDefinedName`, `getComment`, `parseReference`) does not throw.
+A lookup by natural key that finds nothing and is documented to return `null` (`getDefinedName`, `getComment`, `parseReference`) does not throw. A call that names a table, pivot, conditional-format rule, protected range or drawing object that is not there (`removeTable('Missing')`, `removeDrawingObject(id)`, `getChartData(id)`) throws `StatusCode.NotFound`, and a number past the end of a list throws `IndexOutOfRange`.
 
 The Python exceptions are subclasses of `FormulonError`, chosen by `code`. Each subclass also derives from a builtin, so a generic `except` clause catches the matching failure:
 
@@ -92,7 +92,7 @@ These are the `code` of the thrown `FormulonError`, written as `StatusCode` memb
 
 | Status | Returned when |
 | --- | --- |
-| `InvalidArgument` (2) | A count or outline level (above 7) is out of range, the only visible sheet would be hidden, or an A1 address passed to a sheet handle carries a sheet name or spans more than one cell. |
+| `InvalidArgument` (2) | A count or outline level (above 7) is out of range, the only visible sheet would be hidden, an A1 address passed to a sheet handle carries a sheet name, spans more than one cell, or is not an address, a block read exceeds 4,194,304 cells, or a conditional-format rule is added with an id the sheet already uses. |
 | `IndexOutOfRange` (5054) | An index into a collection, such as an `xf_index` outside the cell-XF table, is past its end. |
 | `SheetIndexOutOfRange` (5050) | A sheet index is past the last sheet. |
 | `CannotRemoveLastSheet` (5052) | The only sheet would be removed. |
@@ -145,13 +145,13 @@ const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  ws.setFormula(0, 0, '=1/0')
+  ws.setFormula('A1', '=1/0')
   wb.recalc()
 
-  const value = ws.getValue(0, 0)
+  const value = ws.getValue('A1')
   if (value.kind === formulon.ValueKind.Error) {
     // cell error: surface it to the user, do not throw.
-    console.log(formulon.getErrorDisplayName(value.errorCode)) // #DIV/0!
+    console.log(formulon.ErrorDisplayName[value.errorCode]) // #DIV/0!
   } else if (value.kind === formulon.ValueKind.Number) {
     console.log(value.number)
   }
@@ -171,12 +171,12 @@ const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  ws.setFormula(0, 0, '=1/0')
+  ws.setFormula('A1', '=1/0')
   wb.recalc()
 
-  const value = ws.getValue(0, 0)
+  const value = ws.getValue('A1')
   if (value.kind === formulon.ValueKind.Error) {
-    console.log(formulon.getErrorDisplayName(value.errorCode)) // #DIV/0!
+    console.log(formulon.ErrorDisplayName[value.errorCode]) // #DIV/0!
   }
 } finally {
   wb.dispose()
@@ -184,22 +184,21 @@ try {
 ```
 
 ```python [Python]
-import formulon
 from formulon import FormulonError, ValueKind, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     try:
-        ws.set_formula(0, 0, "=1/0")
+        ws.set_formula("A1", "=1/0")
         wb.recalc()
-        v = ws.get_value(0, 0)
+        v = ws.get_value("A1")
     except FormulonError as e:
         # host failure: the call itself did not complete.
         print(e.code.name, e.message)
     else:
         if v.kind is ValueKind.ERROR:
             # cell error: surface it to the user, do not raise.
-            print(formulon.get_error_display_name(v.error_code))  # #DIV/0!
+            print(v.error_code.display_name)  # #DIV/0!
         elif v.kind is ValueKind.NUMBER:
             print(v.number)
 ```

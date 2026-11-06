@@ -18,13 +18,13 @@ C の呼び出しは `fm_sheet_get_threaded_comment_count`、`fm_sheet_get_threa
 
 ## 画像のバイト列と描画アンカー {#drawing-anchors}
 
-`wb.getImageInfo(bytes)` は PNG、JPEG、GIF、BMP のバイト列を判定し、ワークブックを変更せずに `ImageFormat` とピクセル寸法を返します。`ws.listDrawingObjects()` は画像、グラフ、図形、グループ、コネクタなど、描画に含まれるアンカー付きオブジェクトを列挙します。画像のメタデータには `objectId`、アンカー種別、`AnchorEditAs`、セル座標、EMU 単位（1 ポイント = 12,700 EMU）のオフセットと寸法、`name`、`description`、`mediaPath`、`imageFormat` が含まれます。`ws.getImage(objectId)` は画像を `{ format, pxWidth, pxHeight, bytes }` として返し、該当する画像がなければ `null` です（Python の `get_image()` はバイト列か `None` を返します）。
+`formulon.getImageInfo(bytes)` は PNG、JPEG、GIF、BMP のバイト列を判定し、`ImageFormat` とピクセル寸法を返します。ワークブックは読まないため `formulon` オブジェクトにあります（Python は `formulon.get_image_info(data)`）。`ws.listDrawingObjects()` は画像、グラフ、図形、グループ、コネクタなど、描画に含まれるアンカー付きオブジェクトを列挙します。画像のメタデータには `objectId`、アンカー種別、`AnchorEditAs`、セル座標、EMU 単位（1 ポイント = 12,700 EMU）のオフセットと寸法、`name`、`description`、`mediaPath`、`imageFormat` が含まれます。`ws.getImage(objectId)` は画像を `{ format, pxWidth, pxHeight, bytes }` として返し、該当する画像がなければ `null` です（Python の `get_image()` はバイト列か `None` を返します）。
 
-`ws.addImage(bytes, { name, description, anchor })` は 1 セルまたは 2 セルの `anchor`（`anchorKind`、`editAs`、`row`、`col`、オフセット、`widthEmu`、`heightEmu`）を受け取り、オブジェクト ID を返します。既存の絶対位置アンカーは `listDrawingObjects` で読み取れますが、この API から絶対位置アンカーを挿入することはできません。2 セル画像が編集に追随する方法は `AnchorEditAs` で指定します。幅または高さが 0 の場合は、判定したピクセル寸法を EMU に変換して使います。`ws.removeDrawingObject(objectId)` は他の描画オブジェクトを残して画像またはグラフを削除します。メディアを参照するオブジェクトがなくなれば、未使用のメディアも削除されます。1 セルおよび 2 セルの画像アンカーは、行や列の挿入・削除に追随します。
+`ws.addImage(bytes, { name, description, anchor })` は 1 セルまたは 2 セルの `anchor`（`anchorKind`、`editAs`、`row`、`col`、オフセット、`widthEmu`、`heightEmu`）を受け取り、オブジェクト ID を返します。既存の絶対位置アンカーは `listDrawingObjects` で読み取れますが、この API から絶対位置アンカーを挿入することはできません。2 セル画像が編集に追随する方法は `AnchorEditAs` で指定します。幅または高さが 0 の場合は、判定したピクセル寸法を EMU に変換して使います。`ws.removeDrawingObject(objectId)` は他の描画オブジェクトを残して画像またはグラフを削除し、存在しない id では `StatusCode.NotFound` を投げます。メディアを参照するオブジェクトがなくなれば、未使用のメディアも削除されます。1 セルおよび 2 セルの画像アンカーは、行や列の挿入・削除に追随します。
 
 `ws.setDrawingAnchor(objectId, anchor)` は、ID、名前、その他の要素（画像ならクロップ、回転、反転）を保ったまま既存の画像またはグラフを移動・サイズ変更します。1 セルまたは 2 セルの配置に対応し、幅または高さが 0 の場合は現在のサイズを保ちます。`ws.setDrawingZOrder(objectId, index)` は画像またはグラフを描画オブジェクトのリスト内の位置へ移動します。`0` が背面、最後の位置が前面です。`ws.snapshotDrawing(objectId)` は、オブジェクトのリスト位置、要素、リレーションシップ、メディアまたはグラフのパーツを含む不透明なバージョン付きバイト列を取得します。`ws.restoreDrawing(bytes)` は同じ ID のオブジェクトを記録位置へ戻して ID を返し、`{ newId: true }` を指定すると新しい ID のコピーを前面へ追加します。スナップショットは別のシートへ復元することもできます。解析済みの OOXML 描画が必要で、XLSB から保持された描画では `StatusCode.IoDrawingUnparseable` になります。
 
-C の呼び出しは `fm_workbook_get_image_info`、`fm_sheet_get_drawing_object_count`、`fm_sheet_get_drawing_object_at`、`fm_sheet_get_image`、`fm_sheet_add_image`、`fm_sheet_remove_drawing`、`fm_sheet_set_drawing_anchor`、`fm_sheet_set_drawing_z_order`、`fm_sheet_snapshot_drawing`、`fm_sheet_restore_drawing` です。レンダリングとヒットテストはこの API の対象外です。
+C の呼び出しは `fm_get_image_info`、`fm_sheet_get_drawing_object_count`、`fm_sheet_get_drawing_object_at`、`fm_sheet_get_image`、`fm_sheet_add_image`、`fm_sheet_remove_drawing`、`fm_sheet_set_drawing_anchor`、`fm_sheet_set_drawing_z_order`、`fm_sheet_snapshot_drawing`、`fm_sheet_restore_drawing` です。レンダリングとヒットテストはこの API の対象外です。
 
 ::: code-group
 
@@ -36,7 +36,7 @@ using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='), c => c.charCodeAt(0))
 
-console.log(wb.getImageInfo(png)) // { format: 1, pxWidth: 1, pxHeight: 1 }
+console.log(formulon.getImageInfo(png)) // { format: 1, pxWidth: 1, pxHeight: 1 }
 const objectId = ws.addImage(png, { name: 'dot', anchor: { row: 0, col: 0 } })
 console.log(ws.listDrawingObjects())
 console.log(ws.getImage(objectId).bytes.length)
@@ -50,12 +50,13 @@ console.log(ws.listThreadedComments().length, wb.listPeople().length) // 0 0
 ```
 
 ```python [Python]
+import formulon
 from formulon import Workbook
 
 png = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010804000000b51c0c020000000b4944415478da6364f80f00010501012718e3660000000049454e44ae426082')
 with Workbook.create_default() as wb:
     ws = wb[0]
-    print(wb.get_image_info(png))
+    print(formulon.get_image_info(png))
     object_id = ws.add_image(png, name='dot', row=0, col=0)
     print(ws.list_drawing_objects())
     print(len(ws.get_image(object_id)))

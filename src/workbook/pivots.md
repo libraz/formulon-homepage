@@ -6,7 +6,7 @@ description: Create and configure Excel PivotTables from a pivot cache, read the
 
 A PivotTable has two separate parts: a **pivot cache** holding the source fields and records, and a **pivot table** that places and aggregates those fields on a worksheet. Create the cache first, give it a worksheet source, then create and configure the pivot table.
 
-Formulon projects the configured cache into worksheet cells: the report is written at the pivot's anchor when the pivot is created or edited, and `ws.getPivotLayout(pivotIndex)` reads the same projection as a list of cells. A change to the cache or its records marks the pivot as pending (`ws.isPivotProjectionPending(pivotIndex)`), and `ws.projectPivot(pivotIndex)` writes the report again. Formulon does not rebuild a pivot cache from a worksheet or run external connections. Populate a newly authored cache explicitly, and keep its declared worksheet source aligned with the source data.
+Formulon projects the configured cache into worksheet cells: the report is written at the pivot's anchor when the pivot is created or edited, and `ws.getPivotLayout(pivot)` reads the same projection as a list of cells. A change to the cache or its records marks the pivot as pending (`ws.isPivotProjectionPending(pivot)`), and `ws.projectPivot(pivot)` writes the report again. Every method that takes a `pivot` accepts the pivot's index (its position in `ws.listPivots()`) or its name, so `ws.getPivotLayout('SalesSummary')` works; the first pivot with that name wins, and an unknown name throws `StatusCode.NotFound`. Formulon does not rebuild a pivot cache from a worksheet or run external connections. Populate a newly authored cache explicitly, and keep its declared worksheet source aligned with the source data.
 
 Pivot item grouping, labels, and order use the workbook's active Excel compatibility profile. Mac profiles use their measured locale collation; Windows profiles use the Windows word sort measured on Windows Excel 365 ja-JP. The profile is runtime state and is not saved in the workbook. See [Text collation](/compatibility/text-collation).
 
@@ -27,15 +27,11 @@ const ws = wb.sheet(0)
 
 const cacheId = wb.addPivotCache()
 wb.setPivotCacheWorksheetSource(cacheId, { present: true, ref: 'A1:C3', sheet: 'Sheet1' })
-ws.setText(0, 0, 'Region')
-ws.setText(0, 1, 'Product')
-ws.setText(0, 2, 'Sales')
-ws.setText(1, 0, 'East')
-ws.setText(1, 1, 'Widget')
-ws.setNumber(1, 2, 10)
-ws.setText(2, 0, 'West')
-ws.setText(2, 1, 'Gadget')
-ws.setNumber(2, 2, 30)
+ws.setValues('A1', [
+  ['Region', 'Product', 'Sales'],
+  ['East', 'Widget', 10],
+  ['West', 'Gadget', 30],
+])
 wb.addPivotCacheField(cacheId, 'Region')
 wb.addPivotCacheField(cacheId, 'Product')
 wb.addPivotCacheField(cacheId, 'Sales')
@@ -45,12 +41,12 @@ const rows = [
 ]
 for (const [region, product, sales] of rows) {
   const record = wb.addPivotCacheRecord(cacheId)
-  wb.setPivotCacheRecordText(cacheId, record, 0, region)
-  wb.setPivotCacheRecordText(cacheId, record, 1, product)
-  wb.setPivotCacheRecordNumber(cacheId, record, 2, sales)
+  wb.setPivotCacheRecordValue(cacheId, record, 0, region)
+  wb.setPivotCacheRecordValue(cacheId, record, 1, product)
+  wb.setPivotCacheRecordValue(cacheId, record, 2, sales)
 }
 
-const pivot = ws.addPivot('SalesSummary', cacheId, 0, 4)
+const pivot = ws.addPivot({ name: 'SalesSummary', cacheId, anchorRow: 0, anchorCol: 4 })
 const regionField = ws.addPivotField(pivot, { sourceName: 'Region', axis: PivotAxis.Row })
 const productField = ws.addPivotField(pivot, { sourceName: 'Product', axis: PivotAxis.Row })
 const salesField = ws.addPivotField(pivot, { sourceName: 'Sales', axis: PivotAxis.Value })
@@ -60,12 +56,12 @@ ws.addPivotDataField(pivot, {
   name: 'Sum of Sales', fieldIndex: salesField, aggregation: PivotAggregation.Sum,
   numberFormat: String(fmt),
 })
-ws.setPivotFieldNumberFormat(pivot, salesField, String(fmt))
+ws.updatePivotField(pivot, salesField, { numberFormat: String(fmt) })
 
 const layout = ws.getPivotLayout(pivot)
 const labels = layout.cells.map((cell) => cell.value.text).filter(Boolean)
 if (!labels.includes('East') || !labels.includes('West')) throw new Error('Pivot row labels are missing')
-console.log(labels, ws.getValue(0, 4).text) // E1 holds the projected header
+console.log(labels, ws.getValue('E1').text) // E1 holds the projected header
 ```
 
 ```python [Python]
@@ -78,26 +74,22 @@ with Workbook.create_default() as wb:
     ws = wb[0]
     cache_id = wb.add_pivot_cache()
     wb.set_pivot_cache_worksheet_source(cache_id, PivotWorksheetSource(ref='A1:C3', sheet='Sheet1'))
-    ws.set_text(0, 0, 'Region')
-    ws.set_text(0, 1, 'Product')
-    ws.set_text(0, 2, 'Sales')
-    ws.set_text(1, 0, 'East')
-    ws.set_text(1, 1, 'Widget')
-    ws.set_number(1, 2, 10)
-    ws.set_text(2, 0, 'West')
-    ws.set_text(2, 1, 'Gadget')
-    ws.set_number(2, 2, 30)
+    ws.set_values('A1', [
+        ['Region', 'Product', 'Sales'],
+        ['East', 'Widget', 10],
+        ['West', 'Gadget', 30],
+    ])
     wb.add_pivot_cache_field(cache_id, 'Region')
     wb.add_pivot_cache_field(cache_id, 'Product')
     wb.add_pivot_cache_field(cache_id, 'Sales')
 
     for region, product, sales in [('East', 'Widget', 10), ('West', 'Gadget', 30)]:
         record = wb.add_pivot_cache_record(cache_id)
-        wb.set_pivot_cache_record_text(cache_id, record, 0, region)
-        wb.set_pivot_cache_record_text(cache_id, record, 1, product)
-        wb.set_pivot_cache_record_number(cache_id, record, 2, sales)
+        wb.set_pivot_cache_record_value(cache_id, record, 0, region)
+        wb.set_pivot_cache_record_value(cache_id, record, 1, product)
+        wb.set_pivot_cache_record_value(cache_id, record, 2, sales)
 
-    pivot = ws.add_pivot('SalesSummary', cache_id, 0, 4)
+    pivot = ws.add_pivot(name='SalesSummary', cache_id=cache_id, anchor_row=0, anchor_col=4)
     region_field = ws.add_pivot_field(pivot, PivotFieldInput(source_name='Region', axis=PivotAxis.ROW))
     product_field = ws.add_pivot_field(pivot, PivotFieldInput(source_name='Product', axis=PivotAxis.ROW))
     sales_field = ws.add_pivot_field(pivot, PivotFieldInput(source_name='Sales', axis=PivotAxis.VALUE))
@@ -107,18 +99,18 @@ with Workbook.create_default() as wb:
         name='Sum of Sales', field_index=sales_field, aggregation=PivotAggregation.SUM,
         number_format=str(fmt_id),
     ))
-    ws.set_pivot_field_number_format(pivot, sales_field, str(fmt_id))
+    ws.update_pivot_field(pivot, sales_field, number_format=str(fmt_id))
 
     layout = ws.get_pivot_layout(pivot)
     labels = [cell.value.text for cell in layout.cells if cell.value.text]
     if 'East' not in labels or 'West' not in labels:
         raise RuntimeError('Pivot row labels are missing')
-    print(labels, ws.get_value(0, 4).text)
+    print(labels, ws.get_value('E1').text)
 ```
 
 :::
 
-All workbook coordinates are zero-based, so the pivot anchor `(0, 4)` is `E1`. The cache source is required before saving a newly authored pivot. A cache without it would produce a package Excel offers to repair, so `save()` fails instead. The anchor locates the projected report, which the engine writes into `E1` and the cells around it. Saving keeps the PivotTable definition and cache for Excel to render and refresh.
+All workbook coordinates are zero-based, so the pivot anchor `anchorRow: 0, anchorCol: 4` is `E1`. A cache value is written with one call per cell, `setPivotCacheRecordValue` (Python `set_pivot_cache_record_value`), which picks the typed writer from the type of `value` (`number`, `string`, `boolean`, `null`, or an `ErrorValue`); `{ date: true }` marks a number as a date serial and is a `TypeError` for any other type. `addPivotCacheFieldSharedItem(cacheId, field, value, { date })` works the same way for shared items. The cache source is required before saving a newly authored pivot. A cache without it would produce a package Excel offers to repair, so `save()` fails instead. The anchor locates the projected report, which the engine writes into `E1` and the cells around it. Saving keeps the PivotTable definition and cache for Excel to render and refresh.
 
 The focused snippets below are continuations. Insert them after the setup of the full example above, while its workbook is still open, or repeat the setup in a new live workbook.
 
@@ -146,7 +138,7 @@ Pivot a small sales table below. The source rows sit in a read-only `formulon-ce
 
 ## Inspect the projected result
 
-`ws.getPivotLayout(pivotIndex)` / `get_pivot_layout()` returns the projected `rect` (`null` when there is none) and `cells`; each cell has `row`, `col`, `value`, `kind` (`PivotCellKind`), `depth`, `fieldName`, and `numberFormat`. It evaluates the pivot and writes nothing. The engine writes the report into the worksheet cells when the pivot is created or edited; after a cache or record change `ws.isPivotProjectionPending(pivotIndex)` is `true` and the sheet cells are stale until `ws.projectPivot(pivotIndex)` runs. Saving preserves the PivotTable definition and cache for Excel to render and refresh.
+`ws.getPivotLayout(pivot)` / `get_pivot_layout()` returns the projected `rect` (`null` when there is none) and `cells`; each cell has `row`, `col`, `value`, `kind` (`PivotCellKind`), `depth`, `fieldName`, and `numberFormat`. It evaluates the pivot and writes nothing. The engine writes the report into the worksheet cells when the pivot is created or edited; after a cache or record change `ws.isPivotProjectionPending(pivot)` is `true` and the sheet cells are stale until `ws.projectPivot(pivot)` runs. Saving preserves the PivotTable definition and cache for Excel to render and refresh.
 
 The layout snippet follows the same live-workbook rule: run it while the workbook is open, or repeat the setup in a new workbook.
 
@@ -167,7 +159,7 @@ for cell in layout.cells:
 
 ## Configure an existing pivot
 
-Each setting is its own call on the `Sheet` handle that hosts the pivot, taking `(pivotIndex, …)`. Python uses the snake_case name unless the table shows otherwise.
+Each structural setting is its own call on the `Sheet` handle that hosts the pivot, taking `(pivot, …)`; `pivot` is an index or a name. Properties of a field or an item are changed with one patch call, `updatePivotField` and `updatePivotItem`, in which an omitted key keeps its value and `null` clears a nullable one. Python uses the snake_case name unless the table shows otherwise.
 
 | Task | JavaScript (`ws`) |
 | --- | --- |
@@ -175,33 +167,34 @@ Each setting is its own call on the `Sheet` handle that hosts the pivot, taking 
 | Grand totals, name, anchor | `setPivotGrandTotals`, `setPivotName`, `setPivotAnchor` |
 | Field placement and order | `setPivotFieldAxis`, `setPivotRowFieldOrder`, `setPivotColumnFieldOrder` |
 | Sort | `setPivotFieldSort` |
-| Subtotals | `addPivotFieldSubtotalFn`, `clearPivotFieldSubtotalFns`, `setPivotFieldSubtotalTop` |
-| Show or hide items | `addPivotFieldItem`, `addPivotFieldSharedItem`, `setPivotFieldItemVisible`, `clearPivotFieldItems` |
+| Subtotals | `addPivotFieldSubtotalFn`, `clearPivotFieldSubtotalFns`, `updatePivotField({ subtotalTop })` |
+| Field properties | `updatePivotField(pivot, field, { customName, numberFormat, defaultSubtotal, insertBlankRow, fillDownLabels, showAll, subtotalTop })` (Python: `update_pivot_field(pivot, field, custom_name=…)`) |
+| Show or hide items | `addPivotFieldItem`, `addPivotFieldSharedItem`, `updatePivotItem(pivot, field, item, { visible, showDetail, caption })`, `clearPivotFieldItems` |
 | Value fields | `addPivotDataField`, `setPivotDataField`, `clearPivotDataFields` |
 | Label and value filters | `addPivotFilter`, `listPivotFilters`, `removePivotFilter`, `clearPivotFilters` |
 | Date grouping | `setPivotFieldDateGroup`, `clearPivotFieldDateGroup` |
 
 ### Read a definition back
 
-A pivot's definition can be read back whether it was built in the session or loaded from a file. Each getter is a method of the `Sheet` handle and takes `pivotIndex`; Python uses snake_case with `pivot_index`.
+A pivot's definition can be read back whether it was built in the session or loaded from a file. Each getter is a method of the `Sheet` handle and takes `pivot`, an index or a name; Python uses snake_case.
 
 | Read | JavaScript (`ws`) | Python |
 | --- | --- | --- |
-| Count on a sheet, name, cache id | `getPivotCount`, `getPivotName`, `getPivotCacheId` | `get_pivot_count`, `get_pivot_name`, `get_pivot_cache_id` |
+| Pivots on a sheet, name, cache id | `listPivots` (each `{ name, cacheId }`), `getPivotName`, `getPivotCacheId` | `list_pivots`, `get_pivot_name`, `get_pivot_cache_id` |
 | Grand totals | `getPivotGrandTotals` (`rows`, `columns`) | `get_pivot_grand_totals` |
 | Table style | `getPivotStyleInfo` | `get_pivot_style_info` |
 | Axis order | `getPivotRowFieldOrder`, `getPivotColumnFieldOrder` | `get_pivot_row_field_order`, `get_pivot_column_field_order` |
-| Fields and items | `listPivotFields`, `getPivotFieldItemCount`, `getPivotFieldItem` | `list_pivot_fields`, `get_pivot_field_item_count`, `get_pivot_field_item` |
+| Fields and items | `listPivotFields`, `listPivotFieldItems`, `getPivotFieldItem` | `list_pivot_fields`, `list_pivot_field_items`, `get_pivot_field_item` |
 | Data fields | `listPivotDataFields` | `list_pivot_data_fields` |
 | Filters | `listPivotFilters` | `list_pivot_filters` |
 
 `listPivotFields()` reports each field's `axis` (`null` when it sits on none), sort, number format, date grouping and subtotals. `defaultSubtotal` / `default_subtotal` says whether the automatic subtotal shows and is `false` whenever custom functions are set; `subtotalFns` / `subtotal_fns` lists those functions in ascending `PivotAggregation` order. `listPivotDataFields()` returns the same members as `PivotDataFieldInput`, with `showAsBaseField` / `showAsBaseItem` `null` when unset.
 
-`ws.setPivotStyleInfo(pivotIndex, info)` / `set_pivot_style_info()` set the table style name and the row-header, column-header, row-stripe, column-stripe and last-column toggles; omitted flags are `false`. A new pivot starts as `PivotStyleLight16` with row headers, column headers and the last column on. `getPivotStyleInfo()` returns `null` (`None`) when the definition has no style element.
+`ws.setPivotStyleInfo(pivot, patch)` / `set_pivot_style_info()` set the table style name and the row-header, column-header, row-stripe, column-stripe and last-column toggles; an omitted key keeps its value. A new pivot starts as `PivotStyleLight16` with row headers, column headers and the last column on. `getPivotStyleInfo()` returns `null` (`None`) when the definition has no style element.
 
 A data field added or replaced with no name is named from the profile's pivot wording, such as `Sum of Sales` under an English profile and `合計 / Sales` under `ja_JP`.
 
-`ws.setPivotFieldSort(pivotIndex, fieldIndex, order, byField)` / `set_pivot_field_sort()` / `fm_sheet_set_pivot_field_sort` take a `PivotSortOrder`: `Descending` (`0`), `Ascending` (`1`), or `Manual` (`2`) — `PivotSortOrder.DESCENDING` / `ASCENDING` / `MANUAL` in Python and `FM_PIVOT_SORT_DESCENDING` / `_ASCENDING` / `_MANUAL` in C; any other value is rejected. `Manual` keeps the field's items in the order they were added with `addPivotFieldItem()` and takes no by-field key; it is saved as `sortType="manual"`. For the other orders an empty by-field key sorts by label. An item added by label binds to the cache's shared item of that label, so its saved `<item x>` matches the cache.
+`ws.setPivotFieldSort(pivot, fieldIndex, order, { byField })` (Python `set_pivot_field_sort(pivot, field_index, order, by_field=None)`; C `fm_sheet_set_pivot_field_sort`) takes a `PivotSortOrder`: `Descending` (`0`), `Ascending` (`1`), or `Manual` (`2`) — `PivotSortOrder.DESCENDING` / `ASCENDING` / `MANUAL` in Python and `FM_PIVOT_SORT_DESCENDING` / `_ASCENDING` / `_MANUAL` in C; any other value is rejected. `Manual` keeps the field's items in the order they were added with `addPivotFieldItem()` and takes no by-field key; it is saved as `sortType="manual"`. For the other orders an empty by-field key sorts by label. An item added by label binds to the cache's shared item of that label, so its saved `<item x>` matches the cache.
 
 `addPivotField()` and `setPivotFieldAxis()` keep the row and column field orders in step with the field's axis, so a field added on the row or column axis appears without a separate order call. A pivot's fields are positional over its cache's fields, so the index `addPivotField()` returns is the cache field's position, and adding the same source name again updates that field. `setPivotRowFieldOrder()` / `setPivotColumnFieldOrder()` set the axis's whole membership: fields left out of the list leave the axis, and a duplicate index is rejected. `clearPivotFields()` empties both orders and removes the fields.
 
@@ -215,7 +208,7 @@ A filter added with `ws.addPivotFilter()` affects `getPivotLayout()` and `GETPIV
 
 ### Group dates by an explicit day interval
 
-`ws.setPivotFieldDateGroup(pivotIndex, fieldIndex, { periods, calendar, intervalDays, start, end })` groups a date field the way Excel's Group command does. `periods` is a mask of `PivotDatePeriod` bits (`Seconds`, `Minutes`, `Hours`, `Days`, `Months`, `Quarters`, `Years`), and each period becomes a group field appended to the pivot cache, finest first. `PivotDatePeriod.Days` with `intervalDays` above 1 is Excel's interval-based grouping; there is no separate week granularity, so use `intervalDays: 7` / `interval_days=7` for a seven-day bucket. The snippets below assume a separate pivot whose cache includes an `OrderDate` field; `dateField` is the index returned when that field is added. `calendar` defaults to `PivotCalendar.Gregorian`, `intervalDays` to `1`, and `start` / `end` to `NaN`, which lets the engine use the field's data minimum as Start and the data maximum plus one day as End; an explicit `start` or `end` is an Excel serial. Labels use the bucket's date range; values below or above an explicit window are labelled `<start` or `>end`. A zero interval, an interval above 1 combined with any period but `Days`, a Start after End, an empty or unknown mask, or a field that holds anything but dates is rejected with `StatusCode.InvalidArgument`.
+`ws.setPivotFieldDateGroup(pivot, fieldIndex, { periods, calendar, intervalDays, start, end })` groups a date field the way Excel's Group command does. `periods` is a mask of `PivotDatePeriod` bits (`Seconds`, `Minutes`, `Hours`, `Days`, `Months`, `Quarters`, `Years`), and each period becomes a group field appended to the pivot cache, finest first. `PivotDatePeriod.Days` with `intervalDays` above 1 is Excel's interval-based grouping; there is no separate week granularity, so use `intervalDays: 7` / `interval_days=7` for a seven-day bucket. The snippets below assume a separate pivot whose cache includes an `OrderDate` field; `dateField` is the index returned when that field is added. `calendar` defaults to `PivotCalendar.Gregorian`, `intervalDays` to `1`, and `start` / `end` to `NaN`, which lets the engine use the field's data minimum as Start and the data maximum plus one day as End; an explicit `start` or `end` is an Excel serial. Labels use the bucket's date range; values below or above an explicit window are labelled `<start` or `>end`. A zero interval, an interval above 1 combined with any period but `Days`, a Start after End, an empty or unknown mask, or a field that holds anything but dates is rejected with `StatusCode.InvalidArgument`.
 
 The date field index is the integer returned by `addPivotField()` / `add_pivot_field()`:
 

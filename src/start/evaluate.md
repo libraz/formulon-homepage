@@ -79,14 +79,14 @@ const formulon = await createFormulon()
 const profile = 'mac-365-de_DE'
 const wb = formulon.Workbook.createDefault()
 try {
-  const displayed = wb.localizeFormula('=SUM(1.5,TRUE)', profile) // '=SUMME(1,5;WAHR)'
-  const canonical = wb.canonicalizeFormula(displayed, profile) // '=SUM(1.5,TRUE)'
+  const displayed = formulon.localizeFormula('=SUM(1.5,TRUE)', profile) // '=SUMME(1,5;WAHR)'
+  const canonical = formulon.canonicalizeFormula(displayed, profile) // '=SUM(1.5,TRUE)'
 } finally {
   wb.dispose()
 }
 ```
 
-`localizeFormula()` is a text transform. It changes function names, separators, decimal points, Boolean names, and error names while leaving strings, quoted sheet names, external qualifiers, and structured-reference brackets alone. `getLocaleFacts(profile)` supplies the separators, names, date order, currency, and localized error names needed by a custom editor. Python exposes the same functions at module level as `localize_formula`, `canonicalize_formula`, and `get_locale_facts`. The engine profile catalog has 28 ids; `mac-*` profiles and `win-365-ja_JP` are measured against Excel, and the other Windows profiles use estimated locale data.
+`localizeFormula()` is a text transform on the `formulon` object, with no workbook involved. It changes function names, separators, decimal points, Boolean names, and error names while leaving strings, quoted sheet names, external qualifiers, and structured-reference brackets alone. `formulon.getLocaleFacts(profile)` supplies the separators, names, date order, currency, and localized error names needed by a custom editor. Python exposes the same functions at module level as `localize_formula`, `canonicalize_formula`, and `get_locale_facts`. The engine profile catalog has 28 ids; `mac-*` profiles and `win-365-ja_JP` are measured against Excel, and the other Windows profiles use estimated locale data.
 
 ## Evaluating against a loaded workbook
 
@@ -97,7 +97,7 @@ The one-shot helpers evaluate at `Sheet1!A1` in a new, empty workbook, so every 
 :::
 
 ::: tip Whole-array variant
-For the entire spilled result, use `ws.evaluateFormulaArray(row, col, formula)`. It returns an `EvalArray` of `{ rows, cols, cells }`, where `cells[r][c]` holds each value; a scalar result comes back as a 1×1 array. Python's `evaluate_formula_array(...)` returns the same grid as a list of rows of `Value`.
+For the entire spilled result, use `ws.evaluateFormulaArray(row, col, formula)` (or `evaluateFormulaArray('B6', formula)`). It returns an `EvalArray` of `{ rows, cols, cells }`, where `cells[r][c]` holds each value; a scalar result comes back as a 1×1 array. Python's `evaluate_formula_array(...)` returns the same grid as a list of rows of `Value`.
 :::
 
 ### JavaScript / WASM and Native Node
@@ -111,9 +111,9 @@ const wb = formulon.Workbook.load(xlsxBytes)
 try {
   const ws = wb.sheet(0)
 
-  // Evaluate as if `=B4*1.1` were entered at row 5, col 1 (B6) --
+  // Evaluate as if `=B4*1.1` were entered at B6 (row 5, col 1) --
   // resolves against the workbook's live cells without writing anything.
-  const preview = ws.evaluateFormula(5, 1, '=B4*1.1')
+  const preview = ws.evaluateFormula('B6', '=B4*1.1')
 
   if (preview.kind === ValueKind.Number) {
     console.log(preview.number)
@@ -125,6 +125,16 @@ try {
 
 The Native Node package (`@libraz/formulon-native`, built from source) exposes the identical `evaluateFormula` / `evaluateCfFormula` methods on the same `Sheet` handles; see [Native Node integration](/runtimes/node-native).
 
-::: warning Python boundary
-Python does not expose the general scalar `evaluate_formula` equivalent. It does expose `evaluate_cf_formula` for conditional-format predicates and `evaluate_formula_array` for full array results. For a scalar evaluated in workbook context without writing anything, take the first element of the grid: `ws.evaluate_formula_array(5, 1, "=B4*1.1")[0][0]`. To store the formula, write it with `set_formula` and call `recalc()`.
-:::
+### Python
+
+```python
+from formulon import Workbook
+
+with Workbook.load(xlsx_bytes) as wb:
+    ws = wb[0]
+    # Evaluate as if `=B4*1.1` were entered at B6; nothing is written.
+    preview = ws.evaluate_formula("B6", "=B4*1.1")
+    print(preview.to_python())
+```
+
+`evaluate_formula` follows the same rules as the JavaScript call: read-only, scalar-only, an array reduced to its top-left element. `evaluate_formula_array` returns the full grid as a list of rows of `Value`, and `evaluate_cf_formula` evaluates a conditional-format predicate and returns a `bool`. To store the formula, write it with `set_formula` and call `recalc()`.
