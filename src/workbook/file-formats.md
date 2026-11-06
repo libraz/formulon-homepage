@@ -39,11 +39,11 @@ The OOXML reader/writer handles:
 
 Print settings have typed setters (see [Workbook operations](/workbook/operations#author-worksheet-print-settings)), with raw XML setters for fields the model does not cover; a malformed fragment is rejected before it is stored. External references entered in formulas create or reuse an external-link record, and both writers keep the link table and the formula through a save and reload. The values still come only from the cache in the file. Typed AutoFilters, data-validation checks, and picture editing are covered in [Filters and validation](/workbook/filters-validation) and [Comments and images](/workbook/comments-images).
 
-Phonetic runs and rendering properties round-trip through XLSX and XLSB. The per-cell Show Phonetic flag is read and written with `getCellShowPhonetic(sheet, row, col)` / `setCellShowPhonetic(sheet, row, col, show)` (`get_show_phonetic` / `set_show_phonetic` in Python). It lives on constants and blanks only: Excel does not keep it on formula cells, so a formula cell's flag is neither saved nor read from a file. Font theme `scheme` values also round-trip, so a theme-linked Normal font remains linked after save.
+Phonetic runs and rendering properties round-trip through XLSX and XLSB. The per-cell Show Phonetic flag is read and written with `ws.getCellShowPhonetic(row, col)` / `ws.setCellShowPhonetic(row, col, show)` (`get_cell_show_phonetic` / `set_cell_show_phonetic` in Python). It lives on constants and blanks only: Excel does not keep it on formula cells, so a formula cell's flag is neither saved nor read from a file. Font theme `scheme` values also round-trip, so a theme-linked Normal font remains linked after save.
 
-Attributes and children the model does not interpret on comments, conditional formats, styles, pivot caches and tables are kept across a resave. Sizes read from a file are bounded on load, recalculation and save; a pivot cache above 2^25 record slots fails the load with `kIoFileTooLarge`. A sheet name that begins or ends with an apostrophe makes the file fail to load with `kIoSheetCorrupt`, since Excel refuses such a name too.
+Attributes and children the model does not interpret on comments, conditional formats, styles, pivot caches and tables are kept across a resave. Sizes read from a file are bounded on load, recalculation and save; a pivot cache above 2^25 record slots fails the load with `StatusCode.IoFileTooLarge`. A sheet name that begins or ends with an apostrophe makes the file fail to load with `StatusCode.IoSheetCorrupt`, since Excel refuses such a name too.
 
-`getNumFmt(numFmtId)` (`get_num_fmt` in Python) also resolves built-in ids that have no ECMA-376 format code, such as the East Asian date ids 31 and 55–58, the Thai-digit ids 59–81 and the currency ids 5–8. It returns the code the workbook's Excel profile renders them with, so a cell saved by a Japanese, Chinese or Korean desktop spreadsheet reports its date format. Ids with an ECMA-376 code return that code.
+`wb.getNumFmtString(numFmtId)` (`get_num_fmt_string` in Python) also resolves built-in ids that have no ECMA-376 format code, such as the East Asian date ids 31 and 55–58, the Thai-digit ids 59–81 and the currency ids 5–8. It returns the code the workbook's Excel profile renders them with, so a cell saved by a Japanese, Chinese or Korean desktop spreadsheet reports its date format. Ids with an ECMA-376 code return that code.
 
 ::: tip Caching behavior
 On load, formula cells keep both the formula text and the cached value found in the file. After `recalc()`, the cached values are replaced with the engine's computed values; on save, the file contains coherent formula / value pairs.
@@ -55,14 +55,13 @@ XLSB shares the workbook model with XLSX, but its writer does not emit everythin
 
 ::: code-group
 
-```ts [WASM / Native Node]
+```ts [JavaScript]
 const out = wb.saveWithDiagnostics(WorkbookFormat.Xlsb)
-if (!out.status.ok || out.bytes === null) throw new Error(out.status.message)
 console.log(out.deferredFeatureCount, out.downgradedFormulaCount)
 ```
 
 ```python [Python]
-out = wb.save_with_diagnostics(WorkbookFormat.XLSB)
+out = wb.save_with_diagnostics(format=WorkbookFormat.XLSB)
 print(out.deferred_feature_count, out.downgraded_formula_count)
 ```
 
@@ -100,9 +99,9 @@ A nonzero `deferredFeatureCount` after a save means the XLSB differs from the mo
 
 Print area and print titles are defined names and are emitted to XLSB; they are separate from the deferred page/print fields above. Do not infer comment or pivot preservation from the tail-preservation rule. Keep a source workbook and verify the emitted package when those features matter.
 
-Saving is explicit about container format: `saveAs(format)` / `save_as(fmt)` take a `WorkbookFormat` to choose XLSB over XLSX. `saveWithDiagnostics(format)` / `save_with_diagnostics(fmt)` use the same selector and expose partial loss counters, while `readDiagnostics()` / `read_diagnostics()` expose counters captured during load. The CLI derives its output choice from the `-o` path's extension (`-o out.xlsb` writes MS-XLSB; anything else writes OOXML). Loading, in contrast, is content-sniffed: `loadBytes()` / `Workbook.load()` open both formats as ZIP packages and inspect their workbook parts and content types, normally `xl/workbook.xml` for XLSX and `xl/workbook.bin` for XLSB. The file name is not used for detection.
+Saving is explicit about container format: `wb.save(format)` takes a `WorkbookFormat` to choose XLSB over XLSX (XLSX when omitted; Python `save(format=...)`). `wb.saveWithDiagnostics(format)` / `save_with_diagnostics(format=...)` use the same selector and expose partial loss counters, while `wb.getDiagnostics()` / `get_diagnostics()` expose counters captured during load. The CLI derives its output choice from the `-o` path's extension (`-o out.xlsb` writes MS-XLSB; anything else writes OOXML). Loading, in contrast, is content-sniffed: `Workbook.load()` opens both formats as ZIP packages and inspect their workbook parts and content types, normally `xl/workbook.xml` for XLSX and `xl/workbook.bin` for XLSB. The file name is not used for detection.
 
-The panel below writes one workbook into both containers and hands each result straight back to `loadBytes()`, with no file name to go on. The counters are whatever `saveWithDiagnostics()` reported for that write; an all-zero panel means none of the reported loss categories occurred on it. The counters are partial diagnostics, so verify business-critical structures in the emitted package as well.
+The panel below writes one workbook into both containers and hands each result straight back to `Workbook.load()`, with no file name to go on. The counters are whatever `saveWithDiagnostics()` reported for that write; an all-zero panel means none of the reported loss categories occurred on it. The counters are partial diagnostics, so verify business-critical structures in the emitted package as well.
 
 All ZIP entries in saved XLSX and XLSB files use the fixed timestamp `1980-01-01 00:00`. Saving the same unchanged workbook model in the same format produces identical bytes, allowing byte-for-byte comparisons in regression tests.
 
@@ -120,7 +119,7 @@ All ZIP entries in saved XLSX and XLSB files use the fixed timestamp `1980-01-01
       { label: 'Engine recalc', note: 'formula values and CF predicates' },
       { label: 'Preserved as bytes', note: 'carried to the writer where practical', tone: 'alt' }
     ] },
-  { title: 'Write', nodes: [{ label: '*.xlsx / *.xlsb bytes', note: 'saveAs(format) picks the container' }] }
+  { title: 'Write', nodes: [{ label: '*.xlsx / *.xlsb bytes', note: 'save(format) picks the container' }] }
 ]" label="The reader splits a file into modeled parts, which the engine recalculates where supported, and passthrough parts, which are preserved as bytes; both converge at the writer" caption="Only modeled parts are recalculated; passthrough parts are carried through as bytes." />
 
 | Feature | Read | Recalculate | Write |
@@ -130,13 +129,13 @@ All ZIP entries in saved XLSX and XLSB files use the fixed timestamp `1980-01-01
 | Defined names | yes | yes (resolved as references) | yes |
 | Tables | yes | yes (resolved as references) | yes in both containers; a table setting XLSB cannot hold is reported |
 | Conditional formatting | yes | partial (evaluate subset) | yes |
-| Data validation | yes | explicit `validateValue()` / `listInvalidCells()` checks; no automatic mutation or enforcement | yes |
+| Data validation | yes | explicit `validateValue()` / `getInvalidCells()` checks; no automatic mutation or enforcement | yes |
 | Sheet/workbook protection | yes | no (metadata only; locks are not enforced) | yes |
 | AutoFilter | typed when parsed; XLSB-loaded filters are opaque | explicit `evaluateAutoFilter()`; `applyAutoFilter()` updates row visibility and marks dependent `SUBTOTAL` / `AGGREGATE` formulas dirty; call `recalc()` before reading updated values | XLSX yes; XLSB typed edits deferred and reported |
 | Hyperlinks | modeled | no | modeled hyperlinks are emitted in XLSX and XLSB |
 | Print settings / breaks | typed in XLSX; opaque tails when loaded from XLSB | no | XLSX yes; XLSB modeled edits are deferred and reported; compatible retained tails may pass through |
 | Drawing references | drawing objects can be listed; picture/chart support applies | no | preserved where supported; XLSB follows the picture and chart rules |
-| Pivot tables | layout / supported cache | `pivotLayout()` / `GETPIVOTDATA` can aggregate or read supported cached records; no worksheet-source cache refresh | XLSX yes; XLSB unchanged compatible retained parts pass through, missing counterparts are deferred and reported, and changed retained parts fail the save |
+| Pivot tables | layout / supported cache | `getPivotLayout()` / `GETPIVOTDATA` can aggregate or read supported cached records; no worksheet-source cache refresh | XLSX yes; XLSB unchanged compatible retained parts pass through, missing counterparts are deferred and reported, and changed retained parts fail the save |
 | Pictures | XLSX picture bytes and anchors can be read and edited | no | XLSX yes; OOXML drawings omitted from XLSB and reported |
 | Threaded comments | XLSX modeled | no | XLSX yes; omitted from XLSB and reported |
 | Charts | typed structure and data can be read; XLSX charts can be created and edited; XLSB charts are read-only | resolves series against cell values; no rendering | XLSX caches refreshed; XLSB follows drawing preservation/omission rules |

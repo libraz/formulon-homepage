@@ -18,7 +18,7 @@ Native Node avoids copying workbook bytes into the WASM heap, but it needs a `.n
     { label: 'Validate', note: 'Byte-size policy before loading' },
     { label: 'Load bytes', note: 'Cell-count policy after loading' },
     { label: 'Set inputs and profile', note: 'Profile such as win-365-en_US' },
-    { label: 'recalc()', note: 'Check the status before reading' },
+    { label: 'wb.recalc()', note: 'Throws FormulonError on failure' },
     { label: 'Read checks and values', note: 'Values and diagnostics' },
     { label: 'Respond', note: 'JSON, or a saved workbook' }
   ]"
@@ -49,7 +49,7 @@ Native Node avoids copying workbook bytes into the WASM heap, but it needs a `.n
   caption="Choose Native Node only when the deployment can supply the binary; formula results should match either way."
 />
 
-Native Node and WASM share the core calculation flow, but their Workbook method sets differ. Check the [Surface matrix](/api/surfaces) before choosing a binding for table authoring, AutoFilter XML, or `addCellStyleXf`; typed AutoFilters and `setCellStyle` are available on both. The [Native Node integration](/runtimes/node-native) page shows status checks and explicit disposal for the service path.
+Native Node and WASM expose the same `Workbook` and `Sheet` methods, the same `FormulonError` failures, and the same value semantics; the one native-only method is `wb.getMemoryUsage()`. The [Surface matrix](/api/surfaces) lists where the JavaScript bindings and Python differ. The [Native Node integration](/runtimes/node-native) page shows error handling and explicit disposal for the service path.
 
 ## Service boundary
 

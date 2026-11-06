@@ -14,8 +14,8 @@ description: .xlsx のバイト列を読み込み、入力セルを変更して�
 <DiagramFlow
   :steps="[
     { label: '入力バイト列', note: 'ホストが読み込んだ .xlsx', tone: 'alt' },
-    { label: 'Workbook.loadBytes', note: 'Python は Workbook.load' },
-    { label: '入力を変更', note: 'setNumber、setFormula' },
+    { label: 'Workbook.load', note: 'Python も同じ名前' },
+    { label: '入力を変更', note: 'Sheet の setNumber、setFormula' },
     { label: 'recalc()', note: '依存する数式を評価' },
     { label: 'save()', note: '現在の状態を書き出す（再計算なし）' },
     { label: '出力バイト列', note: 'ホストがファイルを保存', tone: 'alt' }
@@ -27,38 +27,37 @@ description: .xlsx のバイト列を読み込み、入力セルを変更して�
 ## JavaScript / WASM
 
 ```ts
-import createFormulon from '@libraz/formulon'
+import { readFile, writeFile } from 'node:fs/promises'
+import createFormulon, { ValueKind } from '@libraz/formulon'
 
-const Module = await createFormulon()
-const workbook = Module.Workbook.loadBytes(xlsxBytes)
-const check = (status: { ok: boolean; message: string; context: string }) => {
-  if (!status.ok) throw new Error(`${status.message}: ${status.context}`)
-}
+const formulon = await createFormulon()
+const xlsxBytes = new Uint8Array(await readFile('input.xlsx'))
 
+const wb = formulon.Workbook.load(xlsxBytes)
 try {
-  if (!workbook.isValid()) {
-    throw new Error(Module.lastErrorMessage())
-  }
+  wb.setExcelProfileId('win-365-en_US')
+  wb.setPinnedNow({ year: 2026, month: 10, day: 9, hour: 9, minute: 30, second: 0 })
 
-  check(workbook.setExcelProfileId('win-365-en_US'))
-  check(workbook.setPinnedNow(2026, 10, 9, 9, 30, 0))
-  check(workbook.setNumber(0, 3, 1, 125000)) // sheet 0, B4
-  check(workbook.recalc())
+  const ws = wb.sheet('Sheet1')
+  ws.setNumber(3, 1, 125000) // B4。(row, col) で 0 始まり
+  wb.recalc()
 
-  const saved = workbook.save()
-  if (!saved.status.ok || saved.bytes === null) {
-    throw new Error(`${saved.status.message}: ${saved.status.context}`)
-  }
+  const forecast = ws.getValue(5, 1) // B6。数式 =B4*1.1 を持つ
+  if (forecast.kind === ValueKind.Number) console.log(forecast.number) // 137500
 
-  await upload(saved.bytes)
+  await writeFile('output.xlsx', wb.save())
 } finally {
-  workbook.delete()
+  wb.dispose()
 }
 ```
+
+`Workbook.load` は `Uint8Array` を受け取り、`save` は `Uint8Array` を返します。そのためブラウザでは、同じ呼び出しでアップロードされたファイルのバイト列を扱えます。変わるのはファイルの読み書きだけです。`dispose()` はネイティブのワークブックを解放します。明示的なリソース管理に対応した実行環境（Node 24 以降）では、`using wb = formulon.Workbook.load(xlsxBytes)` と書くとスコープの終わりで解放されます。
 
 ## Python
 
 ```python
+from datetime import datetime
+
 from formulon import Workbook
 
 with open("input.xlsx", "rb") as f:
@@ -66,14 +65,21 @@ with open("input.xlsx", "rb") as f:
 
 with Workbook.load(blob) as wb:
     wb.set_excel_profile_id("win-365-en_US")
-    wb.set_pinned_now(2026, 10, 9, 9, 30, 0)
-    wb.set_number(0, 3, 1, 125000.0)
+    wb.set_pinned_now(datetime(2026, 10, 9, 9, 30, 0))
+
+    ws = wb["Sheet1"]
+    ws.set_number(3, 1, 125_000)  # B4。(row, col) で 0 始まり
     wb.recalc()
+
+    forecast = ws.get_value(5, 1)  # B6。数式 =B4*1.1 を持つ
+    print(forecast.to_python())  # 137500.0
     output = wb.save()
 
 with open("output.xlsx", "wb") as f:
     f.write(output)
 ```
+
+`Workbook.load` はパスやバイナリストリームも受け取り、`save` も同じ形式の保存先を受け取ります。この例ではファイルの扱いが見えるように、バイト列を渡しています。
 
 ## CLI
 
@@ -82,12 +88,45 @@ formulon recalc --profile win-365-en_US --now 2026-10-09T09:30:00 input.xlsx -o 
 formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values output.xlsx
 ```
 
-プロファイルと固定した時刻は実行時の状態で、出力ファイルには保存されません。読み込むたびに両方を設定し直してください。`setPinnedNow` は `NOW()`、`TODAY()`、相対日付フィルターが読む時刻を固定し、日付に依存する結果を再現できるようにします。
+プロファイルと固定した時刻は実行時の状態で、出力ファイルには保存されません。読み込むたびに両方を設定し直してください。`setPinnedNow`（Python は `set_pinned_now`）は `NOW()`、`TODAY()`、相対日付フィルターが読む時刻を固定し、日付に依存する結果を再現できるようにします。`null`（Python は `None`）を渡すと固定を解除します。どちらの設定もキャッシュ済みの値は再計算しないため、変更したら `recalc()` を呼んでください。
 
-ワークブック内のすべての数式キャッシュを最新にしてから保存するには、先に `recalc()` を実行し、その成功を確認してください。保存処理自体は再計算を行わず、ワークブックが現在保持している値を書き出します。部分再計算では、指定した依存範囲の外にある数式キャッシュが古いまま残る場合があります。Formulon がモデル化している構造は保持され、モデル化していないパートはそのまま書き戻されます。どの情報が残るかはコンテナと機能によって異なるため、[ファイル形式サポート](/ja/compatibility/file-format-support) と保存時の診断を確認してください。同じ未変更のワークブックモデルを 2 回保存すると、各アーカイブ項目に固定タイムスタンプが使われるため、同じバイト列になります。入力ファイルと出力ファイルが同一になるという意味ではありません。
+ワークブック内のすべての数式キャッシュを最新にしてから保存するには、先に `recalc()` を実行してください。保存処理自体は再計算を行わず、ワークブックが現在保持している値を書き出します。部分再計算では、指定した依存範囲の外にある数式キャッシュが古いまま残る場合があります。Formulon がモデル化している構造は保持され、モデル化していないパートはそのまま書き戻されます。どの情報が残るかはコンテナと機能によって異なるため、[ファイル形式サポート](/ja/compatibility/file-format-support) と保存時の診断を確認してください。同じ未変更のワークブックモデルを 2 回保存すると、各アーカイブ項目に固定タイムスタンプが使われるため、同じバイト列になります。入力ファイルと出力ファイルが同一になるという意味ではありません。
+
+## エラーを処理する
+
+ホスト側の失敗は `FormulonError` として送出されます。`code` は `StatusCode`、`context` は `key=value` 形式の詳細です。ZIP アーカイブではないバイト列は `Workbook.load` が `StatusCode.IoZipCorrupt` で失敗させ、存在しないシート名は `StatusCode.NotFound`、解析できない数式は `setFormula` が `StatusCode.ParserUnexpectedToken` で失敗させます。`#DIV/0!` を持つセルは失敗ではなく値です。
+
+::: code-group
+
+```ts [JavaScript]
+import { FormulonError, StatusCode } from '@libraz/formulon'
+
+try {
+  const ws = wb.sheet('Missing')
+} catch (e) {
+  if (e instanceof FormulonError && e.code === StatusCode.NotFound) {
+    console.error(e.message, e.context) // no sheet is named "Missing" sheet_name=Missing
+  } else {
+    throw e
+  }
+}
+```
+
+```python [Python]
+import formulon
+
+try:
+    ws = wb["Missing"]
+except formulon.NotFoundError as e:
+    print(e.code.name, e.message)  # NOT_FOUND no sheet is named 'Missing'
+```
+
+:::
+
+型や範囲が誤った引数はプログラムの誤りとして、エンジンを呼び出す前に、JavaScript では `TypeError` または `RangeError`、Python では `TypeError` または `ValueError` を送出します。Python の `FormulonError` には `InvalidArgumentError`、`NotFoundError`、`IndexOutOfRangeError`、`WorkbookClosedError` のサブクラスがあります。それぞれ組み込みの例外（`ValueError`、`KeyError`、`IndexError`）も継承しているため、存在しないシートは `except KeyError` でも捕捉できます。
 
 ## 読み込みから保存までを試す
 
-下のパネルは、同じ手順をブラウザ内で実行します。ワークブックを選ぶかサンプルを生成すると、バイト列を `loadBytes()` で読み込んで再計算し、`.xlsx` のバイト列として保存したものをダウンロードできます。パネル下のシートは、保存したバイト列を埋め込みの `formulon-cell` グリッドで開き直したものです。画面の値は、元のファイルにキャッシュされていた値ではなく、エンジンが計算した値です。
+下のパネルは、同じ手順をブラウザ内で実行します。ワークブックを選ぶかサンプルを生成すると、バイト列を `Workbook.load()` で読み込んで再計算し、`.xlsx` のバイト列として保存したものをダウンロードできます。パネル下のシートは、保存したバイト列を埋め込みの `formulon-cell` グリッドで開き直したものです。画面の値は、元のファイルにキャッシュされていた値ではなく、エンジンが計算した値です。
 
 <RecalcDemo />

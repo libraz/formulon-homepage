@@ -20,14 +20,15 @@ Archives exist for `linux-x64`, `linux-arm64`, and `darwin-arm64`, each with a `
 One executable with the engine and its libraries linked in. It needs no Node, Python, or Formulon shared library; only the operating system's C and C++ runtime libraries.
 :::
 
-The four commands:
+The five commands:
 
 - `eval`: evaluate one formula on a fresh, empty workbook.
 - `recalc`: recalculate a workbook and write the result to a new file.
 - `dump`: print formulas, values, sheet names, or metadata in a diff-friendly form.
 - `paginate`: resolve one worksheet's print area and page breaks.
+- `profiles`: list the supported Excel profile ids, one per line.
 
-Every command accepts `--profile ID` (default `win-365-en_US`) and `--now DATE`, which pins `NOW()`, `TODAY()`, and relative date filters for the invocation. Neither is saved into the file. Pass both in CI so results do not depend on the runner's locale or clock.
+`eval`, `recalc`, `dump`, and `paginate` accept `--profile ID` (default `win-365-en_US`) and `--now DATE`, which pins `NOW()`, `TODAY()`, and relative date filters for the invocation. Neither is saved into the file. Pass both in CI so results do not depend on the runner's locale or clock.
 
 `eval` treats a formula typo as a cell-level result: it prints `#NAME?` and exits `0`. A script that must reject typos has to check the output, because the exit code only reports usage and host failures. [CLI reference](/api/cli) lists every flag, output format, and exit code.
 
@@ -35,7 +36,7 @@ Every command accepts `--profile ID` (default `win-365-en_US`) and `--now DATE`,
 
 ```sh
 formulon --version
-formulon eval --json '=1/0'                 # {"kind":"error","value":"#DIV/0!"}
+formulon eval --json '=1/0'                 # {"format":1,"rows":[[{"kind":"error","value":"#DIV/0!"}]]}
 formulon recalc --profile win-365-en_US --now 2026-10-09T09:30:00 input.xlsx -o output.xlsx
 formulon recalc --threads 4 input.xlsx -o output.xlsx
 formulon dump --formulas input.xlsx
@@ -43,7 +44,11 @@ formulon dump --values output.xlsx
 formulon dump --sheets input.xlsx
 formulon dump --metadata input.xlsx
 formulon paginate --sheet 0 input.xlsx
+formulon profiles
+formulon recalc - -o - < input.xlsx > output.xlsx   # stdin to stdout
 ```
+
+`dump`, `paginate`, and `profiles` also accept `--json`, which prints one JSON object that starts with `{"format":1,`. An input path of `-` reads the workbook from stdin, and `recalc -o -` writes the `.xlsx` to stdout (refused when stdout is a terminal).
 
 ::: tip --values recalculates; --formulas does not
 `dump --values` recalculates the workbook before printing values, so it sees up-to-date results. `dump --formulas` and `dump --metadata` skip recalculation to stay cheap and side-effect-free.
@@ -51,7 +56,7 @@ formulon paginate --sheet 0 input.xlsx
 
 ## End option parsing with `--`
 
-All four commands accept `--` to end option parsing. Put command options before it, then pass exactly one positional formula (`eval`) or input path (`recalc`, `dump`, `paginate`). This also permits a relative path beginning with `-`:
+Every command accepts `--` to end option parsing. Put command options before it, then pass exactly one positional formula (`eval`) or input path (`recalc`, `dump`, `paginate`). This also permits a relative path beginning with `-`:
 
 ```sh
 formulon dump --sheets -- -input.xlsx

@@ -18,65 +18,65 @@ The engine stores formulas with English function names, decimal points and invar
 
 ## Translate an entire formula
 
-Use a profile id for both directions. These calls translate text without changing the workbook's calculation profile.
+Use a profile id for both directions. In JavaScript the calls are `wb.localizeFormula(formula, profileId)` and `wb.canonicalizeFormula(formula, profileId)`; in Python they are the module-level `formulon.localize_formula()` and `formulon.canonicalize_formula()`, which need no workbook. These calls translate text without changing the workbook's calculation profile.
 
 ::: code-group
 
-```ts [WASM / Native Node]
-// wb is an initialized Workbook; see the runtime's getting-started example.
-const profile = 'mac-365-de_DE' as const
+```ts [JavaScript]
+// wb is a Workbook; ws = wb.sheet(0).
+const profile = 'mac-365-de_DE'
 const displayed = wb.localizeFormula('=SUM(1,2.5)', profile)
-if (!displayed.status.ok) throw new Error(displayed.status.message)
-console.log(displayed.value) // =SUMME(1;2,5)
+console.log(displayed) // =SUMME(1;2,5)
 
-const stored = wb.canonicalizeFormula(displayed.value, profile)
-if (!stored.status.ok) throw new Error(stored.status.message)
-const status = wb.setFormula(0, 0, 0, stored.value)
-if (!status.ok) throw new Error(status.message)
-const recalculated = wb.recalc()
-if (!recalculated.ok) throw new Error(recalculated.message)
+const stored = wb.canonicalizeFormula(displayed, profile)
+ws.setFormula(0, 0, stored)
+wb.recalc()
+console.log(ws.getValue(0, 0)) // { kind: 1, number: 3.5 }
 ```
 
 ```python [Python]
-# wb is an initialized Workbook with a sheet.
+# The Python translation functions are module-level; ws = wb[0].
+import formulon
+
 profile = "mac-365-de_DE"
-displayed = wb.localize_formula("=SUM(1,2.5)", profile)
+displayed = formulon.localize_formula("=SUM(1,2.5)", profile)
 print(displayed)  # =SUMME(1;2,5)
-stored = wb.canonicalize_formula(displayed, profile)
-wb.set_formula(0, 0, 0, stored)
+stored = formulon.canonicalize_formula(displayed, profile)
+ws.set_formula(0, 0, stored)
 wb.recalc()
+print(ws.get_value(0, 0).to_python())  # 3.5
 ```
 
 :::
 
-The CLI accepts stored English formulas. It has no whole-formula translation command; `--profile` selects calculation behavior. The C ABI exposes `fm_formula_localize` and `fm_formula_canonicalize`; see the [C reference](/api/c).
+The CLI accepts stored English formulas. It has no whole-formula translation command; `--profile` selects calculation behavior. The C ABI exposes `fm_localize_formula` and `fm_canonicalize_formula`; see the [C reference](/api/c).
 
 The rewrite covers function names, decimal points, argument and array separators, boolean literals and error names. Quoted string contents, quoted sheet names, external workbook qualifiers and structured-reference brackets remain unchanged. Translation is a text rewrite, so it does not validate formula grammar. The formula setter performs that check and rejects malformed input without changing the workbook; see the [error model](/compatibility/errors).
 
 ## Translate a function name
 
-For a function picker, use `localizeFunctionName(canonicalName, profileId)` and `canonicalizeFunctionName(localizedName, profileId)` (`localize_function_name` and `canonicalize_function_name` in Python). An unknown profile or function returns a failed status in JavaScript and raises `FormulonError` in Python.
+For a function picker, use `wb.localizeFunctionName(canonicalName, profileId)` and `wb.canonicalizeFunctionName(localizedName, profileId)` (module-level `formulon.localize_function_name()` and `formulon.canonicalize_function_name()` in Python). An unknown profile or function throws `FormulonError` with `StatusCode.InvalidArgument` (Python `InvalidArgumentError`).
 
 German, French, Spanish (Spain and Mexico), Brazilian Portuguese, Russian, Italian and Dutch profiles have localized function names. Japanese renames only `DBCS`, `DOLLAR` and `USDOLLAR`, and Traditional Chinese renames only `DBCS`. Simplified Chinese, Korean, Thai and US English keep the English names. A language's unchanged function names do not imply that its separators, currency or text comparisons are unchanged.
 
-`functionMetadata(name)` describes the canonical function's arity and availability. Its result is locale-invariant; it does not provide localized descriptions or argument help. Supply those from a host-owned catalog when the UI needs them.
+`wb.getFunctionMetadata(name)` (Python `formulon.get_function_metadata(name)`) describes the canonical function's arity and availability, and returns `null` (`None`) for an unknown name. Its result is locale-invariant; it does not provide localized descriptions or argument help. Supply those from a host-owned catalog when the UI needs them.
 
 ## Inspect separators and display rules
 
-Use `localeFacts(profileId)` rather than guessing from the browser's locale. Its JavaScript result has a `status` and a nullable `facts` object. Python's `locale_facts(profile_id)` returns the facts directly.
+Use `wb.getLocaleFacts(profileId)` rather than guessing from the browser's locale. It returns the facts object directly, and an unknown profile throws `FormulonError`. Python's module-level `formulon.get_locale_facts(profile_id)` returns the same facts.
 
 ::: code-group
 
-```ts [WASM / Native Node]
-const result = wb.localeFacts('mac-365-de_DE')
-if (!result.status.ok || !result.facts) throw new Error(result.status.message)
-const facts = result.facts
+```ts [JavaScript]
+const facts = wb.getLocaleFacts('mac-365-de_DE')
 console.log(facts.decimalSeparator, facts.listSeparator) // , ;
 console.log(facts.trueName, facts.falseName) // WAHR FALSCH
 ```
 
 ```python [Python]
-facts = wb.locale_facts("mac-365-de_DE")
+import formulon
+
+facts = formulon.get_locale_facts("mac-365-de_DE")
 print(facts.decimal_separator, facts.list_separator)  # , ;
 print(facts.true_name, facts.false_name)  # WAHR FALSCH
 ```
@@ -87,9 +87,9 @@ Facts include grouping and array separators, date order, boolean names, currency
 
 ## Choose calculation behavior separately
 
-`Workbook.createDefault()` / `create_default()` uses `win-365-en_US` for a new workbook. `createForProfile(profileId)` / `create_for_profile(profile_id)` selects another profile and applies that profile's new-workbook template defaults. There are [28 profile ids](/compatibility/locale-profiles). A profile affects parsing of numeric and date text, currency formats, code pages, text matching and ordering, and PivotTable labels. It can change results even when the stored formula is identical.
+`Workbook.createDefault()` / `create_default()` uses `win-365-en_US` for a new workbook. `Workbook.createForProfile(profileId)` / `create_for_profile(profile_id)` selects another profile and applies that profile's new-workbook template defaults. There are [28 profile ids](/compatibility/locale-profiles). A profile affects parsing of numeric and date text, currency formats, code pages, text matching and ordering, and PivotTable labels. It can change results even when the stored formula is identical.
 
-Calling `setExcelProfileId()` changes the profile and marks formulas dirty. Call `recalc()` before reading their results. A translation call with a different profile only changes the returned string. The profile is not saved into XLSX or XLSB; persist it alongside the file and reapply it after loading.
+Calling `wb.setExcelProfileId()` (Python `set_excel_profile_id()`) changes the profile and marks formulas dirty. Call `recalc()` before reading their results. A translation call with a different profile only changes the returned string. The profile is not saved into XLSX or XLSB; persist it alongside the file and reapply it after loading.
 
 The UI library uses names such as `mac-de_DE` and `windows-de_DE` for its `SpreadsheetProfileId`, while the engine uses `mac-365-de_DE` and `win-365-de_DE` for `ExcelProfileId`. Keep each id at its own API boundary.
 

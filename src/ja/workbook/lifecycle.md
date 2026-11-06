@@ -21,63 +21,43 @@ description: ワークブックを開いてから保存するまでの流れで�
 
 ## プロファイルに合わせたワークブックを作成する
 
-`createDefault()` / `create_default()` は、既定の実行時プロファイル `win-365-en_US` と `Sheet1` という 1 枚のシートを持つワークブックを作成します。Excel が指定ロケールで新規作成するテンプレートから始める場合は、WASM または Native Node で `createForProfile(profileId)`、Python で `create_for_profile(profile_id)` を呼び出します。このファクトリはプロファイル、本文フォント、ローカライズされた標準スタイル名と最初のシート名、ページ余白、Mac の行高と基準列幅を設定します。CJK ロケールには、ふりがなフォントと垂直方向中央揃えの標準スタイルも設定します。Mac の既定値は実測値、Windows の既定値は推定値です。テーマパーツは作成せず、エンジンは Office の既定テーマを解決します。
+`createDefault()` / `create_default()` は、既定の実行時プロファイル `win-365-en_US` と `Sheet1` という 1 枚のシートを持つワークブックを作成します。Excel が指定ロケールで新規作成するテンプレートから始める場合は、JavaScript（WASM と Native Node）で `Workbook.createForProfile(profileId)`、Python で `Workbook.create_for_profile(profile_id)` を呼び出します。このファクトリはプロファイル、本文フォント、ローカライズされた標準スタイル名と最初のシート名、ページ余白、Mac の行高と基準列幅を設定します。CJK ロケールには、ふりがなフォントと垂直方向中央揃えの標準スタイルも設定します。Mac の既定値は実測値、Windows の既定値は推定値です。テーマパーツは作成せず、エンジンは Office の既定テーマを解決します。
 
 ::: code-group
 
-```ts [WASM]
-// Module is initialized with await createFormulon().
-const wb = Module.Workbook.createForProfile('mac-365-ja_JP')
-try {
-  if (!wb.isValid()) throw new Error(Module.lastErrorMessage())
-  console.log(wb.excelProfileId().value, wb.getFont(0).name)
-} finally {
-  wb.delete()
-}
-```
+```ts [JavaScript]
+import createFormulon from '@libraz/formulon'
 
-```ts [Native Node]
-import { Workbook } from '@libraz/formulon-native'
-
-const wb = Workbook.createForProfile('mac-365-ja_JP')
-try {
-  console.log(wb.excelProfileId().value, wb.getFont(0).name)
-} finally {
-  wb.dispose()
-}
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createForProfile('mac-365-ja_JP')
+console.log(wb.getExcelProfileId(), wb.getFont(0).name) // mac-365-ja_JP 游ゴシック
 ```
 
 ```python [Python]
 from formulon import Workbook
 
 with Workbook.create_for_profile("mac-365-ja_JP") as wb:
-    print(wb.excel_profile_id(), wb.get_font(0).name)
+    print(wb.get_excel_profile_id(), wb.get_font(0).name)  # mac-365-ja_JP 游ゴシック
 ```
 
 :::
 
-ロード済みワークブックで `setExcelProfileId()` / `set_excel_profile_id()` を呼び出すと、実行時の計算プロファイルが変わり、依存する状態が再計算待ちになります。新規作成用のフォント、シート名、余白などのテンプレート既定値は適用されません。
+Native Node では、ステージ済みエントリの `createFormulon()` から同じ `Workbook` を使えます。[Native Node](/ja/runtimes/node-native) を参照してください。
+
+ロード済みワークブックで `wb.setExcelProfileId()` / `wb.set_excel_profile_id()` を呼び出すと、実行時の計算プロファイルが変わり、依存する状態が再計算待ちになります。新規作成用のフォント、シート名、余白などのテンプレート既定値は適用されません。
 
 ## 開く
 
-`.xlsx` または `.xlsb` のバイト列を読み込み、使う前にハンドルが有効か確認します。形式はファイル名ではなくパッケージの中身から判定します。
+`.xlsx` または `.xlsb` のバイト列を `Workbook.load` で読み込みます。形式はファイル名ではなくパッケージの中身から判定します。読み込みに失敗すると `FormulonError` が投げられます。空の入力は `StatusCode.InvalidArgument`、ZIP パッケージではないバイト列は `StatusCode.Io*` のコードです。Python の `Workbook.load` はパスやバイナリのファイルオブジェクトも受け取り、失敗時は `FormulonError`（空の入力なら `InvalidArgumentError`）を送出します。
 
 ::: code-group
 
-```ts [WASM]
-const wb = Module.Workbook.loadBytes(bytes)
-if (!wb.isValid()) throw new Error(Module.lastErrorMessage())
-```
-
-```ts [Native Node]
-import { lastErrorMessage, Workbook } from '@libraz/formulon-native'
-
-const wb = Workbook.loadBytes(bytes)
-if (!wb.isValid()) throw new Error(lastErrorMessage())
+```ts [JavaScript]
+using wb = formulon.Workbook.load(bytes) // 失敗時は FormulonError を投げる
 ```
 
 ```python [Python]
-with Workbook.load(blob) as wb:  # raises FormulonError on failure
+with Workbook.load(blob) as wb:  # 失敗時は FormulonError を送出
     ...
 ```
 
@@ -86,7 +66,7 @@ with Workbook.load(blob) as wb:  # raises FormulonError on failure
 リーダーは、セル、数式、スタイル、定義名、テーブル、コメント、ハイパーリンク、結合、入力規則、条件付き書式、ピボットキャッシュ、外部リンク表からモデルを組み立てます。モデル化していないパーツはバイト列のまま保持するので、ファイルを往復させても欠落しません。読み込みの時点では何も計算しません。ピボットキャッシュを元の範囲から作り直すことはなく、`[1]Sheet1!A1` のような外部参照はファイルに保存されたキャッシュ値を読みます。参照元ワークブックを開いたり、ネットワーク先から取得したりはしません。形式ごとに何が保持されるかは [ファイル形式](/ja/workbook/file-formats) を参照してください。
 
 ::: warning WASM の Workbook ハンドルはネイティブメモリを保持する
-WASM の `Workbook` インスタンスは通常の JS オブジェクトではなく、WASM ヒープ内の C++ メモリを所有します。使い終わったら必ず `wb.delete()` を呼んで解放してください。Native Node は `dispose()` またはガベージコレクションでハンドルを解放します。Python の context manager と CLI プロセスは自動で処理します。
+WASM の `Workbook` インスタンスは通常の JS オブジェクトではなく、WASM ヒープ内の C++ メモリを所有します。使い終わったら必ず `wb.dispose()` を呼ぶか、`using wb = ...` 宣言で解放してください。`dispose()` は何度呼んでも安全で、呼んだ後は `wb.disposed` が `true` になり、そのワークブックと `Sheet` ハンドルへの呼び出しはすべて `FormulonError`（`StatusCode.BindingInvalidHandle`）を投げます。Native Node は、解放し忘れたハンドルをガベージコレクション時にも解放します。Python は `with Workbook.load(...)` ブロックが `close()` を呼び、閉じたワークブックは `WorkbookClosedError` を送出します。CLI プロセスでは解放の操作は不要です。
 :::
 
 ## 編集する
@@ -95,7 +75,7 @@ WASM の `Workbook` インスタンスは通常の JS オブジェクトでは�
 
 ## 再計算
 
-編集を適用したら `recalc()` を呼び、すべての再計算待ちセルのキャッシュ値を数式の最新結果に揃えます。`partialRecalc(viewport)` は、表示したい範囲とその範囲が参照する依存関係だけを更新し、それ以外の再計算待ちセルを残します。詳しくは [再計算](/ja/workbook/recalculation) を参照してください。
+編集を適用したら `wb.recalc()` を呼び、すべての再計算待ちセルのキャッシュ値を数式の最新結果に揃えます。`ws.recalcViewport(rect)` は、1 枚のシートについて表示したい矩形とその範囲が参照する依存関係だけを更新し、それ以外の再計算待ちセルを残します。詳しくは [再計算](/ja/workbook/recalculation) を参照してください。
 
 ## 読む / 保存する
 
@@ -103,16 +83,16 @@ WASM の `Workbook` インスタンスは通常の JS オブジェクトでは�
 
 ::: code-group
 
-```ts [WASM / Native Node]
-const result = wb.getValue(0, 0, 0) // sheet 0, row 0, col 0
-if (!result.status.ok) throw new Error(result.status.message)
-const value = result.value
+```ts [JavaScript]
+const ws = wb.sheet(0)
+wb.recalc()
+const value = ws.getValue(0, 0) // { kind: ValueKind.Number, number: ... }
 ```
 
 ```python [Python]
 with Workbook.load(blob) as wb:
     wb.recalc()
-    value = wb.get_value(0, 0, 0)
+    value = wb[0].get_value(0, 0)
     saved = wb.save()
 ```
 
@@ -121,17 +101,14 @@ with Workbook.load(blob) as wb:
 または、ワークブック全体をバイト列として書き出せます。
 
 ```ts
-const saved = wb.save()
-if (!saved.status.ok || saved.bytes === null) {
-  throw new Error(saved.status.message)
-}
+const saved = wb.save() // Uint8Array。wb.save(formulon.WorkbookFormat.Xlsb) は XLSB を書き出す
 ```
 
 全体再計算の成功後に保存したバイト列には、計算エンジンを持たない下流ツールが参照できる数式とキャッシュ値が含まれます。
 
 ## スレッドと再利用
 
-`recalc()` はどの実行入口でも直列に計算します。`recalcParallel(threadCount)`（WASM と Native Node）は、ビルドがワーカースレッドを持っていれば同じ計算をワーカーで実行します。`threadCount` は、`0` なら自動検出（上限 8）、`1` なら呼び出し元スレッドのみ、`2`〜`8` ならその数を上限にします。どちらの経路でも結果は `recalc()` と同じです。
+`recalc()` はどの実行入口でも直列に計算します。`wb.recalcParallel(threadCount)`（WASM と Native Node）は、ビルドがワーカースレッドを持っていれば同じ計算をワーカーで実行します。`threadCount` は、`0` なら自動検出（上限 8）、`1` なら呼び出し元スレッドのみ、`2`〜`8` ならその数を上限にします。どちらの経路でも結果は `recalc()` と同じです。
 
 - 標準の `@libraz/formulon` WASM パッケージは単一スレッドで、クロスオリジン分離を必要としません。`recalcParallel()` も動作し、`workerThreadsStarted: 0` を返します。pthread ワーカーを使う場合は `@libraz/formulon/threads` をインポートします。ブラウザでは COOP/COEP ヘッダーが必要です。
 - `@libraz/formulon-native` は pthread 付きでビルドされています。

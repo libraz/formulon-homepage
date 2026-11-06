@@ -1,5 +1,5 @@
 ---
-description: 'Reference for the formulon Python package: the Workbook class, Value and ValueKind, FormulonError, enums, and every method, running on wasmtime.'
+description: 'Reference for the formulon Python package: the Workbook and Sheet classes, Value and ValueKind, FormulonError, enums, and every method, running on wasmtime.'
 ---
 
 <script setup>
@@ -16,24 +16,24 @@ A Python wheel with no Python ABI tag, no platform tag, and no native code. It s
 
 ## Top-level API
 
-The module functions (`formulon.eval_formula`, `formulon.error_display_name`, `formulon.merge_function_metadata`, `formulon.library_version`, its alias `formulon.version_string`, and `formulon.set_log_min_level`) are listed with the workbook methods under [Functions and methods](#functions-and-methods). `formulon.__version__` is the installed package version. `set_log_min_level()` is process-wide: the default `LogLevel.OFF` is silent, `WARN` or below writes one JSON record per line to stderr, and Python has no log-sink callback. The main types are `Workbook`, the `Value` record with its `ValueKind` enum, and `FormulonError` for host-side failures.
+The module functions (`formulon.eval_formula`, `formulon.get_version`, `formulon.get_error_display_name`, `formulon.set_log_min_level`, the profile and function-catalog helpers, and `formulon.merge_function_metadata`) are listed with the workbook and sheet methods under [Functions and methods](#functions-and-methods). `formulon.__version__` is the installed package version. `set_log_min_level()` is process-wide: the default `LogLevel.OFF` is silent, `WARN` or below writes one JSON record per line to stderr, and Python has no log-sink callback. The main types are `Workbook`, `Sheet`, the `Value` record with its `ValueKind` enum, and `FormulonError` for host-side failures.
 
-The package also exports the binding enums and the dataclass records used by workbook methods (`Cell`, `Comment`, `ConditionalFormat`, `DataValidation`, `PaginationResult`, `PivotLayout`, `Theme`, and others; `formulon.__all__` lists them):
+The package also exports the binding enums and the dataclass records used by workbook and sheet methods (`Cell`, `Comment`, `ConditionalFormat`, `DataValidation`, `Pagination`, `PivotLayout`, `ThemeFonts`, and others; `formulon.__all__` lists them):
 
 | Area | Enums |
 | --- | --- |
-| Values | `ErrorCode` (`NULL = 0`, `DIV0 = 1`, … `UNKNOWN = 16`) |
+| Values and status | `ErrorCode` (`NULL = 0`, `DIV0 = 1`, … `UNKNOWN = 16`), `StatusCode` (the `code` of a `FormulonError`) |
 | Geometry and display | `GeometryMode` (`DISPLAY = 0`, `PRINT = 1`), `DisplayStatus` (`OK = 0`, `OVERFLOW = 1`, `INVALID_FORMAT = 2`) |
 | AutoFilter | `FilterKind`, `FilterOperator`, `DynamicFilterType`, `SortBy`, `SortMethod`, `DateTimeGrouping` |
 | Validation | `ValidationErrorStyle` (`STOP = 0`, `WARNING = 1`, `INFORMATION = 2`) |
 | Themes and styles | `ColorContext`, `ColorResolution`, `ThemeSource`, `EffectiveStyleSource` |
 | Images and drawings | `ImageFormat`, `DrawingObjectKind`, `AnchorKind`, `AnchorEditAs` |
-| PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterType`, `PivotFilterValueKind`, `PivotDateGrouping`, `PivotCalendar`, `PivotReportLayout`, `PivotCellKind` |
+| PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterType`, `PivotFilterValueKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind` |
 | Text collation | `CollationStrength` (`COMPARE = 0`, `DYNAMIC = 1`, `CLASSIC_EXACT = 2`) |
-| Workbook state | `CalcMode`, `SheetVisibility`, `WorkbookFormat`, `ExternalLinkKind` |
+| Workbook state | `CalcMode`, `RefMode`, `SheetVisibility`, `WorkbookFormat`, `ExternalLinkKind` |
 | Logging | `LogLevel` (`DEBUG = 0`, `INFO = 1`, `WARN = 2`, `ERROR = 3`, `OFF = 4`) |
 
-The function catalog is split by responsibility. `Workbook.function_metadata(name)` returns structural fields only (canonical name, arity, availability); the human-readable signature and description are `None`. Use the profile-based helpers for Excel display names and formula text, and use `merge_function_metadata()` with a host-owned BCP-47 UI locale for translated descriptions.
+The function catalog is split by responsibility. `formulon.get_function_metadata(name)` returns structural fields only (canonical name, arity, availability); the human-readable signature and description are `None`. Use the profile-based helpers for Excel display names and formula text, and use `formulon.merge_function_metadata()` with a host-owned BCP-47 UI locale for translated descriptions.
 
 ## Workbook
 
@@ -41,42 +41,72 @@ The function catalog is split by responsibility. `Workbook.function_metadata(nam
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
-    wb.set_formula(0, 0, 0, "=SUM(1,2,3)")
+    ws = wb[0]
+    ws.set_formula(0, 0, "=SUM(1,2,3)")
     wb.recalc()
-    print(wb.get_value(0, 0, 0).to_python())
+    print(ws.get_value(0, 0).to_python())  # 6.0
 ```
 
-`create_default()` builds the ordinary one-sheet workbook with Calibri 11. `create_for_profile(profile_id)` records the selected profile and applies its new-workbook defaults: body and optional phonetic fonts, the localized `Normal` style and first-sheet names, cell-xf alignment, phonetic settings, page margins, and the Mac row-height and base-column-width values. It writes no theme part, so a fresh workbook reads as using the default Office theme; Windows row and column metrics use the engine defaults.
+`create_default()` builds the ordinary one-sheet workbook with Calibri 11. `create_for_profile(profile_id)` records the selected profile and applies its new-workbook defaults: body and optional phonetic fonts, the localized `Normal` style and first-sheet names, cell-xf alignment, phonetic settings, page margins, and the Mac row-height and base-column-width values. It writes no theme part, so a fresh workbook reads as using the default Office theme; Windows row and column metrics use the engine defaults. `Workbook.load(source)` takes `bytes`, a file path, or a binary stream and detects the `.xlsx` or `.xlsb` container from the bytes. `Workbook()` itself raises `TypeError`.
 
-Profile and formula-text helpers are workbook-independent static methods:
+## Sheets {#sheets-and-handles}
+
+The workbook-wide operations are on `Workbook`; every operation that targets one sheet is on its `Sheet` handle. Each name in the generated tables below starts with the object it is called on: `formulon.` for module functions, `Workbook.` for the factories, `wb.` for `Workbook` instance methods, and `ws.` for `Sheet` instance methods.
+
+| Object | How to get it | Holds |
+| --- | --- | --- |
+| `formulon` (module) | `import formulon` | Evaluation of one formula, version and logging, the function catalog, profile helpers, text comparison |
+| `wb` (`Workbook`) | `Workbook.create_default()`, `create_empty()`, `create_for_profile(id)`, `load(source)` | Save, recalculation and calculation settings, profile, sheet management, defined names, tables, cell styles, themes, people, pivot caches |
+| `ws` (`Sheet`) | `wb[key]`, `wb.sheet(key)`, `wb.list_sheets()`, `wb.add_sheet(name)`, `wb.copy_sheet(...)`, `wb.get_active_sheet()`, `for ws in wb` | Cells and formulas, evaluation, structural edits, rows and columns, view, print settings, merges, comments, validation, conditional formats, drawings, charts, PivotTables |
+
+Sheet operations take no sheet argument, and rows and columns are 0-based:
 
 ```python
 from formulon import Workbook
 
+with Workbook.create_default() as wb:
+    ws = wb[0]  # by index; wb["Sheet1"] and wb.sheet("Sheet1") also work
+    ws.set_number(0, 0, 2)  # A1
+    ws.set_number(1, 0, 3)  # A2
+    ws.set_formula(2, 0, "=SUM(A1:A2)")  # A3
+    wb.recalc()
+    print(ws.get_value(2, 0).to_python(), ws["A3"], ws.name, ws.index)
+```
+
+`wb[key]` and `wb.sheet(key)` take a sheet name (matched case-insensitively), a 0-based index, or a `Sheet`. `len(wb)` is the sheet count, and iterating a workbook yields the handles in sheet order. The workbook keeps one handle per sheet, so `wb[0] is wb["Sheet1"]`. A handle follows its sheet through `add_sheet`, `copy_sheet`, `move_sheet`, and `rename_sheet`. After `remove_sheet`, every operation on that handle raises `NotFoundError`; after `close()`, every operation raises `WorkbookClosedError`. `ws["A1"]` returns `ws.get("A1").to_python()`, and `ws["A1"] = value` is `ws.set("A1", value)`.
+
+## Profile helpers
+
+Profile and formula-text helpers are workbook-independent module functions and take the full profile id:
+
+```python
+import formulon
+
 profile = "mac-365-de_DE"
-shown = Workbook.localize_formula("=SUM(1.5,TRUE)", profile)
-stored = Workbook.canonicalize_formula(shown, profile)
-facts = Workbook.locale_facts(profile)
+shown = formulon.localize_formula("=SUM(1.5,TRUE)", profile)
+stored = formulon.canonicalize_formula(shown, profile)
+facts = formulon.get_locale_facts(profile)
 print(shown, stored, facts.decimal_separator, facts.true_name)
 ```
 
-`localize_function_name()` / `canonicalize_function_name()` map one function name. `localize_formula()` rewrites function names, list and array separators, decimal points, Boolean names, and error names while preserving strings, quoted sheet names, external qualifiers, and structured-reference brackets. `canonicalize_formula()` reverses that text rewrite. These helpers use the full profile id, not a numeric locale code, and they do not validate or install a formula. The profile catalog has 28 ids; locale facts are measured for every `mac-*` profile and `win-365-ja_JP`, while the other 13 Windows profiles use estimated locale data. `LocaleFacts.collation_measured` is separate and is true only for `mac-*` profiles.
+`localize_function_name()` / `canonicalize_function_name()` map one function name. `localize_formula()` rewrites function names, list and array separators, decimal points, Boolean names, and error names while preserving strings, quoted sheet names, external qualifiers, and structured-reference brackets. `canonicalize_formula()` reverses that text rewrite. These helpers use the full profile id, not a numeric locale code, and they do not validate or install a formula. The profile catalog has 28 ids; locale facts are measured for every `mac-*` profile and `win-365-ja_JP`, while the other 13 Windows profiles use estimated locale data. `LocaleFacts.collation_measured` is separate and is true only for `mac-*` profiles. A workbook's own profile is set with `wb.set_excel_profile_id()`.
 
-`Workbook.compare_text(a, b, strength, profile_id)` returns `-1`, `0`, or `1`. `Workbook.collation_classes(values, strength, profile_id)` returns `CollationClasses(class_ids, class_count)`: one dense id per `Value`, ascending in SORT order and meaningful only within that call. [Text collation](/compatibility/text-collation) defines each `CollationStrength` fold and the class rules.
+`formulon.compare_text(a, b, strength, profile_id)` returns `-1`, `0`, or `1`. `formulon.get_collation_classes(values, strength, profile_id)` returns `CollationClasses(class_ids, class_count)`: one dense id per `Value`, ascending in SORT order and meaningful only within that call. [Text collation](/compatibility/text-collation) defines each `CollationStrength` fold and the class rules.
 
 ```python
-from formulon import CollationStrength, Value, ValueKind, Workbook
+import formulon
+from formulon import CollationStrength, Value, ValueKind
 
 profile = "mac-365-en_US"
-order = Workbook.compare_text("a", "b", CollationStrength.COMPARE, profile)
+order = formulon.compare_text("a", "b", CollationStrength.COMPARE, profile)
 values = [Value(kind=ValueKind.TEXT, text="A"), Value(kind=ValueKind.TEXT, text="a")]
-classes = Workbook.collation_classes(values, CollationStrength.DYNAMIC, profile)
+classes = formulon.get_collation_classes(values, CollationStrength.DYNAMIC, profile)
 print(order, classes.class_ids, classes.class_count)
 ```
 
 ## Functions and methods
 
-Generated from the package type stubs (`formulon/__init__.pyi`) and the docstrings of the formulon source tree. Names starting with `formulon.` are module functions, names starting with `Workbook.` are class or static methods, and every other name is a `Workbook` instance method; `is_valid` is a property. `= ...` marks a parameter with a default, as in the stubs. A summary is the first sentence of the docstring. `Workbook` is also a context manager: leaving the `with` block calls `close()`.
+Generated from the Python sources of the package (`formulon/__init__.py`, `workbook.py`, `sheet.py`, `metadata.py`): signatures come from the annotated `def`s and summaries from the docstrings. Names starting with `formulon.` are module functions, names starting with `Workbook.` are class or static methods, names starting with `wb.` are `Workbook` instance methods, and names starting with `ws.` are `Sheet` instance methods; `closed`, `workbook`, `index`, and `name` are properties. A function with overloads is listed once per overload. A summary is the first sentence of the docstring. `Workbook` is also a context manager: leaving the `with` block calls `close()`.
 
 ::: info Reference source
 These tables are generated from the core source for documentation target {{ reference.version }}. The <a :href="`https://github.com/libraz/formulon/commit/${reference.source.commit}`">source commit</a> is pinned so WASM, Python, and C declarations describe the same revision. Demos use published packages and display their runtime version separately.
@@ -188,63 +218,63 @@ These tables are generated from the core source for documentation target {{ refe
 
 ## Method notes
 
-`CellStyle` is the named-style record used by `set_cell_style()` and `get_cell_style()`. Its fields are `name`, `xf_id`, `builtin_id`, `i_level`, `hidden`, and `custom_builtin`; `name` and `xf_id` are required, while the other fields use their dataclass defaults. Leave `builtin_id` at its default for a custom style. The `xf_id` points into the named-style XF table, not the per-cell XF table.
+`CellStyle` is the named-style record used by `wb.set_cell_style()` and `wb.get_cell_style()`. Its fields are `name`, `xf_id`, `builtin_id`, `i_level`, `hidden`, and `custom_builtin`; `name` and `xf_id` are required, while the other fields use their dataclass defaults. Leave `builtin_id` at its default for a custom style. The `xf_id` points into the named-style XF table, not the per-cell XF table.
 
-Row and column styles, `clear_cell_xf_index()` versus `set_cell_xf_index(..., 0)`, and the `range_style_bases()` → `remap_range_style()` edit with its `snapshot_range_style()` / `restore_range_style()` undo capture follow [Workbook operations](/workbook/operations). `get_theme()` returns `major_scripts` and `minor_scripts`; the script-font rules are in [Presentation and geometry](/workbook/presentation).
+Row and column styles, `ws.clear_cell_xf_index()` versus `ws.set_cell_xf_index(..., 0)`, and the `ws.get_range_style_bases()` → `ws.remap_range_style()` edit with its `ws.snapshot_range_style()` / `ws.restore_range_style()` undo capture follow [Workbook operations](/workbook/operations). `wb.get_theme_fonts()` returns the four theme typefaces, and `wb.get_theme_script_font(major=..., script=...)` / `wb.set_theme_script_font()` read and write one script entry; the script-font rules are in [Presentation and geometry](/workbook/presentation).
 
-Python has no scalar `evaluate_formula_text()`. `evaluate_formula_array(sheet, row, col, formula)` returns the whole result read-only, and `evaluate_cf_formula(sheet, row, col, anchor_row, anchor_col, formula)` evaluates a conditional-format predicate.
+Python has no scalar sheet evaluation. `ws.evaluate_formula_array(row, col, formula)` returns the whole result read-only as a list of rows of `Value`, and `ws.evaluate_cf_formula(row, col, anchor_row, anchor_col, formula)` evaluates a conditional-format predicate and returns a `bool`.
 
-`get_iterative()` returns `IterativeSettings(enabled, max_iterations, max_change)`; the engine caps `max_iterations` at `32767` and reports the capped value. `set_iterative_enabled(enabled)` toggles iterative calculation while keeping the stored cap and threshold, and `add_batch()` registers fonts, fills, borders, number formats, and XFs in one call.
+`wb.get_iterative()` returns `IterativeSettings(enabled, max_iterations, max_change)`; the engine caps `max_iterations` at `32767` and reports the capped value. `wb.set_iterative(enabled=..., max_iterations=..., max_change=...)` takes keyword arguments, and an argument left out keeps its stored value. `wb.add_batch()` registers fonts, fills, borders, number formats, and XFs in one call.
 
-`set_calc_mode(mode)` takes a `CalcMode`; with `AUTO_NO_TABLE`, `recalc()` skips data-table results until `recalc_data_tables()` runs. `full_precision()`, `calc_on_save()`, `ref_mode()`, and `date1904()` read the corresponding `<calcPr>` and `<workbookPr>` settings, and each has a `set_` counterpart. Other `<calcPr>` attributes are kept across a resave.
+`wb.set_calc_mode(mode)` takes a `CalcMode`; with `AUTO_NO_TABLE`, `recalc()` skips data-table results until `wb.recalc_data_tables()` runs. `get_full_precision()`, `get_calc_on_save()`, `get_ref_mode()`, and `get_date1904()` read the corresponding `<calcPr>` and `<workbookPr>` settings, and each has a `set_` counterpart. Other `<calcPr>` attributes are kept across a resave.
 
-`active_sheet()` / `set_active_sheet(sheet)` read and write the active tab; setting it moves `tabSelected` and rejects a hidden sheet. Hiding or removing the active sheet activates the next visible sheet to the right, otherwise the nearest visible one on the left. `set_sheet_top_left()` and `set_sheet_pane_top_left()` set the scroll origin of the view and of the lower-right pane, and `get_sheet_selection()` / `set_sheet_selection()` address the selection of each pane. `set_sheet_split(sheet, x_twips, y_twips)` splits the view at a twips offset on either axis without freezing it; a split replaces a freeze and the other way round, and `0, 0` removes it. A selection in a pane the view lacks is dropped on save, and an active cell outside every selected range moves to the top-left of the first range. `get_sheet_view()` reports `show_formulas` and `show_outline_symbols`, which have the setters `set_sheet_show_formulas()` and `set_sheet_show_outline_symbols()`.
+`wb.get_active_sheet()` / `wb.set_active_sheet(sheet)` read and write the active tab and return or take `Sheet` handles; setting it makes the sheet the only tab-selected one and rejects a hidden sheet. Hiding or removing the active sheet activates the next visible sheet to the right, otherwise the nearest visible one on the left. `ws.set_top_left()` and `ws.set_pane_top_left()` set the scroll origin of the view and of the lower-right pane, and `ws.get_selection()` / `ws.set_selection()` address the selection of the active pane. `ws.set_split(x_twips, y_twips)` splits the view at a twips offset on either axis without freezing it; a split replaces a freeze and the other way round, and `0, 0` removes it. `ws.get_view()` returns the whole `SheetView`, including `show_formulas` and `show_outline_symbols`, which have the setters `ws.set_show_formulas()` and `ws.set_show_outline_symbols()`.
 
-`set_row_collapsed()` and `set_column_collapsed()` set the outline `collapsed` flag that the row and column override getters report. `outlineLevelRow` and `outlineLevelCol` are derived from the deepest levels on every save. An outline level above 7 raises `FormulonError`.
+`ws.set_row_collapsed()` and `ws.set_column_collapsed()` set the outline `collapsed` flag that `list_row_overrides()` and `list_column_overrides()` report. An outline level above 7 raises `FormulonError`.
 
-`add_data_table()`, `get_data_table(sheet, row, col)`, and `remove_data_table(sheet, row, col)` manage What-If data tables (`<f t="dataTable">`). `recalc()` fills one-variable (column or row input) and two-variable tables by substituting each value into the input cells, recalculating the cells that read them, and restoring the inputs. Writing into a result cell raises `FormulonError` with `kPreconditionFailed`, as does a row or column insert or delete that cuts through the table or its header row and column. Result cells report `=TABLE(row_input,col_input)` through the formula getters, `FORMULATEXT` returns `{=TABLE(...)}`, and `ISFORMULA` is TRUE.
+`ws.add_data_table(rect, row_input=..., col_input=...)`, `ws.get_data_table(row, col)`, and `ws.remove_data_table(row, col)` manage What-If data tables (`<f t="dataTable">`). `recalc()` fills one-variable (column or row input) and two-variable tables by substituting each value into the input cells, recalculating the cells that read them, and restoring the inputs. Writing into a result cell raises `FormulonError`, as does a row or column insert or delete that cuts through the table or its header row and column (`StatusCode.PRECONDITION_FAILED`). Result cells report `=TABLE(row_input,col_input)` through the formula getters, `FORMULATEXT` returns `{=TABLE(...)}`, and `ISFORMULA` is TRUE.
 
-`list_shapes()`, `insert_shape()`, `update_shape()`, and `remove_shape()` cover the `xdr:sp` shapes and text boxes, `xdr:cxnSp` connectors, and `xdr:grpSp` groups of a sheet's drawing. An update rewrites only the fields it names and keeps the rest of the shape's XML. A shape the record cannot express is listed with `ShapePaint.OTHER` or empty fields and passes through a save unchanged. Shapes follow row and column edits like pictures do.
+`ws.list_shapes()`, `ws.add_shape()`, `ws.update_shape()`, and `ws.remove_shape()` cover the shapes, text boxes, connectors, and groups of a sheet's drawing. An update rewrites only the fields it names and keeps the rest of the shape's XML. A shape the record cannot express is listed with `ShapePaint.OTHER` or empty fields and passes through a save unchanged.
 
-`list_sparkline_groups()`, `add_sparkline_group()`, `update_sparkline_group()`, `set_sparkline_group_sparklines()`, and `remove_sparkline_group()` manage the `x14:sparklineGroups` of a sheet. An update keeps attributes and children outside the record, such as `rightToLeft`, `uid`, and unknown extensions.
+`ws.list_sparkline_groups()`, `ws.add_sparkline_group()`, `ws.update_sparkline_group()`, `ws.set_sparkline_group_sparklines()`, and `ws.remove_sparkline_group()` manage the `x14:sparklineGroups` of a sheet. An update keeps attributes and children outside the record.
 
-`list_slicers()`, `add_slicer()`, `update_slicer()`, and `remove_slicer()` manage table slicers. Adding one creates the slicer part, its cache, the extension entries, the defined name, and the drawing frame. Removing a slicer also removes its cache once no other slicer uses it. Removing a table or a sheet, or deleting the rows or columns under a slicer's frame, removes the slicers bound to it. Slicers over a pivot cache pass through untouched and are not listed; the selection of a table slicer lives in the table's AutoFilter.
+`ws.list_slicers()`, `ws.add_slicer(table, column, ...)`, `ws.update_slicer()`, and `ws.remove_slicer()` manage table slicers; `table` is the workbook-wide table index and the table may live on another sheet. Adding one creates the slicer part, its cache, the extension entries, the defined name, and the drawing frame. Removing a slicer also removes its cache once no other slicer uses it. Removing a table or a sheet removes the slicers bound to it. Slicers over a pivot cache pass through untouched and are not listed.
 
-`get_workbook_protection()` / `set_workbook_protection()` read and write `<workbookProtection>`, and `get_protected_ranges()`, `add_protected_range()`, `update_protected_range()`, and `remove_protected_range()` manage a sheet's `<protectedRange>` entries; the ranges move with row and column edits. Password hashes are stored as the host computes them, and attributes the record does not model are kept. Neither protection is enforced on cell edits.
+`wb.get_workbook_protection()` / `wb.set_workbook_protection()` read and write `<workbookProtection>`, and `ws.list_protected_ranges()`, `ws.add_protected_range()`, `ws.update_protected_range()`, and `ws.remove_protected_range()` manage a sheet's `<protectedRange>` entries. Password hashes are stored as the host computes them. Neither protection is enforced on cell edits.
 
-`table_rename(index, name, display_name=None)` renames a table and rewrites structured references to it in cells, defined names, conditional formats, data validations, calculated-column and totals-row formulas, and chart series; a pivot cache sourced from the table follows. `table_set_style_info()` sets the style name and the first-column, last-column, row-stripe, and column-stripe toggles, and `table_set_column_totals()` sets one column's totals function, label, and formula. Turning the totals row on writes each column's totals cell. `get_table_style()`, `set_table_style()`, `remove_table_style()`, `table_style_defaults()`, and `set_table_style_defaults()` manage custom `<tableStyles>` and the default table and PivotTable style names; `pivot_style_info()` / `pivot_set_style_info()` read and write a PivotTable's style. `set_defined_name_attrs(name, local_sheet_id, ...)` sets a name's comment and hidden flag; replacing the name's formula keeps both.
+`wb.rename_table(table_index, name, display_name=None)` renames a table and rewrites structured references to it in cells, defined names, conditional formats, data validations, calculated-column and totals-row formulas, and chart series; a pivot cache sourced from the table follows. `wb.set_table_style_info()` sets the style name and the first-column, last-column, row-stripe, and column-stripe toggles, and `wb.set_table_column_totals()` sets one column's totals function, label, and formula. Turning the totals row on writes each column's totals cell. `wb.get_table_style()`, `wb.set_table_style()`, `wb.remove_table_style()`, `wb.get_table_style_defaults()`, and `wb.set_table_style_defaults()` manage custom `<tableStyles>` and the default table and PivotTable style names; `ws.get_pivot_style_info()` / `ws.set_pivot_style_info()` read and write a PivotTable's style. `wb.set_defined_name(DefinedNameInput(...))` adds a name or replaces every attribute of the existing one in the same scope, so an omitted comment or hidden flag returns to its default.
 
-`get_comment_visible()` / `set_comment_visible()` read and write whether a legacy note is shown. A note's box, its visibility, and the authors table of its comments part are kept across a resave, and a box follows its note through row and column edits. `get_show_phonetic()` / `set_show_phonetic()` read and write the per-cell Show Phonetic flag; saved files carry it on constants and blanks only, not on formula cells.
+`ws.get_comment_visible()` / `ws.set_comment_visible()` read and write whether a legacy note is shown. `ws.get_cell_show_phonetic()` / `ws.set_cell_show_phonetic()` read and write the per-cell Show Phonetic flag; saved files carry it on constants and blanks only, not on formula cells.
 
-`add_sheet()` and `rename_sheet()` raise `FormulonError` with `kInvalidSheetName` for an empty name, a name over 31 UTF-16 units, one with `: \ / ? * [ ]`, one that begins or ends with an apostrophe, and one that matches another sheet's name under case folding. Under the `win-*` profiles, the default included, `History` in any case is refused as well; `mac-*` profiles accept it. Hiding or removing the only visible sheet raises `FormulonError`, as does a row or column insert or delete that cuts through a data table, a legacy array block, or a PivotTable, or would push one of them or a table past the grid edge.
+`wb.add_sheet()` and `wb.rename_sheet()` raise `FormulonError` with `StatusCode.INVALID_SHEET_NAME` for an empty name, a name over 31 UTF-16 units, one with `: \ / ? * [ ]`, one that begins or ends with an apostrophe, and one that matches another sheet's name under case folding. Under the `win-*` profiles, the default included, `History` in any case is refused as well; `mac-*` profiles accept it. Hiding or removing the only visible sheet raises `FormulonError`, as does a row or column insert or delete that cuts through a data table, a legacy array block, or a PivotTable, or would push one of them or a table past the grid edge.
 
-`set_sheet_visibility()` accepts `SheetVisibility.VISIBLE`, `HIDDEN`, or `VERY_HIDDEN`, and `get_sheet_view()` returns the resolved three-state value in addition to `tab_hidden`. `set_range_xf_index()` applies one style XF index over an inclusive rectangle and materializes missing cells as styled blanks.
+`ws.set_visibility()` accepts `SheetVisibility.VISIBLE`, `HIDDEN`, or `VERY_HIDDEN`, and `ws.get_view().visibility` returns the resolved three-state value. `ws.set_range_xf_index()` applies one style XF index over an inclusive rectangle and materializes missing cells as styled blanks.
 
-`table_create()` needs `column_names` matching the width of `ref`; the caller still writes the header cells. `table_update()` keeps fields passed as `None`, and an existing table AutoFilter keeps its criteria and extensions when its range is retargeted. `get_auto_filter_xml()` / `set_auto_filter_xml()` read and write the worksheet AutoFilter as a complete opaque `<autoFilter>` fragment; an empty string removes it. Row and column inserts and deletes move an AutoFilter's `ref` and its modeled criteria and sort offsets with the cells; worksheet XML that stays opaque is preserved byte-for-byte.
+`wb.add_table(range=..., name=..., columns=[...])` needs `columns` matching the width of the range; the caller still writes the header cells. `wb.update_table()` keeps fields passed as `None`, and an existing table AutoFilter keeps its criteria and extensions when its range is retargeted. `ws.get_auto_filter_xml()` / `ws.set_auto_filter_xml()` read and write the worksheet AutoFilter as a complete opaque `<autoFilter>` fragment; an empty string removes it. Row and column inserts and deletes move an AutoFilter's `ref` and its modeled criteria and sort offsets with the cells; worksheet XML that stays opaque is preserved byte-for-byte.
 
-`add_hyperlink_range()` adds one hyperlink over an inclusive rectangle; read-back `Hyperlink` values include `last_row` and `last_col`. A `DataValidationInput` with omitted `allow_blank` defaults to `False`; pass `allow_blank=True` to accept empty cells.
+`ws.add_hyperlink_range()` adds one hyperlink over an inclusive rectangle; read-back `Hyperlink` values include `last_row` and `last_col`. A `DataValidationInput` with omitted `allow_blank` defaults to `False`; pass `allow_blank=True` to accept empty cells.
 
 Conditional formats carry visual payloads as `ColorScale`, `DataBar`, and `IconSet`. `DataBar` exposes the `x14` controls `gradient`, `axis_position` (`0` automatic, `1` middle, `2` none), `negative_fill`, `border`, `negative_border`, `axis_color`, and `direction` (`0` context, `1` left-to-right, `2` right-to-left); omitted values use the model defaults and survive save and load.
 
-A newly created pivot cache must get a worksheet source before the workbook is saved, for example `set_pivot_cache_worksheet_source(cache_id, PivotWorksheetSource(ref="A1:C10", sheet="Data"))`; saving a new cache without one fails. Loaded caches keep their source metadata, which may describe a non-worksheet or external source. `pivot_field_add_item_at()` addresses a manual-filter item by cache shared-item index, which is the only way to name the blank member; an empty label passed to `pivot_field_add_item()` cannot.
+A newly created pivot cache has no worksheet source until one is set, for example `wb.set_pivot_cache_worksheet_source(cache_id, PivotWorksheetSource(ref="A1:C10", sheet="Data"))`. Loaded caches keep their source metadata, which may describe a non-worksheet or external source. `ws.add_pivot_field_shared_item()` addresses a manual-filter item by cache shared-item index, which is the only way to name the blank member; an empty label passed to `ws.add_pivot_field_item()` cannot.
 
-`get_cells_in_range(sheet, cell_range, cursor=None, limit=None)` returns `(cells, next_cursor)` in row-major order. Each `Cell` has `row`, `col`, `formula`, and `value`. Pass `next_cursor` into the next call until it is `None`; an omitted or zero `limit` uses the 65,536-cell maximum. Formula cells, non-blank values, and spill phantoms are included, while styled blanks are not. `list_invalid_cells()` follows the same paging contract.
+`ws.get_cells_in_range(cell_range, cursor=None, limit=None)` returns a `CellsInRange` with `cells` and `next_cursor`, in row-major order. Each `Cell` has `row`, `col`, `formula`, and `value`. Pass `next_cursor` into the next call until it is `None`; an omitted or zero `limit` uses the 65,536-cell maximum. Formula cells, non-blank values, and spill phantoms are included, while styled blanks are not. `ws.get_invalid_cells()` follows the same paging contract.
 
-Geometry methods accept `GeometryMode.DISPLAY` for the 96-DPI screen model or `GeometryMode.PRINT` for the DPI-stable pagination model. `get_display_text()` and `format_value()` return `DisplayStatus.OVERFLOW` with `########` when a value is outside the format's representable range, and `DisplayStatus.INVALID_FORMAT` when the format code is malformed; malformed formats fall back to General rendering.
+Geometry methods accept `GeometryMode.DISPLAY` for the 96-DPI screen model or `GeometryMode.PRINT` for the DPI-stable pagination model. `ws.get_display_text()` and `wb.format_value()` return `DisplayStatus.OVERFLOW` with `########` when a value is outside the format's representable range, and `DisplayStatus.INVALID_FORMAT` when the format code is malformed; malformed formats fall back to General rendering.
 
-`probe_image()` reads PNG, JPEG, GIF, or BMP dimensions without changing the workbook. `list_drawing_objects()` returns anchored objects in document order; `get_image()` copies picture bytes, `insert_image()` preserves existing drawing content, and `remove_drawing()` removes a picture or chart and releases its media when no other object references it. Threaded-comment methods include replies and person records; removing a person fails while a comment or mention still refers to that person.
+`wb.get_image_info(data)` reads PNG, JPEG, GIF, or BMP dimensions without changing the workbook. `ws.list_drawing_objects()` returns anchored objects in document order; `ws.get_image()` copies picture bytes, `ws.add_image()` preserves existing drawing content, and `ws.remove_drawing_object()` removes a picture or chart and releases its media when no other object references it. Threaded-comment methods include replies, and `wb.list_people()` and the other person methods keep the person list; removing a person fails while a comment or mention still refers to that person.
 
-AutoFilter criteria are stored separately from row visibility. Use `evaluate_auto_filter()` to inspect matches and `apply_auto_filter()` to update hidden rows; `clear_auto_filter()` removes criteria while retaining the AutoFilter range. Validation methods check proposed values without storing them, and `list_invalid_cells()` enumerates existing violations.
+AutoFilter criteria are stored separately from row visibility. Use `ws.evaluate_auto_filter()` to inspect matches and `ws.apply_auto_filter()` to update hidden rows; `ws.clear_auto_filter()` removes criteria while retaining the AutoFilter range. `ws.validate_value()` checks a proposed value without storing it, and `ws.get_invalid_cells()` enumerates existing violations.
 
-`paginate(sheet)` returns `PaginationResult` with `page_count`, `print_area`, `horizontal_breaks`, `vertical_breaks`, `paper`, `margins`, `printable`, `scale`, `page_order`, `print_titles`, `pages`, `horizontal_break_manual`, and `vertical_break_manual`. `paper` reports point dimensions, orientation, and whether the stored paper code was known. Each `PageLayout` in `pages` gives `area_index`, inclusive cell bounds, origin, and scaled size. A missing declared print area leaves `print_area` empty while pagination falls back to the used range; the manual-break lists parallel their break lists.
+`ws.get_pagination()` returns a `Pagination` with `page_count`, `print_area`, `row_breaks`, `column_breaks`, `paper`, `margins`, `printable`, `scale`, `page_order`, `print_titles`, `pages`, `row_break_manual`, and `column_break_manual`. `paper` reports point dimensions, orientation, and whether the stored paper code was known. `pages` lists physical pages in print order. A missing declared print area leaves `print_area` empty while pagination falls back to the used range; the manual-break lists parallel their break lists.
 
-`set_formula()` rejects malformed formula text with the `kParserUnexpectedToken` host status and leaves the previous formula and cached value unchanged. A malformed formula already stored in an XLSX or XLSB file remains loadable; after `recalc()` its cell value is `#NAME?`. The one-shot `eval_formula()` helper follows the ad-hoc path and returns `#NAME?` as a value for malformed input.
+`ws.set_formula()` rejects malformed formula text with `StatusCode.PARSER_UNEXPECTED_TOKEN` and leaves the previous formula and cached value unchanged. A malformed formula already stored in an XLSX or XLSB file remains loadable; after `recalc()` its cell value is `#NAME?`. The one-shot `formulon.eval_formula()` helper follows the ad-hoc path and returns `#NAME?` as a value for malformed input.
 
-`iter_cells(sheet)` enumerates written coordinates, including styled blanks, `set_blank` writes, and spill phantoms, in `(row, col)` order. Unwritten gaps are omitted. Do not mutate the sheet during iteration. Unlike `get_cells_in_range()`, this includes explicitly written blank cells; see [Inspect a range](/workbook/operations#inspect-a-range).
+`ws.get_cell_count()` / `ws.get_cell_at(index)` enumerate written coordinates, including styled blanks, `set_blank` writes, and spill phantoms, in `(row, col)` order. Unwritten gaps are omitted. Do not mutate the sheet during enumeration. Unlike `ws.get_cells_in_range()`, this includes explicitly written blank cells; see [Inspect a range](/workbook/operations#inspect-a-range).
 
 ## Serialization diagnostics
 
-`save_with_diagnostics(fmt)` returns a `SaveDiagnostics` object with the saved `bytes` and counters for losses and deferred features observed by the writer. `read_diagnostics()` returns a `ReadDiagnostics` object with the counters captured when the workbook was loaded. The counters have partial coverage: an all-zero result means that none of the documented losses occurred, not that the package was compared byte-for-byte or that no diagnostic event was logged.
+`wb.save_with_diagnostics(format=...)` returns a `SaveDiagnostics` object with the saved `bytes` and counters for losses and deferred features observed by the writer. `wb.get_diagnostics()` returns a `ReadDiagnostics` object with the counters captured when the workbook was loaded. The counters have partial coverage: an all-zero result means that none of the documented losses occurred, not that the package was compared byte-for-byte or that no diagnostic event was logged.
 
 | Result | Fields | Meaning |
 | --- | --- | --- |
@@ -263,52 +293,64 @@ AutoFilter criteria are stored separately from row visibility. Use `evaluate_aut
 from formulon import Workbook, WorkbookFormat
 
 with Workbook.create_default() as wb:
-    saved = wb.save_with_diagnostics(WorkbookFormat.XLSB)
-    print(saved.bytes, saved.downgraded_formula_count)
-    loaded = Workbook.load(saved.bytes)
-    try:
-        print(loaded.read_diagnostics().undecoded_formula_count)
-    finally:
-        loaded.close()
+    saved = wb.save_with_diagnostics(format=WorkbookFormat.XLSB)
+    print(len(saved.bytes), saved.downgraded_formula_count)
+    with Workbook.load(saved.bytes) as loaded:
+        print(loaded.get_diagnostics().undecoded_formula_count)
 ```
 
 `dropped_part_count` and `dropped_relationship_count` can both increase for one dropped part; do not add them as a total number of lost objects.
+
+`wb.save(dest=None, *, format=WorkbookFormat.XLSX)` returns the archive as `bytes` when `dest` is omitted; a path or a binary stream as `dest` receives the bytes instead and the call returns `None`.
 
 ## Pinned clock
 
 `NOW()`, `TODAY()`, and pivot relative-period filters read the host clock when the workbook is unpinned. Pin the workbook to one local civil-time reading when those results must agree within a recalculation or be reproducible across hosts:
 
 ```python
+import datetime
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
-    wb.set_pinned_now(2026, 8, 19, 12, 0, 0)
-    print(wb.pinned_now())  # CivilTime(year, month, day, hour, minute, second)
+    wb.set_pinned_now(datetime.datetime(2026, 8, 19, 12, 0, 0))
+    print(wb.get_pinned_now())  # 2026-08-19 12:00:00
     wb.recalc()
-    wb.clear_pinned_now()
+    wb.set_pinned_now(None)  # follow the host clock again
 ```
 
-`pinned_now()` returns a `CivilTime` object or `None` when the workbook follows the host clock. `set_pinned_now()` validates `year` 1900–9999, the real day range for `month` 1–12, `hour` 0–23, and `minute` / `second` 0–59; invalid fields raise `FormulonError` rather than being normalised. The values are local civil fields, not a timestamp, so they have no timezone interpretation. Setting or clearing the pin does not recalculate cached formula values; call `recalc()` explicitly. The pin is workbook model state, not file state: saving does not record it, and a reloaded workbook is unpinned.
+`get_pinned_now()` returns a naive `datetime.datetime`, or `None` when the workbook follows the host clock. `set_pinned_now()` requires a naive `datetime.datetime`: a `date` raises `TypeError`, and a value with a time zone raises `ValueError`. It validates `year` 1900–9999 and raises `InvalidArgumentError` for a value outside that range; fractions of a second are dropped. The value is a local wall-clock reading, not a timestamp, so it has no timezone interpretation. Setting or clearing the pin does not recalculate cached formula values; call `recalc()` explicitly. The pin is workbook model state, not file state: saving does not record it, and a reloaded workbook is unpinned.
 
 ## Values
 
 `Value.to_python()` converts blank, number, boolean, and text values into natural Python types (`None`, `float`, `bool`, `str`). Error, array, ref, and lambda values return the `Value` wrapper so callers can inspect `kind` and payload fields.
 
 ```python
-value = wb.get_value(0, 0, 0)
+import formulon
+from formulon import ValueKind
+
+value = ws.get_value(0, 0)
 if value.kind is ValueKind.NUMBER:
     print(value.number)
 elif value.kind is ValueKind.ERROR:
-    print(formulon.error_display_name(value.error_code))
+    print(formulon.get_error_display_name(value.error_code))
 ```
 
 `Value` validates its payload on construction. `kind` is coerced to `ValueKind`; a payload the kind does not take, or a missing one, raises `ValueError`, and a payload of the wrong type raises `TypeError`. `Value(ValueKind.NUMBER)` and `Value(ValueKind.BLANK, text="a")` therefore fail, and a `bool` is not accepted as a number.
 
-Python's `Value` only carries `error_code` — there is no `error_text` field. Call `formulon.error_display_name(value.error_code)` to get the Excel literal (`#DIV/0!`, `#VALUE!`, …).
+Python's `Value` only carries `error_code` — there is no `error_text` field. Call `formulon.get_error_display_name(value.error_code)` to get the Excel literal (`#DIV/0!`, `#VALUE!`, …).
 
 ## Error handling
 
-`FormulonError` is a host-side failure: invalid bytes, an out-of-range index, malformed text passed to `set_formula()`, use after `close()`, or an internal engine failure. It carries `status` (the numeric `fm_status_t`), `status_name` (for example `kParserUnexpectedToken`), `message`, and `context`. An integer argument that is fractional or does not fit the C ABI's integer width, such as a negative sheet index, raises `ValueError` before the engine is called; packed integer arguments are range-checked the same way. Excel cell errors are values, not exceptions:
+`FormulonError` is a host-side failure: invalid bytes, an out-of-range index, malformed text passed to `ws.set_formula()`, use after `close()`, or an internal engine failure. It carries `code` (a `StatusCode`, for example `StatusCode.PARSER_UNEXPECTED_TOKEN`), `message`, and `context` (`key=value` pairs, empty when there are none). A failure with a dedicated status raises a subclass, so the builtin exceptions also catch it:
+
+| Subclass | Also a | Raised for |
+| --- | --- | --- |
+| `InvalidArgumentError` | `ValueError` | `StatusCode.INVALID_ARGUMENT`, such as empty workbook bytes or an unknown profile id |
+| `NotFoundError` | `KeyError` | A name or key that matches nothing, including a removed sheet's handle |
+| `IndexOutOfRangeError` | `IndexError` | An index past the end of a collection, including a sheet index |
+| `WorkbookClosedError` | `ValueError` | Any call on a closed workbook or on one of its `Sheet` handles |
+
+An integer argument that is fractional or does not fit the C ABI's integer width, such as a negative row, raises `ValueError` before the engine is called; packed integer arguments are range-checked the same way. Excel cell errors are values, not exceptions:
 
 ```python
 import formulon
@@ -317,7 +359,7 @@ from formulon import Workbook, ValueKind, FormulonError
 try:
     with Workbook.load(blob) as wb:
         wb.recalc()
-        v = wb.get_value(0, 0, 0)
+        v = wb[0].get_value(0, 0)
         if v.kind is ValueKind.ERROR:
             handle_cell_error(v)
 except FormulonError as e:

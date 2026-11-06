@@ -70,7 +70,7 @@ formulon eval --profile mac-365-de_DE --now 2026-10-09T09:30:00 '=NOW()'
 
 Plain output is one line per result row with TAB-separated cells; control characters inside a value use JSON-style backslash escapes (`\t`, `\n`), as in `dump`. With `--json`, a 1×1 result is a single `{"kind": ..., "value": ...}` object and anything larger is a row-major array of arrays of those objects. `kind` is `blank`, `number`, `bool`, `text`, `error`, `array`, `ref`, or `lambda`; `value` is `null` for blank, array, ref, and lambda.
 
-Malformed syntax is not a command failure: `eval` prints `#NAME?` and exits `0`, so a script that must reject a typo has to inspect the output. Host APIs differ here: `setFormula()` rejects malformed text with `kParserUnexpectedToken`.
+Malformed syntax is not a command failure: `eval` prints `#NAME?` and exits `0`, so a script that must reject a typo has to inspect the output. Host APIs differ here: `Sheet.setFormula()` (and `set_formula()` in Python) rejects malformed text with `StatusCode.ParserUnexpectedToken`.
 
 ## `recalc`
 

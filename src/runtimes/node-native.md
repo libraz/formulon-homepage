@@ -24,21 +24,20 @@ make NODE_NATIVE_BUILD_DIR=build-node-native node-package
 `node-package` builds `formulon.node` and stages it with the JavaScript entry under `packages/npm-native/dist/`; `make node-test` does the same and then runs the addon's tests. Import the staged entry directly, or publish it through your own package flow.
 
 ```js
-import { Workbook, ValueKind, evalFormula } from './packages/npm-native/dist/index.mjs'
+import createFormulon from './packages/npm-native/dist/index.mjs'
 
-console.log(evalFormula('=SUM(1,2,3)').value.number) // 6
+const formulon = await createFormulon()
+console.log(formulon.evalFormula('=SUM(1,2,3)').number) // 6
 
-const wb = Workbook.createDefault()
+const wb = formulon.Workbook.createDefault()
 try {
-  const set = wb.setFormula(0, 0, 0, '=1+2')
-  if (!set.ok) throw new Error(`${set.message}: ${set.context}`)
-  const recalculated = wb.recalc()
-  if (!recalculated.ok) throw new Error(`${recalculated.message}: ${recalculated.context}`)
+  const ws = wb.sheet(0)
+  ws.setFormula(0, 0, '=1+2')
+  wb.recalc()
 
-  const result = wb.getValue(0, 0, 0)
-  if (!result.status.ok) throw new Error(`${result.status.message}: ${result.status.context}`)
-  if (result.value.kind === ValueKind.Number) {
-    console.log(result.value.number)
+  const result = ws.getValue(0, 0)
+  if (result.kind === formulon.ValueKind.Number) {
+    console.log(result.number) // 3
   }
 } finally {
   wb.dispose()
@@ -53,22 +52,21 @@ Choose Native Node when:
 - large workbooks make WASM heap copies or the 32-bit address space a constraint,
 - you want the parallel scheduler without browser isolation constraints.
 
-Choose WASM when you need a browser, no native addon, or one of the WASM-only methods below.
+Choose WASM when you need a browser or cannot ship a native addon.
 
 ## API surface
 
-Native Node has the Workbook methods and enums documented in [WASM API](/api/wasm#main-workbook-methods), with the same result envelopes and value semantics. Instead of a factory-returned `Module`, the package exports `Workbook` and the module functions by name: `evalFormula`, `version`, `versionString`, `errorDisplayName`, `statusString`, `lastErrorMessage`, `lastErrorContext`, `setLogMinLevel`, `setLogSink`, and `mergeFunctionMetadata`. The staged `index.d.ts` is the authoritative declaration file.
+Native Node has the same `Workbook` and `Sheet` methods and enums as the WASM package, documented in [WASM API](/api/wasm#main-workbook-methods), with the same arguments, return values, and `FormulonError` failures. Like the WASM package, `createFormulon()` (the default and a named export) resolves to a frozen `Formulon` object. It holds `Workbook`, `FormulonError`, the value tables, and the module functions `evalFormula`, `getVersion`, `getStatusName`, `getErrorDisplayName`, `setLogMinLevel`, `setLogSink`, and `mergeFunctionMetadata`. The staged `index.d.ts` is the authoritative declaration file.
 
 | Difference | WASM | Native Node |
 | --- | --- | --- |
-| Release a workbook | `delete()` | `dispose()`; GC finalizes as a fallback |
-| Memory estimate | — | `memoryUsage()` |
-| Table authoring | `createTable`, `updateTable`, `removeTable` | — (`tableCount` / `tableAt` only) |
-| Worksheet AutoFilter XML | `getSheetAutoFilterXml`, `setSheetAutoFilterXml` | — (typed AutoFilter methods only) |
-| Named-style XF records | `addCellStyleXf` | — (`setCellStyle` is available) |
-| Failed `loadBytes()` | `isValid()` is `false` | `isValid()` is `false`; later calls return `kBindingInvalidHandle` |
+| `createFormulon(options)` | Loads `formulon.wasm`; `locateFile`, `print`, and `printErr` apply | Resolves at once; the options are accepted and unused; rejects when no prebuild matches the platform |
+| Memory estimate | — | `getMemoryUsage()` |
+| `recalcParallel()` workers | Only the `/threads` entry starts workers | The parallel scheduler is always available |
+| Log sink delivery | Synchronous | A record raised on an engine thread reaches the sink after the native call returns |
+| `FormulonError` identity | Class of `@libraz/formulon` | A separate class; test `e.name === 'FormulonError'` when both packages are loaded |
 
-`memoryUsage()` estimates the bytes held by cells, shared strings, passthrough parts, and workbook metadata; it is not an allocation ledger. Each call also refreshes the external-memory figure reported to V8, so the garbage collector sees large native workbooks; after `dispose()` it returns `0`.
+`getMemoryUsage()` estimates the bytes held by cells, shared strings, passthrough parts, and workbook metadata; it is not an allocation ledger. Each call also refreshes the external-memory figure reported to V8, so the garbage collector sees large native workbooks; after `dispose()` it returns `0`.
 
 ## Read next
 

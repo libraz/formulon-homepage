@@ -45,29 +45,28 @@ description: Formulon の JavaScript/WASM、Native Node、Python、CLI、C の�
 | WASM | 最も広い JS API | 生成された `formulon.d.ts`。ブラウザ、ワーカー、Node 対応 |
 | Python | 広いワークブック API | `wasmtime` で動くラッパー。`with` ブロックを抜けるとワークブックを解放 |
 | CLI | 用途を絞ったツール | `eval` / `recalc` / `dump` / `paginate` |
-| Native Node | WASM と同じメソッド構成のネイティブバイナリ | 戻り値の形と値の意味は WASM と同じ。違いは下表のとおり |
+| Native Node | WASM と同じメソッド構成のネイティブバイナリ | API、エラー、値の意味は WASM と同じ。違いは下表のとおり |
 | C ABI | 低レベル API 境界 | 他の実行入口が包んでいるすべての関数 |
 | MCP | エージェント向け API | WASM の上に構築し、許可リストに基づいて呼び出す |
 | `formulon-cell` | UI キット | TypeScript、React、Vue から埋め込める表計算 UI |
 
 ## メソッド差分 {#method-differences}
 
-3 つのライブラリ用バインディングは、ワークブックモデル、ジオメトリ、テーマとスタイル、型付き AutoFilter、入力規則、コメント、画像、ピボットテーブル、印刷設定、プロファイル関連のヘルパーを共通で持ちます。違いがあるのは次の項目です。
+3 つのライブラリ用バインディングは、ワークブックモデル、`Workbook` と `Sheet` の分担、ジオメトリ、テーマとスタイル、型付き AutoFilter、テーブル、入力規則、コメント、画像、ピボットテーブル、印刷設定、プロファイル関連のヘルパーを共通で持ちます。名前は `wb.`（`Workbook`）、`ws.`（`Sheet`）、`formulon.`（モジュールまたはパッケージのオブジェクト）で示します。違いがあるのは次の項目です。
 
 | 機能 | WASM | Native Node | Python |
 | --- | --- | --- | --- |
-| ワークブックの解放 | `delete()`。メソッド実行中は `TypeError` | `dispose()`（GC による最終化は予備）。メソッド実行中は `TypeError` | `close()` または `with` ブロック |
-| メモリ使用量の推定 | — | `memoryUsage()` | `memory_usage()` |
-| 並列再計算 | `recalcParallel()`。ワーカーを使うのは `@libraz/formulon/threads` だけ | `recalcParallel()` | — |
-| スカラーの読み取り専用評価 | `evaluateFormulaText()` | `evaluateFormulaText()` | —（`evaluate_formula_array()` を使う） |
-| 反復計算の進捗コールバック | `setIterativeProgress()` | `setIterativeProgress()` | — |
-| ログの受け取り先 | `setLogSink()` | `setLogSink()` | —（`set_log_min_level()` のみ） |
-| テーブルの作成 | `createTable()` / `updateTable()` / `removeTable()` | — | `table_create()` / `table_update()` / `table_remove()` |
-| シートの AutoFilter XML | `getSheetAutoFilterXml()` / `setSheetAutoFilterXml()` | — | `get_auto_filter_xml()` / `set_auto_filter_xml()` |
-| 名前付きスタイルの XF レコード | `addCellStyleXf()` | — | `add_cell_style_xf()` |
-| スタイルの一括登録、有効化だけの反復切り替え | — | — | `add_batch()`、`set_iterative_enabled()` |
+| ワークブックの解放 | `wb.dispose()` または `using` 宣言。メソッド実行中は `TypeError` | `wb.dispose()` または `using` 宣言。メソッド実行中は `TypeError` | `wb.close()` または `with` ブロック |
+| メモリ使用量の推定 | — | `wb.getMemoryUsage()` | `wb.get_memory_usage()` |
+| 並列再計算 | `wb.recalcParallel()`。ワーカーを使うのは `@libraz/formulon/threads` だけ | `wb.recalcParallel()` | — |
+| スカラーの読み取り専用評価 | `ws.evaluateFormula()` | `ws.evaluateFormula()` | —（`ws.evaluate_formula_array()` を使う） |
+| 反復計算の進捗コールバック | `wb.setIterativeProgress()` | `wb.setIterativeProgress()` | — |
+| ログの受け取り先 | `formulon.setLogSink()` | `formulon.setLogSink()` | —（`formulon.set_log_min_level()` のみ） |
+| プロファイルと関数カタログのヘルパー | `wb` のメソッド: `localizeFormula()`、`getLocaleFacts()`、`compareText()`、`getFunctionMetadata()` など | WASM と同じ | モジュール関数: `formulon.localize_formula()`、`formulon.get_locale_facts()`、`formulon.compare_text()`、`formulon.get_function_metadata()` など |
+| 失敗の型とコード | `FormulonError`。`code` は `StatusCode.InvalidArgument` | WASM と同じ | サブクラスを持つ `FormulonError`。`code` は `StatusCode.INVALID_ARGUMENT` |
+| スタイルの一括登録 | —（`addFont()`、`addFill()`、`addBorder()`、`addCellXf()` を 1 件ずつ呼ぶ） | — | `wb.add_batch()` |
 
-引数の契約はバインディング間で共通です。2 つの JS パッケージは、エンジン呼び出しの前にすべての位置引数を検査します。引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError` で、どちらのパッケージも既定値で補いません。メソッドがステータスで報告する不正な引数は、どちらも `kInvalidArgument`（2）を返します。`@libraz/formulon-native` の TypeScript 宣言は `@libraz/formulon` と同じ列挙型（`PivotAxis`、`PivotAggregation`、`PivotSortOrder` など）を使うため、一方のパッケージの型で書いたコードは他方でもコンパイルできます。Python は `Value` のペイロードを検証し（`ValueError` または `TypeError`）、整数引数の範囲を検査します（`ValueError`）。C ABI は不正な UTF-8 を `kBindingUtf8EncodingError`（7002）で拒否し、インデックス、個数、アウトラインレベルの引数の範囲を検査します。どのバインディングもこれらのステータスを返します。C の公開レコードは固定レイアウトなので、ネイティブのクライアントはリンクするヘッダーに合わせて再コンパイルする必要があります。
+引数の契約はバインディング間で共通です。2 つの JS パッケージは、エンジン呼び出しの前にすべての位置引数を検査します。引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError` で、どちらのパッケージも既定値で補いません。型が正しい呼び出しをエンジンが拒否した場合は `FormulonError` を送出し、不正な値には `StatusCode.InvalidArgument`（2）を使います。`@libraz/formulon-native` の TypeScript 宣言は `@libraz/formulon` と同じ列挙型（`PivotAxis`、`PivotAggregation`、`PivotSortOrder` など）を使うため、一方のパッケージの型で書いたコードは他方でもコンパイルできます。Python は `Value` のペイロードを検証し（`ValueError` または `TypeError`）、整数引数の範囲を検査します（`ValueError`）。`FormulonError` のサブクラスは `ValueError`、`KeyError`、`IndexError` も兼ねます。C ABI は不正な UTF-8 を `FM_STATUS_BINDING_UTF8ENCODING_ERROR`（7002）で拒否し、インデックス、個数、アウトラインレベルの引数の範囲を検査します。どのバインディングもこれらのステータスを返します。C の公開レコードは固定レイアウトなので、ネイティブのクライアントはリンクするヘッダーに合わせて再コンパイルする必要があります。
 
 CLI が公開するのは一部だけです。並列再計算の `--threads`、`--iterative`、4 つのサブコマンドがあります。
 

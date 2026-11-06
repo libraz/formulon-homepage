@@ -25,7 +25,7 @@ Mac プロファイルの `compare` は測定済みの展開と、比較専用�
 
 すべての `mac-*` プロファイルは、Mac Excel の測定表から生成した順序保存キーを使います。キーには主、第 2、動的、比較専用の第 3 段階の重みと、単語ソート記号や末尾の無視可能な記号に関する測定規則が含まれます。各ロケールに専用の表と数式 Oracle があり、単一の Unicode 照合器をそのまま使っているわけではありません。
 
-Windows プロファイルは、同じロケール表から、Windows Excel 365 ja-JP で実測したホスト規則（Windows の単語順）でキーを作ります。ハイフンとアポストロフィは、ほかの差がすべて同じ場合にだけ順序に影響し、`æ` は `ae` と等しく、半角かなは全角かなより前、カタカナはひらがなより前に並びます。タイ語の前置母音は位置を保ち、子音より前に並びます。幅の違いは比較強度でだけ区別され、かなの種類は動的強度でも区別されます。漢字の順序はロケールごとの規則に従います。照合順序は、すべての Windows プロファイルで実測済みとは報告されません。`win-365-ja_JP` も例外ではありませんが、区切り文字などのロケール情報は実測済みです。`localeFacts(profileId).facts.collationMeasured` は Mac で true、Windows で false となり、この区別を表します。
+Windows プロファイルは、同じロケール表から、Windows Excel 365 ja-JP で実測したホスト規則（Windows の単語順）でキーを作ります。ハイフンとアポストロフィは、ほかの差がすべて同じ場合にだけ順序に影響し、`æ` は `ae` と等しく、半角かなは全角かなより前、カタカナはひらがなより前に並びます。タイ語の前置母音は位置を保ち、子音より前に並びます。幅の違いは比較強度でだけ区別され、かなの種類は動的強度でも区別されます。漢字の順序はロケールごとの規則に従います。照合順序は、すべての Windows プロファイルで実測済みとは報告されません。`win-365-ja_JP` も例外ではありませんが、区切り文字などのロケール情報は実測済みです。`wb.getLocaleFacts(profileId).collationMeasured`（Python では `formulon.get_locale_facts(profile_id).collation_measured`）は Mac で true、Windows で false となり、この区別を表します。
 
 ### Mac と Windows で結果が変わる例
 
@@ -83,76 +83,85 @@ Windows プロファイルは、同じロケール表から、Windows Excel 365 
 
 ## 数式の外で文字列を比較する
 
-ホストの UI でエンジンと同じ比較が必要な場合は、`compareText(a, b, strength, profileId)` を使います。戻り値は `{ status, order }` で、`order` は -1、0、1 のいずれかです。`collationClasses(values, strength, profileId)` は型付きの値を分類し、`{ status, classIds, classCount }` を返します。クラス ID は `SORT` の昇順で 0 から始まります。順序は数値、文字列、真偽値、コード順のエラー、空白です。数値とその文字列表現は別のクラスになります。ID は 1 回の呼び出しの中でだけ有効なので、呼び出しをまたぐ場合は ID ではなく型付きの値を保持してください。
+ホストの UI でエンジンと同じ比較が必要な場合は、`wb.compareText(a, b, strength, profileId)`（Python では `formulon.compare_text(a, b, strength, profile_id)`）を使います。戻り値は `-1`、`0`、`1` のいずれかです。`wb.getCollationClasses(values, strength, profileId)`（Python では `formulon.get_collation_classes(...)`）は型付きの値を分類し、`{ classIds, classCount }` を返します。クラス ID は `SORT` の昇順で 0 から始まります。順序は数値、文字列、真偽値、コード順のエラー、空白です。数値とその文字列表現は別のクラスになります。ID は 1 回の呼び出しの中でだけ有効なので、呼び出しをまたぐ場合は ID ではなく型付きの値を保持してください。
 
 ::: code-group
 
 ```ts [WASM / Native Node]
-import { CollationStrength } from '@libraz/formulon' // native: @libraz/formulon-native
+import createFormulon, { CollationStrength } from '@libraz/formulon' // native: the staged index.mjs
 
-// wb is an initialized Workbook.
-const result = wb.compareText('straße', 'strasse', CollationStrength.Compare, 'mac-365-en_US')
-if (!result.status.ok) throw new Error(result.status.message)
-console.log(result.order) // 0
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  console.log(wb.compareText('straße', 'strasse', CollationStrength.Compare, 'mac-365-en_US')) // 0
+} finally {
+  wb.dispose()
+}
 ```
 
 ```python [Python]
-from formulon import CollationStrength, Workbook
+import formulon
+from formulon import CollationStrength
 
-print(Workbook.compare_text("straße", "strasse", CollationStrength.COMPARE, "mac-365-en_US"))  # 0
+print(formulon.compare_text("straße", "strasse", CollationStrength.COMPARE, "mac-365-en_US"))  # 0
 ```
 
 :::
 
-Python の `collation_classes(values, strength, profile_id)` は `class_ids` と `class_count` を持つ `CollationClasses` レコードを返し、ホスト側の失敗では `FormulonError` を送出します。C の対応する関数は `fm_text_compare` と `fm_collation_classes` です。CLI には独立した比較コマンドはありません。
+Python の `get_collation_classes(values, strength, profile_id)` は `class_ids` と `class_count` を持つ `CollationClasses` レコードを返します。どちらのバインディングも、ホスト側の失敗では `FormulonError` を送出します。C の対応する関数は `fm_text_compare` と `fm_collation_classes` です。CLI には独立した比較コマンドはありません。
 
 ## 3 つのバインディングで同じ式を比較する
 
-次の例は同じワークブック API を使い、実測済みの `mac-365-ja_JP` 照合と Windows の単語順による `win-365-ja_JP` 照合を比較します。`SORT` を動的強度で実行し、スピルした 2 セルを表示します。出力は現在の WASM と Native の成果物で確認しており、Python バインディングも同じ C ABI を呼び出します。
+次の例は同じワークブック API を使い、実測済みの `mac-365-ja_JP` 照合と Windows の単語順による `win-365-ja_JP` 照合を比較します。`SORT` を動的強度で実行し、スピルした 2 セルを表示します。出力は現在の WASM と Native の成果物、および Python パッケージで確認しています。
 
 ::: code-group
 
 ```ts [WASM]
 import createFormulon from '@libraz/formulon'
 
-const Module = await createFormulon()
-const wb = Module.Workbook.createDefault()
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
 try {
+  const ws = wb.sheet(0)
   for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
-    const status = wb.setExcelProfileId(profile)
-    if (!status.ok) throw new Error(status.message)
-    if (!wb.setFormula(0, 0, 0, '=SORT({"coop";"co-op"})').ok) throw new Error('setFormula failed')
-    if (!wb.recalc().ok) throw new Error('recalc failed')
-    console.log(profile, [0, 1].map(row => wb.getDisplayText(0, row, 0).text))
+    wb.setExcelProfileId(profile)
+    ws.setFormula(0, 0, '=SORT({"coop";"co-op"})')
+    wb.recalc()
+    console.log(profile, [0, 1].map(row => ws.getDisplayText(row, 0).text))
   }
 } finally {
-  wb.delete()
+  wb.dispose()
 }
 ```
 
 ```ts [Native Node]
-import { Workbook } from '@libraz/formulon-native'
+import createFormulon from './packages/npm-native/dist/index.mjs'
 
-const wb = Workbook.createDefault()
-for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
-  const status = wb.setExcelProfileId(profile)
-  if (!status.ok) throw new Error(status.message)
-  if (!wb.setFormula(0, 0, 0, '=SORT({"coop";"co-op"})').ok) throw new Error('setFormula failed')
-  if (!wb.recalc().ok) throw new Error('recalc failed')
-  console.log(profile, [0, 1].map(row => wb.getDisplayText(0, row, 0).text))
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
+    wb.setExcelProfileId(profile)
+    ws.setFormula(0, 0, '=SORT({"coop";"co-op"})')
+    wb.recalc()
+    console.log(profile, [0, 1].map(row => ws.getDisplayText(row, 0).text))
+  }
+} finally {
+  wb.dispose()
 }
-wb.dispose()
 ```
 
 ```python [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
+    ws = wb[0]
     for profile in ("mac-365-ja_JP", "win-365-ja_JP"):
         wb.set_excel_profile_id(profile)
-        wb.set_formula(0, 0, 0, '=SORT({"coop";"co-op"})')
+        ws.set_formula(0, 0, '=SORT({"coop";"co-op"})')
         wb.recalc()
-        print(profile, [wb.get_display_text(0, row, 0)[0] for row in (0, 1)])
+        print(profile, [ws.get_display_text(row, 0).text for row in (0, 1)])
 ```
 
 :::

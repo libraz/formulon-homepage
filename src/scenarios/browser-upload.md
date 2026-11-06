@@ -11,7 +11,7 @@ The default `@libraz/formulon` WASM entry is single-threaded and does not requir
 :::
 
 ::: info Glossary: ArrayBuffer / Uint8Array
-The browser represents file bytes with an `ArrayBuffer`, which a `Uint8Array` can read. Wrap the result of `File.arrayBuffer()` in `new Uint8Array(buffer)` before passing it to `loadBytes()`. Keep that buffer available until loading finishes; transferring it to another worker detaches it from the sender.
+The browser represents file bytes with an `ArrayBuffer`, which a `Uint8Array` can read. Wrap the result of `File.arrayBuffer()` in `new Uint8Array(buffer)` before passing it to `Workbook.load()`. Keep that buffer available until loading finishes; transferring it to another worker detaches it from the sender.
 :::
 
 ## Flow
@@ -20,10 +20,10 @@ The browser represents file bytes with an `ArrayBuffer`, which a `Uint8Array` ca
   :steps="[
     { label: 'User selects .xlsx', note: 'The file stays in the browser' },
     { label: 'Read ArrayBuffer', note: 'file.arrayBuffer() into a Uint8Array' },
-    { label: 'Module.Workbook.loadBytes', note: 'Check wb.isValid() before use' },
+    { label: 'formulon.Workbook.load', note: 'Throws FormulonError for a bad file' },
     { label: 'Mutate inputs', note: 'Write the input cells' },
-    { label: 'recalc()', note: 'Check status.ok before reading' },
-    { label: 'Read or save', note: 'Cell values, or bytes from save()' }
+    { label: 'wb.recalc()', note: 'Throws FormulonError on failure' },
+    { label: 'Read or save', note: 'Cell values, or bytes from wb.save()' }
   ]"
   label="Browser upload flow: the user selects an .xlsx, the page reads its ArrayBuffer, loads it, mutates inputs, recalculates, then reads values or saves bytes"
   caption="The file is recalculated in the browser, so nothing is uploaded to a server."
@@ -34,41 +34,25 @@ The browser represents file bytes with an `ArrayBuffer`, which a `Uint8Array` ca
 ```ts
 import createFormulon from '@libraz/formulon'
 
-const Module = await createFormulon()
-const check = (status: { ok: boolean; message: string; context: string }) => {
-  if (!status.ok) throw new Error(`${status.message}: ${status.context}`)
-}
+const formulon = await createFormulon()
 
 export async function recalcUpload(file: File) {
   const bytes = new Uint8Array(await file.arrayBuffer())
-  const wb = Module.Workbook.loadBytes(bytes)
+  const wb = formulon.Workbook.load(bytes)
 
   try {
-    if (!wb.isValid()) {
-      throw new Error(Module.lastErrorMessage())
-    }
-
-    check(wb.recalc())
-    const cell = wb.getValue(0, 0, 0)
-    if (!cell.status.ok) {
-      throw new Error(cell.status.message)
-    }
-    const saved = wb.save()
-
-    if (!saved.status.ok || saved.bytes === null) {
-      throw new Error(saved.status.message)
-    }
-
-    return { cell, bytes: saved.bytes }
+    wb.recalc()
+    const cell = wb.sheet(0).getValue(0, 0)
+    return { cell, bytes: wb.save() }
   } finally {
-    wb.delete()
+    wb.dispose()
   }
 }
 ```
 
-The `try / finally` is the important shape — `wb.delete()` releases WASM heap memory even when the helper or application throws during recalculation.
+The `try / finally` is the important shape — `wb.dispose()` releases WASM heap memory even when the helper or application throws during recalculation. A file that is not a workbook makes `Workbook.load()` throw `FormulonError` before there is anything to release.
 
-The panel below is that function with a file picker and a live sheet attached. Choosing a workbook reads it with `File.arrayBuffer()`, hands the bytes to `loadBytes()`, renders the recalculated result in an embedded `formulon-cell` grid, and offers the saved bytes as a download. A file that is not a workbook stops at `isValid()` and shows `lastErrorMessage()`, the first row of the [error table](#error-surfaces) below.
+The panel below is that function with a file picker and a live sheet attached. Choosing a workbook reads it with `File.arrayBuffer()`, hands the bytes to `Workbook.load()`, renders the recalculated result in an embedded `formulon-cell` grid, and offers the saved bytes as a download. A file that is not a workbook stops at `Workbook.load()` and shows the error message, the first row of the [error table](#error-surfaces) below.
 
 <RecalcDemo />
 
@@ -80,27 +64,20 @@ Large workbooks can stall UI rendering during recalc. Move the engine into a ded
 // worker.ts
 import createFormulon from '@libraz/formulon'
 
-const Module = await createFormulon()
+const formulon = await createFormulon()
 
-self.onmessage = async (event) => {
-  const bytes = new Uint8Array(event.data)
-  const wb = Module.Workbook.loadBytes(bytes)
+self.onmessage = (event) => {
   try {
-    if (!wb.isValid()) {
-      throw new Error(Module.lastErrorMessage())
+    const wb = formulon.Workbook.load(new Uint8Array(event.data))
+    try {
+      wb.recalc()
+      const saved = wb.save()
+      self.postMessage({ ok: true, bytes: saved }, [saved.buffer])
+    } finally {
+      wb.dispose()
     }
-    const recalculated = wb.recalc()
-    if (!recalculated.ok) throw new Error(recalculated.message)
-    const saved = wb.save()
-    if (!saved.status.ok || saved.bytes === null) {
-      self.postMessage({ ok: false, message: saved.status.message })
-      return
-    }
-    self.postMessage({ ok: true, bytes: saved.bytes }, [saved.bytes.buffer])
   } catch (e) {
     self.postMessage({ ok: false, message: (e as Error).message })
-  } finally {
-    wb.delete()
   }
 }
 ```
@@ -132,9 +109,9 @@ Listing a buffer in the transfer list moves it to the receiver instead of copyin
 
 | Failure | Where it shows up | How to handle |
 | --- | --- | --- |
-| File is not a valid `.xlsx` | `wb.isValid() === false`, `lastErrorMessage()` | Show "this file is not a supported Excel workbook" |
-| Cell-level Excel error | `cell.status.ok === true` and `cell.value.kind === ValueKind.Error` | Render `Module.errorDisplayName(cell.value.errorCode)`; the upload itself succeeded |
-| Save failed | `saved.status.ok === false` | Surface the message; keep the original bytes available |
+| File is not a valid `.xlsx` | `Workbook.load()` throws `FormulonError` (`e.code`, `e.message`) | Show "this file is not a supported Excel workbook" |
+| Cell-level Excel error | `cell.kind === ValueKind.Error` | Render `formulon.getErrorDisplayName(cell.errorCode)`; the upload itself succeeded |
+| Save failed | `wb.save()` throws `FormulonError` | Surface the message; keep the original bytes available |
 | Stub engine active (only when using `formulon-cell`'s `WorkbookHandle` with `preferStub: true`) | `isUsingStub()` returns true | Warn the user that calculations are disabled |
 
 ## UX checklist

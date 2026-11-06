@@ -49,7 +49,7 @@ formulon eval '=SUM(1,2,3)'
 formulon recalc input.xlsx -o output.xlsx
 ```
 
-どのサブコマンドも、計算プロファイルを指定する `--profile` と、評価時刻を固定する `--now` を受け付けます。
+`eval`、`recalc`、`dump`、`paginate` は、計算プロファイルを指定する `--profile` と、評価時刻を固定する `--now` を受け付けます。
 
 ## formulon-cell
 

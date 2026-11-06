@@ -16,7 +16,7 @@ The cell that owns the dynamic-array formula. Editing or clearing the anchor cha
 
 ## Legacy CSE array formulas
 
-A legacy Ctrl+Shift+Enter (CSE) array formula is stored as one formula over a fixed block. Writing a value, text, formula or blank to any non-anchor cell fails with `kPreconditionFailed` and leaves the block unchanged; writing to the anchor replaces the whole block. Every block member reports the block formula: `FORMULATEXT` returns it in braces (`{=...}`), and `ISFORMULA` returns `TRUE`.
+A legacy Ctrl+Shift+Enter (CSE) array formula is stored as one formula over a fixed block. Writing a value, text, formula or blank to any non-anchor cell fails with `StatusCode.PreconditionFailed` and leaves the block unchanged; writing to the anchor replaces the whole block. Every block member reports the block formula: `FORMULATEXT` returns it in braces (`{=...}`), and `ISFORMULA` returns `TRUE`.
 
 ## What to expect
 
@@ -54,7 +54,7 @@ Spill behavior is most visible with:
 =LET(x, A1:A10, x * 2)
 ```
 
-Those formulas can be run below. The upper table comes from `evaluateFormulaArray()`, so the rows × columns printed beside it is the shape the engine computed, not a shape drawn to illustrate the idea; the sheet below it is a live `formulon-cell` grid holding the same formula written into `D2` and recalculated, with the selected rectangle read back from `spillInfo()`. Use *Block the spill range* to put a value inside that rectangle: the anchor turns into `#SPILL!` and not one result cell is written — the collision rule above, not a special case built into the demo.
+Those formulas can be run below. The upper table comes from `ws.evaluateFormulaArray()`, so the rows × columns printed beside it is the shape the engine computed, not a shape drawn to illustrate the idea; the sheet below it is a live `formulon-cell` grid holding the same formula written into `D2` and recalculated, with the selected rectangle read back from `spillInfo()`. Use *Block the spill range* to put a value inside that rectangle: the anchor turns into `#SPILL!` and not one result cell is written — the collision rule above, not a special case built into the demo.
 
 <SpillDemo />
 
@@ -76,7 +76,7 @@ The recalc engine stores per-anchor spill metadata:
 When the anchor recomputes to a different shape, dependents anywhere in the old or new spill rectangle are marked dirty.
 
 ::: tip Inspecting spill state
-`spillInfo(sheet, row, col)` (`spill_info()` in Python) reports whether a cell anchors a spill and the anchor and size of that rectangle; the MCP `formulon_trace` tool reads precedents, dependents, and spill info from a session. Use these when a formula returns `#SPILL!` and you need to find what occupies the target cells.
+`ws.getSpillInfo(row, col)` (`get_spill_info()` in Python) reports whether a cell belongs to a spill (`engaged`), whether the spill is `blocked`, and the `rect` it covers; the MCP `formulon_trace` tool reads precedents, dependents, and spill info from a session. Use these when a formula returns `#SPILL!` and you need to find what occupies the target cells.
 :::
 
 ## Compatibility caveats

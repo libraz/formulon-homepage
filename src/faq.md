@@ -78,9 +78,9 @@ The formula oracle is captured on Mac Excel 365 in all 14 supported locales, eac
 
 ### Which file formats are supported?
 
-WASM, Python, Native Node, CLI, and MCP can load `.xlsx` and `.xlsb`. Loaders detect the format from the file contents. Use `saveAs` / `save_as` to select the output format explicitly. CLI selects XLSB for a `.xlsb` output extension and XLSX otherwise. MCP accepts only `.xlsx` or `.xlsb` output paths and selects the corresponding format.
+WASM, Python, Native Node, CLI, and MCP can load `.xlsx` and `.xlsb`. Loaders detect the format from the file contents. Pass a `WorkbookFormat` to `save(format)` (Python: `save(format=...)`) to select the output format explicitly; the default is XLSX. CLI selects XLSB for a `.xlsb` output extension and XLSX otherwise. MCP accepts only `.xlsx` or `.xlsb` output paths and selects the corresponding format.
 
-For `.xlsb` (MS-XLSB), support varies by feature: some parts are modeled and written, some are preserved without interpretation, and some are deferred or omitted. Unsupported formulas may be downgraded to cached literals. Check the [file format matrix](/compatibility/file-format-support) for the current details; `saveWithDiagnostics` / `save_with_diagnostics` reports deferred or dropped data through `deferredFeatureCount` and related counters.
+For `.xlsb` (MS-XLSB), support varies by feature: some parts are modeled and written, some are preserved without interpretation, and some are deferred or omitted. Unsupported formulas may be downgraded to cached literals. Check the [file format matrix](/compatibility/file-format-support) for the current details; `wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` reports deferred or dropped data through `deferredFeatureCount` and related counters.
 
 XLSB pivot cache definitions, cache records, and PivotTable parts are evaluated when their record encoding is supported; unmeasured encodings are skipped rather than guessed. External references accept book names and paths, such as `[Book1.xlsx]Sheet1!A1`, and survive XLSX and XLSB saves with their link parts. Evaluation uses available cached external values; it does not fetch the linked file. Phonetic annotations preserve the span of each run.
 
@@ -102,7 +102,7 @@ Formulon does not refresh a pivot cache from its source data or rerun external d
 
 ### Are print settings and page breaks preserved?
 
-`.xlsx` page setup, margins, header/footer, print options, printer settings, and page-break metadata are part of the round-trip surface. WASM, Native Node, Python, and the C ABI can author the modeled print settings through typed setters as well as read them back. The `paginate` APIs resolve inclusive print areas and page breaks.
+`.xlsx` page setup, margins, header/footer, print options, printer settings, and page-break metadata are part of the round-trip surface. WASM, Native Node, Python, and the C ABI can author the modeled print settings through typed setters as well as read them back. `ws.getPagination()` (Python: `ws.get_pagination()`) resolves inclusive print areas and page breaks.
 
 Formulon is not a print-preview UI or PDF renderer. Final page rendering belongs to Excel or another rendering layer.
 
@@ -163,17 +163,17 @@ No. The `formulon` wheel is `py3-none-any` and ships `formulon_capi.wasm` plus a
 
 ### Does Native Node expose the full WASM API?
 
-The shared Workbook methods are available, with some differences. The source-tree Native Node package under `packages/npm-native` exposes the four static factories (`createDefault` / `createEmpty` / `createForProfile` / `loadBytes`), phonetic guides, iterative settings, three-state sheet visibility, print settings, range XF assignment, cache-index pivot items, typed AutoFilters, geometry and theme access, validation checks, comments, images, and `setCellStyle`. Table authoring, AutoFilter XML, and `addCellStyleXf` remain WASM-only.
+Yes. The source-tree Native Node package under `packages/npm-native` exposes the same `Workbook` and `Sheet` methods as WASM, with the same arguments, return values, and `FormulonError` failures: the four static factories (`createDefault` / `createEmpty` / `createForProfile` / `load`), table authoring, AutoFilter XML, cell styles, and the rest. Its declarations are generated from the WASM package's, so a shared record or method cannot differ.
 
-Native Node adds `dispose()` for explicit release and `memoryUsage()` for an estimated footprint covering cells, shared strings, passthrough parts, and workbook metadata; the estimate refreshes V8 external-memory reporting. Garbage collection remains a fallback. Calling `dispose()` while a method of the same workbook is running, for example from a callback, throws `TypeError` and leaves the handle intact. WASM uses `delete()` for its native handle and follows the same rule.
+Native Node adds one method, `getMemoryUsage()`, an estimated footprint covering cells, shared strings, passthrough parts, and workbook metadata; calling it refreshes V8 external-memory reporting. Both packages release a workbook with `dispose()` (or a `using` declaration); garbage collection remains a fallback on Native Node. Calling `dispose()` while a method of the same workbook is running, for example from a callback, throws `TypeError` and leaves the handle intact.
 
-Choose Native Node when you build or stage the source-tree package and can deploy a platform-specific `.node` binary. It is useful for native threads and fewer heap copies on `loadBytes` / `save`. Choose WASM for browsers or Node deployments that cannot ship native addons.
+Choose Native Node when you build or stage the source-tree package and can deploy a platform-specific `.node` binary. It is useful for native threads and fewer heap copies on `Workbook.load` / `save`. Choose WASM for browsers or Node deployments that cannot ship native addons.
 
 ### How do WASM and Native Node report invalid JavaScript arguments?
 
-Both packages check every positional argument before any engine call. A missing required argument, a wrong primitive type or nested field type, and a primitive or `null` where an object is declared raise `TypeError`; a non-finite, fractional, or out-of-range integer raises `RangeError`. Neither package substitutes defaults for a missing argument. The checks cover nested records and run before the workbook mutation. A malformed argument that a method reports through its status returns `kInvalidArgument` (2). Positional 64-bit cursor and offset arguments are limited to `Number.MAX_SAFE_INTEGER`; omitted or nullish optional fields keep their declared defaults.
+Both packages check every positional argument before any engine call. A missing required argument, a wrong primitive type or nested field type, a callback that is not a function, and a primitive or `null` where an object is declared raise `TypeError`; a non-finite, fractional, or out-of-range integer raises `RangeError`. Neither package substitutes defaults for a missing argument. The checks cover nested records and run before the workbook mutation. A well-formed argument that the engine rejects throws `FormulonError`, for example with `StatusCode.InvalidArgument` (2). Positional 64-bit cursor and offset arguments are limited to `Number.MAX_SAFE_INTEGER`; omitted or nullish optional fields keep their declared defaults.
 
-Byte inputs such as `loadBytes` and image APIs require a `Uint8Array`. A Node `Buffer` qualifies because it is a `Uint8Array`; a string does not. Nested string fields accept a JavaScript string or a one-byte buffer, including a `Buffer` on Native Node, but arbitrary coercible objects are not accepted. These binding-input failures are separate from status envelopes, host failures, and Excel cell-error values.
+Byte inputs such as `Workbook.load` and image APIs require a `Uint8Array`. A Node `Buffer` qualifies because it is a `Uint8Array`; a string does not. Nested string fields accept a JavaScript string or a one-byte buffer, including a `Buffer` on Native Node, but arbitrary coercible objects are not accepted. These binding-input failures are separate from `FormulonError` and from Excel cell-error values. See the [error model](/compatibility/errors).
 
 ### Does it work offline?
 

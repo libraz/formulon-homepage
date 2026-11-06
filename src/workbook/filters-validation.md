@@ -4,7 +4,7 @@ description: Apply typed AutoFilters and run data-validation checks on an in-mem
 
 # Filters and validation
 
-Typed AutoFilters and data-validation checks expose spreadsheet decisions without requiring a UI. They operate on the in-memory workbook and use zero-based sheet, row, and column indices.
+Typed AutoFilters and data-validation checks expose spreadsheet decisions without requiring a UI. They operate on the in-memory workbook and use zero-based row and column indices. Sheet filters and validation rules are methods of the `Sheet` handle (`ws = wb.sheet(key)`); table filters are methods of the `Workbook`, addressed by table index.
 
 An AutoFilter definition, its match results, and row visibility are separate states:
 
@@ -20,13 +20,13 @@ These operations do not run recalculation. After a state-changing operation, cal
 
 ## Typed AutoFilters
 
-`getAutoFilter(sheet)` and `getTableAutoFilter(tableIndex)` return a result whose `autoFilter` field is `null` when no filter exists. An `AutoFilter` contains an inclusive `range` (including its header), ordered `columns`, and optional `sort`. Each `AutoFilterColumn.colId` is an offset from the first column of the range. `FilterKind` selects `Values`, `Custom`, `Top10`, `Dynamic`, `Color`, or `Icon`; the corresponding fields carry values, date groups, operators, thresholds, colours, or icons. `SortBy`, `SortMethod`, and `DateTimeGrouping` describe sort and date-group state.
+`ws.getAutoFilter()` and `wb.getTableAutoFilter(tableIndex)` return the `AutoFilter`, or `null` when no filter exists. An `AutoFilter` contains an inclusive `range` (including its header), ordered `columns`, and optional `sort`. Each `AutoFilterColumn.colId` is an offset from the first column of the range. `FilterKind` selects `Values`, `Custom`, `Top10`, `Dynamic`, `Color`, or `Icon`; the corresponding fields carry values, date groups, operators, thresholds, colours, or icons. `SortBy`, `SortMethod`, and `DateTimeGrouping` describe sort and date-group state.
 
-`setAutoFilter` replaces a sheet filter but does not change row visibility. `evaluateAutoFilter` is read-only and returns `firstRow` plus a Boolean `match` array for body rows. `applyAutoFilter` hides excluded rows, shows matching rows, and marks dependent formulas such as `SUBTOTAL` and `AGGREGATE` dirty; recalculate before reading their new values. `clearAutoFilter` drops criteria and shows all body rows. `removeAutoFilter` removes the definition while leaving visibility unchanged. The table variants have the same `get`, `set`, `evaluate`, `apply`, `clear`, and `remove` methods.
+`setAutoFilter` replaces a sheet filter but does not change row visibility. `evaluateAutoFilter` is read-only and returns an `AutoFilterEval`: `firstRow` plus a Boolean `match` array for body rows. `applyAutoFilter` hides excluded rows, shows matching rows, and marks dependent formulas such as `SUBTOTAL` and `AGGREGATE` dirty; recalculate before reading their new values. It throws `StatusCode.NotFound` when the sheet has no filter. `clearAutoFilter` drops criteria and shows all body rows. `removeAutoFilter` removes the definition while leaving visibility unchanged. The table variants (`getTableAutoFilter`, `setTableAutoFilter`, `evaluateTableAutoFilter`, `applyTableAutoFilter`, `clearTableAutoFilter`, `removeTableAutoFilter`) take the table index first.
 
 Typed writes retain `xr:uid`, `calendarType`, `extLst`, and unknown AutoFilter attributes that the model does not interpret.
 
-The C names are `fm_sheet_get_auto_filter`, `fm_sheet_set_auto_filter`, `fm_sheet_evaluate_auto_filter`, `fm_sheet_apply_auto_filter`, `fm_sheet_clear_auto_filter`, and `fm_sheet_remove_auto_filter`; table calls use `fm_table_*_auto_filter`. The WASM and Native Node method names are camelCase. Python uses `get_auto_filter`, `set_auto_filter`, `evaluate_auto_filter`, `apply_auto_filter`, `clear_auto_filter`, and `remove_auto_filter`.
+The C names are `fm_sheet_get_auto_filter`, `fm_sheet_set_auto_filter`, `fm_sheet_evaluate_auto_filter`, `fm_sheet_apply_auto_filter`, `fm_sheet_clear_auto_filter`, and `fm_sheet_remove_auto_filter`; table calls use `fm_workbook_*_table_auto_filter`. The WASM and Native Node method names are camelCase. Python uses `get_auto_filter`, `set_auto_filter`, `evaluate_auto_filter`, `apply_auto_filter`, `clear_auto_filter`, and `remove_auto_filter`.
 
 ### Text matching and ordering
 
@@ -40,68 +40,50 @@ Try a proposed number against a rule that allows 0 through 100. Validation leave
 
 <ValidationDemo />
 
-`getValidations` reads stored rules and `addValidation` appends one. The rule payload uses OOXML ordinals: `type` 1–7 means whole, decimal, list, date, time, text length, or custom; `op` 0–7 means between, not-between, equal, not-equal, greater-than, less-than, greater-than-or-equal, or less-than-or-equal. `ValidationErrorStyle` is `Stop`, `Warning`, or `Information`. Rule formulas are stored without a leading `=` and read back in that form; a formula that starts with `==` is rejected with `kParserUnexpectedToken`.
+`ws.listValidations()` reads stored rules and `ws.addValidation(rule)` appends one and returns its index. The rule payload uses OOXML ordinals: `type` 1–7 means whole, decimal, list, date, time, text length, or custom; `op` 0–7 means between, not-between, equal, not-equal, greater-than, less-than, greater-than-or-equal, or less-than-or-equal. `ValidationErrorStyle` is `Stop`, `Warning`, or `Information`. Rule formulas are stored without a leading `=` and read back in that form; a formula that starts with `==` is rejected with `StatusCode.ParserUnexpectedToken`.
 
-`validateValue(sheet, row, col, value)` checks a proposed value without storing it. The result reports `hasRule`, `valid`, `ruleIndex`, and `errorStyle`; when rules overlap, the first stored rule wins. `listInvalidCells` returns populated cells that currently fail a rule in row-major order and supplies a resumable `nextCursor`. Setting a value does not automatically reject it: the host must call `validateValue()`, decide what to do with the result, and then apply an accepted edit separately. To audit an existing workbook, call `listInvalidCells()`. Formula rules — custom formulas, list sources, and rule bounds — evaluate with the proposed value substituted wherever they read the checked cell, including through ranges and indirect references; other cells retain their stored values, and validation does not mutate the workbook. For example, `COUNTIF($A:$A,5)>0` sees a proposed `5` in column A.
+`ws.validateValue(row, col, value)` checks a proposed value without storing it. The result reports `valid`, `ruleIndex`, and `errorStyle`; `ruleIndex` and `errorStyle` are `null` (and `valid` is `true`) when no rule covers the cell, and when rules overlap, the first stored rule wins. `ws.getInvalidCells(cursor, limit)` returns populated cells that currently fail a rule in row-major order and supplies a resumable `nextCursor`, paged as `getCellsInRange` is. Setting a value does not automatically reject it: the host must call `validateValue()`, decide what to do with the result, and then apply an accepted edit separately. To audit an existing workbook, call `getInvalidCells()`. Formula rules — custom formulas, list sources, and rule bounds — evaluate with the proposed value substituted wherever they read the checked cell, including through ranges and indirect references; other cells retain their stored values, and validation does not mutate the workbook. For example, `COUNTIF($A:$A,5)>0` sees a proposed `5` in column A.
 
 For an inline list such as `"Open,Closed"`, validation compares the text Excel shows after trimming leading and trailing U+0020 spaces; a U+0020 after each comma is dropped while parsing the list. Text matches are exact, including case and width. Text that reads as a number is also compared numerically under the active profile, so `01`, full-width `１`, and `1e0` can match `1`, and a percentage can match `50%`. Lists backed by a range keep their existing `MATCH(..., 0)` behavior.
 
 Built-in number-format IDs `5`–`8` and `41`–`44` resolve to the active profile's locale-specific format codes during validation.
 
-`removeValidationAt` and `clearValidations` edit the stored rules. The C calls are `fm_sheet_validate_value`, `fm_sheet_list_invalid_cells`, `fm_sheet_get_validation_at`, `fm_sheet_add_validation`, `fm_sheet_remove_validation_at`, and `fm_sheet_clear_validations`. Python raises `FormulonError` for host-side failures instead of returning a status object.
+`ws.removeValidation(validationIndex)` and `ws.clearValidations()` edit the stored rules; an index out of range throws `StatusCode.IndexOutOfRange`. The C calls are `fm_sheet_validate_value`, `fm_sheet_get_invalid_cells`, `fm_sheet_get_validation`, `fm_sheet_add_validation`, `fm_sheet_remove_validation`, and `fm_sheet_clear_validations`. Python uses the snake_case names (`list_validations`, `validate_value`, `get_invalid_cells`) and raises `FormulonError` for host-side failures.
 
 ::: code-group
 
-```js [WASM]
+```js [JavaScript]
 import createFormulon, { FilterKind, ValueKind } from '@libraz/formulon'
 
-const Module = await createFormulon()
-const wb = Module.Workbook.createDefault()
-const checked = (r, name) => {
-  const s = typeof r?.ok === 'boolean' ? r : r?.status
-  if (!s?.ok) throw new Error(`${name}: ${s?.message}`)
-  return r
-}
-try {
-  for (const [row, value] of ['Name', 'Ada', 'Bob'].entries()) checked(wb.setText(0, row, 0, value), 'setText')
-  checked(wb.setAutoFilter(0, { range: { firstRow: 0, firstCol: 0, lastRow: 2, lastCol: 0 }, columns: [{ colId: 0, kind: FilterKind.Values, values: ['Ada'] }], sort: null }), 'setAutoFilter')
-  console.log(checked(wb.evaluateAutoFilter(0), 'evaluate').match)
-  checked(wb.addValidation(0, { ranges: [{ firstRow: 0, firstCol: 1, lastRow: 0, lastCol: 1 }], type: 3, formula1: '"Open,Closed"' }), 'addValidation')
-  console.log(checked(wb.validateValue(0, 0, 1, { kind: ValueKind.Text, number: 0, boolean: 0, text: 'Open', errorCode: 0 }), 'validate').valid)
-} finally { wb.delete() }
-```
-
-```js [Native Node]
-import { FilterKind, ValueKind, Workbook } from '@libraz/formulon-native'
-
-const wb = Workbook.createDefault()
-const checked = (r, name) => {
-  const s = typeof r?.ok === 'boolean' ? r : r?.status
-  if (!s?.ok) throw new Error(`${name}: ${s?.message}`)
-  return r
-}
-try {
-  for (const [row, value] of ['Name', 'Ada', 'Bob'].entries()) checked(wb.setText(0, row, 0, value), 'setText')
-  checked(wb.setAutoFilter(0, { range: { firstRow: 0, firstCol: 0, lastRow: 2, lastCol: 0 }, columns: [{ colId: 0, kind: FilterKind.Values, values: ['Ada'] }], sort: null }), 'setAutoFilter')
-  console.log(checked(wb.evaluateAutoFilter(0), 'evaluate').match)
-  checked(wb.addValidation(0, { ranges: [{ firstRow: 0, firstCol: 1, lastRow: 0, lastCol: 1 }], type: 3, formula1: '"Open,Closed"' }), 'addValidation')
-  console.log(checked(wb.validateValue(0, 0, 1, { kind: ValueKind.Text, number: 0, boolean: 0, text: 'Open', errorCode: 0 }), 'validate').valid)
-} finally { wb.dispose() }
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+for (const [row, value] of ['Name', 'Ada', 'Bob'].entries()) ws.setText(row, 0, value)
+ws.setAutoFilter({
+  range: { firstRow: 0, firstCol: 0, lastRow: 2, lastCol: 0 },
+  columns: [{ colId: 0, kind: FilterKind.Values, values: ['Ada'] }],
+  sort: null,
+})
+console.log(ws.evaluateAutoFilter().match) // [ true, false ]
+ws.addValidation({
+  ranges: [{ firstRow: 0, firstCol: 1, lastRow: 0, lastCol: 1 }],
+  type: 3,
+  formula1: '"Open,Closed"',
+})
+console.log(ws.validateValue(0, 1, { kind: ValueKind.Text, text: 'Open' }).valid) // true
 ```
 
 ```python [Python]
-from formulon import AutoFilter, AutoFilterColumn, DataValidationInput, FormulonError, FilterKind, MergeRange, Value, ValueKind, Workbook
+from formulon import AutoFilter, AutoFilterColumn, CellRect, DataValidationInput, FilterKind, Value, ValueKind, Workbook
 
-try:
-    with Workbook.create_default() as wb:
-        for row, value in enumerate(('Name', 'Ada', 'Bob')):
-            wb.set_text(0, row, 0, value)
-        wb.set_auto_filter(0, AutoFilter(MergeRange(0, 0, 2, 0), [AutoFilterColumn(0, kind=FilterKind.VALUES, values=['Ada'])]))
-        print(wb.evaluate_auto_filter(0)[1])
-        wb.add_validation(0, DataValidationInput(type=3, ranges=[MergeRange(0, 1, 0, 1)], formula1='"Open,Closed"'))
-        print(wb.validate_value(0, 0, 1, Value(ValueKind.TEXT, text='Open')).valid)
-except FormulonError as exc:
-    raise RuntimeError(str(exc)) from exc
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    for row, value in enumerate(("Name", "Ada", "Bob")):
+        ws.set_text(row, 0, value)
+    ws.set_auto_filter(AutoFilter(CellRect(0, 0, 2, 0), [AutoFilterColumn(0, kind=FilterKind.VALUES, values=["Ada"])]))
+    print(ws.evaluate_auto_filter().match)  # [True, False]
+    ws.add_validation(DataValidationInput(type=3, ranges=[CellRect(0, 1, 0, 1)], formula1='"Open,Closed"'))
+    print(ws.validate_value(0, 1, Value(ValueKind.TEXT, text="Open")).valid)  # True
 ```
 
 :::

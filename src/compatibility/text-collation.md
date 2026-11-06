@@ -25,7 +25,7 @@ On Mac profiles, `compare` includes measured expansions and the compare-only ter
 
 Every `mac-*` profile uses an order-preserving key generated from measured Mac Excel tables. The key contains primary, secondary, dynamic, and compare-only tertiary weights, plus the measured rules for word-sort symbols and trailing ignorable marks. Each locale has its own table and its own formula oracle; the tables are not a universal Unicode collation.
 
-The Windows profiles build keys from the same locale tables under host rules measured on Windows Excel 365 ja-JP, a Windows word sort. Hyphen and apostrophe count only after every other difference, `æ` equals `ae`, half-width kana sort before full-width and katakana before hiragana, and Thai prefix vowels keep their position and sort before the consonants. Width differs only at comparison strength, kana type also at dynamic strength. Han order follows the locale's own rule. Collation order is reported as not measured for every Windows profile, including `win-365-ja_JP`, whose scalar locale facts are measured. `localeFacts(profileId).facts.collationMeasured` distinguishes the two: true for Mac profiles and false for Windows profiles.
+The Windows profiles build keys from the same locale tables under host rules measured on Windows Excel 365 ja-JP, a Windows word sort. Hyphen and apostrophe count only after every other difference, `æ` equals `ae`, half-width kana sort before full-width and katakana before hiragana, and Thai prefix vowels keep their position and sort before the consonants. Width differs only at comparison strength, kana type also at dynamic strength. Han order follows the locale's own rule. Collation order is reported as not measured for every Windows profile, including `win-365-ja_JP`, whose scalar locale facts are measured. `wb.getLocaleFacts(profileId).collationMeasured` (Python: `formulon.get_locale_facts(profile_id).collation_measured`) distinguishes the two: true for Mac profiles and false for Windows profiles.
 
 ### Results that differ between Mac and Windows
 
@@ -83,76 +83,85 @@ Do not replace these rules with `Intl.Collator` defaults or a single Unicode nor
 
 ## Compare text outside a formula
 
-Use `compareText(a, b, strength, profileId)` when a host UI needs the same comparison as the engine. It returns `{ status, order }`, with `order` equal to -1, 0, or 1. `collationClasses(values, strength, profileId)` groups typed values and returns `{ status, classIds, classCount }`. Class IDs start at 0 in ascending `SORT` order: numbers, text, booleans, errors by code, then blanks. A number and its text spelling stay in different classes. IDs belong to one call; retain typed values rather than storing IDs across calls.
+Use `wb.compareText(a, b, strength, profileId)` (Python: `formulon.compare_text(a, b, strength, profile_id)`) when a host UI needs the same comparison as the engine. It returns `-1`, `0`, or `1`. `wb.getCollationClasses(values, strength, profileId)` (Python: `formulon.get_collation_classes(...)`) groups typed values and returns `{ classIds, classCount }`. Class IDs start at 0 in ascending `SORT` order: numbers, text, booleans, errors by code, then blanks. A number and its text spelling stay in different classes. IDs belong to one call; retain typed values rather than storing IDs across calls.
 
 ::: code-group
 
 ```ts [WASM / Native Node]
-import { CollationStrength } from '@libraz/formulon' // native: @libraz/formulon-native
+import createFormulon, { CollationStrength } from '@libraz/formulon' // native: the staged index.mjs
 
-// wb is an initialized Workbook.
-const result = wb.compareText('straße', 'strasse', CollationStrength.Compare, 'mac-365-en_US')
-if (!result.status.ok) throw new Error(result.status.message)
-console.log(result.order) // 0
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  console.log(wb.compareText('straße', 'strasse', CollationStrength.Compare, 'mac-365-en_US')) // 0
+} finally {
+  wb.dispose()
+}
 ```
 
 ```python [Python]
-from formulon import CollationStrength, Workbook
+import formulon
+from formulon import CollationStrength
 
-print(Workbook.compare_text("straße", "strasse", CollationStrength.COMPARE, "mac-365-en_US"))  # 0
+print(formulon.compare_text("straße", "strasse", CollationStrength.COMPARE, "mac-365-en_US"))  # 0
 ```
 
 :::
 
-Python's `collation_classes(values, strength, profile_id)` returns a `CollationClasses` record with `class_ids` and `class_count` and raises `FormulonError` on a host failure. The C equivalents are `fm_text_compare` and `fm_collation_classes`; the CLI does not expose a standalone comparison command.
+Python's `get_collation_classes(values, strength, profile_id)` returns a `CollationClasses` record with `class_ids` and `class_count`. Both bindings throw `FormulonError` on a host failure. The C equivalents are `fm_text_compare` and `fm_collation_classes`; the CLI does not expose a standalone comparison command.
 
 ## Compare the same formula on three bindings
 
-The following examples compare measured `mac-365-ja_JP` collation with Windows word-sort `win-365-ja_JP` collation through the same workbook API. They run `SORT` at dynamic strength and print the two spilled cells. The output was checked against the current WASM and native artifacts; the Python binding calls the same C ABI surface.
+The following examples compare measured `mac-365-ja_JP` collation with Windows word-sort `win-365-ja_JP` collation through the same workbook API. They run `SORT` at dynamic strength and print the two spilled cells. The output was checked against the current WASM and native artifacts and the Python package.
 
 ::: code-group
 
 ```ts [WASM]
 import createFormulon from '@libraz/formulon'
 
-const Module = await createFormulon()
-const wb = Module.Workbook.createDefault()
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
 try {
+  const ws = wb.sheet(0)
   for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
-    const status = wb.setExcelProfileId(profile)
-    if (!status.ok) throw new Error(status.message)
-    if (!wb.setFormula(0, 0, 0, '=SORT({"coop";"co-op"})').ok) throw new Error('setFormula failed')
-    if (!wb.recalc().ok) throw new Error('recalc failed')
-    console.log(profile, [0, 1].map(row => wb.getDisplayText(0, row, 0).text))
+    wb.setExcelProfileId(profile)
+    ws.setFormula(0, 0, '=SORT({"coop";"co-op"})')
+    wb.recalc()
+    console.log(profile, [0, 1].map(row => ws.getDisplayText(row, 0).text))
   }
 } finally {
-  wb.delete()
+  wb.dispose()
 }
 ```
 
 ```ts [Native Node]
-import { Workbook } from '@libraz/formulon-native'
+import createFormulon from './packages/npm-native/dist/index.mjs'
 
-const wb = Workbook.createDefault()
-for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
-  const status = wb.setExcelProfileId(profile)
-  if (!status.ok) throw new Error(status.message)
-  if (!wb.setFormula(0, 0, 0, '=SORT({"coop";"co-op"})').ok) throw new Error('setFormula failed')
-  if (!wb.recalc().ok) throw new Error('recalc failed')
-  console.log(profile, [0, 1].map(row => wb.getDisplayText(0, row, 0).text))
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
+    wb.setExcelProfileId(profile)
+    ws.setFormula(0, 0, '=SORT({"coop";"co-op"})')
+    wb.recalc()
+    console.log(profile, [0, 1].map(row => ws.getDisplayText(row, 0).text))
+  }
+} finally {
+  wb.dispose()
 }
-wb.dispose()
 ```
 
 ```python [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
+    ws = wb[0]
     for profile in ("mac-365-ja_JP", "win-365-ja_JP"):
         wb.set_excel_profile_id(profile)
-        wb.set_formula(0, 0, 0, '=SORT({"coop";"co-op"})')
+        ws.set_formula(0, 0, '=SORT({"coop";"co-op"})')
         wb.recalc()
-        print(profile, [wb.get_display_text(0, row, 0)[0] for row in (0, 1)])
+        print(profile, [ws.get_display_text(row, 0).text for row in (0, 1)])
 ```
 
 :::

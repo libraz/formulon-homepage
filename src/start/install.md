@@ -49,7 +49,7 @@ formulon eval '=SUM(1,2,3)'
 formulon recalc input.xlsx -o output.xlsx
 ```
 
-Every subcommand accepts `--profile` to select calculation behavior and `--now` to fix the evaluation clock.
+`eval`, `recalc`, `dump`, and `paginate` accept `--profile` to select calculation behavior and `--now` to fix the evaluation clock.
 
 ## formulon-cell
 

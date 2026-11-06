@@ -16,12 +16,12 @@ yarn add @libraz/formulon@0.18.0
 ```ts
 import createFormulon from '@libraz/formulon'
 
-const Module = await createFormulon()
-const result = Module.evalFormula('=SUM(1,2,3)')
-if (result.status.ok) console.log(result.value.number) // 6
+const formulon = await createFormulon()
+const result = formulon.evalFormula('=SUM(1,2,3)')
+if (result.kind === formulon.ValueKind.Number) console.log(result.number) // 6
 ```
 
-パッケージは ESM 専用で、ブラウザ以外では Node 22 以降が必要です。`createFormulon()` は非同期で `formulon.wasm` を読み込みます。ワーカーまたはプロセスごとに 1 回だけ呼び、`Module` の参照を保持してください。
+パッケージは ESM 専用で、ブラウザ以外では Node 22 以降が必要です。`createFormulon()` は非同期で `formulon.wasm` を読み込みます。ワーカーまたはプロセスごとに 1 回だけ呼び、返される `Formulon` オブジェクトを保持してください。このオブジェクトは凍結されており、`Workbook`、`evalFormula`、値のテーブルを持ちます。
 
 ## 入口を選ぶ
 
@@ -30,7 +30,7 @@ if (result.status.ok) console.log(result.value.number) // 6
 ```ts
 import createFormulon from '@libraz/formulon/threads'
 
-const ThreadedModule = await createFormulon()
+const threaded = await createFormulon()
 ```
 
 ::: warning ホスティングが重要
@@ -57,42 +57,43 @@ Cross-Origin-Embedder-Policy: require-corp
     { label: 'ページ読み込み', note: 'COOP / COEP はこの応答で決まる' },
     { label: '入口を選ぶ', note: '@libraz/formulon か /threads' },
     { label: 'モジュールを作成', note: '既定は逐次、/threads はワーカープール' },
-    { label: 'Workbook.loadBytes()', note: 'バイト列を渡す。終了時に delete()' }
+    { label: 'Workbook.load()', note: 'バイト列を渡す。終了時に dispose()' }
   ]"
-  label="ブラウザでの起動順。ページの応答がヘッダーを決め、既定の入口か threads の入口を選び、モジュールが逐次またはワーカープールで起動し、Workbook.loadBytes() がバイト列を受け取る"
+  label="ブラウザでの起動順。ページの応答がヘッダーを決め、既定の入口か threads の入口を選び、モジュールが逐次またはワーカープールで起動し、Workbook.load() がバイト列を受け取る"
   caption="クロスオリジン分離が必要なのは /threads の入口だけで、既定の入口は COOP / COEP なしで動作します。"
 />
 
 ## 並列再計算
 
-`Workbook.recalc()` は呼び出し元スレッドで直列に実行する API です。`Workbook.recalcParallel(threadCount)` は同期 API で `{ status, stats }` を返します。既定の入口では直列に評価して `stats.workerThreadsStarted === 0` を返し、`@libraz/formulon/threads` では最大 `threadCount` 個のワーカー（`0` は自動検出で最大 8）を起動して、すべて終了してから返ります。指定できる値は [WASM API](/ja/api/wasm#method-notes) を参照してください。
+`Workbook.recalc()` は呼び出し元スレッドで直列に実行する API です。`Workbook.recalcParallel(threadCount)` は同期 API で `ParallelRecalcStats` を返し、失敗すると `FormulonError` を送出します。既定の入口では直列に評価して `workerThreadsStarted === 0` を返し、`@libraz/formulon/threads` では最大 `threadCount` 個のワーカー（`0` は自動検出で最大 8）を起動して、すべて終了してから返ります。指定できる値は [WASM API](/ja/api/wasm#method-notes) を参照してください。
 
 ```ts
-const result = workbook.recalcParallel(0)
-if (!result.status.ok) throw new Error(Module.lastErrorMessage())
+const stats = wb.recalcParallel(0)
+console.log(stats.workerThreadsStarted, stats.cellsEvaluated)
 ```
 
-ブラウザで threads 入口を使う場合は、ES module ワーカーと前述の COOP / COEP ヘッダーが必要です。スケジューラは要求より少ないワーカーで済ませることがあり、実際に起動した数は `stats` で確認できます。
+ブラウザで threads 入口を使う場合は、ES module ワーカーと前述の COOP / COEP ヘッダーが必要です。スケジューラは要求より少ないワーカーで済ませることがあり、実際に起動した数と使った数は `workerThreadsStarted` と `workerThreadsUsed` で確認できます。
 
 ## バイト列を明示的に渡す
 
 ワークブックの入出力はバイト列で行います。UI 層・アップロード層・永続化層と計算層を切り離す設計です。
 
-WASM `Workbook` ハンドルはネイティブメモリを持ち、JS の GC 対象ではありません。使い終わったら必ず `delete()` してください。
+WASM `Workbook` ハンドルはネイティブメモリを持ち、JS の GC 対象ではありません。使い終わったら必ず `wb.dispose()` してください。`dispose()` のあとは `wb.disposed` が `true` になり、それ以外の呼び出しは、ワークブックの `Sheet` ハンドルへの呼び出しも含めて、`StatusCode.BindingInvalidHandle` の `FormulonError` を送出します。
 
 ```ts
-const workbook = Module.Workbook.loadBytes(bytes)
+const wb = formulon.Workbook.load(bytes)
 try {
-  if (!workbook.isValid()) throw new Error(Module.lastErrorMessage())
-  const recalculated = workbook.recalc()
-  if (!recalculated.ok) throw new Error(recalculated.message)
+  wb.recalc()
+  const output = wb.save() // Uint8Array
 } finally {
-  workbook.delete()
+  wb.dispose()
 }
 ```
 
+`Workbook.load` は不正な入力に対して `FormulonError` を送出し、`recalc()` と `save()` も失敗時に送出します。そのため呼び出しのあとにステータスを確認する必要はありません。明示的なリソース管理に対応した実行環境では、`using wb = formulon.Workbook.load(bytes)` で try / finally を置き換えられます。
+
 ::: tip ライフタイムをヘルパーで包む
-try / finally を `withWorkbook(bytes, fn)` のようなヘルパーに閉じ込めると、毎回の呼び出しが揃います。`delete()` を忘れるとリロードまで WASM ヒープ内に残るリークになります。
+try / finally を `withWorkbook(bytes, fn)` のようなヘルパーに閉じ込めると、毎回の呼び出しが揃います。`dispose()` を忘れるとリロードまで WASM ヒープ内に残るリークになります。
 :::
 
 ## メモリの上限 {#memory-limits}

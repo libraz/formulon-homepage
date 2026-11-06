@@ -45,29 +45,28 @@ A packaging boundary on top of the shared C++17 engine. Every surface speaks to 
 | WASM | broadest JS API | Generated `formulon.d.ts`; browser, worker, and Node |
 | Python | broad workbook API | `wasmtime`-backed wrapper; `with` block releases the workbook |
 | CLI | focused tools | `eval`, `recalc`, `dump`, `paginate` |
-| Native Node | WASM method set, native binary | Same result envelopes and value semantics as WASM, minus the rows marked below |
+| Native Node | WASM method set, native binary | Same API, errors, and value semantics as WASM, plus the rows marked below |
 | C ABI | binding contract | Every entry point the other surfaces wrap |
 | MCP | agent-facing surface | Built on top of WASM; allowlisted method dispatch |
 | `formulon-cell` | UI kit | Embeddable spreadsheet surface with TypeScript, React, and Vue entrypoints |
 
 ## Method differences
 
-The three library bindings share the workbook model, geometry, themes and styles, typed AutoFilters, validation, comments, images, PivotTables, print settings, and profile helpers. These are the rows where they differ:
+The three library bindings share the workbook model, the `Workbook` / `Sheet` split, geometry, themes and styles, typed AutoFilters, tables, validation, comments, images, PivotTables, print settings, and profile helpers. Names are given as `wb.` (`Workbook`), `ws.` (`Sheet`), and `formulon.` (module or package object). These are the rows where they differ:
 
 | Capability | WASM | Native Node | Python |
 | --- | --- | --- | --- |
-| Release a workbook | `delete()`; throws `TypeError` during an active method call | `dispose()` (GC finalizer as fallback); throws `TypeError` during an active method call | `close()` or a `with` block |
-| Memory estimate | — | `memoryUsage()` | `memory_usage()` |
-| Parallel recalc | `recalcParallel()`; workers only on `@libraz/formulon/threads` | `recalcParallel()` | — |
-| Scalar read-only evaluation | `evaluateFormulaText()` | `evaluateFormulaText()` | — (use `evaluate_formula_array()`) |
-| Iterative-progress callback | `setIterativeProgress()` | `setIterativeProgress()` | — |
-| Log sink | `setLogSink()` | `setLogSink()` | — (`set_log_min_level()` only) |
-| Table authoring | `createTable()` / `updateTable()` / `removeTable()` | — | `table_create()` / `table_update()` / `table_remove()` |
-| Worksheet AutoFilter XML | `getSheetAutoFilterXml()` / `setSheetAutoFilterXml()` | — | `get_auto_filter_xml()` / `set_auto_filter_xml()` |
-| Named-style XF records | `addCellStyleXf()` | — | `add_cell_style_xf()` |
-| Bulk style registration, enable-only iterative toggle | — | — | `add_batch()`, `set_iterative_enabled()` |
+| Release a workbook | `wb.dispose()` or a `using` declaration; throws `TypeError` during an active method call | `wb.dispose()` or a `using` declaration; throws `TypeError` during an active method call | `wb.close()` or a `with` block |
+| Memory estimate | — | `wb.getMemoryUsage()` | `wb.get_memory_usage()` |
+| Parallel recalc | `wb.recalcParallel()`; workers only on `@libraz/formulon/threads` | `wb.recalcParallel()` | — |
+| Scalar read-only evaluation | `ws.evaluateFormula()` | `ws.evaluateFormula()` | — (use `ws.evaluate_formula_array()`) |
+| Iterative-progress callback | `wb.setIterativeProgress()` | `wb.setIterativeProgress()` | — |
+| Log sink | `formulon.setLogSink()` | `formulon.setLogSink()` | — (`formulon.set_log_min_level()` only) |
+| Profile and function-catalog helpers | Methods of `wb`: `localizeFormula()`, `getLocaleFacts()`, `compareText()`, `getFunctionMetadata()`, and the rest | Same as WASM | Module functions: `formulon.localize_formula()`, `formulon.get_locale_facts()`, `formulon.compare_text()`, `formulon.get_function_metadata()`, and the rest |
+| Failure type and codes | `FormulonError`, `code` is `StatusCode.InvalidArgument` | Same as WASM | `FormulonError` with subclasses, `code` is `StatusCode.INVALID_ARGUMENT` |
+| Bulk style registration | — (`addFont()`, `addFill()`, `addBorder()`, `addCellXf()` one call each) | — | `wb.add_batch()` |
 
-Argument contracts are the same across the bindings. Both JS packages check every positional argument before any engine call: a missing argument, a wrong type, or a primitive or `null` where an object is declared throws `TypeError`, and neither package substitutes defaults. A malformed argument that a method reports through its status returns `kInvalidArgument` (2) on both. The `@libraz/formulon-native` TypeScript declarations use the same enum types as `@libraz/formulon` (`PivotAxis`, `PivotAggregation`, `PivotSortOrder`, and the rest), so code written against one package's types compiles against the other's. Python validates `Value` payloads (`ValueError` or `TypeError`) and range-checks integer arguments (`ValueError`). The C ABI rejects ill-formed UTF-8 with `kBindingUtf8EncodingError` (7002) and range-checks index, count, and outline-level arguments; every binding surfaces those statuses. Public C records have fixed layouts, so a native client must be recompiled against the header it links.
+Argument contracts are the same across the bindings. Both JS packages check every positional argument before any engine call: a missing argument, a wrong type, or a primitive or `null` where an object is declared throws `TypeError`, and neither package substitutes defaults. A validly shaped call that the engine rejects throws `FormulonError`, with `StatusCode.InvalidArgument` (2) for a bad value. The `@libraz/formulon-native` TypeScript declarations use the same enum types as `@libraz/formulon` (`PivotAxis`, `PivotAggregation`, `PivotSortOrder`, and the rest), so code written against one package's types compiles against the other's. Python validates `Value` payloads (`ValueError` or `TypeError`) and range-checks integer arguments (`ValueError`); its `FormulonError` subclasses double as `ValueError`, `KeyError`, and `IndexError`. The C ABI rejects ill-formed UTF-8 with `FM_STATUS_BINDING_UTF8ENCODING_ERROR` (7002) and range-checks index, count, and outline-level arguments; every binding surfaces those statuses. Public C records have fixed layouts, so a native client must be recompiled against the header it links.
 
 The CLI exposes a fixed subset: `--threads` for parallel recalc, `--iterative`, and the four subcommands.
 

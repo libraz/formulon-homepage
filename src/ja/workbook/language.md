@@ -18,65 +18,65 @@ description: ローカライズされた数式を保存用の英語表記へ変�
 
 ## 数式全体を変換する
 
-両方向の変換にプロファイル ID を指定します。これらの呼び出しは文字列を変換し、ワークブックの計算プロファイルは変更しません。
+両方向の変換にプロファイル ID を指定します。JavaScript では `wb.localizeFormula(formula, profileId)` と `wb.canonicalizeFormula(formula, profileId)`、Python ではワークブックを必要としないモジュール関数 `formulon.localize_formula()` と `formulon.canonicalize_formula()` を使います。これらの呼び出しは文字列を変換し、ワークブックの計算プロファイルは変更しません。
 
 ::: code-group
 
-```ts [WASM / Native Node]
-// wb は初期化済みの Workbook です。各ランタイムの導入例を参照してください。
-const profile = 'mac-365-de_DE' as const
+```ts [JavaScript]
+// wb は Workbook、ws = wb.sheet(0) です。
+const profile = 'mac-365-de_DE'
 const displayed = wb.localizeFormula('=SUM(1,2.5)', profile)
-if (!displayed.status.ok) throw new Error(displayed.status.message)
-console.log(displayed.value) // =SUMME(1;2,5)
+console.log(displayed) // =SUMME(1;2,5)
 
-const stored = wb.canonicalizeFormula(displayed.value, profile)
-if (!stored.status.ok) throw new Error(stored.status.message)
-const status = wb.setFormula(0, 0, 0, stored.value)
-if (!status.ok) throw new Error(status.message)
-const recalculated = wb.recalc()
-if (!recalculated.ok) throw new Error(recalculated.message)
+const stored = wb.canonicalizeFormula(displayed, profile)
+ws.setFormula(0, 0, stored)
+wb.recalc()
+console.log(ws.getValue(0, 0)) // { kind: 1, number: 3.5 }
 ```
 
 ```python [Python]
-# wb はシートを持つ初期化済みの Workbook です。
+# Python の変換関数はモジュール関数です。ws = wb[0] です。
+import formulon
+
 profile = "mac-365-de_DE"
-displayed = wb.localize_formula("=SUM(1,2.5)", profile)
+displayed = formulon.localize_formula("=SUM(1,2.5)", profile)
 print(displayed)  # =SUMME(1;2,5)
-stored = wb.canonicalize_formula(displayed, profile)
-wb.set_formula(0, 0, 0, stored)
+stored = formulon.canonicalize_formula(displayed, profile)
+ws.set_formula(0, 0, stored)
 wb.recalc()
+print(ws.get_value(0, 0).to_python())  # 3.5
 ```
 
 :::
 
-CLI は保存用の英語表記で数式を受け取ります。数式全体の翻訳コマンドはなく、`--profile` は計算の挙動を選びます。C ABI には `fm_formula_localize` と `fm_formula_canonicalize` があります。[C リファレンス](/ja/api/c)を参照してください。
+CLI は保存用の英語表記で数式を受け取ります。数式全体の翻訳コマンドはなく、`--profile` は計算の挙動を選びます。C ABI には `fm_localize_formula` と `fm_canonicalize_formula` があります。[C リファレンス](/ja/api/c)を参照してください。
 
 変換の対象は、関数名、小数点、引数と配列の区切り文字、真偽値リテラル、エラー名です。引用符内の文字列、引用符付きシート名、外部ワークブックの修飾子、構造化参照の角括弧内はそのまま残ります。変換は文字列の書き換えであり、数式の構文を検証しません。数式の登録時に構文を検証し、不正な入力はワークブックを変更せずに拒否します。[エラーモデル](/ja/compatibility/errors)を参照してください。
 
 ## 関数名を変換する
 
-関数選択 UI には `localizeFunctionName(canonicalName, profileId)` と `canonicalizeFunctionName(localizedName, profileId)` を使います。Python では `localize_function_name` と `canonicalize_function_name` です。未知のプロファイルや関数を指定すると、JavaScript では失敗の Status、Python では `FormulonError` が返ります。
+関数選択 UI には `wb.localizeFunctionName(canonicalName, profileId)` と `wb.canonicalizeFunctionName(localizedName, profileId)` を使います。Python ではモジュール関数 `formulon.localize_function_name()` と `formulon.canonicalize_function_name()` です。未知のプロファイルや関数を指定すると、`FormulonError`（`StatusCode.InvalidArgument`。Python は `InvalidArgumentError`）が投げられます。
 
 ドイツ語、フランス語、スペイン語（スペイン・メキシコ）、ブラジルのポルトガル語、ロシア語、イタリア語、オランダ語のプロファイルには、その言語の関数名があります。日本語で名前が変わるのは `DBCS`、`DOLLAR`、`USDOLLAR` だけで、繁体字中国語では `DBCS` だけです。簡体字中国語、韓国語、タイ語、米国英語では英語の関数名のままです。関数名が同じでも、区切り文字、通貨、文字列の比較方法が同じとは限りません。
 
-`functionMetadata(name)` は保存用の関数名に対する引数の数や実装状況を返します。結果はロケールに依存せず、翻訳済みの説明や引数ヘルプは含みません。UI に必要な場合はホスト側のカタログから提供します。
+`wb.getFunctionMetadata(name)`（Python は `formulon.get_function_metadata(name)`）は保存用の関数名に対する引数の数や実装状況を返し、未知の名前には `null`（`None`）を返します。結果はロケールに依存せず、翻訳済みの説明や引数ヘルプは含みません。UI に必要な場合はホスト側のカタログから提供します。
 
 ## 区切り文字と表示規則を調べる
 
-ブラウザのロケールから推測せず、`localeFacts(profileId)` を使います。JavaScript の戻り値は `status` と、失敗時に null になる `facts` オブジェクトです。Python の `locale_facts(profile_id)` は情報を直接返します。
+ブラウザのロケールから推測せず、`wb.getLocaleFacts(profileId)` を使います。戻り値は情報のオブジェクトそのもので、未知のプロファイルでは `FormulonError` が投げられます。Python のモジュール関数 `formulon.get_locale_facts(profile_id)` も同じ情報を返します。
 
 ::: code-group
 
-```ts [WASM / Native Node]
-const result = wb.localeFacts('mac-365-de_DE')
-if (!result.status.ok || !result.facts) throw new Error(result.status.message)
-const facts = result.facts
+```ts [JavaScript]
+const facts = wb.getLocaleFacts('mac-365-de_DE')
 console.log(facts.decimalSeparator, facts.listSeparator) // , ;
 console.log(facts.trueName, facts.falseName) // WAHR FALSCH
 ```
 
 ```python [Python]
-facts = wb.locale_facts("mac-365-de_DE")
+import formulon
+
+facts = formulon.get_locale_facts("mac-365-de_DE")
 print(facts.decimal_separator, facts.list_separator)  # , ;
 print(facts.true_name, facts.false_name)  # WAHR FALSCH
 ```
@@ -87,9 +87,9 @@ print(facts.true_name, facts.false_name)  # WAHR FALSCH
 
 ## 計算の挙動を選ぶ
 
-新しく作成するワークブックでは `Workbook.createDefault()` / `create_default()` が `win-365-en_US` を使います。別のプロファイルを選び、そのプロファイルの新規作成用テンプレート既定値も適用する場合は `createForProfile(profileId)` / `create_for_profile(profile_id)` を使います。[28 種類のプロファイル ID](/ja/compatibility/locale-profiles)があります。プロファイルは数値・日付文字列の解析、通貨書式、コードページ、文字列の照合と並び順、ピボットテーブルのラベルに影響します。保存数式が同じでも、結果が変わる場合があります。
+新しく作成するワークブックでは `Workbook.createDefault()` / `create_default()` が `win-365-en_US` を使います。別のプロファイルを選び、そのプロファイルの新規作成用テンプレート既定値も適用する場合は `Workbook.createForProfile(profileId)` / `create_for_profile(profile_id)` を使います。[28 種類のプロファイル ID](/ja/compatibility/locale-profiles)があります。プロファイルは数値・日付文字列の解析、通貨書式、コードページ、文字列の照合と並び順、ピボットテーブルのラベルに影響します。保存数式が同じでも、結果が変わる場合があります。
 
-`setExcelProfileId()` はプロファイルを変更し、数式を再計算待ちにします。結果を読む前に `recalc()` を呼び出してください。別のプロファイルを指定して数式を翻訳するだけなら、戻り値の文字列だけが変わります。プロファイルは XLSX・XLSB に保存されません。ファイルと一緒に保存し、読み込み後に適用し直してください。
+`wb.setExcelProfileId()`（Python は `set_excel_profile_id()`）はプロファイルを変更し、数式を再計算待ちにします。結果を読む前に `recalc()` を呼び出してください。別のプロファイルを指定して数式を翻訳するだけなら、戻り値の文字列だけが変わります。プロファイルは XLSX・XLSB に保存されません。ファイルと一緒に保存し、読み込み後に適用し直してください。
 
 UI ライブラリの `SpreadsheetProfileId` は `mac-de_DE`・`windows-de_DE` のような名前を使い、エンジンの `ExcelProfileId` は `mac-365-de_DE`・`win-365-de_DE` を使います。それぞれの API に対応する ID を渡してください。
 

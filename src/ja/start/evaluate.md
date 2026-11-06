@@ -7,7 +7,7 @@ description: WASM、Native Node、Python、CLI から Excel の数式を 1 つ�
 ワークブックファイルを読み込まずにスプレッドシートの結果だけが欲しい場合は、数式を単独で評価します。読み込み済みのワークブックのセルを使って評価する方法は [読み込み済みワークブックに対する評価](#evaluating-against-a-loaded-workbook) を参照してください。
 
 ::: info Excel エラーは値
-`#DIV/0!`、`#VALUE!`、`#NAME?` はスプレッドシートの値として返ります。ホスト API の失敗は実行入口ごとのステータス付きの戻り値、例外、非ゼロ終了で扱います。
+`#DIV/0!`、`#VALUE!`、`#NAME?` はスプレッドシートの値として返ります。ホスト API の失敗は、JavaScript と Python では `FormulonError` を送出し、CLI では非ゼロで終了します。
 :::
 
 <DiagramLayers
@@ -16,7 +16,7 @@ description: WASM、Native Node、Python、CLI から Excel の数式を 1 つ�
       title: 'どの評価が必要か',
       nodes: [
         { label: 'evalFormula / eval_formula', note: '空のワークブックの A1 で単発評価' },
-        { label: 'evaluateFormulaText', note: '読み取り専用、JS/WASM と Native Node' },
+        { label: 'sheet.evaluateFormula', note: '読み取り専用、JS/WASM と Native Node' },
         { label: 'setFormula + recalc()', note: '書き込んで保持、依存グラフに参加' }
       ]
     }
@@ -34,18 +34,17 @@ description: WASM、Native Node、Python、CLI から Excel の数式を 1 つ�
 ```ts [WASM]
 import createFormulon, { ValueKind } from '@libraz/formulon'
 
-const Module = await createFormulon()
-const result = Module.evalFormula('=SUM(1,2,3)')
-if (!result.status.ok) throw new Error(result.status.message)
-if (result.value.kind === ValueKind.Number) console.log(result.value.number)
+const formulon = await createFormulon()
+const result = formulon.evalFormula('=SUM(1,2,3)')
+if (result.kind === ValueKind.Number) console.log(result.number) // 6
 ```
 
 ```ts [Native Node]
-import { evalFormula, ValueKind } from '@libraz/formulon-native'
+import createFormulon, { ValueKind } from '@libraz/formulon-native'
 
-const result = evalFormula('=SUM(1,2,3)')
-if (!result.status.ok) throw new Error(result.status.message)
-if (result.value.kind === ValueKind.Number) console.log(result.value.number)
+const formulon = await createFormulon()
+const result = formulon.evalFormula('=SUM(1,2,3)')
+if (result.kind === ValueKind.Number) console.log(result.number) // 6
 ```
 
 ```python [Python]
@@ -61,9 +60,9 @@ formulon eval '=SUM(1,2,3)'
 
 :::
 
-`formulon eval --json '=1/0'` は `{"kind":"error","value":"#DIV/0!"}` を出力して終了コード `0` で終わります。非 0 の終了コードは、使い方の誤りやファイルを読めないといったホスト側の失敗に使われます。
+`formulon eval --json '=1/0'` は `{"format":1,"rows":[[{"kind":"error","value":"#DIV/0!"}]]}` を出力して終了コード `0` で終わります。非 0 の終了コードは、使い方の誤りやファイルを読めないといったホスト側の失敗に使われます。
 
-下のパネルで実際に確かめられます。`=1/0` のプリセットを選ぶと、値の種類が `Error`、テキストが `#DIV/0!` の結果が返ります。捕捉すべき例外ではなく、そのまま検査できる値です。2 つ目のタブは、[`evaluateFormulaText`](#evaluating-against-a-loaded-workbook) を使い、初期データを入れたワークブックで評価します。
+下のパネルで実際に確かめられます。`=1/0` のプリセットを選ぶと、値の種類が `Error`、テキストが `#DIV/0!` の結果が返ります。捕捉すべき例外ではなく、そのまま検査できる値です。2 つ目のタブは、[`Sheet.evaluateFormula`](#evaluating-against-a-loaded-workbook) を使い、初期データを入れたワークブックで評価します。
 
 <FormulaEvalDemo />
 
@@ -74,31 +73,29 @@ formulon eval '=SUM(1,2,3)'
 ```ts
 import createFormulon from '@libraz/formulon'
 
-const LocaleModule = await createFormulon()
+const formulon = await createFormulon()
 const profile = 'mac-365-de_DE'
-const localeWorkbook = LocaleModule.Workbook.createDefault()
+const wb = formulon.Workbook.createDefault()
 try {
-  const displayed = localeWorkbook.localizeFormula('=SUM(1.5,TRUE)', profile)
-  if (!displayed.status.ok) throw new Error(displayed.status.message)
-  const canonical = localeWorkbook.canonicalizeFormula(displayed.value, profile)
-  if (!canonical.status.ok) throw new Error(canonical.status.message)
+  const displayed = wb.localizeFormula('=SUM(1.5,TRUE)', profile) // '=SUMME(1,5;WAHR)'
+  const canonical = wb.canonicalizeFormula(displayed, profile) // '=SUM(1.5,TRUE)'
 } finally {
-  localeWorkbook.delete()
+  wb.dispose()
 }
 ```
 
-`localizeFormula()` はテキスト変換です。関数名、区切り文字、小数点、真偽値名、エラー名を変換し、文字列、引用符付きシート名、外部修飾子、構造化参照の角括弧は保持します。カスタムエディターに必要な区切り文字、名前、日付順、通貨、ローカライズ済みエラー名は `localeFacts(profile)` から取得できます。エンジンのプロファイルは 28 個あり、`mac-*` と `win-365-ja_JP` は Excel との実測値、残りの Windows プロファイルは推定ロケールデータです。
+`localizeFormula()` はテキスト変換です。関数名、区切り文字、小数点、真偽値名、エラー名を変換し、文字列、引用符付きシート名、外部修飾子、構造化参照の角括弧は保持します。カスタムエディターに必要な区切り文字、名前、日付順、通貨、ローカライズ済みエラー名は `getLocaleFacts(profile)` から取得できます。Python では同じ関数をモジュール直下の `localize_formula`、`canonicalize_formula`、`get_locale_facts` として使えます。エンジンのプロファイルは 28 個あり、`mac-*` と `win-365-ja_JP` は Excel との実測値、残りの Windows プロファイルは推定ロケールデータです。
 
 ## 読み込み済みワークブックに対する評価 {#evaluating-against-a-loaded-workbook}
 
-単発評価は、空の新規ワークブックの `Sheet1!A1` を基準に実行します。そのため、どのセル参照も空白を読み、`ROW()` と `COLUMN()` は `1` を返します。既存ワークブックのセルや定義名を使う場合は、ワークブックを読み込んで `evaluateFormulaText`（条件付き書式版は `evaluateConditionalFormula`）を呼び出してください。どちらも指定したセルに入力したかのように数式を評価し、ワークブックの内容は変更しません。
+単発評価は、空の新規ワークブックの `Sheet1!A1` を基準に実行します。そのため、どのセル参照も空白を読み、`ROW()` と `COLUMN()` は `1` を返します。既存ワークブックのセルや定義名を使う場合は、ワークブックを読み込んで `Sheet` ハンドルの `evaluateFormula`（条件付き書式版は `evaluateCfFormula`）を呼び出してください。どちらも指定したセルに入力したかのように数式を評価し、ワークブックの内容は変更しません。
 
 ::: warning 読み取り専用、かつスカラーのみ
-`evaluateFormulaText` / `evaluateConditionalFormula` はワークブックを変更せず、依存グラフにも参加しません。自己参照は `#REF!` を出さず、対象セルのキャッシュ済みの値をそのまま読みます。配列やスピルの結果からは、左上の要素だけを返します。これはスカラー評価 API の動作であり、Excel の暗黙的交差やスピルの挙動ではありません。スピルの実際の挙動は [動的配列](/ja/workbook/dynamic-arrays) を参照してください。
+`evaluateFormula` / `evaluateCfFormula` はワークブックを変更せず、依存グラフにも参加しません。自己参照は `#REF!` を出さず、対象セルのキャッシュ済みの値をそのまま読みます。配列やスピルの結果からは、左上の要素だけを返します。これはスカラー評価 API の動作であり、Excel の暗黙的交差やスピルの挙動ではありません。スピルの実際の挙動は [動的配列](/ja/workbook/dynamic-arrays) を参照してください。
 :::
 
 ::: tip 配列全体を返す `evaluateFormulaArray`
-スピルした結果全体が必要な場合は `evaluateFormulaArray(sheet, row, col, formula)` を使います。戻り値は `{ status, rows, cols, cells }` の形の `EvalArrayResult` で、各値は `cells[r][c]` に入ります。スカラーの結果は 1×1 の配列として返ります。Python の `evaluate_formula_array(...)` は同じ内容を、`Value` の行のリストとして返します。
+スピルした結果全体が必要な場合は `ws.evaluateFormulaArray(row, col, formula)` を使います。戻り値は `{ rows, cols, cells }` の形の `EvalArray` で、各値は `cells[r][c]` に入ります。スカラーの結果は 1×1 の配列として返ります。Python の `evaluate_formula_array(...)` は同じ内容を、`Value` の行のリストとして返します。
 :::
 
 ### JavaScript / WASM と Native Node
@@ -106,31 +103,26 @@ try {
 ```ts
 import createFormulon, { ValueKind } from '@libraz/formulon'
 
-const Module = await createFormulon()
-const workbook = Module.Workbook.loadBytes(xlsxBytes)
+const formulon = await createFormulon()
+const wb = formulon.Workbook.load(xlsxBytes)
 
 try {
-  if (!workbook.isValid()) {
-    throw new Error(Module.lastErrorMessage())
-  }
+  const ws = wb.sheet(0)
 
-  // シート 0、行 5、列 1（B6）に `=B4*1.1` を入力したかのように評価する。
+  // 行 5、列 1（B6）に `=B4*1.1` を入力したかのように評価する。
   // 何も書き込まず、ワークブックの実際のセルを参照して解決する。
-  const preview = workbook.evaluateFormulaText(0, 5, 1, '=B4*1.1')
-  if (!preview.status.ok) {
-    throw new Error(preview.status.message)
-  }
+  const preview = ws.evaluateFormula(5, 1, '=B4*1.1')
 
-  if (preview.value.kind === ValueKind.Number) {
-    console.log(preview.value.number)
+  if (preview.kind === ValueKind.Number) {
+    console.log(preview.number)
   }
 } finally {
-  workbook.delete()
+  wb.dispose()
 }
 ```
 
-Native Node パッケージ（`@libraz/formulon-native`、ソースからビルド）も、同じ `Workbook` 形状で `evaluateFormulaText` / `evaluateConditionalFormula` を提供します。詳細は [Native Node 連携](/ja/runtimes/node-native) を参照してください。
+Native Node パッケージ（`@libraz/formulon-native`、ソースからビルド）にも、同じ `Sheet` ハンドルに同じ形の `evaluateFormula` / `evaluateCfFormula` があります。詳細は [Native Node 連携](/ja/runtimes/node-native) を参照してください。
 
 ::: warning Python で利用できる評価 API
-Python には一般的なスカラーの `evaluate_formula_text` 相当はありません。一方、条件付き書式の述語には `evaluate_cf_formula`、完全な配列結果には `evaluate_formula_array` を使えます。ワークブックの文脈で一般的なスカラーを評価する場合は、`set_formula` でセルに書き込んで `recalc()` を呼んでください。
+Python には一般的なスカラーの `evaluate_formula` 相当はありません。一方、条件付き書式の述語には `evaluate_cf_formula`、完全な配列結果には `evaluate_formula_array` を使えます。何も書き込まずにワークブックの文脈でスカラーを評価するには、グリッドの先頭要素を取ります。`ws.evaluate_formula_array(5, 1, "=B4*1.1")[0][0]` が該当します。数式を保存するには、`set_formula` で書き込んで `recalc()` を呼んでください。
 :::

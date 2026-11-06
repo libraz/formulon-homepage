@@ -78,7 +78,7 @@ After truncation, `TIME` limits each hour, minute, and second component to 32767
 
 ### Nesting limits
 
-Formula text follows Excel's entry limits: grouping parentheses nest up to 256 deep (a call's own parentheses do not count), a run of unary signs such as `---1` up to 1024, and function calls up to 65 deep, the outermost call plus 64 nested ones, whatever operators or parentheses sit between them. A formula past any limit is refused whole with `NestedFormulaTooDeep`, as Excel refuses it, rather than being truncated.
+Formula text follows Excel's entry limits: grouping parentheses nest up to 256 deep (a call's own parentheses do not count), a run of unary signs such as `---1` up to 1024, and function calls up to 65 deep, the outermost call plus 64 nested ones, whatever operators or parentheses sit between them. A formula past any limit is refused whole with `StatusCode.ParserUnexpectedToken`, as Excel refuses it, rather than being truncated.
 
 ### Qualified built-in calls
 
@@ -102,20 +102,20 @@ Excel errors are values, not host-language exceptions. The table below lists com
 | `#GETTING_DATA` | Excel's asynchronous lookup placeholder; Formulon does not fetch external data |
 
 ::: tip Cell error vs host error
-A formula returning `#DIV/0!` is not an API failure. The host call succeeded; it produced an error *value*. After confirming a `getValue()` result's `status`, inspect `result.value.kind === ValueKind.Error` to handle it. Host-side failures (bad bytes, missing handle, IO error) flow through status envelopes / exceptions / non-zero exits instead.
+A formula returning `#DIV/0!` is not an API failure. The host call succeeded; it produced an error *value*. Read it with `ws.getValue(row, col)` and test `value.kind === ValueKind.Error`; `value.errorCode` identifies the error. Host-side failures (bad bytes, missing handle, IO error) throw `FormulonError` (or exit non-zero in the CLI) instead.
 :::
 
 ## Coordinates
 
-Bindings use zero-based numeric coordinates to avoid locale-specific address parsing:
+Bindings use zero-based numeric coordinates, written `(row, col)` on a `Sheet` handle, to avoid locale-specific address parsing:
 
-| Excel address | Binding tuple `(sheet, row, col)` |
-| --- | --- |
-| `Sheet1!A1` | `(0, 0, 0)` |
-| `Sheet1!B4` | `(0, 3, 1)` |
-| `Sheet2!C10` | `(1, 9, 2)` |
+| Excel address | Sheet handle | `(row, col)` |
+| --- | --- | --- |
+| `Sheet1!A1` | `wb.sheet(0)` | `(0, 0)` |
+| `Sheet1!B4` | `wb.sheet(0)` | `(3, 1)` |
+| `Sheet2!C10` | `wb.sheet(1)` | `(9, 2)` |
 
-A1 text is accepted only where a CLI argument, formula string, or MCP tool input explicitly expects it.
+A1 text is accepted only where a CLI argument, formula string, MCP tool input, or the A1 helpers of a `Sheet` handle (`ws.get('B4')`, `ws.set('B4', value)`) explicitly expect it.
 
 ## Locale-sensitive behavior
 

@@ -37,10 +37,10 @@ print(sheet["A3"].value)  # 200
 
 - **Recalculate last.** Formulon writes the values it holds when `save()` runs. If openpyxl edits and saves the file after that, the cache is gone again.
 - **Pick a profile.** Text formats, decimal separators and some text functions depend on the Excel locale. The profile is not saved in the file, so set it after every load. See [Locale profiles](/compatibility/locale-profiles).
-- **Pin the clock for dates.** `NOW()` and `TODAY()` read the current time. Call `set_pinned_now(...)` before `recalc()` when the output must be reproducible.
+- **Pin the clock for dates.** `NOW()` and `TODAY()` read the current time. Call `set_pinned_now(datetime.datetime(...))` before `recalc()` when the output must be reproducible.
 - **Check what your workbook uses.** Function coverage and the parts of `.xlsx` that survive a save are listed in [Formula coverage](/compatibility/formula-coverage) and [File format support](/compatibility/file-format-support).
 
 ## Related
 
 - [Recalculate .xlsx files in Python](/scenarios/python-batch): setting inputs and validating results in a batch job.
-- [Python API](/api/python): every `Workbook` method.
+- [Python API](/api/python): every `Workbook` and `Sheet` method.

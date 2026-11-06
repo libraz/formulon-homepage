@@ -20,7 +20,7 @@ The engine does not need either of the other products. Cell and MCP use the engi
 
 A **workbook** contains worksheets and shared structures such as styles and defined names. A **cell** is one row/column position on a sheet. A **range** is a rectangular area of cells.
 
-Human-readable A1 addresses start at row 1 and column A. Numeric API coordinates start at zero. Sheet names are separate from sheet indexes; the first sheet is not necessarily named `Sheet1`.
+Human-readable A1 addresses start at row 1 and column A. Numeric API coordinates start at zero and are written `(row, col)`, row first. Sheet names are separate from sheet indexes; the first sheet is not necessarily named `Sheet1`.
 
 | Address in a workbook whose first sheet is `Sheet1` | Sheet index | Row index | Column index |
 | --- | --- | --- | --- |
@@ -29,6 +29,50 @@ Human-readable A1 addresses start at row 1 and column A. Numeric API coordinates
 | `Sheet1!A1:B2` | 0 | 0 through 1 | 0 through 1 |
 
 Range bounds are inclusive. The last range above contains four cells. When an API accepts a range object, use the field names in that API: engine ranges and Cell viewport options do not use identical property names. See [Workbook operations](/workbook/operations) and [Cell options](/cell/options).
+
+## Workbook and Sheet handles
+
+The engine API has two levels. A `Workbook` holds the operations that concern the whole file: loading, saving, recalculation, the Excel profile, and the list of sheets. Everything that reads or writes cells of one sheet lives on a `Sheet` handle, which the workbook hands out.
+
+::: code-group
+
+```ts [JavaScript]
+const ws = wb.sheet('Sheet1') // wb.sheet(0) selects by index
+ws.setNumber(0, 0, 100) // A1, written (row, col)
+ws.setFormula('B1', '=A1*2') // a formula, addressed in A1 form
+wb.recalc()
+ws.getValue(0, 1) // { kind: ValueKind.Number, number: 200 }
+ws.get('B1') // the same cell by A1 address
+```
+
+```python [Python]
+ws = wb["Sheet1"]  # wb.sheet("Sheet1"); wb[0] selects by index
+ws.set_number(0, 0, 100)  # A1, written (row, col)
+ws.set_formula("B1", "=A1*2")  # a formula, addressed in A1 form
+wb.recalc()
+ws.get_value(0, 1)  # Value(kind=ValueKind.NUMBER, number=200.0, ...)
+ws["B1"]  # 200.0, the cell by A1 address as a native Python value
+```
+
+:::
+
+`wb.sheet(key)` returns the handle for one sheet, `listSheets()` returns all of them, and `addSheet(name)` and `copySheet(...)` return the handle of the new sheet. Python spells these `list_sheets()`, `add_sheet(name)`, and `copy_sheet(...)`. The key is a `SheetRef`, and every workbook method that targets a sheet accepts the same three forms:
+
+| Form | Example | Notes |
+| --- | --- | --- |
+| Index | `wb.sheet(0)` | 0-based position. An index past the last sheet fails with `StatusCode.SheetIndexOutOfRange` (Python `IndexOutOfRangeError`) |
+| Name | `wb.sheet('Data')` | Compared case-insensitively. An unknown name fails with `StatusCode.NotFound` (Python `NotFoundError`) |
+| Handle | `wb.renameSheet(ws, 'Data')` | A `Sheet` of the same workbook. A handle of another workbook is a `TypeError` |
+
+A handle identifies a sheet, not a position or a name:
+
+- The workbook keeps one handle per sheet, so `wb.sheet(0) === wb.sheet('Sheet1')` for the sheet at index 0 named `Sheet1` (Python `is`).
+- A handle follows its sheet across add, copy, move, and rename. `ws.index` and `ws.name` report the current position and name.
+- After `removeSheet`, every use of that handle throws `StatusCode.NotFound`. After the workbook is disposed (Python: closed), every use throws `StatusCode.BindingInvalidHandle` (Python `WorkbookClosedError`).
+
+Each handle offers two ways to address a cell. The `(row, col)` methods (`setNumber`, `setText`, `setBool`, `setValue`, `getValue`, and the rest) take 0-based coordinates. The A1 helpers `get` and `set`, and the one-string forms of `setFormula` and `getFormula`, take one cell such as `B3`, `$B$3`, or `b3`. An A1 address with a sheet name (`Sheet1!B3`) or more than one cell (`B3:C4`) fails with `StatusCode.InvalidArgument`, because the handle already fixes the sheet.
+
+Reads return the value cached by the last `recalc()`. A formula cell written after that recalculation reads as blank, and a cell whose precedent changed keeps its old result, until `recalc()` runs again.
 
 ## A formula, its value, and its display are different
 
@@ -42,11 +86,11 @@ Consider `A1` containing `100` and `B1` containing `=A1*2`:
 | Number format | `0.00` | A rule for displaying a number |
 | Display text | `200.00` | The formatted string; the underlying value is still the number `200` |
 
-An error such as `#DIV/0!` is also a spreadsheet value. It differs from a host API failure such as an invalid sheet index. See [Error model](/compatibility/errors).
+An error such as `#DIV/0!` is also a spreadsheet value. It differs from a host API failure such as an invalid sheet index, which throws `FormulonError` (Python raises `FormulonError`). See [Error model](/compatibility/errors).
 
 ## Editing and recalculation are separate steps
 
-Changing A1 to `150` makes B1 need recalculation. On the direct engine API, reading or saving the workbook does not itself run the calculation. Call `recalc()` and check that it succeeded before expecting B1 to contain `300`.
+Changing A1 to `150` makes B1 need recalculation. On the direct engine API, reading or saving the workbook does not itself run the calculation. Call `recalc()` before expecting B1 to contain `300`; it throws if the recalculation fails.
 
 <DiagramFlow
   :steps="[

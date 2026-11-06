@@ -20,14 +20,15 @@ tar -xzf formulon-0.18.0-linux-x64.tar.gz
 エンジンと依存ライブラリをリンク済みの実行ファイル 1 つです。Node、Python、Formulon の共有ライブラリは不要で、必要なのは OS の C / C++ ランタイムライブラリだけです。
 :::
 
-コマンドは次の 4 つです。
+コマンドは次の 5 つです。
 
 - `eval`: 新規の空ワークブックで数式を 1 つ評価する
 - `recalc`: ワークブックを再計算し、結果を新しいファイルに書き出す
 - `dump`: 数式、値、シート名、メタデータを差分を取りやすい形で出力する
 - `paginate`: 1 枚のシートの印刷範囲と改ページを解決する
+- `profiles`: 対応する Excel プロファイル ID を 1 行に 1 つ出力する
 
-どのコマンドも `--profile ID`（既定値は `win-365-en_US`）と `--now DATE` を受け付けます。`--now` はその実行に限り `NOW()`、`TODAY()`、相対日付フィルターの時刻を固定します。どちらもファイルには保存されません。CI では両方を指定し、ランナーのロケールや時計に結果が左右されないようにしてください。
+`eval`、`recalc`、`dump`、`paginate` は `--profile ID`（既定値は `win-365-en_US`）と `--now DATE` を受け付けます。`--now` はその実行に限り `NOW()`、`TODAY()`、相対日付フィルターの時刻を固定します。どちらもファイルには保存されません。CI では両方を指定し、ランナーのロケールや時計に結果が左右されないようにしてください。
 
 `eval` は数式の打ち間違いもセル単位の結果として扱い、`#NAME?` を出力して `0` で終了します。終了コードが知らせるのは使い方とホスト側の失敗だけなので、打ち間違いを拒否したいスクリプトは出力を確認してください。すべてのフラグ、出力形式、終了コードは [CLI リファレンス](/ja/api/cli) にあります。
 
@@ -35,7 +36,7 @@ tar -xzf formulon-0.18.0-linux-x64.tar.gz
 
 ```sh
 formulon --version
-formulon eval --json '=1/0'                 # {"kind":"error","value":"#DIV/0!"}
+formulon eval --json '=1/0'                 # {"format":1,"rows":[[{"kind":"error","value":"#DIV/0!"}]]}
 formulon recalc --profile win-365-en_US --now 2026-10-09T09:30:00 input.xlsx -o output.xlsx
 formulon recalc --threads 4 input.xlsx -o output.xlsx
 formulon dump --formulas input.xlsx
@@ -43,7 +44,11 @@ formulon dump --values output.xlsx
 formulon dump --sheets input.xlsx
 formulon dump --metadata input.xlsx
 formulon paginate --sheet 0 input.xlsx
+formulon profiles
+formulon recalc - -o - < input.xlsx > output.xlsx   # 標準入力から標準出力へ
 ```
+
+`dump`、`paginate`、`profiles` は `--json` も受け付け、`{"format":1,` で始まる JSON オブジェクトを 1 つ出力します。入力パスに `-` を指定すると標準入力からワークブックを読み、`recalc -o -` は `.xlsx` を標準出力に書き出します（標準出力が端末の場合は拒否されます）。
 
 ::: tip --values は再計算する。--formulas は再計算しない
 `dump --values` は表示前に再計算するため、最新結果を見られます。`dump --formulas` と `dump --metadata` は再計算をスキップするため、安価で副作用がありません。
@@ -51,7 +56,7 @@ formulon paginate --sheet 0 input.xlsx
 
 ## `--` でオプション解析を終える
 
-4 つのコマンドはすべて、`--` でオプション解析を終えられます。コマンドのオプションを `--` より前に置き、その後に位置引数を 1 つだけ渡します。`eval` では数式、`recalc`・`dump`・`paginate` では入力パスを渡します。`-` で始まる相対パスも扱えます。
+どのコマンドも、`--` でオプション解析を終えられます。コマンドのオプションを `--` より前に置き、その後に位置引数を 1 つだけ渡します。`eval` では数式、`recalc`・`dump`・`paginate` では入力パスを渡します。`-` で始まる相対パスも扱えます。
 
 ```sh
 formulon dump --sheets -- -input.xlsx

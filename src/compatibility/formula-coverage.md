@@ -32,7 +32,7 @@ Formulon recognizes **526** Excel function names: **511 real implementations, in
 
 Formulon evaluates almost every recognized function locally, but it does not embed Microsoft 365 cloud services, a Python cloud runtime, an HTTP client, an OLAP cube connection, an RTD COM provider, or Copilot.
 
-The panel below reads the same registry at runtime: `functionNames()` for the index and `functionMetadata(name)` for canonical name, arity, and availability class. Its counts come from the engine, not from this page. Its try-it field evaluates a call, so you can see what a recognized-but-unavailable name returns. Function metadata is locale-invariant and carries no human-readable signatures or descriptions; a host can merge its own localized help catalog on top.
+The panel below reads the same registry at runtime: `wb.listFunctionNames()` for the index and `wb.getFunctionMetadata(name)` for canonical name, arity, and availability class. Its counts come from the engine, not from this page. Its try-it field evaluates a call, so you can see what a recognized-but-unavailable name returns. Function metadata is locale-invariant and carries no human-readable signatures or descriptions; a host can merge its own localized help catalog on top.
 
 <FunctionLookupDemo />
 
@@ -56,9 +56,9 @@ The panel below reads the same registry at runtime: `functionNames()` for the in
 
 ## Function names and localized formula text
 
-The registry uses canonical English names. `functionMetadata(name)` remains the same under every profile, while `localizeFunctionName(name, profileId)` and `localizeFormula(formula, profileId)` produce the spelling a user sees in a selected Excel profile. The inverse methods return canonical names and invariant stored formula text. This separation lets an editor switch language without changing the workbook's stored formula representation. See [Workbook language](/workbook/language) for the conversion boundary and [Cell language switching](/cell/language-switching) for the interactive editor flow.
+The registry uses canonical English names. `getFunctionMetadata(name)` remains the same under every profile, while `localizeFunctionName(name, profileId)` and `localizeFormula(formula, profileId)` produce the spelling a user sees in a selected Excel profile. These are `Workbook` methods in JavaScript; Python exposes them as the module functions `formulon.get_function_metadata`, `formulon.localize_function_name`, and `formulon.localize_formula`. The inverse methods (`canonicalizeFunctionName`, `canonicalizeFormula`) return canonical names and invariant stored formula text. This separation lets an editor switch language without changing the workbook's stored formula representation. See [Workbook language](/workbook/language) for the conversion boundary and [Cell language switching](/cell/language-switching) for the interactive editor flow.
 
-Do not pass a locale argument to `functionMetadata`; localization is an explicit profile-aware operation. The current profile catalog is in [Locale profiles](/compatibility/locale-profiles).
+Do not pass a locale argument to `getFunctionMetadata`; localization is an explicit profile-aware operation. The current profile catalog is in [Locale profiles](/compatibility/locale-profiles).
 
 `FILTERXML` evaluates locally on Windows profiles, but returns `#NAME?` on `mac-*` profiles because Mac Excel does not provide it. `WEBSERVICE` is also an unknown name on Mac. A name in the catalog does not imply availability on every host.
 

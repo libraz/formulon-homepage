@@ -32,7 +32,7 @@ Formulon は **526** 件の Excel 関数名を認識します。**511 件の実�
 
 Formulon は認識する関数のほとんどをローカルで評価しますが、Microsoft 365 のクラウドサービス、クラウド Python 実行環境、HTTP クライアント、OLAP キューブ接続、RTD COM プロバイダー、Copilot を内蔵しているわけではありません。
 
-下のパネルは、同じレジストリを実行時に読み出します。一覧は `functionNames()`、正規名・引数の数・対応状況は `functionMetadata(name)` から取得し、件数もこのページではなくエンジンから数えています。「試す」欄では呼び出しをその場で評価できるので、名前は認識するがローカル実装ではない関数が何を返すかを確かめられます。関数メタデータはロケールに依存せず、シグネチャや説明文のような人間向けテキストを持ちません。ホスト側で独自のローカライズ済みヘルプを重ねられます。
+下のパネルは、同じレジストリを実行時に読み出します。一覧は `wb.listFunctionNames()`、正規名・引数の数・対応状況は `wb.getFunctionMetadata(name)` から取得し、件数もこのページではなくエンジンから数えています。「試す」欄では呼び出しをその場で評価できるので、名前は認識するがローカル実装ではない関数が何を返すかを確かめられます。関数メタデータはロケールに依存せず、シグネチャや説明文のような人間向けテキストを持ちません。ホスト側で独自のローカライズ済みヘルプを重ねられます。
 
 <FunctionLookupDemo />
 
@@ -56,9 +56,9 @@ Formulon は認識する関数のほとんどをローカルで評価します�
 
 ## 関数名とローカライズされた数式テキスト
 
-レジストリは正規の英語名を使います。`functionMetadata(name)` はすべてのプロファイルで同じですが、`localizeFunctionName(name, profileId)` と `localizeFormula(formula, profileId)` は選択した Excel プロファイルで利用者が見る表記を返します。逆変換メソッドは正規名と不変の保存用数式テキストを返します。この分離により、エディターの表示言語を切り替えてもワークブックの保存形式を変えずに済みます。変換の境界は [ワークブックの言語](/ja/workbook/language)、対話型エディターの流れは [セルの言語切り替え](/ja/cell/language-switching) を参照してください。
+レジストリは正規の英語名を使います。`getFunctionMetadata(name)` はすべてのプロファイルで同じですが、`localizeFunctionName(name, profileId)` と `localizeFormula(formula, profileId)` は選択した Excel プロファイルで利用者が見る表記を返します。JavaScript ではこれらは `Workbook` のメソッドで、Python ではモジュール関数 `formulon.get_function_metadata`、`formulon.localize_function_name`、`formulon.localize_formula` として提供されます。逆変換メソッド（`canonicalizeFunctionName`、`canonicalizeFormula`）は正規名と不変の保存用数式テキストを返します。この分離により、エディターの表示言語を切り替えてもワークブックの保存形式を変えずに済みます。変換の境界は [ワークブックの言語](/ja/workbook/language)、対話型エディターの流れは [セルの言語切り替え](/ja/cell/language-switching) を参照してください。
 
-`functionMetadata` にロケール引数を渡さないでください。ローカライズはプロファイルを明示する操作です。現在のプロファイル一覧は [ロケールプロファイル](/ja/compatibility/locale-profiles) にあります。
+`getFunctionMetadata` にロケール引数を渡さないでください。ローカライズはプロファイルを明示する操作です。現在のプロファイル一覧は [ロケールプロファイル](/ja/compatibility/locale-profiles) にあります。
 
 `FILTERXML` は Windows プロファイルではローカルで評価しますが、Mac 版 Excel には存在しないため、`mac-*` では `#NAME?` になります。`WEBSERVICE` も Mac では名前が認識されません。関数カタログに名前があることと、選択したホストで使えることは別です。
 

@@ -16,12 +16,12 @@ yarn add @libraz/formulon@0.18.0
 ```ts
 import createFormulon from '@libraz/formulon'
 
-const Module = await createFormulon()
-const result = Module.evalFormula('=SUM(1,2,3)')
-if (result.status.ok) console.log(result.value.number) // 6
+const formulon = await createFormulon()
+const result = formulon.evalFormula('=SUM(1,2,3)')
+if (result.kind === formulon.ValueKind.Number) console.log(result.number) // 6
 ```
 
-The package is ESM-only and needs Node 22 or newer outside the browser. `createFormulon()` is async and loads `formulon.wasm`; call it once per worker or process and keep the `Module` reference.
+The package is ESM-only and needs Node 22 or newer outside the browser. `createFormulon()` is async and loads `formulon.wasm`; call it once per worker or process and keep the returned `Formulon` object, which is frozen and holds `Workbook`, `evalFormula`, and the value tables.
 
 ## Choose an entry point
 
@@ -30,7 +30,7 @@ The package ships two entry points with the same API. `@libraz/formulon` is the 
 ```ts
 import createFormulon from '@libraz/formulon/threads'
 
-const ThreadedModule = await createFormulon()
+const threaded = await createFormulon()
 ```
 
 ::: warning Hosting matters
@@ -57,42 +57,43 @@ Without them, the `@libraz/formulon/threads` factory fails to instantiate becaus
     { label: 'Page load', note: 'COOP / COEP come from this response' },
     { label: 'Choose an entry', note: '@libraz/formulon or its /threads entry' },
     { label: 'Create the module', note: 'Default: serial. /threads: worker pool' },
-    { label: 'Workbook.loadBytes()', note: 'Bytes in; call delete() when done' }
+    { label: 'Workbook.load()', note: 'Bytes in; call dispose() when done' }
   ]"
-  label="Browser startup: the page load supplies the headers, you choose the default or threads entry, the module starts serially or with a worker pool, and Workbook.loadBytes() takes the workbook bytes"
+  label="Browser startup: the page load supplies the headers, you choose the default or threads entry, the module starts serially or with a worker pool, and Workbook.load() takes the workbook bytes"
   caption="Only the /threads entry needs cross-origin isolation; the default entry runs without COOP / COEP."
 />
 
 ## Parallel recalculation
 
-`Workbook.recalc()` is the serial, caller-thread API. `Workbook.recalcParallel(threadCount)` is synchronous and returns `{ status, stats }`. On the default entry it evaluates serially and reports `stats.workerThreadsStarted === 0`; on `@libraz/formulon/threads` it starts up to `threadCount` workers (`0` for automatic detection, at most 8) and returns after they have joined. [WASM API](/api/wasm#method-notes) lists the accepted values.
+`Workbook.recalc()` is the serial, caller-thread API. `Workbook.recalcParallel(threadCount)` is synchronous and returns a `ParallelRecalcStats`; it throws `FormulonError` on failure. On the default entry it evaluates serially and reports `workerThreadsStarted === 0`; on `@libraz/formulon/threads` it starts up to `threadCount` workers (`0` for automatic detection, at most 8) and returns after they have joined. [WASM API](/api/wasm#method-notes) lists the accepted values.
 
 ```ts
-const result = workbook.recalcParallel(0)
-if (!result.status.ok) throw new Error(Module.lastErrorMessage())
+const stats = wb.recalcParallel(0)
+console.log(stats.workerThreadsStarted, stats.cellsEvaluated)
 ```
 
-In a browser the threads entry needs ES module workers and the COOP / COEP headers described above. The scheduler may use fewer workers than requested; `stats` reports how many it started.
+In a browser the threads entry needs ES module workers and the COOP / COEP headers described above. The scheduler may use fewer workers than requested; `workerThreadsStarted` and `workerThreadsUsed` report how many it started and used.
 
 ## Keep bytes explicit
 
 Pass workbook bytes in and receive workbook bytes out. That keeps the UI layer, upload layer, and persistence layer separate from calculation.
 
-Always call `workbook.delete()` when done. WASM `Workbook` handles wrap native memory; they are not ordinary garbage-collected JavaScript objects.
+Always call `wb.dispose()` when done. WASM `Workbook` handles wrap native memory; they are not ordinary garbage-collected JavaScript objects. After `dispose()`, `wb.disposed` is `true` and every other call, including calls on the workbook's `Sheet` handles, throws `FormulonError` with `StatusCode.BindingInvalidHandle`.
 
 ```ts
-const workbook = Module.Workbook.loadBytes(bytes)
+const wb = formulon.Workbook.load(bytes)
 try {
-  if (!workbook.isValid()) throw new Error(Module.lastErrorMessage())
-  const recalculated = workbook.recalc()
-  if (!recalculated.ok) throw new Error(recalculated.message)
+  wb.recalc()
+  const output = wb.save() // Uint8Array
 } finally {
-  workbook.delete()
+  wb.dispose()
 }
 ```
 
+`Workbook.load` throws `FormulonError` on bad input, and `recalc()` and `save()` throw on failure, so no status check follows a call. Where the runtime supports explicit resource management, `using wb = formulon.Workbook.load(bytes)` replaces the try / finally.
+
 ::: tip Lifetime patterns
-Wrap the try / finally in a helper (`withWorkbook(bytes, fn)`) so every call site is consistent. The cost of forgetting `delete()` is a memory leak inside the WASM heap that survives until the page reloads.
+Wrap the try / finally in a helper (`withWorkbook(bytes, fn)`) so every call site is consistent. The cost of forgetting `dispose()` is a memory leak inside the WASM heap that survives until the page reloads.
 :::
 
 ## Memory limits

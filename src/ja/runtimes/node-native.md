@@ -24,21 +24,20 @@ make NODE_NATIVE_BUILD_DIR=build-node-native node-package
 `node-package` は `formulon.node` をビルドし、JavaScript の入口とともに `packages/npm-native/dist/` に配置します。`make node-test` は同じ処理の後にアドオンのテストも実行します。配置したファイルを直接インポートするか、自分の配布フローで公開してください。
 
 ```js
-import { Workbook, ValueKind, evalFormula } from './packages/npm-native/dist/index.mjs'
+import createFormulon from './packages/npm-native/dist/index.mjs'
 
-console.log(evalFormula('=SUM(1,2,3)').value.number) // 6
+const formulon = await createFormulon()
+console.log(formulon.evalFormula('=SUM(1,2,3)').number) // 6
 
-const wb = Workbook.createDefault()
+const wb = formulon.Workbook.createDefault()
 try {
-  const set = wb.setFormula(0, 0, 0, '=1+2')
-  if (!set.ok) throw new Error(`${set.message}: ${set.context}`)
-  const recalculated = wb.recalc()
-  if (!recalculated.ok) throw new Error(`${recalculated.message}: ${recalculated.context}`)
+  const ws = wb.sheet(0)
+  ws.setFormula(0, 0, '=1+2')
+  wb.recalc()
 
-  const result = wb.getValue(0, 0, 0)
-  if (!result.status.ok) throw new Error(`${result.status.message}: ${result.status.context}`)
-  if (result.value.kind === ValueKind.Number) {
-    console.log(result.value.number)
+  const result = ws.getValue(0, 0)
+  if (result.kind === formulon.ValueKind.Number) {
+    console.log(result.number) // 3
   }
 } finally {
   wb.dispose()
@@ -53,22 +52,21 @@ Native Node が向いているのは次の場合です。
 - 大きなワークブックで、WASM ヒープへのコピーや 32-bit アドレス空間が制約になる
 - ブラウザの分離要件なしに並列スケジューラを使いたい
 
-ブラウザで動かす場合、ネイティブアドオンを置けない場合、下表の WASM 専用メソッドが必要な場合は WASM を使います。
+ブラウザで動かす場合や、ネイティブアドオンを置けない場合は WASM を使います。
 
 ## API の範囲
 
-Native Node は [WASM API](/ja/api/wasm#main-workbook-methods) に記載した Workbook メソッドと enum を持ち、戻り値の形と値の意味も同じです。ファクトリが返す `Module` の代わりに、`Workbook` とモジュール関数を名前付きでエクスポートします。関数は `evalFormula`、`version`、`versionString`、`errorDisplayName`、`statusString`、`lastErrorMessage`、`lastErrorContext`、`setLogMinLevel`、`setLogSink`、`mergeFunctionMetadata` です。正確な定義は配置された `index.d.ts` を確認してください。
+Native Node は、WASM パッケージと同じ `Workbook` と `Sheet` のメソッドと enum を持ちます。[WASM API](/ja/api/wasm#main-workbook-methods) に記載があり、引数、戻り値、`FormulonError` による失敗も同じです。WASM パッケージと同様に、`createFormulon()`（既定のエクスポートであり名前付きエクスポートでもあります）は凍結された `Formulon` オブジェクトを返します。このオブジェクトは `Workbook`、`FormulonError`、値のテーブル、およびモジュール関数の `evalFormula`、`getVersion`、`getStatusName`、`getErrorDisplayName`、`setLogMinLevel`、`setLogSink`、`mergeFunctionMetadata` を持ちます。正確な定義は配置された `index.d.ts` を確認してください。
 
 | 違い | WASM | Native Node |
 | --- | --- | --- |
-| ワークブックの解放 | `delete()` | `dispose()`。GC による最終化は予備 |
-| メモリ使用量の推定 | — | `memoryUsage()` |
-| テーブルの作成 | `createTable`、`updateTable`、`removeTable` | —（`tableCount` / `tableAt` のみ） |
-| シートの AutoFilter XML | `getSheetAutoFilterXml`、`setSheetAutoFilterXml` | —（型付きの AutoFilter メソッドのみ） |
-| 名前付きスタイルの XF レコード | `addCellStyleXf` | —（`setCellStyle` は使える） |
-| `loadBytes()` の失敗 | `isValid()` が `false` | `isValid()` が `false`。以降の呼び出しは `kBindingInvalidHandle` を返す |
+| `createFormulon(options)` | `formulon.wasm` を読み込む。`locateFile`、`print`、`printErr` が有効 | すぐに解決する。options は受け付けるが使わない。プラットフォームに合うプリビルドがないと reject する |
+| メモリ使用量の推定 | — | `getMemoryUsage()` |
+| `recalcParallel()` のワーカー | `/threads` 入口だけがワーカーを起動する | 並列スケジューラを常に使える |
+| ログシンクへの配送 | 同期 | エンジンのスレッドで発生した記録は、ネイティブ呼び出しが戻ったあとにシンクへ届く |
+| `FormulonError` の同一性 | `@libraz/formulon` のクラス | 別のクラス。両方のパッケージを読み込む場合は `e.name === 'FormulonError'` で判定する |
 
-`memoryUsage()` は、セル、共有文字列、そのまま保持するパート、ワークブックのメタデータが使うバイト数の推定値で、割り当ての正確な集計ではありません。呼び出すたびに V8 へ報告する外部メモリ量も更新するため、大きなネイティブワークブックが GC から見えるようになります。`dispose()` 後は `0` を返します。
+`getMemoryUsage()` は、セル、共有文字列、そのまま保持するパート、ワークブックのメタデータが使うバイト数の推定値で、割り当ての正確な集計ではありません。呼び出すたびに V8 へ報告する外部メモリ量も更新するため、大きなネイティブワークブックが GC から見えるようになります。`dispose()` 後は `0` を返します。
 
 ## 次に読むもの
 

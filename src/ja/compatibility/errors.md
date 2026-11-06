@@ -7,16 +7,16 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 スプレッドシートのエラーは **値** です。`#DIV/0!` を返した数式はクラッシュしておらず、エラー値を生成しただけです。それを取得したホスト API 呼び出しは成功しています。この区別はすべてのバインディングで保たれます。
 
 ::: info 用語: セルエラーとホスト失敗
-*セルエラー* は `kind = Error` の値であり、バインディングを通じてデータとして流れます。*ホスト失敗* はホスト操作自体の失敗（バイト列の不正・ハンドル失効・入出力エラー・エンジン内部失敗）であり、別の経路（`Status` エンベロープ、例外、非ゼロの終了コード、`fm_status_t`）で報告されます。
+*セルエラー* は `kind = Error` の値であり、バインディングを通じてデータとして流れます。*ホスト失敗* はホスト操作自体の失敗（バイト列の不正・ハンドル失効・入出力エラー・エンジン内部失敗）であり、別の経路（送出された `FormulonError`、非ゼロの終了コード、非ゼロの `fm_status_t`）で報告されます。
 :::
 
 <DiagramLayers
   label="ホスト呼び出しはまず成功か失敗かに分かれます。失敗した呼び出しはホスト失敗の経路で扱い、成功した呼び出しは値を返します。値の種類が Error ならセルエラー値としてインラインに表示し、それ以外はそのまま使います。"
   caption="セルエラーは成功した呼び出しが返すデータであり、ホスト失敗になるのは呼び出し自体が失敗したときだけです。"
   :layers="[
-  { title: 'ホスト API の呼び出し', nodes: [{ label: 'getValue / recalc / save', note: '結果かホスト失敗を返す' }] },
+  { title: 'ホスト API の呼び出し', nodes: [{ label: 'ws.getValue / wb.recalc / wb.save', note: '結果を返すか例外を送出する' }] },
   { title: '呼び出しは失敗したか', nodes: [
-    { label: 'はい: ホスト失敗', note: 'Status・例外・終了コード', tone: 'alt' },
+    { label: 'はい: ホスト失敗', note: 'FormulonError・終了コード・fm_status_t', tone: 'alt' },
     { label: 'いいえ: value.kind を確認', note: '呼び出し自体は成功' }
   ] },
   { title: 'value.kind', nodes: [
@@ -51,7 +51,7 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 
 バインディングはこれらをホスト言語の例外に変換せず、値として保持してください（API 誤用・入出力失敗を報告する場合を除く）。
 
-下のパネルは、この一覧を実行中のエンジンから読み出したうえで、2 つの経路を並べて実行します。片方は呼び出しが成功したまま値としてエラーが返る数式、もう片方は 16 バイトのノイズを渡した `loadBytes()` で、こちらは値そのものが返りません。
+下のパネルは、この一覧を実行中のエンジンから読み出したうえで、2 つの経路を並べて実行します。片方は呼び出しが成功したまま値としてエラーが返る数式、もう片方は 16 バイトのノイズを渡した `Workbook.load()` で、こちらは値そのものが返りません。
 
 <ErrorsDemo />
 
@@ -59,32 +59,49 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 
 | 実行入口 | ホスト側の失敗経路 |
 | --- | --- |
-| WASM | `status.ok === false`、または無効なワークブックハンドルと `lastErrorMessage()` |
-| Python | `FormulonError` |
+| WASM、Native Node | 呼び出しが `FormulonError` を送出します。`code` は `StatusCode` で、`message` と `context` が内容を説明します |
+| Python | 呼び出しが `FormulonError` を送出します。`code` は `StatusCode` で、`message` と `context` が内容を説明します |
 | CLI | 非ゼロ終了コード + stderr 診断 |
 | C ABI | 非ゼロ `fm_status_t` + `fm_last_error_message()` / `fm_last_error_context()` |
 | MCP | 構造化データを含む MCP エラー応答 |
-| Native Node | 戻り値エンベロープの `status.ok === false` |
+
+何も見つからないときに `null` を返すと文書化されているメソッド（`getDefinedName`、`getComment`、`parseReference`）は、例外を送出しません。
+
+Python の例外はすべて `FormulonError` のサブクラスで、`code` によって選ばれます。各サブクラスは組み込み例外も継承するので、汎用の `except` 節でも対応する失敗を捕捉できます。
+
+| 例外 | 送出される場合 | 継承する組み込み例外 |
+| --- | --- | --- |
+| `InvalidArgumentError` | `StatusCode.INVALID_ARGUMENT` | `ValueError` |
+| `NotFoundError` | `NOT_FOUND`、`EVAL_LAMBDA_NOT_FOUND`、`PIVOT_FIELD_NOT_FOUND` | `KeyError` |
+| `IndexOutOfRangeError` | `SHEET_INDEX_OUT_OF_RANGE`、`INDEX_OUT_OF_RANGE` | `IndexError` |
+| `WorkbookClosedError` | `BINDING_INVALID_HANDLE`、`close()` 後の操作すべて | `ValueError` |
+
+上記以外のステータスは `FormulonError` 自体が送出されます。たとえば `set_formula` の `PARSER_UNEXPECTED_TOKEN` や `Workbook.load` の `IO_ZIP_CORRUPT` です。`str(e)` はメッセージで、コンテキストが空でなければ後ろに `[context]` が付きます。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.getStatusName(code)` で取得します。
 
 ## バインディング引数の検証
 
 WASM と Native Node の JavaScript バインディングは、どちらもエンジン呼び出しの前にすべての位置引数を同じ規則で検査します。必須引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError`、有限でない値・小数・範囲外の整数は `RangeError` になります。どちらのパッケージも、欠落した引数を `0`、`""`、`false`、空オブジェクトで補いません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。位置引数の 64 bit カーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。孤立した UTF-16 サロゲートを含む文字列フィールドは、その位置に U+FFFD を格納します。
 
-長さの違う配列や関数でないコールバックなど、メソッドがステータスで報告する不正な引数は、どちらのパッケージでも `kInvalidArgument`（2）を返します。Python は、小数または範囲外の整数に `ValueError` を送出し、`Value` はペイロードが種類に合わないとき `ValueError` または `TypeError` を送出します。
+`setIterativeProgress` に渡すような、関数でないコールバックは `TypeError` になります。型は正しくてもエンジンが拒否する引数（たとえば 7 を超えるアウトラインレベル）は、どちらの JavaScript パッケージでも `StatusCode.InvalidArgument`（2）の `FormulonError` を送出します。Python は、小数または範囲外の整数に `ValueError` を送出し、`Value` はペイロードが種類に合わないとき `ValueError` または `TypeError` を送出します。
 
-`loadBytes` や画像 API などのバイト入力には `Uint8Array` が必要です。Node の `Buffer` は `Uint8Array` なので使えますが、文字列は使えません。ネストした文字列項目は JavaScript の文字列または 1 バイトバッファーを受け取り、Native Node では `Buffer` も該当します。これらのバインディング入力の結果は `Status` の戻り値と Excel のセルエラー値とは別のものです。引数の形をバインディングがステータス結果で返す API では、結果フィールドを読む前にそのステータスを確認してください。
+`Workbook.load` や画像 API などのバイト入力には `Uint8Array` が必要です。Node の `Buffer` は `Uint8Array` なので使えますが、文字列は使えません。ネストした文字列項目は JavaScript の文字列または 1 バイトバッファーを受け取り、Native Node では `Buffer` も該当します。バインディングが拒否した入力（`TypeError`、`RangeError`）は、`FormulonError` とも Excel のセルエラー値とも別のものです。
 
 ## 引数と構造の検査が返すステータス {#statuses-returned-by-argument-and-structure-checks}
 
+以下は、送出される `FormulonError` の `code` を `StatusCode` のメンバー名で示したものです。Python では大文字のスネークケース（`StatusCode.INVALID_ARGUMENT`）で綴ります。
+
 | ステータス | 返る場合 |
 | --- | --- |
-| `kInvalidArgument`（2） | インデックス、個数、アウトラインレベル（7 超）が範囲外、`xf_index` がセル XF テーブルの外、表示中の唯一のシートを非表示または削除しようとした、コールバックが関数でない。 |
-| `kPreconditionFailed`（9） | 行・列の挿入と削除がデータテーブル、従来の配列ブロック、ピボットテーブルを横切る、またはそれらやテーブルをグリッドの端より先へ押し出す。データテーブルの結果範囲へセルを書き込む。 |
-| `kInvalidSheetName`（5051） | シート名が空、長すぎる、使えない文字を含む、アポストロフィで始まるまたは終わる、大文字小文字を同一視すると別の名前と重なる。`win-*` プロファイルでは、大文字小文字を問わず `History` も該当する。 |
-| `kIoSheetCorrupt`（5012） | 読み込んだ `.xlsx` または `.xlsb` に、アポストロフィで始まるまたは終わるシート名がある。 |
-| `kIoFileTooLarge`（5002） | ファイルから読んだサイズが読み込み時の上限を超える（たとえば 2^25 レコードスロットを超えるピボットキャッシュ）。 |
-| `kGraphRecalcReentrant`（4005） | `Workbook` のメソッドを、そのワークブック自身の反復計算の進捗コールバックから呼んだ。JS パッケージでは、このコードを名指しした `TypeError` になる。 |
-| `kBindingUtf8EncodingError`（7002） | C ABI のテキスト引数が整形式の UTF-8 でない。 |
+| `InvalidArgument`（2） | 個数やアウトラインレベル（7 超）が範囲外、表示中の唯一のシートを非表示にしようとした、シートハンドルに渡した A1 アドレスにシート名が付いている、または複数セルにまたがっている。 |
+| `IndexOutOfRange`（5054） | コレクションのインデックスが末尾を超えている（たとえばセル XF テーブルの外の `xf_index`）。 |
+| `SheetIndexOutOfRange`（5050） | シートのインデックスが最後のシートを超えている。 |
+| `CannotRemoveLastSheet`（5052） | 唯一のシートを削除しようとした。 |
+| `PreconditionFailed`（9） | 行・列の挿入と削除がデータテーブル、従来の配列ブロック、ピボットテーブルを横切る、またはそれらやテーブルをグリッドの端より先へ押し出す。データテーブルの結果範囲へセルを書き込む。 |
+| `InvalidSheetName`（5051） | シート名が空、長すぎる、使えない文字を含む、アポストロフィで始まるまたは終わる、大文字小文字を同一視すると別の名前と重なる。`win-*` プロファイルでは、大文字小文字を問わず `History` も該当する。 |
+| `IoSheetCorrupt`（5012） | 読み込んだ `.xlsx` または `.xlsb` に、アポストロフィで始まるまたは終わるシート名がある。 |
+| `IoFileTooLarge`（5002） | ファイルから読んだサイズが読み込み時の上限を超える（たとえば 2^25 レコードスロットを超えるピボットキャッシュ）。 |
+| `GraphRecalcReentrant`（4005） | `Workbook` のメソッドを、そのワークブック自身の反復計算の進捗コールバックから呼んだ。JS パッケージでは `FormulonError` として送出し、何も変更しない。 |
+| `BindingUtf8EncodingError`（7002） | C ABI のテキスト引数が整形式の UTF-8 でない。 |
 
 ## 数式テキストの入力経路 {#formula-text-entry-paths}
 
@@ -92,13 +109,13 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 
 | 入力経路 | 結果 | ワークブックの変更 |
 | --- | --- | --- |
-| `setFormula()` / `set_formula()` | ホストステータス `kParserUnexpectedToken` | 既存セルの数式とキャッシュ値は変わりません。 |
+| `ws.setFormula()` / `ws.set_formula()` | `StatusCode.ParserUnexpectedToken`（1000）の `FormulonError` が送出されます | 既存セルの数式とキャッシュ値は変わりません。 |
 | 不正な保存済み数式を含むインポート済みワークブック | 保存テキストは保持され、`recalc()` 後にセルは `#NAME?` になります | ワークブック記録を保持するため、内容を確認して書き換えられます。 |
-| `evaluateFormulaText()` / `evalFormula()` / `eval_formula()` | 評価は成功し、エンベロープの値として `#NAME?` が返ります | 読み取り専用で、セルや依存グラフは変わりません。 |
+| `ws.evaluateFormula()` / `evalFormula()` / `eval_formula()` | 種類が `Error` で `#NAME?` を持つ `Value` が返ります。呼び出しは例外を送出しません | 読み取り専用で、セルや依存グラフは変わりません。 |
 
-関数呼び出しが 65 段を超えてネストした数式は、Excel と同じく解析診断 `NestedFormulaTooDeep` で拒否され、セルは以前の数式を保ちます。丸括弧 256 段、単項符号 1024 個までは解析と評価ができます。
+関数呼び出しが 65 段を超えてネストした数式は、Excel と同じく解析診断 `NestedFormulaTooDeep` で拒否されます。setter は `ParserUnexpectedToken` を送出し、セルは以前の数式を保ちます。丸括弧 256 段、単項符号 1024 個までは解析と評価ができます。
 
-たとえば `=SUM(` は、厳密な数式 setter では `kParserUnexpectedToken` で拒否されます。同じ不正テキストがインポートファイルから入ると保持され、アドホック評価ではセルエラー `#NAME?` が返ります。どちらも一般的なホスト例外へまとめないでください。setter のステータスは要求した変更が起きなかったためホスト側の失敗であり、`#NAME?` はインポートまたはアドホック評価経路が返すセル値です。
+たとえば `=SUM(` は、厳密な数式 setter では拒否され、`StatusCode.ParserUnexpectedToken` の `FormulonError` が送出されます。同じ不正テキストがインポートファイルから入ると保持され、アドホック評価ではセルエラー `#NAME?` が返ります。どちらも一般的なホスト例外へまとめないでください。setter の失敗は要求した変更が起きなかったためホスト側の失敗であり、`#NAME?` はインポートまたはアドホック評価経路が返すセル値です。
 
 setter、インポート済み数式、アドホック評価のケースは、Formulon ソースツリーの `tests/c_api/formulon_c_formula_entry_test.cpp` と `src/eval/adhoc_eval.cpp` で検証しています。
 
@@ -117,38 +134,74 @@ setter、インポート済み数式、アドホック評価のケースは、Fo
 
 ## 処理パターン
 
+ホスト失敗は例外として送出されるので、呼び出しを `try` で囲みます。セルエラーは値として返るので、`kind` の分岐で扱います。
+
 ::: code-group
 
 ```ts [WASM]
-const result = wb.getValue(0, 0, 0)
-if (!result.status.ok) throw new Error(result.status.message)
+import createFormulon, { FormulonError } from '@libraz/formulon'
 
-const value = result.value
-if (value.kind === ValueKind.Error) {
-  // セルエラー ─ ユーザーに表示するだけで throw しない。
-  showInline(Module.errorDisplayName(value.errorCode))
-} else if (value.kind === ValueKind.Number) {
-  consume(value.number)
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setFormula(0, 0, '=1/0')
+  wb.recalc()
+
+  const value = ws.getValue(0, 0)
+  if (value.kind === formulon.ValueKind.Error) {
+    // cell error: surface it to the user, do not throw.
+    console.log(formulon.getErrorDisplayName(value.errorCode)) // #DIV/0!
+  } else if (value.kind === formulon.ValueKind.Number) {
+    console.log(value.number)
+  }
+} catch (e) {
+  // host failure: the call itself did not complete.
+  if (!(e instanceof FormulonError)) throw e
+  console.error(formulon.getStatusName(e.code), e.message)
+} finally {
+  wb.dispose()
 }
 ```
 
 ```ts [Native Node]
-import { errorDisplayName, ValueKind } from '@libraz/formulon-native'
+import createFormulon from './packages/npm-native/dist/index.mjs'
 
-const result = wb.getValue(0, 0, 0)
-if (!result.status.ok) throw new Error(result.status.message)
-const value = result.value
-if (value.kind === ValueKind.Error) showInline(errorDisplayName(value.errorCode))
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setFormula(0, 0, '=1/0')
+  wb.recalc()
+
+  const value = ws.getValue(0, 0)
+  if (value.kind === formulon.ValueKind.Error) {
+    console.log(formulon.getErrorDisplayName(value.errorCode)) // #DIV/0!
+  }
+} finally {
+  wb.dispose()
+}
 ```
 
 ```python [Python]
-from formulon import ValueKind, error_display_name
+import formulon
+from formulon import FormulonError, ValueKind, Workbook
 
-v = wb.get_value(0, 0, 0)
-if v.kind is ValueKind.ERROR:
-    show_inline(error_display_name(v.error_code))
-elif v.kind is ValueKind.NUMBER:
-    consume(v.number)
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    try:
+        ws.set_formula(0, 0, "=1/0")
+        wb.recalc()
+        v = ws.get_value(0, 0)
+    except FormulonError as e:
+        # host failure: the call itself did not complete.
+        print(e.code.name, e.message)
+    else:
+        if v.kind is ValueKind.ERROR:
+            # cell error: surface it to the user, do not raise.
+            print(formulon.get_error_display_name(v.error_code))  # #DIV/0!
+        elif v.kind is ValueKind.NUMBER:
+            print(v.number)
 ```
 
 :::

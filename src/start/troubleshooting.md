@@ -18,7 +18,7 @@ This page covers common integration failures.
     {
       title: 'Workbook results',
       nodes: [
-        { label: 'loadBytes returns invalid', note: 'Check isValid(), read lastErrorMessage()' },
+        { label: 'Workbook.load throws', note: 'Catch FormulonError, read code and message' },
         { label: '#DIV/0! or #VALUE! in a cell', note: 'Excel errors are values; check the kind' }
       ]
     },
@@ -31,7 +31,7 @@ This page covers common integration failures.
     }
   ]"
   label="Troubleshooting quick reference, grouped into browser and bundler symptoms, workbook result symptoms, and Python and CLI symptoms, each with its first fix"
-  caption="A cell showing #DIV/0! is a result, not a host failure; host failures arrive as statuses, exceptions or non-zero exits."
+  caption="A cell showing #DIV/0! is a result, not a host failure; host failures arrive as exceptions or non-zero exits."
 />
 
 ## Browser says SharedArrayBuffer is unavailable
@@ -63,30 +63,32 @@ export default defineConfig({
 })
 ```
 
-## Workbook load returns an invalid handle
+## Workbook load throws
 
-In WASM, `loadBytes(bytes)` does not throw on bad input. Check `wb.isValid()` immediately and read `Module.lastErrorMessage()`; for a file that is not a ZIP archive, the message comes from the ZIP reader.
+`Workbook.load(bytes)` throws `FormulonError` on bad input. Empty input fails with `StatusCode.InvalidArgument`; a file that is not a ZIP archive fails with `StatusCode.IoZipCorrupt`, and the message comes from the ZIP reader. `context` carries structured `key=value` detail.
 
 ```ts
-const wb = Module.Workbook.loadBytes(bytes)
+import createFormulon, { FormulonError } from '@libraz/formulon'
+
+const formulon = await createFormulon()
 try {
-  if (!wb.isValid()) {
-    throw new Error(Module.lastErrorMessage())
-  }
-} finally {
-  wb.delete()
+  const wb = formulon.Workbook.load(bytes)
+  wb.dispose()
+} catch (e) {
+  if (!(e instanceof FormulonError)) throw e
+  console.error(e.code, e.message, e.context)
 }
 ```
 
-Python's `Workbook.load(data)` raises `FormulonError` instead of returning an invalid handle.
+Python's `Workbook.load(data)` raises `FormulonError` the same way (`InvalidArgumentError` for empty input), and also accepts a path or a binary stream.
 
 ## Formula returns an Excel error
 
-Excel errors are values. `#DIV/0!`, `#VALUE!`, and `#NAME?` do not mean the host API failed. Check `value.kind` for `ValueKind.Error` and read `value.errorCode` (`error_code` in Python); `Module.errorDisplayName(code)` turns the code into text such as `#DIV/0!`.
+Excel errors are values. `#DIV/0!`, `#VALUE!`, and `#NAME?` do not mean the host API failed. Check `value.kind` for `ValueKind.Error` and read `value.errorCode` (`error_code` in Python); `formulon.getErrorDisplayName(code)` (Python `get_error_display_name`) turns the code into text such as `#DIV/0!`.
 
 The CLI follows the same rule for malformed `eval` syntax: `formulon eval '=SUM('` prints `#NAME?` to stdout and exits `0`. Check stdout when a script must reject malformed formula text; a non-zero exit is reserved for usage, IO, or engine failures.
 
-Workbook mutation has a separate parse boundary. `setFormula()` rejects malformed text with the `kParserUnexpectedToken` status and leaves the existing formula and cached value unchanged. A malformed formula already stored in an XLSX or XLSB file can still be loaded; after `recalc()` its cell value is `#NAME?`. This lets a file round-trip while exposing the bad formula to a compatibility check.
+Workbook mutation has a separate parse boundary. `setFormula()` rejects malformed text by throwing `FormulonError` with `StatusCode.ParserUnexpectedToken` (Python `PARSER_UNEXPECTED_TOKEN`) and leaves the existing formula and cached value unchanged. A malformed formula already stored in an XLSX or XLSB file can still be loaded; after `recalc()` its cell value is `#NAME?`. This lets a file round-trip while exposing the bad formula to a compatibility check.
 
 ## A validation unexpectedly rejects blank cells
 

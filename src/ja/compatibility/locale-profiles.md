@@ -12,18 +12,18 @@ Excel 365 のホストとロケールの組に名前を付け、互換性の根�
 
 ## 現在のプロファイル
 
-Formulon は 28 個のプロファイル ID を提供します。形式は `{mac,win}-365-{ja_JP,en_US,de_DE,fr_FR,zh_CN,ko_KR,th_TH,es_ES,es_MX,pt_BR,ru_RU,zh_TW,it_IT,nl_NL}` です。新しいワークブックは、別のプロファイルを選択しない限り `win-365-en_US` を使います。`createForProfile(profileId)` を使うと、そのロケールの Excel と同じフォント、スタイル名、シート名を持つワークブックを作れます。詳しくは [ワークブックの流れ](/ja/workbook/lifecycle) を参照してください。
+Formulon は 28 個のプロファイル ID を提供します。形式は `{mac,win}-365-{ja_JP,en_US,de_DE,fr_FR,zh_CN,ko_KR,th_TH,es_ES,es_MX,pt_BR,ru_RU,zh_TW,it_IT,nl_NL}` です。新しいワークブックは、別のプロファイルを選択しない限り `win-365-en_US` を使います。`Workbook.createForProfile(profileId)`（Python では `Workbook.create_for_profile`）を使うと、そのロケールの Excel と同じフォント、スタイル名、シート名を持つワークブックを作れます。詳しくは [ワークブックの流れ](/ja/workbook/lifecycle) を参照してください。
 
 | ホスト | プロファイル | 測定状況 |
 | --- | --- | --- |
 | Mac Excel 365 | 14 ロケールすべてに対する `mac-365-` | 14 個すべて実測済みです。`mac-365-ja_JP` が数式と条件付き書式の主 Oracle で、ほかの 13 ロケールにも専用の数式ゴールデンがあります。 |
 | Windows Microsoft 365 | 14 ロケールすべてに対する `win-365-` | `win-365-ja_JP` は実測済みで、ワークブック（ピボットテーブルと印刷）の Oracle です。ほかの 13 個は、Windows での取得に置き換わるまで推定値です。 |
 
-`localeFacts(profileId)` は測定状況を 2 つのフラグで返します。`measured` は区切り文字や通貨などのロケール情報、`collationMeasured` は文字列の照合順序についての測定状況です。後者はすべての Mac プロファイルで true、`win-365-ja_JP` を含むすべての Windows プロファイルで false です。どちらも個々の関数が実装済みかどうかは示しません。Python と C のフィールド名は `collation_measured` です。
+`wb.getLocaleFacts(profileId)`（Python では `formulon.get_locale_facts(profile_id)`）は測定状況を 2 つのフラグで返します。`measured` は区切り文字や通貨などのロケール情報、`collationMeasured` は文字列の照合順序についての測定状況です。後者はすべての Mac プロファイルで true、`win-365-ja_JP` を含むすべての Windows プロファイルで false です。どちらも個々の関数が実装済みかどうかは示しません。Python と C のフィールド名は `collation_measured` です。
 
 ## ロケール情報
 
-次の値は現在の `localeFacts()` の内容です。`配列` 列は（列区切り、行区切り）です。通貨の `prefix` / `suffix` は記号の位置を示し、`space` は記号と数値の間に 1 個の空白を出力することを示します。これらのスカラー値は同じロケールの Mac と Windows で共通で、`measured` の値だけが上記の測定状況に従って変わります。
+次の値は現在の `getLocaleFacts()` の内容です。`配列` 列は（列区切り、行区切り）です。通貨の `prefix` / `suffix` は記号の位置を示し、`space` は記号と数値の間に 1 個の空白を出力することを示します。これらのスカラー値は同じロケールの Mac と Windows で共通で、`measured` の値だけが上記の測定状況に従って変わります。
 
 | ロケール | 小数 | 桁区切り | リスト | 配列 | 真偽値の名前 | 日付順 | 通貨 |
 | --- | ---: | ---: | ---: | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ Formulon は 28 個のプロファイル ID を提供します。形式は `{mac
 | `it_IT` | `,` | `.` | `;` | `\ .` | `VERO` / `FALSO` | `dmy` | `€`、suffix、空白、2 桁 |
 | `nl_NL` | `,` | `.` | `;` | `\ ;` | `WAAR` / `ONWAAR` | `dmy` | `€`、prefix、空白、2 桁 |
 
-`localeFacts()` は、ローカライズされたエラー名も返します。R1C1 の文字、日付・時刻名、`TEXT()` の書式規則はプロファイルが内部で制御しますが、公開されている `LocaleFacts` の結果には含まれません。これらを通貨や区切り文字の表から推測しないでください。
+`getLocaleFacts()` は、ローカライズされたエラー名も `errorNames` で返します。同じ一覧は `wb.listLocaleErrorNames(profileId)`（Python では `formulon.list_locale_error_names()`）でも取得できます。R1C1 の文字、日付・時刻名、`TEXT()` の書式規則はプロファイルが内部で制御しますが、公開されている `LocaleFacts` の結果には含まれません。これらを通貨や区切り文字の表から推測しないでください。
 
 ## コードページと文字幅
 
@@ -60,7 +60,7 @@ Formulon は 28 個のプロファイル ID を提供します。形式は `{mac
 
 ## ピボットのラベル
 
-ピボットの見出しもプロファイルデータです。以下では `␠` が保存される末尾の空白を表します。`grand total` は通常の合計見出し、`hierarchy total` は `localeFacts()` が返す階層合計見出しです。
+ピボットの見出しもプロファイルデータです。以下では `␠` が保存される末尾の空白を表します。`grand total` は通常の合計見出し、`hierarchy total` は階層合計見出しです。
 
 | ロケール | Grand total | Hierarchy total | 行の接頭辞 | 列の接頭辞 | 値の接頭辞 |
 | --- | --- | --- | --- | --- | --- |
@@ -93,7 +93,7 @@ Formulon は 28 個のプロファイル ID を提供します。形式は `{mac
 - シート名の規則（`win-*` プロファイルでは、追加と名前変更で大文字小文字を問わず `History` を拒否し、`mac-*` プロファイルでは受け付けます）
 - ピボットテーブルのラベルとレイアウトの既定値
 
-数式は、英語の関数名と不変の区切り文字で保存されます。プロファイルが変えるのは数式テキストの解釈と結果の表示であり、保存形式ではありません。`functionMetadata(name)` はロケールに依存せず、構造的なメタデータを返します。利用者向けの関数名や数式テキストを変える場合は、プロファイル対応のローカライズメソッドを使ってください。[ワークブックの言語ガイド](/ja/workbook/language)で境界を、[セルの言語切り替え](/ja/cell/language-switching)でエディターの挙動を説明しています。
+数式は、英語の関数名と不変の区切り文字で保存されます。プロファイルが変えるのは数式テキストの解釈と結果の表示であり、保存形式ではありません。`wb.getFunctionMetadata(name)`（Python では `formulon.get_function_metadata(name)`）はロケールに依存せず、構造的なメタデータを返します。利用者向けの関数名や数式テキストを変える場合は、プロファイル対応のローカライズメソッドを使ってください。[ワークブックの言語ガイド](/ja/workbook/language)で境界を、[セルの言語切り替え](/ja/cell/language-switching)でエディターの挙動を説明しています。
 
 ::: warning プロファイルを暗黙に切り替えない
 同じ数式に見えても、別プロファイルで再計算すると結果が変わる場合があります。アプリが対象にするプロファイル ID を永続化し、起動時に確認してください。
@@ -106,19 +106,17 @@ JavaScript バインディングでは次のように選択します。
 ::: code-group
 
 ```ts [WASM / Native Node]
+// wb is an initialized Workbook.
 const selected = 'mac-365-de_DE'
-const status = wb.setExcelProfileId(selected)
-if (!status.ok) throw new Error(status.message)
-const profile = wb.excelProfileId()
-if (!profile.status.ok) throw new Error(profile.status.message)
-console.log(profile.value) // mac-365-de_DE
+wb.setExcelProfileId(selected) // throws FormulonError for an unknown id
+console.log(wb.getExcelProfileId()) // mac-365-de_DE
 wb.recalc()
 ```
 
 ```python [Python]
 selected = "mac-365-de_DE"
 wb.set_excel_profile_id(selected)
-print(wb.excel_profile_id())  # mac-365-de_DE
+print(wb.get_excel_profile_id())  # mac-365-de_DE
 wb.recalc()
 ```
 

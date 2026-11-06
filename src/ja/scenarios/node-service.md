@@ -18,7 +18,7 @@ Native Node はワークブックのバイト列を WASM ヒープへコピー�
     { label: '検証', note: '読み込み前にバイト数の上限を確認' },
     { label: 'バイト列を読み込む', note: '読み込み後にセル数の上限を確認' },
     { label: '入力値とプロファイルを設定', note: 'win-365-en_US などを指定' },
-    { label: 'recalc()', note: '読む前にステータスを確認' },
+    { label: 'wb.recalc()', note: '失敗すると FormulonError を送出' },
     { label: '検査値と結果を読む', note: '値と診断情報' },
     { label: '応答を返す', note: 'JSON、または保存したワークブック' }
   ]"
@@ -49,7 +49,7 @@ Native Node はワークブックのバイト列を WASM ヒープへコピー�
   caption="Native Node を選ぶのはバイナリを用意できる環境だけで、数式の結果はどちらでも同じになるはずです。"
 />
 
-Native Node と WASM は計算処理の流れを共有しますが、Workbook のメソッド構成は同一ではありません。テーブル作成、AutoFilter XML、`addCellStyleXf` が必要な場合は、選択前に [パッケージと実行入口](/ja/api/surfaces) を確認してください。型付き AutoFilter と `setCellStyle` は両方で使えます。状態確認と明示的な解放を含むサービス向けの例は [Native Node 連携](/ja/runtimes/node-native) にあります。
+Native Node と WASM は、同じ `Workbook` と `Sheet` のメソッド、同じ `FormulonError` による失敗、同じ値の意味を持ちます。ネイティブだけのメソッドは `wb.getMemoryUsage()` の 1 つです。JavaScript の 2 つのバインディングと Python の違いは [パッケージと実行入口](/ja/api/surfaces) にまとめています。エラー処理と明示的な解放を含むサービス向けの例は [Native Node 連携](/ja/runtimes/node-native) にあります。
 
 ## サービス境界
 

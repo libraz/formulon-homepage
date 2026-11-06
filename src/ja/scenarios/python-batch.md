@@ -17,12 +17,12 @@ description: スケジュール実行のジョブやノートブックの Python
   :steps="[
     { label: 'テンプレートを読む', note: 'ファイルシステムのバイト列' },
     { label: 'Workbook.load(bytes)', note: 'with ブロックで使う' },
-    { label: '入力を設定', note: 'set_number / set_formula' },
+    { label: '入力を設定', note: 'ws.set_number / ws.set_formula' },
     { label: 'recalc()', note: '依存する数式を評価' },
-    { label: '検証', note: '対象セルを get_value で確認' },
+    { label: '検証', note: '対象セルを ws.get_value で確認' },
     { label: 'save() か例外', note: '成功は書き込み、失敗はログと例外' }
   ]"
-  label="バッチジョブの流れ。テンプレートのバイト列を読み込み、Workbook.load、set_number / set_formula で入力を設定し、recalc、get_value で検証する。検証に成功したら save して書き込み、失敗したらログを記録して例外を送出する"
+  label="バッチジョブの流れ。テンプレートのバイト列を読み込み、Workbook.load、ws.set_number / ws.set_formula で入力を設定し、recalc、ws.get_value で検証する。検証に成功したら save して書き込み、失敗したらログを記録して例外を送出する"
   caption="with ブロックにより、例外を送出する経路でもエンジンのハンドルが解放されます。"
 />
 
@@ -31,14 +31,15 @@ description: スケジュール実行のジョブやノートブックの Python
 ## ジョブの例
 
 ```python
+import datetime
 from pathlib import Path
 from formulon import Workbook
 
 def recalc_report(input_path: Path, output_path: Path, revenue: float) -> None:
     with Workbook.load(input_path.read_bytes()) as wb:
         wb.set_excel_profile_id("win-365-en_US")
-        wb.set_pinned_now(2026, 10, 9, 9, 30, 0)
-        wb.set_number(0, 3, 1, revenue)  # Sheet1 の B4
+        wb.set_pinned_now(datetime.datetime(2026, 10, 9, 9, 30, 0))
+        wb[0].set_number(3, 1, revenue)  # Sheet1 の B4
         wb.recalc()
         output_path.write_bytes(wb.save())
 
@@ -50,6 +51,7 @@ recalc_report(Path("template.xlsx"), Path("report.xlsx"), 125_000.0)
 ## 複数セルを変更する
 
 ```python
+import datetime
 from formulon import Workbook, ValueKind
 
 INPUTS = [
@@ -60,19 +62,19 @@ INPUTS = [
 
 with Workbook.load(template_bytes) as wb:
     wb.set_excel_profile_id("win-365-en_US")
-    wb.set_pinned_now(2026, 10, 9, 9, 30, 0)
+    wb.set_pinned_now(datetime.datetime(2026, 10, 9, 9, 30, 0))
     for sheet, row, col, value in INPUTS:
-        wb.set_number(sheet, row, col, value)
+        wb[sheet].set_number(row, col, value)
     wb.recalc()
 
-    margin = wb.get_value(0, 8, 1)  # B9: gross margin
+    margin = wb[0].get_value(8, 1)  # B9: gross margin
     if margin.kind is ValueKind.NUMBER and margin.number < 0:
         raise RuntimeError(f"Negative margin: {margin.number}")
 
     output_path.write_bytes(wb.save())
 ```
 
-セルの変更には主に `set_number` / `set_text` / `set_formula` を使います。座標は 0 始まりの `(sheet, row, col)` です。詳しくは [ワークブック操作](/ja/workbook/operations) を参照してください。
+セルの変更には主に `Sheet` の `set_number` / `set_text` / `set_formula` を使います。シートはインデックス（`wb[0]`）または名前（`wb["Sheet1"]`）で取得し、座標は 0 始まりの `(row, col)` です。詳しくは [ワークブック操作](/ja/workbook/operations) を参照してください。
 
 ## 検証パターン
 
@@ -98,7 +100,7 @@ from formulon import Workbook, FormulonError, ValueKind
 try:
     with Workbook.load(blob) as wb:
         wb.recalc()
-        value = wb.get_value(0, 0, 0)
+        value = wb[0].get_value(0, 0)
         if value.kind is ValueKind.ERROR:
             # セルの Excel エラー ─ 例外にせずデータとして処理
             log.warning("cell error: %s", value.error_code)

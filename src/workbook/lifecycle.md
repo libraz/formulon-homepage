@@ -21,59 +21,39 @@ The in-memory representation of a workbook after parsing — sheets, cells, styl
 
 ## Create a profile-shaped workbook
 
-`createDefault()` / `create_default()` creates one `Sheet1` with the default runtime profile `win-365-en_US`. To start with the locale-specific template Excel uses for a new workbook, call `createForProfile(profileId)` in WASM or Native Node, or `create_for_profile(profile_id)` in Python. The factory sets the profile, body font, localized Normal style and first sheet names, page margins, and Mac row and base-column metrics. CJK locales also receive a phonetic font and vertically centred Normal style. Mac defaults are measured; Windows defaults are estimates. No theme part is created, so the engine resolves the default Office theme.
+`createDefault()` / `create_default()` creates one `Sheet1` with the default runtime profile `win-365-en_US`. To start with the locale-specific template Excel uses for a new workbook, call `Workbook.createForProfile(profileId)` in JavaScript (WASM and Native Node), or `Workbook.create_for_profile(profile_id)` in Python. The factory sets the profile, body font, localized Normal style and first sheet names, page margins, and Mac row and base-column metrics. CJK locales also receive a phonetic font and vertically centred Normal style. Mac defaults are measured; Windows defaults are estimates. No theme part is created, so the engine resolves the default Office theme.
 
 ::: code-group
 
-```ts [WASM]
-// Module is initialized with await createFormulon().
-const wb = Module.Workbook.createForProfile('mac-365-ja_JP')
-try {
-  if (!wb.isValid()) throw new Error(Module.lastErrorMessage())
-  console.log(wb.excelProfileId().value, wb.getFont(0).name)
-} finally {
-  wb.delete()
-}
-```
+```ts [JavaScript]
+import createFormulon from '@libraz/formulon'
 
-```ts [Native Node]
-import { Workbook } from '@libraz/formulon-native'
-
-const wb = Workbook.createForProfile('mac-365-ja_JP')
-try {
-  console.log(wb.excelProfileId().value, wb.getFont(0).name)
-} finally {
-  wb.dispose()
-}
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createForProfile('mac-365-ja_JP')
+console.log(wb.getExcelProfileId(), wb.getFont(0).name) // mac-365-ja_JP 游ゴシック
 ```
 
 ```python [Python]
 from formulon import Workbook
 
 with Workbook.create_for_profile("mac-365-ja_JP") as wb:
-    print(wb.excel_profile_id(), wb.get_font(0).name)
+    print(wb.get_excel_profile_id(), wb.get_font(0).name)  # mac-365-ja_JP 游ゴシック
 ```
 
 :::
 
-`setExcelProfileId()` / `set_excel_profile_id()` on a loaded workbook changes the runtime calculation profile and dirties dependent state. It does not apply the new-workbook fonts, sheet names, margins, or other template defaults.
+Native Node exposes the same `Workbook` through the `createFormulon()` of its staged entry; see [Native Node](/runtimes/node-native).
+
+`wb.setExcelProfileId()` / `wb.set_excel_profile_id()` on a loaded workbook changes the runtime calculation profile and dirties dependent state. It does not apply the new-workbook fonts, sheet names, margins, or other template defaults.
 
 ## Open
 
-Load `.xlsx` or `.xlsb` bytes and check the handle before using it. The format is detected from the package contents, not from a file name:
+Load `.xlsx` or `.xlsb` bytes with `Workbook.load`. The format is detected from the package contents, not from a file name. A load that fails throws `FormulonError`: empty input is `StatusCode.InvalidArgument`, and bytes that are not a ZIP package throw a `StatusCode.Io*` code. Python's `Workbook.load` also accepts a path or a binary file object, and raises `FormulonError` (an `InvalidArgumentError` for empty input):
 
 ::: code-group
 
-```ts [WASM]
-const wb = Module.Workbook.loadBytes(bytes)
-if (!wb.isValid()) throw new Error(Module.lastErrorMessage())
-```
-
-```ts [Native Node]
-import { lastErrorMessage, Workbook } from '@libraz/formulon-native'
-
-const wb = Workbook.loadBytes(bytes)
-if (!wb.isValid()) throw new Error(lastErrorMessage())
+```ts [JavaScript]
+using wb = formulon.Workbook.load(bytes) // throws FormulonError on failure
 ```
 
 ```python [Python]
@@ -86,7 +66,7 @@ with Workbook.load(blob) as wb:  # raises FormulonError on failure
 The reader builds the model from cells, formulas, styles, defined names, tables, comments, hyperlinks, merges, validations, conditional formats, pivot caches, and external-link tables. Parts it does not model are kept as passthrough bytes so the file round-trips. Loading computes nothing: a pivot cache is not rebuilt from its source range, and an external reference such as `[1]Sheet1!A1` reads the values cached in the file. Formulon never opens the source workbook or fetches a network target. See [File formats](/workbook/file-formats) for what each format preserves.
 
 ::: warning WASM workbook handles wrap native memory
-WASM `Workbook` instances are *not* ordinary garbage-collected JS objects. They own C++ memory allocated inside the WASM heap and must be released with `wb.delete()` once you are done. Native Node releases its handle with `dispose()` or on garbage collection. Python's context manager and CLI processes handle this for you.
+WASM `Workbook` instances are *not* ordinary garbage-collected JS objects. They own C++ memory allocated inside the WASM heap and must be released with `wb.dispose()`, or a `using wb = ...` declaration, once you are done. `dispose()` is idempotent; after it, `wb.disposed` is `true` and every call on the workbook or on one of its `Sheet` handles throws `FormulonError` with `StatusCode.BindingInvalidHandle`. Native Node also finalizes a handle the caller missed on garbage collection, as a fallback. Python's `with Workbook.load(...)` block calls `close()` for you, and a closed workbook raises `WorkbookClosedError`. CLI processes need no cleanup.
 :::
 
 ## Edit
@@ -95,7 +75,7 @@ Cells, formulas, sheet structure, defined names, tables, styles, and many other 
 
 ## Recalculate
 
-When edits have been applied, calling `recalc()` brings all dirty cached values back in sync with formulas. `partialRecalc(viewport)` updates only the dirty formula cells needed for the requested output viewport and leaves unrelated dirty cells pending. See [Recalculation](/workbook/recalculation) for the dependency closure, volatile functions, and iterative calculation.
+When edits have been applied, calling `wb.recalc()` brings all dirty cached values back in sync with formulas. `ws.recalcViewport(rect)` updates only the dirty formula cells needed for the requested output rectangle of one sheet and leaves unrelated dirty cells pending. See [Recalculation](/workbook/recalculation) for the dependency closure, volatile functions, and iterative calculation.
 
 ## Read or save
 
@@ -103,16 +83,16 @@ When every formula cache must be current, run a successful full `recalc()` befor
 
 ::: code-group
 
-```ts [WASM / Native Node]
-const result = wb.getValue(0, 0, 0) // sheet 0, row 0, col 0
-if (!result.status.ok) throw new Error(result.status.message)
-const value = result.value
+```ts [JavaScript]
+const ws = wb.sheet(0)
+wb.recalc()
+const value = ws.getValue(0, 0) // { kind: ValueKind.Number, number: ... }
 ```
 
 ```python [Python]
 with Workbook.load(blob) as wb:
     wb.recalc()
-    value = wb.get_value(0, 0, 0)
+    value = wb[0].get_value(0, 0)
     saved = wb.save()
 ```
 
@@ -121,19 +101,16 @@ with Workbook.load(blob) as wb:
 …or save the entire workbook back to bytes:
 
 ```ts
-const saved = wb.save()
-if (!saved.status.ok || saved.bytes === null) {
-  throw new Error(saved.status.message)
-}
+const saved = wb.save() // Uint8Array; wb.save(formulon.WorkbookFormat.Xlsb) writes XLSB
 ```
 
 After a successful full recalculation, the saved bytes contain formula / cached-value pairs for downstream consumers that do not run a calculation engine.
 
 ## Threading and reuse
 
-`recalc()` is serial on every surface. `recalcParallel(threadCount)` (WASM and Native Node) runs the same calculation on worker threads where the build has them: `threadCount` is `0` for automatic detection capped at 8, `1` for the caller thread only, or `2`–`8` for an explicit cap. Results match `recalc()` either way.
+`recalc()` is serial on every surface. `wb.recalcParallel(threadCount)` (WASM and Native Node) runs the same calculation on worker threads where the build has them: `threadCount` is `0` for automatic detection capped at 8, `1` for the caller thread only, or `2`–`8` for an explicit cap. Results match `recalc()` either way.
 
-- The default `@libraz/formulon` WASM package is single-threaded and needs no cross-origin isolation. `recalcParallel()` still works there and reports `workerThreadsStarted: 0`. Import `@libraz/formulon/threads` for pthread workers; a browser deployment then needs COOP/COEP headers.
+- The default `@libraz/formulon` WASM package is single-threaded and needs no cross-origin isolation. `recalcParallel()` still works there and returns stats with `workerThreadsStarted: 0`. Import `@libraz/formulon/threads` for pthread workers; a browser deployment then needs COOP/COEP headers.
 - `@libraz/formulon-native` is built with pthreads.
 - Python recalculates serially.
 - The CLI is serial unless `recalc` is given `--threads`.

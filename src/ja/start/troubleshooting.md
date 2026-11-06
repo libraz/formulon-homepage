@@ -18,7 +18,7 @@ description: 'SharedArrayBuffer のエラー、Vite の node: 警告、ワーク
     {
       title: 'ワークブックの結果',
       nodes: [
-        { label: 'loadBytes が無効なハンドルを返す', note: 'isValid() と lastErrorMessage() を確認' },
+        { label: 'Workbook.load が例外を送出する', note: 'FormulonError の code と message を確認' },
         { label: 'セルに #DIV/0! や #VALUE! が出る', note: 'Excel エラーは値。種類を確認する' }
       ]
     },
@@ -31,7 +31,7 @@ description: 'SharedArrayBuffer のエラー、Vite の node: 警告、ワーク
     }
   ]"
   label="トラブルシューティング早見表。ブラウザとバンドラ、ワークブックの結果、Python と CLI の症状ごとに、最初に試す対処を示す"
-  caption="セルに #DIV/0! が出ていても、それは結果であってホストの失敗ではありません。ホストの失敗はステータス、例外、0 以外の終了コードで表れます。"
+  caption="セルに #DIV/0! が出ていても、それは結果であってホストの失敗ではありません。ホストの失敗は例外か 0 以外の終了コードで表れます。"
 />
 
 ## SharedArrayBuffer が使えない
@@ -63,30 +63,32 @@ export default defineConfig({
 })
 ```
 
-## ワークブックの読み込みが無効なハンドルを返す
+## ワークブックの読み込みが例外を送出する
 
-WASM の `loadBytes(bytes)` は、不正な入力でも例外を送出しません。直後に `wb.isValid()` を確認し、`Module.lastErrorMessage()` を読んでください。ZIP アーカイブではないファイルの場合、メッセージは ZIP の読み込み処理から返ります。
+`Workbook.load(bytes)` は、不正な入力に対して `FormulonError` を送出します。空の入力は `StatusCode.InvalidArgument`、ZIP アーカイブではないファイルは `StatusCode.IoZipCorrupt` で失敗し、メッセージは ZIP の読み込み処理から返ります。`context` には `key=value` 形式の構造化された詳細が入ります。
 
 ```ts
-const wb = Module.Workbook.loadBytes(bytes)
+import createFormulon, { FormulonError } from '@libraz/formulon'
+
+const formulon = await createFormulon()
 try {
-  if (!wb.isValid()) {
-    throw new Error(Module.lastErrorMessage())
-  }
-} finally {
-  wb.delete()
+  const wb = formulon.Workbook.load(bytes)
+  wb.dispose()
+} catch (e) {
+  if (!(e instanceof FormulonError)) throw e
+  console.error(e.code, e.message, e.context)
 }
 ```
 
-Python の `Workbook.load(data)` は、無効なハンドルを返す代わりに `FormulonError` を送出します。
+Python の `Workbook.load(data)` も同じように `FormulonError` を送出し（空の入力は `InvalidArgumentError`）、パスやバイナリストリームも受け取ります。
 
 ## 数式が Excel エラーを返す
 
-Excel エラーは値です。`#DIV/0!`、`#VALUE!`、`#NAME?` はホスト API の失敗ではありません。`value.kind` が `ValueKind.Error` かを確認し、`value.errorCode`（Python は `error_code`）を読んでください。`Module.errorDisplayName(code)` を使うと、コードを `#DIV/0!` などの文字列に変換できます。
+Excel エラーは値です。`#DIV/0!`、`#VALUE!`、`#NAME?` はホスト API の失敗ではありません。`value.kind` が `ValueKind.Error` かを確認し、`value.errorCode`（Python は `error_code`）を読んでください。`formulon.getErrorDisplayName(code)`（Python は `get_error_display_name`）を使うと、コードを `#DIV/0!` などの文字列に変換できます。
 
 CLI も同じ規則です。不正な `eval` 構文（`formulon eval '=SUM('`）は `#NAME?` を stdout に出力して終了コード `0` を返します。数式テキストの不正を検出する場合は stdout を確認してください。非 0 終了は使い方、I/O、エンジンの失敗に使われます。
 
-ワークブックを変更する API には別の構文境界があります。`setFormula()` は不正なテキストを `kParserUnexpectedToken` として拒否し、既存の数式とキャッシュ値を変更しません。XLSX / XLSB に保存済みの不正な数式は読み込みできますが、`recalc()` 後のセル値は `#NAME?` になります。ファイルを往復できることと、互換性検査で不正な数式を検出できることを両立できます。
+ワークブックを変更する API には別の構文境界があります。`setFormula()` は不正なテキストを、`StatusCode.ParserUnexpectedToken`（Python は `PARSER_UNEXPECTED_TOKEN`）の `FormulonError` を送出して拒否し、既存の数式とキャッシュ値を変更しません。XLSX / XLSB に保存済みの不正な数式は読み込みできますが、`recalc()` 後のセル値は `#NAME?` になります。ファイルを往復できることと、互換性検査で不正な数式を検出できることを両立できます。
 
 ## 入力規則が空セルを拒否する
 

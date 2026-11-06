@@ -39,11 +39,11 @@ OOXML リーダー / ライターは以下を扱います。
 
 印刷設定には型付きの設定メソッドがあります（[ワークブック操作](/ja/workbook/operations#author-worksheet-print-settings) を参照）。モデルが扱わない項目には生の XML を設定するメソッドを使えますが、不正な断片は格納前に拒否します。数式に入力した外部参照は外部リンクレコードを作成または再利用し、どちらのライターも保存と再読み込みの間でリンク表と数式を保持します。値は引き続きファイル内のキャッシュだけから取得します。型付き AutoFilter、入力規則の判定、画像の編集は [フィルターと入力規則](/ja/workbook/filters-validation) と [コメントと画像](/ja/workbook/comments-images) で説明しています。
 
-ふりがなの各ランと表示プロパティは、XLSX と XLSB の間でラウンドトリップします。セルごとの「ふりがなの表示」フラグは `getCellShowPhonetic(sheet, row, col)` / `setCellShowPhonetic(sheet, row, col, show)`（Python は `get_show_phonetic` / `set_show_phonetic`）で読み書きします。このフラグを持つのは定数セルと空白セルだけです。Excel は数式セルには保持しないため、数式セルのフラグは保存されず、ファイルからも読み込まれません。フォントテーマの `scheme` 値も保持されるため、テーマにリンクした標準フォントは保存後もリンクされたままです。
+ふりがなの各ランと表示プロパティは、XLSX と XLSB の間でラウンドトリップします。セルごとの「ふりがなの表示」フラグは `ws.getCellShowPhonetic(row, col)` / `ws.setCellShowPhonetic(row, col, show)`（Python は `get_cell_show_phonetic` / `set_cell_show_phonetic`）で読み書きします。このフラグを持つのは定数セルと空白セルだけです。Excel は数式セルには保持しないため、数式セルのフラグは保存されず、ファイルからも読み込まれません。フォントテーマの `scheme` 値も保持されるため、テーマにリンクした標準フォントは保存後もリンクされたままです。
 
-モデルが解釈しない、コメント・条件付き書式・スタイル・ピボットキャッシュ・テーブルの属性と子要素は、再保存後も保持されます。ファイルから読み込むサイズは、読み込み・再計算・保存の各段階で上限が検査され、2^25 を超えるレコードスロットを持つピボットキャッシュは `kIoFileTooLarge` で読み込みに失敗します。アポストロフィで始まる、または終わるシート名を含むファイルは、Excel もその名前を拒否するため、`kIoSheetCorrupt` で読み込みに失敗します。
+モデルが解釈しない、コメント・条件付き書式・スタイル・ピボットキャッシュ・テーブルの属性と子要素は、再保存後も保持されます。ファイルから読み込むサイズは、読み込み・再計算・保存の各段階で上限が検査され、2^25 を超えるレコードスロットを持つピボットキャッシュは `StatusCode.IoFileTooLarge` で読み込みに失敗します。アポストロフィで始まる、または終わるシート名を含むファイルは、Excel もその名前を拒否するため、`StatusCode.IoSheetCorrupt` で読み込みに失敗します。
 
-`getNumFmt(numFmtId)`（Python は `get_num_fmt`）は、ECMA-376 に書式コードがない組み込み ID も解決します。東アジアの日付 ID の 31 と 55〜58、タイ数字の ID 59〜81、通貨の ID 5〜8 などが該当し、ワークブックの Excel プロファイルが描画に使うコードを返します。そのため、日本語・中国語・韓国語のデスクトップ版表計算ソフトが保存したセルは、その日付書式を報告します。ECMA-376 に書式コードがある ID は、そのコードを返します。
+`wb.getNumFmtString(numFmtId)`（Python は `get_num_fmt_string`）は、ECMA-376 に書式コードがない組み込み ID も解決します。東アジアの日付 ID の 31 と 55〜58、タイ数字の ID 59〜81、通貨の ID 5〜8 などが該当し、ワークブックの Excel プロファイルが描画に使うコードを返します。そのため、日本語・中国語・韓国語のデスクトップ版表計算ソフトが保存したセルは、その日付書式を報告します。ECMA-376 に書式コードがある ID は、そのコードを返します。
 
 ::: tip キャッシュ値の扱い
 読み込み時、数式セルは数式テキストとファイル内のキャッシュ値の両方を保持します。`recalc()` 後、キャッシュ値はエンジンの計算結果で置き換わり、保存時に「数式と値が整合した」ファイルが書き出されます。
@@ -55,14 +55,13 @@ XLSB は XLSX と同じワークブックモデルを使いますが、モデル
 
 ::: code-group
 
-```ts [WASM / Native Node]
+```ts [JavaScript]
 const out = wb.saveWithDiagnostics(WorkbookFormat.Xlsb)
-if (!out.status.ok || out.bytes === null) throw new Error(out.status.message)
 console.log(out.deferredFeatureCount, out.downgradedFormulaCount)
 ```
 
 ```python [Python]
-out = wb.save_with_diagnostics(WorkbookFormat.XLSB)
+out = wb.save_with_diagnostics(format=WorkbookFormat.XLSB)
 print(out.deferred_feature_count, out.downgraded_formula_count)
 ```
 
@@ -100,9 +99,9 @@ print(out.deferred_feature_count, out.downgraded_formula_count)
 
 印刷範囲と印刷タイトルは定義名として XLSB に出力され、上の保留対象のページ・印刷設定とは別です。ワークシート末尾の保持からコメントやピボットの保存を推測しないでください。これらが重要な場合は、入力ファイルを保持したうえで出力パッケージを確認してください。
 
-保存時のコンテナ形式は明示的です。`saveAs(format)` / `save_as(fmt)` は `WorkbookFormat` を受け取って XLSB か XLSX かを選べます。`saveWithDiagnostics(format)` / `save_with_diagnostics(fmt)` も同じ形式指定を使い、パッケージ損失の一部を対象とするカウンターを返します。`readDiagnostics()` / `read_diagnostics()` では読み込み時に取得したカウンターを確認できます。CLI は `-o` パスの拡張子から出力形式を判断します（`-o out.xlsb` は MS-XLSB を書き出し、それ以外は OOXML を書き出します）。一方、読み込みは内容を調べて判定します。`loadBytes()` / `Workbook.load()` はどちらの形式も ZIP パッケージとして開き、通常は XLSX の `xl/workbook.xml`、XLSB の `xl/workbook.bin` とコンテンツタイプを確認します。ファイル名は判定に使いません。
+保存時のコンテナ形式は明示的です。`wb.save(format)` は `WorkbookFormat` を受け取って XLSB か XLSX かを選べます（省略すると XLSX。Python は `save(format=...)`）。`wb.saveWithDiagnostics(format)` / `save_with_diagnostics(format=...)` も同じ形式指定を使い、パッケージ損失の一部を対象とするカウンターを返します。`wb.getDiagnostics()` / `get_diagnostics()` では読み込み時に取得したカウンターを確認できます。CLI は `-o` パスの拡張子から出力形式を判断します（`-o out.xlsb` は MS-XLSB を書き出し、それ以外は OOXML を書き出します）。一方、読み込みは内容を調べて判定します。`Workbook.load()` はどちらの形式も ZIP パッケージとして開き、通常は XLSX の `xl/workbook.xml`、XLSB の `xl/workbook.bin` とコンテンツタイプを確認します。ファイル名は判定に使いません。
 
-下のパネルでは、1 つのワークブックを両方のコンテナに書き出し、生成したバイト列をファイル名なしでそのまま `loadBytes()` に戻しています。カウンターはその書き出しについて `saveWithDiagnostics()` が返した値です。すべて 0 のパネルは「報告対象の損失が起きなかった」という意味であり、すべての未対応機能が保持されたことを示すものではありません。重要な構造は出力パッケージも確認してください。
+下のパネルでは、1 つのワークブックを両方のコンテナに書き出し、生成したバイト列をファイル名なしでそのまま `Workbook.load()` に戻しています。カウンターはその書き出しについて `saveWithDiagnostics()` が返した値です。すべて 0 のパネルは「報告対象の損失が起きなかった」という意味であり、すべての未対応機能が保持されたことを示すものではありません。重要な構造は出力パッケージも確認してください。
 
 保存した XLSX・XLSB のすべての ZIP エントリーには、固定のタイムスタンプ `1980-01-01 00:00` を使います。同じワークブックモデルを変更せずに同じ形式で保存すると、同一のバイト列になるため、回帰テストでバイト単位の比較ができます。
 
@@ -120,7 +119,7 @@ print(out.deferred_feature_count, out.downgraded_formula_count)
       { label: 'エンジンで再計算', note: '数式値と条件付き書式の判定式' },
       { label: 'バイト列のまま保持', note: '可能な範囲で書き出しまで保持', tone: 'alt' }
     ] },
-  { title: '書き出し', nodes: [{ label: '*.xlsx / *.xlsb バイト列', note: 'saveAs(format) でコンテナを選ぶ' }] }
+  { title: '書き出し', nodes: [{ label: '*.xlsx / *.xlsb バイト列', note: 'save(format) でコンテナを選ぶ' }] }
 ]" label="読み込みでファイルはモデル化したパーツ（対応範囲をエンジンが再計算）と、そのまま保持するパーツ（バイト列のまま保持）に分かれ、どちらもライターで合流する" caption="再計算されるのはモデル化したパーツだけで、そのまま保持するパーツはバイト列のまま通過します。" />
 
 | 機能 | 読み込み | 再計算 | 書き出し |
@@ -130,13 +129,13 @@ print(out.deferred_feature_count, out.downgraded_formula_count)
 | 定義名 | 対応 | 対応（参照として解決） | 対応 |
 | テーブル | 対応 | 対応（参照として解決） | 両方のコンテナで対応。XLSB で保持できないテーブルの設定は報告 |
 | 条件付き書式 | 対応 | 一部（対応する判定式） | 対応 |
-| 入力規則 | 対応 | `validateValue()` / `listInvalidCells()` で明示的に確認。自動的な値の変更や強制はしない | 対応 |
+| 入力規則 | 対応 | `validateValue()` / `getInvalidCells()` で明示的に確認。自動的な値の変更や強制はしない | 対応 |
 | シート / ワークブック保護 | 対応 | メタデータのみ。セルロックは強制しない | 対応 |
 | AutoFilter | 解析できる場合は型付き。XLSB から読み込んだものは不透明 | `evaluateAutoFilter()` で確認し、`applyAutoFilter()` で行の表示状態を変更して依存する `SUBTOTAL` / `AGGREGATE` 数式を再計算待ちにする。更新後の値を読む前に `recalc()` を呼ぶ | XLSX は対応。XLSB の型付き変更は保留して報告 |
 | ハイパーリンク | モデル化 | 対象外 | モデル化したリンクを XLSX と XLSB に出力 |
 | 印刷設定 / 改ページ | XLSX は型付き。XLSB から読み込んだ末尾は不透明 | 対象外 | XLSX は対応。XLSB のモデル化した変更は保留して報告し、互換性のある保持済み末尾はそのまま出力する場合があります |
 | 図形参照 | 描画オブジェクトを列挙でき、画像 / グラフの対応範囲に従う | 対象外 | 対応範囲に応じて保持。XLSB は画像 / グラフの規則に従う |
-| ピボットテーブル | レイアウト / 対応キャッシュ | `pivotLayout()` / `GETPIVOTDATA` で対応キャッシュを集計・取得。元シートからのキャッシュ更新はしない | XLSX は対応。XLSB は変更のない互換性のある保持済みパーツを出力。対応パーツがない場合は保留して報告し、保持済みパーツに対応するモデルを変更した場合は保存が失敗 |
+| ピボットテーブル | レイアウト / 対応キャッシュ | `getPivotLayout()` / `GETPIVOTDATA` で対応キャッシュを集計・取得。元シートからのキャッシュ更新はしない | XLSX は対応。XLSB は変更のない互換性のある保持済みパーツを出力。対応パーツがない場合は保留して報告し、保持済みパーツに対応するモデルを変更した場合は保存が失敗 |
 | 画像 | XLSX では画像バイトとアンカーを読み取り・編集。XLSB の描画は不透明な場合がある | 対象外 | XLSX は対応。XLSB では OOXML の描画を省略して報告 |
 | スレッドコメント | XLSX ではモデル化 | 対象外 | XLSX は対応。XLSB では省略して報告 |
 | グラフ | 型付きの構造と系列データを読み取り、XLSX は作成・編集も可能。XLSB は読み取り専用 | 系列をセル値に対して解決。描画はしない | XLSX はキャッシュを更新。XLSB は描画の保持・省略規則に従う |

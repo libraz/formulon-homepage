@@ -7,7 +7,7 @@ description: Evaluate a single Excel formula with Formulon from WASM, Native Nod
 Evaluate a formula on its own when you need a spreadsheet result without loading a workbook file. To evaluate against cells in a workbook you already loaded, see [Evaluating against a loaded workbook](#evaluating-against-a-loaded-workbook).
 
 ::: info Excel errors are values
-`#DIV/0!`, `#VALUE!`, and `#NAME?` travel as spreadsheet values. Host API failures use status envelopes, exceptions, or non-zero CLI exits depending on surface.
+`#DIV/0!`, `#VALUE!`, and `#NAME?` travel as spreadsheet values. Host API failures throw `FormulonError` in JavaScript, raise `FormulonError` in Python, and exit non-zero in the CLI.
 :::
 
 <DiagramLayers
@@ -16,7 +16,7 @@ Evaluate a formula on its own when you need a spreadsheet result without loading
       title: 'Which evaluation do you need?',
       nodes: [
         { label: 'evalFormula / eval_formula', note: 'One-shot, at A1 of a blank workbook' },
-        { label: 'evaluateFormulaText', note: 'Read-only; JS/WASM and Native Node' },
+        { label: 'sheet.evaluateFormula', note: 'Read-only; JS/WASM and Native Node' },
         { label: 'setFormula + recalc()', note: 'Persists; joins the dependency graph' }
       ]
     }
@@ -34,18 +34,17 @@ The one-shot API evaluates the formula in a fresh workbook. This example uses th
 ```ts [WASM]
 import createFormulon, { ValueKind } from '@libraz/formulon'
 
-const Module = await createFormulon()
-const result = Module.evalFormula('=SUM(1,2,3)')
-if (!result.status.ok) throw new Error(result.status.message)
-if (result.value.kind === ValueKind.Number) console.log(result.value.number)
+const formulon = await createFormulon()
+const result = formulon.evalFormula('=SUM(1,2,3)')
+if (result.kind === ValueKind.Number) console.log(result.number) // 6
 ```
 
 ```ts [Native Node]
-import { evalFormula, ValueKind } from '@libraz/formulon-native'
+import createFormulon, { ValueKind } from '@libraz/formulon-native'
 
-const result = evalFormula('=SUM(1,2,3)')
-if (!result.status.ok) throw new Error(result.status.message)
-if (result.value.kind === ValueKind.Number) console.log(result.value.number)
+const formulon = await createFormulon()
+const result = formulon.evalFormula('=SUM(1,2,3)')
+if (result.kind === ValueKind.Number) console.log(result.number) // 6
 ```
 
 ```python [Python]
@@ -63,9 +62,9 @@ formulon eval '=SUM(1,2,3)'
 
 ## Try it in the browser
 
-`formulon eval --json '=1/0'` prints `{"kind":"error","value":"#DIV/0!"}` and exits `0`. A non-zero exit is reserved for host-side failures such as a usage error or an unreadable file.
+`formulon eval --json '=1/0'` prints `{"format":1,"rows":[[{"kind":"error","value":"#DIV/0!"}]]}` and exits `0`. A non-zero exit is reserved for host-side failures such as a usage error or an unreadable file.
 
-Try it in the panel below: the `=1/0` preset comes back with value kind `Error` and the text `#DIV/0!`, a value you inspect rather than an exception you catch. The second tab evaluates against a small sample workbook through [`evaluateFormulaText`](#evaluating-against-a-loaded-workbook).
+Try it in the panel below: the `=1/0` preset comes back with value kind `Error` and the text `#DIV/0!`, a value you inspect rather than an exception you catch. The second tab evaluates against a small sample workbook through [`Sheet.evaluateFormula`](#evaluating-against-a-loaded-workbook).
 
 <FormulaEvalDemo />
 
@@ -76,31 +75,29 @@ Stored formulas use the invariant English function names and separators. A UI ca
 ```ts
 import createFormulon from '@libraz/formulon'
 
-const LocaleModule = await createFormulon()
+const formulon = await createFormulon()
 const profile = 'mac-365-de_DE'
-const localeWorkbook = LocaleModule.Workbook.createDefault()
+const wb = formulon.Workbook.createDefault()
 try {
-  const displayed = localeWorkbook.localizeFormula('=SUM(1.5,TRUE)', profile)
-  if (!displayed.status.ok) throw new Error(displayed.status.message)
-  const canonical = localeWorkbook.canonicalizeFormula(displayed.value, profile)
-  if (!canonical.status.ok) throw new Error(canonical.status.message)
+  const displayed = wb.localizeFormula('=SUM(1.5,TRUE)', profile) // '=SUMME(1,5;WAHR)'
+  const canonical = wb.canonicalizeFormula(displayed, profile) // '=SUM(1.5,TRUE)'
 } finally {
-  localeWorkbook.delete()
+  wb.dispose()
 }
 ```
 
-`localizeFormula()` is a text transform. It changes function names, separators, decimal points, Boolean names, and error names while leaving strings, quoted sheet names, external qualifiers, and structured-reference brackets alone. `localeFacts(profile)` supplies the separators, names, date order, currency, and localized error names needed by a custom editor. The engine profile catalog has 28 ids; `mac-*` profiles and `win-365-ja_JP` are measured against Excel, and the other Windows profiles use estimated locale data.
+`localizeFormula()` is a text transform. It changes function names, separators, decimal points, Boolean names, and error names while leaving strings, quoted sheet names, external qualifiers, and structured-reference brackets alone. `getLocaleFacts(profile)` supplies the separators, names, date order, currency, and localized error names needed by a custom editor. Python exposes the same functions at module level as `localize_formula`, `canonicalize_formula`, and `get_locale_facts`. The engine profile catalog has 28 ids; `mac-*` profiles and `win-365-ja_JP` are measured against Excel, and the other Windows profiles use estimated locale data.
 
 ## Evaluating against a loaded workbook
 
-The one-shot helpers evaluate at `Sheet1!A1` in a new, empty workbook, so every cell reference reads a blank and `ROW()` / `COLUMN()` return `1`. To use the cells and defined names of an existing workbook, load it and call `evaluateFormulaText` (or its conditional-formatting counterpart, `evaluateConditionalFormula`). Both evaluate formula text as if it were entered at a given cell, without changing the workbook.
+The one-shot helpers evaluate at `Sheet1!A1` in a new, empty workbook, so every cell reference reads a blank and `ROW()` / `COLUMN()` return `1`. To use the cells and defined names of an existing workbook, load it and call `evaluateFormula` on a `Sheet` handle (or its conditional-formatting counterpart, `evaluateCfFormula`). Both evaluate formula text as if it were entered at a given cell, without changing the workbook.
 
 ::: warning Read-only, and scalar-only
-`evaluateFormulaText` / `evaluateConditionalFormula` never mutate the workbook and never join the dependency graph — a self-reference reads the target cell's cached value instead of raising `#REF!`. Array and spill results are reduced to their top-left element; this is the direct scalar-result behavior, not Excel's implicit-intersection or spill behavior. See [Dynamic arrays](/workbook/dynamic-arrays) for how spilling actually works.
+`evaluateFormula` / `evaluateCfFormula` never mutate the workbook and never join the dependency graph — a self-reference reads the target cell's cached value instead of raising `#REF!`. Array and spill results are reduced to their top-left element; this is the direct scalar-result behavior, not Excel's implicit-intersection or spill behavior. See [Dynamic arrays](/workbook/dynamic-arrays) for how spilling actually works.
 :::
 
 ::: tip Whole-array variant
-For the entire spilled result, use `evaluateFormulaArray(sheet, row, col, formula)`. It returns an `EvalArrayResult` of `{ status, rows, cols, cells }`, where `cells[r][c]` holds each value; a scalar result comes back as a 1×1 array. Python's `evaluate_formula_array(...)` returns the same grid as a list of rows of `Value`.
+For the entire spilled result, use `ws.evaluateFormulaArray(row, col, formula)`. It returns an `EvalArray` of `{ rows, cols, cells }`, where `cells[r][c]` holds each value; a scalar result comes back as a 1×1 array. Python's `evaluate_formula_array(...)` returns the same grid as a list of rows of `Value`.
 :::
 
 ### JavaScript / WASM and Native Node
@@ -108,31 +105,26 @@ For the entire spilled result, use `evaluateFormulaArray(sheet, row, col, formul
 ```ts
 import createFormulon, { ValueKind } from '@libraz/formulon'
 
-const Module = await createFormulon()
-const workbook = Module.Workbook.loadBytes(xlsxBytes)
+const formulon = await createFormulon()
+const wb = formulon.Workbook.load(xlsxBytes)
 
 try {
-  if (!workbook.isValid()) {
-    throw new Error(Module.lastErrorMessage())
-  }
+  const ws = wb.sheet(0)
 
-  // Evaluate as if `=B4*1.1` were entered at sheet 0, row 5, col 1 (B6) --
+  // Evaluate as if `=B4*1.1` were entered at row 5, col 1 (B6) --
   // resolves against the workbook's live cells without writing anything.
-  const preview = workbook.evaluateFormulaText(0, 5, 1, '=B4*1.1')
-  if (!preview.status.ok) {
-    throw new Error(preview.status.message)
-  }
+  const preview = ws.evaluateFormula(5, 1, '=B4*1.1')
 
-  if (preview.value.kind === ValueKind.Number) {
-    console.log(preview.value.number)
+  if (preview.kind === ValueKind.Number) {
+    console.log(preview.number)
   }
 } finally {
-  workbook.delete()
+  wb.dispose()
 }
 ```
 
-The Native Node package (`@libraz/formulon-native`, built from source) exposes the identical `evaluateFormulaText` / `evaluateConditionalFormula` methods on the same `Workbook` shape; see [Native Node integration](/runtimes/node-native).
+The Native Node package (`@libraz/formulon-native`, built from source) exposes the identical `evaluateFormula` / `evaluateCfFormula` methods on the same `Sheet` handles; see [Native Node integration](/runtimes/node-native).
 
 ::: warning Python boundary
-Python does not expose the general scalar `evaluate_formula_text` equivalent. It does expose `evaluate_cf_formula` for conditional-format predicates and `evaluate_formula_array` for full array results. For a general scalar evaluated in workbook context, write the formula into a cell with `set_formula` and call `recalc()`.
+Python does not expose the general scalar `evaluate_formula` equivalent. It does expose `evaluate_cf_formula` for conditional-format predicates and `evaluate_formula_array` for full array results. For a scalar evaluated in workbook context without writing anything, take the first element of the grid: `ws.evaluate_formula_array(5, 1, "=B4*1.1")[0][0]`. To store the formula, write it with `set_formula` and call `recalc()`.
 :::

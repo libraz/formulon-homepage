@@ -20,13 +20,14 @@ from formulon import Workbook
 print(formulon.eval_formula("=SUM(1,2,3)").to_python())  # 6.0
 
 with Workbook.create_default() as wb:
-    wb.set_number(0, 1, 0, 21)          # Sheet1!A2
-    wb.set_formula(0, 0, 0, "=A2*2")    # Sheet1!A1
+    ws = wb.sheet(0)                    # or wb["Sheet1"]
+    ws.set_number(1, 0, 21)             # Sheet1!A2
+    ws.set_formula(0, 0, "=A2*2")       # Sheet1!A1
     wb.recalc()
-    print(wb.get_value(0, 0, 0).to_python())  # 42.0
+    print(ws.get_value(0, 0).to_python())  # 42.0
 ```
 
-Coordinates are zero-based `(sheet, row, col)`. The `with` block releases the workbook on exit, including when an exception is raised; call `close()` yourself where a context manager does not fit.
+Cell operations live on the `Sheet` handle that `wb.sheet(key)` (or `wb[key]`) returns, and coordinates are zero-based `(row, col)`. The `with` block releases the workbook on exit, including when an exception is raised; call `close()` yourself where a context manager does not fit.
 
 ::: tip Best fit
 Use Python when the spreadsheet is part of a batch job or analysis workflow. Use WASM when the workbook should stay in the browser.
@@ -49,7 +50,8 @@ with open("input.xlsx", "rb") as f:
     blob = f.read()
 
 with Workbook.load(blob) as wb:
-    wb.set_number(0, 3, 1, 125_000.0)
+    ws = wb.sheet(0)
+    ws.set_number(3, 1, 125_000.0)
     wb.recalc()
     output = wb.save()
 
@@ -57,19 +59,19 @@ with open("output.xlsx", "wb") as f:
     f.write(output)
 ```
 
-This is the canonical pattern: `load → mutate → recalc → save`. See [Python batch recalculation](/scenarios/python-batch) for a fuller example.
+This is the canonical pattern: `load → mutate → recalc → save`. `Workbook.load` and `save` also accept a path or a binary stream. See [Python batch recalculation](/scenarios/python-batch) for a fuller example.
 
 ## Differences from the other runtimes
 
 - `recalc()` is serial. Python has no `recalc_parallel()`; use `@libraz/formulon/threads`, Native Node, or the CLI's `--threads` when the parallel scheduler is required.
-- There is no scalar `evaluate_formula_text()`. `eval_formula()` evaluates against a fresh workbook, and `Workbook.evaluate_formula_array()` evaluates read-only against a loaded one.
+- There is no scalar `Sheet.evaluate_formula()`. `eval_formula()` evaluates against a fresh workbook, and `Sheet.evaluate_formula_array()` evaluates read-only against a loaded one.
 - Worksheet parsing has the same memory ceiling as the npm WASM build; see [Memory limits](/runtimes/wasm#memory-limits).
 
 [Method differences](/api/surfaces#method-differences) lists the remaining per-binding gaps.
 
 ## Errors
 
-A host-side failure such as invalid bytes, an out-of-range sheet, or malformed formula text in `set_formula()` raises `FormulonError`. An Excel cell error is a value: `get_value()` returns `Value(kind=ValueKind.ERROR)`. [Python API](/api/python#error-handling) lists the exception attributes.
+A host-side failure such as invalid bytes, an out-of-range sheet, or malformed formula text in `set_formula()` raises `FormulonError`. An Excel cell error is a value: `get_value()` returns `Value(kind=ValueKind.ERROR)`. The exception carries `code` (a `StatusCode`), `message`, and `context`, and has the subclasses `InvalidArgumentError`, `NotFoundError`, `IndexOutOfRangeError`, and `WorkbookClosedError`. [Python API](/api/python#error-handling) lists the exception attributes.
 
 ## Read next
 

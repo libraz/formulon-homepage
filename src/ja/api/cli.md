@@ -70,7 +70,7 @@ formulon eval --json '=SEQUENCE(2,2)' # → 型付き値オブジェクトの入
 
 プレーンテキストでは結果の 1 行を 1 行に出力し、セルをタブで区切ります。値の中の制御文字は `dump` と同じく JSON 形式のバックスラッシュエスケープ（`\t`、`\n`）になります。`--json` では、1×1 の結果は `{"kind": ..., "value": ...}` のオブジェクト 1 つ、それより大きい結果はそのオブジェクトを行優先で並べた配列の配列です。`kind` は `blank`、`number`、`bool`、`text`、`error`、`array`、`ref`、`lambda` のいずれかで、blank・array・ref・lambda の `value` は `null` です。
 
-構文が不正でもコマンドの失敗にはなりません。`eval` は `#NAME?` を出力して `0` で終了するため、数式の打ち間違いを拒否したいスクリプトは出力を確認してください。ホスト API は扱いが異なり、`setFormula()` は不正なテキストを `kParserUnexpectedToken` として拒否します。
+構文が不正でもコマンドの失敗にはなりません。`eval` は `#NAME?` を出力して `0` で終了するため、数式の打ち間違いを拒否したいスクリプトは出力を確認してください。ホスト API は扱いが異なり、`Sheet.setFormula()`（Python では `set_formula()`）は不正なテキストを `StatusCode.ParserUnexpectedToken` として拒否します。
 
 ## `recalc`
 

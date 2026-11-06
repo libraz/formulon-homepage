@@ -38,41 +38,40 @@ description: 編集内容を最新の計算結果に反映する再計算の仕�
 | ワークブックの時計 | `NOW`、`TODAY`、ピボットの相対期間フィルターで共有する任意の現地時刻 |
 | 反復計算の設定 | 循環参照を許容するための反復計算の有効化・最大回数・収束しきい値 |
 | 動的配列のスピル形状 | 起点セルごとの結果形状。参照先セルの再形状・無効化に使います |
-| 計算モード | Excel の自動 / 手動 / 自動（データテーブル以外）の設定。往復保存のために保持するだけで、モードに関係なく、エンジンはホストが `recalc()` か `partialRecalc()` を呼んだときだけ再計算します。`recalc()` の計算内容を変えるのは `AutoNoTable` だけで、[データテーブル](#what-if-data-tables)を飛ばします |
+| 計算モード | Excel の自動 / 手動 / 自動（データテーブル以外）の設定。往復保存のために保持するだけで、モードに関係なく、エンジンはホストが `wb.recalc()` か `ws.recalcViewport()` を呼んだときだけ再計算します。`recalc()` の計算内容を変えるのは `AutoNoTable` だけで、[データテーブル](#what-if-data-tables)を飛ばします |
 | データテーブル | What-If の `TABLE()` の範囲。処理対象があった `recalc()` の後で再計算されます |
 
 <DiagramLayers :layers="[
   { title: '編集', nodes: [{ label: '編集 / set_cell', note: 'セルの値や数式を変更' }, { label: '揮発性関数', note: 'NOW・RAND・INDIRECT・…' }] },
   { title: '再計算待ちの追跡', nodes: [{ label: '再計算待ちのマーク', note: '依存関係グラフを逆向きに辿る' }] },
-  { title: '再計算', nodes: [{ label: 'recalc / partialRecalc', note: '再計算待ちすべて、または要求範囲' }] },
+  { title: '再計算', nodes: [{ label: 'recalc / recalcViewport', note: '再計算待ちすべて、または要求範囲' }] },
   { title: 'セル単位', nodes: [{ label: '通常の結果', note: '値を書き込む' }, { label: '動的配列', note: 'スピル形状と依存先を更新' }] },
   { title: '完了', nodes: [{ label: '再計算済みに戻す', note: '全体再計算なら待機セルをすべて解消' }] }
-]" label="編集と揮発性関数がセルを再計算待ちにし、再計算が値の書き込みやスピル形状の更新を行ってから再計算済みに戻す" caption="partialRecalc は要求したセルだけを最新にし、再計算待ちをすべて解消するのは全体の recalc() だけです。" />
+]" label="編集と揮発性関数がセルを再計算待ちにし、再計算が値の書き込みやスピル形状の更新を行ってから再計算済みに戻す" caption="recalcViewport は要求したセルだけを最新にし、再計算待ちをすべて解消するのは全体の recalc() だけです。" />
 
-この依存関係グラフは読み出すこともできます。`C1 = B1+1` の場合、`precedents(...)` は C1 が読むセル `B1`（参照元セル）を返します。`B1 = A1*2` の場合、`dependents(...)` は B1 を読む数式セル `C1`（参照先セル）を返します。Python でも同じメソッド名です。下のパネルで数式を並べたシートのセルを選ぶと、矢印はこの 2 つの呼び出しが返したアドレスから描かれます。`depth` を上げると、`D1` の背後にある数式セルを順にたどり、最終的に A 列の定数まで確認できます。
+この依存関係グラフは `Sheet` ハンドルから読み出すこともできます。`C1 = B1+1` の場合、`ws.getPrecedents(0, 2, 1)` は C1 が読むセル `B1`（参照元セル）を返します。`B1 = A1*2` の場合、`ws.getDependents(0, 1, 1)` は B1 を読む数式セル `C1`（参照先セル）を返します。どちらも `(row, col, depth)` を受け取り、`{ sheet, row, col }` のノードを返します。Python では `ws.get_precedents()` と `ws.get_dependents()` で、`depth` の既定値は `1` です。下のパネルで数式を並べたシートのセルを選ぶと、矢印はこの 2 つの呼び出しが返したアドレスから描かれます。`depth` を上げると、`D1` の背後にある数式セルを順にたどり、最終的に A 列の定数まで確認できます。
 
 <TraceDemo />
 
 ## 全体再計算と部分再計算
 
-`recalc()` はすべての再計算待ちセルをトポロジカル順で再評価します。セルは決まった順序で訪問されるため、スピルの勝者や従来の配列ブロックは実行のたびに同じ結果になります。`partialRecalc()` は WASM・Native Node・Python のいずれでも使え、指定した表示範囲を最新にするために必要な数式セルと、その数式が読む参照元セルを再計算します。対象範囲外の再計算待ちセル（直前に再計算したセルを読む参照先セルを含む）は、古いキャッシュ値を保持したまま再計算待ちとして残ります。後で全体再計算を行うか、そのセルを含む依存関係の範囲を部分再計算すると更新されます。表示したい出力セルを viewport に指定し、ワークブック全体を更新するときは `recalc()` を使ってください。
+`recalc()` はすべての再計算待ちセルをトポロジカル順で再評価します。セルは決まった順序で訪問されるため、スピルの勝者や従来の配列ブロックは実行のたびに同じ結果になります。`ws.recalcViewport(rect)`（Python は `ws.recalc_viewport(rect)`）は、そのシートの指定した矩形を最新にするために必要な数式セルと、その数式が読む参照元セルを再計算し、再計算したセル数を返します。対象範囲外の再計算待ちセル（直前に再計算したセルを読む参照先セルを含む）は、古いキャッシュ値を保持したまま再計算待ちとして残ります。後で全体再計算を行うか、そのセルを含む依存関係の範囲を部分再計算すると更新されます。表示したい出力セルを指定し、ワークブック全体を更新するときは `recalc()` を使ってください。
 
-範囲の境界は両端を含みます。たとえば `B1` が `A1` を、`C1` が `B1` を参照している場合、`A1` の編集後に `B1:C1` を指定すると、表示する 2 セルと参照元セル `A1` が更新されます。
+矩形は `CellRect` で、境界は両端を含みます。たとえば `B1` が `A1` を、`C1` が `B1` を参照している場合、`A1` の編集後に `B1:C1` を指定すると、表示する 2 セルと参照元セル `A1` が更新されます。
 
 ::: code-group
 
-```ts [WASM / Native Node]
-const result = wb.partialRecalc({
-  sheet: 0, firstRow: 0, lastRow: 0, firstCol: 1, lastCol: 2,
-})
-if (!result.status.ok) throw new Error(result.status.message)
-console.log(`recomputed ${result.recomputed} cell(s)`)
+```ts [JavaScript]
+const ws = wb.sheet(0)
+const recomputed = ws.recalcViewport({ firstRow: 0, firstCol: 1, lastRow: 0, lastCol: 2 })
+console.log(`recomputed ${recomputed} cell(s)`)
 ```
 
 ```python [Python]
-recomputed = wb.partial_recalc(
-    sheet=0, first_row=0, last_row=0, first_col=1, last_col=2,
-)
+from formulon import CellRect
+
+ws = wb[0]
+recomputed = ws.recalc_viewport(CellRect(0, 1, 0, 2))  # first_row, first_col, last_row, last_col
 print(f"recomputed {recomputed} cell(s)")
 ```
 
@@ -82,21 +81,31 @@ print(f"recomputed {recomputed} cell(s)")
 
 ワークブックに固定した時計がない場合、`NOW()`、`TODAY()`、ピボットの相対期間フィルターはホストの時計を読み取ります。読み取りごとに別の時刻になる可能性があり、日付が変わる境界では 1 回の再計算の中でも結果が一致しないことがあります。固定時刻を設定すると、すべてが 1 つの現地時刻を共有して再現可能な再計算になります。
 
-WASM と Native Node では `pinnedNow()`、`setPinnedNow(year, month, day, hour, minute, second)`、`clearPinnedNow()` を使います。Python では対応する `pinned_now()`、`set_pinned_now(...)`、`clear_pinned_now()` を使い、CLI では `--now <date[Thh:mm:ss]>` を指定します。JavaScript の getter は `{ status, now }` を返すため、`now` を読む前に `status` を確認してください。`now` は `CivilTime`（`year`、`month`、`day`、`hour`、`minute`、`second`）またはホストの時計を使う状態で `null` です。Python は `CivilTime` または `None` を直接返します。
+固定時刻は `Workbook` が保持します。JavaScript では `wb.getPinnedNow()` と `wb.setPinnedNow(time)` を使います。`time` は `CivilTime`（`year`、`month`、`day`、`hour`、`minute`、`second`）で、`null` を渡すと固定を解除します。ホストの時計を使う状態では getter が `null` を返します。Python では `wb.get_pinned_now()` と `wb.set_pinned_now(t)` を使い、引数は timezone を持たない `datetime.datetime` または `None` です。CLI では `--now <date[Thh:mm:ss]>` を指定します。
 
-```ts
-const checkStatus = (status: { ok: boolean; message: string }) => {
-  if (!status.ok) throw new Error(status.message)
-}
-checkStatus(wb.setPinnedNow(2026, 8, 19, 12, 0, 0))
-checkStatus(wb.recalc())
-const pin = wb.pinnedNow()
-if (!pin.status.ok) throw new Error(pin.status.message)
-const now = pin.now
-checkStatus(wb.clearPinnedNow())
+::: code-group
+
+```ts [JavaScript]
+wb.setPinnedNow({ year: 2026, month: 8, day: 19, hour: 12, minute: 0, second: 0 })
+wb.recalc()
+console.log(wb.getPinnedNow()) // { year: 2026, month: 8, day: 19, hour: 12, minute: 0, second: 0 }
+wb.setPinnedNow(null)
+console.log(wb.getPinnedNow()) // null
 ```
 
-固定時刻はタイムスタンプではなく現地時刻の各フィールドとして保持するため、タイムゾーンの解釈はありません。`setPinnedNow()` は 1900–9999 の範囲外の年、1–12 の範囲外の月、その月に存在しない日、0–23 の範囲外の時、0–59 の範囲外の分 / 秒を拒否し、不正な値を別の日付へ繰り上げません。固定時刻の設定・解除はすべての数式セルを再計算待ちにし、依存する派生ピボット結果を消去しますが、`recalc()` を実行するまではキャッシュ値を再計算しません。固定時刻はファイル状態ではなくモデル状態です。保存時には記録されず、読み込み直後のワークブックは固定されていないためホストの時計に従います。
+```python [Python]
+import datetime
+
+wb.set_pinned_now(datetime.datetime(2026, 8, 19, 12, 0, 0))
+wb.recalc()
+print(wb.get_pinned_now())  # 2026-08-19 12:00:00
+wb.set_pinned_now(None)
+print(wb.get_pinned_now())  # None
+```
+
+:::
+
+固定時刻はタイムスタンプではなく現地時刻の各フィールドとして保持するため、タイムゾーンの解釈はありません。不正な値は `FormulonError`（`StatusCode.InvalidArgument`）になります。`setPinnedNow()` は 1900–9999 の範囲外の年、1–12 の範囲外の月、その月に存在しない日、0–23 の範囲外の時、0–59 の範囲外の分 / 秒を拒否し、不正な値を別の日付へ繰り上げません。固定時刻の設定・解除はすべての数式セルを再計算待ちにし、依存する派生ピボット結果を消去しますが、`recalc()` を実行するまではキャッシュ値を再計算しません。固定時刻はファイル状態ではなくモデル状態です。保存時には記録されず、読み込み直後のワークブックは固定されていないためホストの時計に従います。
 
 ## ワークブック全体の無効化
 
@@ -104,18 +113,18 @@ checkStatus(wb.clearPinnedNow())
 
 ## 計算設定の保存
 
-計算モード（`calcMode()` / `setCalcMode()`。値は `CalcMode.Auto`、`Manual`、`AutoNoTable`。Python では `calc_mode()` / `set_calc_mode()`）と反復計算の設定は、ワークブックを開いている間の状態です。ホストの UI にモードを表示することはできますが、`AutoNoTable` 以外ではエンジンはモードに従って動作を変えません。
+計算モード（`wb.getCalcMode()` / `wb.setCalcMode()`。値は `CalcMode.Auto`、`Manual`、`AutoNoTable`。Python では `get_calc_mode()` / `set_calc_mode()`）と反復計算の設定は、ワークブックを開いている間の状態です。ホストの UI にモードを表示することはできますが、`AutoNoTable` 以外ではエンジンはモードに従って動作を変えません。
 
 `<calcPr>` のほかの設定にも型付きのアクセサーがあり、要素の属性はすべて再保存後も保持されます。
 
-| 設定 | WASM / Native Node | Python |
+| 設定 | JavaScript（`wb`） | Python（`wb`） |
 | --- | --- | --- |
-| 表示桁数で計算（`fullPrecision`。メタデータのみ） | `fullPrecision()` / `setFullPrecision(value)` | `full_precision()` / `set_full_precision(value)` |
-| 保存前に再計算（`calcOnSave`。既定はオン） | `calcOnSave()` / `setCalcOnSave(value)` | `calc_on_save()` / `set_calc_on_save(value)` |
-| 参照形式（`refMode`） | `refMode()` / `setRefMode(RefMode.A1 \| RefMode.R1C1)` | `ref_mode()` / `set_ref_mode(mode)` |
-| 1904 日付システム（`<workbookPr date1904>`） | `date1904()` / `setDate1904(value)` | `date1904()` / `set_date1904(value)` |
+| 表示桁数で計算（`fullPrecision`。メタデータのみ） | `getFullPrecision()` / `setFullPrecision(value)` | `get_full_precision()` / `set_full_precision(value)` |
+| 保存前に再計算（`calcOnSave`。既定はオン） | `getCalcOnSave()` / `setCalcOnSave(value)` | `get_calc_on_save()` / `set_calc_on_save(value)` |
+| 参照形式（`refMode`） | `getRefMode()` / `setRefMode(RefMode.A1 \| RefMode.R1C1)` | `get_ref_mode()` / `set_ref_mode(mode)` |
+| 1904 日付システム（`<workbookPr date1904>`） | `getDate1904()` / `setDate1904(value)` | `get_date1904()` / `set_date1904(value)` |
 
-JavaScript のゲッターはフラグを `0` / `1` にした `{ status, value }` を返し、Python は `bool` と `RefMode` を返します。`setDate1904()` は保存済みのシリアル値を変換せずに日付システムを切り替えるため、すべての日付が 1462 日ずれます。
+フラグの getter は `boolean`（Python は `bool`）を、参照形式の getter は `RefMode` を返します。`setDate1904()` は保存済みのシリアル値を変換せずに日付システムを切り替えるため、すべての日付が 1462 日ずれます。
 
 XLSX はこれらを `<calcPr>` と `<workbookPr>` に保存します。XLSB ライターは `BrtCalcProp` と `BrtWbProp` として出力するので、手動計算や反復計算の設定はバイナリ保存でも残ります。XLSB が省略するものは [ファイル形式](/ja/workbook/file-formats) を参照してください。
 
@@ -123,42 +132,44 @@ XLSX はこれらを `<calcPr>` と `<workbookPr>` に保存します。XLSB ラ
 
 What-If データテーブル（`<f t="dataTable">`）は、値に固定されずモデルとして保持されます。シートは各テーブルの結果範囲・向き・入力セルを保持し、保存時には起点セルに数式を書き戻します。代入する値は結果範囲の上の行と左の列に置きます。1 変数テーブルは行入力セルか列入力セルのどちらかを持ち、2 変数テーブルは両方を持ちます。
 
-`recalc()` は、各値を入力セルに代入し、それを参照するセルを再計算して入力を元に戻す手順で結果セルを埋めます。`CalcMode.AutoNoTable` のときは `recalcDataTables()`（`recalc_data_tables()`）を呼ぶまで結果セルに触れません。この呼び出しはモードに関係なく、すべてのテーブルをその場で計算します。`partialRecalc()` はデータテーブルを計算しません。
+`recalc()` は、各値を入力セルに代入し、それを参照するセルを再計算して入力を元に戻す手順で結果セルを埋めます。`CalcMode.AutoNoTable` のときは `wb.recalcDataTables()`（`recalc_data_tables()`）を呼ぶまで結果セルに触れません。この呼び出しはモードに関係なく、すべてのテーブルをその場で計算します。`ws.recalcViewport()` はデータテーブルを計算しません。
 
 ::: code-group
 
-```ts [WASM / Native Node]
-const checkStatus = (status: { ok: boolean; message: string }) => {
-  if (!status.ok) throw new Error(status.message)
-}
+```ts [JavaScript]
 // 列入力セル B1 に A3:A5 の値を代入し、B3:B5 に =B1*2 の結果を入れる
-checkStatus(wb.setNumber(0, 0, 1, 10)) // B1
-checkStatus(wb.setFormula(0, 1, 1, '=B1*2')) // B2（数式の行）
-for (const [i, v] of [1, 2, 3].entries()) checkStatus(wb.setNumber(0, 2 + i, 0, v))
-checkStatus(wb.addDataTable(0, {
-  firstRow: 2, lastRow: 4, firstCol: 1, lastCol: 1,
+const ws = wb.sheet(0)
+ws.setNumber(0, 1, 10) // B1
+ws.setFormula(1, 1, '=B1*2') // B2（数式の行）
+for (const [i, v] of [1, 2, 3].entries()) ws.setNumber(2 + i, 0, v)
+ws.addDataTable({
+  rect: { firstRow: 2, firstCol: 1, lastRow: 4, lastCol: 1 },
   colInput: { row: 0, col: 1 },
-}))
-checkStatus(wb.recalc())
-const found = wb.getDataTable(0, 3, 1)
-console.log(found.dataTable?.twoDimensional) // false
+})
+wb.recalc()
+console.log(ws.getValue(3, 1)) // { kind: 1, number: 4 }
+console.log(ws.getDataTable(3, 1)?.twoDimensional) // false
 ```
 
 ```python [Python]
-wb.set_number(0, 0, 1, 10)  # B1（列入力セル）
-wb.set_formula(0, 1, 1, "=B1*2")  # B2（数式の行）
+from formulon import CellRect
+
+ws = wb[0]
+ws.set_number(0, 1, 10)  # B1（列入力セル）
+ws.set_formula(1, 1, "=B1*2")  # B2（数式の行）
 for i, v in enumerate([1, 2, 3]):
-    wb.set_number(0, 2 + i, 0, v)
-wb.add_data_table(0, 2, 1, 4, 1, col_input=(0, 1))  # first_row, first_col, last_row, last_col
+    ws.set_number(2 + i, 0, v)
+ws.add_data_table(CellRect(2, 1, 4, 1), col_input=(0, 1))  # first_row, first_col, last_row, last_col
 wb.recalc()
-print(wb.get_data_table(0, 3, 1).two_dimensional)  # False
+print(ws.get_value(3, 1).to_python())  # 4.0
+print(ws.get_data_table(3, 1).two_dimensional)  # False
 ```
 
 :::
 
-- `addDataTable(sheet, spec)` / `add_data_table(...)` は結果範囲にテーブルを作ります。範囲の上に行、左に列が必要で、入力セルは範囲の外になければなりません。満たさない場合や、別のテーブルと重なる場合は `kDataTableInvalid`（8005）で失敗します。結果セルは次の再計算まで `0` を返します。
-- `getDataTable(sheet, row, col)` / `get_data_table(...)` は、結果範囲にそのセルを含むテーブルを読み取ります（該当がなければ `dataTable` は `null`、Python は `None`）。`removeDataTable(...)` はテーブルを削除し、結果セルを空にします。
-- 結果範囲へのセル書き込みは `kPreconditionFailed`（「cannot change part of a data table」）で拒否されます。結果範囲、または見出しの行・列に食い込む行・列の挿入と削除も同じステータスで拒否されます。ブロック全体を削除するとテーブルも削除されます。外側の編集では範囲と入力セルが移動します。
+- `ws.addDataTable({ rect, rowInput, colInput })` / `ws.add_data_table(rect, row_input=..., col_input=...)` は結果範囲にテーブルを作ります。範囲の上に行、左に列が必要で、入力セルは範囲の外になければなりません。満たさない場合や、別のテーブルと重なる場合は `FormulonError`（`StatusCode.DataTableInvalid`、8005）を投げます。結果セルは次の再計算まで `0` を返します。
+- `ws.getDataTable(row, col)` / `get_data_table(row, col)` は、結果範囲にそのセルを含むテーブルを返します（該当がなければ `null`、Python は `None`）。`ws.removeDataTable(row, col)` はテーブルを削除し、結果セルを空にします。
+- 結果範囲へのセル書き込みは `StatusCode.PreconditionFailed`（「cannot change part of a data table」）で拒否されます。結果範囲、または見出しの行・列に食い込む行・列の挿入と削除も同じ `StatusCode` で拒否されます。ブロック全体を削除するとテーブルも削除されます。外側の編集では範囲と入力セルが移動します。
 - 入力セルを削除すると、その入力は `deleted` になり、テーブルは `#REF!` に評価されます。
 - 結果セルは、数式ゲッターでは `=TABLE(row_input,col_input)` と報告されます。`FORMULATEXT` は配列数式と同様に `{=TABLE(...)}` を返し、`ISFORMULA` は `TRUE` です。
 
@@ -178,34 +189,32 @@ print(wb.get_data_table(0, 3, 1).two_dimensional)  # False
 
 ::: code-group
 
-```ts [WASM / Native Node]
-const checkStatus = (status: { ok: boolean; message: string }) => {
-  if (!status.ok) throw new Error(status.message)
-}
-checkStatus(wb.setIterative(/*enabled*/ true, /*maxIterations*/ 100, /*maxChange*/ 0.001))
-checkStatus(wb.setIterativeProgress((iteration, maxResidual) => {
+```ts [JavaScript]
+wb.setIterative({ enabled: true, maxIterations: 100, maxChange: 0.001 })
+wb.setIterativeProgress((iteration, maxResidual) => {
   console.log(`iteration ${iteration}, max residual ${maxResidual}`)
   return true // false で計算を中断
-}))
-checkStatus(wb.recalc())
+})
+wb.recalc()
+console.log(wb.getIterative()) // { enabled: true, maxIterations: 100, maxChange: 0.001 }
 ```
 
 ```python [Python]
-wb.set_iterative(True, 100, 0.001)  # enabled, max iterations, max change
+wb.set_iterative(enabled=True, max_iterations=100, max_change=0.001)
 wb.recalc()
-print(wb.get_iterative())
+print(wb.get_iterative())  # IterativeSettings(enabled=True, max_iterations=100, max_change=0.001)
 ```
 
 :::
 
-`setIterativeProgress()` は、循環しているセルを 1 回走査するたびに呼ばれるコールバックを登録します。上限そのものは `setIterative()` の第 2・第 3 引数で指定します。このコールバックは WASM と Native Node でのみ使えます。コールバックはソルバーがワークブックを走査途中で保持している間に実行されるため、そのワークブックのメソッドを呼んではいけません。読み取りを含め、呼び出すと `kGraphRecalcReentrant`（4005）を示す `TypeError` が投げられ、何も変更されません。Python の `set_iterative()` は同じ 3 引数を受け取り、`set_iterative_enabled(enabled)` は保存済みの上限を保ったまま反復計算だけを切り替えます。
+`wb.setIterativeProgress(callback)` は、循環しているセルを 1 回走査するたびに `(iteration, maxResidual, maxIterations)` で呼ばれるコールバックを登録します。`null` を渡すと解除します。上限そのものは `setIterative()` のパッチのフィールドで指定し、省略したフィールドは保存済みの値のままなので、`wb.setIterative({ enabled: false })` は上限を保ったまま反復計算だけを切り替えます。このコールバックは JavaScript でのみ使えます。コールバックはソルバーがワークブックを走査途中で保持している間に実行されるため、そのワークブックのメソッドを呼んではいけません。読み取りを含め、呼び出すと `code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` が投げられ、何も変更されません。Python の `set_iterative()` は同じ 3 つのフィールドをキーワード専用引数として受け取ります。
 
-WASM と Native Node の `getIterative()` は `{ status, enabled, maxIterations, maxChange }` を返します。Python の `get_iterative()` は `enabled`、`max_iterations`、`max_change` を持つ `IterativeSettings` レコードを直接返し、失敗時は `FormulonError` になります。`maxIterations` を設定すると値は `32767` までに制限され、getter は制限後の値を返します。読み込んだワークブックの `iterateCount` がそれを超えている場合も同じ上限が適用されます。ホスト UI に実際に使われる値を表示するときは、設定後に読み戻してください。
+`wb.getIterative()` は `{ enabled, maxIterations, maxChange }` を返します。Python の `get_iterative()` は `enabled`、`max_iterations`、`max_change` を持つ `IterativeSettings` レコードを返します。`maxIterations` を設定すると値は `32767` までに制限され、getter は制限後の値を返します。読み込んだワークブックの `iterateCount` がそれを超えている場合も同じ上限が適用されます。ホスト UI に実際に使われる値を表示するときは、設定後に読み戻してください。
 
-`maxChange` は有限かつ 0 以上である必要があります。それ以外は API が `kInvalidArgument` を返し、Python では `FormulonError` になります。JavaScript の両バインディングでは `maxIterations` を符号付き 32 ビット整数として渡し、小数、有限でない値、範囲外の値を `RangeError` で拒否します。受け付けた値はその後 `[1, 32767]` に制限されます。Python は `max_iterations` の小数、有限でない値、範囲外の値に `ValueError` を、数値文字列など数値以外の値に `TypeError` を送出します。
+`maxChange` が有限でない値だと、`FormulonError`（`StatusCode.InvalidArgument`）を投げます。負の `maxChange` は JavaScript では無視され、保存済みの値は変わりません。Python は `ValueError` を送出します。`maxIterations` は、JavaScript では整数の `Number` でない値（小数、`NaN`、数値文字列）に `TypeError` を、`[0, 2147483647]` の範囲外に `RangeError` を投げます。受け付けた値はその後 `[1, 32767]` に制限されます。Python は `max_iterations` の小数、`NaN`、数値以外の値に `TypeError` を、範囲外の値に `ValueError` を送出します。
 
 ::: warning 反復計算を無効にした循環は要確認
-反復計算が無効な場合、数式セルが 1 つだけの循環（例: `A1` に `=A1+1`）は `0` を保持し、複数セルを含む循環は `#REF!` になります。`OFFSET` や `INDIRECT` などの動的参照を通る循環では、直前のキャッシュ値が残る場合があります。これらはホスト側の例外ではなく、`recalc()` は成功のステータスを返します。循環参照を意図する場合は反復計算を明示的に有効にしてください。
+反復計算が無効な場合、数式セルが 1 つだけの循環（例: `A1` に `=A1+1`）は `0` を保持し、複数セルを含む循環は `#REF!` になります。`OFFSET` や `INDIRECT` などの動的参照を通る循環では、直前のキャッシュ値が残る場合があります。これらはホスト側の例外ではなく、`recalc()` は例外を投げずに戻ります。循環参照を意図する場合は反復計算を明示的に有効にしてください。
 :::
 
 下のパネルは、ここで説明した 3 つの引数をそのまま操作できる形で、2 セルの循環を解きます。`maxChange` を小さくするほど、そこへ収まるまでの走査回数は増えます。収束に必要な回数より小さい上限を選ぶと解が途中で打ち切られ、最終残差が判定線の上にあるまま未収束として報告されます。
