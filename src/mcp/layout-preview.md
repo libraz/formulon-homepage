@@ -202,7 +202,7 @@ The insert result reports `objectId`, source dimensions, and placement. List inc
 { "sessionId": "form-layout", "operation": "reorder", "objectId": 2, "index": 0 }
 ```
 
-Insertion, movement, reordering, and removal mark the session dirty and preserve other drawing objects. Preview the affected range to check placement, then save explicitly as XLSX. OOXML drawings are omitted on XLSB save and reported in losses; see [File formats](/workbook/file-formats#xlsb). Preview itself does not insert or remove pictures.
+Insertion, movement, reordering, and removal mark the session dirty and preserve other drawing objects. Preview the affected range to check placement, then save explicitly as XLSX. Pictures are written to XLSB as a sheet drawing; a drawing that also holds slicer frames or SmartArt is not linked and is reported in losses. See [File formats](/workbook/file-formats#xlsb). Preview itself does not insert or remove pictures.
 
 ## Draw shapes, text boxes, and connectors {#shapes}
 
@@ -233,7 +233,7 @@ The response carries the new `objectId` and the resolved `placed` anchor. An upd
 { "sessionId": "form-layout", "sheet": "Sheet1", "operation": "update", "objectId": 3, "text": "Rejected", "fill": "#EEDDDD" }
 ```
 
-Shapes have no stacking-order control. Pictures and charts keep using `formulon_image_operation` for ordering. Shape edits mark the session dirty, and OOXML drawings are omitted on XLSB save, as for pictures.
+Shapes have no stacking-order control. Pictures and charts keep using `formulon_image_operation` for ordering. Shape edits mark the session dirty, and shapes are written to XLSB with the sheet drawing, as pictures are.
 
 ## End-to-end example: reproduce a form from a screenshot {#reproduce-a-form}
 

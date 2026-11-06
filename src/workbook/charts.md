@@ -8,9 +8,9 @@ This page covers the engine's chart model. For a browser UI that draws and edits
 
 A chart is a drawing object on a sheet. Formulon reads charts from Excel-saved workbooks, creates new ones from a cell range, edits their typed properties, and resolves their series against the current cell values. It does not render charts; the data and structure API is meant for a viewer, an editor UI, or a script that needs to know what a chart plots.
 
-Charts saved by Excel in `.xlsx` and `.xlsb` files load for typed reads. XLSX charts also support edits. Saving a workbook refreshes chart caches from the current stored cell values, even when the chart definition is untouched.
+Charts saved by Excel in `.xlsx` and `.xlsb` files load for typed reads and edits. Saving a workbook refreshes chart caches from the current stored cell values, even when the chart definition is untouched.
 
-A workbook loaded from `.xlsb` keeps its charts readable but not editable: `addChart` and the edit methods throw `StatusCode.IoDrawingUnparseable`, as retained XLSB drawings do for pictures. Charts of the extended chart family (`isChartex`) are read-only, and a PivotChart accepts only the edits that do not change its series, such as appearance and title.
+A chart loaded from `.xlsb` is edited like an XLSX chart. Only a sheet drawing the reader cannot lift stays retained verbatim, and `addChart` and the edit methods on that sheet throw `StatusCode.IoDrawingUnparseable`. Charts of the extended chart family (`isChartex`) are read-only, and a PivotChart accepts only the edits that do not change its series, such as appearance and title.
 
 ## Addressing a chart
 

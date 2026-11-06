@@ -200,7 +200,7 @@ MCP 応答の最初のコンテンツは MIME が `image/png` の PNG 画像で�
 { "sessionId": "form-layout", "operation": "reorder", "objectId": 2, "index": 0 }
 ```
 
-挿入、移動、並べ替え、削除はセッションを変更ありにし、他の描画オブジェクトは保持します。対象範囲のプレビューで配置を確認し、XLSX を明示して保存してください。XLSB 保存では OOXML の描画を省略し、損失として報告します。詳しくは [ファイル形式](/ja/workbook/file-formats#xlsb) を参照してください。プレビュー自体は画像を挿入・削除しません。
+挿入、移動、並べ替え、削除はセッションを変更ありにし、他の描画オブジェクトは保持します。対象範囲のプレビューで配置を確認し、XLSX を明示して保存してください。XLSB 保存では画像をシートの描画として書き出します。スライサーのフレームや SmartArt を含む描画は関連付けず、損失として報告します。詳しくは [ファイル形式](/ja/workbook/file-formats#xlsb) を参照してください。プレビュー自体は画像を挿入・削除しません。
 
 ## 図形・テキストボックス・コネクタを描く {#shapes}
 
@@ -231,7 +231,7 @@ MCP 応答の最初のコンテンツは MIME が `image/png` の PNG 画像で�
 { "sessionId": "form-layout", "sheet": "Sheet1", "operation": "update", "objectId": 3, "text": "Rejected", "fill": "#EEDDDD" }
 ```
 
-図形には重なり順の操作がありません。画像とグラフの順序は引き続き `formulon_image_operation` を使います。図形の編集はセッションを変更ありにし、XLSB 保存では画像と同様に OOXML の描画が省略されます。
+図形には重なり順の操作がありません。画像とグラフの順序は引き続き `formulon_image_operation` を使います。図形の編集はセッションを変更ありにし、XLSB 保存では画像と同様に図形もシートの描画として書き出されます。
 
 ## エンドツーエンド例: スクリーンショットからフォームを再現する {#reproduce-a-form}
 

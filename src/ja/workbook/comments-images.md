@@ -22,7 +22,7 @@ C の呼び出しは `fm_sheet_get_threaded_comment_count`、`fm_sheet_get_threa
 
 `ws.addImage(bytes, { name, description, anchor })` は 1 セルまたは 2 セルの `anchor`（`anchorKind`、`editAs`、`row`、`col`、オフセット、`widthEmu`、`heightEmu`）を受け取り、オブジェクト ID を返します。既存の絶対位置アンカーは `listDrawingObjects` で読み取れますが、この API から絶対位置アンカーを挿入することはできません。2 セル画像が編集に追随する方法は `AnchorEditAs` で指定します。幅または高さが 0 の場合は、判定したピクセル寸法を EMU に変換して使います。`ws.removeDrawingObject(objectId)` は他の描画オブジェクトを残して画像またはグラフを削除し、存在しない id では `StatusCode.NotFound` を投げます。メディアを参照するオブジェクトがなくなれば、未使用のメディアも削除されます。1 セルおよび 2 セルの画像アンカーは、行や列の挿入・削除に追随します。
 
-`ws.setDrawingAnchor(objectId, anchor)` は、ID、名前、その他の要素（画像ならクロップ、回転、反転）を保ったまま既存の画像またはグラフを移動・サイズ変更します。1 セルまたは 2 セルの配置に対応し、幅または高さが 0 の場合は現在のサイズを保ちます。`ws.setDrawingZOrder(objectId, index)` は画像またはグラフを描画オブジェクトのリスト内の位置へ移動します。`0` が背面、最後の位置が前面です。`ws.snapshotDrawing(objectId)` は、オブジェクトのリスト位置、要素、リレーションシップ、メディアまたはグラフのパーツを含む不透明なバージョン付きバイト列を取得します。`ws.restoreDrawing(bytes)` は同じ ID のオブジェクトを記録位置へ戻して ID を返し、`{ newId: true }` を指定すると新しい ID のコピーを前面へ追加します。スナップショットは別のシートへ復元することもできます。解析済みの OOXML 描画が必要で、XLSB から保持された描画では `StatusCode.IoDrawingUnparseable` になります。
+`ws.setDrawingAnchor(objectId, anchor)` は、ID、名前、その他の要素（画像ならクロップ、回転、反転）を保ったまま既存の画像またはグラフを移動・サイズ変更します。1 セルまたは 2 セルの配置に対応し、幅または高さが 0 の場合は現在のサイズを保ちます。`ws.setDrawingZOrder(objectId, index)` は画像またはグラフを描画オブジェクトのリスト内の位置へ移動します。`0` が背面、最後の位置が前面です。`ws.snapshotDrawing(objectId)` は、オブジェクトのリスト位置、要素、リレーションシップ、メディアまたはグラフのパーツを含む不透明なバージョン付きバイト列を取得します。`ws.restoreDrawing(bytes)` は同じ ID のオブジェクトを記録位置へ戻して ID を返し、`{ newId: true }` を指定すると新しい ID のコピーを前面へ追加します。スナップショットは別のシートへ復元することもできます。解析済みの描画が必要です。XLSB から読み込んだ描画も対象で、リーダーが取り込めずに保持された XLSB 描画では `StatusCode.IoDrawingUnparseable` になります。
 
 C の呼び出しは `fm_get_image_info`、`fm_sheet_get_drawing_object_count`、`fm_sheet_get_drawing_object_at`、`fm_sheet_get_image`、`fm_sheet_add_image`、`fm_sheet_remove_drawing`、`fm_sheet_set_drawing_anchor`、`fm_sheet_set_drawing_z_order`、`fm_sheet_snapshot_drawing`、`fm_sheet_restore_drawing` です。レンダリングとヒットテストはこの API の対象外です。
 
@@ -71,7 +71,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-従来型ノート、スレッドコメント、OOXML の描画（読み込んだ画像と挿入画像を含む）は XLSB 保存時に省略します。`wb.saveWithDiagnostics(WorkbookFormat.Xlsb)` の結果の `deferredFeatureCount`（Python は `save_with_diagnostics(format=...)` の `deferred_feature_count`）で省略を報告しますが、描画は画像ごとではなくシートの描画先ごとに 1 件と数えます。保持済みの互換性のある XLSB 描画パーツはそのまま出力する場合があります。詳しい制限は [ファイル形式](/ja/workbook/file-formats) を参照してください。従来型ノートの本文と再生成されるコメント VML のジオメトリは Excel に近似します。
+画像・グラフ・図形は XLSB にシートの描画として書き出します。スライサーのフレーム、SmartArt などグラフ以外のグラフィックフレームを含む描画は関連付けません。従来型ノートとスレッドコメントは省略します。`wb.saveWithDiagnostics(WorkbookFormat.Xlsb)` の結果の `deferredFeatureCount`（Python は `save_with_diagnostics(format=...)` の `deferred_feature_count`）で省略を報告しますが、関連付けない描画は画像ごとではなくシートごとに 1 件と数えます。XLSB から読み込んだ描画は XLSX の描画と同じく列挙・編集できます。リーダーが取り込めない描画はバイト列のまま保持し、保存時にそのまま出力します。詳しい制限は [ファイル形式](/ja/workbook/file-formats) を参照してください。従来型ノートの本文と再生成されるコメント VML のジオメトリは Excel に近似します。
 
 ## 描画の図形
 
