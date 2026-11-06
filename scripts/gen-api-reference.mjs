@@ -2,13 +2,18 @@
 // the WASM / Python / C reference tables cannot drift from the source.
 //
 // Inputs, each parsed by a focused reader for the file's known shape:
-//   wasm    src/wasm/formulon.d.ts (Workbook, the static factories, the module
-//           object, top-level exported functions)
-//   python  $FORMULON_SRC/packages/python/formulon/__init__.pyi for signatures,
-//           docstrings from workbook.py / __init__.py / metadata.py
+//   wasm    src/wasm/formulon.d.ts (the Formulon surface, the Workbook static
+//           factories, and the Workbook and Sheet interfaces)
+//   python  $FORMULON_SRC/packages/python/formulon/{__init__,workbook,sheet,
+//           metadata}.py: signatures and docstrings of the public module
+//           functions and of the Workbook and Sheet classes
 //   c       $FORMULON_SRC/src/c_api/formulon_c.h (every FM_API declaration)
 //
-// Every symbol is assigned to exactly one family by the ordered FAMILIES table.
+// Every WASM and Python symbol names the object it belongs to (Formulon,
+// Workbook or Sheet): `owner` holds the object and `name` carries its
+// conventional variable (`formulon.`, `wb.`, `ws.`), so the pages can tell
+// `ws.setNumber` from `wb.save`. Every symbol is assigned to exactly one
+// family by the ordered FAMILIES table.
 // `--check` regenerates all surfaces from the recorded commit when that commit
 // is available. The checkout is optional (Cloudflare builds the site alone),
 // so without it the committed snapshot and its page-family coverage are still
@@ -29,14 +34,17 @@ const C_HEADER = 'src/c_api/formulon_c.h'
 const SOURCE_FILES = {
   wasm: [WASM_DTS],
   python: [
-    `${PY_DIR}/__init__.pyi`,
-    `${PY_DIR}/workbook.py`,
     `${PY_DIR}/__init__.py`,
+    `${PY_DIR}/workbook.py`,
+    `${PY_DIR}/sheet.py`,
     `${PY_DIR}/metadata.py`
   ],
   c: [C_HEADER]
 }
 const REQUIRED_SURFACES = Object.keys(SOURCE_FILES)
+// Objects a WASM or Python symbol can belong to, and the variable the pages use for each.
+const OWNERS = { Formulon: 'formulon', Workbook: 'wb', Sheet: 'ws' }
+const OWNED_SURFACES = ['wasm', 'python']
 const docsVersion = JSON.parse(fs.readFileSync(FACTS, 'utf-8')).docsVersion
 const PAGES = {
   wasm: ['src/api/wasm.md', 'src/ja/api/wasm.md'],
@@ -50,21 +58,22 @@ const FAMILIES = [
   {
     id: 'library',
     match:
-      /^(create_formulon|version|version_string|library_version|status_string|error_display_name|last_error_\w+|set_log_\w+|buffer_free)$/
+      /^(create_formulon|version|version_string|library_version|status_string|error_display_name|(get_)?last_error_\w+|set_log_\w+|buffer_free|buffer_destroy|get_(version|version_number|status_name|error_display_name))$/
   },
   {
     id: 'lifecycle',
     match:
-      /^(create|create_default|create_empty|create_for_profile|load|load_bytes|destroy|delete|close|is_valid|memory_usage|save|save_as|save_with_diagnostics|read_diagnostics|iter_passthrough|passthrough_\w+)$/
+      /^(create|create_default|create_empty|create_for_profile|load|load_bytes|destroy|delete|close|is_valid|memory_usage|get_memory_usage|save|save_as|save_with_diagnostics|read_diagnostics|get_diagnostics|(get_|list_|iter_)?passthroughs?(_\w+)?|dispose|disposed|closed|(get|set)_file_name)$/
   },
   {
     id: 'sheets',
-    match: /^(add|remove|rename|move)_sheet$|^sheet_(count|name)$|^(insert|delete)_(rows|cols)$|active_sheet$/
+    match:
+      /^(add|remove|rename|move|copy)_sheet$|^list_sheets$|^sheet$|^(get_)?sheet_(count|name|index)$|^(insert|delete)_(rows|cols|columns)$|active_sheet$|^(name|index|workbook)$/
   },
   {
     id: 'cells',
     match:
-      /^(set|get)_(number|bool|error|text|blank|formula|value)|formula_r1_?c1|^get_formula$|cell_count|cell_at|^iter_cells$|lambda_text|phonetic|cells_in_range|^cell_range_/
+      /^(set|get)_(number|bool|error|text|blank|formula|value)|formula_r1_?c1|^get_formula$|cell_count|cell_at|^iter_cells$|lambda_text|phonetic|cells_in_range|^cell_range_|^(get|set)$|array_formula|value_array_|^(parse|format)_reference$/
   },
   {
     id: 'calculation',
@@ -77,10 +86,10 @@ const FAMILIES = [
   {
     id: 'profiles',
     match:
-      /excel_profile_id|locali[sz]e|canonicali[sz]e|locale_|compare_text|text_compare|collation|^function_|function_metadata|function_names/
+      /excel_profile_id|locali[sz]e|canonicali[sz]e|locale_|compare_text|text_compare|collation|^function_|function_metadata|function_names|function_(count|name_at)$/
   },
   { id: 'names', match: /defined_name/ },
-  { id: 'tables', match: /^(iter_)?tables?(_|$)|_table$|table_style/ },
+  { id: 'tables', match: /^(iter_|list_|get_)?tables?(_|$)|_table$|table_style/ },
   {
     id: 'dependencies',
     match: /precedents|dependents|cell_nodes|spill_info|external_link/
@@ -105,13 +114,13 @@ const FAMILIES = [
   { id: 'comments-links', match: /comment|hyperlink/ },
   {
     id: 'threaded-comments',
-    match: /threaded_comment|thread_resolved|person/
+    match: /threaded_comment|thread_resolved|person|people/
   },
   { id: 'filters', match: /auto_filter/ },
   { id: 'validation', match: /validation|validate_value|invalid_cells/ },
   {
     id: 'conditional-formats',
-    match: /conditional_format|^cf_|_cf_range$|^evaluate_cf_range$/
+    match: /conditional_format|^cf_|_cf_range$|cf_rules?(_|$)|^evaluate_cf_range$/
   },
   { id: 'images', match: /image|drawing|shape|slicer|sparkline/ },
   { id: 'charts', match: /chart/ },
@@ -239,12 +248,21 @@ function familyOf(normalized) {
 
 // --- WASM: formulon.d.ts -----------------------------------------------------
 
-/** Methods of `export interface <name> { ... }`, two-space indented members. */
-function tsInterfaceMethods(lines, name) {
+/** Members of `export interface <name> { ... }`: two-space indented methods and, with `props`, `readonly` fields. */
+function tsInterfaceMembers(lines, name, { props = false } = {}) {
   const start = lines.findIndex((l) => l.startsWith(`export interface ${name} {`))
   if (start < 0) throw new Error(`formulon.d.ts has no interface ${name}`)
   const out = []
   for (let i = start + 1; i < lines.length && !/^\}/.test(lines[i]); i++) {
+    const prop = props && lines[i].match(/^ {2}readonly ([A-Za-z_$][\w$]*)\??:/)
+    if (prop) {
+      out.push({
+        name: prop[1],
+        signature: oneLine(lines[i]).replace(/;$/, ''),
+        doc: commentAbove(lines, i - 1)
+      })
+      continue
+    }
     const m = lines[i].match(/^ {2}([A-Za-z_$][\w$]*)\??\s*[(<]/)
     if (!m) continue
     const decl = readDeclaration(lines, i)
@@ -261,104 +279,152 @@ function tsInterfaceMethods(lines, name) {
 function parseWasm(commit) {
   const lines = readSource(commit, WASM_DTS).split('\n')
   const symbols = []
-  const add = (prefix, m) =>
-    symbols.push({ name: prefix + m.name, signature: m.signature, doc: m.doc, key: snake(m.name) })
+  const add = (owner, prefix, m) =>
+    symbols.push({
+      name: prefix + m.name,
+      owner,
+      signature: m.signature,
+      doc: m.doc,
+      key: snake(m.name)
+    })
+  // Package-level functions: the exported entry point and the pure metadata helper that
+  // `Formulon.mergeFunctionMetadata` re-exposes.
   for (let i = 0; i < lines.length; i++) {
-    const m = lines[i].match(/^export (?:default )?function ([A-Za-z_$][\w$]*)/)
+    const m = lines[i].match(
+      /^(?:export (?:default )?|declare )function ((?:createFormulon|mergeFunctionMetadata))\b/
+    )
     if (!m) continue
     const decl = readDeclaration(lines, i)
     const signature = oneLine(decl.text)
-      .replace(/^export (default )?function /, '')
+      .replace(/^(?:export (?:default )?|declare )function /, '')
       .replace(/;$/, '')
-    add('', { name: m[1], signature, doc: commentAbove(lines, i - 1) })
+    const exported = m[1] === 'createFormulon'
+    add(
+      'Formulon',
+      exported ? '' : `${OWNERS.Formulon}.`,
+      { name: m[1], signature, doc: commentAbove(lines, i - 1) }
+    )
     i = decl.end
   }
-  for (const m of tsInterfaceMethods(lines, 'FormulonModule')) add('Module.', m)
-  for (const m of tsInterfaceMethods(lines, 'WorkbookCtor')) add('Workbook.', m)
-  for (const m of tsInterfaceMethods(lines, 'Workbook')) add('', m)
+  for (const m of tsInterfaceMembers(lines, 'Formulon')) add('Formulon', `${OWNERS.Formulon}.`, m)
+  for (const m of tsInterfaceMembers(lines, 'WorkbookCtor')) add('Workbook', 'Workbook.', m)
+  for (const m of tsInterfaceMembers(lines, 'Workbook', { props: true }))
+    add('Workbook', `${OWNERS.Workbook}.`, m)
+  for (const m of tsInterfaceMembers(lines, 'Sheet', { props: true }))
+    add('Sheet', `${OWNERS.Sheet}.`, m)
   return symbols
 }
 
-// --- Python: __init__.pyi + docstrings ---------------------------------------
+// --- Python: sources with inline annotations ---------------------------------
 
 /** Cleans reStructuredText markup out of a docstring summary. */
 function rstToPlain(s) {
   return s.replace(/:[a-z]+:`~?([^`]+)`/g, '`$1`').replace(/``([^`]+)``/g, '`$1`')
 }
 
-/** Docstrings of `def`s at `indent` inside `className` (or at module level when null). */
-function pyDocstrings(commit, file, className, indent) {
-  const lines = readSource(commit, file).split('\n')
-  const docs = new Map()
-  const pad = ' '.repeat(indent)
-  let inScope = className === null
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
-    if (className !== null && /^\S/.test(line)) inScope = line.startsWith(`class ${className}`)
-    if (!inScope) continue
-    const alias = indent === 0 && line.match(/^([a-z_][\w]*) = ([a-z_][\w]*)\s*$/)
-    if (alias) docs.set(alias[1], `Alias of \`${alias[2]}()\`.`)
-    const m = line.match(new RegExp(`^${pad}def ([A-Za-z_]\\w*)\\(`))
-    if (!m || docs.has(m[1])) continue
-    const decl = readDeclaration(lines, i, /:\s*(#.*)?$/)
-    const first = lines[decl.end + 1]?.trim() ?? ''
-    const q = first.match(/^r?("""|''')/)
-    if (!q) continue
-    const text = []
-    for (let j = decl.end + 1; j < lines.length; j++) {
-      text.push(j === decl.end + 1 ? first.slice(q[0].length) : lines[j])
-      if ((j > decl.end + 1 || first.length > q[0].length) && lines[j].includes(q[1])) break
-    }
-    const body = text.join('\n').split(q[1])[0]
-    docs.set(m[1], rstToPlain(summarize(body)))
+/** Text of the docstring that opens the body of the `def` ending on line `end`, or null. */
+function pyDocstringAt(lines, end) {
+  const first = lines[end + 1]?.trim() ?? ''
+  const q = first.match(/^r?("""|''')/)
+  if (!q) return null
+  const text = []
+  let last = end + 1
+  for (let j = end + 1; j < lines.length; j++) {
+    last = j
+    text.push(j === end + 1 ? first.slice(q[0].length) : lines[j])
+    if ((j > end + 1 || first.length > q[0].length) && lines[j].includes(q[1])) break
   }
-  return docs
+  return { body: text.join('\n').split(q[1])[0], last }
 }
 
-function parsePython(commit) {
-  const lines = readSource(commit, `${PY_DIR}/__init__.pyi`).split('\n')
-  const classDocs = pyDocstrings(commit, `${PY_DIR}/workbook.py`, 'Workbook', 4)
-  const moduleDocs = new Map()
-  for (const f of ['__init__.py', 'metadata.py', 'workbook.py']) {
-    for (const [k, v] of pyDocstrings(commit, `${PY_DIR}/${f}`, null, 0))
-      if (!moduleDocs.has(k)) moduleDocs.set(k, v)
-  }
-  const symbols = []
-  let inWorkbook = false
+/**
+ * Public `def`s of `className` (members) or of the module (when null) in one file, in source
+ * order. A name with `@overload` declarations yields those and not its implementation.
+ */
+function pyDefs(commit, file, className) {
+  const lines = readSource(commit, file).split('\n')
+  const indent = className === null ? 0 : 4
+  const pad = ' '.repeat(indent)
+  const defs = []
+  let inScope = className === null
   let decorators = []
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    if (/^\S/.test(line)) inWorkbook = line.startsWith('class Workbook')
-    const deco = line.match(/^ *@(\w+)/)
+    if (className !== null && /^\S/.test(line) && !/^[)\]}#]/.test(line))
+      inScope = line.startsWith(`class ${className}`)
+    if (!inScope) continue
+    const deco = line.match(new RegExp(`^${pad}@(\\w+)`))
     if (deco) {
       decorators.push(deco[1])
       continue
     }
-    const m = line.match(/^( *)def ([A-Za-z_]\w*)\(/)
+    const m = line.match(new RegExp(`^${pad}def ([A-Za-z_]\\w*)\\(`))
     if (!m) {
       if (line.trim()) decorators = []
       continue
     }
-    const decl = readDeclaration(lines, i, /:\s*\.\.\.\s*$/)
-    i = decl.end
-    const isMember = m[1].length === 4 && inWorkbook
-    const name = m[2]
+    const decl = readDeclaration(lines, i, /:\s*(\.\.\.)?\s*(#.*)?$/)
     const kinds = decorators
     decorators = []
-    if (!(m[1].length === 0 || isMember) || name.startsWith('_')) continue
-    let signature = oneLine(decl.text)
+    i = decl.end
+    const doc = pyDocstringAt(lines, decl.end)
+    if (doc) i = doc.last
+    if (m[1].startsWith('_')) continue
+    let signature = oneLine(decl.text.split('\n').map((l) => l.replace(/\s+#.*$/, '')).join('\n'))
       .replace(/^def /, '')
-      .replace(/:\s*\.\.\.$/, '')
+      .replace(/:\s*(\.\.\.)?$/, '')
       .replace(/\((self|cls),?\s*/, '(')
       .replace(/"([A-Z]\w*)"/g, '$1')
     if (kinds.includes('property')) signature = signature.replace(/^(\w+)\(\)\s*->\s*/, '$1: ')
-    const qualified = !isMember
-      ? `formulon.${name}`
-      : kinds.some((k) => k === 'classmethod' || k === 'staticmethod')
-        ? `Workbook.${name}`
-        : name
-    const summary = (isMember ? classDocs : moduleDocs).get(name) ?? ''
-    symbols.push({ name: qualified, signature, summary, key: name })
+    defs.push({
+      name: m[1],
+      signature,
+      kinds,
+      summary: doc ? rstToPlain(summarize(doc.body)) : ''
+    })
+  }
+  const overloaded = new Set(defs.filter((d) => d.kinds.includes('overload')).map((d) => d.name))
+  const docs = new Map(defs.filter((d) => d.summary).map((d) => [d.name, d.summary]))
+  return defs
+    .filter((d) => d.kinds.includes('overload') || !overloaded.has(d.name))
+    .map((d) => ({ ...d, summary: docs.get(d.name) ?? '' }))
+}
+
+/** Names listed in the `__all__` of `__init__.py`. */
+function pyExports(commit) {
+  const text = readSource(commit, `${PY_DIR}/__init__.py`)
+  const block = text.match(/^__all__ = \[([\s\S]*?)^\]/m)
+  if (!block) throw new Error('__init__.py has no __all__ list')
+  return new Set([...block[1].matchAll(/"([\w]+)"/g)].map((m) => m[1]))
+}
+
+function parsePython(commit) {
+  const exported = pyExports(commit)
+  const symbols = []
+  const add = (owner, prefix, d) =>
+    symbols.push({
+      name: prefix + d.name,
+      owner,
+      signature: d.signature,
+      summary: d.summary,
+      key: d.name
+    })
+  const seen = new Set()
+  for (const f of ['__init__.py', 'workbook.py', 'metadata.py']) {
+    for (const d of pyDefs(commit, `${PY_DIR}/${f}`, null)) {
+      if (!exported.has(d.name) || seen.has(d.name)) continue
+      seen.add(d.name)
+      add('Formulon', `${OWNERS.Formulon}.`, d)
+    }
+  }
+  for (const d of pyDefs(commit, `${PY_DIR}/workbook.py`, 'Workbook')) {
+    const isFactory = d.kinds.some((k) => k === 'classmethod' || k === 'staticmethod')
+    add('Workbook', isFactory ? 'Workbook.' : `${OWNERS.Workbook}.`, d)
+  }
+  for (const d of pyDefs(commit, `${PY_DIR}/sheet.py`, 'Sheet')) {
+    if (d.kinds.some((k) => k === 'classmethod' || k === 'staticmethod'))
+      throw new Error(`Sheet.${d.name} is static; the generator assumes instance members only.`)
+    add('Sheet', `${OWNERS.Sheet}.`, d)
   }
   return symbols
 }
@@ -397,6 +463,7 @@ function parseC(commit) {
 function finish(symbols) {
   const entries = symbols.map((s, order) => ({
     name: s.name,
+    ...(s.owner ? { owner: s.owner } : {}),
     signature: s.signature,
     summary: s.summary ?? summarize(s.doc ?? ''),
     family: familyOf(s.key),
@@ -534,6 +601,10 @@ function validateSnapshot(doc) {
         problems.push(`${surface} contains an entry without a name or signature.`)
       if (typeof entry.summary !== 'string')
         problems.push(`${surface} ${entry.name ?? '(unnamed)'} has no summary string.`)
+      if (OWNED_SURFACES.includes(surface) && !Object.hasOwn(OWNERS, entry.owner))
+        problems.push(`${surface} ${entry.name ?? '(unnamed)'} has unknown owner "${entry.owner}".`)
+      if (!OWNED_SURFACES.includes(surface) && 'owner' in entry)
+        problems.push(`${surface} ${entry.name ?? '(unnamed)'} must not carry an owner.`)
       if (!familyIds.has(entry.family))
         problems.push(
           `${surface} ${entry.name ?? '(unnamed)'} has unknown family "${entry.family}".`
