@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.18.0",
-    "commit": "2780d7019c98fabb388da10d6f0a459b72b86ed3",
+    "commit": "241866e1b27d0fb7dbd0c44a4e6b0ac789f0095f",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -37,13 +37,6 @@
         "owner": "Formulon",
         "signature": "getStatusName(status: StatusCode): string",
         "summary": "Name of `status` (e.g. `\"OK\"`).",
-        "family": "library"
-      },
-      {
-        "name": "formulon.getErrorDisplayName",
-        "owner": "Formulon",
-        "signature": "getErrorDisplayName(errorCode: ErrorCode): string",
-        "summary": "Excel display literal for a cell error code (e.g. `\"#DIV/0!\"`).",
         "family": "library"
       },
       {
@@ -278,24 +271,17 @@
         "family": "cells"
       },
       {
-        "name": "ws.get",
+        "name": "ws.setNumber",
         "owner": "Sheet",
-        "signature": "get(a1: string): Value",
-        "summary": "`getValue` at `a1`.",
-        "family": "cells"
-      },
-      {
-        "name": "ws.set",
-        "owner": "Sheet",
-        "signature": "set(a1: string, value: number | string | boolean | null | Value): void",
-        "summary": "`setValue` at `a1`.",
+        "signature": "setNumber(row: number, col: number, value: number): void",
+        "summary": "Stores a numeric literal.",
         "family": "cells"
       },
       {
         "name": "ws.setNumber",
         "owner": "Sheet",
-        "signature": "setNumber(row: number, col: number, value: number): void",
-        "summary": "Stores a numeric literal.",
+        "signature": "setNumber(a1: string, value: number): void",
+        "summary": "`setNumber` at the A1 address `a1`.",
         "family": "cells"
       },
       {
@@ -306,10 +292,24 @@
         "family": "cells"
       },
       {
+        "name": "ws.setBool",
+        "owner": "Sheet",
+        "signature": "setBool(a1: string, value: boolean): void",
+        "summary": "`setBool` at the A1 address `a1`.",
+        "family": "cells"
+      },
+      {
         "name": "ws.setError",
         "owner": "Sheet",
         "signature": "setError(row: number, col: number, errorCode: ErrorCode): void",
         "summary": "Stores a static Excel error literal.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.setError",
+        "owner": "Sheet",
+        "signature": "setError(a1: string, errorCode: ErrorCode): void",
+        "summary": "`setError` at the A1 address `a1`.",
         "family": "cells"
       },
       {
@@ -320,10 +320,24 @@
         "family": "cells"
       },
       {
+        "name": "ws.setText",
+        "owner": "Sheet",
+        "signature": "setText(a1: string, text: string): void",
+        "summary": "`setText` at the A1 address `a1`.",
+        "family": "cells"
+      },
+      {
         "name": "ws.setCellPhonetic",
         "owner": "Sheet",
         "signature": "setCellPhonetic(row: number, col: number, phonetic: string | null): void",
         "summary": "Stores the cell's OOXML phonetic guide (`<rPh>`); `null` (or `\"\"`) clears it.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.setCellPhonetic",
+        "owner": "Sheet",
+        "signature": "setCellPhonetic(a1: string, phonetic: string | null): void",
+        "summary": "`setCellPhonetic` at the A1 address `a1`.",
         "family": "cells"
       },
       {
@@ -334,6 +348,13 @@
         "family": "cells"
       },
       {
+        "name": "ws.setCellPhoneticRuns",
+        "owner": "Sheet",
+        "signature": "setCellPhoneticRuns(a1: string, runs: readonly PhoneticRun[] | null): void",
+        "summary": "`setCellPhoneticRuns` at the A1 address `a1`.",
+        "family": "cells"
+      },
+      {
         "name": "ws.setCellPhoneticProperties",
         "owner": "Sheet",
         "signature": "setCellPhoneticProperties(row: number, col: number, properties: PhoneticPropertiesInput): void",
@@ -341,10 +362,24 @@
         "family": "cells"
       },
       {
+        "name": "ws.setCellPhoneticProperties",
+        "owner": "Sheet",
+        "signature": "setCellPhoneticProperties(a1: string, properties: PhoneticPropertiesInput): void",
+        "summary": "`setCellPhoneticProperties` at the A1 address `a1`.",
+        "family": "cells"
+      },
+      {
         "name": "ws.setBlank",
         "owner": "Sheet",
         "signature": "setBlank(row: number, col: number): void",
         "summary": "Stores a blank literal at the cell; equivalent to clearing it.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.setBlank",
+        "owner": "Sheet",
+        "signature": "setBlank(a1: string): void",
+        "summary": "`setBlank` at the A1 address `a1`.",
         "family": "cells"
       },
       {
@@ -369,10 +404,45 @@
         "family": "cells"
       },
       {
+        "name": "ws.setValue",
+        "owner": "Sheet",
+        "signature": "setValue(a1: string, value: number | string | boolean | null | Value): void",
+        "summary": "`setValue` at the A1 address `a1`.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.setValues",
+        "owner": "Sheet",
+        "signature": "setValues(row: number, col: number, values: readonly (readonly (number | string | boolean | null | Value)[])[]): void",
+        "summary": "Writes `values` (rows of `setValue` values, row-major) into the block whose top-left cell is `(row, col)`.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.setValues",
+        "owner": "Sheet",
+        "signature": "setValues(a1: string, values: readonly (readonly (number | string | boolean | null | Value)[])[]): void",
+        "summary": "`setValues` at the A1 address `a1`.",
+        "family": "cells"
+      },
+      {
         "name": "ws.getValue",
         "owner": "Sheet",
         "signature": "getValue(row: number, col: number): Value",
-        "summary": "Reads the cell's cached value, as of the most recent recalc; call `recalc` first after mutating cells.",
+        "summary": "Reads the cell's cached value, as of the last full recalc.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.getValue",
+        "owner": "Sheet",
+        "signature": "getValue(a1: string): Value",
+        "summary": "`getValue` at the A1 address `a1`.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.getValues",
+        "owner": "Sheet",
+        "signature": "getValues(range: CellRect | string): readonly (readonly Value[])[]",
+        "summary": "Reads the cached values of `range` as a dense row-major grid, as of the last full recalc: an empty cell is Blank and a spilled cell holds its spilled value.",
         "family": "cells"
       },
       {
@@ -393,21 +463,42 @@
         "name": "ws.getFormulaR1C1",
         "owner": "Sheet",
         "signature": "getFormulaR1C1(row: number, col: number): string | null",
-        "summary": "The formula in R1C1 notation relative to the cell, without a leading `=`; `null` when the cell holds none.",
+        "summary": "The formula in R1C1 notation relative to the cell, leading `=` included; `null` when the cell holds none.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.getFormulaR1C1",
+        "owner": "Sheet",
+        "signature": "getFormulaR1C1(a1: string): string | null",
+        "summary": "`getFormulaR1C1` at the A1 address `a1`.",
         "family": "cells"
       },
       {
         "name": "ws.getCellsInRange",
         "owner": "Sheet",
-        "signature": "getCellsInRange(range: CellRect, cursor?: number | null, limit?: number | null): CellsInRange",
+        "signature": "getCellsInRange(range: CellRect | string, cursor?: number | null, limit?: number | null): CellsInRange",
         "summary": "One page of the populated cells (formula or non-blank value, spill phantoms included) inside `range`, row-major.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.listCells",
+        "owner": "Sheet",
+        "signature": "listCells(range?: CellRect | string): readonly RangeCell[]",
+        "summary": "Lists every populated cell (formula or non-blank value, spill phantoms included) inside `range`, or on the whole sheet when `range` is omitted, row-major.",
         "family": "cells"
       },
       {
         "name": "ws.getLambdaText",
         "owner": "Sheet",
         "signature": "getLambdaText(row: number, col: number): string | null",
-        "summary": "Renders the lambda value cached at `(row, col)` as Excel formula text in `LAMBDA(p1,p2,body)` form; `null` when the cell is absent or its value is not a lambda.",
+        "summary": "Renders the lambda value cached at `(row, col)` as Excel formula text in `=LAMBDA(p1,p2,body)` form; `null` when the cell is absent or its value is not a lambda.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.getLambdaText",
+        "owner": "Sheet",
+        "signature": "getLambdaText(a1: string): string | null",
+        "summary": "`getLambdaText` at the A1 address `a1`.",
         "family": "cells"
       },
       {
@@ -418,10 +509,24 @@
         "family": "cells"
       },
       {
+        "name": "ws.getCellPhonetic",
+        "owner": "Sheet",
+        "signature": "getCellPhonetic(a1: string): string | null",
+        "summary": "`getCellPhonetic` at the A1 address `a1`.",
+        "family": "cells"
+      },
+      {
         "name": "ws.getCellPhoneticRuns",
         "owner": "Sheet",
         "signature": "getCellPhoneticRuns(row: number, col: number): readonly PhoneticRun[]",
         "summary": "Returns the cell's phonetic guide as its `<rPh>` runs; `[]` for a cell without a guide.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.getCellPhoneticRuns",
+        "owner": "Sheet",
+        "signature": "getCellPhoneticRuns(a1: string): readonly PhoneticRun[]",
+        "summary": "`getCellPhoneticRuns` at the A1 address `a1`.",
         "family": "cells"
       },
       {
@@ -432,17 +537,10 @@
         "family": "cells"
       },
       {
-        "name": "ws.getCellCount",
+        "name": "ws.getCellPhoneticProperties",
         "owner": "Sheet",
-        "signature": "getCellCount(): number",
-        "summary": "Number of written coordinates on the sheet: cells set by any value, formula or format setter, `setBlank`, or a spill anchor commit or rejection (clearing keeps the slot), plus spill phantoms that have no stored slot.",
-        "family": "cells"
-      },
-      {
-        "name": "ws.getCellAt",
-        "owner": "Sheet",
-        "signature": "getCellAt(index: number): Cell",
-        "summary": "Reads the `index`-th counted coordinate, `index` in `[0, cellCount)`, ordered by `(row, col)` ascending.",
+        "signature": "getCellPhoneticProperties(a1: string): PhoneticProperties",
+        "summary": "`getCellPhoneticProperties` at the A1 address `a1`.",
         "family": "cells"
       },
       {
@@ -450,6 +548,13 @@
         "owner": "Sheet",
         "signature": "getArrayFormula(row: number, col: number): ArrayFormula | null",
         "summary": "Returns the legacy array (CSE, `<f t=\"array\">`) formula covering `(row, col)`, the same value for every cell of the block; `null` outside any block.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.getArrayFormula",
+        "owner": "Sheet",
+        "signature": "getArrayFormula(a1: string): ArrayFormula | null",
+        "summary": "`getArrayFormula` at the A1 address `a1`.",
         "family": "cells"
       },
       {
@@ -471,6 +576,13 @@
         "owner": "Workbook",
         "signature": "recalcParallel(threadCount: number): ParallelRecalcStats",
         "summary": "Recalculates all dirty cells using the parallel SCC scheduler and returns per-call telemetry.",
+        "family": "calculation"
+      },
+      {
+        "name": "wb.hasDirtyCells",
+        "owner": "Workbook",
+        "signature": "hasDirtyCells(): boolean",
+        "summary": "`true` when a change (a cell, a defined name, the profile, a row or column insert / delete, a sheet removal) is not yet reflected by a full recalc (`recalc` / `recalcParallel`).",
         "family": "calculation"
       },
       {
@@ -588,7 +700,7 @@
       {
         "name": "ws.recalcViewport",
         "owner": "Sheet",
-        "signature": "recalcViewport(viewport: CellRect): number",
+        "signature": "recalcViewport(viewport: CellRect | string): number",
         "summary": "Recalculates only cells touched by the supplied viewport and returns the number of cells evaluated.",
         "family": "calculation"
       },
@@ -607,10 +719,24 @@
         "family": "calculation"
       },
       {
+        "name": "ws.getDataTable",
+        "owner": "Sheet",
+        "signature": "getDataTable(a1: string): DataTable | null",
+        "summary": "`getDataTable` at the A1 address `a1`.",
+        "family": "calculation"
+      },
+      {
         "name": "ws.removeDataTable",
         "owner": "Sheet",
         "signature": "removeDataTable(row: number, col: number): void",
         "summary": "Removes the data table containing `(row, col)` and blanks its result cells.",
+        "family": "calculation"
+      },
+      {
+        "name": "ws.removeDataTable",
+        "owner": "Sheet",
+        "signature": "removeDataTable(a1: string): void",
+        "summary": "`removeDataTable` at the A1 address `a1`.",
         "family": "calculation"
       },
       {
@@ -628,10 +754,24 @@
         "family": "evaluation"
       },
       {
+        "name": "ws.evaluateFormula",
+        "owner": "Sheet",
+        "signature": "evaluateFormula(a1: string, formula: string): Value",
+        "summary": "`evaluateFormula` at the A1 address `a1`.",
+        "family": "evaluation"
+      },
+      {
         "name": "ws.evaluateFormulaArray",
         "owner": "Sheet",
         "signature": "evaluateFormulaArray(row: number, col: number, formula: string): EvalArray",
         "summary": "Evaluates `formula` as if entered at `(row, col)` and returns the whole multi-cell result without mutating the workbook.",
+        "family": "evaluation"
+      },
+      {
+        "name": "ws.evaluateFormulaArray",
+        "owner": "Sheet",
+        "signature": "evaluateFormulaArray(a1: string, formula: string): EvalArray",
+        "summary": "`evaluateFormulaArray` at the A1 address `a1`.",
         "family": "evaluation"
       },
       {
@@ -642,10 +782,87 @@
         "family": "evaluation"
       },
       {
+        "name": "ws.evaluateCfFormula",
+        "owner": "Sheet",
+        "signature": "evaluateCfFormula(a1: string, anchor: string, formula: string): Value",
+        "summary": "`evaluateCfFormula` at the A1 addresses `a1` and `anchor`.",
+        "family": "evaluation"
+      },
+      {
         "name": "formulon.mergeFunctionMetadata",
         "owner": "Formulon",
         "signature": "mergeFunctionMetadata(base: FunctionMetadata, entry: FunctionMetadataEntry | undefined, locale: string): MergedFunctionMetadata",
         "summary": "Merges a host-supplied `FunctionMetadataEntry` over the engine's structural `getFunctionMetadata()` result.",
+        "family": "profiles"
+      },
+      {
+        "name": "formulon.getFunctionMetadata",
+        "owner": "Formulon",
+        "signature": "getFunctionMetadata(name: string): FunctionMetadata | null",
+        "summary": "Returns metadata for the function `name` (case-insensitive); `null` when no function matches.",
+        "family": "profiles"
+      },
+      {
+        "name": "formulon.listFunctionNames",
+        "owner": "Formulon",
+        "signature": "listFunctionNames(): readonly string[]",
+        "summary": "Returns every registered function's canonical name in ascending sort order.",
+        "family": "profiles"
+      },
+      {
+        "name": "formulon.localizeFunctionName",
+        "owner": "Formulon",
+        "signature": "localizeFunctionName(canonicalName: string, profileId: ExcelProfileId): string",
+        "summary": "Returns the localized display name for the canonical function `canonicalName` under `profileId`.",
+        "family": "profiles"
+      },
+      {
+        "name": "formulon.canonicalizeFunctionName",
+        "owner": "Formulon",
+        "signature": "canonicalizeFunctionName(localizedName: string, profileId: ExcelProfileId): string",
+        "summary": "Inverse of `localizeFunctionName`: returns the canonical English name for the localized function `localizedName` under `profileId`.",
+        "family": "profiles"
+      },
+      {
+        "name": "formulon.localizeFormula",
+        "owner": "Formulon",
+        "signature": "localizeFormula(formula: string, profileId: ExcelProfileId): string",
+        "summary": "Rewrites stored (en-invariant) formula text into `profileId`'s Excel spelling: function names, list / array separators, decimal points, booleans and error names.",
+        "family": "profiles"
+      },
+      {
+        "name": "formulon.canonicalizeFormula",
+        "owner": "Formulon",
+        "signature": "canonicalizeFormula(formula: string, profileId: ExcelProfileId): string",
+        "summary": "Inverse of `localizeFormula`: rewrites `profileId`-spelled formula text into the en-invariant form.",
+        "family": "profiles"
+      },
+      {
+        "name": "formulon.getLocaleFacts",
+        "owner": "Formulon",
+        "signature": "getLocaleFacts(profileId: ExcelProfileId): LocaleFacts",
+        "summary": "Returns the locale facts (separators, boolean names, date order, currency, error names) of `profileId`.",
+        "family": "profiles"
+      },
+      {
+        "name": "formulon.listLocaleErrorNames",
+        "owner": "Formulon",
+        "signature": "listLocaleErrorNames(profileId: ExcelProfileId): readonly LocaleErrorName[]",
+        "summary": "Lists the error names of `profileId` in error-code order.",
+        "family": "profiles"
+      },
+      {
+        "name": "formulon.compareText",
+        "owner": "Formulon",
+        "signature": "compareText(a: string, b: string, strength: CollationStrength, profileId: ExcelProfileId): number",
+        "summary": "Compares two texts under `profileId` and returns the sign of the result (-1, 0 or 1).",
+        "family": "profiles"
+      },
+      {
+        "name": "formulon.getCollationClasses",
+        "owner": "Formulon",
+        "signature": "getCollationClasses(values: Value[], strength: CollationStrength, profileId: ExcelProfileId): CollationClasses",
+        "summary": "Classifies `values` into collation-ordered equivalence classes under `profileId`.",
         "family": "profiles"
       },
       {
@@ -663,76 +880,6 @@
         "family": "profiles"
       },
       {
-        "name": "wb.getFunctionMetadata",
-        "owner": "Workbook",
-        "signature": "getFunctionMetadata(name: string): FunctionMetadata | null",
-        "summary": "Returns metadata for the function `name` (case-insensitive); `null` when no function matches.",
-        "family": "profiles"
-      },
-      {
-        "name": "wb.listFunctionNames",
-        "owner": "Workbook",
-        "signature": "listFunctionNames(): readonly string[]",
-        "summary": "Returns every registered function's canonical name in ascending sort order.",
-        "family": "profiles"
-      },
-      {
-        "name": "wb.localizeFunctionName",
-        "owner": "Workbook",
-        "signature": "localizeFunctionName(canonicalName: string, profileId: ExcelProfileId): string",
-        "summary": "Returns the localized display name for the canonical function `canonicalName` under `profileId`.",
-        "family": "profiles"
-      },
-      {
-        "name": "wb.canonicalizeFunctionName",
-        "owner": "Workbook",
-        "signature": "canonicalizeFunctionName(localizedName: string, profileId: ExcelProfileId): string",
-        "summary": "Inverse of `localizeFunctionName`: returns the canonical English name for the localized function `localizedName` under `profileId`.",
-        "family": "profiles"
-      },
-      {
-        "name": "wb.localizeFormula",
-        "owner": "Workbook",
-        "signature": "localizeFormula(formula: string, profileId: ExcelProfileId): string",
-        "summary": "Rewrites stored (en-invariant) formula text into `profileId`'s Excel spelling: function names, list / array separators, decimal points, booleans and error names.",
-        "family": "profiles"
-      },
-      {
-        "name": "wb.canonicalizeFormula",
-        "owner": "Workbook",
-        "signature": "canonicalizeFormula(formula: string, profileId: ExcelProfileId): string",
-        "summary": "Inverse of `localizeFormula`: rewrites `profileId`-spelled formula text into the en-invariant form.",
-        "family": "profiles"
-      },
-      {
-        "name": "wb.getLocaleFacts",
-        "owner": "Workbook",
-        "signature": "getLocaleFacts(profileId: ExcelProfileId): LocaleFacts",
-        "summary": "Returns the locale facts (separators, boolean names, date order, currency, error names) of `profileId`.",
-        "family": "profiles"
-      },
-      {
-        "name": "wb.listLocaleErrorNames",
-        "owner": "Workbook",
-        "signature": "listLocaleErrorNames(profileId: ExcelProfileId): readonly LocaleErrorName[]",
-        "summary": "Lists the error names of `profileId` in error-code order.",
-        "family": "profiles"
-      },
-      {
-        "name": "wb.compareText",
-        "owner": "Workbook",
-        "signature": "compareText(a: string, b: string, strength: CollationStrength, profileId: ExcelProfileId): number",
-        "summary": "Compares two texts under `profileId` and returns the sign of the result (-1, 0 or 1).",
-        "family": "profiles"
-      },
-      {
-        "name": "wb.getCollationClasses",
-        "owner": "Workbook",
-        "signature": "getCollationClasses(values: Value[], strength: CollationStrength, profileId: ExcelProfileId): CollationClasses",
-        "summary": "Classifies `values` into collation-ordered equivalence classes under `profileId`.",
-        "family": "profiles"
-      },
-      {
         "name": "wb.listDefinedNames",
         "owner": "Workbook",
         "signature": "listDefinedNames(): readonly DefinedName[]",
@@ -742,15 +889,15 @@
       {
         "name": "wb.getDefinedName",
         "owner": "Workbook",
-        "signature": "getDefinedName(name: string, localSheetId: number | null): DefinedName | null",
-        "summary": "Reads the defined name `name` (ASCII case-insensitive) in scope `localSheetId` (`null` for workbook scope, else a 0-based sheet index); `null` when the scope has no such name.",
+        "signature": "getDefinedName(name: string, scope?: SheetRef | null): DefinedName | null",
+        "summary": "Reads the defined name `name` (ASCII case-insensitive) in the sheet scope `scope`, or the workbook scope when `scope` is omitted or `null`; `null` when the scope has no such name.",
         "family": "names"
       },
       {
         "name": "wb.removeDefinedName",
         "owner": "Workbook",
-        "signature": "removeDefinedName(name: string, localSheetId: number | null): void",
-        "summary": "Removes the defined name `name` in scope `localSheetId`; `StatusCode.NotFound` when the scope has no such name.",
+        "signature": "removeDefinedName(name: string, scope?: SheetRef | null): void",
+        "summary": "Removes the defined name `name` in scope `scope` (as `getDefinedName`); `StatusCode.NotFound` when the scope has no such name.",
         "family": "names"
       },
       {
@@ -777,15 +924,15 @@
       {
         "name": "wb.updateTable",
         "owner": "Workbook",
-        "signature": "updateTable(tableIndex: number, input: TableUpdateInput): void",
+        "signature": "updateTable(table: TableRef, input: TableUpdateInput): void",
         "summary": "Partially updates a table.",
         "family": "tables"
       },
       {
         "name": "wb.removeTable",
         "owner": "Workbook",
-        "signature": "removeTable(tableIndex: number): void",
-        "summary": "Removes the table at `tableIndex`.",
+        "signature": "removeTable(table: TableRef): void",
+        "summary": "Removes the table `table`.",
         "family": "tables"
       },
       {
@@ -845,6 +992,13 @@
         "family": "dependencies"
       },
       {
+        "name": "ws.getPrecedents",
+        "owner": "Sheet",
+        "signature": "getPrecedents(a1: string, depth: number): readonly CellNode[]",
+        "summary": "`getPrecedents` at the A1 address `a1`.",
+        "family": "dependencies"
+      },
+      {
         "name": "ws.getDependents",
         "owner": "Sheet",
         "signature": "getDependents(row: number, col: number, depth: number): readonly CellNode[]",
@@ -852,10 +1006,24 @@
         "family": "dependencies"
       },
       {
+        "name": "ws.getDependents",
+        "owner": "Sheet",
+        "signature": "getDependents(a1: string, depth: number): readonly CellNode[]",
+        "summary": "`getDependents` at the A1 address `a1`.",
+        "family": "dependencies"
+      },
+      {
         "name": "ws.getSpillInfo",
         "owner": "Sheet",
         "signature": "getSpillInfo(row: number, col: number): Spill",
         "summary": "Returns dynamic-array spill info for `(row, col)`.",
+        "family": "dependencies"
+      },
+      {
+        "name": "ws.getSpillInfo",
+        "owner": "Sheet",
+        "signature": "getSpillInfo(a1: string): Spill",
+        "summary": "`getSpillInfo` at the A1 address `a1`.",
         "family": "dependencies"
       },
       {
@@ -880,10 +1048,24 @@
         "family": "view"
       },
       {
+        "name": "ws.getCellShowPhonetic",
+        "owner": "Sheet",
+        "signature": "getCellShowPhonetic(a1: string): boolean",
+        "summary": "`getCellShowPhonetic` at the A1 address `a1`.",
+        "family": "view"
+      },
+      {
         "name": "ws.setCellShowPhonetic",
         "owner": "Sheet",
         "signature": "setCellShowPhonetic(row: number, col: number, show: boolean): void",
         "summary": "Sets the cell's \"Show Phonetic\" display flag.",
+        "family": "view"
+      },
+      {
+        "name": "ws.setCellShowPhonetic",
+        "owner": "Sheet",
+        "signature": "setCellShowPhonetic(a1: string, show: boolean): void",
+        "summary": "`setCellShowPhonetic` at the A1 address `a1`.",
         "family": "view"
       },
       {
@@ -894,94 +1076,10 @@
         "family": "view"
       },
       {
-        "name": "ws.setZoom",
+        "name": "ws.setView",
         "owner": "Sheet",
-        "signature": "setZoom(zoomScale: number): void",
-        "summary": "Sets the sheet zoom percentage (clamped to `[10, 400]`).",
-        "family": "view"
-      },
-      {
-        "name": "ws.setFreeze",
-        "owner": "Sheet",
-        "signature": "setFreeze(freezeRows: number, freezeCols: number): void",
-        "summary": "Sets the frozen pane in `(rows, cols)`.",
-        "family": "view"
-      },
-      {
-        "name": "ws.setVisibility",
-        "owner": "Sheet",
-        "signature": "setVisibility(visibility: SheetVisibility): void",
-        "summary": "Sets the sheet tab's visibility to one of the three states.",
-        "family": "view"
-      },
-      {
-        "name": "ws.setShowGridLines",
-        "owner": "Sheet",
-        "signature": "setShowGridLines(show: boolean): void",
-        "summary": "Sets the sheet's `showGridLines` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.setShowRowColHeaders",
-        "owner": "Sheet",
-        "signature": "setShowRowColHeaders(show: boolean): void",
-        "summary": "Sets the sheet's `showRowColHeaders` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.setShowZeros",
-        "owner": "Sheet",
-        "signature": "setShowZeros(show: boolean): void",
-        "summary": "Sets the sheet's `showZeros` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.setShowFormulas",
-        "owner": "Sheet",
-        "signature": "setShowFormulas(show: boolean): void",
-        "summary": "Sets the sheet's `showFormulas` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.setShowOutlineSymbols",
-        "owner": "Sheet",
-        "signature": "setShowOutlineSymbols(show: boolean): void",
-        "summary": "Sets the sheet's `showOutlineSymbols` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.setRightToLeft",
-        "owner": "Sheet",
-        "signature": "setRightToLeft(rightToLeft: boolean): void",
-        "summary": "Sets the sheet's `rightToLeft` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.setTabSelected",
-        "owner": "Sheet",
-        "signature": "setTabSelected(selected: boolean): void",
-        "summary": "Sets the sheet's `tabSelected` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.setTopLeft",
-        "owner": "Sheet",
-        "signature": "setTopLeft(row: number, col: number): void",
-        "summary": "Sets the sheet view's scroll origin (`<sheetView topLeftCell>`).",
-        "family": "view"
-      },
-      {
-        "name": "ws.setPaneTopLeft",
-        "owner": "Sheet",
-        "signature": "setPaneTopLeft(row: number, col: number): void",
-        "summary": "Sets the first visible cell of a frozen or split view's lower-right pane.",
-        "family": "view"
-      },
-      {
-        "name": "ws.setSplit",
-        "owner": "Sheet",
-        "signature": "setSplit(xTwips: number, yTwips: number): void",
-        "summary": "Splits the view at `xTwips` / `yTwips` (`0` for none on that axis; `0, 0` removes the split).",
+        "signature": "setView(patch: SheetViewPatch): void",
+        "summary": "Updates the view with the keys `patch` names; an empty patch changes nothing.",
         "family": "view"
       },
       {
@@ -996,13 +1094,6 @@
         "owner": "Sheet",
         "signature": "setSelection(selection: SheetSelectionInput): void",
         "summary": "Replaces the active pane's selection.",
-        "family": "view"
-      },
-      {
-        "name": "ws.setViewMode",
-        "owner": "Sheet",
-        "signature": "setViewMode(mode: SheetViewMode): void",
-        "summary": "Sets the sheet's `<sheetView view=\"...\">` mode; `SheetViewMode.Normal` leaves the attribute off.",
         "family": "view"
       },
       {
@@ -1023,7 +1114,7 @@
         "name": "ws.listProtectedRanges",
         "owner": "Sheet",
         "signature": "listProtectedRanges(): readonly ProtectedRange[]",
-        "summary": "Lists the sheet's protected ranges; a range's position is its `protectedRangeIndex`.",
+        "summary": "Lists the sheet's protected ranges; a range's position, or its name, is the `protectedRange` argument of the other protected-range methods.",
         "family": "view"
       },
       {
@@ -1036,28 +1127,28 @@
       {
         "name": "ws.updateProtectedRange",
         "owner": "Sheet",
-        "signature": "updateProtectedRange(protectedRangeIndex: number, range: ProtectedRange): void",
-        "summary": "Replaces protected range `protectedRangeIndex`.",
+        "signature": "updateProtectedRange(protectedRange: ProtectedRangeRef, range: ProtectedRange): void",
+        "summary": "Replaces the protected range `protectedRange`.",
         "family": "view"
       },
       {
         "name": "ws.removeProtectedRange",
         "owner": "Sheet",
-        "signature": "removeProtectedRange(protectedRangeIndex: number): void",
-        "summary": "Removes protected range `protectedRangeIndex`.",
+        "signature": "removeProtectedRange(protectedRange: ProtectedRangeRef): void",
+        "summary": "Removes the protected range `protectedRange`.",
         "family": "view"
       },
       {
         "name": "wb.renameTableColumn",
         "owner": "Workbook",
-        "signature": "renameTableColumn(tableIndex: number, column: number, name: string): string",
-        "summary": "Renames column `column` (0-based) of table `tableIndex`, as typing over its header cell does, and returns the final name.",
+        "signature": "renameTableColumn(table: TableRef, column: number, name: string): string",
+        "summary": "Renames column `column` (0-based) of table `table`, as typing over its header cell does, and returns the final name.",
         "family": "rows-columns"
       },
       {
         "name": "wb.setTableColumnTotals",
         "owner": "Workbook",
-        "signature": "setTableColumnTotals(tableIndex: number, column: number, totals: TableColumnTotalsInput): void",
+        "signature": "setTableColumnTotals(table: TableRef, column: number, totals: TableColumnTotalsInput): void",
         "summary": "Sets column `column`'s totals-row function and label.",
         "family": "rows-columns"
       },
@@ -1197,15 +1288,15 @@
       {
         "name": "ws.getCellRectPt",
         "owner": "Sheet",
-        "signature": "getCellRectPt(range: CellRect, mode: GeometryMode): RectPt",
+        "signature": "getCellRectPt(range: CellRect | string, mode: GeometryMode): RectPt",
         "summary": "Rectangle covering the inclusive cell range, in points from the top-left of A1.",
         "family": "rows-columns"
       },
       {
         "name": "ws.getColumnWidthPt",
         "owner": "Sheet",
-        "signature": "getColumnWidthPt(col: number, mode: GeometryMode): number",
-        "summary": "Effective column width in points; zero when hidden.",
+        "signature": "getColumnWidthPt(col: number, mode?: GeometryMode): number",
+        "summary": "Effective column width in points under `mode` (default `Display`); zero when hidden.",
         "family": "rows-columns"
       },
       {
@@ -1225,15 +1316,15 @@
       {
         "name": "ws.convertColumnCharsToPt",
         "owner": "Sheet",
-        "signature": "convertColumnCharsToPt(mode: GeometryMode, chars: number): number",
-        "summary": "Converts a stored column width (padding included) to points, snapped to whole screen pixels.",
+        "signature": "convertColumnCharsToPt(chars: number, mode?: GeometryMode): number",
+        "summary": "Converts a stored column width (padding included) to points under `mode` (default `Display`), snapped to whole screen pixels.",
         "family": "rows-columns"
       },
       {
         "name": "ws.convertColumnPtToChars",
         "owner": "Sheet",
-        "signature": "convertColumnPtToChars(mode: GeometryMode, pt: number): number",
-        "summary": "Inverse of `convertColumnCharsToPt`: the stored width Excel writes for a column of `pt`.",
+        "signature": "convertColumnPtToChars(pt: number, mode?: GeometryMode): number",
+        "summary": "Inverse of `convertColumnCharsToPt`: the stored width Excel writes for a column of `pt`, under `mode` (default `Display`).",
         "family": "rows-columns"
       },
       {
@@ -1247,7 +1338,14 @@
         "name": "ws.getDisplayText",
         "owner": "Sheet",
         "signature": "getDisplayText(row: number, col: number): DisplayText",
-        "summary": "The text Excel displays for the cell, from its value and number format under the workbook's date system.",
+        "summary": "The text Excel displays for the cell, from its value (as of the last full recalc) and number format under the workbook's date system.",
+        "family": "display"
+      },
+      {
+        "name": "ws.getDisplayText",
+        "owner": "Sheet",
+        "signature": "getDisplayText(a1: string): DisplayText",
+        "summary": "`getDisplayText` at the A1 address `a1`.",
         "family": "display"
       },
       {
@@ -1349,38 +1447,38 @@
         "family": "styles"
       },
       {
-        "name": "wb.getFontCount",
+        "name": "wb.listFonts",
         "owner": "Workbook",
-        "signature": "getFontCount(): number",
-        "summary": "Returns the number of font records currently registered.",
+        "signature": "listFonts(): readonly Font[]",
+        "summary": "Lists the font records; a record's position is its font index.",
         "family": "styles"
       },
       {
-        "name": "wb.getFillCount",
+        "name": "wb.listFills",
         "owner": "Workbook",
-        "signature": "getFillCount(): number",
-        "summary": "Returns the number of fill records currently registered.",
+        "signature": "listFills(): readonly Fill[]",
+        "summary": "Lists the fill records; a record's position is its fill index.",
         "family": "styles"
       },
       {
-        "name": "wb.getBorderCount",
+        "name": "wb.listBorders",
         "owner": "Workbook",
-        "signature": "getBorderCount(): number",
-        "summary": "Returns the number of border records currently registered.",
+        "signature": "listBorders(): readonly Border[]",
+        "summary": "Lists the border records; a record's position is its border index.",
         "family": "styles"
       },
       {
-        "name": "wb.getCellXfCount",
+        "name": "wb.listCellXfs",
         "owner": "Workbook",
-        "signature": "getCellXfCount(): number",
-        "summary": "Returns the number of `<xf>` records currently registered.",
+        "signature": "listCellXfs(): readonly CellXf[]",
+        "summary": "Lists the resolved `<xf>` records; a record's position is its XF index.",
         "family": "styles"
       },
       {
-        "name": "wb.getDxfCount",
+        "name": "wb.listDxfs",
         "owner": "Workbook",
-        "signature": "getDxfCount(): number",
-        "summary": "Returns the number of `<dxf>` records available for CF `dxfId`.",
+        "signature": "listDxfs(): readonly Dxf[]",
+        "summary": "Lists the `<dxf>` records; a record's position is the CF `dxfId` naming it.",
         "family": "styles"
       },
       {
@@ -1391,10 +1489,10 @@
         "family": "styles"
       },
       {
-        "name": "wb.getCellStyleXfCount",
+        "name": "wb.listCellStyleXfs",
         "owner": "Workbook",
-        "signature": "getCellStyleXfCount(): number",
-        "summary": "Returns the number of `<cellStyleXfs>` records — the named-style xf table referenced by `CellStyle.xfId`.",
+        "signature": "listCellStyleXfs(): readonly CellXf[]",
+        "summary": "Lists the `<cellStyleXfs>` records — the named-style xf table referenced by `CellStyle.xfId`, independent of the per-cell `cellXfs` table; a record's position is its `cellStyleXfIndex`.",
         "family": "styles"
       },
       {
@@ -1435,28 +1533,28 @@
       {
         "name": "ws.getRangeStyleBases",
         "owner": "Sheet",
-        "signature": "getRangeStyleBases(range: CellRect): readonly number[]",
+        "signature": "getRangeStyleBases(range: CellRect | string): readonly number[]",
         "summary": "Lists, ascending, every cell-XF index some cell of the selection resolves to: the XFs of cells that carry their own, then the row, column or default (0) style of the rest.",
         "family": "styles"
       },
       {
         "name": "ws.getRangeStyleBasesExcluding",
         "owner": "Sheet",
-        "signature": "getRangeStyleBasesExcluding(range: CellRect, excludedRows: readonly number[], excludedCols: readonly number[]): readonly number[]",
+        "signature": "getRangeStyleBasesExcluding(range: CellRect | string, excludedRows: readonly number[], excludedCols: readonly number[]): readonly number[]",
         "summary": "`getRangeStyleBases` over the selection less the cells `(excludedRows[i], excludedCols[i])`: an excluded cell contributes no XF, neither its own nor the row, column or default style beneath it.",
         "family": "styles"
       },
       {
         "name": "ws.remapRangeStyle",
         "owner": "Sheet",
-        "signature": "remapRangeStyle(range: CellRect, fromXfs: readonly number[], toXfs: readonly number[]): void",
+        "signature": "remapRangeStyle(range: CellRect | string, fromXfs: readonly number[], toXfs: readonly number[]): void",
         "summary": "Second step of the attribute patch: every cell of the selection ends at `toXfs[i]` where it resolved to `fromXfs[i]` before; an XF not listed is kept.",
         "family": "styles"
       },
       {
         "name": "ws.snapshotRangeStyle",
         "owner": "Sheet",
-        "signature": "snapshotRangeStyle(range: CellRect): Uint8Array",
+        "signature": "snapshotRangeStyle(range: CellRect | string): Uint8Array",
         "summary": "Captures the style state of a selection (covered column or row styles and every stored cell's XF) as opaque, versioned bytes for `restoreRangeStyle`; use it to undo a `remapRangeStyle`.",
         "family": "styles"
       },
@@ -1475,10 +1573,24 @@
         "family": "styles"
       },
       {
+        "name": "ws.getCellXfIndex",
+        "owner": "Sheet",
+        "signature": "getCellXfIndex(a1: string): number",
+        "summary": "`getCellXfIndex` at the A1 address `a1`.",
+        "family": "styles"
+      },
+      {
         "name": "ws.setCellXfIndex",
         "owner": "Sheet",
         "signature": "setCellXfIndex(row: number, col: number, xfIndex: number): void",
         "summary": "Persists `xfIndex` on the cell at `(row, col)`.",
+        "family": "styles"
+      },
+      {
+        "name": "ws.setCellXfIndex",
+        "owner": "Sheet",
+        "signature": "setCellXfIndex(a1: string, xfIndex: number): void",
+        "summary": "`setCellXfIndex` at the A1 address `a1`.",
         "family": "styles"
       },
       {
@@ -1489,9 +1601,16 @@
         "family": "styles"
       },
       {
+        "name": "ws.clearCellXfIndex",
+        "owner": "Sheet",
+        "signature": "clearCellXfIndex(a1: string): void",
+        "summary": "`clearCellXfIndex` at the A1 address `a1`.",
+        "family": "styles"
+      },
+      {
         "name": "ws.setRangeXfIndex",
         "owner": "Sheet",
-        "signature": "setRangeXfIndex(range: CellRect, xfIndex: number): void",
+        "signature": "setRangeXfIndex(range: CellRect | string, xfIndex: number): void",
         "summary": "Applies `xfIndex` across the cells of `range`, materialising blank cells so an empty ruled box renders.",
         "family": "styles"
       },
@@ -1500,6 +1619,13 @@
         "owner": "Sheet",
         "signature": "getEffectiveStyle(row: number, col: number): EffectiveStyle",
         "summary": "The formatting a cell shows: the xf chosen from cell, row, column or the default, with its colours resolved.",
+        "family": "styles"
+      },
+      {
+        "name": "ws.getEffectiveStyle",
+        "owner": "Sheet",
+        "signature": "getEffectiveStyle(a1: string): EffectiveStyle",
+        "summary": "`getEffectiveStyle` at the A1 address `a1`.",
         "family": "styles"
       },
       {
@@ -1540,8 +1666,8 @@
       {
         "name": "wb.getThemeScriptFont",
         "owner": "Workbook",
-        "signature": "getThemeScriptFont(major: boolean, script: string): ThemeScriptFont | null",
-        "summary": "Reads the typeface of `script` in the major (`major` true) or minor font set; `null` when the set does not list the script.",
+        "signature": "getThemeScriptFont(key: Pick<ThemeScriptFontInput, 'major' | 'script'>): ThemeScriptFont | null",
+        "summary": "Reads the typeface of `key.script` in the major (`key.major` true) or minor font set; `null` when the set does not list the script.",
         "family": "themes"
       },
       {
@@ -1561,22 +1687,15 @@
       {
         "name": "ws.addMerge",
         "owner": "Sheet",
-        "signature": "addMerge(range: CellRect): void",
+        "signature": "addMerge(range: CellRect | string): void",
         "summary": "Adds a merge range to the sheet.",
         "family": "merges"
       },
       {
         "name": "ws.removeMerge",
         "owner": "Sheet",
-        "signature": "removeMerge(range: CellRect): void",
-        "summary": "Removes every merge that overlaps `range` (inclusive).",
-        "family": "merges"
-      },
-      {
-        "name": "ws.removeMergeAt",
-        "owner": "Sheet",
-        "signature": "removeMergeAt(index: number): void",
-        "summary": "Removes the merge at `index`.",
+        "signature": "removeMerge(range: CellRect | string): void",
+        "summary": "Removes every merge that overlaps `range` (inclusive); `StatusCode.NotFound` when nothing overlaps.",
         "family": "merges"
       },
       {
@@ -1596,7 +1715,7 @@
       {
         "name": "ws.getMergesInRange",
         "owner": "Sheet",
-        "signature": "getMergesInRange(range: CellRect): readonly CellRect[]",
+        "signature": "getMergesInRange(range: CellRect | string): readonly CellRect[]",
         "summary": "Returns the merge ranges on the sheet that intersect `range`, in storage order.",
         "family": "merges"
       },
@@ -1605,6 +1724,13 @@
         "owner": "Sheet",
         "signature": "getComment(row: number, col: number): Comment | null",
         "summary": "Returns the cell comment at `(row, col)`; `null` when none is anchored there.",
+        "family": "comments-links"
+      },
+      {
+        "name": "ws.getComment",
+        "owner": "Sheet",
+        "signature": "getComment(a1: string): Comment | null",
+        "summary": "`getComment` at the A1 address `a1`.",
         "family": "comments-links"
       },
       {
@@ -1622,10 +1748,24 @@
         "family": "comments-links"
       },
       {
+        "name": "ws.setComment",
+        "owner": "Sheet",
+        "signature": "setComment(a1: string, comment: Comment): void",
+        "summary": "`setComment` at the A1 address `a1`.",
+        "family": "comments-links"
+      },
+      {
         "name": "ws.removeComment",
         "owner": "Sheet",
         "signature": "removeComment(row: number, col: number): void",
         "summary": "Removes the cell comment at `(row, col)`; `StatusCode.NotFound` when none is anchored there.",
+        "family": "comments-links"
+      },
+      {
+        "name": "ws.removeComment",
+        "owner": "Sheet",
+        "signature": "removeComment(a1: string): void",
+        "summary": "`removeComment` at the A1 address `a1`.",
         "family": "comments-links"
       },
       {
@@ -1636,10 +1776,24 @@
         "family": "comments-links"
       },
       {
+        "name": "ws.getCommentVisible",
+        "owner": "Sheet",
+        "signature": "getCommentVisible(a1: string): boolean | null",
+        "summary": "`getCommentVisible` at the A1 address `a1`.",
+        "family": "comments-links"
+      },
+      {
         "name": "ws.setCommentVisible",
         "owner": "Sheet",
         "signature": "setCommentVisible(row: number, col: number, visible: boolean): void",
         "summary": "Shows or hides the note at `(row, col)`; its box geometry is kept.",
+        "family": "comments-links"
+      },
+      {
+        "name": "ws.setCommentVisible",
+        "owner": "Sheet",
+        "signature": "setCommentVisible(a1: string, visible: boolean): void",
+        "summary": "`setCommentVisible` at the A1 address `a1`.",
         "family": "comments-links"
       },
       {
@@ -1650,9 +1804,16 @@
         "family": "comments-links"
       },
       {
+        "name": "ws.addHyperlink",
+        "owner": "Sheet",
+        "signature": "addHyperlink(a1: string, link: HyperlinkInput): void",
+        "summary": "`addHyperlink` at the A1 address `a1`.",
+        "family": "comments-links"
+      },
+      {
         "name": "ws.addHyperlinkRange",
         "owner": "Sheet",
-        "signature": "addHyperlinkRange(range: CellRect, link: HyperlinkInput): void",
+        "signature": "addHyperlinkRange(range: CellRect | string, link: HyperlinkInput): void",
         "summary": "Appends a hyperlink covering the cells of `range`.",
         "family": "comments-links"
       },
@@ -1660,14 +1821,14 @@
         "name": "ws.removeHyperlink",
         "owner": "Sheet",
         "signature": "removeHyperlink(row: number, col: number): void",
-        "summary": "Removes every hyperlink anchored at `(row, col)`.",
+        "summary": "Removes every hyperlink anchored at `(row, col)`; `StatusCode.NotFound` when none is.",
         "family": "comments-links"
       },
       {
-        "name": "ws.removeHyperlinkAt",
+        "name": "ws.removeHyperlink",
         "owner": "Sheet",
-        "signature": "removeHyperlinkAt(index: number): void",
-        "summary": "Removes the hyperlink at `index`.",
+        "signature": "removeHyperlink(a1: string): void",
+        "summary": "`removeHyperlink` at the A1 address `a1`.",
         "family": "comments-links"
       },
       {
@@ -1689,6 +1850,13 @@
         "owner": "Sheet",
         "signature": "getHyperlink(row: number, col: number): Hyperlink | null",
         "summary": "Reads the hyperlink whose range starts at `(row, col)`; `null` when none does.",
+        "family": "comments-links"
+      },
+      {
+        "name": "ws.getHyperlink",
+        "owner": "Sheet",
+        "signature": "getHyperlink(a1: string): Hyperlink | null",
+        "summary": "`getHyperlink` at the A1 address `a1`.",
         "family": "comments-links"
       },
       {
@@ -1764,42 +1932,42 @@
       {
         "name": "wb.getTableAutoFilter",
         "owner": "Workbook",
-        "signature": "getTableAutoFilter(table: number): AutoFilter | null",
-        "summary": "Table counterparts, addressed by the workbook-wide table index (the position in `listTables()`).",
+        "signature": "getTableAutoFilter(table: TableRef): AutoFilter | null",
+        "summary": "Reads the table's AutoFilter; `null` when it has none.",
         "family": "filters"
       },
       {
         "name": "wb.setTableAutoFilter",
         "owner": "Workbook",
-        "signature": "setTableAutoFilter(table: number, filter: AutoFilter): void",
+        "signature": "setTableAutoFilter(table: TableRef, filter: AutoFilter): void",
         "summary": "Replaces the table's AutoFilter.",
         "family": "filters"
       },
       {
         "name": "wb.removeTableAutoFilter",
         "owner": "Workbook",
-        "signature": "removeTableAutoFilter(table: number): void",
+        "signature": "removeTableAutoFilter(table: TableRef): void",
         "summary": "Removes the table's AutoFilter.",
         "family": "filters"
       },
       {
         "name": "wb.applyTableAutoFilter",
         "owner": "Workbook",
-        "signature": "applyTableAutoFilter(table: number): void",
+        "signature": "applyTableAutoFilter(table: TableRef): void",
         "summary": "Hides every body row the table's criteria exclude and shows the rest.",
         "family": "filters"
       },
       {
         "name": "wb.clearTableAutoFilter",
         "owner": "Workbook",
-        "signature": "clearTableAutoFilter(table: number): void",
+        "signature": "clearTableAutoFilter(table: TableRef): void",
         "summary": "Drops every column criterion and shows all body rows.",
         "family": "filters"
       },
       {
         "name": "wb.evaluateTableAutoFilter",
         "owner": "Workbook",
-        "signature": "evaluateTableAutoFilter(table: number): AutoFilterEval",
+        "signature": "evaluateTableAutoFilter(table: TableRef): AutoFilterEval",
         "summary": "Evaluates the table's AutoFilter without changing the sheet.",
         "family": "filters"
       },
@@ -1867,6 +2035,13 @@
         "family": "validation"
       },
       {
+        "name": "ws.validateValue",
+        "owner": "Sheet",
+        "signature": "validateValue(a1: string, value: Value): ValidationOutcome",
+        "summary": "`validateValue` at the A1 address `a1`.",
+        "family": "validation"
+      },
+      {
         "name": "ws.getInvalidCells",
         "owner": "Sheet",
         "signature": "getInvalidCells(cursor?: number | null, limit?: number | null): CellsInRange",
@@ -1904,7 +2079,7 @@
       {
         "name": "ws.evaluateCfRange",
         "owner": "Sheet",
-        "signature": "evaluateCfRange(range: CellRect, todaySerial: number): readonly CfCell[]",
+        "signature": "evaluateCfRange(range: CellRect | string, todaySerial: number): readonly CfCell[]",
         "summary": "Evaluates every CF block on the sheet against the cells of `range` and returns only the cells that produced at least one match.",
         "family": "conditional-formats"
       },
@@ -1912,7 +2087,7 @@
         "name": "ws.listCfRules",
         "owner": "Sheet",
         "signature": "listCfRules(): readonly ConditionalFormat[]",
-        "summary": "Lists the sheet's conditional-format rules in flattened order; a rule's position is its `cfRuleIndex`.",
+        "summary": "Lists the sheet's conditional-format rules in flattened order; a rule's position, or its id, is the `cfRule` argument of `removeCfRule`.",
         "family": "conditional-formats"
       },
       {
@@ -1925,8 +2100,8 @@
       {
         "name": "ws.removeCfRule",
         "owner": "Sheet",
-        "signature": "removeCfRule(cfRuleIndex: number): void",
-        "summary": "Removes the CF rule at `cfRuleIndex` (flattened order).",
+        "signature": "removeCfRule(cfRule: CfRuleRef): void",
+        "summary": "Removes the CF rule `cfRule`.",
         "family": "conditional-formats"
       },
       {
@@ -1937,10 +2112,10 @@
         "family": "conditional-formats"
       },
       {
-        "name": "wb.getImageInfo",
-        "owner": "Workbook",
+        "name": "formulon.getImageInfo",
+        "owner": "Formulon",
         "signature": "getImageInfo(bytes: Uint8Array): ImageInfo",
-        "summary": "Sniffs the format and pixel size of PNG, JPEG, GIF or BMP bytes without touching the workbook.",
+        "summary": "Sniffs the format and pixel size of PNG, JPEG, GIF or BMP bytes.",
         "family": "images"
       },
       {
@@ -2065,7 +2240,7 @@
       {
         "name": "ws.addSlicer",
         "owner": "Sheet",
-        "signature": "addSlicer(table: number, column: number, spec: SlicerInput): number",
+        "signature": "addSlicer(table: TableRef, column: number, spec: SlicerInput): number",
         "summary": "Adds a slicer over column `column` (0-based) of table `table` and returns its frame's id.",
         "family": "images"
       },
@@ -2150,7 +2325,7 @@
         "name": "ws.setChartType",
         "owner": "Sheet",
         "signature": "setChartType(objectId: number, plot: number, kind: ChartInsertKind, grouping?: ChartGrouping): void",
-        "summary": "Replaces plot group `plot` with `kind`; `grouping` applies to column, bar, line and area.",
+        "summary": "Replaces plot group `plot` with `kind`; `grouping` (default `Clustered`) applies to column, bar, line and area.",
         "family": "charts"
       },
       {
@@ -2163,8 +2338,8 @@
       {
         "name": "ws.setChartLegend",
         "owner": "Sheet",
-        "signature": "setChartLegend(objectId: number, position: ChartLegendPosition | null, overlay: boolean, hiddenSeries?: readonly number[]): void",
-        "summary": "Sets the legend position and overlay, or removes the legend with `null`; `hiddenSeries` (series `c:idx` values) replaces the hidden legend entries when given.",
+        "signature": "setChartLegend(objectId: number, patch: ChartLegendPatch | null): void",
+        "summary": "Updates the legend with the keys `patch` names (creating it when absent), or removes it with `null`.",
         "family": "charts"
       },
       {
@@ -2317,14 +2492,14 @@
       {
         "name": "ws.getPrintArea",
         "owner": "Sheet",
-        "signature": "getPrintArea(): readonly CellRect[]",
-        "summary": "Reads `_xlnm.Print_Area` as rectangles, in print order; an empty array without a print area.",
+        "signature": "getPrintArea(): readonly CellRect[] | null",
+        "summary": "Reads `_xlnm.Print_Area` as rectangles, in print order; `null` without a print area.",
         "family": "print"
       },
       {
         "name": "ws.setPrintArea",
         "owner": "Sheet",
-        "signature": "setPrintArea(ranges: readonly CellRect[] | null): void",
+        "signature": "setPrintArea(ranges: readonly (CellRect | string)[] | null): void",
         "summary": "Writes `_xlnm.Print_Area` from one or more rectangles, printed in the given order; a rectangle spanning every row or column is stored as whole columns or rows.",
         "family": "print"
       },
@@ -2360,14 +2535,14 @@
         "name": "ws.removeRowBreak",
         "owner": "Sheet",
         "signature": "removeRowBreak(row: number): void",
-        "summary": "Removes the row break at `row`.",
+        "summary": "Removes the row break at `row`; `StatusCode.NotFound` when there is none.",
         "family": "print"
       },
       {
         "name": "ws.removeColumnBreak",
         "owner": "Sheet",
         "signature": "removeColumnBreak(col: number): void",
-        "summary": "Removes the column break at `col`.",
+        "summary": "Removes the column break at `col`; `StatusCode.NotFound` when there is none.",
         "family": "print"
       },
       {
@@ -2408,14 +2583,14 @@
       {
         "name": "ws.setPrintOptions",
         "owner": "Sheet",
-        "signature": "setPrintOptions(options: PrintOptionsInput): void",
+        "signature": "setPrintOptions(patch: PrintOptionsPatch): void",
         "summary": "Applies a partial `<printOptions>` update.",
         "family": "print"
       },
       {
         "name": "ws.setHeaderFooter",
         "owner": "Sheet",
-        "signature": "setHeaderFooter(headerFooter: HeaderFooterInput): void",
+        "signature": "setHeaderFooter(patch: HeaderFooterPatch): void",
         "summary": "Applies a partial `<headerFooter>` update.",
         "family": "print"
       },
@@ -2434,394 +2609,345 @@
         "family": "print"
       },
       {
-        "name": "ws.getPivotCount",
+        "name": "ws.listPivots",
         "owner": "Sheet",
-        "signature": "getPivotCount(): number",
-        "summary": "Returns the number of PivotTables anchored on the sheet.",
+        "signature": "listPivots(): readonly PivotSummary[]",
+        "summary": "Lists the PivotTables anchored on the sheet; a pivot's position is its index.",
         "family": "pivots"
       },
       {
         "name": "ws.getPivotLayout",
         "owner": "Sheet",
-        "signature": "getPivotLayout(pivotIndex: number): PivotLayout",
+        "signature": "getPivotLayout(pivot: PivotRef): PivotLayout",
         "summary": "Evaluates and projects a PivotTable into concrete grid cells.",
         "family": "pivots"
       },
       {
         "name": "ws.addPivot",
         "owner": "Sheet",
-        "signature": "addPivot(name: string, cacheId: number, anchorRow: number, anchorCol: number): number",
+        "signature": "addPivot(input: PivotInput): number",
         "summary": "Creates a new empty pivot table.",
         "family": "pivots"
       },
       {
         "name": "ws.removePivot",
         "owner": "Sheet",
-        "signature": "removePivot(pivotIndex: number): void",
-        "summary": "Removes the pivot table at `pivotIndex`.",
+        "signature": "removePivot(pivot: PivotRef): void",
+        "summary": "Removes the pivot table `pivot`.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotName",
         "owner": "Sheet",
-        "signature": "setPivotName(pivotIndex: number, name: string): void",
+        "signature": "setPivotName(pivot: PivotRef, name: string): void",
         "summary": "Renames the pivot table.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotAnchor",
         "owner": "Sheet",
-        "signature": "setPivotAnchor(pivotIndex: number, rect: CellRect): void",
+        "signature": "setPivotAnchor(pivot: PivotRef, rect: CellRect | string): void",
         "summary": "Sets the rectangle the pivot reserves (`<location ref>`); its top-left cell is the anchor.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotGrandTotals",
         "owner": "Sheet",
-        "signature": "setPivotGrandTotals(pivotIndex: number, patch: PivotGrandTotalsPatch): void",
+        "signature": "setPivotGrandTotals(pivot: PivotRef, patch: PivotGrandTotalsPatch): void",
         "summary": "Toggles the row / column grand total bands on the pivot; an omitted key keeps its band.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotStyleInfo",
         "owner": "Sheet",
-        "signature": "setPivotStyleInfo(pivotIndex: number, info: PivotStyleInput): void",
-        "summary": "Sets the pivot's table style and toggles, making the style element present.",
+        "signature": "setPivotStyleInfo(pivot: PivotRef, patch: PivotStylePatch): void",
+        "summary": "Updates the pivot's table style and toggles with the keys `patch` names, making the style element present; a pivot without one starts from no style name and every flag off.",
         "family": "pivots"
       },
       {
         "name": "ws.getPivotReportLayout",
         "owner": "Sheet",
-        "signature": "getPivotReportLayout(pivotIndex: number): PivotReportLayout",
+        "signature": "getPivotReportLayout(pivot: PivotRef): PivotReportLayout",
         "summary": "Reads the pivot's compact / tabular / outline report layout.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotReportLayout",
         "owner": "Sheet",
-        "signature": "setPivotReportLayout(pivotIndex: number, layout: PivotReportLayout): void",
+        "signature": "setPivotReportLayout(pivot: PivotRef, layout: PivotReportLayout): void",
         "summary": "Sets the pivot's compact / tabular / outline report layout.",
         "family": "pivots"
       },
       {
         "name": "ws.getPivotName",
         "owner": "Sheet",
-        "signature": "getPivotName(pivotIndex: number): string",
+        "signature": "getPivotName(pivot: PivotRef): string",
         "summary": "Reads the pivot's name.",
         "family": "pivots"
       },
       {
         "name": "ws.getPivotGrandTotals",
         "owner": "Sheet",
-        "signature": "getPivotGrandTotals(pivotIndex: number): PivotGrandTotals",
+        "signature": "getPivotGrandTotals(pivot: PivotRef): PivotGrandTotals",
         "summary": "Reads the row / column grand total flags `setPivotGrandTotals` writes.",
         "family": "pivots"
       },
       {
         "name": "ws.getPivotOptions",
         "owner": "Sheet",
-        "signature": "getPivotOptions(pivotIndex: number): PivotOptions",
+        "signature": "getPivotOptions(pivot: PivotRef): PivotOptions",
         "summary": "Reads the PivotTable Options `setPivotOptions` writes.",
         "family": "pivots"
       },
       {
         "name": "ws.isPivotProjectionPending",
         "owner": "Sheet",
-        "signature": "isPivotProjectionPending(pivotIndex: number): boolean",
+        "signature": "isPivotProjectionPending(pivot: PivotRef): boolean",
         "summary": "Reads whether a cache change left the pivot's sheet cells stale; see `projectPivot`.",
         "family": "pivots"
       },
       {
         "name": "ws.getPivotStyleInfo",
         "owner": "Sheet",
-        "signature": "getPivotStyleInfo(pivotIndex: number): PivotStyle | null",
+        "signature": "getPivotStyleInfo(pivot: PivotRef): PivotStyle | null",
         "summary": "Reads the table style `setPivotStyleInfo` writes.",
         "family": "pivots"
       },
       {
         "name": "ws.getPivotRowFieldOrder",
         "owner": "Sheet",
-        "signature": "getPivotRowFieldOrder(pivotIndex: number): readonly number[]",
+        "signature": "getPivotRowFieldOrder(pivot: PivotRef): readonly number[]",
         "summary": "Reads the row-axis field order (the list `setPivotRowFieldOrder` takes).",
         "family": "pivots"
       },
       {
         "name": "ws.getPivotColumnFieldOrder",
         "owner": "Sheet",
-        "signature": "getPivotColumnFieldOrder(pivotIndex: number): readonly number[]",
+        "signature": "getPivotColumnFieldOrder(pivot: PivotRef): readonly number[]",
         "summary": "Reads the column-axis field order.",
         "family": "pivots"
       },
       {
         "name": "ws.listPivotFields",
         "owner": "Sheet",
-        "signature": "listPivotFields(pivotIndex: number): readonly PivotField[]",
+        "signature": "listPivotFields(pivot: PivotRef): readonly PivotField[]",
         "summary": "Lists the pivot's fields; a field's position is its `fieldIndex`.",
         "family": "pivots"
       },
       {
         "name": "ws.listPivotDataFields",
         "owner": "Sheet",
-        "signature": "listPivotDataFields(pivotIndex: number): readonly PivotDataField[]",
+        "signature": "listPivotDataFields(pivot: PivotRef): readonly PivotDataField[]",
         "summary": "Lists the pivot's data fields; a data field's position is its `dataFieldIndex`.",
         "family": "pivots"
       },
       {
         "name": "ws.listPivotFilters",
         "owner": "Sheet",
-        "signature": "listPivotFilters(pivotIndex: number): readonly PivotFilter[]",
+        "signature": "listPivotFilters(pivot: PivotRef): readonly PivotFilter[]",
         "summary": "Lists the pivot's filters; a filter's position is its `filterIndex`.",
         "family": "pivots"
       },
       {
         "name": "ws.addPivotField",
         "owner": "Sheet",
-        "signature": "addPivotField(pivotIndex: number, spec: PivotFieldInput): number",
+        "signature": "addPivotField(pivot: PivotRef, spec: PivotFieldInput): number",
         "summary": "Places a field on the pivot.",
         "family": "pivots"
       },
       {
-        "name": "ws.getPivotFieldItemCount",
+        "name": "ws.listPivotFieldItems",
         "owner": "Sheet",
-        "signature": "getPivotFieldItemCount(pivotIndex: number, fieldIndex: number): number",
-        "summary": "Number of items in the field's item list (what `addPivotFieldItem` appends to).",
+        "signature": "listPivotFieldItems(pivot: PivotRef, fieldIndex: number): readonly PivotItem[]",
+        "summary": "Lists the field's items (what `addPivotFieldItem` appends to); an item's position is its `itemIndex`.",
         "family": "pivots"
       },
       {
         "name": "ws.getPivotFieldItem",
         "owner": "Sheet",
-        "signature": "getPivotFieldItem(pivotIndex: number, fieldIndex: number, itemIndex: number): PivotItem",
-        "summary": "Reads item `itemIndex` of the field; the index `setPivotFieldItemVisible` takes.",
+        "signature": "getPivotFieldItem(pivot: PivotRef, fieldIndex: number, itemIndex: number): PivotItem",
+        "summary": "Reads item `itemIndex` of the field.",
         "family": "pivots"
       },
       {
-        "name": "ws.setPivotFieldDefaultSubtotal",
+        "name": "ws.updatePivotField",
         "owner": "Sheet",
-        "signature": "setPivotFieldDefaultSubtotal(pivotIndex: number, fieldIndex: number, on: boolean): void",
-        "summary": "Turns the automatic subtotal of the field on or off.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.setPivotFieldInsertBlankRow",
-        "owner": "Sheet",
-        "signature": "setPivotFieldInsertBlankRow(pivotIndex: number, fieldIndex: number, on: boolean): void",
-        "summary": "Inserts a blank row after each item of the field.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.setPivotFieldFillDownLabels",
-        "owner": "Sheet",
-        "signature": "setPivotFieldFillDownLabels(pivotIndex: number, fieldIndex: number, on: boolean): void",
-        "summary": "Repeats the item labels of the field on every row.",
+        "signature": "updatePivotField(pivot: PivotRef, fieldIndex: number, patch: PivotFieldPatch): void",
+        "summary": "Updates pivot field `fieldIndex` with the keys `patch` names.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotFieldShowDetail",
         "owner": "Sheet",
-        "signature": "setPivotFieldShowDetail(pivotIndex: number, fieldIndex: number, on: boolean): void",
+        "signature": "setPivotFieldShowDetail(pivot: PivotRef, fieldIndex: number, on: boolean): void",
         "summary": "Expands or collapses the whole field.",
         "family": "pivots"
       },
       {
-        "name": "ws.setPivotFieldItemShowDetail",
+        "name": "ws.updatePivotItem",
         "owner": "Sheet",
-        "signature": "setPivotFieldItemShowDetail(pivotIndex: number, fieldIndex: number, itemIndex: number, on: boolean): void",
-        "summary": "Expands or collapses one item of the field.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.setPivotFieldItemCaption",
-        "owner": "Sheet",
-        "signature": "setPivotFieldItemCaption(pivotIndex: number, fieldIndex: number, itemIndex: number, caption: string | null): void",
-        "summary": "Shows `caption` instead of the item's value; `null` (or `\"\"`) clears it.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.setPivotFieldCustomName",
-        "owner": "Sheet",
-        "signature": "setPivotFieldCustomName(pivotIndex: number, fieldIndex: number, name: string | null): void",
-        "summary": "Renames pivot field `fieldIndex` in the report; `null` (or `\"\"`) clears the name.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.setPivotFieldShowAll",
-        "owner": "Sheet",
-        "signature": "setPivotFieldShowAll(pivotIndex: number, fieldIndex: number, on: boolean): void",
-        "summary": "Lists the field's items without data.",
+        "signature": "updatePivotItem(pivot: PivotRef, fieldIndex: number, itemIndex: number, patch: PivotItemPatch): void",
+        "summary": "Updates item `itemIndex` of pivot field `fieldIndex` with the keys `patch` names.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotOptions",
         "owner": "Sheet",
-        "signature": "setPivotOptions(pivotIndex: number, options: PivotOptionsPatch): void",
+        "signature": "setPivotOptions(pivot: PivotRef, options: PivotOptionsPatch): void",
         "summary": "Writes the PivotTable Options; members the object omits keep their current value.",
         "family": "pivots"
       },
       {
         "name": "ws.projectPivot",
         "owner": "Sheet",
-        "signature": "projectPivot(pivotIndex: number): void",
+        "signature": "projectPivot(pivot: PivotRef): void",
         "summary": "Writes the pivot's report into its sheet cells now and clears the pending flag.",
         "family": "pivots"
       },
       {
         "name": "ws.showPivotDetails",
         "owner": "Sheet",
-        "signature": "showPivotDetails(pivotIndex: number, row: number, col: number): Sheet",
+        "signature": "showPivotDetails(pivot: PivotRef, row: number, col: number): Sheet",
         "summary": "Writes the records behind data cell (`row`, `col`) onto a new sheet, inserted before this one, and activates it.",
+        "family": "pivots"
+      },
+      {
+        "name": "ws.showPivotDetails",
+        "owner": "Sheet",
+        "signature": "showPivotDetails(pivot: PivotRef, a1: string): Sheet",
+        "summary": "`showPivotDetails` at the A1 address `a1`.",
         "family": "pivots"
       },
       {
         "name": "ws.clearPivotFields",
         "owner": "Sheet",
-        "signature": "clearPivotFields(pivotIndex: number): void",
+        "signature": "clearPivotFields(pivot: PivotRef): void",
         "summary": "Drops every field from the pivot, emptying the row and column orders.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotFieldAxis",
         "owner": "Sheet",
-        "signature": "setPivotFieldAxis(pivotIndex: number, fieldIndex: number, axis: PivotAxis | null): void",
+        "signature": "setPivotFieldAxis(pivot: PivotRef, fieldIndex: number, axis: PivotAxis | null): void",
         "summary": "Sets the axis of pivot field `fieldIndex`.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotFieldSort",
         "owner": "Sheet",
-        "signature": "setPivotFieldSort(pivotIndex: number, fieldIndex: number, order: PivotSortOrder, byField: string): void",
+        "signature": "setPivotFieldSort(pivot: PivotRef, fieldIndex: number, order: PivotSortOrder, options?: { byField?: string }): void",
         "summary": "Sets the sibling order of pivot field `fieldIndex`.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.setPivotFieldSubtotalTop",
-        "owner": "Sheet",
-        "signature": "setPivotFieldSubtotalTop(pivotIndex: number, fieldIndex: number, top: boolean): void",
-        "summary": "Sets the `subtotal_top` flag on pivot field `fieldIndex`.",
         "family": "pivots"
       },
       {
         "name": "ws.addPivotFieldItem",
         "owner": "Sheet",
-        "signature": "addPivotFieldItem(pivotIndex: number, fieldIndex: number, name: string, visible: boolean): number",
+        "signature": "addPivotFieldItem(pivot: PivotRef, fieldIndex: number, name: string, options?: { visible?: boolean }): number",
         "summary": "Appends a manual-filter item to pivot field `fieldIndex`, addressed by its label.",
         "family": "pivots"
       },
       {
         "name": "ws.addPivotFieldSharedItem",
         "owner": "Sheet",
-        "signature": "addPivotFieldSharedItem(pivotIndex: number, fieldIndex: number, cacheIndex: number, visible: boolean): number",
+        "signature": "addPivotFieldSharedItem(pivot: PivotRef, fieldIndex: number, cacheIndex: number, visible: boolean): number",
         "summary": "Appends a manual-filter item to pivot field `fieldIndex`, addressed by its position in the bound cache field's shared items -- the same index space as OOXML `<item x=\"N\">`.",
         "family": "pivots"
       },
       {
         "name": "ws.clearPivotFieldItems",
         "owner": "Sheet",
-        "signature": "clearPivotFieldItems(pivotIndex: number, fieldIndex: number): void",
+        "signature": "clearPivotFieldItems(pivot: PivotRef, fieldIndex: number): void",
         "summary": "Drops every manual-filter item from pivot field `fieldIndex`.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.setPivotFieldItemVisible",
-        "owner": "Sheet",
-        "signature": "setPivotFieldItemVisible(pivotIndex: number, fieldIndex: number, itemIndex: number, visible: boolean): void",
-        "summary": "Toggles the visibility of item `itemIndex` on field `fieldIndex`.",
         "family": "pivots"
       },
       {
         "name": "ws.addPivotFieldSubtotalFn",
         "owner": "Sheet",
-        "signature": "addPivotFieldSubtotalFn(pivotIndex: number, fieldIndex: number, agg: PivotAggregation): void",
+        "signature": "addPivotFieldSubtotalFn(pivot: PivotRef, fieldIndex: number, agg: PivotAggregation): void",
         "summary": "Appends a subtotal-fn entry to pivot field `fieldIndex`.",
         "family": "pivots"
       },
       {
         "name": "ws.clearPivotFieldSubtotalFns",
         "owner": "Sheet",
-        "signature": "clearPivotFieldSubtotalFns(pivotIndex: number, fieldIndex: number): void",
+        "signature": "clearPivotFieldSubtotalFns(pivot: PivotRef, fieldIndex: number): void",
         "summary": "Drops every subtotal-fn entry from pivot field `fieldIndex`.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotFieldDateGroup",
         "owner": "Sheet",
-        "signature": "setPivotFieldDateGroup(pivotIndex: number, fieldIndex: number, group: PivotDateGroupInput): void",
+        "signature": "setPivotFieldDateGroup(pivot: PivotRef, fieldIndex: number, group: PivotDateGroupInput): void",
         "summary": "Groups the date field `fieldIndex` (a source field, or one of its group fields) by the `PivotDatePeriod` bits of `group.periods`, as Excel's Group command does, replacing any grouping it has.",
         "family": "pivots"
       },
       {
         "name": "ws.clearPivotFieldDateGroup",
         "owner": "Sheet",
-        "signature": "clearPivotFieldDateGroup(pivotIndex: number, fieldIndex: number): void",
+        "signature": "clearPivotFieldDateGroup(pivot: PivotRef, fieldIndex: number): void",
         "summary": "Removes the date grouping of pivot field `fieldIndex` (a source field, or one of its group fields) from every pivot on its cache; the field returns to the axis position its group fields held.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.setPivotFieldNumberFormat",
-        "owner": "Sheet",
-        "signature": "setPivotFieldNumberFormat(pivotIndex: number, fieldIndex: number, numFmtId: string | null): void",
-        "summary": "Sets the `numFmtId` of pivot field `fieldIndex`, as a decimal string naming a built-in id or one returned by `addNumFmt`; `null` (or `\"\"`) clears it.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotRowFieldOrder",
         "owner": "Sheet",
-        "signature": "setPivotRowFieldOrder(pivotIndex: number, indices: readonly number[]): void",
+        "signature": "setPivotRowFieldOrder(pivot: PivotRef, indices: readonly number[]): void",
         "summary": "Replaces the row-axis field order with `indices`.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotColumnFieldOrder",
         "owner": "Sheet",
-        "signature": "setPivotColumnFieldOrder(pivotIndex: number, indices: readonly number[]): void",
+        "signature": "setPivotColumnFieldOrder(pivot: PivotRef, indices: readonly number[]): void",
         "summary": "Replaces the column-axis field order.",
         "family": "pivots"
       },
       {
         "name": "ws.addPivotDataField",
         "owner": "Sheet",
-        "signature": "addPivotDataField(pivotIndex: number, spec: PivotDataFieldInput): number",
+        "signature": "addPivotDataField(pivot: PivotRef, spec: PivotDataFieldInput): number",
         "summary": "Appends a new data-field entry.",
         "family": "pivots"
       },
       {
         "name": "ws.getPivotDataFieldDefaultName",
         "owner": "Sheet",
-        "signature": "getPivotDataFieldDefaultName(pivotIndex: number, fieldIndex: number, aggregation: PivotAggregation, excludeDataField?: number): string",
+        "signature": "getPivotDataFieldDefaultName(pivot: PivotRef, fieldIndex: number, aggregation: PivotAggregation, excludeDataField?: number): string",
         "summary": "Reads the name a new data field would get for `fieldIndex` and `aggregation`, without adding one.",
         "family": "pivots"
       },
       {
         "name": "ws.clearPivotDataFields",
         "owner": "Sheet",
-        "signature": "clearPivotDataFields(pivotIndex: number): void",
+        "signature": "clearPivotDataFields(pivot: PivotRef): void",
         "summary": "Drops every data-field entry from the pivot.",
         "family": "pivots"
       },
       {
         "name": "ws.setPivotDataField",
         "owner": "Sheet",
-        "signature": "setPivotDataField(pivotIndex: number, dataFieldIndex: number, spec: PivotDataFieldInput): void",
+        "signature": "setPivotDataField(pivot: PivotRef, dataFieldIndex: number, spec: PivotDataFieldInput): void",
         "summary": "Replaces the data-field entry at `dataFieldIndex` in place.",
         "family": "pivots"
       },
       {
         "name": "ws.addPivotFilter",
         "owner": "Sheet",
-        "signature": "addPivotFilter(pivotIndex: number, spec: PivotFilterInput): number",
+        "signature": "addPivotFilter(pivot: PivotRef, spec: PivotFilterInput): number",
         "summary": "Appends a filter, saved with the pivot; see `PivotFilter`.",
         "family": "pivots"
       },
       {
         "name": "ws.clearPivotFilters",
         "owner": "Sheet",
-        "signature": "clearPivotFilters(pivotIndex: number): void",
+        "signature": "clearPivotFilters(pivot: PivotRef): void",
         "summary": "Drops every listed filter from the pivot.",
         "family": "pivots"
       },
       {
         "name": "ws.removePivotFilter",
         "owner": "Sheet",
-        "signature": "removePivotFilter(pivotIndex: number, filterIndex: number): void",
+        "signature": "removePivotFilter(pivot: PivotRef, filterIndex: number): void",
         "summary": "Removes the filter at `filterIndex`.",
         "family": "pivots"
       },
@@ -2861,17 +2987,10 @@
         "family": "pivot-caches"
       },
       {
-        "name": "wb.getPivotCacheFieldCount",
+        "name": "wb.listPivotCacheFields",
         "owner": "Workbook",
-        "signature": "getPivotCacheFieldCount(cacheId: number): number",
-        "summary": "Number of fields on the cache identified by `cacheId`.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.getPivotCacheFieldName",
-        "owner": "Workbook",
-        "signature": "getPivotCacheFieldName(cacheId: number, fieldIndex: number): string",
-        "summary": "Reads the name of the cache field at `fieldIndex`.",
+        "signature": "listPivotCacheFields(cacheId: number): readonly PivotCacheField[]",
+        "summary": "Lists the cache's fields; a field's position is its `fieldIndex`.",
         "family": "pivot-caches"
       },
       {
@@ -2924,13 +3043,6 @@
         "family": "pivot-caches"
       },
       {
-        "name": "wb.getPivotCacheFieldFormula",
-        "owner": "Workbook",
-        "signature": "getPivotCacheFieldFormula(cacheId: number, fieldIndex: number): string | null",
-        "summary": "Reads the formula of cache field `fieldIndex` without a leading `=`; `null` when it is not calculated.",
-        "family": "pivot-caches"
-      },
-      {
         "name": "wb.addPivotCacheCalculatedItem",
         "owner": "Workbook",
         "signature": "addPivotCacheCalculatedItem(cacheId: number, fieldIndex: number, name: string, formula: string): number",
@@ -2966,66 +3078,17 @@
         "family": "pivot-caches"
       },
       {
-        "name": "wb.getPivotCacheFieldSharedItemCount",
+        "name": "wb.listPivotCacheFieldSharedItems",
         "owner": "Workbook",
-        "signature": "getPivotCacheFieldSharedItemCount(cacheId: number, fieldIndex: number): number",
-        "summary": "Number of shared items configured on cache field `fieldIndex`.",
+        "signature": "listPivotCacheFieldSharedItems(cacheId: number, fieldIndex: number): readonly PivotCacheSharedItem[]",
+        "summary": "Lists the shared items of cache field `fieldIndex`; an item's position is its index.",
         "family": "pivot-caches"
       },
       {
-        "name": "wb.getPivotCacheFieldSharedItemValue",
+        "name": "wb.addPivotCacheFieldSharedItem",
         "owner": "Workbook",
-        "signature": "getPivotCacheFieldSharedItemValue(cacheId: number, fieldIndex: number, itemIndex: number): Value",
-        "summary": "Reads shared item `itemIndex` of cache field `fieldIndex`; date items read back as serial numbers.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.addPivotCacheFieldSharedItemNumber",
-        "owner": "Workbook",
-        "signature": "addPivotCacheFieldSharedItemNumber(cacheId: number, fieldIndex: number, value: number): void",
-        "summary": "Appends a numeric shared item to cache field `fieldIndex`.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.addPivotCacheFieldSharedItemDate",
-        "owner": "Workbook",
-        "signature": "addPivotCacheFieldSharedItemDate(cacheId: number, fieldIndex: number, serial: number): void",
-        "summary": "Appends a date shared item to cache field `fieldIndex`.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.isPivotCacheFieldSharedItemDate",
-        "owner": "Workbook",
-        "signature": "isPivotCacheFieldSharedItemDate(cacheId: number, fieldIndex: number, itemIndex: number): boolean",
-        "summary": "Reports whether shared item `itemIndex` of cache field `fieldIndex` is a date.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.addPivotCacheFieldSharedItemText",
-        "owner": "Workbook",
-        "signature": "addPivotCacheFieldSharedItemText(cacheId: number, fieldIndex: number, value: string): void",
-        "summary": "Appends a text shared item to cache field `fieldIndex`.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.addPivotCacheFieldSharedItemBool",
-        "owner": "Workbook",
-        "signature": "addPivotCacheFieldSharedItemBool(cacheId: number, fieldIndex: number, value: boolean): void",
-        "summary": "Appends a boolean shared item to cache field `fieldIndex`.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.addPivotCacheFieldSharedItemBlank",
-        "owner": "Workbook",
-        "signature": "addPivotCacheFieldSharedItemBlank(cacheId: number, fieldIndex: number): void",
-        "summary": "Appends a blank shared item to cache field `fieldIndex`.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.addPivotCacheFieldSharedItemError",
-        "owner": "Workbook",
-        "signature": "addPivotCacheFieldSharedItemError(cacheId: number, fieldIndex: number, errorCode: ErrorCode): void",
-        "summary": "Appends an Excel error shared item to cache field `fieldIndex`.",
+        "signature": "addPivotCacheFieldSharedItem(cacheId: number, fieldIndex: number, value: number | string | boolean | null | ErrorValue, options?: { date?: boolean }): void",
+        "summary": "Appends `value` as a shared item of cache field `fieldIndex`.",
         "family": "pivot-caches"
       },
       {
@@ -3057,51 +3120,16 @@
         "family": "pivot-caches"
       },
       {
-        "name": "wb.setPivotCacheRecordNumber",
+        "name": "wb.setPivotCacheRecordValue",
         "owner": "Workbook",
-        "signature": "setPivotCacheRecordNumber(cacheId: number, recordIndex: number, fieldIndex: number, value: number): void",
-        "summary": "Sets cell `(recordIndex, fieldIndex)` to a numeric value.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.setPivotCacheRecordDate",
-        "owner": "Workbook",
-        "signature": "setPivotCacheRecordDate(cacheId: number, recordIndex: number, fieldIndex: number, serial: number): void",
-        "summary": "Sets cell `(recordIndex, fieldIndex)` to an inline date; `serial` is validated as in `addPivotCacheFieldSharedItemDate` and saved with seconds precision.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.setPivotCacheRecordText",
-        "owner": "Workbook",
-        "signature": "setPivotCacheRecordText(cacheId: number, recordIndex: number, fieldIndex: number, value: string): void",
-        "summary": "Sets cell `(recordIndex, fieldIndex)` to a UTF-8 text value.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.setPivotCacheRecordBool",
-        "owner": "Workbook",
-        "signature": "setPivotCacheRecordBool(cacheId: number, recordIndex: number, fieldIndex: number, value: boolean): void",
-        "summary": "Sets cell `(recordIndex, fieldIndex)` to a boolean value.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.setPivotCacheRecordBlank",
-        "owner": "Workbook",
-        "signature": "setPivotCacheRecordBlank(cacheId: number, recordIndex: number, fieldIndex: number): void",
-        "summary": "Sets cell `(recordIndex, fieldIndex)` to Blank.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.setPivotCacheRecordError",
-        "owner": "Workbook",
-        "signature": "setPivotCacheRecordError(cacheId: number, recordIndex: number, fieldIndex: number, errorCode: ErrorCode): void",
-        "summary": "Sets cell `(recordIndex, fieldIndex)` to an Excel error value.",
+        "signature": "setPivotCacheRecordValue(cacheId: number, recordIndex: number, fieldIndex: number, value: number | string | boolean | null | ErrorValue, options?: { date?: boolean }): void",
+        "summary": "Sets cell `(recordIndex, fieldIndex)` to `value`; `null` is Blank and `options.date` is read as in `addPivotCacheFieldSharedItem`.",
         "family": "pivot-caches"
       },
       {
         "name": "ws.getPivotCacheId",
         "owner": "Sheet",
-        "signature": "getPivotCacheId(pivotIndex: number): number",
+        "signature": "getPivotCacheId(pivot: PivotRef): number",
         "summary": "Returns the id of the cache the pivot draws from.",
         "family": "pivot-caches"
       }
@@ -3115,10 +3143,10 @@
         "family": "library"
       },
       {
-        "name": "formulon.get_error_display_name",
+        "name": "formulon.get_status_name",
         "owner": "Formulon",
-        "signature": "get_error_display_name(error_code: ErrorCode) -> str",
-        "summary": "Return an Excel literal such as `\"#DIV/0!\"` for an error code.",
+        "signature": "get_status_name(status: StatusCode) -> str",
+        "summary": "Return the name of a status code without the `FM_STATUS_` prefix (`\"INVALID_ARGUMENT\"`).",
         "family": "library"
       },
       {
@@ -3180,21 +3208,21 @@
       {
         "name": "wb.save",
         "owner": "Workbook",
-        "signature": "save(dest: None = None, *, format: WorkbookFormat = WorkbookFormat.XLSX) -> bytes",
+        "signature": "save(dest: None = None, *, format: Optional[WorkbookFormat] = None) -> bytes",
         "summary": "Serialise the workbook as `.xlsx` or `.xlsb`.",
         "family": "lifecycle"
       },
       {
         "name": "wb.save",
         "owner": "Workbook",
-        "signature": "save(dest: Union[str, \"os.PathLike[str]\", BinaryIO], *, format: WorkbookFormat = WorkbookFormat.XLSX) -> None",
+        "signature": "save(dest: Union[str, \"os.PathLike[str]\", BinaryIO], *, format: Optional[WorkbookFormat] = None) -> None",
         "summary": "Serialise the workbook as `.xlsx` or `.xlsb`.",
         "family": "lifecycle"
       },
       {
         "name": "wb.save_with_diagnostics",
         "owner": "Workbook",
-        "signature": "save_with_diagnostics(*, format: WorkbookFormat = WorkbookFormat.XLSX) -> SaveDiagnostics",
+        "signature": "save_with_diagnostics(dest: Union[None, str, \"os.PathLike[str]\", BinaryIO] = None, *, format: Optional[WorkbookFormat] = None) -> SaveDiagnostics",
         "summary": "Serialise the workbook as `save` does and return what the save cost.",
         "family": "lifecycle"
       },
@@ -3360,23 +3388,16 @@
         "family": "cells"
       },
       {
-        "name": "ws.get",
+        "name": "ws.set_number",
         "owner": "Sheet",
-        "signature": "get(a1: str) -> Value",
-        "summary": "The value at `a1`, as `get_value` returns it.",
-        "family": "cells"
-      },
-      {
-        "name": "ws.set",
-        "owner": "Sheet",
-        "signature": "set(a1: str, value: Union[None, bool, int, float, str, ExcelError, Value]) -> None",
-        "summary": "Store `value` at `a1`, as `set_value` does.",
+        "signature": "set_number(row: int, col: int, value: float) -> None",
+        "summary": "Store the number `value` at `(row, col)`.",
         "family": "cells"
       },
       {
         "name": "ws.set_number",
         "owner": "Sheet",
-        "signature": "set_number(row: int, col: int, value: float) -> None",
+        "signature": "set_number(a1: str, value: float) -> None",
         "summary": "Store the number `value` at `(row, col)`.",
         "family": "cells"
       },
@@ -3388,9 +3409,23 @@
         "family": "cells"
       },
       {
+        "name": "ws.set_bool",
+        "owner": "Sheet",
+        "signature": "set_bool(a1: str, value: bool) -> None",
+        "summary": "Store the boolean `value` at `(row, col)`.",
+        "family": "cells"
+      },
+      {
         "name": "ws.set_error",
         "owner": "Sheet",
         "signature": "set_error(row: int, col: int, error_code: ErrorCode) -> None",
+        "summary": "Store an Excel cell error at `(row, col)`.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.set_error",
+        "owner": "Sheet",
+        "signature": "set_error(a1: str, error_code: ErrorCode) -> None",
         "summary": "Store an Excel cell error at `(row, col)`.",
         "family": "cells"
       },
@@ -3402,6 +3437,13 @@
         "family": "cells"
       },
       {
+        "name": "ws.set_text",
+        "owner": "Sheet",
+        "signature": "set_text(a1: str, value: str) -> None",
+        "summary": "Store the string `value` at `(row, col)`.",
+        "family": "cells"
+      },
+      {
         "name": "ws.set_blank",
         "owner": "Sheet",
         "signature": "set_blank(row: int, col: int) -> None",
@@ -3409,23 +3451,37 @@
         "family": "cells"
       },
       {
-        "name": "ws.set_formula",
+        "name": "ws.set_blank",
         "owner": "Sheet",
-        "signature": "set_formula(row_or_a1: str, col: str) -> None",
-        "summary": "Store a formula at one cell.",
+        "signature": "set_blank(a1: str) -> None",
+        "summary": "Clear the cell at `(row, col)`.",
         "family": "cells"
       },
       {
         "name": "ws.set_formula",
         "owner": "Sheet",
-        "signature": "set_formula(row_or_a1: int, col: int, formula: str) -> None",
-        "summary": "Store a formula at one cell.",
+        "signature": "set_formula(row: int, col: int, formula: str) -> None",
+        "summary": "Store a formula at `(row, col)`.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.set_formula",
+        "owner": "Sheet",
+        "signature": "set_formula(a1: str, formula: str) -> None",
+        "summary": "Store a formula at `(row, col)`.",
         "family": "cells"
       },
       {
         "name": "ws.set_value",
         "owner": "Sheet",
         "signature": "set_value(row: int, col: int, value: Union[None, bool, int, float, str, ExcelError, Value]) -> None",
+        "summary": "Store `value` at `(row, col)`, choosing the setter by its type.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.set_value",
+        "owner": "Sheet",
+        "signature": "set_value(a1: str, value: Union[None, bool, int, float, str, ExcelError, Value]) -> None",
         "summary": "Store `value` at `(row, col)`, choosing the setter by its type.",
         "family": "cells"
       },
@@ -3437,9 +3493,23 @@
         "family": "cells"
       },
       {
+        "name": "ws.set_cell_phonetic",
+        "owner": "Sheet",
+        "signature": "set_cell_phonetic(a1: str, text: Optional[str]) -> None",
+        "summary": "Set the cell's phonetic guide (OOXML `<rPh>`, furigana).",
+        "family": "cells"
+      },
+      {
         "name": "ws.set_cell_phonetic_runs",
         "owner": "Sheet",
         "signature": "set_cell_phonetic_runs(row: int, col: int, runs: Optional[Sequence[PhoneticRun]]) -> None",
+        "summary": "Set the cell's phonetic guide as one `<rPh>` block per run.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.set_cell_phonetic_runs",
+        "owner": "Sheet",
+        "signature": "set_cell_phonetic_runs(a1: str, runs: Optional[Sequence[PhoneticRun]]) -> None",
         "summary": "Set the cell's phonetic guide as one `<rPh>` block per run.",
         "family": "cells"
       },
@@ -3451,9 +3521,23 @@
         "family": "cells"
       },
       {
+        "name": "ws.get_cell_phonetic_runs",
+        "owner": "Sheet",
+        "signature": "get_cell_phonetic_runs(a1: str) -> List[PhoneticRun]",
+        "summary": "Return the cell's `<rPh>` blocks with their spans; `[]` for an unannotated cell.",
+        "family": "cells"
+      },
+      {
         "name": "ws.set_cell_phonetic_properties",
         "owner": "Sheet",
         "signature": "set_cell_phonetic_properties(row: int, col: int, properties: PhoneticPropertiesInput) -> None",
+        "summary": "Set how the cell's phonetic guide renders.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.set_cell_phonetic_properties",
+        "owner": "Sheet",
+        "signature": "set_cell_phonetic_properties(a1: str, properties: PhoneticPropertiesInput) -> None",
         "summary": "Set how the cell's phonetic guide renders.",
         "family": "cells"
       },
@@ -3465,16 +3549,23 @@
         "family": "cells"
       },
       {
-        "name": "ws.has_cell_phonetic_properties",
+        "name": "ws.get_cell_phonetic_properties",
         "owner": "Sheet",
-        "signature": "has_cell_phonetic_properties(row: int, col: int) -> bool",
-        "summary": "Whether the cell's phonetic properties are explicit.",
+        "signature": "get_cell_phonetic_properties(a1: str) -> PhoneticProperties",
+        "summary": "Return how the cell's phonetic guide renders.",
         "family": "cells"
       },
       {
         "name": "ws.get_cell_phonetic",
         "owner": "Sheet",
         "signature": "get_cell_phonetic(row: int, col: int) -> Optional[str]",
+        "summary": "Return the cell's phonetic guide, or `None` when it has none.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.get_cell_phonetic",
+        "owner": "Sheet",
+        "signature": "get_cell_phonetic(a1: str) -> Optional[str]",
         "summary": "Return the cell's phonetic guide, or `None` when it has none.",
         "family": "cells"
       },
@@ -3486,17 +3577,38 @@
         "family": "cells"
       },
       {
-        "name": "ws.get_cell_count",
+        "name": "ws.get_value",
         "owner": "Sheet",
-        "signature": "get_cell_count() -> int",
-        "summary": "Return the number of written coordinates on the sheet.",
+        "signature": "get_value(a1: str) -> Value",
+        "summary": "Read the cached value at `(row, col)`.",
         "family": "cells"
       },
       {
-        "name": "ws.get_cell_at",
+        "name": "ws.get_values",
         "owner": "Sheet",
-        "signature": "get_cell_at(index: int) -> Cell",
-        "summary": "Return the `index`-th written coordinate on the sheet, sorted by `(row, col)` ascending.",
+        "signature": "get_values(cell_range: Union[CellRect, str]) -> List[List[Value]]",
+        "summary": "Read the cached values of `cell_range` as a dense row-major grid.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.set_values",
+        "owner": "Sheet",
+        "signature": "set_values(row: int, col: int, values: Sequence[Sequence[Union[None, bool, int, float, str, ExcelError, Value]]]) -> None",
+        "summary": "Store a row-major grid of values with `(row, col)` as its top-left cell.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.set_values",
+        "owner": "Sheet",
+        "signature": "set_values(a1: str, values: Sequence[Sequence[Union[None, bool, int, float, str, ExcelError, Value]]]) -> None",
+        "summary": "Store a row-major grid of values with `(row, col)` as its top-left cell.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.list_cells",
+        "owner": "Sheet",
+        "signature": "list_cells(cell_range: Union[CellRect, str, None] = None) -> List[Cell]",
+        "summary": "Return every populated cell in `cell_range`, or on the whole sheet when it is `None`.",
         "family": "cells"
       },
       {
@@ -3507,16 +3619,23 @@
         "family": "cells"
       },
       {
+        "name": "ws.get_lambda_text",
+        "owner": "Sheet",
+        "signature": "get_lambda_text(a1: str) -> Optional[str]",
+        "summary": "Render the lambda cached at `(row, col)` as text; `None` when the cell holds no lambda.",
+        "family": "cells"
+      },
+      {
         "name": "ws.get_formula",
         "owner": "Sheet",
-        "signature": "get_formula(row_or_a1: str) -> Optional[str]",
+        "signature": "get_formula(row: int, col: int) -> Optional[str]",
         "summary": "Return the stored A1 formula (leading `=` included), or `None` for a non-formula cell.",
         "family": "cells"
       },
       {
         "name": "ws.get_formula",
         "owner": "Sheet",
-        "signature": "get_formula(row_or_a1: int, col: int) -> Optional[str]",
+        "signature": "get_formula(a1: str) -> Optional[str]",
         "summary": "Return the stored A1 formula (leading `=` included), or `None` for a non-formula cell.",
         "family": "cells"
       },
@@ -3524,13 +3643,20 @@
         "name": "ws.get_formula_r1c1",
         "owner": "Sheet",
         "signature": "get_formula_r1c1(row: int, col: int) -> Optional[str]",
-        "summary": "Return the formula in R1C1 notation relative to the cell, or `None` for a non-formula cell.",
+        "summary": "Return the formula in R1C1 notation relative to the cell (leading `=` included), or `None` for a non-formula cell.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.get_formula_r1c1",
+        "owner": "Sheet",
+        "signature": "get_formula_r1c1(a1: str) -> Optional[str]",
+        "summary": "Return the formula in R1C1 notation relative to the cell (leading `=` included), or `None` for a non-formula cell.",
         "family": "cells"
       },
       {
         "name": "ws.get_cells_in_range",
         "owner": "Sheet",
-        "signature": "get_cells_in_range(cell_range: CellRect, cursor: Optional[int] = None, limit: Optional[int] = None) -> CellsInRange",
+        "signature": "get_cells_in_range(cell_range: Union[CellRect, str], cursor: Optional[int] = None, limit: Optional[int] = None) -> CellsInRange",
         "summary": "Return one page of the populated cells in `cell_range` (row-major).",
         "family": "cells"
       },
@@ -3538,6 +3664,13 @@
         "name": "ws.get_array_formula",
         "owner": "Sheet",
         "signature": "get_array_formula(row: int, col: int) -> Optional[ArrayFormula]",
+        "summary": "Return the legacy array formula covering `(row, col)`, or `None`.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.get_array_formula",
+        "owner": "Sheet",
+        "signature": "get_array_formula(a1: str) -> Optional[ArrayFormula]",
         "summary": "Return the legacy array formula covering `(row, col)`, or `None`.",
         "family": "cells"
       },
@@ -3553,6 +3686,13 @@
         "owner": "Workbook",
         "signature": "recalc() -> None",
         "summary": "Drive a full incremental recalc.",
+        "family": "calculation"
+      },
+      {
+        "name": "wb.has_dirty_cells",
+        "owner": "Workbook",
+        "signature": "has_dirty_cells() -> bool",
+        "summary": "Whether a change since the last `recalc` is not yet reflected in the computed values.",
         "family": "calculation"
       },
       {
@@ -3663,7 +3803,7 @@
       {
         "name": "ws.recalc_viewport",
         "owner": "Sheet",
-        "signature": "recalc_viewport(rect: CellRect) -> int",
+        "signature": "recalc_viewport(rect: Union[CellRect, str]) -> int",
         "summary": "Recalc the dependency closure for the viewport `rect`; return cell count.",
         "family": "calculation"
       },
@@ -3682,9 +3822,23 @@
         "family": "calculation"
       },
       {
+        "name": "ws.get_data_table",
+        "owner": "Sheet",
+        "signature": "get_data_table(a1: str) -> Optional[DataTable]",
+        "summary": "Return the data table whose result range contains `(row, col)`, or `None`.",
+        "family": "calculation"
+      },
+      {
         "name": "ws.remove_data_table",
         "owner": "Sheet",
         "signature": "remove_data_table(row: int, col: int) -> None",
+        "summary": "Remove the data table containing `(row, col)` and blank its result cells.",
+        "family": "calculation"
+      },
+      {
+        "name": "ws.remove_data_table",
+        "owner": "Sheet",
+        "signature": "remove_data_table(a1: str) -> None",
         "summary": "Remove the data table containing `(row, col)` and blank its result cells.",
         "family": "calculation"
       },
@@ -3703,9 +3857,37 @@
         "family": "evaluation"
       },
       {
+        "name": "ws.evaluate_cf_formula",
+        "owner": "Sheet",
+        "signature": "evaluate_cf_formula(a1: str, anchor: str, formula: str) -> bool",
+        "summary": "Evaluate a conditional-format formula at one cell without mutation.",
+        "family": "evaluation"
+      },
+      {
+        "name": "ws.evaluate_formula",
+        "owner": "Sheet",
+        "signature": "evaluate_formula(row: int, col: int, formula: str) -> Value",
+        "summary": "Evaluate `formula` as if entered at `(row, col)`, without mutating the workbook.",
+        "family": "evaluation"
+      },
+      {
+        "name": "ws.evaluate_formula",
+        "owner": "Sheet",
+        "signature": "evaluate_formula(a1: str, formula: str) -> Value",
+        "summary": "Evaluate `formula` as if entered at `(row, col)`, without mutating the workbook.",
+        "family": "evaluation"
+      },
+      {
         "name": "ws.evaluate_formula_array",
         "owner": "Sheet",
         "signature": "evaluate_formula_array(row: int, col: int, formula: str) -> List[List[Value]]",
+        "summary": "Evaluate `formula` as if entered at `(row, col)` and",
+        "family": "evaluation"
+      },
+      {
+        "name": "ws.evaluate_formula_array",
+        "owner": "Sheet",
+        "signature": "evaluate_formula_array(a1: str, formula: str) -> List[List[Value]]",
         "summary": "Evaluate `formula` as if entered at `(row, col)` and",
         "family": "evaluation"
       },
@@ -3817,15 +3999,15 @@
       {
         "name": "wb.get_defined_name",
         "owner": "Workbook",
-        "signature": "get_defined_name(name: str, local_sheet_id: Optional[int] = None) -> Optional[DefinedName]",
-        "summary": "Return the defined name `name` (ASCII case-insensitive) in scope `local_sheet_id`, or `None`.",
+        "signature": "get_defined_name(name: str, scope: Optional[SheetRef] = None) -> Optional[DefinedName]",
+        "summary": "Return the defined name `name` (ASCII case-insensitive) in `scope`, or `None`.",
         "family": "names"
       },
       {
         "name": "wb.remove_defined_name",
         "owner": "Workbook",
-        "signature": "remove_defined_name(name: str, local_sheet_id: Optional[int] = None) -> None",
-        "summary": "Remove the defined name `name` in scope `local_sheet_id` (`None` for workbook scope).",
+        "signature": "remove_defined_name(name: str, scope: Optional[SheetRef] = None) -> None",
+        "summary": "Remove the defined name `name` in `scope` (`None` for workbook scope, else a sheet).",
         "family": "names"
       },
       {
@@ -3843,31 +4025,17 @@
         "family": "tables"
       },
       {
-        "name": "wb.set_table_style_info",
-        "owner": "Workbook",
-        "signature": "set_table_style_info(table_index: int, style_name: Optional[str], *, show_first_column: bool = False, show_last_column: bool = False, show_row_stripes: bool = True, show_column_stripes: bool = False) -> None",
-        "summary": "Set the table's style name and toggles, making the style element present.",
-        "family": "tables"
-      },
-      {
-        "name": "wb.rename_table",
-        "owner": "Workbook",
-        "signature": "rename_table(table_index: int, name: str, display_name: Optional[str] = None) -> None",
-        "summary": "Rename table `table_index`; `display_name=None` uses `name` for both.",
-        "family": "tables"
-      },
-      {
         "name": "wb.update_table",
         "owner": "Workbook",
-        "signature": "update_table(table_index: int, *, rect: Optional[CellRect] = None, style_name: Optional[str] = None, header_row: Optional[bool] = None, totals_row: Optional[bool] = None, name: Optional[str] = None, display_name: Optional[str] = None, show_first_column: Optional[bool] = None, show_last_column: Optional[bool] = None, show_row_stripes: Optional[bool] = None, show_column_stripes: Optional[bool] = None) -> None",
-        "summary": "Replace a table's range and optional visual style; a `None` argument keeps its setting.",
+        "signature": "update_table(table: Union[int, str], *, rect: CellRect = UNCHANGED, style_name: Optional[str] = UNCHANGED, header_row: bool = UNCHANGED, totals_row: bool = UNCHANGED, name: str = UNCHANGED, display_name: str = UNCHANGED, show_first_column: bool = UNCHANGED, show_last_column: bool = UNCHANGED, show_row_stripes: bool = UNCHANGED, show_column_stripes: bool = UNCHANGED) -> None",
+        "summary": "Update a table's range, flags, names and style; an omitted argument keeps its setting.",
         "family": "tables"
       },
       {
         "name": "wb.remove_table",
         "owner": "Workbook",
-        "signature": "remove_table(table_index: int) -> None",
-        "summary": "Remove the table at `table_index`.",
+        "signature": "remove_table(table: Union[int, str]) -> None",
+        "summary": "Remove `table`.",
         "family": "tables"
       },
       {
@@ -3927,6 +4095,13 @@
         "family": "dependencies"
       },
       {
+        "name": "ws.get_precedents",
+        "owner": "Sheet",
+        "signature": "get_precedents(a1: str, depth: int = 1) -> List[CellNode]",
+        "summary": "Return the cells `(row, col)` reads (up to `depth`).",
+        "family": "dependencies"
+      },
+      {
         "name": "ws.get_dependents",
         "owner": "Sheet",
         "signature": "get_dependents(row: int, col: int, depth: int = 1) -> List[CellNode]",
@@ -3934,9 +4109,23 @@
         "family": "dependencies"
       },
       {
+        "name": "ws.get_dependents",
+        "owner": "Sheet",
+        "signature": "get_dependents(a1: str, depth: int = 1) -> List[CellNode]",
+        "summary": "Return the cells that read `(row, col)` (up to `depth`).",
+        "family": "dependencies"
+      },
+      {
         "name": "ws.get_spill_info",
         "owner": "Sheet",
         "signature": "get_spill_info(row: int, col: int) -> Spill",
+        "summary": "Return dynamic-array spill info for `(row, col)`.",
+        "family": "dependencies"
+      },
+      {
+        "name": "ws.get_spill_info",
+        "owner": "Sheet",
+        "signature": "get_spill_info(a1: str) -> Spill",
         "summary": "Return dynamic-array spill info for `(row, col)`.",
         "family": "dependencies"
       },
@@ -3962,9 +4151,23 @@
         "family": "view"
       },
       {
+        "name": "ws.get_cell_show_phonetic",
+        "owner": "Sheet",
+        "signature": "get_cell_show_phonetic(a1: str) -> bool",
+        "summary": "Whether the cell shows its phonetic guide (`<c ph=\"1\">`).",
+        "family": "view"
+      },
+      {
         "name": "ws.set_cell_show_phonetic",
         "owner": "Sheet",
         "signature": "set_cell_show_phonetic(row: int, col: int, show: bool) -> None",
+        "summary": "Set the cell's \"Show Phonetic\" display flag.",
+        "family": "view"
+      },
+      {
+        "name": "ws.set_cell_show_phonetic",
+        "owner": "Sheet",
+        "signature": "set_cell_show_phonetic(a1: str, show: bool) -> None",
         "summary": "Set the cell's \"Show Phonetic\" display flag.",
         "family": "view"
       },
@@ -3985,15 +4188,15 @@
       {
         "name": "ws.update_protected_range",
         "owner": "Sheet",
-        "signature": "update_protected_range(protected_range_index: int, protected: ProtectedRange) -> None",
-        "summary": "Replace the `protected_range_index`-th protected range of the sheet.",
+        "signature": "update_protected_range(protected_range: Union[int, str], protected: ProtectedRange) -> None",
+        "summary": "Replace `protected_range`, an index or a protected range's name.",
         "family": "view"
       },
       {
         "name": "ws.remove_protected_range",
         "owner": "Sheet",
-        "signature": "remove_protected_range(protected_range_index: int) -> None",
-        "summary": "Remove the `protected_range_index`-th protected range of the sheet.",
+        "signature": "remove_protected_range(protected_range: Union[int, str]) -> None",
+        "summary": "Remove `protected_range`, an index or a protected range's name.",
         "family": "view"
       },
       {
@@ -4018,87 +4221,10 @@
         "family": "view"
       },
       {
-        "name": "ws.set_zoom",
+        "name": "ws.set_view",
         "owner": "Sheet",
-        "signature": "set_zoom(zoom_scale: int) -> None",
-        "summary": "Set the sheet zoom percentage (clamped to `[10, 400]`).",
-        "family": "view"
-      },
-      {
-        "name": "ws.set_freeze",
-        "owner": "Sheet",
-        "signature": "set_freeze(freeze_rows: int, freeze_cols: int) -> None",
-        "summary": "Set the frozen pane in `(rows, cols)`.",
-        "family": "view"
-      },
-      {
-        "name": "ws.set_visibility",
-        "owner": "Sheet",
-        "signature": "set_visibility(visibility: SheetVisibility) -> None",
-        "summary": "Set the sheet tab's visibility to one of the three states.",
-        "family": "view"
-      },
-      {
-        "name": "ws.set_show_grid_lines",
-        "owner": "Sheet",
-        "signature": "set_show_grid_lines(show: bool) -> None",
-        "summary": "Set the sheet's `showGridLines` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.set_show_row_col_headers",
-        "owner": "Sheet",
-        "signature": "set_show_row_col_headers(show: bool) -> None",
-        "summary": "Set the sheet's `showRowColHeaders` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.set_show_zeros",
-        "owner": "Sheet",
-        "signature": "set_show_zeros(show: bool) -> None",
-        "summary": "Set the sheet's `showZeros` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.set_show_formulas",
-        "owner": "Sheet",
-        "signature": "set_show_formulas(show: bool) -> None",
-        "summary": "Set the sheet's `showFormulas` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.set_show_outline_symbols",
-        "owner": "Sheet",
-        "signature": "set_show_outline_symbols(show: bool) -> None",
-        "summary": "Set the sheet's `showOutlineSymbols` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.set_right_to_left",
-        "owner": "Sheet",
-        "signature": "set_right_to_left(right_to_left: bool) -> None",
-        "summary": "Set the sheet's `rightToLeft` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.set_top_left",
-        "owner": "Sheet",
-        "signature": "set_top_left(row: int, col: int) -> None",
-        "summary": "Set the sheet view's scroll origin (`topLeftCell`).",
-        "family": "view"
-      },
-      {
-        "name": "ws.set_pane_top_left",
-        "owner": "Sheet",
-        "signature": "set_pane_top_left(row: int, col: int) -> None",
-        "summary": "Set the first visible cell of a frozen or split view's lower-right pane.",
-        "family": "view"
-      },
-      {
-        "name": "ws.set_split",
-        "owner": "Sheet",
-        "signature": "set_split(x_twips: float, y_twips: float) -> None",
-        "summary": "Split the view at `x_twips` / `y_twips` (0 for none on that axis).",
+        "signature": "set_view(*, zoom_scale: int = UNCHANGED, freeze_rows: int = UNCHANGED, freeze_cols: int = UNCHANGED, split_x: float = UNCHANGED, split_y: float = UNCHANGED, top_left_row: int = UNCHANGED, top_left_col: int = UNCHANGED, pane_top_left_row: int = UNCHANGED, pane_top_left_col: int = UNCHANGED, visibility: SheetVisibility = UNCHANGED, show_grid_lines: bool = UNCHANGED, show_row_col_headers: bool = UNCHANGED, show_zeros: bool = UNCHANGED, show_formulas: bool = UNCHANGED, show_outline_symbols: bool = UNCHANGED, right_to_left: bool = UNCHANGED, tab_selected: bool = UNCHANGED, view_mode: SheetViewMode = UNCHANGED) -> None",
+        "summary": "Update the sheet view; an omitted argument keeps its value.",
         "family": "view"
       },
       {
@@ -4116,30 +4242,16 @@
         "family": "view"
       },
       {
-        "name": "ws.set_tab_selected",
-        "owner": "Sheet",
-        "signature": "set_tab_selected(selected: bool) -> None",
-        "summary": "Set the sheet's `tabSelected` flag.",
-        "family": "view"
-      },
-      {
-        "name": "ws.set_view_mode",
-        "owner": "Sheet",
-        "signature": "set_view_mode(mode: SheetViewMode) -> None",
-        "summary": "Set the sheet's `<sheetView view=\"...\">` mode.",
-        "family": "view"
-      },
-      {
         "name": "wb.rename_table_column",
         "owner": "Workbook",
-        "signature": "rename_table_column(table_index: int, column: int, name: str) -> str",
-        "summary": "Rename column `column` (0-based) of table `table_index` and return the final name.",
+        "signature": "rename_table_column(table: Union[int, str], column: int, name: str) -> str",
+        "summary": "Rename column `column` (0-based) of `table` and return the final name.",
         "family": "rows-columns"
       },
       {
         "name": "wb.set_table_column_totals",
         "owner": "Workbook",
-        "signature": "set_table_column_totals(table_index: int, column: int, *, function: Optional[str] = None, label: Optional[str] = None, formula: Optional[str] = None) -> None",
+        "signature": "set_table_column_totals(table: Union[int, str], column: int, *, function: Optional[str] = None, label: Optional[str] = None, formula: Optional[str] = None) -> None",
         "summary": "Set column `column`'s totals-row function and label.",
         "family": "rows-columns"
       },
@@ -4167,14 +4279,14 @@
       {
         "name": "ws.set_format_defaults",
         "owner": "Sheet",
-        "signature": "set_format_defaults(defaults: SheetFormatDefaults) -> None",
-        "summary": "Replace the sheet's default column / row metrics.",
+        "signature": "set_format_defaults(*, default_col_width: Optional[float] = UNCHANGED, default_row_height: Optional[float] = UNCHANGED, base_col_width: float = UNCHANGED, custom_height: bool = UNCHANGED, zero_height: bool = UNCHANGED) -> None",
+        "summary": "Update the sheet's default column / row metrics; an omitted argument keeps its value.",
         "family": "rows-columns"
       },
       {
         "name": "ws.get_cell_rect_pt",
         "owner": "Sheet",
-        "signature": "get_cell_rect_pt(cell_range: CellRect, mode: GeometryMode = GeometryMode.DISPLAY) -> RectPt",
+        "signature": "get_cell_rect_pt(cell_range: Union[CellRect, str], mode: GeometryMode = GeometryMode.DISPLAY) -> RectPt",
         "summary": "Return the rectangle covering `cell_range` in points from the top-left of A1.",
         "family": "rows-columns"
       },
@@ -4333,6 +4445,13 @@
         "family": "display"
       },
       {
+        "name": "ws.get_display_text",
+        "owner": "Sheet",
+        "signature": "get_display_text(a1: str) -> DisplayText",
+        "summary": "Return the text Excel displays for the cell and the rendering outcome.",
+        "family": "display"
+      },
+      {
         "name": "wb.get_cell_xf",
         "owner": "Workbook",
         "signature": "get_cell_xf(xf_index: int) -> CellXf",
@@ -4375,31 +4494,31 @@
         "family": "styles"
       },
       {
-        "name": "wb.get_font_count",
+        "name": "wb.list_fonts",
         "owner": "Workbook",
-        "signature": "get_font_count() -> int",
-        "summary": "Return the number of font records registered.",
+        "signature": "list_fonts() -> List[Font]",
+        "summary": "Every font record, in index order.",
         "family": "styles"
       },
       {
-        "name": "wb.get_fill_count",
+        "name": "wb.list_fills",
         "owner": "Workbook",
-        "signature": "get_fill_count() -> int",
-        "summary": "Return the number of fill records registered.",
+        "signature": "list_fills() -> List[Fill]",
+        "summary": "Every fill record, in index order.",
         "family": "styles"
       },
       {
-        "name": "wb.get_border_count",
+        "name": "wb.list_borders",
         "owner": "Workbook",
-        "signature": "get_border_count() -> int",
-        "summary": "Return the number of border records registered.",
+        "signature": "list_borders() -> List[Border]",
+        "summary": "Every border record, in index order.",
         "family": "styles"
       },
       {
-        "name": "wb.get_cell_xf_count",
+        "name": "wb.list_cell_xfs",
         "owner": "Workbook",
-        "signature": "get_cell_xf_count() -> int",
-        "summary": "Return the number of `<xf>` records registered.",
+        "signature": "list_cell_xfs() -> List[CellXf]",
+        "summary": "Every `<xf>` record of `<cellXfs>`, in index order.",
         "family": "styles"
       },
       {
@@ -4410,17 +4529,17 @@
         "family": "styles"
       },
       {
-        "name": "wb.get_cell_style_xf_count",
+        "name": "wb.list_cell_style_xfs",
         "owner": "Workbook",
-        "signature": "get_cell_style_xf_count() -> int",
-        "summary": "Return the number of `<cellStyleXfs>` records.",
+        "signature": "list_cell_style_xfs() -> List[CellXf]",
+        "summary": "Every `<cellStyleXfs>` record, in index order.",
         "family": "styles"
       },
       {
-        "name": "wb.get_dxf_count",
+        "name": "wb.list_dxfs",
         "owner": "Workbook",
-        "signature": "get_dxf_count() -> int",
-        "summary": "Return the number of differential formats available to CF rules.",
+        "signature": "list_dxfs() -> List[DifferentialFormat]",
+        "summary": "Every differential format available to CF rules, in `dxfId` order.",
         "family": "styles"
       },
       {
@@ -4480,13 +4599,6 @@
         "family": "styles"
       },
       {
-        "name": "wb.add_batch",
-        "owner": "Workbook",
-        "signature": "add_batch(*, fonts: Optional[Sequence[Font]] = None, fills: Optional[Sequence[Fill]] = None, borders: Optional[Sequence[Border]] = None, num_fmts: Optional[Sequence[str]] = None, cell_xfs: Optional[Sequence[CellXf]] = None) -> StyleBatchIndices",
-        "summary": "Add (dedup) whole style tables in one call.",
-        "family": "styles"
-      },
-      {
         "name": "wb.add_dxf",
         "owner": "Workbook",
         "signature": "add_dxf(record: DifferentialFormat) -> int",
@@ -4524,28 +4636,28 @@
       {
         "name": "ws.get_range_style_bases",
         "owner": "Sheet",
-        "signature": "get_range_style_bases(rect: CellRect) -> List[int]",
+        "signature": "get_range_style_bases(rect: Union[CellRect, str]) -> List[int]",
         "summary": "List, ascending, every cell XF some cell of the selection resolves to.",
         "family": "styles"
       },
       {
         "name": "ws.get_range_style_bases_excluding",
         "owner": "Sheet",
-        "signature": "get_range_style_bases_excluding(rect: CellRect, excluded: Sequence[Tuple[int, int]]) -> List[int]",
+        "signature": "get_range_style_bases_excluding(rect: Union[CellRect, str], excluded: Sequence[Tuple[int, int]]) -> List[int]",
         "summary": "`get_range_style_bases` over the selection less the `(row, col)` cells in `excluded`.",
         "family": "styles"
       },
       {
         "name": "ws.remap_range_style",
         "owner": "Sheet",
-        "signature": "remap_range_style(rect: CellRect, mapping: Dict[int, int]) -> None",
+        "signature": "remap_range_style(rect: Union[CellRect, str], mapping: Dict[int, int]) -> None",
         "summary": "Remap the XFs of a selection: a cell resolving to key `k` ends at `mapping[k]`.",
         "family": "styles"
       },
       {
         "name": "ws.snapshot_range_style",
         "owner": "Sheet",
-        "signature": "snapshot_range_style(rect: CellRect) -> bytes",
+        "signature": "snapshot_range_style(rect: Union[CellRect, str]) -> bytes",
         "summary": "Capture the style state of a selection as opaque bytes for `restore_range_style`.",
         "family": "styles"
       },
@@ -4564,9 +4676,23 @@
         "family": "styles"
       },
       {
+        "name": "ws.get_cell_xf_index",
+        "owner": "Sheet",
+        "signature": "get_cell_xf_index(a1: str) -> int",
+        "summary": "Return the xf (style record) index attached to a cell.",
+        "family": "styles"
+      },
+      {
         "name": "ws.set_cell_xf_index",
         "owner": "Sheet",
         "signature": "set_cell_xf_index(row: int, col: int, xf_index: int) -> None",
+        "summary": "Store `xf_index` on the cell at `(row, col)`.",
+        "family": "styles"
+      },
+      {
+        "name": "ws.set_cell_xf_index",
+        "owner": "Sheet",
+        "signature": "set_cell_xf_index(a1: str, xf_index: int) -> None",
         "summary": "Store `xf_index` on the cell at `(row, col)`.",
         "family": "styles"
       },
@@ -4578,9 +4704,16 @@
         "family": "styles"
       },
       {
+        "name": "ws.clear_cell_xf_index",
+        "owner": "Sheet",
+        "signature": "clear_cell_xf_index(a1: str) -> None",
+        "summary": "Remove the direct style assignment from the cell at `(row, col)`.",
+        "family": "styles"
+      },
+      {
         "name": "ws.set_range_xf_index",
         "owner": "Sheet",
-        "signature": "set_range_xf_index(rect: CellRect, xf_index: int) -> None",
+        "signature": "set_range_xf_index(rect: Union[CellRect, str], xf_index: int) -> None",
         "summary": "Store `xf_index` on every cell of `rect`.",
         "family": "styles"
       },
@@ -4588,6 +4721,13 @@
         "name": "ws.get_effective_style",
         "owner": "Sheet",
         "signature": "get_effective_style(row: int, col: int) -> EffectiveStyle",
+        "summary": "Read the effective style of the cell at `(row, col)`; the cell need not exist.",
+        "family": "styles"
+      },
+      {
+        "name": "ws.get_effective_style",
+        "owner": "Sheet",
+        "signature": "get_effective_style(a1: str) -> EffectiveStyle",
         "summary": "Read the effective style of the cell at `(row, col)`; the cell need not exist.",
         "family": "styles"
       },
@@ -4650,22 +4790,15 @@
       {
         "name": "ws.add_merge",
         "owner": "Sheet",
-        "signature": "add_merge(merge: CellRect) -> None",
+        "signature": "add_merge(merge: Union[CellRect, str]) -> None",
         "summary": "Append a merge range to the sheet.",
         "family": "merges"
       },
       {
         "name": "ws.remove_merge",
         "owner": "Sheet",
-        "signature": "remove_merge(merge: CellRect) -> None",
+        "signature": "remove_merge(merge: Union[CellRect, str]) -> None",
         "summary": "Remove every merge on the sheet overlapping `merge`.",
-        "family": "merges"
-      },
-      {
-        "name": "ws.remove_merge_at",
-        "owner": "Sheet",
-        "signature": "remove_merge_at(index: int) -> None",
-        "summary": "Remove the merge at `index` on the sheet.",
         "family": "merges"
       },
       {
@@ -4685,7 +4818,7 @@
       {
         "name": "ws.get_merges_in_range",
         "owner": "Sheet",
-        "signature": "get_merges_in_range(cell_range: CellRect) -> List[CellRect]",
+        "signature": "get_merges_in_range(cell_range: Union[CellRect, str]) -> List[CellRect]",
         "summary": "Return every merge range on the sheet that intersects `cell_range`.",
         "family": "merges"
       },
@@ -4697,9 +4830,16 @@
         "family": "comments-links"
       },
       {
+        "name": "ws.add_hyperlink",
+        "owner": "Sheet",
+        "signature": "add_hyperlink(a1: str, *, target: Optional[str], location: Optional[str] = None, display: Optional[str] = None, tooltip: Optional[str] = None) -> None",
+        "summary": "Append a hyperlink on the cell `(row, col)`.",
+        "family": "comments-links"
+      },
+      {
         "name": "ws.add_hyperlink_range",
         "owner": "Sheet",
-        "signature": "add_hyperlink_range(rect: CellRect, *, target: Optional[str], location: Optional[str] = None, display: Optional[str] = None, tooltip: Optional[str] = None) -> None",
+        "signature": "add_hyperlink_range(rect: Union[CellRect, str], *, target: Optional[str], location: Optional[str] = None, display: Optional[str] = None, tooltip: Optional[str] = None) -> None",
         "summary": "Append a hyperlink covering the cells of `rect`; the arguments read as in `add_hyperlink`.",
         "family": "comments-links"
       },
@@ -4711,10 +4851,10 @@
         "family": "comments-links"
       },
       {
-        "name": "ws.remove_hyperlink_at",
+        "name": "ws.remove_hyperlink",
         "owner": "Sheet",
-        "signature": "remove_hyperlink_at(index: int) -> None",
-        "summary": "Remove the hyperlink at `index` on the sheet.",
+        "signature": "remove_hyperlink(a1: str) -> None",
+        "summary": "Remove every hyperlink anchored at `(row, col)` on the sheet.",
         "family": "comments-links"
       },
       {
@@ -4739,9 +4879,23 @@
         "family": "comments-links"
       },
       {
+        "name": "ws.get_hyperlink",
+        "owner": "Sheet",
+        "signature": "get_hyperlink(a1: str) -> Optional[Hyperlink]",
+        "summary": "Return the hyperlink whose range starts at `(row, col)`, or `None`.",
+        "family": "comments-links"
+      },
+      {
         "name": "ws.get_comment",
         "owner": "Sheet",
         "signature": "get_comment(row: int, col: int) -> Optional[Comment]",
+        "summary": "Return the comment at `(row, col)` or `None` if absent.",
+        "family": "comments-links"
+      },
+      {
+        "name": "ws.get_comment",
+        "owner": "Sheet",
+        "signature": "get_comment(a1: str) -> Optional[Comment]",
         "summary": "Return the comment at `(row, col)` or `None` if absent.",
         "family": "comments-links"
       },
@@ -4753,9 +4907,23 @@
         "family": "comments-links"
       },
       {
+        "name": "ws.set_comment",
+        "owner": "Sheet",
+        "signature": "set_comment(a1: str, comment: Comment) -> None",
+        "summary": "Insert or replace the comment (note) at `(row, col)`.",
+        "family": "comments-links"
+      },
+      {
         "name": "ws.remove_comment",
         "owner": "Sheet",
         "signature": "remove_comment(row: int, col: int) -> None",
+        "summary": "Remove the comment (note) at `(row, col)`.",
+        "family": "comments-links"
+      },
+      {
+        "name": "ws.remove_comment",
+        "owner": "Sheet",
+        "signature": "remove_comment(a1: str) -> None",
         "summary": "Remove the comment (note) at `(row, col)`.",
         "family": "comments-links"
       },
@@ -4774,9 +4942,23 @@
         "family": "comments-links"
       },
       {
+        "name": "ws.get_comment_visible",
+        "owner": "Sheet",
+        "signature": "get_comment_visible(a1: str) -> Optional[bool]",
+        "summary": "Return whether the note at the cell is shown without hovering, or `None` if absent.",
+        "family": "comments-links"
+      },
+      {
         "name": "ws.set_comment_visible",
         "owner": "Sheet",
         "signature": "set_comment_visible(row: int, col: int, visible: bool) -> None",
+        "summary": "Show or hide the note at the cell; its box geometry is kept.",
+        "family": "comments-links"
+      },
+      {
+        "name": "ws.set_comment_visible",
+        "owner": "Sheet",
+        "signature": "set_comment_visible(a1: str, visible: bool) -> None",
         "summary": "Show or hide the note at the cell; its box geometry is kept.",
         "family": "comments-links"
       },
@@ -4853,42 +5035,42 @@
       {
         "name": "wb.get_table_auto_filter",
         "owner": "Workbook",
-        "signature": "get_table_auto_filter(table_index: int) -> Optional[AutoFilter]",
-        "summary": "Return the AutoFilter of table `table_index`, or `None` when it has none.",
+        "signature": "get_table_auto_filter(table: Union[int, str]) -> Optional[AutoFilter]",
+        "summary": "Return the AutoFilter of `table`, or `None` when it has none.",
         "family": "filters"
       },
       {
         "name": "wb.set_table_auto_filter",
         "owner": "Workbook",
-        "signature": "set_table_auto_filter(table_index: int, auto_filter: AutoFilter) -> None",
-        "summary": "Replace the AutoFilter of table `table_index`.",
+        "signature": "set_table_auto_filter(table: Union[int, str], auto_filter: AutoFilter) -> None",
+        "summary": "Replace the AutoFilter of `table`.",
         "family": "filters"
       },
       {
         "name": "wb.remove_table_auto_filter",
         "owner": "Workbook",
-        "signature": "remove_table_auto_filter(table_index: int) -> None",
-        "summary": "Remove the AutoFilter of table `table_index` (no-op when absent).",
+        "signature": "remove_table_auto_filter(table: Union[int, str]) -> None",
+        "summary": "Remove the AutoFilter of `table` (no-op when absent).",
         "family": "filters"
       },
       {
         "name": "wb.apply_table_auto_filter",
         "owner": "Workbook",
-        "signature": "apply_table_auto_filter(table_index: int) -> None",
+        "signature": "apply_table_auto_filter(table: Union[int, str]) -> None",
         "summary": "Hide the body rows the table AutoFilter excludes and show the rest.",
         "family": "filters"
       },
       {
         "name": "wb.clear_table_auto_filter",
         "owner": "Workbook",
-        "signature": "clear_table_auto_filter(table_index: int) -> None",
+        "signature": "clear_table_auto_filter(table: Union[int, str]) -> None",
         "summary": "Drop every column criterion of the table AutoFilter and show all its body rows.",
         "family": "filters"
       },
       {
         "name": "wb.evaluate_table_auto_filter",
         "owner": "Workbook",
-        "signature": "evaluate_table_auto_filter(table_index: int) -> AutoFilterEval",
+        "signature": "evaluate_table_auto_filter(table: Union[int, str]) -> AutoFilterEval",
         "summary": "Evaluate the table AutoFilter as `Sheet.evaluate_auto_filter`.",
         "family": "filters"
       },
@@ -4984,6 +5166,13 @@
         "family": "validation"
       },
       {
+        "name": "ws.validate_value",
+        "owner": "Sheet",
+        "signature": "validate_value(a1: str, value: Value) -> ValidationOutcome",
+        "summary": "Check `value` against the data-validation rule covering `(row, col)` without storing it.",
+        "family": "validation"
+      },
+      {
         "name": "ws.get_invalid_cells",
         "owner": "Sheet",
         "signature": "get_invalid_cells(cursor: Optional[int] = None, limit: Optional[int] = None) -> CellsInRange",
@@ -4993,7 +5182,7 @@
       {
         "name": "ws.evaluate_cf_range",
         "owner": "Sheet",
-        "signature": "evaluate_cf_range(rect: CellRect, today_serial: float = float(\"nan\")) -> List[CfCell]",
+        "signature": "evaluate_cf_range(rect: Union[CellRect, str], today_serial: float = float(\"nan\")) -> List[CfCell]",
         "summary": "Evaluate every CF block on the sheet against the cells of `rect`.",
         "family": "conditional-formats"
       },
@@ -5014,8 +5203,8 @@
       {
         "name": "ws.remove_cf_rule",
         "owner": "Sheet",
-        "signature": "remove_cf_rule(cf_rule_index: int) -> None",
-        "summary": "Remove the CF rule at `cf_rule_index` on the sheet (flattened order).",
+        "signature": "remove_cf_rule(cf_rule: Union[int, str]) -> None",
+        "summary": "Remove `cf_rule`, an index in `list_cf_rules` order or a rule's `id`.",
         "family": "conditional-formats"
       },
       {
@@ -5026,10 +5215,10 @@
         "family": "conditional-formats"
       },
       {
-        "name": "wb.get_image_info",
-        "owner": "Workbook",
+        "name": "formulon.get_image_info",
+        "owner": "Formulon",
         "signature": "get_image_info(data: Union[bytes, bytearray, memoryview]) -> ImageInfo",
-        "summary": "Sniff the format and pixel size of PNG, JPEG, GIF or BMP bytes without touching the workbook.",
+        "summary": "Sniff the format and pixel size of PNG, JPEG, GIF or BMP bytes from the header alone.",
         "family": "images"
       },
       {
@@ -5147,8 +5336,8 @@
       {
         "name": "ws.add_slicer",
         "owner": "Sheet",
-        "signature": "add_slicer(table: int, column: int, *, from_row: int, from_col: int, to_row: int, to_col: int, from_row_offset_emu: int = 0, from_col_offset_emu: int = 0, to_row_offset_emu: int = 0, to_col_offset_emu: int = 0, name: Optional[str] = None, caption: Optional[str] = None, style: Optional[str] = None, column_count: Optional[int] = None, row_height_emu: Optional[int] = None, sort_order: Optional[SlicerSortOrder] = None, cross_filter: Optional[SlicerCrossFilter] = None) -> int",
-        "summary": "Add a slicer over column `column` of table `table` and return its frame's object id.",
+        "signature": "add_slicer(table: Union[int, str], column: int, *, from_row: int, from_col: int, to_row: int, to_col: int, from_row_offset_emu: int = 0, from_col_offset_emu: int = 0, to_row_offset_emu: int = 0, to_col_offset_emu: int = 0, name: Optional[str] = None, caption: Optional[str] = None, style: Optional[str] = None, column_count: Optional[int] = None, row_height_emu: Optional[int] = None, sort_order: Optional[SlicerSortOrder] = None, cross_filter: Optional[SlicerCrossFilter] = None) -> int",
+        "summary": "Add a slicer over column `column` of `table` (an index or a display name); return its frame's object id.",
         "family": "images"
       },
       {
@@ -5252,43 +5441,43 @@
       {
         "name": "ws.set_chart_legend",
         "owner": "Sheet",
-        "signature": "set_chart_legend(object_id: int, position: Optional[ChartLegendPosition], *, overlay: bool = False, hidden_series: Optional[Sequence[int]] = None) -> None",
-        "summary": "Set the legend position (`None` removes the legend) and overlay.",
+        "signature": "set_chart_legend(object_id: int, legend: None = UNCHANGED, /, *, position: ChartLegendPosition = UNCHANGED, overlay: bool = UNCHANGED, hidden_series: Sequence[int] = UNCHANGED) -> None",
+        "summary": "Update the chart legend; an omitted argument keeps its value.",
         "family": "charts"
       },
       {
         "name": "ws.set_chart_axis",
         "owner": "Sheet",
-        "signature": "set_chart_axis(object_id: int, axis_id: int, patch: ChartAxisPatch) -> None",
-        "summary": "Patch axis `axis_id`: an omitted key is kept, `None` removes the element.",
+        "signature": "set_chart_axis(object_id: int, axis_id: int, *, visible: Optional[bool] = UNCHANGED, title: Union[str, ChartTitle, None] = UNCHANGED, min: Optional[float] = UNCHANGED, max: Optional[float] = UNCHANGED, major_unit: Optional[float] = UNCHANGED, number_format: Optional[str] = UNCHANGED, major_gridlines: Optional[bool] = UNCHANGED, reversed: Optional[bool] = UNCHANGED, log_base: Optional[float] = UNCHANGED, crosses: Optional[ChartAxisCrosses] = UNCHANGED, crosses_at: Optional[float] = UNCHANGED, tick_label_position: Optional[Literal[\"nextTo\", \"low\", \"high\", \"none\"]] = UNCHANGED) -> None",
+        "summary": "Update axis `axis_id`; an omitted argument keeps its value, `None` removes the element.",
         "family": "charts"
       },
       {
         "name": "ws.set_chart_display",
         "owner": "Sheet",
-        "signature": "set_chart_display(object_id: int, patch: ChartDisplayPatch) -> None",
-        "summary": "Patch how blanks plot, whether hidden cells are skipped and whether `#N/A` plots as blank.",
+        "signature": "set_chart_display(object_id: int, *, blanks_as: Optional[ChartBlanksAs] = UNCHANGED, plot_visible_only: Optional[bool] = UNCHANGED, na_as_blank: Optional[bool] = UNCHANGED) -> None",
+        "summary": "Update how blanks plot, whether hidden cells are skipped and whether `#N/A` plots as blank.",
         "family": "charts"
       },
       {
         "name": "ws.set_chart_series",
         "owner": "Sheet",
-        "signature": "set_chart_series(object_id: int, plot: int, series_index: int, patch: ChartSeriesPatch) -> None",
-        "summary": "Patch the series with `c:idx` `series_index` of plot group `plot`; a changed reference refreshes its cache.",
+        "signature": "set_chart_series(object_id: int, plot: int, series_index: int, *, name: Optional[str] = UNCHANGED, categories: Optional[str] = UNCHANGED, values: Optional[str] = UNCHANGED, x: Optional[str] = UNCHANGED, y: Optional[str] = UNCHANGED, size: Optional[str] = UNCHANGED, fill: Optional[ChartFillPatch] = UNCHANGED, line: Optional[ChartLinePatch] = UNCHANGED, marker: Optional[ChartMarkerPatch] = UNCHANGED, smooth: Optional[bool] = UNCHANGED, labels: Optional[ChartLabelsPatch] = UNCHANGED) -> None",
+        "summary": "Update the series with `c:idx` `series_index` of plot group `plot`; an omitted argument keeps its value.",
         "family": "charts"
       },
       {
         "name": "ws.set_chart_point",
         "owner": "Sheet",
-        "signature": "set_chart_point(object_id: int, plot: int, series_index: int, point_index: int, patch: Optional[ChartPointPatch]) -> None",
-        "summary": "Patch point `point_index` of a series; `None` (or an empty patch) removes the point's formatting.",
+        "signature": "set_chart_point(object_id: int, plot: int, series_index: int, point_index: int, *, fill: Optional[ChartFillPatch] = UNCHANGED, line: Optional[ChartLinePatch] = UNCHANGED, marker: Optional[ChartMarkerPatch] = UNCHANGED) -> None",
+        "summary": "Update point `point_index` of a series; an omitted argument keeps its value.",
         "family": "charts"
       },
       {
         "name": "ws.set_chart_plot",
         "owner": "Sheet",
-        "signature": "set_chart_plot(object_id: int, plot: int, patch: ChartPlotPatch) -> None",
-        "summary": "Patch plot group `plot`; a field the plot type does not have is rejected.",
+        "signature": "set_chart_plot(object_id: int, plot: int, *, gap_width: Optional[int] = UNCHANGED, overlap: Optional[int] = UNCHANGED, first_slice_angle: Optional[int] = UNCHANGED, vary_colors: Optional[bool] = UNCHANGED, hole_size: Optional[int] = UNCHANGED) -> None",
+        "summary": "Update plot group `plot`; an omitted argument keeps its value, `None` removes the element.",
         "family": "charts"
       },
       {
@@ -5301,7 +5490,7 @@
       {
         "name": "ws.add_chart_series",
         "owner": "Sheet",
-        "signature": "add_chart_series(object_id: int, plot: int, patch: ChartSeriesPatch) -> int",
+        "signature": "add_chart_series(object_id: int, plot: int, *, name: Optional[str] = UNCHANGED, categories: Optional[str] = UNCHANGED, values: Optional[str] = UNCHANGED, x: Optional[str] = UNCHANGED, y: Optional[str] = UNCHANGED, size: Optional[str] = UNCHANGED, fill: Optional[ChartFillPatch] = UNCHANGED, line: Optional[ChartLinePatch] = UNCHANGED, marker: Optional[ChartMarkerPatch] = UNCHANGED, smooth: Optional[bool] = UNCHANGED, labels: Optional[ChartLabelsPatch] = UNCHANGED) -> int",
         "summary": "Append a series to plot group `plot` and return its `c:idx`.",
         "family": "charts"
       },
@@ -5413,7 +5602,7 @@
       {
         "name": "ws.set_print_area",
         "owner": "Sheet",
-        "signature": "set_print_area(ranges: Optional[Sequence[CellRect]]) -> None",
+        "signature": "set_print_area(ranges: Optional[Sequence[Union[CellRect, str]]]) -> None",
         "summary": "Write `_xlnm.Print_Area` from one or more rectangles, printed in order.",
         "family": "print"
       },
@@ -5497,15 +5686,15 @@
       {
         "name": "ws.set_print_options",
         "owner": "Sheet",
-        "signature": "set_print_options(*, grid_lines: Optional[bool] = None, headings: Optional[bool] = None, horizontal_centered: Optional[bool] = None, vertical_centered: Optional[bool] = None) -> None",
-        "summary": "Apply a partial `<printOptions>` update.",
+        "signature": "set_print_options(*, grid_lines: bool = UNCHANGED, headings: bool = UNCHANGED, horizontal_centered: bool = UNCHANGED, vertical_centered: bool = UNCHANGED) -> None",
+        "summary": "Update `<printOptions>`; an omitted argument keeps its attribute.",
         "family": "print"
       },
       {
         "name": "ws.set_header_footer",
         "owner": "Sheet",
-        "signature": "set_header_footer(*, odd_header: Optional[str] = None, odd_footer: Optional[str] = None, even_header: Optional[str] = None, even_footer: Optional[str] = None, first_header: Optional[str] = None, first_footer: Optional[str] = None, different_odd_even: Optional[bool] = None, different_first: Optional[bool] = None, scale_with_doc: Optional[bool] = None, align_with_margins: Optional[bool] = None) -> None",
-        "summary": "Apply a partial `<headerFooter>` update.",
+        "signature": "set_header_footer(*, odd_header: Optional[str] = UNCHANGED, odd_footer: Optional[str] = UNCHANGED, even_header: Optional[str] = UNCHANGED, even_footer: Optional[str] = UNCHANGED, first_header: Optional[str] = UNCHANGED, first_footer: Optional[str] = UNCHANGED, different_odd_even: bool = UNCHANGED, different_first: bool = UNCHANGED, scale_with_doc: bool = UNCHANGED, align_with_margins: bool = UNCHANGED) -> None",
+        "summary": "Update `<headerFooter>`; an omitted argument keeps its value.",
         "family": "print"
       },
       {
@@ -5523,394 +5712,345 @@
         "family": "print"
       },
       {
-        "name": "ws.get_pivot_count",
+        "name": "ws.list_pivots",
         "owner": "Sheet",
-        "signature": "get_pivot_count() -> int",
-        "summary": "Return the number of PivotTables anchored on the sheet.",
+        "signature": "list_pivots() -> List[PivotSummary]",
+        "summary": "Every pivot table anchored on the sheet, in index order.",
         "family": "pivots"
       },
       {
         "name": "ws.get_pivot_layout",
         "owner": "Sheet",
-        "signature": "get_pivot_layout(pivot_index: int) -> PivotLayout",
+        "signature": "get_pivot_layout(pivot: Union[int, str]) -> PivotLayout",
         "summary": "Evaluate and project a PivotTable into concrete grid cells.",
         "family": "pivots"
       },
       {
         "name": "ws.add_pivot",
         "owner": "Sheet",
-        "signature": "add_pivot(name: str, cache_id: int, anchor_row: int, anchor_col: int) -> int",
-        "summary": "Create a new empty pivot table; return its flat index.",
+        "signature": "add_pivot(*, name: str, cache_id: int, anchor_row: int, anchor_col: int) -> int",
+        "summary": "Create an empty pivot table over cache `cache_id` with its top-left cell at",
         "family": "pivots"
       },
       {
         "name": "ws.get_pivot_report_layout",
         "owner": "Sheet",
-        "signature": "get_pivot_report_layout(pivot_index: int) -> PivotReportLayout",
+        "signature": "get_pivot_report_layout(pivot: Union[int, str]) -> PivotReportLayout",
         "summary": "Return the pivot's compact, tabular, or outline report layout.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_report_layout",
         "owner": "Sheet",
-        "signature": "set_pivot_report_layout(pivot_index: int, layout: PivotReportLayout) -> None",
+        "signature": "set_pivot_report_layout(pivot: Union[int, str], layout: PivotReportLayout) -> None",
         "summary": "Set the pivot's compact, tabular, or outline report layout.",
         "family": "pivots"
       },
       {
         "name": "ws.remove_pivot",
         "owner": "Sheet",
-        "signature": "remove_pivot(pivot_index: int) -> None",
-        "summary": "Remove the pivot table at `pivot_index`.",
+        "signature": "remove_pivot(pivot: Union[int, str]) -> None",
+        "summary": "Remove the pivot table at `pivot`.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_name",
         "owner": "Sheet",
-        "signature": "set_pivot_name(pivot_index: int, name: str) -> None",
+        "signature": "set_pivot_name(pivot: Union[int, str], name: str) -> None",
         "summary": "Rename the pivot table.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_anchor",
         "owner": "Sheet",
-        "signature": "set_pivot_anchor(pivot_index: int, rect: CellRect) -> None",
+        "signature": "set_pivot_anchor(pivot: Union[int, str], rect: Union[CellRect, str]) -> None",
         "summary": "Set the rectangle the pivot reserves (`<location ref>`); its top-left cell is the anchor.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_grand_totals",
         "owner": "Sheet",
-        "signature": "set_pivot_grand_totals(pivot_index: int, *, rows: bool = UNCHANGED, columns: bool = UNCHANGED) -> None",
+        "signature": "set_pivot_grand_totals(pivot: Union[int, str], *, rows: bool = UNCHANGED, columns: bool = UNCHANGED) -> None",
         "summary": "Toggle the row / column grand-total bands; an omitted argument keeps its band.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_style_info",
         "owner": "Sheet",
-        "signature": "set_pivot_style_info(pivot_index: int, style: PivotStyleInput) -> None",
-        "summary": "Set the pivot's table style and toggles, making the style element present.",
+        "signature": "set_pivot_style_info(pivot: Union[int, str], *, name: Optional[str] = UNCHANGED, show_row_headers: bool = UNCHANGED, show_col_headers: bool = UNCHANGED, show_row_stripes: bool = UNCHANGED, show_col_stripes: bool = UNCHANGED, show_last_column: bool = UNCHANGED) -> None",
+        "summary": "Update the pivot's table style, making the style element present; an omitted argument keeps its value.",
         "family": "pivots"
       },
       {
         "name": "ws.get_pivot_name",
         "owner": "Sheet",
-        "signature": "get_pivot_name(pivot_index: int) -> str",
+        "signature": "get_pivot_name(pivot: Union[int, str]) -> str",
         "summary": "Return the pivot's name.",
         "family": "pivots"
       },
       {
         "name": "ws.get_pivot_grand_totals",
         "owner": "Sheet",
-        "signature": "get_pivot_grand_totals(pivot_index: int) -> PivotGrandTotals",
+        "signature": "get_pivot_grand_totals(pivot: Union[int, str]) -> PivotGrandTotals",
         "summary": "Return the row and column flags `set_pivot_grand_totals` writes.",
         "family": "pivots"
       },
       {
         "name": "ws.get_pivot_style_info",
         "owner": "Sheet",
-        "signature": "get_pivot_style_info(pivot_index: int) -> Optional[PivotStyle]",
+        "signature": "get_pivot_style_info(pivot: Union[int, str]) -> Optional[PivotStyle]",
         "summary": "Return the table style `set_pivot_style_info` writes, or `None` without a style element.",
         "family": "pivots"
       },
       {
         "name": "ws.get_pivot_row_field_order",
         "owner": "Sheet",
-        "signature": "get_pivot_row_field_order(pivot_index: int) -> List[int]",
+        "signature": "get_pivot_row_field_order(pivot: Union[int, str]) -> List[int]",
         "summary": "Return the row-axis field order (the list `set_pivot_row_field_order` takes).",
         "family": "pivots"
       },
       {
         "name": "ws.get_pivot_column_field_order",
         "owner": "Sheet",
-        "signature": "get_pivot_column_field_order(pivot_index: int) -> List[int]",
+        "signature": "get_pivot_column_field_order(pivot: Union[int, str]) -> List[int]",
         "summary": "Return the column-axis field order.",
         "family": "pivots"
       },
       {
-        "name": "ws.get_pivot_field_item_count",
+        "name": "ws.list_pivot_field_items",
         "owner": "Sheet",
-        "signature": "get_pivot_field_item_count(pivot_index: int, field_index: int) -> int",
-        "summary": "Return the number of items in pivot field `field_index`'s item list.",
+        "signature": "list_pivot_field_items(pivot: Union[int, str], field_index: int) -> List[PivotItem]",
+        "summary": "Every item of pivot field `field_index`, in item order.",
         "family": "pivots"
       },
       {
         "name": "ws.get_pivot_field_item",
         "owner": "Sheet",
-        "signature": "get_pivot_field_item(pivot_index: int, field_index: int, item_index: int) -> PivotItem",
+        "signature": "get_pivot_field_item(pivot: Union[int, str], field_index: int, item_index: int) -> PivotItem",
         "summary": "Read item `item_index` of pivot field `field_index`.",
         "family": "pivots"
       },
       {
         "name": "ws.list_pivot_fields",
         "owner": "Sheet",
-        "signature": "list_pivot_fields(pivot_index: int) -> List[PivotField]",
+        "signature": "list_pivot_fields(pivot: Union[int, str]) -> List[PivotField]",
         "summary": "Every field of the pivot, in cache-field order.",
         "family": "pivots"
       },
       {
         "name": "ws.add_pivot_field",
         "owner": "Sheet",
-        "signature": "add_pivot_field(pivot_index: int, spec: PivotFieldInput) -> int",
+        "signature": "add_pivot_field(pivot: Union[int, str], spec: PivotFieldInput) -> int",
         "summary": "Place a field on the pivot; return its index.",
         "family": "pivots"
       },
       {
         "name": "ws.clear_pivot_fields",
         "owner": "Sheet",
-        "signature": "clear_pivot_fields(pivot_index: int) -> None",
+        "signature": "clear_pivot_fields(pivot: Union[int, str]) -> None",
         "summary": "Drop every field from the pivot.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_field_axis",
         "owner": "Sheet",
-        "signature": "set_pivot_field_axis(pivot_index: int, field_index: int, axis: Optional[PivotAxis]) -> None",
+        "signature": "set_pivot_field_axis(pivot: Union[int, str], field_index: int, axis: Optional[PivotAxis]) -> None",
         "summary": "Set the axis of pivot field `field_index`.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_field_sort",
         "owner": "Sheet",
-        "signature": "set_pivot_field_sort(pivot_index: int, field_index: int, order: PivotSortOrder, by_field: str = \"\") -> None",
+        "signature": "set_pivot_field_sort(pivot: Union[int, str], field_index: int, order: PivotSortOrder, *, by_field: Optional[str] = None) -> None",
         "summary": "Set the sibling order of pivot field `field_index`.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.set_pivot_field_subtotal_top",
-        "owner": "Sheet",
-        "signature": "set_pivot_field_subtotal_top(pivot_index: int, field_index: int, top: bool) -> None",
-        "summary": "Set the `subtotal_top` flag on pivot field `field_index`.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.set_pivot_field_default_subtotal",
-        "owner": "Sheet",
-        "signature": "set_pivot_field_default_subtotal(pivot_index: int, field_index: int, on: bool) -> None",
-        "summary": "Turn the automatic subtotal of pivot field `field_index` on or off.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.set_pivot_field_insert_blank_row",
-        "owner": "Sheet",
-        "signature": "set_pivot_field_insert_blank_row(pivot_index: int, field_index: int, on: bool) -> None",
-        "summary": "Set whether a blank row follows each item block of pivot field `field_index`.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.set_pivot_field_fill_down_labels",
-        "owner": "Sheet",
-        "signature": "set_pivot_field_fill_down_labels(pivot_index: int, field_index: int, on: bool) -> None",
-        "summary": "Set whether pivot field `field_index` repeats its item labels on every row of a block.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_field_show_detail",
         "owner": "Sheet",
-        "signature": "set_pivot_field_show_detail(pivot_index: int, field_index: int, on: bool) -> None",
-        "summary": "Expand (`True`) or collapse (`False`) every item of pivot field `field_index` and its subtotal row.",
+        "signature": "set_pivot_field_show_detail(pivot: Union[int, str], field_index: int, *, on: bool) -> None",
+        "summary": "Expand (`on=True`) or collapse (`on=False`) every item of pivot field `field_index` and its subtotal row.",
         "family": "pivots"
       },
       {
-        "name": "ws.set_pivot_field_item_show_detail",
+        "name": "ws.update_pivot_field",
         "owner": "Sheet",
-        "signature": "set_pivot_field_item_show_detail(pivot_index: int, field_index: int, item_index: int, on: bool) -> None",
-        "summary": "Expand (`True`) or collapse (`False`) item `item_index` of pivot field `field_index`.",
+        "signature": "update_pivot_field(pivot: Union[int, str], field_index: int, *, custom_name: Optional[str] = UNCHANGED, number_format: Optional[str] = UNCHANGED, default_subtotal: bool = UNCHANGED, insert_blank_row: bool = UNCHANGED, fill_down_labels: bool = UNCHANGED, show_all: bool = UNCHANGED, subtotal_top: bool = UNCHANGED) -> None",
+        "summary": "Update pivot field `field_index`; an omitted argument keeps its value.",
         "family": "pivots"
       },
       {
-        "name": "ws.set_pivot_field_item_caption",
+        "name": "ws.update_pivot_item",
         "owner": "Sheet",
-        "signature": "set_pivot_field_item_caption(pivot_index: int, field_index: int, item_index: int, caption: Optional[str]) -> None",
-        "summary": "Show `caption` instead of the value of item `item_index`; `None` or `\"\"` clears it.",
+        "signature": "update_pivot_item(pivot: Union[int, str], field_index: int, item_index: int, *, visible: bool = UNCHANGED, show_detail: bool = UNCHANGED, caption: Optional[str] = UNCHANGED) -> None",
+        "summary": "Update item `item_index` of pivot field `field_index`; an omitted argument keeps its value.",
         "family": "pivots"
       },
       {
         "name": "ws.get_pivot_options",
         "owner": "Sheet",
-        "signature": "get_pivot_options(pivot_index: int) -> PivotOptions",
+        "signature": "get_pivot_options(pivot: Union[int, str]) -> PivotOptions",
         "summary": "Read the PivotTable Options of the pivot; see `PivotOptions`.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_options",
         "owner": "Sheet",
-        "signature": "set_pivot_options(pivot_index: int, options: PivotOptions) -> None",
-        "summary": "Change the PivotTable Options named by `options`; members left `None` keep their value.",
+        "signature": "set_pivot_options(pivot: Union[int, str], *, show_error: bool = UNCHANGED, error_caption: Optional[str] = UNCHANGED, show_missing: bool = UNCHANGED, missing_caption: Optional[str] = UNCHANGED, show_headers: bool = UNCHANGED, show_drill: bool = UNCHANGED, show_data_tips: bool = UNCHANGED, grid_drop_zones: bool = UNCHANGED, show_empty_row: bool = UNCHANGED, show_empty_col: bool = UNCHANGED, show_data_drop_down: bool = UNCHANGED, print_drill: bool = UNCHANGED, field_print_titles: bool = UNCHANGED, item_print_titles: bool = UNCHANGED, merge_item: bool = UNCHANGED, indent: int = UNCHANGED, page_over_then_down: bool = UNCHANGED, page_wrap: int = UNCHANGED, multiple_field_filters: bool = UNCHANGED, preserve_formatting: bool = UNCHANGED, custom_list_sort: bool = UNCHANGED, alt_text: Optional[str] = UNCHANGED, alt_text_summary: Optional[str] = UNCHANGED, grand_total_caption: Optional[str] = UNCHANGED, auto_formatting: bool = UNCHANGED, enable_drill: bool = UNCHANGED) -> None",
+        "summary": "Update the PivotTable Options; an omitted argument keeps its value.",
         "family": "pivots"
       },
       {
         "name": "ws.project_pivot",
         "owner": "Sheet",
-        "signature": "project_pivot(pivot_index: int) -> None",
+        "signature": "project_pivot(pivot: Union[int, str]) -> None",
         "summary": "Write the pivot's report into its sheet cells now and clear its pending flag.",
         "family": "pivots"
       },
       {
         "name": "ws.is_pivot_projection_pending",
         "owner": "Sheet",
-        "signature": "is_pivot_projection_pending(pivot_index: int) -> bool",
+        "signature": "is_pivot_projection_pending(pivot: Union[int, str]) -> bool",
         "summary": "Return whether a cache change left the pivot's sheet cells stale.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.set_pivot_field_custom_name",
-        "owner": "Sheet",
-        "signature": "set_pivot_field_custom_name(pivot_index: int, field_index: int, name: Optional[str]) -> None",
-        "summary": "Rename pivot field `field_index` in the report; `None` or `\"\"` restores its source name.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.set_pivot_field_show_all",
-        "owner": "Sheet",
-        "signature": "set_pivot_field_show_all(pivot_index: int, field_index: int, on: bool) -> None",
-        "summary": "Set whether pivot field `field_index` lists items without data.",
         "family": "pivots"
       },
       {
         "name": "ws.get_pivot_data_field_default_name",
         "owner": "Sheet",
-        "signature": "get_pivot_data_field_default_name(pivot_index: int, field_index: int, aggregation: PivotAggregation, exclude_data_field: Optional[int] = None) -> str",
+        "signature": "get_pivot_data_field_default_name(pivot: Union[int, str], field_index: int, aggregation: PivotAggregation, exclude_data_field: Optional[int] = None) -> str",
         "summary": "Return the name a data field over `field_index` would get from an empty name.",
         "family": "pivots"
       },
       {
         "name": "ws.show_pivot_details",
         "owner": "Sheet",
-        "signature": "show_pivot_details(pivot_index: int, row: int, col: int) -> Sheet",
+        "signature": "show_pivot_details(pivot: Union[int, str], row: int, col: int) -> Sheet",
+        "summary": "Write the source records behind pivot cell (`row`, `col`) onto a new sheet and return its handle.",
+        "family": "pivots"
+      },
+      {
+        "name": "ws.show_pivot_details",
+        "owner": "Sheet",
+        "signature": "show_pivot_details(pivot: Union[int, str], a1: str) -> Sheet",
         "summary": "Write the source records behind pivot cell (`row`, `col`) onto a new sheet and return its handle.",
         "family": "pivots"
       },
       {
         "name": "ws.add_pivot_field_item",
         "owner": "Sheet",
-        "signature": "add_pivot_field_item(pivot_index: int, field_index: int, name: str, *, visible: bool) -> int",
+        "signature": "add_pivot_field_item(pivot: Union[int, str], field_index: int, name: str, *, visible: bool = True) -> int",
         "summary": "Append a manual-filter item addressed by its label.",
         "family": "pivots"
       },
       {
         "name": "ws.add_pivot_field_shared_item",
         "owner": "Sheet",
-        "signature": "add_pivot_field_shared_item(pivot_index: int, field_index: int, cache_index: int, *, visible: bool) -> int",
+        "signature": "add_pivot_field_shared_item(pivot: Union[int, str], field_index: int, cache_index: int, *, visible: bool) -> int",
         "summary": "Append a manual-filter item addressed by its cache shared-item index.",
         "family": "pivots"
       },
       {
         "name": "ws.clear_pivot_field_items",
         "owner": "Sheet",
-        "signature": "clear_pivot_field_items(pivot_index: int, field_index: int) -> None",
+        "signature": "clear_pivot_field_items(pivot: Union[int, str], field_index: int) -> None",
         "summary": "Drop every manual-filter item from pivot field `field_index`.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.set_pivot_field_item_visible",
-        "owner": "Sheet",
-        "signature": "set_pivot_field_item_visible(pivot_index: int, field_index: int, item_index: int, visible: bool) -> None",
-        "summary": "Toggle the visibility of item `item_index` on field `field_index`.",
         "family": "pivots"
       },
       {
         "name": "ws.add_pivot_field_subtotal_fn",
         "owner": "Sheet",
-        "signature": "add_pivot_field_subtotal_fn(pivot_index: int, field_index: int, agg: PivotAggregation) -> None",
+        "signature": "add_pivot_field_subtotal_fn(pivot: Union[int, str], field_index: int, agg: PivotAggregation) -> None",
         "summary": "Append a subtotal-fn entry to pivot field `field_index`.",
         "family": "pivots"
       },
       {
         "name": "ws.clear_pivot_field_subtotal_fns",
         "owner": "Sheet",
-        "signature": "clear_pivot_field_subtotal_fns(pivot_index: int, field_index: int) -> None",
+        "signature": "clear_pivot_field_subtotal_fns(pivot: Union[int, str], field_index: int) -> None",
         "summary": "Drop every subtotal-fn entry from pivot field `field_index`.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_field_date_group",
         "owner": "Sheet",
-        "signature": "set_pivot_field_date_group(pivot_index: int, field_index: int, periods: PivotDatePeriod, calendar: PivotCalendar = PivotCalendar.GREGORIAN, interval_days: int = 1, start: float = float(\"nan\"), end: float = float(\"nan\")) -> None",
+        "signature": "set_pivot_field_date_group(pivot: Union[int, str], field_index: int, periods: PivotDatePeriod, calendar: PivotCalendar = PivotCalendar.GREGORIAN, interval_days: int = 1, start: float = float(\"nan\"), end: float = float(\"nan\")) -> None",
         "summary": "Group the date field `field_index` by the periods of `periods`.",
         "family": "pivots"
       },
       {
         "name": "ws.clear_pivot_field_date_group",
         "owner": "Sheet",
-        "signature": "clear_pivot_field_date_group(pivot_index: int, field_index: int) -> None",
+        "signature": "clear_pivot_field_date_group(pivot: Union[int, str], field_index: int) -> None",
         "summary": "Remove the date grouping of pivot field `field_index`.",
-        "family": "pivots"
-      },
-      {
-        "name": "ws.set_pivot_field_number_format",
-        "owner": "Sheet",
-        "signature": "set_pivot_field_number_format(pivot_index: int, field_index: int, fmt: str) -> None",
-        "summary": "Set the `numFmtId` of pivot field `field_index`.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_row_field_order",
         "owner": "Sheet",
-        "signature": "set_pivot_row_field_order(pivot_index: int, indices: Sequence[int]) -> None",
+        "signature": "set_pivot_row_field_order(pivot: Union[int, str], indices: Sequence[int]) -> None",
         "summary": "Replace the row-axis field order with `indices`.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_column_field_order",
         "owner": "Sheet",
-        "signature": "set_pivot_column_field_order(pivot_index: int, indices: Sequence[int]) -> None",
+        "signature": "set_pivot_column_field_order(pivot: Union[int, str], indices: Sequence[int]) -> None",
         "summary": "Replace the column-axis field order with `indices`.",
         "family": "pivots"
       },
       {
         "name": "ws.list_pivot_data_fields",
         "owner": "Sheet",
-        "signature": "list_pivot_data_fields(pivot_index: int) -> List[PivotDataField]",
+        "signature": "list_pivot_data_fields(pivot: Union[int, str]) -> List[PivotDataField]",
         "summary": "Every data field of the pivot, in order.",
         "family": "pivots"
       },
       {
         "name": "ws.add_pivot_data_field",
         "owner": "Sheet",
-        "signature": "add_pivot_data_field(pivot_index: int, spec: PivotDataFieldInput) -> int",
+        "signature": "add_pivot_data_field(pivot: Union[int, str], spec: PivotDataFieldInput) -> int",
         "summary": "Append a data-field entry; return its index.",
         "family": "pivots"
       },
       {
         "name": "ws.set_pivot_data_field",
         "owner": "Sheet",
-        "signature": "set_pivot_data_field(pivot_index: int, data_field_index: int, spec: PivotDataFieldInput) -> None",
+        "signature": "set_pivot_data_field(pivot: Union[int, str], data_field_index: int, spec: PivotDataFieldInput) -> None",
         "summary": "Replace the data-field entry at `data_field_index` in place.",
         "family": "pivots"
       },
       {
         "name": "ws.clear_pivot_data_fields",
         "owner": "Sheet",
-        "signature": "clear_pivot_data_fields(pivot_index: int) -> None",
+        "signature": "clear_pivot_data_fields(pivot: Union[int, str]) -> None",
         "summary": "Drop every data-field entry from the pivot.",
         "family": "pivots"
       },
       {
         "name": "ws.list_pivot_filters",
         "owner": "Sheet",
-        "signature": "list_pivot_filters(pivot_index: int) -> List[PivotFilter]",
+        "signature": "list_pivot_filters(pivot: Union[int, str]) -> List[PivotFilter]",
         "summary": "Every listed filter of the pivot, in order.",
         "family": "pivots"
       },
       {
         "name": "ws.add_pivot_filter",
         "owner": "Sheet",
-        "signature": "add_pivot_filter(pivot_index: int, spec: PivotFilterInput) -> int",
+        "signature": "add_pivot_filter(pivot: Union[int, str], spec: PivotFilterInput) -> int",
         "summary": "Append a filter to the pivot and return its index; it is saved with it.",
         "family": "pivots"
       },
       {
         "name": "ws.clear_pivot_filters",
         "owner": "Sheet",
-        "signature": "clear_pivot_filters(pivot_index: int) -> None",
+        "signature": "clear_pivot_filters(pivot: Union[int, str]) -> None",
         "summary": "Drop every listed filter from the pivot.",
         "family": "pivots"
       },
       {
         "name": "ws.remove_pivot_filter",
         "owner": "Sheet",
-        "signature": "remove_pivot_filter(pivot_index: int, filter_index: int) -> None",
+        "signature": "remove_pivot_filter(pivot: Union[int, str], filter_index: int) -> None",
         "summary": "Remove the filter at `filter_index`.",
         "family": "pivots"
       },
@@ -5952,8 +6092,8 @@
       {
         "name": "wb.set_pivot_cache_options",
         "owner": "Workbook",
-        "signature": "set_pivot_cache_options(cache_id: int, options: PivotCacheOptions) -> None",
-        "summary": "Write every member of `options` to the pivot cache; see `PivotCacheOptions`.",
+        "signature": "set_pivot_cache_options(cache_id: int, *, save_data: bool = UNCHANGED, missing_items_limit: int = UNCHANGED, refresh_on_load: bool = UNCHANGED) -> None",
+        "summary": "Update the options of the pivot cache; an omitted argument keeps its setting.",
         "family": "pivot-caches"
       },
       {
@@ -5975,13 +6115,6 @@
         "owner": "Workbook",
         "signature": "remove_pivot_cache_calculated_field(cache_id: int, field_index: int) -> None",
         "summary": "Remove calculated field `field_index` and its data fields in every pivot table.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.get_pivot_cache_field_formula",
-        "owner": "Workbook",
-        "signature": "get_pivot_cache_field_formula(cache_id: int, field_index: int) -> Optional[str]",
-        "summary": "Return the formula of cache field `field_index` without a leading `=`; `None` when not calculated.",
         "family": "pivot-caches"
       },
       {
@@ -6027,17 +6160,10 @@
         "family": "pivot-caches"
       },
       {
-        "name": "wb.get_pivot_cache_field_count",
+        "name": "wb.list_pivot_cache_fields",
         "owner": "Workbook",
-        "signature": "get_pivot_cache_field_count(cache_id: int) -> int",
-        "summary": "Return the number of fields on the cache.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.get_pivot_cache_field_name",
-        "owner": "Workbook",
-        "signature": "get_pivot_cache_field_name(cache_id: int, field_index: int) -> str",
-        "summary": "Read the name of cache field `field_index`.",
+        "signature": "list_pivot_cache_fields(cache_id: int) -> List[PivotCacheField]",
+        "summary": "Every field of the cache, in field order.",
         "family": "pivot-caches"
       },
       {
@@ -6055,66 +6181,17 @@
         "family": "pivot-caches"
       },
       {
-        "name": "wb.get_pivot_cache_field_shared_item_count",
+        "name": "wb.list_pivot_cache_field_shared_items",
         "owner": "Workbook",
-        "signature": "get_pivot_cache_field_shared_item_count(cache_id: int, field_index: int) -> int",
-        "summary": "Return the shared-item count on cache field `field_index`.",
+        "signature": "list_pivot_cache_field_shared_items(cache_id: int, field_index: int) -> List[PivotCacheSharedItem]",
+        "summary": "Every shared item of cache field `field_index`, in item order.",
         "family": "pivot-caches"
       },
       {
-        "name": "wb.get_pivot_cache_field_shared_item_value",
+        "name": "wb.add_pivot_cache_field_shared_item",
         "owner": "Workbook",
-        "signature": "get_pivot_cache_field_shared_item_value(cache_id: int, field_index: int, item_index: int) -> Value",
-        "summary": "Return shared item `item_index` of cache field `field_index`.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.is_pivot_cache_field_shared_item_date",
-        "owner": "Workbook",
-        "signature": "is_pivot_cache_field_shared_item_date(cache_id: int, field_index: int, item_index: int) -> bool",
-        "summary": "Return whether shared item `item_index` of cache field `field_index` is a date item.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.add_pivot_cache_field_shared_item_date",
-        "owner": "Workbook",
-        "signature": "add_pivot_cache_field_shared_item_date(cache_id: int, field_index: int, serial: float) -> None",
-        "summary": "Append a date shared item to a cache field.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.add_pivot_cache_field_shared_item_number",
-        "owner": "Workbook",
-        "signature": "add_pivot_cache_field_shared_item_number(cache_id: int, field_index: int, value: float) -> None",
-        "summary": "Append a numeric shared item to a cache field.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.add_pivot_cache_field_shared_item_text",
-        "owner": "Workbook",
-        "signature": "add_pivot_cache_field_shared_item_text(cache_id: int, field_index: int, value: str) -> None",
-        "summary": "Append a text shared item to a cache field.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.add_pivot_cache_field_shared_item_bool",
-        "owner": "Workbook",
-        "signature": "add_pivot_cache_field_shared_item_bool(cache_id: int, field_index: int, *, value: bool) -> None",
-        "summary": "Append a boolean shared item to a cache field.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.add_pivot_cache_field_shared_item_blank",
-        "owner": "Workbook",
-        "signature": "add_pivot_cache_field_shared_item_blank(cache_id: int, field_index: int) -> None",
-        "summary": "Append a blank shared item to a cache field.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.add_pivot_cache_field_shared_item_error",
-        "owner": "Workbook",
-        "signature": "add_pivot_cache_field_shared_item_error(cache_id: int, field_index: int, error_code: ErrorCode) -> None",
-        "summary": "Append an Excel error shared item to a cache field.",
+        "signature": "add_pivot_cache_field_shared_item(cache_id: int, field_index: int, value: _PivotCacheValue, *, date: bool = False) -> None",
+        "summary": "Append a shared item to cache field `field_index`.",
         "family": "pivot-caches"
       },
       {
@@ -6146,51 +6223,16 @@
         "family": "pivot-caches"
       },
       {
-        "name": "wb.set_pivot_cache_record_number",
+        "name": "wb.set_pivot_cache_record_value",
         "owner": "Workbook",
-        "signature": "set_pivot_cache_record_number(cache_id: int, record_index: int, field_index: int, value: float) -> None",
-        "summary": "Set cache cell `(record_index, field_index)` to a number.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.set_pivot_cache_record_date",
-        "owner": "Workbook",
-        "signature": "set_pivot_cache_record_date(cache_id: int, record_index: int, field_index: int, serial: float) -> None",
-        "summary": "Set cache cell `(record_index, field_index)` to a date.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.set_pivot_cache_record_text",
-        "owner": "Workbook",
-        "signature": "set_pivot_cache_record_text(cache_id: int, record_index: int, field_index: int, value: str) -> None",
-        "summary": "Set cache cell `(record_index, field_index)` to text.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.set_pivot_cache_record_bool",
-        "owner": "Workbook",
-        "signature": "set_pivot_cache_record_bool(cache_id: int, record_index: int, field_index: int, value: bool) -> None",
-        "summary": "Set cache cell `(record_index, field_index)` to a boolean.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.set_pivot_cache_record_blank",
-        "owner": "Workbook",
-        "signature": "set_pivot_cache_record_blank(cache_id: int, record_index: int, field_index: int) -> None",
-        "summary": "Set cache cell `(record_index, field_index)` to blank.",
-        "family": "pivot-caches"
-      },
-      {
-        "name": "wb.set_pivot_cache_record_error",
-        "owner": "Workbook",
-        "signature": "set_pivot_cache_record_error(cache_id: int, record_index: int, field_index: int, error_code: ErrorCode) -> None",
-        "summary": "Set cache cell `(record_index, field_index)` to an Excel error.",
+        "signature": "set_pivot_cache_record_value(cache_id: int, record_index: int, field_index: int, value: _PivotCacheValue, *, date: bool = False) -> None",
+        "summary": "Set cache cell `(record_index, field_index)`; `value` and `date` as in `add_pivot_cache_field_shared_item`.",
         "family": "pivot-caches"
       },
       {
         "name": "ws.get_pivot_cache_id",
         "owner": "Sheet",
-        "signature": "get_pivot_cache_id(pivot_index: int) -> int",
+        "signature": "get_pivot_cache_id(pivot: Union[int, str]) -> int",
         "summary": "Return the `cache_id` of the pivot cache the pivot draws from.",
         "family": "pivot-caches"
       }
@@ -6626,6 +6668,12 @@
         "name": "fm_workbook_recalc",
         "signature": "fm_status_t fm_workbook_recalc(fm_workbook_t* wb)",
         "summary": "Drives a full incremental recalc using the default function registry (`eval::default_registry()`).",
+        "family": "calculation"
+      },
+      {
+        "name": "fm_workbook_has_dirty_cells",
+        "signature": "fm_status_t fm_workbook_has_dirty_cells(const fm_workbook_t* wb, int32_t* out_has_dirty)",
+        "summary": "Writes `1` to `*out_has_dirty` when the workbook holds a change that no full recalc (`fm_workbook_recalc` / `fm_workbook_recalc_parallel`) has applied yet, else `0`.",
         "family": "calculation"
       },
       {
@@ -8063,9 +8111,9 @@
         "family": "conditional-formats"
       },
       {
-        "name": "fm_workbook_get_image_info",
-        "signature": "fm_status_t fm_workbook_get_image_info(const fm_workbook_t* wb, const uint8_t* bytes, size_t len, fm_image_info_t* out)",
-        "summary": "Sniffs the format and pixel size of PNG, JPEG, GIF or BMP bytes from the header alone, without touching the workbook.",
+        "name": "fm_get_image_info",
+        "signature": "fm_status_t fm_get_image_info(const uint8_t* bytes, size_t len, fm_image_info_t* out)",
+        "summary": "Sniffs the format and pixel size of PNG, JPEG, GIF or BMP bytes from the header alone.",
         "family": "images"
       },
       {
@@ -9337,7 +9385,7 @@
       {
         "name": "fm_workbook_get_pivot_cache_field_formula",
         "signature": "fm_status_t fm_workbook_get_pivot_cache_field_formula(const fm_workbook_t* wb, uint32_t cache_id, size_t field_index, const char** out_formula)",
-        "summary": "Reads the formula of cache field `field_index`, without a leading `=`, into `*out_formula`: an empty string when the field is not calculated.",
+        "summary": "Reads the formula of cache field `field_index`, with its leading `=`, into `*out_formula`: an empty string when the field is not calculated.",
         "family": "pivot-caches"
       },
       {

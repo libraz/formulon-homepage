@@ -73,11 +73,11 @@ const FAMILIES = [
   {
     id: 'cells',
     match:
-      /^(set|get)_(number|bool|error|text|blank|formula|value)|formula_r1_?c1|^get_formula$|cell_count|cell_at|^iter_cells$|lambda_text|phonetic|cells_in_range|^cell_range_|^(get|set)$|array_formula|value_array_|^(parse|format)_reference$/
+      /^(set|get)_(number|bool|error|text|blank|formula|value)|formula_r1_?c1|^get_formula$|cell_count|cell_at|^(iter|list)_cells$|lambda_text|phonetic|cells_in_range|^cell_range_|^(get|set)$|array_formula|value_array_|^(parse|format)_reference$/
   },
   {
     id: 'calculation',
-    match: /recalc|iterative|calc_mode|pinned_now|data_table|full_precision|calc_on_save|ref_mode|date1904/
+    match: /recalc|iterative|calc_mode|pinned_now|data_table|full_precision|calc_on_save|ref_mode|date1904|dirty_cells/
   },
   {
     id: 'evaluation',
