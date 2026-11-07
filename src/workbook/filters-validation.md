@@ -61,14 +61,9 @@ try {
   const ws = wb.sheet(0)
   ws.setValues('A1', [['Name'], ['Ada'], ['Bob']])
   // Fields a criterion does not use may be left out; they read as zero, false or empty.
-  const column = /** @type {import('@libraz/formulon').AutoFilterColumn} */ ({
-    colId: 0,
-    kind: FilterKind.Values,
-    values: Object.freeze(['Ada']),
-  })
   ws.setAutoFilter({
     range: { firstRow: 0, firstCol: 0, lastRow: 2, lastCol: 0 },
-    columns: [column],
+    columns: [{ colId: 0, kind: FilterKind.Values, values: ['Ada'] }],
     sort: null,
   })
   console.log(ws.evaluateAutoFilter().match) // [ true, false ]
