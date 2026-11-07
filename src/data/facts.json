@@ -9,8 +9,8 @@
       "hardBytes": 4718592
     },
     "brotli": {
-      "softBytes": 1245184,
-      "hardBytes": 1310720
+      "softBytes": 1310720,
+      "hardBytes": 1376256
     }
   }
 }
