@@ -111,13 +111,17 @@ Loading a file initially reads the cached values stored in it. Full recalculatio
 
 | Setting | What it changes |
 | --- | --- |
-| Excel compatibility profile, such as `win-365-en_US` | Calculation behavior, text comparison, and locale-sensitive formatting |
-| Cell UI locale, such as `en` or `ja` | Translated controls; `setLocale()` also coordinates the mounted workbook's calculation profile |
+| Excel profile, such as `win-365-en_US` | Calculation behavior, text comparison, and locale-sensitive formatting |
+| Cell UI locale, such as `en` or `ja` | Translated controls; `setLocale()` also coordinates the mounted workbook's Excel profile |
 | Cell UI profile, such as `embedded` or `full` | Which spreadsheet controls and features are shown |
 
 These settings do not select the host language or package. A UI profile selects controls independently of calculation compatibility and translation.
 
-Stored formulas use invariant English names. A displayed formula can be localized and converted back before storage. The calculation profile is a runtime setting that must be applied again after loading; choosing it does not translate stored formulas. See [Formula language](/workbook/language) and the [language switching demo](/cell/language-switching).
+Stored formulas use invariant English names. A displayed formula can be localized and converted back before storage. The Excel profile is a runtime setting that must be applied again after loading; choosing it does not translate stored formulas. See [Formula language](/workbook/language) and the [language switching demo](/cell/language-switching).
+
+## One set of rules for JavaScript and Python
+
+The two APIs follow the same conventions: range arguments, `update` as a partial change, unknown keys that throw, lookups that return `null` or throw `NotFound`, and a workbook you release with `dispose()`. Learn a rule on one method and it holds for the rest of the family and in the other language. [API conventions](/start/api-rules) states each rule with an example.
 
 ## Continue with one working example
 

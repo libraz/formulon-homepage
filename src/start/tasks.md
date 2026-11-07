@@ -12,8 +12,13 @@ Eight recipes for work that comes up often, each with a JavaScript and a Python 
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  // the recipe snippets below go here
+} finally {
+  wb.dispose()
+}
 ```
 
 ```python [Python]
@@ -26,7 +31,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-The Python snippets below belong inside that `with` block. The calculation mode saved in a file (`CalcMode`) does not make the engine calculate on its own: it recalculates only when `recalc()` is called, `Auto` included.
+The JavaScript snippets below belong inside that `try` block, and `import` lines move to the top of the file. The Python snippets belong inside the `with` block. The calculation mode saved in a file (`CalcMode`) does not make the engine calculate on its own: it recalculates only when `recalc()` is called, `Auto` included.
 
 ## 1. Read a cell as a native value
 
@@ -236,11 +241,11 @@ console.log(ws.chart(chart.objectId) === chart) // true
 ```
 
 ```python [Python]
-from formulon import ChartInsertKind, ChartLegendPosition
+from formulon import ChartInsertKind, ChartLegendPosition, DrawingAnchor
 
 ws.set_values("A10", [["Quarter", "Sales"], ["Q1", 120], ["Q2", 150]])
 chart = ws.add_chart(
-    ChartInsertKind.COLUMN, "A10:B12", title="Sales", row=14, col=0,
+    ChartInsertKind.COLUMN, "A10:B12", title="Sales", anchor=DrawingAnchor(row=14, col=0),
 )
 chart.set_title("Sales by quarter")
 chart.set_legend(position=ChartLegendPosition.RIGHT)

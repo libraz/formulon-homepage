@@ -110,7 +110,7 @@ with Workbook.create_default() as wb:
 
 ### Partial updates, lists and names {#patches}
 
-A partial update takes keyword-only arguments that default to `formulon.UNCHANGED`: an omitted argument keeps its value, and `None` clears one that can be cleared. These methods work that way: `ws.set_view`, `pivot.update_field`, `pivot.update_item`, `pivot.set_style_info`, `ws.set_print_options`, `ws.set_header_footer`, `chart.set_legend`, `table.update`, `pivot.set_options`, `ws.set_format_defaults`, `wb.set_iterative`, and `cache.set_options`. `chart.set_legend(None)` removes the legend.
+A partial update takes keyword-only arguments that default to `formulon.UNCHANGED`: an omitted argument keeps its value, and `None` clears one that can be cleared. These methods work that way: `ws.set_view`, `pivot.update_field`, `pivot.update_item`, `pivot.set_style_info`, `ws.set_print_options`, `ws.set_header_footer`, `chart.set_legend`, `table.update`, `pivot.set_options`, `ws.set_format_defaults`, `wb.set_iterative`, `cache.set_options`, `ws.update_sparkline_group`, `ws.update_protected_range`, `shape.update`, and `slicer.update`. `chart.set_legend(None)` removes the legend. The rules behind this are on [API conventions](/start/api-rules).
 
 ```python
 ws.set_view(zoom_scale=125, show_grid_lines=False)  # other view fields keep their values
@@ -345,7 +345,7 @@ Row and column styles, `ws.clear_cell_xf_index()` versus `ws.set_cell_xf_index(.
 
 Conditional formats carry visual payloads as `ColorScale`, `DataBar`, and `IconSet`. `DataBar` exposes the `x14` controls `gradient`, `axis_position` (`0` automatic, `1` middle, `2` none), `negative_fill`, `border`, `negative_border`, `axis_color`, and `direction` (`0` context, `1` left-to-right, `2` right-to-left); omitted values use the model defaults and survive save and load.
 
-A newly created pivot cache has no worksheet source until one is set, for example `cache.set_worksheet_source(PivotWorksheetSource(ref="A1:C10", sheet="Data"))`. Loaded caches keep their source metadata, which may describe a non-worksheet or external source. `pivot.add_field_shared_item()` addresses a manual-filter item by cache shared-item index, which is the only way to name the blank member; an empty label passed to `pivot.add_field_item()` cannot.
+A newly created pivot cache has no worksheet source until one is set, for example `cache.set_worksheet_source(ref="A1:C10", sheet="Data")`. Loaded caches keep their source metadata, which may describe a non-worksheet or external source. `pivot.add_field_shared_item()` addresses a manual-filter item by cache shared-item index, which is the only way to name the blank member; an empty label passed to `pivot.add_field_item()` cannot.
 
 `ws.get_cells_in_range(cell_range, cursor=None, limit=None)` returns a `CellsInRange` with `cells` and `next_cursor`, in row-major order. Each `Cell` has `row`, `col`, `formula`, and `value`. Pass `next_cursor` into the next call until it is `None`; an omitted or zero `limit` uses the 65,536-cell maximum. Formula cells, non-blank values, and spill phantoms are included, while styled blanks are not. `ws.get_invalid_cells()` follows the same paging contract.
 

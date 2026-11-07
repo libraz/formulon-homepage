@@ -30,7 +30,7 @@ C の呼び出しは `fm_sheet_get_threaded_comment_count`、`fm_sheet_get_threa
 
 `ws.addPicture(bytes, { name, description, anchor })` は 1 セルまたは 2 セルの `anchor`（`anchorKind`、`editAs`、`row`、`col`、オフセット、`widthEmu`、`heightEmu`）を受け取り、`Picture` を返します。既存の絶対位置アンカーは `getDrawingProperties` で読み取れますが、この API から絶対位置アンカーを挿入することはできません。2 セル画像が編集に追随する方法は `AnchorEditAs` で指定します。幅または高さが 0 の場合は、判定したピクセル寸法を EMU に変換して使います。`ws.removeDrawing(objectOrId)` は他の描画オブジェクトを残して画像、グラフ、図形、スライサーのフレームを削除し、存在しない ID では `StatusCode.NotFound` を投げます。メディアを参照するオブジェクトがなくなれば、未使用のメディアも削除されます。1 セルおよび 2 セルの画像アンカーは、行や列の挿入・削除に追随します。オブジェクトを削除すると、そのハンドルのメンバーのうち `sheet`、`objectId`、`kind` 以外はすべて `StatusCode.NotFound` を投げます。
 
-`rename(name)`、`setAnchor(anchor)`、`setZOrder(index)`、`snapshot()` は `Picture` と `Chart` のメンバーです。`setAnchor` は、ID、名前、その他の要素（画像ならクロップ、回転、反転）を保ったままオブジェクトを移動・サイズ変更します。1 セルまたは 2 セルの配置に対応し、幅または高さが 0 の場合は現在のサイズを保ちます。`setZOrder(index)` はオブジェクトを `ws.listDrawings()` 内の位置へ移動します。`0` が背面、最後の位置が前面です。`snapshot()` は、オブジェクトのリスト位置、要素、リレーションシップ、メディアまたはグラフのパーツを含む不透明なバージョン付きバイト列を取得します。`ws.restoreDrawing(bytes)` は同じ ID のオブジェクトを記録位置へ戻してそのハンドルを返し、`{ newId: true }` を指定すると新しい ID のコピーを前面へ追加します。スナップショットは別のシートへ復元することもできます。解析済みの描画が必要です。XLSB から読み込んだ描画も対象で、リーダーが取り込めずに保持された XLSB 描画では `StatusCode.IoDrawingUnparseable` になります。
+`rename(name)`、`setAnchor(anchor)`、`setZOrder(index)`、`snapshot()` は `Picture` と `Chart` のメンバーです。`Shape` にも `rename`、`setZOrder`、`snapshot` があり（アンカーの変更は `shape.update` で行います）、`Slicer` には `setZOrder` があります。スライサーに `rename` と `snapshot` はありません。スライサーの名前は描画フレームとスライサーのパーツを結ぶキーなので、変更できないためです。Python ではアンカーを `DrawingAnchor` で渡します（`picture.set_anchor(DrawingAnchor(row=2, col=0))`）。`setAnchor` は、ID、名前、その他の要素（画像ならクロップ、回転、反転）を保ったままオブジェクトを移動・サイズ変更します。1 セルまたは 2 セルの配置に対応し、幅または高さが 0 の場合は現在のサイズを保ちます。`setZOrder(index)` はオブジェクトを `ws.listDrawings()` 内の位置へ移動します。`0` が背面、最後の位置が前面です。`snapshot()` は、オブジェクトのリスト位置、要素、リレーションシップ、メディアまたはグラフのパーツを含む不透明なバージョン付きバイト列を取得します。`ws.restoreDrawing(bytes)` は同じ ID のオブジェクトを記録位置へ戻してそのハンドルを返し、`{ newId: true }` を指定すると新しい ID のコピーを前面へ追加します。スナップショットは別のシートへ復元することもできます。解析済みの描画が必要です。XLSB から読み込んだ描画も対象で、リーダーが取り込めずに保持された XLSB 描画では `StatusCode.IoDrawingUnparseable` になります。
 
 C の呼び出しは `fm_get_image_info`、`fm_sheet_get_drawing_object_count`、`fm_sheet_get_drawing_object_at`、`fm_sheet_get_image`、`fm_sheet_add_image`、`fm_sheet_remove_drawing`、`fm_sheet_set_drawing_anchor`、`fm_sheet_set_drawing_z_order`、`fm_sheet_snapshot_drawing`、`fm_sheet_restore_drawing` です。引数にはハンドルが持つシートのインデックスとオブジェクト ID を渡します。レンダリングとヒットテストはこの API の対象外です。
 
@@ -59,17 +59,17 @@ console.log(ws.listThreadedComments().length, wb.listPeople().length) // 0 0
 
 ```python [Python]
 import formulon
-from formulon import Workbook
+from formulon import DrawingAnchor, Workbook
 
 png = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010804000000b51c0c020000000b4944415478da6364f80f00010501012718e3660000000049454e44ae426082')
 with Workbook.create_default() as wb:
     ws = wb[0]
     print(formulon.get_image_info(png))
-    picture = ws.add_picture(png, name='dot', row=0, col=0)
+    picture = ws.add_picture(png, name='dot', anchor=DrawingAnchor(row=0, col=0))
     print([d.get_drawing_properties().name for d in ws.list_drawings()])
     print(len(picture.get_properties().bytes))
     snapshot = picture.snapshot()
-    picture.set_anchor(row=2, col=0)
+    picture.set_anchor(DrawingAnchor(row=2, col=0))
     picture.set_z_order(0)
     ws.remove_drawing(picture)
     restored = ws.restore_drawing(snapshot)
@@ -85,7 +85,7 @@ with Workbook.create_default() as wb:
 
 `ws.listShapes()` は、シートの描画に含まれる `xdr:sp` の図形とテキストボックス、`xdr:cxnSp` の線とコネクタ、`xdr:grpSp` のグループを、背面から順に、ハンドルとして列挙します。グループの子は列挙されません。`shape.getProperties()` は `ShapeProperties` を返し、`objectId`、`kind`（`DrawingObjectKind`）、`getDrawingProperties` と同じ形式で読むアンカーのフィールド、`name`、`presetGeometry`（プリセット図形。カスタム図形やグループでは空）、`text`（段落を `\n` で連結）、`textBox`、`fillKind` と `lineKind`（`ShapePaint`）、`fillRgb` と `lineRgb`（種別が `Solid` のとき 0xRRGGBB）、`lineWidthEmu`（幅がなければ 0）、60000 分の 1 度単位の `rotation`、`hidden` を持ちます。
 
-`ws.addShape(spec)` は図形を最前面に追加し、その `Shape` ハンドルを返します。描画のないシートには描画が作られ、既存の描画の内容は保持されます。`shape.update(spec)` は `spec` に指定したフィールドだけを適用し、図形の XML の残りはそのまま保ちます。`ws.removeDrawing(shape)` は図形、コネクタ、グループを子ごと削除します。`spec` で省略したキーと `null` は適用されません。挿入には `anchorKind` が必要で、`presetGeometry` の既定は `rect`、`name` の既定は `Shape <id>` です。線やコネクタのジオメトリを `presetGeometry` に指定するとコネクタになり、テキストは持てません。`anchorKind` を指定するとアンカー全体（`editAs`、`from*`、`to*`、`widthEmu`、`heightEmu`）が適用され、更新ではアンカー種別を変更できません。入力の `fillKind` と `lineKind` は `Solid` か `None` にする必要があります。レコードで表現できない図形は `ShapePaint.Other` または空のフィールドで列挙され、保存してもそのまま通過します。図形は画像と同様に行・列の編集に追随します。
+`ws.addShape(spec)` は図形を最前面に追加し、その `Shape` ハンドルを返します。描画のないシートには描画が作られ、既存の描画の内容は保持されます。`shape.update(patch)` は `patch` に指定したキーだけを適用し、図形の XML の残りはそのまま保ちます。`ws.removeDrawing(shape)` は図形、コネクタ、グループを子ごと削除します。更新で省略したキーは適用されません。`fillKind` と `lineKind` は `null`（変更なし）も受け付けるので、`getProperties()` で読んだ値をそのまま渡し直せます。それ以外のキーの `null`、未知のキー、`anchorKind` を伴わないアンカーのキー（`editAs`、`from*`、`to*`、`widthEmu`、`heightEmu`）は `TypeError` です。`objectId` と `kind` は無視されます。挿入には `anchorKind` が必要で、`presetGeometry` の既定は `rect`、`name` の既定は `Shape <id>` です。線やコネクタのジオメトリを `presetGeometry` に指定するとコネクタになり、テキストは持てません。`anchorKind` を指定するとアンカー全体（`editAs`、`from*`、`to*`、`widthEmu`、`heightEmu`）が適用され、更新ではアンカー種別を変更できません。入力の `fillKind` と `lineKind` は `Solid` か `None` にする必要があります。レコードで表現できない図形は `ShapePaint.Other` または空のフィールドで列挙され、保存してもそのまま通過します。図形は画像と同様に行・列の編集に追随します。
 
 ```ts
 import { AnchorKind, ShapePaint } from '@libraz/formulon'
@@ -101,13 +101,13 @@ const shape = ws.addShape({
 shape.update({ text: 'Approved', rotation: 0 })
 ```
 
-Python では `add_shape()` と `shape.update()` に同じフィールドをキーワード引数（`anchor_kind`、`from_row`、`preset_geometry`、`fill_kind` など）で渡し、`list_shapes()` は `Shape` ハンドルのリストを返します。`shape.get_properties()` は `ShapeProperties` を返します。C の呼び出しは `fm_sheet_get_shape_count`、`fm_sheet_get_shape_at`、`fm_sheet_add_shape`、`fm_sheet_update_shape`、`fm_sheet_remove_shape` で、レコードは `fm_shape_t` です。
+Python では `add_shape()` と `shape.update()` に同じフィールドをキーワード引数（`anchor_kind`、`from_row`、`preset_geometry`、`fill_kind` など。`update()` の引数の既定値は `UNCHANGED` で、`fill_kind` と `line_kind` 以外の `None` は `TypeError` です）で渡し、`list_shapes()` は `Shape` ハンドルのリストを返します。`shape.get_properties()` は `ShapeProperties` を返します。C の呼び出しは `fm_sheet_get_shape_count`、`fm_sheet_get_shape_at`、`fm_sheet_add_shape`、`fm_sheet_update_shape`、`fm_sheet_remove_shape` で、レコードは `fm_shape_t` です。
 
 ## テーブルスライサー
 
 `ws.listSlicers()` は、シートが持つテーブルスライサーのハンドルを列挙し、`slicer.getProperties()` は `SlicerProperties` を返します。これは `name`、`caption`、スライサーキャッシュ（`cacheName`）、`tableName` と `columnName`、`style`、`columnCount`、`rowHeightEmu`、`sortOrder`（`SlicerSortOrder`）、`crossFilter`（`SlicerCrossFilter`）、アンカー、そしてシートの描画内のフレームの ID である `objectId` を持ちます。スライサーはこの `objectId` で指定し、`ws.slicer(objectId)` がハンドルを返します。選択状態はスライサーではなくテーブルの AutoFilter に保存されます。ピボットキャッシュに接続したスライサーは、保存時にそのまま通過し、列挙されません。
 
-`ws.addSlicer(table, column, spec)` は、ワークブック全体で数えたテーブル番号（`wb.listTables()` を参照）の 0 始まりの列に対するスライサーを作成し、その `Slicer` ハンドルを返します。テーブルは別のシートにあってもかまいません。スライサーとキャッシュのパーツ、リレーションシップ、コンテンツタイプ、`Slicer_*` の定義名、描画フレームがまとめて作られます。`spec` にはアンカーが必要で（`fromRow` を指定すると 2 セルアンカー全体が適用されます）、`name` と `caption` の既定は列名、`rowHeightEmu` の既定は 241300 EMU、`columnCount` の既定は 1 です。`slicer.update(spec)` はキャプション、スタイル（空文字列で削除）、項目の列数、行の高さ、並べ替え順、クロスフィルター、アンカーを変更しますが、名前は変更できません。`ws.removeDrawing(slicer)` はスライサーをフレームごと削除し、それを使うスライサーがなくなればキャッシュも削除します。最後の描画オブジェクトだった場合は、シートの描画も削除します。テーブルやシートの削除、スライサーのフレームの下にある行・列の削除でも、それに結び付いたスライサーが同じように削除されます。読み込んだスライサーは、すべてのパーツとともに再保存で保持され、フレームは行・列の編集に追随します。`.xlsx` から読み込んだテーブルスライサーは `.xlsb` に書き出されず、`deferredFeatureCount` に計上されます。
+`ws.addSlicer(table, column, spec)` は、ワークブック全体で数えたテーブル番号（`wb.listTables()` を参照）の 0 始まりの列に対するスライサーを作成し、その `Slicer` ハンドルを返します。テーブルは別のシートにあってもかまいません。スライサーとキャッシュのパーツ、リレーションシップ、コンテンツタイプ、`Slicer_*` の定義名、描画フレームがまとめて作られます。`spec` にはアンカーが必要で（`fromRow` を指定すると 2 セルアンカー全体が適用されます）、`name` と `caption` の既定は列名、`rowHeightEmu` の既定は 241300 EMU、`columnCount` の既定は 1 です。`slicer.update(patch)` はキャプション、スタイル（`null` で削除）、項目の列数、行の高さ、並べ替え順、クロスフィルター、アンカーを変更しますが、名前は変更できません。パッチの `name`、`objectId`、`cacheName`、`tableName`、`columnName`、`anchorKind` は無視されるので、`getProperties()` のレコードをそのまま渡し直せます。未知のキーや、`style` 以外のキーの `null` は `TypeError` です。`ws.removeDrawing(slicer)` はスライサーをフレームごと削除し、それを使うスライサーがなくなればキャッシュも削除します。最後の描画オブジェクトだった場合は、シートの描画も削除します。テーブルやシートの削除、スライサーのフレームの下にある行・列の削除でも、それに結び付いたスライサーが同じように削除されます。読み込んだスライサーは、すべてのパーツとともに再保存で保持され、フレームは行・列の編集に追随します。`.xlsx` から読み込んだテーブルスライサーは `.xlsb` に書き出されず、`deferredFeatureCount` に計上されます。
 
 Python では `list_slicers()`、`add_slicer()`（アンカーには `from_row`、`from_col`、`to_row`、`to_col` のキーワード引数を取ります）、`slicer.update()`、`remove_drawing()` を使います。C の呼び出しは `fm_sheet_get_slicer_count`、`fm_sheet_get_slicer_at`、`fm_sheet_add_slicer`、`fm_sheet_update_slicer`、`fm_sheet_remove_slicer` で、レコードは `fm_slicer_t` です。
 
@@ -115,4 +115,4 @@ Python では `list_slicers()`、`add_slicer()`（アンカーには `from_row`�
 
 `ws.listSparklineGroups()` は、シートのワークシート拡張リストにある `x14:sparklineGroups` を、文書内の順序で列挙します。`SparklineGroup` は、`type`（`SparklineType`: `Line`、`Column`、`Stacked`）、系列・負の値・軸・マーカー・先頭・末尾・最高・最低の各色、対応する `markers`、`high`、`low`、`first`、`last`、`negative` の切り替え、`displayXAxis`、`displayHidden`、軸のスケール（`minAxisType`、`maxAxisType`、`manualMin`、`manualMax`）、日付軸（`dateAxis`、`dateAxisRef`）、`lineWeight`、`emptyCellsAs`、`sparklines` を持ちます。各 `Sparkline` は、データの `formula`（`=` なしのシート修飾付き範囲）と、それを表示する 1 つの A1 形式の `location` セルです。`kind` が 0 の色は未設定で、境界値が設定されていない `manualMin` / `manualMax` は `null` です。
 
-`ws.addSparklineGroup(spec)` はグループを末尾に追加してそのインデックスを返します。`spec.sparklines` には 1 つ以上のスパークラインが必要で、省略した他のフィールドは新規の折れ線グループの既定値になります。`ws.updateSparklineGroup(index, spec)` は、モデル化された属性、色、日付範囲を書き換え、グループのスパークラインと、モデル化されていない属性や子要素（`rightToLeft`、`uid`、未知の拡張）を保持します。`spec.sparklines` を指定するとグループのスパークラインを置き換えます（空にはできず、省略すると保持されます）。`ws.removeSparklineGroup(index)` はグループを削除します。グループは位置で指定し、追加や削除をすると後ろの番号がずれます。Python では `list_sparkline_groups()`、`add_sparkline_group()`、`update_sparkline_group()`、`remove_sparkline_group()` を使います。C の呼び出しは `fm_sheet_get_sparkline_group_count`、`fm_sheet_get_sparkline_group`、`fm_sheet_get_sparkline`、`fm_sheet_add_sparkline_group`、`fm_sheet_update_sparkline_group`（`items` 引数がスパークラインを置き換え、`NULL` なら保持します）、`fm_sheet_remove_sparkline_group` です。スパークライングループは `.xlsb` にも書き出されますが、参照をエンコードできないグループは書き出されず、`deferredFeatureCount` に計上されます。
+`ws.addSparklineGroup(spec)` はグループを末尾に追加してそのインデックスを返します。`spec.sparklines` には 1 つ以上のスパークラインが必要で、省略した他のフィールドは新規の折れ線グループの既定値になります。`ws.updateSparklineGroup(index, patch)` は部分更新です。省略したキーは値が保たれ、`null` で消去できるのは `manualMin`、`manualMax`、`dateAxisRef` だけで、`listSparklineGroups()` のレコードをそのまま渡し直せます。モデル化された属性、色、日付範囲を書き換え、グループのスパークラインと、モデル化されていない属性や子要素（`rightToLeft`、`uid`、未知の拡張）を保持します。`spec.sparklines` を指定するとグループのスパークラインを置き換えます（空にはできず、省略すると保持されます）。`ws.removeSparklineGroup(index)` はグループを削除します。グループは位置で指定し、追加や削除をすると後ろの番号がずれます。Python では `list_sparkline_groups()`、`add_sparkline_group()`、`update_sparkline_group()`（キーワード専用で既定値は `UNCHANGED`）、`remove_sparkline_group()` を使います。C の呼び出しは `fm_sheet_get_sparkline_group_count`、`fm_sheet_get_sparkline_group`、`fm_sheet_get_sparkline`、`fm_sheet_add_sparkline_group`、`fm_sheet_update_sparkline_group`（`items` 引数がスパークラインを置き換え、`NULL` なら保持します）、`fm_sheet_remove_sparkline_group` です。スパークライングループは `.xlsb` にも書き出されますが、参照をエンコードできないグループは書き出されず、`deferredFeatureCount` に計上されます。

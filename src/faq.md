@@ -16,7 +16,7 @@ Not at runtime. Formulon does not automate Excel, COM, or a Microsoft runtime wh
 
 Excel is used during development and verification to capture *oracle data*: reference values returned by the real product. Windows Excel bridge coverage for pivot tables and print pagination is a test track, not a production dependency.
 
-### Which compatibility profile is the default?
+### Which Excel profile is the default?
 
 The default profile is `win-365-en_US`, modelled on Excel 365 for Windows with the US English locale. There are 28 profiles across 14 locales on Mac and Windows. See [Locale profiles](/compatibility/locale-profiles) for the full list and the measured or estimated status of each.
 
@@ -44,7 +44,7 @@ Formulon checks behavior against Excel oracle data per profile, such as `win-365
     { label: 'divergence.yaml', note: 'Accepted differences, with reasons' },
     { label: 'Formulon output', note: 'Checked against the oracle data' }
   ]"
-  label="How a compatibility profile is built and checked: Excel behavior is captured as oracle data, organized under a profile, with accepted differences recorded in divergence.yaml, and Formulon output is checked against it"
+  label="How an Excel profile is built and checked: Excel behavior is captured as oracle data, organized under a profile, with accepted differences recorded in divergence.yaml, and Formulon output is checked against it"
   caption="Every accepted difference from Excel is recorded with a reason, not left as an unexplained mismatch."
 />
 
@@ -114,7 +114,7 @@ The Formulon engine is headless. Grid rendering and interactive spreadsheet UI a
 
 ### Can I change the language without rebuilding the sheet?
 
-Yes. Cell provides seven built-in UI dictionaries and `instance.setLocale()` switches the mounted UI and its calculation profile together. The [language switching demo](/cell/language-switching) shows the stored and displayed formulas on the same workbook. Engine hosts can convert formula text for all supported profiles through [the formula language APIs](/workbook/language).
+Yes. Cell provides seven built-in UI dictionaries and `instance.setLocale()` switches the mounted UI and its Excel profile together. The [language switching demo](/cell/language-switching) shows the stored and displayed formulas on the same workbook. Engine hosts can convert formula text for all supported profiles through [the formula language APIs](/workbook/language).
 
 ### Can I safely run arbitrary `.xlsx` files from users?
 

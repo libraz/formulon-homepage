@@ -16,7 +16,7 @@ import { MCP_TOOL_COUNT } from '@/data/facts'
 
 Excel を使うのは、開発・検証時に *Oracle データ*（実 Excel が返した参照値）を取得するときです。Windows Excel ブリッジによるピボットテーブルと印刷ページ分割の検証もテスト用の仕組みであり、本番実行時の依存ではありません。
 
-### 既定の互換性プロファイルは？
+### 既定の Excel プロファイルは？
 
 既定は `win-365-en_US` です。Windows 版 Excel 365 の米国英語ロケール相当を基準にします。Mac と Windows で 14 ロケール、計 28 種類のプロファイルを選べます。対応一覧と実測・推定の区別は[ロケールプロファイル](/ja/compatibility/locale-profiles)を参照してください。
 
@@ -44,7 +44,7 @@ Formulon は `win-365-ja_JP` などのプロファイルごとに、実 Excel �
     { label: 'divergence.yaml', note: '許容した差異と理由を記録' },
     { label: 'Formulon の出力', note: 'Oracle データと照合' }
   ]"
-  label="互換性プロファイルの構築と検証の流れ。Excel の挙動を Oracle データとして取得し、プロファイルごとに整理し、許容する差異は divergence.yaml に記録して、Formulon の出力を照合する"
+  label="Excel プロファイルの構築と検証の流れ。Excel の挙動を Oracle データとして取得し、プロファイルごとに整理し、許容する差異は divergence.yaml に記録して、Formulon の出力を照合する"
   caption="Excel との差異は理由つきで記録され、原因不明の不一致として放置されません。"
 />
 
@@ -114,7 +114,7 @@ Formulon 本体はヘッドレスエンジンです。セルグリッドの表�
 
 ### シートを作り直さずに言語を変えられますか？
 
-はい。Cell は 7 言語の UI 辞書を備え、`instance.setLocale()` でマウント済みの画面と計算プロファイルを連動させます。[言語切り替えデモ](/ja/cell/language-switching)では、同じワークブックの保存数式と表示数式を確認できます。エンジンを直接使う場合は、[数式の言語 API](/ja/workbook/language)で各プロファイルの数式表記を変換できます。
+はい。Cell は 7 言語の UI 辞書を備え、`instance.setLocale()` でマウント済みの画面と Excel プロファイルを連動させます。[言語切り替えデモ](/ja/cell/language-switching)では、同じワークブックの保存数式と表示数式を確認できます。エンジンを直接使う場合は、[数式の言語 API](/ja/workbook/language)で各プロファイルの数式表記を変換できます。
 
 ### ユーザーがアップロードした任意の `.xlsx` を安全に処理できますか？
 

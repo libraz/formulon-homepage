@@ -21,7 +21,7 @@ If the distinction between a formula and its cached value is new, start with [Ba
 
 - [Lifecycle](/workbook/lifecycle) — how bytes become a workbook model and back.
 - [Formula engine](/workbook/formula-engine) — value kinds, coordinates, function behavior.
-- [Formula language](/workbook/language) — localized formula input, display, and calculation profiles.
+- [Formula language](/workbook/language) — localized formula input, display, and Excel profiles.
 - [Recalculation](/workbook/recalculation) — dirty cells, dependencies, iterative settings, partial recalc.
 - [Dynamic arrays](/workbook/dynamic-arrays) — spill behavior and shape-sensitive recalculation.
 - [Workbook operations](/workbook/operations) — sheets, cells, styles, metadata, structures.

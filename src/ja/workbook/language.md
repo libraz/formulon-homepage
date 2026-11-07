@@ -1,11 +1,11 @@
 ---
 title: 数式の言語
-description: ローカライズされた数式を保存用の英語表記へ変換し、ロケール情報と計算プロファイルを使い分けます。
+description: ローカライズされた数式を保存用の英語表記へ変換し、ロケール情報と Excel プロファイルを使い分けます。
 ---
 
 # 数式の言語
 
-表計算アプリでは、画面のラベル、利用者が読む・入力する数式、計算に使うプロファイルを連携させます。Formulon のエンジンは数式の変換と計算プロファイルを扱います。[formulon-cell](/ja/cell/language-switching) は UI の翻訳も提供し、画面の言語とワークブックの設定を連動させます。
+表計算アプリでは、画面のラベル、利用者が読む・入力する数式、計算に使うプロファイルを連携させます。Formulon のエンジンは数式の変換と Excel プロファイルを扱います。[formulon-cell](/ja/cell/language-switching) は UI の翻訳も提供し、画面の言語とワークブックの設定を連動させます。
 
 エンジンは英語の関数名、小数点、保存用の区切り文字で数式を保持します。入力時と表示時に変換し、ファイルやアプリの状態には保存用の表記を使います。
 
@@ -18,7 +18,7 @@ description: ローカライズされた数式を保存用の英語表記へ変�
 
 ## 数式全体を変換する
 
-両方向の変換にプロファイル ID を指定します。JavaScript では `formulon.localizeFormula(formula, profileId)` と `formulon.canonicalizeFormula(formula, profileId)`、Python ではモジュール関数 `formulon.localize_formula()` と `formulon.canonicalize_formula()` を使います。どちらもワークブックは不要です。これらの呼び出しは文字列を変換し、ワークブックの計算プロファイルは変更しません。
+両方向の変換にプロファイル ID を指定します。JavaScript では `formulon.localizeFormula(formula, profileId)` と `formulon.canonicalizeFormula(formula, profileId)`、Python ではモジュール関数 `formulon.localize_formula()` と `formulon.canonicalize_formula()` を使います。どちらもワークブックは不要です。これらの呼び出しは文字列を変換し、ワークブックの Excel プロファイルは変更しません。
 
 ::: code-group
 

@@ -30,7 +30,7 @@ C の名前は `fm_sheet_get_auto_filter`、`fm_sheet_set_auto_filter`、`fm_she
 
 ### 文字列の照合と順序
 
-文字列の一致、カスタム条件、AutoFilter の並べ替えは、ワークブックで選択した Excel 互換性プロファイルを使います。すべての `mac-*` プロファイルは、比較、並べ替え、検索、グループ化、AutoFilter で各ロケールの Mac Excel 実測照合順序に従います。`win-*` プロファイルは Windows Excel 365 ja-JP で実測した Windows の単語順に従います。プロファイルは実行時のワークブック状態であり、ファイルには保存されません。読み込み後に対象プロファイルを再適用してください。比較の種類と例は [テキスト照合](/ja/compatibility/text-collation) を参照してください。
+文字列の一致、カスタム条件、AutoFilter の並べ替えは、ワークブックで選択した Excel プロファイルを使います。すべての `mac-*` プロファイルは、比較、並べ替え、検索、グループ化、AutoFilter で各ロケールの Mac Excel 実測照合順序に従います。`win-*` プロファイルは Windows Excel 365 ja-JP で実測した Windows の単語順に従います。プロファイルは実行時のワークブック状態であり、ファイルには保存されません。読み込み後に対象プロファイルを再適用してください。比較の種類と例は [テキスト照合](/ja/compatibility/text-collation) を参照してください。
 
 値リストの一致では、フィルターの項目とセルの表示文字列の先頭・末尾から U+0020 の ASCII 空白だけを削除します。タブ、ノーブレークスペース（U+00A0）、全角スペース（U+3000）は意味のある文字として残ります。
 
@@ -56,21 +56,31 @@ C の名前は `fm_sheet_get_auto_filter`、`fm_sheet_set_auto_filter`、`fm_she
 import createFormulon, { FilterKind, ValueKind } from '@libraz/formulon'
 
 const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
-ws.setValues('A1', [['Name'], ['Ada'], ['Bob']])
-ws.setAutoFilter({
-  range: { firstRow: 0, firstCol: 0, lastRow: 2, lastCol: 0 },
-  columns: [{ colId: 0, kind: FilterKind.Values, values: ['Ada'] }],
-  sort: null,
-})
-console.log(ws.evaluateAutoFilter().match) // [ true, false ]
-ws.addValidation({
-  ranges: [{ firstRow: 0, firstCol: 1, lastRow: 0, lastCol: 1 }],
-  type: 3,
-  formula1: '"Open,Closed"',
-})
-console.log(ws.validateValue(0, 1, { kind: ValueKind.Text, text: 'Open' }).valid) // true
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Name'], ['Ada'], ['Bob']])
+  // Fields a criterion does not use may be left out; they read as zero, false or empty.
+  const column = /** @type {import('@libraz/formulon').AutoFilterColumn} */ ({
+    colId: 0,
+    kind: FilterKind.Values,
+    values: Object.freeze(['Ada']),
+  })
+  ws.setAutoFilter({
+    range: { firstRow: 0, firstCol: 0, lastRow: 2, lastCol: 0 },
+    columns: [column],
+    sort: null,
+  })
+  console.log(ws.evaluateAutoFilter().match) // [ true, false ]
+  ws.addValidation({
+    ranges: [{ firstRow: 0, firstCol: 1, lastRow: 0, lastCol: 1 }],
+    type: 3,
+    formula1: '"Open,Closed"',
+  })
+  console.log(ws.validateValue(0, 1, { kind: ValueKind.Text, text: 'Open' }).valid) // true
+} finally {
+  wb.dispose()
+}
 ```
 
 ```python [Python]

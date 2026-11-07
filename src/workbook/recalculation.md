@@ -113,7 +113,7 @@ The pin uses local civil fields rather than a timestamp, so it has no residual t
 
 ## Workbook-wide invalidation
 
-Changing iterative-calculation options, the Excel compatibility profile, or the pinned clock marks every formula cell dirty. Context-dependent changes also clear derived PivotTable results that depend on them. Call `recalc()` to refresh the formulas and any dependent pivot results; setting an identical effective value is a no-op.
+Changing iterative-calculation options, the Excel profile, or the pinned clock marks every formula cell dirty. Context-dependent changes also clear derived PivotTable results that depend on them. Call `recalc()` to refresh the formulas and any dependent pivot results; setting an identical effective value is a no-op.
 
 ## Calculation settings and file persistence
 

@@ -78,7 +78,7 @@ In a browser the threads entry needs ES module workers and the COOP / COEP heade
 
 Pass workbook bytes in and receive workbook bytes out. That keeps the UI layer, upload layer, and persistence layer separate from calculation.
 
-Always call `wb.dispose()` when done. WASM `Workbook` handles wrap native memory; they are not ordinary garbage-collected JavaScript objects. After `dispose()`, `wb.disposed` is `true` and every other call, including calls on the workbook's `Sheet` handles, throws `FormulonError` with `StatusCode.BindingInvalidHandle`.
+Always call `wb.dispose()` when done. WASM `Workbook` handles wrap native memory; garbage collection reclaims them only as a best-effort fallback. After `dispose()`, `wb.disposed` is `true` and every other call, including calls on the workbook's `Sheet` handles, throws `FormulonError` with `StatusCode.BindingInvalidHandle`.
 
 ```ts
 const wb = formulon.Workbook.load(bytes)
@@ -93,7 +93,7 @@ try {
 `Workbook.load` throws `FormulonError` on bad input, and `recalc()` and `save()` throw on failure, so no status check follows a call. Where the runtime supports explicit resource management, `using wb = formulon.Workbook.load(bytes)` replaces the try / finally.
 
 ::: tip Lifetime patterns
-Wrap the try / finally in a helper (`withWorkbook(bytes, fn)`) so every call site is consistent. The cost of forgetting `dispose()` is a memory leak inside the WASM heap that survives until the page reloads.
+Wrap the try / finally in a helper (`withWorkbook(bytes, fn)`) so every call site is consistent. Forgetting `dispose()` leaves the memory inside the WASM heap until the garbage collector happens to reclaim the handle, which is best-effort and may never happen before the page reloads.
 :::
 
 ## Memory limits

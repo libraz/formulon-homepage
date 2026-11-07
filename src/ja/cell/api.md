@@ -78,7 +78,7 @@ instance.dispose()
 | `undo()`、`redo()`、`history` | ホスト側のボタンから元に戻す・やり直しを実行します。どちらも適用できる操作がなければ `false` を返します。 |
 | `recalc()` | ワークブックを再計算して再描画します。 |
 | `setPolicy()`、`setViewportOptions()`、`setContextMenu()`、`setOverlayOptions()`、`setUi()`、`setFeatures()`、`setExtensions()`、`setToolbar()`、`setTheme()` | マウント後にオプションを変更します。[オプション](/ja/cell/options#runtime-changes) を参照してください。 |
-| `locale`、`setLocale()`、`i18n` | UI のロケールと計算プロファイルの取得・変更、辞書の登録と上書き。`setLocale()` は切り戻したときに `false` を返します。 |
+| `locale`、`setLocale()`、`i18n` | UI のロケールと Excel プロファイルの取得・変更、辞書の登録と上書き。`setLocale()` は切り戻したときに `false` を返します。 |
 | `open…Dialog()`、`openFindReplace()`、`openFormatDialog()`、`openPageSetup()` など | ホスト UI から組み込みダイアログを開きます。[モーダルとダイアログ](/ja/cell/modals#open-a-built-in-dialog-from-host-ui) を参照してください。 |
 | `openChartSettings(tab?)` | 選択中のグラフの設定を開きます。グラフが選択されていなければ `false` を返します。 |
 | `followActiveHyperlink()` | Ctrl / Cmd+クリックと同じように、アクティブセルのハイパーリンクを開きます。リンクがなければ `false` を返します。 |

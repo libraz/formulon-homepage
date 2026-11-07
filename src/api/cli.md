@@ -1,5 +1,5 @@
 ---
-description: 'Reference for the formulon command-line tool: the eval, recalc, dump, and paginate commands, their options, exit codes, and loss warnings.'
+description: 'Reference for the formulon command-line tool: the eval, recalc, dump, paginate, and profiles commands, their options, exit codes, and loss warnings.'
 ---
 
 # CLI Reference
@@ -15,11 +15,11 @@ formulon --version
 formulon --help
 ```
 
-`<command>` is `eval`, `recalc`, `dump`, or `paginate`. Every command takes exactly one positional argument (a formula for `eval`, an input path for the others), and accepts these shared options:
+`<command>` is `eval`, `recalc`, `dump`, `paginate`, or `profiles`. `eval`, `recalc`, `dump`, and `paginate` take exactly one positional argument (a formula for `eval`, an input path for the others) and accept these shared options; [`profiles`](#profiles) takes none:
 
 | Option | Effect |
 | --- | --- |
-| `--profile <id>` | Excel behavior profile. Default `win-365-en_US`; one of the 28 ids. An unknown id is a usage error that lists the supported ids |
+| `--profile <id>` | Excel profile. Default `win-365-en_US`; one of the 28 ids. An unknown id is a usage error that lists the supported ids |
 | `--now <date[Thh:mm:ss]>` | Pins `NOW()`, `TODAY()`, and relative date filters to local wall time: `YYYY-MM-DD` (midnight) or `YYYY-MM-DDThh:mm:ss`, from 1900-01-01 to 9999-12-31. The pin is not written into a saved workbook |
 | `-h`, `--help` | Print the command's usage to stdout and exit `0` |
 | `--version` | Print the engine version and exit `0` |
@@ -128,6 +128,14 @@ vertical_breaks=4
 ```
 
 Multiple print areas and multiple break positions are comma-separated; a sheet without breaks prints an empty value (`horizontal_breaks=`).
+
+## `profiles`
+
+```sh
+formulon profiles [--json] [--]
+```
+
+Prints every supported Excel profile id, one per line, in the order the engine lists them. These are the ids `--profile` accepts. With `--json` it prints `{"format":1,"profiles":[...]}` instead. `profiles` takes no workbook and none of the shared options; any other argument is a usage error (exit `64`).
 
 ## Loss warnings
 

@@ -78,7 +78,7 @@ console.log(stats.workerThreadsStarted, stats.cellsEvaluated)
 
 ワークブックの入出力はバイト列で行います。UI 層・アップロード層・永続化層と計算層を切り離す設計です。
 
-WASM `Workbook` ハンドルはネイティブメモリを持ち、JS の GC 対象ではありません。使い終わったら必ず `wb.dispose()` してください。`dispose()` のあとは `wb.disposed` が `true` になり、それ以外の呼び出しは、ワークブックの `Sheet` ハンドルへの呼び出しも含めて、`StatusCode.BindingInvalidHandle` の `FormulonError` を送出します。
+WASM `Workbook` ハンドルはネイティブメモリを持ち、GC による解放はベストエフォートの予備にすぎません。使い終わったら必ず `wb.dispose()` してください。`dispose()` のあとは `wb.disposed` が `true` になり、それ以外の呼び出しは、ワークブックの `Sheet` ハンドルへの呼び出しも含めて、`StatusCode.BindingInvalidHandle` の `FormulonError` を送出します。
 
 ```ts
 const wb = formulon.Workbook.load(bytes)
@@ -93,7 +93,7 @@ try {
 `Workbook.load` は不正な入力に対して `FormulonError` を送出し、`recalc()` と `save()` も失敗時に送出します。そのため呼び出しのあとにステータスを確認する必要はありません。明示的なリソース管理に対応した実行環境では、`using wb = formulon.Workbook.load(bytes)` で try / finally を置き換えられます。
 
 ::: tip ライフタイムをヘルパーで包む
-try / finally を `withWorkbook(bytes, fn)` のようなヘルパーに閉じ込めると、毎回の呼び出しが揃います。`dispose()` を忘れるとリロードまで WASM ヒープ内に残るリークになります。
+try / finally を `withWorkbook(bytes, fn)` のようなヘルパーに閉じ込めると、毎回の呼び出しが揃います。`dispose()` を忘れると、ガベージコレクターがたまたまハンドルを回収するまで、メモリは WASM ヒープ内に残ります。回収はベストエフォートで、ページをリロードするまで起きないこともあります。
 :::
 
 ## メモリの上限 {#memory-limits}

@@ -13,6 +13,6 @@ Use this section when you know which runtime you are integrating and need exact 
 | [WASM API](/api/wasm) | `@libraz/formulon` module, `FormulonError`, `Workbook` and `Sheet` methods |
 | [Native Node](/runtimes/node-native) | Source-built N-API addon, workbook methods, and explicit disposal |
 | [Python API](/api/python) | `formulon`, `Workbook`, `Value`, `FormulonError` |
-| [CLI reference](/api/cli) | `eval`, `recalc`, `dump`, `paginate`, and command semantics |
+| [CLI reference](/api/cli) | `eval`, `recalc`, `dump`, `paginate`, `profiles`, and command semantics |
 
 For conceptual behavior, read [Workbook Engine](/workbook/) and [Compatibility](/compatibility/) first.

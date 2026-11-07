@@ -62,6 +62,29 @@ formulon eval '=SUM(1,2,3)'
 
 `formulon.toNative(value)` turns a `Value` into a plain JavaScript value: `null` for a blank, a number, a boolean or a string. An error, array, reference or lambda value is returned as it is, so check `kind` when the formula can fail. Python's `value.to_python()` does the same and returns an `ExcelError` for an error value.
 
+An Excel error is a value you read, not an exception you catch. Test `kind` and turn the code into Excel's text:
+
+::: code-group
+
+```js [JavaScript]
+import createFormulon, { ErrorDisplayName, ValueKind } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const value = formulon.evaluateFormula('=1/0')
+if (value.kind === ValueKind.Error) console.log(ErrorDisplayName[value.errorCode]) // #DIV/0!
+```
+
+```python [Python]
+import formulon
+from formulon import ValueKind
+
+value = formulon.evaluate_formula("=1/0")
+if value.kind is ValueKind.ERROR:
+    print(value.error_code.display_name)  # #DIV/0!
+```
+
+:::
+
 ## Try it in the browser
 
 `formulon eval --json '=1/0'` prints `{"format":1,"rows":[[{"kind":"error","value":"#DIV/0!"}]]}` and exits `0`. A non-zero exit is reserved for host-side failures such as a usage error or an unreadable file.
@@ -72,20 +95,15 @@ Try it in the panel below: the `=1/0` preset comes back with value kind `Error` 
 
 ## Show a formula in a user's Excel locale
 
-Stored formulas use the invariant English function names and separators. A UI can switch the displayed locale without rewriting the workbook by passing a full Excel profile id to `localizeFormula()`. Convert edited text back with `canonicalizeFormula()` before storing it, and select the same profile on the workbook when the formula is evaluated.
+Stored formulas use the invariant English function names and separators. A UI can switch the displayed locale without rewriting the workbook by passing a full Excel profile id (the name of one Excel platform and locale, such as `mac-365-de_DE`) to `localizeFormula()`. Convert edited text back with `canonicalizeFormula()` before storing it, and select the same profile on the workbook when the formula is evaluated.
 
 ```ts
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 const profile = 'mac-365-de_DE'
-const wb = formulon.Workbook.createDefault()
-try {
-  const displayed = formulon.localizeFormula('=SUM(1.5,TRUE)', profile) // '=SUMME(1,5;WAHR)'
-  const canonical = formulon.canonicalizeFormula(displayed, profile) // '=SUM(1.5,TRUE)'
-} finally {
-  wb.dispose()
-}
+const displayed = formulon.localizeFormula('=SUM(1.5,TRUE)', profile) // '=SUMME(1,5;WAHR)'
+const canonical = formulon.canonicalizeFormula(displayed, profile) // '=SUM(1.5,TRUE)'
 ```
 
 `localizeFormula()` is a text transform on the `formulon` object, with no workbook involved. It changes function names, separators, decimal points, Boolean names, and error names while leaving strings, quoted sheet names, external qualifiers, and structured-reference brackets alone. `formulon.getLocaleFacts(profile)` supplies the separators, names, date order, currency, and localized error names needed by a custom editor. Python exposes the same functions at module level as `localize_formula`, `canonicalize_formula`, and `get_locale_facts`. The engine profile catalog has 28 ids; `mac-*` profiles and `win-365-ja_JP` are measured against Excel, and the other Windows profiles use estimated locale data.
@@ -104,10 +122,14 @@ For the entire spilled result, use `ws.evaluateFormulaArray(row, col, formula)` 
 
 ### JavaScript / WASM and Native Node
 
+The examples read the workbook from `report.xlsx`; in a browser, pass the bytes of an uploaded file instead.
+
 ```ts
+import { readFile } from 'node:fs/promises'
 import createFormulon, { ValueKind } from '@libraz/formulon'
 
 const formulon = await createFormulon()
+const xlsxBytes = new Uint8Array(await readFile('report.xlsx'))
 const wb = formulon.Workbook.load(xlsxBytes)
 
 try {
@@ -131,6 +153,9 @@ The Native Node package (`@libraz/formulon-native`, built from source) exposes t
 
 ```python
 from formulon import Workbook
+
+with open("report.xlsx", "rb") as f:
+    xlsx_bytes = f.read()
 
 with Workbook.load(xlsx_bytes) as wb:
     ws = wb[0]

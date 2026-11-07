@@ -44,7 +44,7 @@ with Workbook.create_for_profile("mac-365-ja_JP") as wb:
 
 Native Node exposes the same `Workbook` through the `createFormulon()` of its staged entry; see [Native Node](/runtimes/node-native).
 
-`wb.setExcelProfileId()` / `wb.set_excel_profile_id()` on a loaded workbook changes the runtime calculation profile and dirties dependent state. It does not apply the new-workbook fonts, sheet names, margins, or other template defaults.
+`wb.setExcelProfileId()` / `wb.set_excel_profile_id()` on a loaded workbook changes the runtime Excel profile and dirties dependent state. It does not apply the new-workbook fonts, sheet names, margins, or other template defaults.
 
 ## Open
 
@@ -66,7 +66,7 @@ with Workbook.load(blob) as wb:  # raises FormulonError on failure
 The reader builds the model from cells, formulas, styles, defined names, tables, comments, hyperlinks, merges, validations, conditional formats, pivot caches, and external-link tables. Parts it does not model are kept as passthrough bytes so the file round-trips. Loading computes nothing: a pivot cache is not rebuilt from its source range, and an external reference such as `[1]Sheet1!A1` reads the values cached in the file. Formulon never opens the source workbook or fetches a network target. See [File formats](/workbook/file-formats) for what each format preserves.
 
 ::: warning WASM workbook handles wrap native memory
-WASM `Workbook` instances are *not* ordinary garbage-collected JS objects. They own C++ memory allocated inside the WASM heap and must be released with `wb.dispose()`, or a `using wb = ...` declaration, once you are done. `dispose()` is idempotent; after it, `wb.disposed` is `true` and every call on the workbook or on one of its `Sheet` handles throws `FormulonError` with `StatusCode.BindingInvalidHandle`. Native Node also finalizes a handle the caller missed on garbage collection, as a fallback. Python's `with Workbook.load(...)` block calls `close()` for you, and a closed workbook raises `WorkbookClosedError`. CLI processes need no cleanup.
+WASM `Workbook` instances own C++ memory allocated inside the WASM heap and must be released with `wb.dispose()`, or a `using wb = ...` declaration, once you are done. `dispose()` is idempotent; after it, `wb.disposed` is `true` and every call on the workbook or on one of its `Sheet` handles throws `FormulonError` with `StatusCode.BindingInvalidHandle`. Both npm packages may also release a workbook the caller forgot when the garbage collector reclaims it, but that is best-effort: the collector can run late or never, so call `dispose()` when memory must come back at a known point. Python's `with Workbook.load(...)` block calls `close()` for you, and a closed workbook raises `WorkbookClosedError`. CLI processes need no cleanup.
 :::
 
 ## Edit

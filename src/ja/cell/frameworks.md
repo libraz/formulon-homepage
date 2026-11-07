@@ -11,7 +11,7 @@ description: formulon-cell を React / Vue から利用し、コアと同じ UI 
 
 アプリケーションでコアのスタイルシートを 1 回読み込みます。コンポーネントの親に高さを与えると、グリッドがその領域を使います。
 
-`locale` を明示すると、UI の辞書とワークブックの計算プロファイルがホストアプリケーションの言語に合います。これは UI の配置を選ぶ `ui.profile` とは別の設定です。
+`locale` を明示すると、UI の辞書とワークブックの Excel プロファイルがホストアプリケーションの言語に合います。これは UI の配置を選ぶ `ui.profile` とは別の設定です。
 
 ```tsx
 import '@libraz/formulon-cell/styles.css'

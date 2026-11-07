@@ -56,7 +56,7 @@ Native Node and WASM expose the same `Workbook` and `Sheet` methods, the same `F
 At the API boundary, make the conditions for reproducible recalculation explicit:
 
 - reject files that exceed the byte-size policy before loading, then enforce the cell-count policy after loading;
-- pin the engine version and compatibility profile, for example `win-365-en_US` (the default);
+- pin the engine version and Excel profile, for example `win-365-en_US` (the default);
 - control volatile inputs such as the clock and random values when reproducible output is required;
 - separate host failures from cell-level Excel errors;
 - keep the original bytes until `save()` succeeds;

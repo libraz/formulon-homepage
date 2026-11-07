@@ -30,7 +30,7 @@ The C names are `fm_sheet_get_auto_filter`, `fm_sheet_set_auto_filter`, `fm_shee
 
 ### Text matching and ordering
 
-Text equality, custom criteria, and AutoFilter ordering use the workbook's active Excel compatibility profile. Every `mac-*` profile follows its measured Mac Excel collation across comparisons, sorting, lookups, grouping, and AutoFilters. `win-*` profiles follow the Windows word sort measured on Windows Excel 365 ja-JP. Profiles are runtime workbook state and are not saved in the file; apply the intended profile again after loading. See [Text collation](/compatibility/text-collation) for the comparison classes and examples.
+Text equality, custom criteria, and AutoFilter ordering use the workbook's active Excel profile. Every `mac-*` profile follows its measured Mac Excel collation across comparisons, sorting, lookups, grouping, and AutoFilters. `win-*` profiles follow the Windows word sort measured on Windows Excel 365 ja-JP. Profiles are runtime workbook state and are not saved in the file; apply the intended profile again after loading. See [Text collation](/compatibility/text-collation) for the comparison classes and examples.
 
 Value-list matching trims only leading and trailing U+0020 ASCII spaces from both the filter entry and the cell's shown text. Tabs, non-breaking spaces (U+00A0), and ideographic spaces (U+3000) remain significant.
 
@@ -56,21 +56,31 @@ Built-in number-format IDs `5`–`8` and `41`–`44` resolve to the active profi
 import createFormulon, { FilterKind, ValueKind } from '@libraz/formulon'
 
 const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
-ws.setValues('A1', [['Name'], ['Ada'], ['Bob']])
-ws.setAutoFilter({
-  range: { firstRow: 0, firstCol: 0, lastRow: 2, lastCol: 0 },
-  columns: [{ colId: 0, kind: FilterKind.Values, values: ['Ada'] }],
-  sort: null,
-})
-console.log(ws.evaluateAutoFilter().match) // [ true, false ]
-ws.addValidation({
-  ranges: [{ firstRow: 0, firstCol: 1, lastRow: 0, lastCol: 1 }],
-  type: 3,
-  formula1: '"Open,Closed"',
-})
-console.log(ws.validateValue(0, 1, { kind: ValueKind.Text, text: 'Open' }).valid) // true
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Name'], ['Ada'], ['Bob']])
+  // Fields a criterion does not use may be left out; they read as zero, false or empty.
+  const column = /** @type {import('@libraz/formulon').AutoFilterColumn} */ ({
+    colId: 0,
+    kind: FilterKind.Values,
+    values: Object.freeze(['Ada']),
+  })
+  ws.setAutoFilter({
+    range: { firstRow: 0, firstCol: 0, lastRow: 2, lastCol: 0 },
+    columns: [column],
+    sort: null,
+  })
+  console.log(ws.evaluateAutoFilter().match) // [ true, false ]
+  ws.addValidation({
+    ranges: [{ firstRow: 0, firstCol: 1, lastRow: 0, lastCol: 1 }],
+    type: 3,
+    formula1: '"Open,Closed"',
+  })
+  console.log(ws.validateValue(0, 1, { kind: ValueKind.Text, text: 'Open' }).valid) // true
+} finally {
+  wb.dispose()
+}
 ```
 
 ```python [Python]

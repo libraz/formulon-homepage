@@ -20,26 +20,33 @@ Formulon は条件付き書式のルールをワークシートに保持し、�
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
-ws.setValues('A1', [[40], [75], [90], [60]])
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [[40], [75], [90], [60]])
 
-// Light red fill. Set both colours: Excel paints a solid dxf fill with bgColor.
-const red = 0xffffc7ce
-const dxfId = wb.addDxf({ fill: { pattern: 1, fgArgb: red, bgArgb: red } })
+  // Light red fill. Set both colours: Excel paints a solid dxf fill with bgColor.
+  const red = 0xffffc7ce
+  const none = { kind: formulon.ColorKind.None, rgb: 0, theme: 0, tint: 0, indexed: 0 }
+  const dxfId = wb.addDxf({
+    fill: { pattern: formulon.FillPattern.Solid, fgArgb: red, bgArgb: red, fg: none, bg: none },
+  })
 
-ws.addCfRule({
-  ranges: [{ firstRow: 0, firstCol: 0, lastRow: 3, lastCol: 0 }], // A1:A4
-  type: 1, // cellIs
-  op: 5, // greater than
-  formula1: '70',
-  dxfId,
-})
+  ws.addCfRule({
+    ranges: [{ firstRow: 0, firstCol: 0, lastRow: 3, lastCol: 0 }], // A1:A4
+    type: 1, // cellIs
+    op: 5, // greater than
+    formula1: '70',
+    dxfId,
+  })
 
-const hits = ws.evaluateCfRange({ firstRow: 0, firstCol: 0, lastRow: 3, lastCol: 0 }, NaN)
-for (const cell of hits) console.log(cell.row, cell.matches[0].dxfId)
-// 1 0
-// 2 0
+  const hits = ws.evaluateCfRange({ firstRow: 0, firstCol: 0, lastRow: 3, lastCol: 0 }, NaN)
+  for (const cell of hits) console.log(cell.row, cell.matches[0].dxfId)
+  // 1 0
+  // 2 0
+} finally {
+  wb.dispose()
+}
 ```
 
 ```python [Python]
@@ -123,8 +130,31 @@ JavaScript パッケージはこの値を `CfMatchKind` として公開してい
 ::: code-group
 
 ```js [JavaScript]
-const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000) + 25569
-const hits = ws.evaluateCfRange({ firstRow: 0, firstCol: 0, lastRow: 99, lastCol: 9 }, today)
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  const red = 0xffffc7ce
+  const none = { kind: formulon.ColorKind.None, rgb: 0, theme: 0, tint: 0, indexed: 0 }
+  const dxfId = wb.addDxf({
+    fill: { pattern: formulon.FillPattern.Solid, fgArgb: red, bgArgb: red, fg: none, bg: none },
+  })
+  ws.addCfRule({
+    ranges: [{ firstRow: 0, firstCol: 0, lastRow: 99, lastCol: 9 }],
+    type: 15, // time period
+    timePeriod: 0, // today
+    dxfId,
+  })
+
+  // Excel serial of the current local date.
+  const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000) + 25569
+  const hits = ws.evaluateCfRange({ firstRow: 0, firstCol: 0, lastRow: 99, lastCol: 9 }, today)
+  console.log(hits.length)
+} finally {
+  wb.dispose()
+}
 ```
 
 ```python [Python]
@@ -241,26 +271,34 @@ import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 let bytes
-{
-  using wb = formulon.Workbook.createDefault()
+const wb = formulon.Workbook.createDefault()
+try {
   const ws = wb.sheet(0)
-  const fill = { pattern: 1, fgArgb: 0xffc6efce, bgArgb: 0xffc6efce }
+  const green = 0xffc6efce
+  const none = { kind: formulon.ColorKind.None, rgb: 0, theme: 0, tint: 0, indexed: 0 }
+  const fill = { pattern: formulon.FillPattern.Solid, fgArgb: green, bgArgb: green, fg: none, bg: none }
   const dxfId = wb.addDxf({ fill })
   const ranges = [{ firstRow: 0, firstCol: 0, lastRow: 9, lastCol: 0 }]
   ws.addCfRule({ ranges, type: 15, timePeriod: 0, dxfId }) // today
   ws.addCfRule({ ranges, type: 16, dxfId }) // duplicate values
   bytes = wb.save()
+} finally {
+  wb.dispose()
 }
 
-using loaded = formulon.Workbook.load(bytes)
-const lws = loaded.sheet(0)
-const rules = lws.listCfRules()
-console.log(rules.map((r) => `${r.type}:${r.priority}:${r.dxfId}`)) // [ '15:1:0', '16:2:0' ]
-console.log(loaded.getDxf(rules[0].dxfId).fill.bgArgb.toString(16)) // ffc6efce
+const loaded = formulon.Workbook.load(bytes)
+try {
+  const lws = loaded.sheet(0)
+  const rules = lws.listCfRules()
+  console.log(rules.map((r) => `${r.type}:${r.priority}:${r.dxfId}`)) // [ '15:1:0', '16:2:0' ]
+  console.log(loaded.getDxf(rules[0]?.dxfId ?? 0).fill?.bgArgb.toString(16)) // ffc6efce
 
-lws.removeCfRule(0)
-console.log(lws.listCfRules().map((r) => r.type)) // [ 16 ]
-lws.clearCfRules()
+  lws.removeCfRule(0)
+  console.log(lws.listCfRules().map((r) => r.type)) // [ 16 ]
+  lws.clearCfRules()
+} finally {
+  loaded.dispose()
+}
 ```
 
 ```python [Python]

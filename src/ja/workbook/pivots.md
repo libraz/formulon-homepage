@@ -8,7 +8,7 @@ description: Excel のピボットテーブルをピボットキャッシュか�
 
 Formulon は、設定済みのキャッシュをワークシートのセルへ投影します。ピボットの作成時や編集時に、レポートが起点のセルへ書き込まれ、`pivot.getLayout()` は同じ投影結果をセルの一覧として返します。キャッシュやそのレコードを変更すると、ピボットは保留状態になります（`pivot.isProjectionPending()`）。`pivot.project()` でレポートを書き込み直します。`ws.addPivot(input)` は `Pivot` ハンドルを返し、既存のピボットは `ws.pivot(ref)` または `ws.listPivots()` で同じハンドルが得られます。`ref` はピボットの番号（`ws.listPivots()` での位置）、名前、または `Pivot` なので、`ws.pivot('SalesSummary').getLayout()` と書けます。同名のピボットがあれば最初のものが使われ、存在しない名前は `StatusCode.NotFound` を投げます。ハンドルは、ピボットが追加・削除されても対象のピボットに追随し、失敗した編集のあとも使い続けられます。`ws.removePivot(ref)` でピボットを削除すると、`sheet` 以外のメンバーはすべて `StatusCode.NotFound` を投げます。キャッシュも同じく `PivotCache` ハンドルで、`wb.addPivotCache()` が返し、`wb.pivotCache(id)` と `wb.listPivotCaches()` で取得します。元シートからピボットキャッシュを再構築したり、外部接続を実行したりはしません。新規キャッシュの内容は明示的に設定し、宣言したワークシートソースは元データと一致させます。
 
-ピボット項目のグループ化、ラベル、順序は、ワークブックで選択した Excel 互換性プロファイルを使います。Mac プロファイルは各ロケールの実測照合順序を使い、Windows プロファイルは Windows Excel 365 ja-JP で実測した Windows の単語順を使います。プロファイルは実行時の状態で、ワークブックには保存されません。詳しくは [テキスト照合](/ja/compatibility/text-collation) を参照してください。
+ピボット項目のグループ化、ラベル、順序は、ワークブックで選択した Excel プロファイルを使います。Mac プロファイルは各ロケールの実測照合順序を使い、Windows プロファイルは Windows Excel 365 ja-JP で実測した Windows の単語順を使います。プロファイルは実行時の状態で、ワークブックには保存されません。詳しくは [テキスト照合](/ja/compatibility/text-collation) を参照してください。
 
 キャプションフィルター（`LabelContains`、`LabelBeginsWith`、および保存された begins / ends / contains 条件とその否定条件）は、実行中のプロファイルの compare 照合順序で SEARCH と同じワイルドカード照合を行います。大文字・小文字、幅、かなは 1 文字ずつ折りたたみ、`*` は任意の連続、`?` は 1 文字、`~` は次のワイルドカードを文字どおり扱うエスケープです。読み込んだピボットは更新時に保存済みのワイルドカードパターンを照合し、API で設定したラベルフィルターも同じ規則を使います。
 
@@ -32,7 +32,7 @@ ws.setValues('A1', [
 ])
 
 const cache = wb.addPivotCache()
-cache.setWorksheetSource({ present: true, ref: 'A1:C3', sheet: 'Sheet1' })
+cache.setWorksheetSource({ ref: 'A1:C3', sheet: 'Sheet1' })
 for (const name of ['Region', 'Product', 'Sales']) cache.addField(name)
 for (const [region, product, sales] of [['East', 'Widget', 10], ['West', 'Gadget', 30]]) {
   const record = cache.addRecord()
@@ -60,7 +60,7 @@ console.log(labels, ws.getValue('E1').text) // E1 holds the projected header
 ```python [Python]
 from formulon import (
     PivotAggregation, PivotAxis, PivotDataFieldInput, PivotFieldInput,
-    PivotWorksheetSource, Workbook,
+    Workbook,
 )
 
 with Workbook.create_default() as wb:
@@ -72,7 +72,7 @@ with Workbook.create_default() as wb:
     ])
 
     cache = wb.add_pivot_cache()
-    cache.set_worksheet_source(PivotWorksheetSource(ref='A1:C3', sheet='Sheet1'))
+    cache.set_worksheet_source(ref='A1:C3', sheet='Sheet1')
     for name in ('Region', 'Product', 'Sales'):
         cache.add_field(name)
     for region, product, sales in [('East', 'Widget', 10), ('West', 'Gadget', 30)]:
@@ -111,7 +111,7 @@ with Workbook.create_default() as wb:
 ::: code-group
 
 ```ts [JavaScript]
-pivot.addFieldSharedItem(/*fieldIndex*/ 0, /*cacheIndex*/ 2, false)
+pivot.addFieldSharedItem(/*fieldIndex*/ 0, /*cacheIndex*/ 2, { visible: false })
 ```
 
 ```python [Python]
@@ -216,7 +216,7 @@ pivot.setFieldDateGroup(dateField, {
 
 ```python [Python]
 pivot.set_field_date_group(
-    date_field, PivotDatePeriod.DAYS, PivotCalendar.GREGORIAN,
+    date_field, periods=PivotDatePeriod.DAYS, calendar=PivotCalendar.GREGORIAN,
     interval_days=7,
 )
 ```

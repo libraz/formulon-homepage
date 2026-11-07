@@ -78,7 +78,7 @@ The returned `SpreadsheetInstance` is the main host API:
 | `undo()`, `redo()`, `history` | Drive the undo stack from host buttons. Both methods return `false` when no step was applied. |
 | `recalc()` | Recalculate the workbook and repaint. |
 | `setPolicy()`, `setViewportOptions()`, `setContextMenu()`, `setOverlayOptions()`, `setUi()`, `setFeatures()`, `setExtensions()`, `setToolbar()`, `setTheme()` | Change mount options after mount; see [Options](/cell/options#runtime-changes). |
-| `locale`, `setLocale()`, `i18n` | Read or change the UI locale and calculation profile; register and extend dictionaries. `setLocale()` returns `false` when the change is rolled back. |
+| `locale`, `setLocale()`, `i18n` | Read or change the UI locale and Excel profile; register and extend dictionaries. `setLocale()` returns `false` when the change is rolled back. |
 | `open…Dialog()`, `openFindReplace()`, `openFormatDialog()`, `openPageSetup()`, … | Open a built-in dialog from host UI; see [Modals and dialogs](/cell/modals#open-a-built-in-dialog-from-host-ui). |
 | `openChartSettings(tab?)` | Open the settings of the selected chart; returns `false` when no chart is selected. |
 | `followActiveHyperlink()` | Follow the hyperlink on the active cell as Ctrl/Cmd+click does; returns `false` when there is none. |

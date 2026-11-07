@@ -124,8 +124,10 @@ const startSidebar = [
       { text: 'Install', link: '/start/install' },
       { text: 'Evaluate a formula', link: '/start/evaluate' },
       { text: 'Common tasks', link: '/start/tasks' },
+      { text: 'API conventions', link: '/start/api-rules' },
       { text: 'Recalculate a workbook', link: '/start/recalculate' },
-      { text: 'Troubleshooting', link: '/start/troubleshooting' }
+      { text: 'Troubleshooting', link: '/start/troubleshooting' },
+      { text: 'Upgrading', link: '/start/upgrading' }
     ]
   },
   {
@@ -333,8 +335,10 @@ const jaStartSidebar = [
       { text: 'インストール', link: '/ja/start/install' },
       { text: '数式を評価する', link: '/ja/start/evaluate' },
       { text: 'よくある作業', link: '/ja/start/tasks' },
+      { text: 'API の規約', link: '/ja/start/api-rules' },
       { text: 'ワークブックを再計算する', link: '/ja/start/recalculate' },
-      { text: 'トラブルシュート', link: '/ja/start/troubleshooting' }
+      { text: 'トラブルシュート', link: '/ja/start/troubleshooting' },
+      { text: 'アップグレード', link: '/ja/start/upgrading' }
     ]
   },
   {

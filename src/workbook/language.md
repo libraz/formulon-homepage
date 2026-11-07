@@ -1,6 +1,6 @@
 ---
 title: Formula language
-description: Convert localized formula text to the stored English form, inspect locale facts, and choose the calculation profile.
+description: Convert localized formula text to the stored English form, inspect locale facts, and choose the Excel profile.
 ---
 
 # Formula language
@@ -18,7 +18,7 @@ The engine stores formulas with English function names, decimal points and invar
 
 ## Translate an entire formula
 
-Use a profile id for both directions. In JavaScript the calls are `formulon.localizeFormula(formula, profileId)` and `formulon.canonicalizeFormula(formula, profileId)`; in Python they are the module-level `formulon.localize_formula()` and `formulon.canonicalize_formula()`. Neither needs a workbook. These calls translate text without changing the workbook's calculation profile.
+Use a profile id for both directions. In JavaScript the calls are `formulon.localizeFormula(formula, profileId)` and `formulon.canonicalizeFormula(formula, profileId)`; in Python they are the module-level `formulon.localize_formula()` and `formulon.canonicalize_formula()`. Neither needs a workbook. These calls translate text without changing the workbook's Excel profile.
 
 ::: code-group
 

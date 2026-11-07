@@ -1,5 +1,5 @@
 ---
-description: 再計算待ちのセル、参照元・参照先、スピル、ラウンドトリップ、Excel 互換性プロファイル、MCP セッションなど、Formulon の用語を解説します。
+description: 再計算待ちのセル、参照元・参照先、スピル、ラウンドトリップ、Excel プロファイル、MCP セッションなど、Formulon の用語を解説します。
 ---
 
 # 用語集
@@ -14,8 +14,8 @@ description: 再計算待ちのセル、参照元・参照先、スピル、ラ�
 | 実行環境（runtime） | ブラウザや Node プロセスなど、アプリケーションが動く環境 | [実行環境](/ja/runtimes/) |
 | 実行入口（surface） | WASM、Python、CLI など、ホストから見える API と配布形式の組 | [実行入口を選ぶ](/ja/start/choose-runtime) |
 | バインディング | 共通のコアをホスト言語から呼び出せるようにするコード | [バインディング](/ja/development/bindings) |
-| Excel 互換性プロファイル | `mac-365-ja_JP` など、再現する Excel のプラットフォームと地域設定。実行時の設定で、ファイルには保存されません | [ロケールプロファイル](/ja/compatibility/locale-profiles) |
-| UI ロケール | Cell の操作画面の言語。マウント後の言語変更はワークブックの計算プロファイルも連動して変更します | [言語切り替え](/ja/cell/language-switching) |
+| Excel プロファイル | `mac-365-ja_JP` など、再現する Excel のプラットフォームと地域設定。実行時の設定で、ファイルには保存されません | [ロケールプロファイル](/ja/compatibility/locale-profiles) |
+| UI ロケール | Cell の操作画面の言語。マウント後の言語変更はワークブックの Excel プロファイルも連動して変更します | [言語切り替え](/ja/cell/language-switching) |
 | UI プロファイル | `embedded`、`full` など、Cell の操作部品や機能を選ぶ設定 | [設定オプション](/ja/cell/options) |
 | 数式の共通表記（invariant formula） | 表示言語に依存しない、英語の関数名と共通の区切り文字を使う保存用の数式 | [数式の言語](/ja/workbook/language) |
 

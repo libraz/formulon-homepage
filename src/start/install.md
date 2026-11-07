@@ -14,11 +14,23 @@ The package commands below pin Formulon 0.18.0 and formulon-cell 0.14.0, which i
 
 ## JavaScript / WebAssembly
 
-```sh
-yarn add @libraz/formulon@0.18.0
+::: code-group
+
+```sh [npm]
+npm install --save-exact @libraz/formulon@0.18.0
 ```
 
-Use this for browsers, workers, and Node-based services that should run the WASM build. The package is ESM-only and requires Node 22 or newer when used in Node.
+```sh [yarn]
+yarn add --exact @libraz/formulon@0.18.0
+```
+
+```sh [pnpm]
+pnpm add --save-exact @libraz/formulon@0.18.0
+```
+
+:::
+
+Use this for browsers, workers, and Node-based services that should run the WASM build. The package is ESM-only and requires Node 22 or newer when used in Node. TypeScript users need TypeScript 5.2 or newer: the type declarations reference the `esnext.disposable` lib, which older compilers do not have.
 
 The default WASM entry and the standard `formulon-cell` loader run serially without cross-origin isolation. The parallel build at `@libraz/formulon/threads` requires the following headers:
 
@@ -26,6 +38,15 @@ The default WASM entry and the standard `formulon-cell` loader run serially with
 Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
+
+### Supported runtimes
+
+| Environment | Status |
+|---|---|
+| Node.js | 22 or newer, for the WASM package and the native addon |
+| Browsers | The current major versions of Chrome, Edge, Firefox and Safari |
+| `@libraz/formulon/threads` | Needs a cross-origin isolated page (the two headers above); without them use the default entry |
+| Deno, Bun | Not verified; no result is claimed either way |
 
 ## Python
 
@@ -49,13 +70,25 @@ formulon eval '=SUM(1,2,3)'
 formulon recalc input.xlsx -o output.xlsx
 ```
 
-`eval`, `recalc`, `dump`, and `paginate` accept `--profile` to select calculation behavior and `--now` to fix the evaluation clock.
+`eval`, `recalc`, `dump`, and `paginate` accept `--profile` to select the Excel profile and `--now` to fix the evaluation clock.
 
 ## formulon-cell
 
-```sh
-yarn add @libraz/formulon-cell@0.14.0 @libraz/formulon-cell-vue@0.14.0
+::: code-group
+
+```sh [npm]
+npm install --save-exact @libraz/formulon-cell@0.14.0 @libraz/formulon-cell-vue@0.14.0
 ```
+
+```sh [yarn]
+yarn add --exact @libraz/formulon-cell@0.14.0 @libraz/formulon-cell-vue@0.14.0
+```
+
+```sh [pnpm]
+pnpm add --save-exact @libraz/formulon-cell@0.14.0 @libraz/formulon-cell-vue@0.14.0
+```
+
+:::
 
 `@libraz/formulon-cell` is the framework-independent core. Add `@libraz/formulon-cell-vue` or `@libraz/formulon-cell-react` for the matching adapter; see [formulon-cell install](/cell/install).
 

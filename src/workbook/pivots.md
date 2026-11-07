@@ -8,7 +8,7 @@ A PivotTable has two separate parts: a **pivot cache** holding the source fields
 
 Formulon projects the configured cache into worksheet cells: the report is written at the pivot's anchor when the pivot is created or edited, and `pivot.getLayout()` reads the same projection as a list of cells. A change to the cache or its records marks the pivot as pending (`pivot.isProjectionPending()`), and `pivot.project()` writes the report again. `ws.addPivot(input)` returns a `Pivot` handle, and `ws.pivot(ref)` or `ws.listPivots()` return the same handle for an existing one: `ref` is the pivot's index (its position in `ws.listPivots()`), its name, or a `Pivot`, so `ws.pivot('SalesSummary').getLayout()` works. The first pivot with that name wins, and an unknown name throws `StatusCode.NotFound`. A handle follows its pivot when pivots are added or removed and survives an edit that fails; once the pivot is removed with `ws.removePivot(ref)`, every member but `sheet` throws `StatusCode.NotFound`. The cache is a `PivotCache` handle in the same way: `wb.addPivotCache()` returns it, `wb.pivotCache(id)` and `wb.listPivotCaches()` look it up. Formulon does not rebuild a pivot cache from a worksheet or run external connections. Populate a newly authored cache explicitly, and keep its declared worksheet source aligned with the source data.
 
-Pivot item grouping, labels, and order use the workbook's active Excel compatibility profile. Mac profiles use their measured locale collation; Windows profiles use the Windows word sort measured on Windows Excel 365 ja-JP. The profile is runtime state and is not saved in the workbook. See [Text collation](/compatibility/text-collation).
+Pivot item grouping, labels, and order use the workbook's active Excel profile. Mac profiles use their measured locale collation; Windows profiles use the Windows word sort measured on Windows Excel 365 ja-JP. The profile is runtime state and is not saved in the workbook. See [Text collation](/compatibility/text-collation).
 
 Caption filters (`LabelContains`, `LabelBeginsWith`, and authored begins / ends / contains predicates with their negations) use SEARCH-style wildcard matching under the active profile's compare collation. Case, width, and kana fold one character at a time; `*` matches a run, `?` matches one character, and `~` escapes the next wildcard. A loaded pivot matches the stored wildcard pattern when it refreshes, and API label filters use the same rule.
 
@@ -32,7 +32,7 @@ ws.setValues('A1', [
 ])
 
 const cache = wb.addPivotCache()
-cache.setWorksheetSource({ present: true, ref: 'A1:C3', sheet: 'Sheet1' })
+cache.setWorksheetSource({ ref: 'A1:C3', sheet: 'Sheet1' })
 for (const name of ['Region', 'Product', 'Sales']) cache.addField(name)
 for (const [region, product, sales] of [['East', 'Widget', 10], ['West', 'Gadget', 30]]) {
   const record = cache.addRecord()
@@ -60,7 +60,7 @@ console.log(labels, ws.getValue('E1').text) // E1 holds the projected header
 ```python [Python]
 from formulon import (
     PivotAggregation, PivotAxis, PivotDataFieldInput, PivotFieldInput,
-    PivotWorksheetSource, Workbook,
+    Workbook,
 )
 
 with Workbook.create_default() as wb:
@@ -72,7 +72,7 @@ with Workbook.create_default() as wb:
     ])
 
     cache = wb.add_pivot_cache()
-    cache.set_worksheet_source(PivotWorksheetSource(ref='A1:C3', sheet='Sheet1'))
+    cache.set_worksheet_source(ref='A1:C3', sheet='Sheet1')
     for name in ('Region', 'Product', 'Sales'):
         cache.add_field(name)
     for region, product, sales in [('East', 'Widget', 10), ('West', 'Gadget', 30)]:
@@ -111,7 +111,7 @@ Use `pivot.addFieldSharedItem()` / `add_field_shared_item()` when a manual filte
 ::: code-group
 
 ```ts [JavaScript]
-pivot.addFieldSharedItem(/*fieldIndex*/ 0, /*cacheIndex*/ 2, false)
+pivot.addFieldSharedItem(/*fieldIndex*/ 0, /*cacheIndex*/ 2, { visible: false })
 ```
 
 ```python [Python]
@@ -216,7 +216,7 @@ pivot.setFieldDateGroup(dateField, {
 
 ```python [Python]
 pivot.set_field_date_group(
-    date_field, PivotDatePeriod.DAYS, PivotCalendar.GREGORIAN,
+    date_field, periods=PivotDatePeriod.DAYS, calendar=PivotCalendar.GREGORIAN,
     interval_days=7,
 )
 ```

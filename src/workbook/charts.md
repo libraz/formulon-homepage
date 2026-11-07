@@ -115,7 +115,7 @@ console.log(data.categories.labels, Array.from(data.series[0].values)) // [ 'Q1'
 ```
 
 ```python [Python]
-from formulon import ChartInsertKind, ChartLegendPosition, Workbook
+from formulon import ChartInsertKind, ChartLegendPosition, DrawingAnchor, Workbook
 
 rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
 with Workbook.create_default() as wb:
@@ -124,7 +124,7 @@ with Workbook.create_default() as wb:
 
     chart = ws.add_chart(
         ChartInsertKind.COLUMN, 'A1:B5',
-        title='Sales by quarter', legend=ChartLegendPosition.RIGHT, row=6, col=0,
+        title='Sales by quarter', legend=ChartLegendPosition.RIGHT, anchor=DrawingAnchor(row=6, col=0),
     )
 
     props = chart.get_properties()

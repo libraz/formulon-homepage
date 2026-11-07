@@ -31,8 +31,20 @@ import { readFile, writeFile } from 'node:fs/promises'
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
-const xlsxBytes = new Uint8Array(await readFile('input.xlsx'))
 
+// 既存のファイルが要らないように、先に入力用のワークブックを書き出す。
+const source = formulon.Workbook.createDefault()
+try {
+  const sheet = source.sheet(0)
+  sheet.setNumber('B4', 100000)
+  sheet.setFormula('B6', '=B4*1.1')
+  source.recalc()
+  await writeFile('input.xlsx', source.save())
+} finally {
+  source.dispose()
+}
+
+const xlsxBytes = new Uint8Array(await readFile('input.xlsx'))
 const wb = formulon.Workbook.load(xlsxBytes)
 try {
   wb.setExcelProfileId('win-365-en_US')
@@ -59,6 +71,13 @@ try {
 from datetime import datetime
 
 from formulon import Workbook
+
+# 既存のファイルが要らないように、先に入力用のワークブックを書き出す。
+with Workbook.create_default() as source:
+    source[0].set_number("B4", 100_000)
+    source[0].set_formula("B6", "=B4*1.1")
+    source.recalc()
+    source.save("input.xlsx")
 
 with open("input.xlsx", "rb") as f:
     blob = f.read()
@@ -88,7 +107,11 @@ formulon recalc --profile win-365-en_US --now 2026-10-09T09:30:00 input.xlsx -o 
 formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values output.xlsx
 ```
 
+CLI では入力セルを変更できません。`recalc` は保存されているとおりのファイルを再計算して結果を書き出します。セルの編集は、上で書き出した `input.xlsx` のように、先に JavaScript か Python の API で行い、そのファイルを CLI に渡してください。
+
 プロファイルと固定した時刻は実行時の状態で、出力ファイルには保存されません。読み込むたびに両方を設定し直してください。`setPinnedNow`（Python は `set_pinned_now`）は `NOW()`、`TODAY()`、相対日付フィルターが読む時刻を固定し、日付に依存する結果を再現できるようにします。`null`（Python は `None`）を渡すと固定を解除します。どちらの設定もキャッシュ済みの値は再計算しないため、変更したら `recalc()` を呼んでください。
+
+## 保存の前に再計算する
 
 計算モード（`CalcMode`）はファイルに保存される設定です。エンジンが再計算するのは `recalc()` を呼んだときだけで、`Auto` でも自動では計算しません。
 

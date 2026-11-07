@@ -131,7 +131,7 @@ The handler writes column C whenever a value in column B changes. `history: 'rec
 
 ### Seed a new workbook
 
-`seed(wb)` receives the `WorkbookHandle` and runs once, before the first render. It runs only when the mount creates the workbook; a workbook passed through `workbook` is never seeded. The locale's calculation profile is already selected, so seeded formulas evaluate with the same settings as the first paint. `seed` is mostly useful for demos and tests.
+`seed(wb)` receives the `WorkbookHandle` and runs once, before the first render. It runs only when the mount creates the workbook; a workbook passed through `workbook` is never seeded. The locale's Excel profile is already selected, so seeded formulas evaluate with the same settings as the first paint. `seed` is mostly useful for demos and tests.
 
 React and Vue accept `functions` and `seed` as props and read them when the component mounts. Changing them later has no effect; call `instance.formula.register()` instead.
 

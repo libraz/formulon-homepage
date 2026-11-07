@@ -31,8 +31,20 @@ import { readFile, writeFile } from 'node:fs/promises'
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
-const xlsxBytes = new Uint8Array(await readFile('input.xlsx'))
 
+// Write an input workbook first, so the example needs no existing file.
+const source = formulon.Workbook.createDefault()
+try {
+  const sheet = source.sheet(0)
+  sheet.setNumber('B4', 100000)
+  sheet.setFormula('B6', '=B4*1.1')
+  source.recalc()
+  await writeFile('input.xlsx', source.save())
+} finally {
+  source.dispose()
+}
+
+const xlsxBytes = new Uint8Array(await readFile('input.xlsx'))
 const wb = formulon.Workbook.load(xlsxBytes)
 try {
   wb.setExcelProfileId('win-365-en_US')
@@ -59,6 +71,13 @@ try {
 from datetime import datetime
 
 from formulon import Workbook
+
+# Write an input workbook first, so the example needs no existing file.
+with Workbook.create_default() as source:
+    source[0].set_number("B4", 100_000)
+    source[0].set_formula("B6", "=B4*1.1")
+    source.recalc()
+    source.save("input.xlsx")
 
 with open("input.xlsx", "rb") as f:
     blob = f.read()
@@ -88,7 +107,11 @@ formulon recalc --profile win-365-en_US --now 2026-10-09T09:30:00 input.xlsx -o 
 formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values output.xlsx
 ```
 
+The CLI cannot change an input cell: `recalc` recalculates the file as stored and writes the result. Edit cells with the JavaScript or Python API first, as the `input.xlsx` written above shows, then hand the file to the CLI.
+
 The profile and the pinned clock are runtime state: neither is saved in the output file, so set both again after every load. `setPinnedNow` (Python `set_pinned_now`) fixes what `NOW()`, `TODAY()` and relative date filters read, which keeps date-dependent results reproducible; passing `null` (Python `None`) releases the pin. Neither setting recomputes cached values, so call `recalc()` after changing either.
+
+## Recalculate before you save
 
 The calculation mode (`CalcMode`) is a setting saved in the file. The engine recalculates only when `recalc()` is called; it does not calculate on its own, `Auto` included.
 

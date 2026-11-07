@@ -21,10 +21,10 @@ git checkout v0.18.0
 make NODE_NATIVE_BUILD_DIR=build-node-native node-package
 ```
 
-`node-package` builds `formulon.node` and stages it with the JavaScript entry under `packages/npm-native/dist/`; `make node-test` does the same and then runs the addon's tests. Import the staged entry directly, or publish it through your own package flow.
+`node-package` builds `formulon.node` and stages it with the JavaScript entry under `packages/npm-native/dist/`; `make node-test` does the same and then runs the addon's tests. Import the staged entry by its path (`./packages/npm-native/dist/index.mjs`), or publish it through your own package flow under the name `@libraz/formulon-native`; the example below uses that package name.
 
 ```js
-import createFormulon from './packages/npm-native/dist/index.mjs'
+import createFormulon from '@libraz/formulon-native'
 
 const formulon = await createFormulon()
 console.log(formulon.toNative(formulon.evaluateFormula('=SUM(1,2,3)'))) // 6
@@ -44,7 +44,7 @@ try {
 }
 ```
 
-Call `dispose()` when the workbook leaves scope. JavaScript garbage collection also finalizes a handle the caller missed, but only as a fallback.
+Call `dispose()` when the workbook leaves scope. JavaScript garbage collection also finalizes a handle the caller missed, but only as a best-effort fallback.
 
 Choose Native Node when:
 

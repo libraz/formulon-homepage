@@ -110,7 +110,7 @@ with Workbook.create_default() as wb:
 
 ### 部分更新、列挙、名前による指定 {#patches}
 
-部分更新は、既定値が `formulon.UNCHANGED` のキーワード専用引数で行います。省略した引数は値を保ち、`None` は消去できるものを消去します。この形のメソッドは `ws.set_view`、`pivot.update_field`、`pivot.update_item`、`pivot.set_style_info`、`ws.set_print_options`、`ws.set_header_footer`、`chart.set_legend`、`table.update`、`pivot.set_options`、`ws.set_format_defaults`、`wb.set_iterative`、`cache.set_options` です。`chart.set_legend(None)` は凡例を削除します。
+部分更新は、既定値が `formulon.UNCHANGED` のキーワード専用引数で行います。省略した引数は値を保ち、`None` は消去できるものを消去します。この形のメソッドは `ws.set_view`、`pivot.update_field`、`pivot.update_item`、`pivot.set_style_info`、`ws.set_print_options`、`ws.set_header_footer`、`chart.set_legend`、`table.update`、`pivot.set_options`、`ws.set_format_defaults`、`wb.set_iterative`、`cache.set_options`、`ws.update_sparkline_group`、`ws.update_protected_range`、`shape.update`、`slicer.update` です。`chart.set_legend(None)` は凡例を削除します。背景の規則は [API の規約](/ja/start/api-rules) にあります。
 
 ```python
 ws.set_view(zoom_scale=125, show_grid_lines=False)  # ほかのビューのフィールドは値を保ちます
@@ -345,7 +345,7 @@ print(order, classes.class_ids, classes.class_count)
 
 条件付き書式は、視覚的なペイロードを `ColorScale`、`DataBar`、`IconSet` として持ちます。`DataBar` は `x14` の制御項目 `gradient`、`axis_position`（`0` 自動、`1` 中央、`2` なし）、`negative_fill`、`border`、`negative_border`、`axis_color`、`direction`（`0` コンテキスト、`1` 左から右、`2` 右から左）を公開します。省略した値はモデルの既定値になり、保存と読み込みを経ても保たれます。
 
-新しく作ったピボットキャッシュには、設定するまでワークシートソースがありません。たとえば `cache.set_worksheet_source(PivotWorksheetSource(ref="A1:C10", sheet="Data"))` で設定します。読み込んだキャッシュはソースのメタデータを保ち、ワークシート以外のソースや外部ソースを指す場合もあります。`pivot.add_field_shared_item()` は、手動フィルター項目をキャッシュの共有項目インデックスで指定します。空白メンバーを特定できるのはこの形式だけで、`pivot.add_field_item()` に空のラベルを渡しても特定できません。
+新しく作ったピボットキャッシュには、設定するまでワークシートソースがありません。たとえば `cache.set_worksheet_source(ref="A1:C10", sheet="Data")` で設定します。読み込んだキャッシュはソースのメタデータを保ち、ワークシート以外のソースや外部ソースを指す場合もあります。`pivot.add_field_shared_item()` は、手動フィルター項目をキャッシュの共有項目インデックスで指定します。空白メンバーを特定できるのはこの形式だけで、`pivot.add_field_item()` に空のラベルを渡しても特定できません。
 
 `ws.get_cells_in_range(cell_range, cursor=None, limit=None)` は、行優先の順序で `cells` と `next_cursor` を持つ `CellsInRange` を返します。各 `Cell` は `row`、`col`、`formula`、`value` を持ちます。`next_cursor` が `None` になるまで、返された値を次の呼び出しに渡します。`limit` を省略するか `0` にすると、上限の 65,536 セルになります。数式セル、空白でない値、スピル先のセルは含まれ、書式だけの空白セルは含まれません。`ws.get_invalid_cells()` も同じページングの規則です。
 

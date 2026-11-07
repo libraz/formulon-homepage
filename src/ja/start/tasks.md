@@ -12,8 +12,13 @@ description: 値の読み取り、書式、日付、ピボット、グラフ、�
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  // 以下のレシピのコードはここに置く
+} finally {
+  wb.dispose()
+}
 ```
 
 ```python [Python]
@@ -26,7 +31,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-Python のコードは、この `with` ブロックの中に置きます。ファイルに保存される計算方法の設定（`CalcMode`）があっても、エンジンは自動では計算しません。`Auto` でも、再計算は `recalc()` を呼んだときだけです。
+JavaScript のコードは、この `try` ブロックの中に置きます（`import` の行はファイルの先頭へ移します）。Python のコードは `with` ブロックの中に置きます。ファイルに保存される計算方法の設定（`CalcMode`）があっても、エンジンは自動では計算しません。`Auto` でも、再計算は `recalc()` を呼んだときだけです。
 
 ## 1. セルをネイティブ値として読む
 
@@ -236,11 +241,11 @@ console.log(ws.chart(chart.objectId) === chart) // true
 ```
 
 ```python [Python]
-from formulon import ChartInsertKind, ChartLegendPosition
+from formulon import ChartInsertKind, ChartLegendPosition, DrawingAnchor
 
 ws.set_values("A10", [["Quarter", "Sales"], ["Q1", 120], ["Q2", 150]])
 chart = ws.add_chart(
-    ChartInsertKind.COLUMN, "A10:B12", title="Sales", row=14, col=0,
+    ChartInsertKind.COLUMN, "A10:B12", title="Sales", anchor=DrawingAnchor(row=14, col=0),
 )
 chart.set_title("Sales by quarter")
 chart.set_legend(position=ChartLegendPosition.RIGHT)

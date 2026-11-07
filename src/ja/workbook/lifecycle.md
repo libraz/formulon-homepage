@@ -44,7 +44,7 @@ with Workbook.create_for_profile("mac-365-ja_JP") as wb:
 
 Native Node では、ステージ済みエントリの `createFormulon()` から同じ `Workbook` を使えます。[Native Node](/ja/runtimes/node-native) を参照してください。
 
-ロード済みワークブックで `wb.setExcelProfileId()` / `wb.set_excel_profile_id()` を呼び出すと、実行時の計算プロファイルが変わり、依存する状態が再計算待ちになります。新規作成用のフォント、シート名、余白などのテンプレート既定値は適用されません。
+ロード済みワークブックで `wb.setExcelProfileId()` / `wb.set_excel_profile_id()` を呼び出すと、実行時の Excel プロファイルが変わり、依存する状態が再計算待ちになります。新規作成用のフォント、シート名、余白などのテンプレート既定値は適用されません。
 
 ## 開く
 
@@ -66,7 +66,7 @@ with Workbook.load(blob) as wb:  # 失敗時は FormulonError を送出
 リーダーは、セル、数式、スタイル、定義名、テーブル、コメント、ハイパーリンク、結合、入力規則、条件付き書式、ピボットキャッシュ、外部リンク表からモデルを組み立てます。モデル化していないパーツはバイト列のまま保持するので、ファイルを往復させても欠落しません。読み込みの時点では何も計算しません。ピボットキャッシュを元の範囲から作り直すことはなく、`[1]Sheet1!A1` のような外部参照はファイルに保存されたキャッシュ値を読みます。参照元ワークブックを開いたり、ネットワーク先から取得したりはしません。形式ごとに何が保持されるかは [ファイル形式](/ja/workbook/file-formats) を参照してください。
 
 ::: warning WASM の Workbook ハンドルはネイティブメモリを保持する
-WASM の `Workbook` インスタンスは通常の JS オブジェクトではなく、WASM ヒープ内の C++ メモリを所有します。使い終わったら必ず `wb.dispose()` を呼ぶか、`using wb = ...` 宣言で解放してください。`dispose()` は何度呼んでも安全で、呼んだ後は `wb.disposed` が `true` になり、そのワークブックと `Sheet` ハンドルへの呼び出しはすべて `FormulonError`（`StatusCode.BindingInvalidHandle`）を投げます。Native Node は、解放し忘れたハンドルをガベージコレクション時にも解放します。Python は `with Workbook.load(...)` ブロックが `close()` を呼び、閉じたワークブックは `WorkbookClosedError` を送出します。CLI プロセスでは解放の操作は不要です。
+WASM の `Workbook` インスタンスは WASM ヒープ内の C++ メモリを所有し、解放の時期を自分で決められません。使い終わったら必ず `wb.dispose()` を呼ぶか、`using wb = ...` 宣言で解放してください。`dispose()` は何度呼んでも安全で、呼んだ後は `wb.disposed` が `true` になり、そのワークブックと `Sheet` ハンドルへの呼び出しはすべて `FormulonError`（`StatusCode.BindingInvalidHandle`）を投げます。どちらの npm パッケージも、解放し忘れたワークブックをガベージコレクターが回収したときに解放することがありますが、これはベストエフォートです。回収は遅れることも起きないこともあるので、メモリを決まった時点で戻したいときは `dispose()` を呼んでください。Python は `with Workbook.load(...)` ブロックが `close()` を呼び、閉じたワークブックは `WorkbookClosedError` を送出します。CLI プロセスでは解放の操作は不要です。
 :::
 
 ## 編集する

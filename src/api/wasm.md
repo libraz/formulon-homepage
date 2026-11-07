@@ -479,7 +479,7 @@ Geometry methods use `GeometryMode.Display` for the 96-DPI screen model and `Geo
 
 `wb.getThemeFonts()` returns the four theme typefaces; `wb.getThemeScriptFont({ major, script })` reads one script entry and `wb.setThemeScriptFont({ major, script, typeface })` changes or appends one. The defaults and the `Jpan` fallback rule are in [Presentation and geometry](/workbook/presentation).
 
-`pivot.addFieldSharedItem(fieldIndex, cacheIndex, visible)` addresses a manual-filter item by its bound cache field's shared-item index. It is the only form that can identify a blank pivot member; an empty name passed to `pivot.addFieldItem()` is text matching and cannot do so. An unresolved index is accepted but filters nothing.
+`pivot.addFieldSharedItem(fieldIndex, cacheIndex, { visible })` addresses a manual-filter item by its bound cache field's shared-item index. It is the only form that can identify a blank pivot member; an empty name passed to `pivot.addFieldItem()` is text matching and cannot do so. An unresolved index is accepted but filters nothing.
 
 Data-validation input defaults `allowBlank` to `false` when omitted. Pass `allowBlank: true` to allow empty cells.
 

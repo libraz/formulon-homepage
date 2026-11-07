@@ -21,10 +21,10 @@ git checkout v0.18.0
 make NODE_NATIVE_BUILD_DIR=build-node-native node-package
 ```
 
-`node-package` は `formulon.node` をビルドし、JavaScript の入口とともに `packages/npm-native/dist/` に配置します。`make node-test` は同じ処理の後にアドオンのテストも実行します。配置したファイルを直接インポートするか、自分の配布フローで公開してください。
+`node-package` は `formulon.node` をビルドし、JavaScript の入口とともに `packages/npm-native/dist/` に配置します。`make node-test` は同じ処理の後にアドオンのテストも実行します。配置したファイルをパス（`./packages/npm-native/dist/index.mjs`）で直接インポートするか、自分の配布フローで `@libraz/formulon-native` という名前で公開してください。下の例はこのパッケージ名を使います。
 
 ```js
-import createFormulon from './packages/npm-native/dist/index.mjs'
+import createFormulon from '@libraz/formulon-native'
 
 const formulon = await createFormulon()
 console.log(formulon.toNative(formulon.evaluateFormula('=SUM(1,2,3)'))) // 6

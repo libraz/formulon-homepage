@@ -13,6 +13,6 @@ description: Formulon の API リファレンスの入口です。C API、WASM A
 | [WASM API](/ja/api/wasm) | `@libraz/formulon` モジュール、`FormulonError`、`Workbook` と `Sheet` のメソッド |
 | [Native Node](/ja/runtimes/node-native) | ソースからビルドする N-API アドオン、ワークブックメソッド、明示的な解放 |
 | [Python API](/ja/api/python) | `formulon`, `Workbook`, `Value`, `FormulonError` |
-| [CLI リファレンス](/ja/api/cli) | `eval`, `recalc`, `dump`, `paginate` |
+| [CLI リファレンス](/ja/api/cli) | `eval`, `recalc`, `dump`, `paginate`, `profiles` |
 
 概念的な挙動は先に [ワークブックエンジン](/ja/workbook/) と [互換性](/ja/compatibility/) を読んでください。

@@ -98,6 +98,8 @@ Python の `ws.get_cells_in_range(cell_range, cursor=None, limit=None)` は `Cel
 
 `ws.listCells(range?)` は、値または数式を持つセルを、シート全体か 1 つの範囲（`CellRect` または `'A1:B2'`）について行優先の順に `RangeCell[]` で返します。対象は数式セル、空でない値、スピル先のセルです。`setBlank` で書き込んだセルや書式だけのセルなど、空白のセルは含みません。Python の `list_cells()` は `Cell` レコードを返します。`getCellsInRange` と違ってカーソルも上限もなく、シートのセルを列挙する方法はこれだけで、件数とインデックスの組はありません。ブロックを密な配列で読むには `ws.getValues(range)` / `get_values(range)`（[A1 アドレスとブロックの読み書き](/ja/api/wasm#a1) を参照）、書くには `ws.setValues(a1, values)` を使います。
 
+3 つの読み取りの使い分けは次のとおりです。空白も含めてすべての位置に値の入った密な格子が欲しいときは `getValues`、中身のあるセルだけを列挙したいときは `listCells`、大きな範囲をカーソルと上限でページングしたいときは `getCellsInRange` を使います。
+
 ## 構造編集
 
 行・列の挿入 / 削除は影響を受ける数式を自動で書き換えます。
@@ -194,7 +196,7 @@ JavaScript の `wb.setCellStyle(record)` は `name`、`xfId`、`builtinId`、`iL
 
 `getWorkbookProtection()` / `setWorkbookProtection(protection)` は `<workbookProtection>` を読み取り、置き換えます。対象は `lockStructure`、`lockWindows`、`lockRevision`、従来形式のパスワードハッシュ、`workbook*` と `revisions*` のアルゴリズム・ハッシュ・ソルト・スピン回数です。ハッシュはホストが計算した値のまま保存され、エンジンはロックを強制せず、レコードがモデル化していない属性は保持されます。すべて空のレコードを渡すと要素を削除します。Python では `WorkbookProtection` を使う `get_workbook_protection()` / `set_workbook_protection()` です。
 
-シートの `<protectedRange>` は `ws.listProtectedRanges()` で列挙し、`ws.addProtectedRange(range)`、`ws.updateProtectedRange(protectedRange, range)`、`ws.removeProtectedRange(protectedRange)` で管理します。`protectedRange` はエントリの番号か名前です。各エントリは `name`（空でなく、シート内で一意）、1 つ以上の `CellRect` を並べた `ranges`、パスワードハッシュ、アルゴリズム、ソルト、スピン回数、セキュリティ記述子のフィールドを持ちます。範囲は行・列の編集に追随して移動します。Python では `list_protected_ranges()`、`add_protected_range()`、`update_protected_range()`、`remove_protected_range()` です。
+シートの `<protectedRange>` は `ws.listProtectedRanges()` で列挙し、`ws.addProtectedRange(range)`、`ws.updateProtectedRange(protectedRange, patch)`、`ws.removeProtectedRange(protectedRange)` で管理します。`protectedRange` はエントリの番号か名前です。各エントリは `name`（空でなく、シート内で一意）、1 つ以上の `CellRect` を並べた `ranges`、パスワードハッシュ、アルゴリズム、ソルト、スピン回数、セキュリティ記述子のフィールドを持ちます。範囲は行・列の編集に追随して移動します。更新ではパッチに書いたキーだけが変わります。`ranges` を省略すると、エンジンが解析できなかった範囲も含めて保存済みの範囲が残り、空の `ranges` は `StatusCode.InvalidArgument` で失敗します。`listProtectedRanges()` で読んだ `ProtectedRange` はそのままパッチとして渡せ、パスワードやハッシュのフィールドは空文字列で消去できます。Python では `list_protected_ranges()`、`add_protected_range()`、`update_protected_range()`（キーワード専用で既定値は `UNCHANGED`）、`remove_protected_range()` です。
 
 ### テーブルと AutoFilter
 
@@ -202,7 +204,7 @@ WASM、Native Node、Python は `wb` でワークシートテーブルを作成�
 
 テーブルの作成と名前変更では、Excel が受け付けない `displayName` に `StatusCode.InvalidArgument` を投げます。対象は `T1` のようなセル番地、`R2D2` のように R1C1 形式の参照で始まる名前、`TRUE` と `FALSE`、数字で始まる名前、空白を含む名前、ほかのテーブルや定義名がすでに使っている名前です。作成時は、ほかのテーブル、ピボットテーブル、データテーブル、複数セルの配列数式に重なる範囲と、結合セルの途中で切れる範囲も拒否します。範囲内に収まる結合セルは、Excel と同じく結合を解除します。`table.update` でテーブルの `rect` を変更する場合も同じ重なりを拒否し、新しい範囲に結合セルがあれば拒否します。先頭行は動かせず、見出し行のあるテーブルにはデータ行が 1 行以上必要です。
 
-`table.getProperties()` は `TableProperties` レコードを返し、テーブルの `<tableStyleInfo>`（`styleName`、`showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes`。要素がない場合は切り替えがすべて false）、`headerRowCount` と `totalsRowCount`、各列の `totalsRowFunction`・`totalsRowLabel`・`totalsRowFormula` を含みます。Python の `table.get_properties()` も同じフィールドを返します。`table.update(input)` はスタイルと切り替え（`styleName` を空にするとスタイルを削除）、および `headerRow` / `totalsRow` フラグを変更します（Python ではキーワード引数）。`table.setColumnTotals(column, { function, label, formula })`（Python は `set_column_totals()`）は 1 列の集計行の関数を設定し、`'custom'` では `formula` が必須です。集計行が表示されている間は、その列の集計セルが設定に追随します。組み込み関数なら `SUBTOTAL(109,Table[Column])` などの 1xx コード、カスタムなら指定した数式、それ以外ならラベルのテキストです。`totalsRow` を有効にすると、全列の集計セルを書き込みます。
+`table.getProperties()` は `TableProperties` レコードを返し、テーブルの `<tableStyleInfo>`（`styleName`、`showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes`。要素がない場合は切り替えがすべて false）、真偽値の `headerRow` と `totalsRow`、各列の `totalsRowFunction`・`totalsRowLabel`・`totalsRowFormula` を含みます。Python の `table.get_properties()` も同じフィールドを返します。`table.update(patch)` はパッチに書いたキーだけを変更します。対象はスタイル（`styleName: null` で削除）、切り替え、`headerRow` / `totalsRow` フラグ、名前、そしてテーブルを広げ縮めする `range`（A1 文字列か、テーブル自身のシートの `SheetRect`）です。Python では既定値が `UNCHANGED` のキーワード引数です。`table.setColumnTotals(column, { function, label, formula })`（Python は `set_column_totals()`）は 1 列の集計行の関数を設定し、`'custom'` では `formula` が必須です。集計行が表示されている間は、その列の集計セルが設定に追随します。組み込み関数なら `SUBTOTAL(109,Table[Column])` などの 1xx コード、カスタムなら指定した数式、それ以外ならラベルのテキストです。`totalsRow` を有効にすると、全列の集計セルを書き込みます。
 
 `table.update()` に `name` を渡すと（Python は `table.update(name=...)`、C は `fm_workbook_rename_table`）、テーブルの名前と表示名を変更し、旧名を使う構造化参照を、セルの数式、定義名、条件付き書式、入力規則、計算列と集計行の数式、グラフ系列の中で書き換えます。そのテーブルを元にしたピボットキャッシュも追随します。参照としてテーブル名だけを書いた式は書き換えず、更新は全か無かで適用されます。
 
@@ -244,7 +246,7 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 
 ### ピボットキャッシュのワークシート参照
 
-API で新しく作成したピボットテーブルは、保存前にキャッシュのワークシートソースを設定する必要があります。JavaScript では `PivotCache` ハンドルの `cache.setWorksheetSource({ present: true, ref: 'A1:C10', sheet: 'Data' })`、Python では `cache.set_worksheet_source(PivotWorksheetSource(ref='A1:C10', sheet='Data'))` を使います。シートが空でも宣言した範囲があれば十分です。ワークシートソースのない新規キャッシュを保存すると失敗します。ファイルから読み込んだキャッシュには対応するソース情報が残りますが、元がワークシート以外や外部ソースの場合もあります。
+API で新しく作成したピボットテーブルは、保存前にキャッシュのワークシートソースを設定する必要があります。JavaScript では `PivotCache` ハンドルの `cache.setWorksheetSource({ ref: 'A1:C10', sheet: 'Data' })`、Python では `cache.set_worksheet_source(ref='A1:C10', sheet='Data')` を使います。`setWorksheetSource(null)`（Python は `set_worksheet_source(None)`）でソースを消去します。シートが空でも宣言した範囲があれば十分です。ワークシートソースのない新規キャッシュを保存すると失敗します。ファイルから読み込んだキャッシュには対応するソース情報が残りますが、元がワークシート以外や外部ソースの場合もあります。
 
 ### ページ分割
 

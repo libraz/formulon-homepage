@@ -1,5 +1,5 @@
 ---
-description: formulon コマンドラインツールのリファレンスです。eval、recalc、dump、paginate の各コマンドとオプション、終了コード、損失警告を扱います。
+description: formulon コマンドラインツールのリファレンスです。eval、recalc、dump、paginate、profiles の各コマンドとオプション、終了コード、損失警告を扱います。
 ---
 
 # CLI リファレンス
@@ -15,11 +15,11 @@ formulon --version
 formulon --help
 ```
 
-`<command>` は `eval`、`recalc`、`dump`、`paginate` のいずれかです。どのコマンドも位置引数を 1 つだけ取り（`eval` は数式、それ以外は入力パス）、次の共通オプションを受け付けます。
+`<command>` は `eval`、`recalc`、`dump`、`paginate`、`profiles` のいずれかです。`eval`、`recalc`、`dump`、`paginate` は位置引数を 1 つだけ取り（`eval` は数式、それ以外は入力パス）、次の共通オプションを受け付けます。[`profiles`](#profiles) は位置引数も共通オプションも取りません。
 
 | オプション | 効果 |
 | --- | --- |
-| `--profile <id>` | Excel の挙動プロファイル。既定値は `win-365-en_US` で、28 個の ID から選ぶ。不明な ID は使い方エラーになり、対応する ID の一覧を表示する |
+| `--profile <id>` | Excel プロファイル。既定値は `win-365-en_US` で、28 個の ID から選ぶ。不明な ID は使い方エラーになり、対応する ID の一覧を表示する |
 | `--now <date[Thh:mm:ss]>` | `NOW()`、`TODAY()`、相対日付フィルターをローカル時刻に固定する。形式は `YYYY-MM-DD`（0 時）または `YYYY-MM-DDThh:mm:ss` で、範囲は 1900-01-01 から 9999-12-31。保存するワークブックには記録しない |
 | `-h`、`--help` | そのコマンドの使い方を stdout に出して `0` で終了 |
 | `--version` | エンジンのバージョンを出して `0` で終了 |
@@ -130,6 +130,14 @@ vertical_breaks=4
 ```
 
 印刷範囲や改ページ位置が複数ある場合はカンマで区切ります。改ページがないシートでは値が空になります（`horizontal_breaks=`）。
+
+## `profiles` {#profiles}
+
+```sh
+formulon profiles [--json] [--]
+```
+
+対応する Excel プロファイル ID を、エンジンが列挙する順に 1 行に 1 つ出力します。`--profile` が受け付ける ID はこれです。`--json` を付けると、代わりに `{"format":1,"profiles":[...]}` を出力します。ワークブックも共通オプションも取らず、それ以外の引数は使い方エラー（終了コード `64`）です。
 
 ## 損失の警告 {#loss-warnings}
 

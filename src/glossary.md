@@ -1,5 +1,5 @@
 ---
-description: Definitions of Formulon terms such as dirty cell, precedents, spill, round trip, Excel compatibility profile, and MCP session.
+description: Definitions of Formulon terms such as dirty cell, precedents, spill, round trip, Excel profile, and MCP session.
 ---
 
 # Glossary
@@ -14,7 +14,7 @@ These terms describe workbook data, calculation, and the layers that expose the 
 | Runtime | The environment running the application, such as a browser or Node process | [Runtimes](/runtimes/) |
 | Surface | A host-facing API and distribution format, such as WASM, Python, or CLI | [Choose a surface](/start/choose-runtime) |
 | Binding | Code that exposes the shared core to a host language | [Bindings](/development/bindings) |
-| Excel compatibility profile | Runtime rules for the Excel platform and locale being modeled, such as `mac-365-ja_JP`; not saved in the workbook | [Locale profiles](/compatibility/locale-profiles) |
+| Excel profile | Runtime rules for the Excel platform and locale being modeled, such as `mac-365-ja_JP`; not saved in the workbook | [Locale profiles](/compatibility/locale-profiles) |
 | UI locale | The language of Cell's controls; a mounted locale change also coordinates its workbook profile | [Language switching](/cell/language-switching) |
 | UI profile | A Cell configuration such as `embedded` or `full` that chooses controls and features | [Options](/cell/options) |
 | Invariant formula | Stored formula text using common English function names and separators, independent of displayed locale | [Formula language](/workbook/language) |

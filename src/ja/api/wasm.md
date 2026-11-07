@@ -479,7 +479,7 @@ try {
 
 `wb.getThemeFonts()` はテーマの 4 つの書体を返します。`wb.getThemeScriptFont({ major, script })` は 1 つのスクリプトのエントリを読み、`wb.setThemeScriptFont({ major, script, typeface })` は 1 つを変更または追加します。既定値と `Jpan` のフォールバック規則は [表示とレイアウト](/ja/workbook/presentation) に記載があります。
 
-`pivot.addFieldSharedItem(fieldIndex, cacheIndex, visible)` は、手動フィルター項目を、結び付いたキャッシュフィールドの共有項目インデックスで指定します。空白のピボットメンバーを特定できるのはこの形式だけです。`pivot.addFieldItem()` に空の名前を渡してもテキスト一致になるため、空白メンバーは特定できません。解決できないインデックスは受け付けられますが、何もフィルターしません。
+`pivot.addFieldSharedItem(fieldIndex, cacheIndex, { visible })` は、手動フィルター項目を、結び付いたキャッシュフィールドの共有項目インデックスで指定します。空白のピボットメンバーを特定できるのはこの形式だけです。`pivot.addFieldItem()` に空の名前を渡してもテキスト一致になるため、空白メンバーは特定できません。解決できないインデックスは受け付けられますが、何もフィルターしません。
 
 入力規則の入力では、`allowBlank` を省略すると `false` になります。空のセルを許可するには `allowBlank: true` を渡してください。
 

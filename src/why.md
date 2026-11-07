@@ -36,7 +36,7 @@ Formulon is for products that need to calculate Excel workbooks without running 
 | Option | Use it when | Where Formulon differs |
 | --- | --- | --- |
 | Excel itself | You need the real application, VBA, Power Query, live connections, or a final visual review | Runs headless in a browser, service, or job; no desktop app to automate |
-| A desktop office suite in batch mode | You convert files in bulk and can accept that suite's calculation behavior | Targets measured Excel behavior per locale profile |
+| A desktop office suite in batch mode | You convert files in bulk and can accept that suite's calculation behavior | Targets measured Excel behavior per Excel profile |
 | A formula-only library | You evaluate formulas but never open or save `.xlsx` | Reads, edits, and writes the workbook itself |
 | A cloud spreadsheet API | The workbook already lives in that hosted product | Calculates locally; the file is not sent to a hosted service |
 
