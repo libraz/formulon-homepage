@@ -15,7 +15,7 @@ Evaluate a formula on its own when you need a spreadsheet result without loading
     {
       title: 'Which evaluation do you need?',
       nodes: [
-        { label: 'evalFormula / eval_formula', note: 'One-shot, at A1 of a blank workbook' },
+        { label: 'evaluateFormula / evaluate_formula', note: 'One-shot, at A1 of a blank workbook' },
         { label: 'sheet.evaluateFormula', note: 'Read-only; JS/WASM and Native Node' },
         { label: 'setFormula + recalc()', note: 'Persists; joins the dependency graph' }
       ]
@@ -32,26 +32,26 @@ The one-shot API evaluates the formula in a fresh workbook. This example uses th
 ::: code-group
 
 ```ts [WASM]
-import createFormulon, { ValueKind } from '@libraz/formulon'
+import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
-const result = formulon.evalFormula('=SUM(1,2,3)')
-if (result.kind === ValueKind.Number) console.log(result.number) // 6
+const result = formulon.evaluateFormula('=SUM(1,2,3)')
+console.log(formulon.toNative(result)) // 6
 ```
 
 ```ts [Native Node]
-import createFormulon, { ValueKind } from '@libraz/formulon-native'
+import createFormulon from '@libraz/formulon-native'
 
 const formulon = await createFormulon()
-const result = formulon.evalFormula('=SUM(1,2,3)')
-if (result.kind === ValueKind.Number) console.log(result.number) // 6
+const result = formulon.evaluateFormula('=SUM(1,2,3)')
+console.log(formulon.toNative(result)) // 6
 ```
 
 ```python [Python]
 import formulon
 
-value = formulon.eval_formula("=SUM(1,2,3)")
-print(value.to_python())
+value = formulon.evaluate_formula("=SUM(1,2,3)")
+print(value.to_python())  # 6.0
 ```
 
 ```sh [CLI]
@@ -59,6 +59,8 @@ formulon eval '=SUM(1,2,3)'
 ```
 
 :::
+
+`formulon.toNative(value)` turns a `Value` into a plain JavaScript value: `null` for a blank, a number, a boolean or a string. An error, array, reference or lambda value is returned as it is, so check `kind` when the formula can fail. Python's `value.to_python()` does the same and returns an `ExcelError` for an error value.
 
 ## Try it in the browser
 

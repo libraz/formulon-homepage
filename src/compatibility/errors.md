@@ -65,7 +65,7 @@ The panel below reads that set out of the running engine and runs both channels 
 | C ABI | non-zero `fm_status_t` plus `fm_last_error_message()` / `fm_last_error_context()` |
 | MCP | MCP error response with structured payload |
 
-A lookup by natural key that finds nothing and is documented to return `null` (`getDefinedName`, `getComment`, `parseReference`) does not throw. A call that names a table, pivot, conditional-format rule, protected range or drawing object that is not there (`removeTable('Missing')`, `removeDrawingObject(id)`, `getChartData(id)`) throws `StatusCode.NotFound`, and a number past the end of a list throws `IndexOutOfRange`.
+A lookup by natural key that finds nothing and is documented to return `null` (`getDefinedName`, `getComment`, `parseReference`) does not throw. A call that names a table, pivot, conditional-format rule, protected range or drawing object that is not there (`removeTable('Missing')`, `removeDrawing(id)`, `ws.chart(id)`) throws `StatusCode.NotFound`, and a number past the end of a list throws `IndexOutOfRange`.
 
 The Python exceptions are subclasses of `FormulonError`, chosen by `code`. Each subclass also derives from a builtin, so a generic `except` clause catches the matching failure:
 
@@ -111,7 +111,7 @@ Malformed formula text has different outcomes depending on where it enters the e
 | --- | --- | --- |
 | `ws.setFormula()` / `ws.set_formula()` | Thrown `FormulonError` with `StatusCode.ParserUnexpectedToken` (1000) | The existing cell formula and cached value remain unchanged. |
 | Imported workbook containing malformed stored formula text | The stored text is retained; after `recalc()`, the cell evaluates to `#NAME?` | Loading preserves the workbook record so it can be inspected or rewritten. |
-| `ws.evaluateFormula()` / `evalFormula()` / `eval_formula()` | A returned `Value` of kind `Error` holding `#NAME?`; the call does not throw | Read-only; no cell or dependency graph is changed. |
+| `ws.evaluateFormula()` / `formulon.evaluateFormula()` / `formulon.evaluate_formula()` | A returned `Value` of kind `Error` holding `#NAME?`; the call does not throw | Read-only; no cell or dependency graph is changed. |
 
 A formula that nests more than 65 function calls is refused as Excel refuses it, with the parse diagnostic `NestedFormulaTooDeep`; the setter throws `ParserUnexpectedToken` and the cell keeps its previous formula. Up to 256 grouping parentheses and 1024 unary signs parse and evaluate.
 

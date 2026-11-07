@@ -40,6 +40,7 @@ Formulon is a headless spreadsheet calculation engine. Choose where it will run,
 | Install packages | [Install](/start/install) |
 | Evaluate a single formula | [Evaluate a formula](/start/evaluate) |
 | Recalculate a workbook | [Recalculate a workbook](/start/recalculate) |
+| Read values, format cells, edit pivots and charts | [Common tasks](/start/tasks) |
 | Fix common integration failures | [Troubleshooting](/start/troubleshooting) |
 | Start from a concrete workflow | [Scenarios](/scenarios/) |
 

@@ -11,7 +11,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 | 層 | 例 | Formulon の API |
 | --- | --- | --- |
 | 保存値 | `0.25` | `ws.getValue()` |
-| 表示形式 | `0%` | `ws.getEffectiveStyle()` が書式コードを返す |
+| 表示形式 | `0%` | `ws.getCellFormat()` が書式コードを読み、`ws.setCellFormat()` が変更する |
 | 表示用テキスト | `25%` | `ws.getDisplayText()` または `wb.formatValue()` |
 | セルの描画 | UI 上の文字列、塗りつぶし、枠線、選択状態 | [formulon-cell](/ja/cell/) のようなホスト側のレンダラー |
 | 条件付き書式 | 条件に合うセルの見た目を変えるルール | 条件付き書式 API で評価。基本スタイルとは別に扱う |
@@ -22,7 +22,18 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 `ws.getDisplayText(row, col)` は、セルの有効な表示形式を使って保存値を 1 つ表示用テキストに変換します。結果は `{ text, displayStatus }`（Python は `text` と `display_status` を持つ `DisplayText`）で、`displayStatus` は `DisplayStatus.Ok`、`Overflow`、`InvalidFormat` のいずれかです。オーバーフロー（たとえば負の数に日付の表示形式を適用した場合）のテキストは `########` で、不正な書式コードは標準の表示になります。`wb.formatValue(value, formatCode)` はセルを読まず、指定した形式で値を変換します。
 
-`ws.getView()` は、ズーム、固定する行と列の数、タブの表示状態、枠線、行列見出し、ゼロ表示、右から左への表示、タブ選択、表示モード、スクロール起点（`topLeftRow`、`topLeftCol`）、ペイン起点（`paneTopLeftRow`、`paneTopLeftCol`）、分割位置（`splitX`、`splitY`）、`showFormulas`、`showOutlineSymbols` を読み取ります。書き込みは 1 回の呼び出しで行います。`ws.setView(patch)` は `SheetView` のフィールド（`zoomScale`、`freezeRows`、`freezeCols`、`splitX`、`splitY`、`topLeftRow`、`topLeftCol`、`paneTopLeftRow`、`paneTopLeftCol`、`visibility`、`showGridLines`、`showRowColHeaders`、`showZeros`、`showFormulas`、`showOutlineSymbols`、`rightToLeft`、`tabSelected`、`viewMode`）の任意の部分集合を受け取り、省略したキーは値を保ちます。`ws.setView({ zoomScale: 125, showGridLines: false })` はその 2 項目だけを変更し、`{}` は何も変更せず、キーに `null` を渡すと `TypeError` です。Python では `ws.set_view(zoom_scale=125, show_grid_lines=False)` と書きます。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
+`ws.getView()` は `SheetView` レコード全体を返し、`ws.setView(patch)` はそのフィールドの任意の部分集合を書き込みます。省略したキーは値を保ちます。Python ではフィールド名が snake_case（`zoom_scale`、`show_grid_lines`）になります。
+
+| グループ | フィールド |
+| --- | --- |
+| ズームと表示モード | `zoomScale`、`viewMode`、`rightToLeft` |
+| 固定と分割 | `freezeRows`、`freezeCols`、`splitX`、`splitY`（twips） |
+| スクロール起点 | `topLeftRow`、`topLeftCol` |
+| ペイン起点 | `paneTopLeftRow`、`paneTopLeftCol` |
+| 描画する要素 | `showGridLines`、`showRowColHeaders`、`showZeros`、`showFormulas`、`showOutlineSymbols` |
+| タブ | `visibility`、`tabSelected` |
+
+`ws.setView({ zoomScale: 125, showGridLines: false })` はその 2 項目だけを変更し、`{}` は何も変更せず、キーに `null` を渡すと `TypeError` です。Python では `ws.set_view(zoom_scale=125, show_grid_lines=False)` と書きます。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
 
 `topLeftRow` と `topLeftCol` はスクロール起点を設定します。固定または分割されたビューでは、`paneTopLeftRow` と `paneTopLeftCol` で右下ペインの最初の表示セルを設定します。このセルは固定した行と列より後ろにある必要があり、ペインのないビューにこれを設定するパッチは `StatusCode.InvalidArgument` で拒否されます。検査はマージ後の状態に対して行うため、ペインがまだないビューでも `setView({ freezeRows: 1, paneTopLeftRow: 3 })` は受け付けられます。固定を変更すると、ペイン起点は固定されていない最初のセルに戻ります。
 

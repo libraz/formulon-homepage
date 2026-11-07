@@ -11,7 +11,7 @@ The value stored in a cell, its number format, and its displayed text are separa
 | Layer | Example | Formulon API |
 | --- | --- | --- |
 | Stored value | `0.25` | `ws.getValue()` |
-| Number format | `0%` | `ws.getEffectiveStyle()` reports the format code |
+| Number format | `0%` | `ws.getCellFormat()` reads the format code, and `ws.setCellFormat()` changes it |
 | Display text | `25%` | `ws.getDisplayText()` or `wb.formatValue()` |
 | Rendered cell | Text, fill, grid, and selection drawn in a UI | A host renderer such as [formulon-cell](/cell/) |
 | Conditional format | A rule that changes how a matching cell should look | Evaluate with the conditional-format API; it is separate from the base effective style |
@@ -22,7 +22,18 @@ Geometry uses different units from stored values. The saved column width is expr
 
 `ws.getDisplayText(row, col)` (or `ws.getDisplayText('A1')`) renders one stored value with its effective number format. The result is `{ text, displayStatus }` (Python `DisplayText` with `text` and `display_status`), and `displayStatus` is `DisplayStatus.Ok`, `Overflow`, or `InvalidFormat`. An overflow, such as a date format applied to a negative number, has the text `########`; an invalid format code renders as General. `wb.formatValue(value, formatCode)` applies a supplied format without reading a cell.
 
-`ws.getView()` reads zoom, frozen row and column counts, tab visibility, gridlines, row and column headers, zero display, right-to-left mode, tab selection, view mode, scroll origin (`topLeftRow`, `topLeftCol`), pane origin (`paneTopLeftRow`, `paneTopLeftCol`), split offsets (`splitX`, `splitY`), `showFormulas`, and `showOutlineSymbols`. One call writes them: `ws.setView(patch)` takes any subset of the `SheetView` fields (`zoomScale`, `freezeRows`, `freezeCols`, `splitX`, `splitY`, `topLeftRow`, `topLeftCol`, `paneTopLeftRow`, `paneTopLeftCol`, `visibility`, `showGridLines`, `showRowColHeaders`, `showZeros`, `showFormulas`, `showOutlineSymbols`, `rightToLeft`, `tabSelected`, `viewMode`), and an omitted key keeps its value. `ws.setView({ zoomScale: 125, showGridLines: false })` changes those two fields only; `{}` changes nothing, and `null` for a key throws `TypeError`. Python spells it `ws.set_view(zoom_scale=125, show_grid_lines=False)`. Sheet protection (`ws.getSheetProtection` / `ws.setSheetProtection`) is metadata; the calculation engine does not enforce locks.
+`ws.getView()` returns the whole `SheetView` record, and `ws.setView(patch)` writes any subset of its fields; an omitted key keeps its value. Python spells the fields in snake_case (`zoom_scale`, `show_grid_lines`).
+
+| Group | Fields |
+| --- | --- |
+| Zoom and mode | `zoomScale`, `viewMode`, `rightToLeft` |
+| Freeze and split | `freezeRows`, `freezeCols`, `splitX`, `splitY` (twips) |
+| Scroll origin | `topLeftRow`, `topLeftCol` |
+| Pane origin | `paneTopLeftRow`, `paneTopLeftCol` |
+| What is drawn | `showGridLines`, `showRowColHeaders`, `showZeros`, `showFormulas`, `showOutlineSymbols` |
+| Tab | `visibility`, `tabSelected` |
+
+`ws.setView({ zoomScale: 125, showGridLines: false })` changes those two fields only; `{}` changes nothing, and `null` for a key throws `TypeError`. Python writes `ws.set_view(zoom_scale=125, show_grid_lines=False)`. Sheet protection (`ws.getSheetProtection` / `ws.setSheetProtection`) is metadata; the calculation engine does not enforce locks.
 
 `topLeftRow` and `topLeftCol` set the scroll origin. In a frozen or split view, `paneTopLeftRow` and `paneTopLeftCol` set the first visible cell of the lower-right pane; the cell must lie past the frozen rows and columns, and a patch that sets them on a view without panes is rejected with `StatusCode.InvalidArgument`. The check runs on the merged state, so `setView({ freezeRows: 1, paneTopLeftRow: 3 })` is accepted on a view that has no panes yet. Changing the freeze resets the pane origin to the first unfrozen cell.
 
@@ -34,7 +45,7 @@ A resave keeps the view attributes the model does not expose: `windowProtection`
 
 ## Geometry
 
-`ws.getCellRectPt(range, mode)` returns the rectangle covering an inclusive `CellRect` (or `'A1:B2'`), measured in points from the top-left corner of A1. `ws.getColumnWidthPt(col, mode?)` and `ws.getRowHeightPt(row)` return effective dimensions; hidden rows and columns contribute zero. `GeometryMode.Display` uses the screen width model, while `GeometryMode.Print` uses the DPI-stable model used by pagination. `ws.getWidthModel(mode)` reports the Normal-font calibration and the character-to-point conversion. `ws.convertColumnCharsToPt(chars, mode?)` and `ws.convertColumnPtToChars(pt, mode?)` convert the two units. The mode is the last argument and defaults to `GeometryMode.Display`; a call that still passes the mode first throws `RangeError`, except that a mode of `0` or `1` in the first position can be misread (Python `convert_column_chars_to_pt(chars, mode=GeometryMode.DISPLAY)`).
+`ws.getCellRectPt(range, mode)` returns the rectangle covering an inclusive `CellRect` (or `'A1:B2'`), measured in points from the top-left corner of A1. `ws.getColumnWidthPt(col, mode?)` and `ws.getRowHeightPt(row)` return effective dimensions; hidden rows and columns contribute zero. `GeometryMode.Display` uses the screen width model, while `GeometryMode.Print` uses the DPI-stable model used by pagination. `ws.getWidthModel(mode)` reports the Normal-font calibration and the character-to-point conversion. `ws.convertColumnCharsToPt(chars, mode?)` and `ws.convertColumnPtToChars(pt, mode?)` convert the two units. The mode is the last argument and defaults to `GeometryMode.Display`; passing the mode first throws `RangeError`, except that a mode of `0` or `1` in the first position can be misread (Python `convert_column_chars_to_pt(chars, mode=GeometryMode.DISPLAY)`).
 
 Column widths are Excel's stored width, as `<col width>` holds it: characters with the column padding included. With Calibri 11 as the Normal font, the column Excel displays as 8.43 characters is stored as 9.140625. `ws.setColumnWidth`, `ws.listColumnOverrides`, `convertColumnCharsToPt`, `convertColumnPtToChars`, and the default column width all use this unit. On screen, `convertColumnCharsToPt` snaps the width to whole pixels of the Normal font's maximum digit width, and `convertColumnPtToChars` returns the stored width for a given point size. Print layout on a workbook with an empty font table uses the Calibri 11 model.
 

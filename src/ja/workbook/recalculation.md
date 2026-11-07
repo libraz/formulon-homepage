@@ -115,7 +115,7 @@ print(wb.get_pinned_now())  # None
 
 ## 計算設定の保存
 
-計算モード（`wb.getCalcMode()` / `wb.setCalcMode()`。値は `CalcMode.Auto`、`Manual`、`AutoNoTable`。Python では `get_calc_mode()` / `set_calc_mode()`）と反復計算の設定は、ワークブックを開いている間の状態です。ホストの UI にモードを表示することはできますが、`AutoNoTable` 以外ではエンジンはモードに従って動作を変えません。
+計算モード（`wb.getCalcMode()` / `wb.setCalcMode()`。値は `CalcMode.Auto`、`Manual`、`AutoNoTable`。Python では `get_calc_mode()` / `set_calc_mode()`）と反復計算の設定は、ワークブックを開いている間の状態です。計算モードはファイルに保存される設定です。エンジンが再計算するのは `recalc()` を呼んだときだけで、`Auto` でも自動では計算しません。ホストの UI にモードを表示することはできますが、`AutoNoTable` 以外ではエンジンはモードに従って動作を変えません。
 
 `<calcPr>` のほかの設定にも型付きのアクセサーがあり、要素の属性はすべて再保存後も保持されます。
 

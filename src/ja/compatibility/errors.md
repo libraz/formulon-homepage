@@ -65,7 +65,7 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 | C ABI | 非ゼロ `fm_status_t` + `fm_last_error_message()` / `fm_last_error_context()` |
 | MCP | 構造化データを含む MCP エラー応答 |
 
-自然キーの検索で何も見つからず、`null` を返すと文書化されているメソッド（`getDefinedName`、`getComment`、`parseReference`）は、例外を送出しません。存在しないテーブル、ピボット、条件付き書式のルール、保護範囲、描画オブジェクトを指定した呼び出し（`removeTable('Missing')`、`removeDrawingObject(id)`、`getChartData(id)`）は `StatusCode.NotFound` を投げ、一覧の末尾を超える番号は `IndexOutOfRange` を投げます。
+自然キーの検索で何も見つからず、`null` を返すと文書化されているメソッド（`getDefinedName`、`getComment`、`parseReference`）は、例外を送出しません。存在しないテーブル、ピボット、条件付き書式のルール、保護範囲、描画オブジェクトを指定した呼び出し（`removeTable('Missing')`、`removeDrawing(id)`、`ws.chart(id)`）は `StatusCode.NotFound` を投げ、一覧の末尾を超える番号は `IndexOutOfRange` を投げます。
 
 Python の例外はすべて `FormulonError` のサブクラスで、`code` によって選ばれます。各サブクラスは組み込み例外も継承するので、汎用の `except` 節でも対応する失敗を捕捉できます。
 
@@ -111,7 +111,7 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 | --- | --- | --- |
 | `ws.setFormula()` / `ws.set_formula()` | `StatusCode.ParserUnexpectedToken`（1000）の `FormulonError` が送出されます | 既存セルの数式とキャッシュ値は変わりません。 |
 | 不正な保存済み数式を含むインポート済みワークブック | 保存テキストは保持され、`recalc()` 後にセルは `#NAME?` になります | ワークブック記録を保持するため、内容を確認して書き換えられます。 |
-| `ws.evaluateFormula()` / `evalFormula()` / `eval_formula()` | 種類が `Error` で `#NAME?` を持つ `Value` が返ります。呼び出しは例外を送出しません | 読み取り専用で、セルや依存グラフは変わりません。 |
+| `ws.evaluateFormula()` / `formulon.evaluateFormula()` / `formulon.evaluate_formula()` | 種類が `Error` で `#NAME?` を持つ `Value` が返ります。呼び出しは例外を送出しません | 読み取り専用で、セルや依存グラフは変わりません。 |
 
 関数呼び出しが 65 段を超えてネストした数式は、Excel と同じく解析診断 `NestedFormulaTooDeep` で拒否されます。setter は `ParserUnexpectedToken` を送出し、セルは以前の数式を保ちます。丸括弧 256 段、単項符号 1024 個までは解析と評価ができます。
 

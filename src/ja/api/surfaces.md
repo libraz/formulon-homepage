@@ -52,7 +52,7 @@ description: Formulon の JavaScript/WASM、Native Node、Python、CLI、C の�
 
 ## メソッド差分 {#method-differences}
 
-3 つのライブラリ用バインディングは、ワークブックモデル、`Workbook` と `Sheet` の分担、ジオメトリ、テーマとスタイル、型付き AutoFilter、テーブル、入力規則、コメント、画像、ピボットテーブル、印刷設定、プロファイル関連のヘルパーを共通で持ちます。名前は `wb.`（`Workbook`）、`ws.`（`Sheet`）、`formulon.`（モジュールまたはパッケージのオブジェクト）で示します。違いがあるのは次の項目です。
+3 つのライブラリ用バインディングは、ワークブックモデル、`Workbook` と `Sheet` の分担、ハンドルクラス（`Table`、`Pivot`、`PivotCache`、`Drawing` と `Picture`、`Chart`、`Shape`、`Slicer`）、ジオメトリ、テーマとスタイル、型付き AutoFilter、テーブル、入力規則、コメント、画像、ピボットテーブル、印刷設定、プロファイル関連のヘルパーを共通で持ちます。名前は `wb.`（`Workbook`）、`ws.`（`Sheet`）、`formulon.`（モジュールまたはパッケージのオブジェクト）、ハンドルの変数名（`pivot.`、`chart.`、`table.`）で示します。違いがあるのは次の項目です。
 
 | 機能 | WASM | Native Node | Python |
 | --- | --- | --- | --- |
@@ -66,6 +66,7 @@ description: Formulon の JavaScript/WASM、Native Node、Python、CLI、C の�
 | 失敗の型とコード | `FormulonError`。`code` は `StatusCode.InvalidArgument` | WASM と同じ | サブクラスを持つ `FormulonError`。`code` は `StatusCode.INVALID_ARGUMENT` |
 | エラーの表示名 | `ErrorDisplayName[code]` | `ErrorDisplayName[code]` | `ErrorCode.display_name` |
 | セルへの添字アクセス | —（`ws.getValue('A1')`） | — | `ws['A1']`、`ws[row, col]`、および同じ形の代入 |
+| `Value` のネイティブな値 | `formulon.toNative(value)` | `formulon.toNative(value)` | `value.to_python()`、`ws['A1']` |
 | シートの取得 | `wb.sheet(key)`、`wb.listSheets()` | WASM と同じ | `wb[key]`、`len(wb)`、反復、`in`、および `wb.sheet(key)` |
 
 セルの引数は 3 つのバインディングすべてで `(row, col)` と A1 文字列のどちらでも受け取り、矩形は `'A1:B2'` を受け取ります。コレクションは `list*` で読み、テーブル、ピボット、条件付き書式のルール、保護範囲は番号でも名前でも指定できます。引数の契約はバインディング間で共通です。2 つの JS パッケージは、エンジン呼び出しの前にすべての位置引数を検査します。引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError` で、どちらのパッケージも既定値で補いません。型が正しい呼び出しをエンジンが拒否した場合は `FormulonError` を送出し、不正な値には `StatusCode.InvalidArgument`（2）を使います。`@libraz/formulon-native` の TypeScript 宣言は `@libraz/formulon` と同じ列挙型（`PivotAxis`、`PivotAggregation`、`PivotSortOrder` など）を使うため、一方のパッケージの型で書いたコードは他方でもコンパイルできます。Python は `Value` のペイロードを検証し（`ValueError` または `TypeError`）、整数引数の範囲を検査します（`ValueError`）。`FormulonError` のサブクラスは `ValueError`、`KeyError`、`IndexError` も兼ねます。C ABI は不正な UTF-8 を `FM_STATUS_BINDING_UTF8ENCODING_ERROR`（7002）で拒否し、インデックス、個数、アウトラインレベルの引数の範囲を検査します。どのバインディングもこれらのステータスを返します。C の公開レコードは固定レイアウトなので、ネイティブのクライアントはリンクするヘッダーに合わせて再コンパイルする必要があります。

@@ -17,11 +17,11 @@ yarn add @libraz/formulon@0.18.0
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
-const result = formulon.evalFormula('=SUM(1,2,3)')
-if (result.kind === formulon.ValueKind.Number) console.log(result.number) // 6
+const result = formulon.evaluateFormula('=SUM(1,2,3)')
+console.log(formulon.toNative(result)) // 6
 ```
 
-パッケージは ESM 専用で、ブラウザ以外では Node 22 以降が必要です。`createFormulon()` は非同期で `formulon.wasm` を読み込みます。ワーカーまたはプロセスごとに 1 回だけ呼び、返される `Formulon` オブジェクトを保持してください。このオブジェクトは凍結されており、`Workbook`、`evalFormula`、関数カタログとロケールのヘルパー、値のテーブルを持ちます。
+パッケージは ESM 専用で、ブラウザ以外では Node 22 以降が必要です。`createFormulon()` は非同期で `formulon.wasm` を読み込みます。ワーカーまたはプロセスごとに 1 回だけ呼び、返される `Formulon` オブジェクトを保持してください。このオブジェクトは凍結されており、`Workbook`、`evaluateFormula`、関数カタログとロケールのヘルパー、値のテーブルを持ちます。
 
 ## 入口を選ぶ
 

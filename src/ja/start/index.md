@@ -41,6 +41,7 @@ Formulon は、Excel の操作画面を使わずに動くスプレッドシー�
 | 1 つの数式を評価する | [数式を評価する](/ja/start/evaluate) |
 | ワークブックを再計算する | [ワークブックを再計算する](/ja/start/recalculate) |
 | よくある組み込みエラーを直す | [トラブルシュート](/ja/start/troubleshooting) |
+| 値の読み取り、セルの書式、ピボットやグラフの編集 | [よくある作業](/ja/start/tasks) |
 | 具体的な流れから始める | [利用例](/ja/scenarios/) |
 
 ## 関心事別の読み進め方

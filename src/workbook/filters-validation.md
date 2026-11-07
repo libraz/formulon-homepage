@@ -4,7 +4,7 @@ description: Apply typed AutoFilters and run data-validation checks on an in-mem
 
 # Filters and validation
 
-Typed AutoFilters and data-validation checks expose spreadsheet decisions without requiring a UI. They operate on the in-memory workbook and use zero-based row and column indices. Sheet filters and validation rules are methods of the `Sheet` handle (`ws = wb.sheet(key)`); table filters are methods of the `Workbook`, addressed by table index.
+Typed AutoFilters and data-validation checks expose spreadsheet decisions without requiring a UI. They operate on the in-memory workbook and use zero-based row and column indices. Sheet filters and validation rules are methods of the `Sheet` handle (`ws = wb.sheet(key)`); table filters are methods of the `Table` handle (`table = wb.table(key)`).
 
 An AutoFilter definition, its match results, and row visibility are separate states:
 
@@ -20,9 +20,9 @@ These operations do not run recalculation. After a state-changing operation, cal
 
 ## Typed AutoFilters
 
-`ws.getAutoFilter()` and `wb.getTableAutoFilter(tableIndex)` return the `AutoFilter`, or `null` when no filter exists. An `AutoFilter` contains an inclusive `range` (including its header), ordered `columns`, and optional `sort`. Each `AutoFilterColumn.colId` is an offset from the first column of the range. `FilterKind` selects `Values`, `Custom`, `Top10`, `Dynamic`, `Color`, or `Icon`; the corresponding fields carry values, date groups, operators, thresholds, colours, or icons. `SortBy`, `SortMethod`, and `DateTimeGrouping` describe sort and date-group state.
+`ws.getAutoFilter()` and `table.getAutoFilter()` return the `AutoFilter`, or `null` when no filter exists. An `AutoFilter` contains an inclusive `range` (including its header), ordered `columns`, and optional `sort`. Each `AutoFilterColumn.colId` is an offset from the first column of the range. `FilterKind` selects `Values`, `Custom`, `Top10`, `Dynamic`, `Color`, or `Icon`; the corresponding fields carry values, date groups, operators, thresholds, colours, or icons. `SortBy`, `SortMethod`, and `DateTimeGrouping` describe sort and date-group state.
 
-`setAutoFilter` replaces a sheet filter but does not change row visibility. `evaluateAutoFilter` is read-only and returns an `AutoFilterEval`: `firstRow` plus a Boolean `match` array for body rows. `applyAutoFilter` hides excluded rows, shows matching rows, and marks dependent formulas such as `SUBTOTAL` and `AGGREGATE` dirty; recalculate before reading their new values. It throws `StatusCode.NotFound` when the sheet has no filter. `clearAutoFilter` drops criteria and shows all body rows. `removeAutoFilter` removes the definition while leaving visibility unchanged. The table variants (`getTableAutoFilter`, `setTableAutoFilter`, `evaluateTableAutoFilter`, `applyTableAutoFilter`, `clearTableAutoFilter`, `removeTableAutoFilter`) take the table index first.
+`setAutoFilter` replaces a sheet filter but does not change row visibility. `evaluateAutoFilter` is read-only and returns an `AutoFilterEval`: `firstRow` plus a Boolean `match` array for body rows. `applyAutoFilter` hides excluded rows, shows matching rows, and marks dependent formulas such as `SUBTOTAL` and `AGGREGATE` dirty; recalculate before reading their new values. It throws `StatusCode.NotFound` when the sheet has no filter. `clearAutoFilter` drops criteria and shows all body rows. `removeAutoFilter` removes the definition while leaving visibility unchanged. `Table` has the same six members under the same names (`getAutoFilter`, `setAutoFilter`, `evaluateAutoFilter`, `applyAutoFilter`, `clearAutoFilter`, `removeAutoFilter`); Python uses snake_case.
 
 Typed writes retain `xr:uid`, `calendarType`, `extLst`, and unknown AutoFilter attributes that the model does not interpret.
 

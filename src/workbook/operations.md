@@ -17,8 +17,8 @@ Binding addresses are `(row, col)` on a `Sheet` handle, with all indices startin
 ```ts [JavaScript]
 const wb = formulon.Workbook.createDefault()
 wb.addSheet('Inputs')
-wb.renameSheet(0, 'Model')
-wb.moveSheet(1, 0)
+wb.sheet(0).rename('Model')
+wb.sheet(1).move(0)
 wb.removeSheet('Inputs')
 console.log(wb.listSheets().map((s) => s.name)) // [ 'Model' ]
 wb.dispose()
@@ -27,15 +27,15 @@ wb.dispose()
 ```python [Python]
 with Workbook.create_default() as wb:
     wb.add_sheet("Inputs")
-    wb.rename_sheet(0, "Model")
-    wb.move_sheet(1, 0)
+    wb[0].rename("Model")
+    wb[1].move(0)
     wb.remove_sheet("Inputs")
     print([s.name for s in wb.list_sheets()])  # ['Model']
 ```
 
 :::
 
-`addSheet` and `renameSheet` refuse a name that is empty, longer than 31 UTF-16 units, contains one of `: \ / ? * [ ]`, begins or ends with an apostrophe, or collides case-insensitively with another sheet; all throw `StatusCode.InvalidSheetName`. The `win-*` Excel profiles, including the default, also refuse `History` in any case; the Mac profiles accept it, as Mac Excel does. An `.xlsx` or `.xlsb` file that carries a name with a leading or trailing apostrophe fails to load with `StatusCode.IoSheetCorrupt`, because Excel refuses to open it.
+`addSheet` and `sheet.rename` refuse a name that is empty, longer than 31 UTF-16 units, contains one of `: \ / ? * [ ]`, begins or ends with an apostrophe, or collides case-insensitively with another sheet; all throw `StatusCode.InvalidSheetName`. The `win-*` Excel profiles, including the default, also refuse `History` in any case; the Mac profiles accept it, as Mac Excel does. An `.xlsx` or `.xlsb` file that carries a name with a leading or trailing apostrophe fails to load with `StatusCode.IoSheetCorrupt`, because Excel refuses to open it.
 
 `wb.getActiveSheet()` returns the `Sheet` handle of the sheet the workbook opens on, and `wb.setActiveSheet(sheet)` changes it; Python uses `get_active_sheet()` and `set_active_sheet(sheet)`. The active sheet follows sheet inserts, removals, and moves, and setting it also moves `tabSelected` to that sheet. A hidden or very hidden sheet is rejected with `StatusCode.InvalidArgument`. Hiding or removing the active sheet activates the next visible sheet to the right, else the nearest visible one on the left. Hiding or removing the only visible sheet fails with `StatusCode.InvalidArgument` and leaves the workbook unchanged; removing the only sheet fails with `StatusCode.CannotRemoveLastSheet`.
 
@@ -176,6 +176,8 @@ Python uses the snake_case form of each name.
 
 `Workbook.createDefault()` (and `fm_workbook_create_default`) starts with Excel's minimum style table: font, border, and cell-style index `0`, plus fill index `0` (`none`) and `1` (`gray125`). The first non-duplicate `wb.addFont()` or `wb.addBorder()` then returns `1`, and the first new `wb.addFill()` returns `2`. `createForProfile()` may already have a phonetic font at index `1` for a CJK locale, so always use the returned index instead of assuming a new style table starts empty.
 
+`ws.setCellFormat(range, patch)` is the high-level way to format cells: one call merges a number format, font, fill, border, alignment and protection patch into every cell of the range, and `ws.getCellFormat(cell)` reads the resulting `CellFormat`. An omitted key keeps its value, and `null` (Python `None`) clears a nullable key. A whole-column (`"D:D"`), whole-row (`"3:3"`) or whole-sheet range formats that axis, so cells entered there later take the format. Equal formats share one style record, so the index calls below are for code that manages `cellXfs` itself. Python spells it `ws.set_cell_format(rect, number_format=..., font={...})`; see [Common tasks](/start/tasks#_3-format-cells).
+
 `wb.setDefaultFont()` replaces font slot `0`. `wb.setFont()` replaces any existing font slot in place. `Font.scheme` preserves its theme-font link on load and save. A cell's effective formatting can also come from its row or column; an explicit cell style `0` overrides those defaults and is distinct from an unstyled cell.
 
 `ws.setColumnStyle()` / `set_column_style()` and `ws.setRowStyle()` / `set_row_style()` replace the style XF over an inclusive span `(first, last, xfIndex)`. Their `clearColumnStyle()` / `clearRowStyle()` counterparts remove only that style assignment and retain the span's width or height, hidden, and outline attributes. A later value in an unstyled cell can take the column or row style; a row style wins when both cover the cell.
@@ -196,13 +198,13 @@ A sheet's `<protectedRange>` entries are listed with `ws.listProtectedRanges()` 
 
 ### Tables and AutoFilter
 
-WASM, Native Node, and Python can author worksheet tables on `wb`. JavaScript uses `addTable()` / `updateTable()` / `removeTable()`; Python uses `add_table()` / `update_table()` / `remove_table()`. A table is addressed by its workbook-wide index, the position `listTables()` reports, or by its `displayName` (`wb.removeTable('Sales')`); an unknown name throws `StatusCode.NotFound`. The table's `columns` list must have exactly one name per column in `range`; when `headerRow` is enabled, the caller still writes those header cells. Partial updates preserve omitted metadata, and an existing table AutoFilter is retargeted by changing only the table's `rect`.
+WASM, Native Node, and Python can author worksheet tables on `wb`. `wb.addTable(input)` (Python `add_table()`) returns a `Table` handle, `wb.table(ref)` looks one up, `wb.listTables()` lists them, and `wb.removeTable(ref)` removes one. `ref` is the table's workbook-wide index, the position `listTables()` reports, its `displayName` (`wb.removeTable('Sales')`), or a `Table`; an unknown name throws `StatusCode.NotFound`. The handle follows its table when tables are added or removed, rows or columns are edited, or the table is renamed, and once the table is removed every member but `workbook` throws `StatusCode.NotFound`. The table's `columns` list must have exactly one name per column in `range`; when `headerRow` is enabled, the caller still writes those header cells. Partial updates preserve omitted metadata, and an existing table AutoFilter is retargeted by changing only the table's `rect`.
 
-Creating or renaming a table throws `StatusCode.InvalidArgument` for a `displayName` Excel would not accept: a cell address such as `T1`, a name starting with an R1C1 reference such as `R2D2`, `TRUE` or `FALSE`, a leading digit, a space, or a name another table or a defined name already uses. Creating one also refuses a range that overlaps another table, a PivotTable, a data table or a multi-cell array formula, or that cuts through merged cells. Merged cells wholly inside the range are unmerged, as in Excel.
+Creating or renaming a table throws `StatusCode.InvalidArgument` for a `displayName` Excel would not accept: a cell address such as `T1`, a name starting with an R1C1 reference such as `R2D2`, `TRUE` or `FALSE`, a leading digit, a space, or a name another table or a defined name already uses. Creating one also refuses a range that overlaps another table, a PivotTable, a data table or a multi-cell array formula, or that cuts through merged cells. Merged cells wholly inside the range are unmerged, as in Excel. Changing a table's `rect` refuses the same overlaps and any merged cell in the new range, keeps the first row where it is, and keeps at least one data row under a header row.
 
-`wb.listTables()` reads each table's `<tableStyleInfo>` (`styleName`, `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes`; the toggles read false when the element is absent), the `headerRowCount` and `totalsRowCount`, and each column's `totalsRowFunction`, `totalsRowLabel`, and `totalsRowFormula`. Python's `list_tables()` yields the same fields. `updateTable()` changes the style and toggles (an empty `styleName` removes the style) and the `headerRow` / `totalsRow` flags, in Python as keyword arguments. `wb.setTableColumnTotals(table, column, { function, label, formula })` (Python: `set_table_column_totals()`) sets one column's totals-row function, with `formula` required for `'custom'`. While the totals row is shown, the column's totals cell follows: `SUBTOTAL(109,Table[Column])` and the other 1xx codes for a built-in function, the formula for a custom one, else the label as text. Turning `totalsRow` on writes every column's totals cell.
+`table.getProperties()` returns a `TableProperties` record with the table's `<tableStyleInfo>` (`styleName`, `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes`; the toggles read false when the element is absent), the `headerRowCount` and `totalsRowCount`, and each column's `totalsRowFunction`, `totalsRowLabel`, and `totalsRowFormula`. Python's `table.get_properties()` yields the same fields. `table.update(input)` changes the style and toggles (an empty `styleName` removes the style) and the `headerRow` / `totalsRow` flags, in Python as keyword arguments. `table.setColumnTotals(column, { function, label, formula })` (Python: `set_column_totals()`) sets one column's totals-row function, with `formula` required for `'custom'`. While the totals row is shown, the column's totals cell follows: `SUBTOTAL(109,Table[Column])` and the other 1xx codes for a built-in function, the formula for a custom one, else the label as text. Turning `totalsRow` on writes every column's totals cell.
 
-Passing `name` to `updateTable()` (Python: `update_table(table, name=...)`; C: `fm_workbook_rename_table`) renames the table and rewrites structured references to the old name in cell formulas, defined names, conditional formats, data validations, calculated-column and totals-row formulas, and chart series. A pivot cache sourced from the table follows. A bare table name used as a reference is not rewritten, and the update is all-or-nothing.
+Passing `name` to `table.update()` (Python: `table.update(name=...)`; C: `fm_workbook_rename_table`) renames the table and rewrites structured references to the old name in cell formulas, defined names, conditional formats, data validations, calculated-column and totals-row formulas, and chart series. A pivot cache sourced from the table follows. A bare table name used as a reference is not rewritten, and the update is all-or-nothing.
 
 Custom table and PivotTable styles are listed with `wb.listTableStyles()`, read by name with `getTableStyle(name)`, added or replaced by name with `setTableStyle(style)`, and removed with `removeTableStyle(name)`. Python uses `list_table_styles()`, `get_table_style()`, `set_table_style()`, and `remove_table_style()`. A style is a name, `table` and `pivot` flags saying which objects may use it, and one `elements` entry per formatted region (`wholeTable`, `headerRow`, `firstRowStripe`, and so on) that points at a differential format by `dxfId`. The name must not be a built-in style name, and each element type may appear once. `getTableStyleDefaults()` / `setTableStyleDefaults({ tableStyle, pivotStyle })` read and write the workbook's default table and PivotTable style names; an empty string removes one.
 
@@ -242,7 +244,7 @@ Use `ws.validateValue(row, col, value)` / `validate_value()` to check a proposed
 
 ### Pivot cache sources
 
-Newly authored PivotTables must set a worksheet source on their cache before saving. Use `wb.setPivotCacheWorksheetSource(cacheId, { present: true, ref: 'A1:C10', sheet: 'Data' })` in JavaScript, or `wb.set_pivot_cache_worksheet_source(cache_id, PivotWorksheetSource(ref='A1:C10', sheet='Data'))` in Python. A declared range is enough even when the sheet has no data. Saving a newly created cache without a worksheet source fails. A loaded cache retains its supported source metadata, which may describe a non-worksheet or external source; the requirement here applies to newly authored worksheet caches.
+Newly authored PivotTables must set a worksheet source on their cache before saving. Use `cache.setWorksheetSource({ present: true, ref: 'A1:C10', sheet: 'Data' })` on the `PivotCache` handle in JavaScript, or `cache.set_worksheet_source(PivotWorksheetSource(ref='A1:C10', sheet='Data'))` in Python. A declared range is enough even when the sheet has no data. Saving a newly created cache without a worksheet source fails. A loaded cache retains its supported source metadata, which may describe a non-worksheet or external source; the requirement here applies to newly authored worksheet caches.
 
 ### Pagination
 
@@ -290,7 +292,7 @@ print([[v.to_python() for v in row] for row in rows])  # [[1.0], [2.0]]
 
 The call does not mutate the workbook or join the dependency graph, so nothing it evaluates becomes dirty on a later edit. `ws.evaluateFormula(row, col, formula)` reduces an array result to its top-left element: `=SEQUENCE(3)` returns `1`, not a 3-row spill. `ws.evaluateFormulaArray()` / `evaluate_formula_array()` return the whole array, as `{ rows, cols, cells }` in JavaScript and a list of rows in Python. A self-reference reads the target cell's cached value instead of raising `#REF!`, because the formula never joins the dependency graph. Written into a real cell, the same formula spills normally; see [Dynamic arrays](/workbook/dynamic-arrays).
 
-Python has the same scalar evaluator, `ws.evaluate_formula(a1, formula)`, next to `evaluate_formula_array()`; the module-level `formulon.eval_formula()` evaluates against a fresh one-sheet workbook instead.
+Python has the same scalar evaluator, `ws.evaluate_formula(a1, formula)`, next to `evaluate_formula_array()`; the module-level `formulon.evaluate_formula()` evaluates against a fresh one-sheet workbook instead.
 
 `ws.evaluateCfFormula(row, col, anchorRow, anchorCol, formula)` (Python `evaluate_cf_formula()`) evaluates a conditional-format predicate under the same read-only rule. It also shifts relative references from the rule's anchor and applies Excel's predicate coercion (error, blank, text, and numeric zero are `false`; any other number is `true`), so the result matches what a real rule would evaluate to at that cell. JavaScript returns it as a Boolean `Value`; Python returns a `bool`.
 

@@ -28,7 +28,7 @@ Single-formula tests prove the package loads. A representative workbook proves w
 
 ```ts
 import { readFile, writeFile } from 'node:fs/promises'
-import createFormulon, { ValueKind } from '@libraz/formulon'
+import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 const xlsxBytes = new Uint8Array(await readFile('input.xlsx'))
@@ -42,8 +42,8 @@ try {
   ws.setNumber('B4', 125000)
   wb.recalc()
 
-  const forecast = ws.getValue('B6') // holding =B4*1.1
-  if (forecast.kind === ValueKind.Number) console.log(forecast.number) // 137500
+  const forecast = formulon.toNative(ws.getValue('B6')) // holding =B4*1.1
+  console.log(forecast) // 137500
 
   await writeFile('output.xlsx', wb.save())
 } finally {
@@ -89,6 +89,8 @@ formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values output.
 ```
 
 The profile and the pinned clock are runtime state: neither is saved in the output file, so set both again after every load. `setPinnedNow` (Python `set_pinned_now`) fixes what `NOW()`, `TODAY()` and relative date filters read, which keeps date-dependent results reproducible; passing `null` (Python `None`) releases the pin. Neither setting recomputes cached values, so call `recalc()` after changing either.
+
+The calculation mode (`CalcMode`) is a setting saved in the file. The engine recalculates only when `recalc()` is called; it does not calculate on its own, `Auto` included.
 
 Call `recalc()` before saving when every formula cache in the workbook must be current. Saving writes the values currently held by the workbook; it does not run a recalculation itself. A partial recalculation may leave formula caches outside its requested dependency closure unchanged. Saving keeps the workbook structures Formulon models and passes through parts it does not model. What survives depends on the container and the feature; check [File format support](/compatibility/file-format-support) and the save diagnostics. Saving the same unchanged in-memory workbook twice produces identical bytes because each saved archive entry uses a fixed timestamp; this does not mean the output bytes match the original input file.
 

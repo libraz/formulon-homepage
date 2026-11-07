@@ -117,7 +117,7 @@ Changing iterative-calculation options, the Excel compatibility profile, or the 
 
 ## Calculation settings and file persistence
 
-Calc mode (`wb.getCalcMode()` / `wb.setCalcMode()`, with `CalcMode.Auto`, `Manual`, or `AutoNoTable`; `get_calc_mode()` / `set_calc_mode()` in Python) and iterative settings are workbook state while the workbook is open. A host UI can show the mode, but apart from `AutoNoTable` the engine does not act on it.
+Calc mode (`wb.getCalcMode()` / `wb.setCalcMode()`, with `CalcMode.Auto`, `Manual`, or `AutoNoTable`; `get_calc_mode()` / `set_calc_mode()` in Python) and iterative settings are workbook state while the workbook is open. The mode is a setting saved in the file. The engine recalculates only when `recalc()` is called; it does not calculate on its own, `Auto` included. A host UI can show the mode, but apart from `AutoNoTable` the engine does not act on it.
 
 The other `<calcPr>` settings have typed accessors too, and every attribute of the element is kept across a resave:
 

@@ -15,7 +15,7 @@ description: WASM、Native Node、Python、CLI から Excel の数式を 1 つ�
     {
       title: 'どの評価が必要か',
       nodes: [
-        { label: 'evalFormula / eval_formula', note: '空のワークブックの A1 で単発評価' },
+        { label: 'evaluateFormula / evaluate_formula', note: '空のワークブックの A1 で単発評価' },
         { label: 'sheet.evaluateFormula', note: '読み取り専用、JS/WASM と Native Node' },
         { label: 'setFormula + recalc()', note: '書き込んで保持、依存グラフに参加' }
       ]
@@ -32,26 +32,26 @@ description: WASM、Native Node、Python、CLI から Excel の数式を 1 つ�
 ::: code-group
 
 ```ts [WASM]
-import createFormulon, { ValueKind } from '@libraz/formulon'
+import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
-const result = formulon.evalFormula('=SUM(1,2,3)')
-if (result.kind === ValueKind.Number) console.log(result.number) // 6
+const result = formulon.evaluateFormula('=SUM(1,2,3)')
+console.log(formulon.toNative(result)) // 6
 ```
 
 ```ts [Native Node]
-import createFormulon, { ValueKind } from '@libraz/formulon-native'
+import createFormulon from '@libraz/formulon-native'
 
 const formulon = await createFormulon()
-const result = formulon.evalFormula('=SUM(1,2,3)')
-if (result.kind === ValueKind.Number) console.log(result.number) // 6
+const result = formulon.evaluateFormula('=SUM(1,2,3)')
+console.log(formulon.toNative(result)) // 6
 ```
 
 ```python [Python]
 import formulon
 
-value = formulon.eval_formula("=SUM(1,2,3)")
-print(value.to_python())
+value = formulon.evaluate_formula("=SUM(1,2,3)")
+print(value.to_python())  # 6.0
 ```
 
 ```sh [CLI]
@@ -59,6 +59,8 @@ formulon eval '=SUM(1,2,3)'
 ```
 
 :::
+
+`formulon.toNative(value)` は `Value` を素の JavaScript の値に変換します。空白なら `null`、それ以外は数値、真偽値、文字列です。エラー、配列、参照、ラムダの値はそのまま返るので、数式が失敗しうる場合は `kind` を確認してください。Python の `value.to_python()` も同じ変換で、エラー値には `ExcelError` を返します。
 
 `formulon eval --json '=1/0'` は `{"format":1,"rows":[[{"kind":"error","value":"#DIV/0!"}]]}` を出力して終了コード `0` で終わります。非 0 の終了コードは、使い方の誤りやファイルを読めないといったホスト側の失敗に使われます。
 

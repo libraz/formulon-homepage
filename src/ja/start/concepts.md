@@ -62,13 +62,15 @@ ws["B1"]  # 200.0。Python のネイティブな値。ws[0, 1] も同じセル
 | --- | --- | --- |
 | 番号 | `wb.sheet(0)` | 0 始まりの位置。最後のシートを超える番号は `StatusCode.SheetIndexOutOfRange`（Python は `IndexOutOfRangeError`）で失敗します |
 | 名前 | `wb.sheet('Data')` | 大文字小文字を区別せずに比較します。存在しない名前は `StatusCode.NotFound`（Python は `NotFoundError`）で失敗します |
-| ハンドル | `wb.renameSheet(ws, 'Data')` | 同じワークブックの `Sheet` です。別のワークブックのハンドルは `TypeError` になります |
+| ハンドル | `wb.setActiveSheet(ws)` | 同じワークブックの `Sheet` です。別のワークブックのハンドルは `TypeError` になります |
 
 ハンドルが指すのは位置でも名前でもなく、シートそのものです。
 
 - ワークブックはシートごとに 1 つのハンドルを保持します。そのため、番号 0 の `Sheet1` では `wb.sheet(0) === wb.sheet('Sheet1')` が成り立ちます（Python は `is`）。
 - ハンドルは、シートの追加、コピー、移動、名前変更のあとも同じシートを指します。現在の位置と名前は `ws.index` と `ws.name` で読めます。
 - `removeSheet` のあとは、そのハンドルのあらゆる呼び出しが `StatusCode.NotFound` で失敗します。ワークブックを破棄（Python では close）したあとは、`StatusCode.BindingInvalidHandle`（Python は `WorkbookClosedError`）で失敗します。
+
+シート以外のオブジェクトも同じ形で扱います。テーブル、ピボットテーブル、ピボットキャッシュ、グラフ、画像、図形、スライサーもハンドルで、`wb.table(name)`、`ws.pivot(name)`、`wb.pivotCache(id)`、`ws.chart(id)`、`ws.picture(id)`、`ws.shape(id)`、`ws.slicer(id)` で取得します。親のオブジェクトには `add*`、`remove*`、`list*` と取得用のメソッドがあり、`add*` はどれもハンドルを返します。オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addField(spec)`、`ws.chart(1).setTitle('Revenue')`）。グラフ、画像、図形、スライサーは `Drawing` のメンバーを共有します（`ws.drawing(id)`）。ハンドルは、ほかのオブジェクトが追加・削除されても対象に追随し、対象が削除されると `StatusCode.NotFound` を投げます。Python にも同じクラスがあります。`formulon.Table`、`Pivot`、`PivotCache`、`Drawing`、`Picture`、`Chart`、`Shape`、`Slicer` です。
 
 ハンドルのメソッドは、セルを引数に取るとき 2 つの形式を受け付けます。0 始まりの座標 `(row, col)`（`setNumber(0, 1, 5)`）と、`B3`、`$B$3`、`b3` のような A1 文字列 1 つ（`setNumber('B3', 5)`）です。矩形を取るメソッドは、`CellRect` に加えて `'A1:B2'` も受け取ります。シート名付きのアドレス（`Sheet1!B3`）や、1 セルを期待する位置の複数セル（`B3:C4`）は、シートがハンドルで決まっているため `StatusCode.InvalidArgument` で失敗します。Python の `ws["B3"]` と `ws[row, col]` は、ネイティブな値を読み書きします。
 

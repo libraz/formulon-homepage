@@ -62,13 +62,15 @@ ws["B1"]  # 200.0, the cell as a native Python value; ws[0, 1] is the same cell
 | --- | --- | --- |
 | Index | `wb.sheet(0)` | 0-based position. An index past the last sheet fails with `StatusCode.SheetIndexOutOfRange` (Python `IndexOutOfRangeError`) |
 | Name | `wb.sheet('Data')` | Compared case-insensitively. An unknown name fails with `StatusCode.NotFound` (Python `NotFoundError`) |
-| Handle | `wb.renameSheet(ws, 'Data')` | A `Sheet` of the same workbook. A handle of another workbook is a `TypeError` |
+| Handle | `wb.setActiveSheet(ws)` | A `Sheet` of the same workbook. A handle of another workbook is a `TypeError` |
 
 A handle identifies a sheet, not a position or a name:
 
 - The workbook keeps one handle per sheet, so `wb.sheet(0) === wb.sheet('Sheet1')` for the sheet at index 0 named `Sheet1` (Python `is`).
 - A handle follows its sheet across add, copy, move, and rename. `ws.index` and `ws.name` report the current position and name.
 - After `removeSheet`, every use of that handle throws `StatusCode.NotFound`. After the workbook is disposed (Python: closed), every use throws `StatusCode.BindingInvalidHandle` (Python `WorkbookClosedError`).
+
+Objects other than sheets work the same way. A table, a PivotTable, a pivot cache, a chart, a picture, a shape and a slicer are handles too: `wb.table(name)`, `ws.pivot(name)`, `wb.pivotCache(id)`, `ws.chart(id)`, `ws.picture(id)`, `ws.shape(id)` and `ws.slicer(id)`. The parent keeps `add*`, `remove*`, `list*` and the lookup, and every `add*` returns the handle; an operation on the object is a method of the handle (`ws.pivot('Sales').addField(spec)`, `ws.chart(1).setTitle('Revenue')`). Chart, picture, shape and slicer share the members of `Drawing` (`ws.drawing(id)`). A handle follows its object while others are added or removed and throws `StatusCode.NotFound` once the object is gone. Python has the same classes: `formulon.Table`, `Pivot`, `PivotCache`, `Drawing`, `Picture`, `Chart`, `Shape` and `Slicer`.
 
 Every method of a handle that takes a cell accepts two forms: 0-based coordinates `(row, col)` (`setNumber(0, 1, 5)`) or one A1 string such as `B3`, `$B$3`, or `b3` (`setNumber('B3', 5)`). A method that takes a rectangle accepts `'A1:B2'` as well as a `CellRect`. An A1 address with a sheet name (`Sheet1!B3`) or more than one cell where one is expected (`B3:C4`) fails with `StatusCode.InvalidArgument`, because the handle already fixes the sheet. Python `ws["B3"]` and `ws[row, col]` read and write native values.
 

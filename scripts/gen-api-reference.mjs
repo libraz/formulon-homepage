@@ -5,14 +5,16 @@
 //   wasm    src/wasm/formulon.d.ts (the Formulon surface, the Workbook static
 //           factories, and the Workbook and Sheet interfaces)
 //   python  $FORMULON_SRC/packages/python/formulon/{__init__,workbook,sheet,
-//           metadata}.py: signatures and docstrings of the public module
-//           functions and of the Workbook and Sheet classes
+//           table,pivot,pivot_cache,drawing,metadata}.py: signatures and
+//           docstrings of the public module functions and of the Workbook,
+//           Sheet and handle classes
 //   c       $FORMULON_SRC/src/c_api/formulon_c.h (every FM_API declaration)
 //
 // Every WASM and Python symbol names the object it belongs to (Formulon,
-// Workbook or Sheet): `owner` holds the object and `name` carries its
-// conventional variable (`formulon.`, `wb.`, `ws.`), so the pages can tell
-// `ws.setNumber` from `wb.save`. Every symbol is assigned to exactly one
+// Workbook, Sheet or a handle class): `owner` holds the object and `name`
+// carries its conventional variable (`formulon.`, `wb.`, `ws.`, `pivot.`), so
+// the pages can tell `ws.setNumber` from `wb.save`. A handle class is its own
+// family, decided by the owner; every other symbol is assigned to exactly one
 // family by the ordered FAMILIES table.
 // `--check` regenerates all surfaces from the recorded commit when that commit
 // is available. The checkout is optional (Cloudflare builds the site alone),
@@ -37,13 +39,40 @@ const SOURCE_FILES = {
     `${PY_DIR}/__init__.py`,
     `${PY_DIR}/workbook.py`,
     `${PY_DIR}/sheet.py`,
+    `${PY_DIR}/table.py`,
+    `${PY_DIR}/pivot.py`,
+    `${PY_DIR}/pivot_cache.py`,
+    `${PY_DIR}/drawing.py`,
     `${PY_DIR}/metadata.py`
   ],
   c: [C_HEADER]
 }
 const REQUIRED_SURFACES = Object.keys(SOURCE_FILES)
 // Objects a WASM or Python symbol can belong to, and the variable the pages use for each.
-const OWNERS = { Formulon: 'formulon', Workbook: 'wb', Sheet: 'ws' }
+const OWNERS = {
+  Formulon: 'formulon',
+  Workbook: 'wb',
+  Sheet: 'ws',
+  Table: 'table',
+  Pivot: 'pivot',
+  PivotCache: 'cache',
+  Drawing: 'drawing',
+  Picture: 'picture',
+  Chart: 'chart',
+  Shape: 'shape',
+  Slicer: 'slicer'
+}
+// Handle classes: the family of a member is its owner class, and the Python class lives in `file`.
+const HANDLES = {
+  Table: { family: 'table', file: 'table.py' },
+  Pivot: { family: 'pivot', file: 'pivot.py' },
+  PivotCache: { family: 'pivot-cache', file: 'pivot_cache.py' },
+  Drawing: { family: 'drawing', file: 'drawing.py' },
+  Picture: { family: 'picture', file: 'drawing.py' },
+  Chart: { family: 'chart', file: 'drawing.py' },
+  Shape: { family: 'shape', file: 'drawing.py' },
+  Slicer: { family: 'slicer', file: 'drawing.py' }
+}
 const OWNED_SURFACES = ['wasm', 'python']
 const docsVersion = JSON.parse(fs.readFileSync(FACTS, 'utf-8')).docsVersion
 const PAGES = {
@@ -68,12 +97,12 @@ const FAMILIES = [
   {
     id: 'sheets',
     match:
-      /^(add|remove|rename|move|copy)_sheet$|^list_sheets$|^sheet$|^(get_)?sheet_(count|name|index)$|^(insert|delete)_(rows|cols|columns)$|active_sheet$|^(name|index|workbook)$/
+      /^(add|remove|rename|move|copy)_sheet$|^list_sheets$|^sheet$|^(get_)?sheet_(count|name|index)$|^(insert|delete)_(rows|cols|columns)$|active_sheet$|^(name|index|workbook|rename|move)$/
   },
   {
     id: 'cells',
     match:
-      /^(set|get)_(number|bool|error|text|blank|formula|value)|formula_r1_?c1|^get_formula$|cell_count|cell_at|^(iter|list)_cells$|lambda_text|phonetic|cells_in_range|^cell_range_|^(get|set)$|array_formula|value_array_|^(parse|format)_reference$/
+      /^to_native$|^(set|get)_(number|bool|error|text|blank|formula|value)|formula_r1_?c1|^get_formula$|cell_count|cell_at|^(iter|list)_cells$|lambda_text|phonetic|cells_in_range|^cell_range_|^(get|set)$|array_formula|value_array_|^(parse|format)_reference$/
   },
   {
     id: 'calculation',
@@ -89,7 +118,7 @@ const FAMILIES = [
       /excel_profile_id|locali[sz]e|canonicali[sz]e|locale_|compare_text|text_compare|collation|^function_|function_metadata|function_names|function_(count|name_at)$/
   },
   { id: 'names', match: /defined_name/ },
-  { id: 'tables', match: /^(iter_|list_|get_)?tables?(_|$)|_table$|table_style/ },
+  { id: 'tables', match: /^(iter_|list_|get_)?tables?(_|$)|_table$|table_style|table_runtime_id/ },
   {
     id: 'dependencies',
     match: /precedents|dependents|cell_nodes|spill_info|external_link/
@@ -107,7 +136,7 @@ const FAMILIES = [
   {
     id: 'styles',
     match:
-      /^styles_|xf|font|fill|border|num_fmt|dxf|cell_style|range_style|effective_style|add_batch|range_xf_index/
+      /^styles_|cell_format|xf|font|fill|border|num_fmt|dxf|cell_style|range_style|effective_style|add_batch|range_xf_index/
   },
   { id: 'themes', match: /theme|resolve_color/ },
   { id: 'merges', match: /merge/ },
@@ -122,7 +151,7 @@ const FAMILIES = [
     id: 'conditional-formats',
     match: /conditional_format|^cf_|_cf_range$|cf_rules?(_|$)|^evaluate_cf_range$/
   },
-  { id: 'images', match: /image|drawing|shape|slicer|sparkline/ },
+  { id: 'images', match: /image|picture|drawing|shape|slicer|sparkline/ },
   { id: 'charts', match: /chart/ },
   {
     id: 'print',
@@ -167,6 +196,8 @@ const MATCH_ORDER = [
 if (MATCH_ORDER.includes(undefined) || new Set(MATCH_ORDER).size !== FAMILIES.length) {
   throw new Error('MATCH_ORDER must list every family exactly once')
 }
+// Every family id in page order: the matched families, then one per handle class.
+const FAMILY_IDS = [...FAMILIES.map((f) => f.id), ...Object.values(HANDLES).map((h) => h.family)]
 
 // --- shared text helpers -----------------------------------------------------
 
@@ -250,7 +281,7 @@ function familyOf(normalized) {
 
 /** Members of `export interface <name> { ... }`: two-space indented methods and, with `props`, `readonly` fields. */
 function tsInterfaceMembers(lines, name, { props = false } = {}) {
-  const start = lines.findIndex((l) => l.startsWith(`export interface ${name} {`))
+  const start = lines.findIndex((l) => l.startsWith(`export interface ${name} `) && l.endsWith('{'))
   if (start < 0) throw new Error(`formulon.d.ts has no interface ${name}`)
   const out = []
   for (let i = start + 1; i < lines.length && !/^\}/.test(lines[i]); i++) {
@@ -285,13 +316,14 @@ function parseWasm(commit) {
       owner,
       signature: m.signature,
       doc: m.doc,
-      key: snake(m.name)
+      key: snake(m.name),
+      family: HANDLES[owner]?.family
     })
   // Package-level functions: the exported entry point and the pure metadata helper that
   // `Formulon.mergeFunctionMetadata` re-exposes.
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(
-      /^(?:export (?:default )?|declare )function ((?:createFormulon|mergeFunctionMetadata))\b/
+      /^(?:export (?:default )?|declare )function ((?:createFormulon|mergeFunctionMetadata|toNative))\b/
     )
     if (!m) continue
     const decl = readDeclaration(lines, i)
@@ -312,6 +344,9 @@ function parseWasm(commit) {
     add('Workbook', `${OWNERS.Workbook}.`, m)
   for (const m of tsInterfaceMembers(lines, 'Sheet', { props: true }))
     add('Sheet', `${OWNERS.Sheet}.`, m)
+  for (const cls of Object.keys(HANDLES))
+    for (const m of tsInterfaceMembers(lines, cls, { props: true }))
+      add(cls, `${OWNERS[cls]}.`, m)
   return symbols
 }
 
@@ -407,7 +442,8 @@ function parsePython(commit) {
       owner,
       signature: d.signature,
       summary: d.summary,
-      key: d.name
+      key: d.name,
+      family: HANDLES[owner]?.family
     })
   const seen = new Set()
   for (const f of ['__init__.py', 'workbook.py', 'metadata.py']) {
@@ -425,6 +461,13 @@ function parsePython(commit) {
     if (d.kinds.some((k) => k === 'classmethod' || k === 'staticmethod'))
       throw new Error(`Sheet.${d.name} is static; the generator assumes instance members only.`)
     add('Sheet', `${OWNERS.Sheet}.`, d)
+  }
+  for (const [cls, { file }] of Object.entries(HANDLES)) {
+    for (const d of pyDefs(commit, `${PY_DIR}/${file}`, cls)) {
+      if (d.kinds.some((k) => k === 'classmethod' || k === 'staticmethod'))
+        throw new Error(`${cls}.${d.name} is static; the generator assumes instance members only.`)
+      add(cls, `${OWNERS[cls]}.`, d)
+    }
   }
   return symbols
 }
@@ -466,10 +509,10 @@ function finish(symbols) {
     ...(s.owner ? { owner: s.owner } : {}),
     signature: s.signature,
     summary: s.summary ?? summarize(s.doc ?? ''),
-    family: familyOf(s.key),
+    family: s.family ?? familyOf(s.key),
     order
   }))
-  const rank = new Map(FAMILIES.map((f, i) => [f.id, i]))
+  const rank = new Map(FAMILY_IDS.map((id, i) => [id, i]))
   entries.sort((a, b) => rank.get(a.family) - rank.get(b.family) || a.order - b.order)
   return entries.map(({ order, ...e }) => e)
 }
@@ -551,7 +594,7 @@ function diffSurface(surface, ours, theirs) {
 
 function validateSnapshot(doc) {
   const problems = []
-  const familyIds = new Set(FAMILIES.map((family) => family.id))
+  const familyIds = new Set(FAMILY_IDS)
   const versionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
 
   if (!doc || typeof doc !== 'object' || Array.isArray(doc))

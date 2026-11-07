@@ -55,7 +55,7 @@ To begin from an existing `.xlsx` or `.xlsb`, call `fm_workbook_load(input_bytes
 
 ## Sheet-scoped functions
 
-The C ABI has no sheet handle. A function whose name starts with `fm_sheet_` takes the workbook and a 0-based `sheet_index` before its other arguments: `fm_sheet_set_number(wb, sheet_index, row, col, value)`. The WASM and Python `Sheet` objects wrap exactly these functions and supply the index. Functions named `fm_workbook_*` act on the whole workbook. A `sheet_index` past the last sheet returns `FM_STATUS_SHEET_INDEX_OUT_OF_RANGE`.
+The C ABI has no sheet handle. A function whose name starts with `fm_sheet_` takes the workbook and a 0-based `sheet_index` before its other arguments: `fm_sheet_set_number(wb, sheet_index, row, col, value)`. The WASM and Python `Sheet` objects wrap exactly these functions and supply the index; their `Table`, `Pivot`, `PivotCache` and `Drawing` handle classes do the same for the table index, pivot index, cache id and object id. Functions named `fm_workbook_*` act on the whole workbook. A `sheet_index` past the last sheet returns `FM_STATUS_SHEET_INDEX_OUT_OF_RANGE`.
 
 ## Ownership and views
 
@@ -89,9 +89,13 @@ A workbook handle belongs to one external caller thread at a time. Do not concur
 
 `fm_workbook_get_iterative()` writes `enabled`, `max_iterations`, and `max_change` through out-parameters; `fm_workbook_set_iterative()` takes an `fm_iterative_settings_patch_t` in which a negative field keeps its setting, clamps the iteration cap to `32767`, and the getter reports the clamped value. `fm_workbook_set_pinned_now()` pins the clock to an `fm_civil_time_t`, and `fm_workbook_clear_pinned_now()` releases it. `fm_sheet_set_visibility()` accepts `FM_SHEET_VISIBLE`, `FM_SHEET_HIDDEN`, or `FM_SHEET_VERY_HIDDEN`, while `fm_sheet_get_view()` reports the three-state `visibility` in `fm_sheet_view_t`.
 
-Typed worksheet print setters cover page setup, margins, print options, header/footer, print area, print titles, and manual row/column breaks (`fm_sheet_set_page_setup`, `fm_sheet_set_page_margins`, `fm_sheet_set_print_options`, `fm_sheet_set_header_footer`, `fm_sheet_set_print_area`, `fm_sheet_set_print_titles`, `fm_sheet_add_row_break`, and `fm_sheet_add_column_break`). The `_xml` setters (`fm_sheet_set_page_setup_xml` and its siblings) validate well-formed, bounded fragments before storing them. `fm_sheet_set_range_xf_index()` applies one style XF index over an inclusive rectangle and materializes styled blank cells.
+Typed worksheet print setters cover page setup, margins, print options, header/footer, print area, print titles, and manual row/column breaks (`fm_sheet_set_page_setup`, which carries the fit-to-page flag, `fm_sheet_set_page_margins`, `fm_sheet_set_print_options`, `fm_sheet_set_header_footer`, `fm_sheet_set_print_area`, `fm_sheet_set_print_titles`, `fm_sheet_add_row_break`, and `fm_sheet_add_column_break`). `fm_sheet_get_print_options` and `fm_sheet_get_header_footer` read the print options and the header and footer back. The `_xml` setters (`fm_sheet_set_page_setup_xml` and its siblings) validate well-formed, bounded fragments before storing them. `fm_sheet_set_range_xf_index()` applies one style XF index over an inclusive rectangle and materializes styled blank cells.
 
 `fm_sheet_add_pivot_field_shared_item()` addresses a manual-filter item by its cache shared-item index. It is the form that can express a blank pivot member; the label-based `fm_sheet_add_pivot_field_item()` cannot identify that member with an empty string.
+
+A pivot `number_format` (`fm_pivot_field_spec_t`, the data-field spec and the pivot field setters) is a number-format code such as `0.00%`. A string of digits is read as a format code too, not as a number-format id.
+
+A table or pivot index changes when others are added or removed. `fm_workbook_get_table_runtime_id` and `fm_sheet_get_pivot_runtime_id` return an id that stays with the object for the life of the workbook handle (non-zero, never reused, not saved), and `fm_workbook_resolve_table_runtime_id` and `fm_sheet_resolve_pivot_runtime_id` map it back to the current index, returning `FM_STATUS_NOT_FOUND` once the object is gone.
 
 External workbook references are metadata and cached-value inputs. The XLSX and XLSB readers accept both index-spelled references such as `[1]Sheet1!A1` and named/path-spelled references such as `[Book1.xlsx]Sheet1!A1`; the engine resolves the value already cached in the package and never opens the referenced workbook or performs network I/O. `fm_workbook_get_external_link_count()` and `fm_workbook_get_external_link()` expose the link records for a host-side compatibility check.
 

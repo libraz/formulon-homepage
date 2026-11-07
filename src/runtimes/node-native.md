@@ -27,7 +27,7 @@ make NODE_NATIVE_BUILD_DIR=build-node-native node-package
 import createFormulon from './packages/npm-native/dist/index.mjs'
 
 const formulon = await createFormulon()
-console.log(formulon.evalFormula('=SUM(1,2,3)').number) // 6
+console.log(formulon.toNative(formulon.evaluateFormula('=SUM(1,2,3)'))) // 6
 
 const wb = formulon.Workbook.createDefault()
 try {
@@ -56,7 +56,7 @@ Choose WASM when you need a browser or cannot ship a native addon.
 
 ## API surface
 
-Native Node has the same `Workbook` and `Sheet` methods and enums as the WASM package, documented in [WASM API](/api/wasm#main-workbook-methods), with the same arguments, return values, and `FormulonError` failures. Like the WASM package, `createFormulon()` (the default and a named export) resolves to a frozen `Formulon` object. It holds `Workbook`, `FormulonError`, the value tables, `ErrorDisplayName`, and the module functions `evalFormula`, `getVersion`, `getStatusName`, `setLogMinLevel`, `setLogSink`, `mergeFunctionMetadata`, and the state-free helpers (`getFunctionMetadata`, `listFunctionNames`, `localizeFormula`, `canonicalizeFormula`, `getLocaleFacts`, `compareText`, `getImageInfo`, and the rest of the list in the [WASM API](/api/wasm#module)). The staged `index.d.ts` is the authoritative declaration file.
+Native Node has the same `Workbook` and `Sheet` methods and enums as the WASM package, documented in [WASM API](/api/wasm#main-workbook-methods), with the same arguments, return values, and `FormulonError` failures. Like the WASM package, `createFormulon()` (the default and a named export) resolves to a frozen `Formulon` object. It holds `Workbook`, `FormulonError`, the value tables, `ErrorDisplayName`, and the module functions `evaluateFormula`, `getVersion`, `getStatusName`, `setLogMinLevel`, `setLogSink`, `mergeFunctionMetadata`, and the state-free helpers (`getFunctionMetadata`, `listFunctionNames`, `localizeFormula`, `canonicalizeFormula`, `getLocaleFacts`, `compareText`, `getImageInfo`, and the rest of the list in the [WASM API](/api/wasm#module)). The staged `index.d.ts` is the authoritative declaration file.
 
 | Difference | WASM | Native Node |
 | --- | --- | --- |

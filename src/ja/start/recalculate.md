@@ -28,7 +28,7 @@ description: .xlsx のバイト列を読み込み、入力セルを変更して�
 
 ```ts
 import { readFile, writeFile } from 'node:fs/promises'
-import createFormulon, { ValueKind } from '@libraz/formulon'
+import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 const xlsxBytes = new Uint8Array(await readFile('input.xlsx'))
@@ -42,8 +42,8 @@ try {
   ws.setNumber('B4', 125000)
   wb.recalc()
 
-  const forecast = ws.getValue('B6') // 数式 =B4*1.1 を持つ
-  if (forecast.kind === ValueKind.Number) console.log(forecast.number) // 137500
+  const forecast = formulon.toNative(ws.getValue('B6')) // 数式 =B4*1.1 を持つ
+  console.log(forecast) // 137500
 
   await writeFile('output.xlsx', wb.save())
 } finally {
@@ -89,6 +89,8 @@ formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values output.
 ```
 
 プロファイルと固定した時刻は実行時の状態で、出力ファイルには保存されません。読み込むたびに両方を設定し直してください。`setPinnedNow`（Python は `set_pinned_now`）は `NOW()`、`TODAY()`、相対日付フィルターが読む時刻を固定し、日付に依存する結果を再現できるようにします。`null`（Python は `None`）を渡すと固定を解除します。どちらの設定もキャッシュ済みの値は再計算しないため、変更したら `recalc()` を呼んでください。
+
+計算モード（`CalcMode`）はファイルに保存される設定です。エンジンが再計算するのは `recalc()` を呼んだときだけで、`Auto` でも自動では計算しません。
 
 ワークブック内のすべての数式キャッシュを最新にしてから保存するには、先に `recalc()` を実行してください。保存処理自体は再計算を行わず、ワークブックが現在保持している値を書き出します。部分再計算では、指定した依存範囲の外にある数式キャッシュが古いまま残る場合があります。Formulon がモデル化している構造は保持され、モデル化していないパートはそのまま書き戻されます。どの情報が残るかはコンテナと機能によって異なるため、[ファイル形式サポート](/ja/compatibility/file-format-support) と保存時の診断を確認してください。同じ未変更のワークブックモデルを 2 回保存すると、各アーカイブ項目に固定タイムスタンプが使われるため、同じバイト列になります。入力ファイルと出力ファイルが同一になるという意味ではありません。
 

@@ -52,7 +52,7 @@ A packaging boundary on top of the shared C++17 engine. Every surface speaks to 
 
 ## Method differences
 
-The three library bindings share the workbook model, the `Workbook` / `Sheet` split, geometry, themes and styles, typed AutoFilters, tables, validation, comments, images, PivotTables, print settings, and profile helpers. Names are given as `wb.` (`Workbook`), `ws.` (`Sheet`), and `formulon.` (module or package object). These are the rows where they differ:
+The three library bindings share the workbook model, the `Workbook` / `Sheet` split, the handle classes (`Table`, `Pivot`, `PivotCache`, `Drawing` with `Picture`, `Chart`, `Shape` and `Slicer`), geometry, themes and styles, typed AutoFilters, tables, validation, comments, images, PivotTables, print settings, and profile helpers. Names are given as `wb.` (`Workbook`), `ws.` (`Sheet`), `formulon.` (module or package object), and a lower-case variable for a handle (`pivot.`, `chart.`, `table.`). These are the rows where they differ:
 
 | Capability | WASM | Native Node | Python |
 | --- | --- | --- | --- |
@@ -66,6 +66,7 @@ The three library bindings share the workbook model, the `Workbook` / `Sheet` sp
 | Failure type and codes | `FormulonError`, `code` is `StatusCode.InvalidArgument` | Same as WASM | `FormulonError` with subclasses, `code` is `StatusCode.INVALID_ARGUMENT` |
 | Error display name | `ErrorDisplayName[code]` | `ErrorDisplayName[code]` | `ErrorCode.display_name` |
 | Index access to a cell | — (`ws.getValue('A1')`) | — | `ws['A1']`, `ws[row, col]`, and the same assignments |
+| Native value of a `Value` | `formulon.toNative(value)` | `formulon.toNative(value)` | `value.to_python()`, `ws['A1']` |
 | Sheet lookup helpers | `wb.sheet(key)`, `wb.listSheets()` | Same as WASM | `wb[key]`, `len(wb)`, iteration, `in`, plus `wb.sheet(key)` |
 
 Cell arguments take either `(row, col)` or an A1 string in all three bindings, rectangles take `'A1:B2'`, collections are read with `list*`, and a table, pivot, conditional-format rule, or protected range is named by number or by name. Argument contracts are the same across the bindings. Both JS packages check every positional argument before any engine call: a missing argument, a wrong type, or a primitive or `null` where an object is declared throws `TypeError`, and neither package substitutes defaults. A validly shaped call that the engine rejects throws `FormulonError`, with `StatusCode.InvalidArgument` (2) for a bad value. The `@libraz/formulon-native` TypeScript declarations use the same enum types as `@libraz/formulon` (`PivotAxis`, `PivotAggregation`, `PivotSortOrder`, and the rest), so code written against one package's types compiles against the other's. Python validates `Value` payloads (`ValueError` or `TypeError`) and range-checks integer arguments (`ValueError`); its `FormulonError` subclasses double as `ValueError`, `KeyError`, and `IndexError`. The C ABI rejects ill-formed UTF-8 with `FM_STATUS_BINDING_UTF8ENCODING_ERROR` (7002) and range-checks index, count, and outline-level arguments; every binding surfaces those statuses. Public C records have fixed layouts, so a native client must be recompiled against the header it links.

@@ -17,7 +17,7 @@ python -m pip install formulon==0.18.0
 import formulon
 from formulon import Workbook
 
-print(formulon.eval_formula("=SUM(1,2,3)").to_python())  # 6.0
+print(formulon.evaluate_formula("=SUM(1,2,3)").to_python())  # 6.0
 
 with Workbook.create_default() as wb:
     ws = wb.sheet(0)                    # or wb["Sheet1"]
@@ -64,7 +64,7 @@ This is the canonical pattern: `load → mutate → recalc → save`. `Workbook.
 ## Differences from the other runtimes
 
 - `recalc()` is serial. Python has no `recalc_parallel()`; use `@libraz/formulon/threads`, Native Node, or the CLI's `--threads` when the parallel scheduler is required.
-- `eval_formula()` evaluates against a fresh workbook; `Sheet.evaluate_formula()` and `Sheet.evaluate_formula_array()` evaluate read-only against a loaded one.
+- `evaluate_formula()` evaluates against a fresh workbook; `Sheet.evaluate_formula()` and `Sheet.evaluate_formula_array()` evaluate read-only against a loaded one.
 - Worksheet parsing has the same memory ceiling as the npm WASM build; see [Memory limits](/runtimes/wasm#memory-limits).
 
 [Method differences](/api/surfaces#method-differences) lists the remaining per-binding gaps.

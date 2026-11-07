@@ -123,6 +123,7 @@ const startSidebar = [
       { text: 'Choose a surface', link: '/start/choose-runtime' },
       { text: 'Install', link: '/start/install' },
       { text: 'Evaluate a formula', link: '/start/evaluate' },
+      { text: 'Common tasks', link: '/start/tasks' },
       { text: 'Recalculate a workbook', link: '/start/recalculate' },
       { text: 'Troubleshooting', link: '/start/troubleshooting' }
     ]
@@ -331,6 +332,7 @@ const jaStartSidebar = [
       { text: '実行入口を選ぶ', link: '/ja/start/choose-runtime' },
       { text: 'インストール', link: '/ja/start/install' },
       { text: '数式を評価する', link: '/ja/start/evaluate' },
+      { text: 'よくある作業', link: '/ja/start/tasks' },
       { text: 'ワークブックを再計算する', link: '/ja/start/recalculate' },
       { text: 'トラブルシュート', link: '/ja/start/troubleshooting' }
     ]

@@ -4,7 +4,7 @@ description: UI を使わずにメモリ上のワークブックでオートフ�
 
 # フィルターと入力規則
 
-型付き AutoFilter と入力規則の検証は、UI を使わずに表計算の判定を扱う API です。対象はメモリ上のワークブックで、行と列のインデックスは 0 始まりです。シートのフィルターと入力規則は `Sheet` ハンドル（`ws = wb.sheet(key)`）のメソッドで、テーブルのフィルターは `Workbook` のメソッドとしてテーブルのインデックスで指定します。
+型付き AutoFilter と入力規則の検証は、UI を使わずに表計算の判定を扱う API です。対象はメモリ上のワークブックで、行と列のインデックスは 0 始まりです。シートのフィルターと入力規則は `Sheet` ハンドル（`ws = wb.sheet(key)`）のメソッドで、テーブルのフィルターは `Table` ハンドル（`table = wb.table(key)`）のメソッドです。
 
 AutoFilter の定義、条件に合う行の判定、行の表示状態は別々に管理されます。
 
@@ -20,9 +20,9 @@ AutoFilter の定義、条件に合う行の判定、行の表示状態は別々
 
 ## 型付き AutoFilter
 
-`ws.getAutoFilter()` と `wb.getTableAutoFilter(tableIndex)` は `AutoFilter` を返し、フィルターがない場合は `null` です。`AutoFilter` は、ヘッダー行を含む包含範囲 `range`、順序付きの `columns`、任意の `sort` を持ちます。各 `AutoFilterColumn.colId` は範囲の先頭列からのオフセットです。`FilterKind` は `Values`、`Custom`、`Top10`、`Dynamic`、`Color`、`Icon` のいずれかを選び、対応するフィールドに値、日付グループ、演算子、しきい値、色、アイコンを指定します。`SortBy`、`SortMethod`、`DateTimeGrouping` は並べ替えと日付グループの状態を表します。
+`ws.getAutoFilter()` と `table.getAutoFilter()` は `AutoFilter` を返し、フィルターがない場合は `null` です。`AutoFilter` は、ヘッダー行を含む包含範囲 `range`、順序付きの `columns`、任意の `sort` を持ちます。各 `AutoFilterColumn.colId` は範囲の先頭列からのオフセットです。`FilterKind` は `Values`、`Custom`、`Top10`、`Dynamic`、`Color`、`Icon` のいずれかを選び、対応するフィールドに値、日付グループ、演算子、しきい値、色、アイコンを指定します。`SortBy`、`SortMethod`、`DateTimeGrouping` は並べ替えと日付グループの状態を表します。
 
-`setAutoFilter` はシートのフィルターを置き換えますが、行の表示状態は変更しません。`evaluateAutoFilter` は読み取り専用で、データ行の先頭行 `firstRow` と各行の条件一致を示す `match` 配列を持つ `AutoFilterEval` を返します。`applyAutoFilter` は条件に合わない行を非表示にし、一致する行を表示して、`SUBTOTAL` や `AGGREGATE` などの依存式を再計算待ちにします。新しい値を読む前に再計算してください。シートにフィルターがなければ `StatusCode.NotFound` を投げます。`clearAutoFilter` は条件を削除して全データ行を表示します。`removeAutoFilter` は定義を削除しますが、表示状態は変更しません。テーブル用メソッド（`getTableAutoFilter`、`setTableAutoFilter`、`evaluateTableAutoFilter`、`applyTableAutoFilter`、`clearTableAutoFilter`、`removeTableAutoFilter`）は、先頭の引数にテーブルのインデックスを取ります。
+`setAutoFilter` はシートのフィルターを置き換えますが、行の表示状態は変更しません。`evaluateAutoFilter` は読み取り専用で、データ行の先頭行 `firstRow` と各行の条件一致を示す `match` 配列を持つ `AutoFilterEval` を返します。`applyAutoFilter` は条件に合わない行を非表示にし、一致する行を表示して、`SUBTOTAL` や `AGGREGATE` などの依存式を再計算待ちにします。新しい値を読む前に再計算してください。シートにフィルターがなければ `StatusCode.NotFound` を投げます。`clearAutoFilter` は条件を削除して全データ行を表示します。`removeAutoFilter` は定義を削除しますが、表示状態は変更しません。`Table` にも同じ 6 つのメンバーが同じ名前であります（`getAutoFilter`、`setAutoFilter`、`evaluateAutoFilter`、`applyAutoFilter`、`clearAutoFilter`、`removeAutoFilter`）。Python は snake_case です。
 
 型付きの書き込みでは、モデルが解釈しない `xr:uid`、`calendarType`、`extLst`、その他の AutoFilter 属性も保持します。
 

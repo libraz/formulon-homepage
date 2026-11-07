@@ -17,8 +17,8 @@ description: WASM、Native Node、Python の API で行うワークブックの�
 ```ts [JavaScript]
 const wb = formulon.Workbook.createDefault()
 wb.addSheet('Inputs')
-wb.renameSheet(0, 'Model')
-wb.moveSheet(1, 0)
+wb.sheet(0).rename('Model')
+wb.sheet(1).move(0)
 wb.removeSheet('Inputs')
 console.log(wb.listSheets().map((s) => s.name)) // [ 'Model' ]
 wb.dispose()
@@ -27,15 +27,15 @@ wb.dispose()
 ```python [Python]
 with Workbook.create_default() as wb:
     wb.add_sheet("Inputs")
-    wb.rename_sheet(0, "Model")
-    wb.move_sheet(1, 0)
+    wb[0].rename("Model")
+    wb[1].move(0)
     wb.remove_sheet("Inputs")
     print([s.name for s in wb.list_sheets()])  # ['Model']
 ```
 
 :::
 
-`addSheet` と `renameSheet` は、空の名前、31 UTF-16 単位を超える名前、`: \ / ? * [ ]` のいずれかを含む名前、先頭または末尾がアポストロフィの名前、他のシートと大文字小文字を区別せず重複する名前を拒否し、いずれも `StatusCode.InvalidSheetName` を投げます。既定を含む `win-*` の Excel プロファイルでは、大文字小文字を問わず `History` も拒否します。Mac プロファイルは Mac 版 Excel と同じく受け付けます。先頭または末尾にアポストロフィがある名前を持つ `.xlsx` / `.xlsb` ファイルは、Excel が開けないため `StatusCode.IoSheetCorrupt` で読み込みに失敗します。
+`addSheet` と `sheet.rename` は、空の名前、31 UTF-16 単位を超える名前、`: \ / ? * [ ]` のいずれかを含む名前、先頭または末尾がアポストロフィの名前、他のシートと大文字小文字を区別せず重複する名前を拒否し、いずれも `StatusCode.InvalidSheetName` を投げます。既定を含む `win-*` の Excel プロファイルでは、大文字小文字を問わず `History` も拒否します。Mac プロファイルは Mac 版 Excel と同じく受け付けます。先頭または末尾にアポストロフィがある名前を持つ `.xlsx` / `.xlsb` ファイルは、Excel が開けないため `StatusCode.IoSheetCorrupt` で読み込みに失敗します。
 
 `wb.getActiveSheet()` はワークブックが開くシートの `Sheet` ハンドルを返し、`wb.setActiveSheet(sheet)` で変更します。Python では `get_active_sheet()` と `set_active_sheet(sheet)` です。アクティブなシートはシートの挿入、削除、移動に追随し、設定すると `tabSelected` もそのシートへ移ります。非表示または完全非表示のシートは `StatusCode.InvalidArgument` で拒否されます。アクティブなシートを非表示にするか削除すると、右隣の表示中のシートが、なければ左側で最も近い表示中のシートがアクティブになります。表示中の唯一のシートを非表示にするか削除する操作は `StatusCode.InvalidArgument` で失敗し、ワークブックは変更されません。唯一のシートの削除は `StatusCode.CannotRemoveLastSheet` で失敗します。
 
@@ -178,6 +178,8 @@ Python では各メソッドの snake_case 名を使います。
 
 `wb.setDefaultFont()` はフォントスロット `0` を置き換えます。`wb.setFont()` は既存の任意のフォントスロットをその場で置き換えます。`Font.scheme` はテーマフォントへのリンクを読み込みと保存で保持します。セルの実効書式には行や列の設定も使われますが、セルに明示したスタイル `0` はそれらに優先し、書式未設定とは区別されます。
 
+`ws.setCellFormat(range, patch)` は、セルの書式を設定する高レベルの方法です。1 回の呼び出しで、数値書式、フォント、塗り、罫線、配置、保護のパッチを範囲内のすべてのセルにマージし、`ws.getCellFormat(cell)` は結果の `CellFormat` を読み取ります。省略したキーは値を保ち、`null`（Python は `None`）は消去できるキーを消去します。列全体（`"D:D"`）、行全体（`"3:3"`）、シート全体の範囲は、その軸に書式を設定するので、あとからそこに入力したセルにも書式が付きます。同じ書式は 1 つのスタイルレコードを共有するため、以下のインデックスを使う呼び出しは、`cellXfs` を自分で管理するコード向けです。Python では `ws.set_cell_format(rect, number_format=..., font={...})` と書きます。[よくある作業](/ja/start/tasks#_3-セルの書式を設定する)も参照してください。
+
 `ws.setColumnStyle()` / `set_column_style()` と `ws.setRowStyle()` / `set_row_style()` は、両端を含む列または行の範囲 `(first, last, xfIndex)` にスタイル XF を設定します。`clearColumnStyle()` / `clearRowStyle()` はそのスタイル設定だけを削除し、範囲の幅または高さ、非表示、アウトラインの属性を保持します。後から書き込む未設定セルは列または行のスタイルを受け取り、両方が範囲を覆う場合は行のスタイルが優先されます。
 
 `ws.setCellXfIndex(row, col, 0)` は明示的な標準スタイルであり、行や列のスタイルに優先します。`ws.clearCellXfIndex()` / `clear_cell_xf_index()` はセルの直接指定を削除し、空白セルが再び行または列のスタイルを継承できるようにします。値、数式、コメントは保持され、存在しないセルは作成されません。空白でないセルは既定 XF の所有を維持します。`ws.getEffectiveStyle(row, col).source` / `get_effective_style(row, col).source` で、継承したスタイルとセルの直接指定を区別できます。
@@ -196,13 +198,13 @@ JavaScript の `wb.setCellStyle(record)` は `name`、`xfId`、`builtinId`、`iL
 
 ### テーブルと AutoFilter
 
-WASM、Native Node、Python は `wb` でワークシートテーブルを作成できます。JavaScript は `addTable()` / `updateTable()` / `removeTable()`、Python は `add_table()` / `update_table()` / `remove_table()` を使います。テーブルは `listTables()` が返す位置、つまりワークブック全体で通しのインデックスか、`displayName`（`wb.removeTable('Sales')`）で指定します。存在しない名前は `StatusCode.NotFound` を投げます。テーブルの `columns` は `range` の列幅と一致させ、`headerRow` を有効にする場合も呼び出し側が見出しセルを書き込みます。部分更新では省略したメタデータが保持され、既存テーブルの AutoFilter はテーブルの `rect` だけを書き換えて追従します。
+WASM、Native Node、Python は `wb` でワークシートテーブルを作成できます。`wb.addTable(input)`（Python は `add_table()`）は `Table` ハンドルを返し、`wb.table(ref)` は既存のテーブルを取得し、`wb.listTables()` は一覧を返し、`wb.removeTable(ref)` は削除します。`ref` は、`listTables()` が返す位置、つまりワークブック全体で通しのインデックス、`displayName`（`wb.removeTable('Sales')`）、または `Table` です。存在しない名前は `StatusCode.NotFound` を投げます。ハンドルは、テーブルの追加・削除、行や列の編集、テーブルの名前変更があっても対象のテーブルに追随します。テーブルを削除すると、`workbook` 以外のメンバーはすべて `StatusCode.NotFound` を投げます。テーブルの `columns` は `range` の列幅と一致させ、`headerRow` を有効にする場合も呼び出し側が見出しセルを書き込みます。部分更新では省略したメタデータが保持され、既存テーブルの AutoFilter はテーブルの `rect` だけを書き換えて追従します。
 
-テーブルの作成と名前変更では、Excel が受け付けない `displayName` に `StatusCode.InvalidArgument` を投げます。対象は `T1` のようなセル番地、`R2D2` のように R1C1 形式の参照で始まる名前、`TRUE` と `FALSE`、数字で始まる名前、空白を含む名前、ほかのテーブルや定義名がすでに使っている名前です。作成時は、ほかのテーブル、ピボットテーブル、データテーブル、複数セルの配列数式に重なる範囲と、結合セルの途中で切れる範囲も拒否します。範囲内に収まる結合セルは、Excel と同じく結合を解除します。
+テーブルの作成と名前変更では、Excel が受け付けない `displayName` に `StatusCode.InvalidArgument` を投げます。対象は `T1` のようなセル番地、`R2D2` のように R1C1 形式の参照で始まる名前、`TRUE` と `FALSE`、数字で始まる名前、空白を含む名前、ほかのテーブルや定義名がすでに使っている名前です。作成時は、ほかのテーブル、ピボットテーブル、データテーブル、複数セルの配列数式に重なる範囲と、結合セルの途中で切れる範囲も拒否します。範囲内に収まる結合セルは、Excel と同じく結合を解除します。`table.update` でテーブルの `rect` を変更する場合も同じ重なりを拒否し、新しい範囲に結合セルがあれば拒否します。先頭行は動かせず、見出し行のあるテーブルにはデータ行が 1 行以上必要です。
 
-`wb.listTables()` は、各テーブルの `<tableStyleInfo>`（`styleName`、`showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes`。要素がない場合は切り替えがすべて false）、`headerRowCount` と `totalsRowCount`、各列の `totalsRowFunction`・`totalsRowLabel`・`totalsRowFormula` を読み取ります。Python の `list_tables()` も同じフィールドを返します。`updateTable()` はスタイルと切り替え（`styleName` を空にするとスタイルを削除）、および `headerRow` / `totalsRow` フラグを変更します（Python ではキーワード引数）。`wb.setTableColumnTotals(table, column, { function, label, formula })`（Python は `set_table_column_totals()`）は 1 列の集計行の関数を設定し、`'custom'` では `formula` が必須です。集計行が表示されている間は、その列の集計セルが設定に追随します。組み込み関数なら `SUBTOTAL(109,Table[Column])` などの 1xx コード、カスタムなら指定した数式、それ以外ならラベルのテキストです。`totalsRow` を有効にすると、全列の集計セルを書き込みます。
+`table.getProperties()` は `TableProperties` レコードを返し、テーブルの `<tableStyleInfo>`（`styleName`、`showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes`。要素がない場合は切り替えがすべて false）、`headerRowCount` と `totalsRowCount`、各列の `totalsRowFunction`・`totalsRowLabel`・`totalsRowFormula` を含みます。Python の `table.get_properties()` も同じフィールドを返します。`table.update(input)` はスタイルと切り替え（`styleName` を空にするとスタイルを削除）、および `headerRow` / `totalsRow` フラグを変更します（Python ではキーワード引数）。`table.setColumnTotals(column, { function, label, formula })`（Python は `set_column_totals()`）は 1 列の集計行の関数を設定し、`'custom'` では `formula` が必須です。集計行が表示されている間は、その列の集計セルが設定に追随します。組み込み関数なら `SUBTOTAL(109,Table[Column])` などの 1xx コード、カスタムなら指定した数式、それ以外ならラベルのテキストです。`totalsRow` を有効にすると、全列の集計セルを書き込みます。
 
-`updateTable()` に `name` を渡すと（Python は `update_table(table, name=...)`、C は `fm_workbook_rename_table`）、テーブルの名前と表示名を変更し、旧名を使う構造化参照を、セルの数式、定義名、条件付き書式、入力規則、計算列と集計行の数式、グラフ系列の中で書き換えます。そのテーブルを元にしたピボットキャッシュも追随します。参照としてテーブル名だけを書いた式は書き換えず、更新は全か無かで適用されます。
+`table.update()` に `name` を渡すと（Python は `table.update(name=...)`、C は `fm_workbook_rename_table`）、テーブルの名前と表示名を変更し、旧名を使う構造化参照を、セルの数式、定義名、条件付き書式、入力規則、計算列と集計行の数式、グラフ系列の中で書き換えます。そのテーブルを元にしたピボットキャッシュも追随します。参照としてテーブル名だけを書いた式は書き換えず、更新は全か無かで適用されます。
 
 ユーザー定義のテーブルスタイルとピボットテーブルスタイルは、`wb.listTableStyles()` で列挙し、`getTableStyle(name)` で名前を指定して読み、`setTableStyle(style)` で名前を指定して追加または置換し、`removeTableStyle(name)` で削除します。Python は `list_table_styles()`、`get_table_style()`、`set_table_style()`、`remove_table_style()` です。スタイルは、名前、使用できる対象を示す `table` / `pivot` フラグ、書式を付けた領域ごとの `elements` の要素（`wholeTable`、`headerRow`、`firstRowStripe` など）で構成され、各要素は `dxfId` で差分書式を指します。名前は組み込みスタイル名にできず、同じ種類の要素は 1 つまでです。`getTableStyleDefaults()` / `setTableStyleDefaults({ tableStyle, pivotStyle })` はワークブックの既定のテーブルスタイル名とピボットテーブルスタイル名を読み書きし、空文字列を渡すとその指定を削除します。
 
@@ -242,7 +244,7 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 
 ### ピボットキャッシュのワークシート参照
 
-API で新しく作成したピボットテーブルは、保存前にキャッシュのワークシートソースを設定する必要があります。JavaScript では `wb.setPivotCacheWorksheetSource(cacheId, { present: true, ref: 'A1:C10', sheet: 'Data' })`、Python では `wb.set_pivot_cache_worksheet_source(cache_id, PivotWorksheetSource(ref='A1:C10', sheet='Data'))` を使います。シートが空でも宣言した範囲があれば十分です。ワークシートソースのない新規キャッシュを保存すると失敗します。ファイルから読み込んだキャッシュには対応するソース情報が残りますが、元がワークシート以外や外部ソースの場合もあります。
+API で新しく作成したピボットテーブルは、保存前にキャッシュのワークシートソースを設定する必要があります。JavaScript では `PivotCache` ハンドルの `cache.setWorksheetSource({ present: true, ref: 'A1:C10', sheet: 'Data' })`、Python では `cache.set_worksheet_source(PivotWorksheetSource(ref='A1:C10', sheet='Data'))` を使います。シートが空でも宣言した範囲があれば十分です。ワークシートソースのない新規キャッシュを保存すると失敗します。ファイルから読み込んだキャッシュには対応するソース情報が残りますが、元がワークシート以外や外部ソースの場合もあります。
 
 ### ページ分割
 
@@ -290,7 +292,7 @@ print([[v.to_python() for v in row] for row in rows])  # [[1.0], [2.0]]
 
 この呼び出しはワークブックを変更せず、依存関係グラフにも登録されません。そのため、評価した数式が後の編集で再計算待ちになることもありません。`ws.evaluateFormula(row, col, formula)` は配列の結果を左上の要素に縮約します。`=SEQUENCE(3)` は 3 行のスピルではなく `1` を返します。配列全体が必要なら `ws.evaluateFormulaArray()` / `evaluate_formula_array()` を使います。戻り値は JavaScript では `{ rows, cols, cells }`、Python では行のリストです。自己参照は `#REF!` にならず、対象セルのキャッシュ値を読みます。数式が依存関係グラフに入らないためです。同じ数式を実際のセルに書き込めば通常どおりスピルします。詳しくは [動的配列](/ja/workbook/dynamic-arrays) を参照してください。
 
-Python にも同じスカラー評価の `ws.evaluate_formula(a1, formula)` が `evaluate_formula_array()` と並んであります。新しい 1 シートのワークブックに対して評価するのはモジュール関数の `formulon.eval_formula()` です。
+Python にも同じスカラー評価の `ws.evaluate_formula(a1, formula)` が `evaluate_formula_array()` と並んであります。新しい 1 シートのワークブックに対して評価するのはモジュール関数の `formulon.evaluate_formula()` です。
 
 `ws.evaluateCfFormula(row, col, anchorRow, anchorCol, formula)`（Python は `evaluate_cf_formula()`）は、条件付き書式の判定式を同じく読み取り専用で評価します。さらにルールの起点から相対参照をずらし、Excel の判定規則（エラー、空白、文字列、数値ゼロは `false`、それ以外の数値は `true`）を適用するので、そのセルで実際のルールを評価した結果と一致します。JavaScript は真偽値の `Value` を、Python は `bool` を返します。
 

@@ -17,7 +17,7 @@ python -m pip install formulon==0.18.0
 import formulon
 from formulon import Workbook
 
-print(formulon.eval_formula("=SUM(1,2,3)").to_python())  # 6.0
+print(formulon.evaluate_formula("=SUM(1,2,3)").to_python())  # 6.0
 
 with Workbook.create_default() as wb:
     ws = wb.sheet(0)                    # wb["Sheet1"] でもよい
@@ -64,7 +64,7 @@ with open("output.xlsx", "wb") as f:
 ## 他の実行環境との違い
 
 - `recalc()` は直列に実行します。Python には `recalc_parallel()` がないため、並列スケジューラが必要な場合は `@libraz/formulon/threads`、Native Node、CLI の `--threads` を使います。
-- `eval_formula()` は新規ワークブックで評価し、`Sheet.evaluate_formula()` と `Sheet.evaluate_formula_array()` は読み込んだワークブックに対して読み取り専用で評価します。
+- `evaluate_formula()` は新規ワークブックで評価し、`Sheet.evaluate_formula()` と `Sheet.evaluate_formula_array()` は読み込んだワークブックに対して読み取り専用で評価します。
 - ワークシートを解析するときのメモリ上限は npm の WASM ビルドと同じです。[メモリの上限](/ja/runtimes/wasm#memory-limits) を参照してください。
 
 ほかのバインディングとの違いは [メソッド差分](/ja/api/surfaces#method-differences) にまとめています。

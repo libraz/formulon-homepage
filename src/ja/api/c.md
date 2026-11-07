@@ -55,7 +55,7 @@ int main(void) {
 
 ## シート単位の関数
 
-C ABI にはシートのハンドルがありません。名前が `fm_sheet_` で始まる関数は、ほかの引数の前にワークブックと 0 始まりの `sheet_index` を受け取ります（`fm_sheet_set_number(wb, sheet_index, row, col, value)`）。WASM と Python の `Sheet` オブジェクトは、これらの関数をそのまま包み、インデックスを補います。`fm_workbook_*` は、ワークブック全体を対象にします。最後のシートを超える `sheet_index` は `FM_STATUS_SHEET_INDEX_OUT_OF_RANGE` を返します。
+C ABI にはシートのハンドルがありません。名前が `fm_sheet_` で始まる関数は、ほかの引数の前にワークブックと 0 始まりの `sheet_index` を受け取ります（`fm_sheet_set_number(wb, sheet_index, row, col, value)`）。WASM と Python の `Sheet` オブジェクトは、これらの関数をそのまま包み、インデックスを補います。`Table`、`Pivot`、`PivotCache`、`Drawing` のハンドルクラスも同じで、テーブルのインデックス、ピボットのインデックス、キャッシュ ID、オブジェクト ID を補います。`fm_workbook_*` は、ワークブック全体を対象にします。最後のシートを超える `sheet_index` は `FM_STATUS_SHEET_INDEX_OUT_OF_RANGE` を返します。
 
 ## 所有権と参照
 
@@ -89,7 +89,11 @@ C ABI にはシートのハンドルがありません。名前が `fm_sheet_` �
 
 `fm_workbook_get_iterative()` は `enabled`、`max_iterations`、`max_change` を出力引数に書き込みます。`fm_workbook_set_iterative()` は `fm_iterative_settings_patch_t` を受け取り、負のフィールドはその設定を変更せず、反復回数の上限を `32767` に制限します。getter は制限後の値を返します。`fm_workbook_set_pinned_now()` は時計を `fm_civil_time_t` に固定し、`fm_workbook_clear_pinned_now()` は固定を解除します。`fm_sheet_set_visibility()` は `FM_SHEET_VISIBLE`、`FM_SHEET_HIDDEN`、`FM_SHEET_VERY_HIDDEN` を受け取り、`fm_sheet_get_view()` は `fm_sheet_view_t` に 3 状態の `visibility` を返します。
 
-ワークシートの印刷設定 API は、ページ設定、余白、印刷オプション、ヘッダー / フッター、印刷範囲、印刷タイトル、手動の行 / 列改ページを扱います（`fm_sheet_set_page_setup`、`fm_sheet_set_page_margins`、`fm_sheet_set_print_options`、`fm_sheet_set_header_footer`、`fm_sheet_set_print_area`、`fm_sheet_set_print_titles`、`fm_sheet_add_row_break`、`fm_sheet_add_column_break`）。`_xml` で終わる設定 API（`fm_sheet_set_page_setup_xml` など）は、保存前に整形式でサイズ制限内の断片かを検証します。`fm_sheet_set_range_xf_index()` はセル書式（XF）インデックスを両端を含む矩形へ適用し、書式付きの空セルを作成します。
+ワークシートの印刷設定 API は、ページ設定、余白、印刷オプション、ヘッダー / フッター、印刷範囲、印刷タイトル、手動の行 / 列改ページを扱います（フィット印刷のフラグを持つ `fm_sheet_set_page_setup`、`fm_sheet_set_page_margins`、`fm_sheet_set_print_options`、`fm_sheet_set_header_footer`、`fm_sheet_set_print_area`、`fm_sheet_set_print_titles`、`fm_sheet_add_row_break`、`fm_sheet_add_column_break`）。`fm_sheet_get_print_options` と `fm_sheet_get_header_footer` は、印刷オプションとヘッダー / フッターを読み戻します。`_xml` で終わる設定 API（`fm_sheet_set_page_setup_xml` など）は、保存前に整形式でサイズ制限内の断片かを検証します。`fm_sheet_set_range_xf_index()` はセル書式（XF）インデックスを両端を含む矩形へ適用し、書式付きの空セルを作成します。
+
+ピボットの `number_format`（`fm_pivot_field_spec_t`、データフィールドの spec、ピボットフィールドの setter）は、`0.00%` のような書式コードです。数字だけの文字列も、数値書式の ID ではなく書式コードとして読まれます。
+
+テーブルやピボットのインデックスは、ほかのものを追加・削除すると変わります。`fm_workbook_get_table_runtime_id` と `fm_sheet_get_pivot_runtime_id` は、ワークブックハンドルが存在する間オブジェクトに付いて回る ID を返します（0 でなく、再利用されず、保存されません）。`fm_workbook_resolve_table_runtime_id` と `fm_sheet_resolve_pivot_runtime_id` は ID を現在のインデックスに戻し、オブジェクトが削除されていれば `FM_STATUS_NOT_FOUND` を返します。
 
 `fm_sheet_add_pivot_field_shared_item()` はキャッシュの共有項目インデックスで手動フィルター項目を指定します。空白のピボット項目を表現できる形式で、ラベル形式の `fm_sheet_add_pivot_field_item()` に空文字列を渡しても指定できません。
 
