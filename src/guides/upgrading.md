@@ -76,7 +76,7 @@ Three defaults changed. Data validation `allowBlank`, `showInputMessage` and `sh
 | `shape.update(...)` and `slicer.update(...)` used `None` for "unchanged" | The arguments default to `formulon.UNCHANGED`. `None` clears `Slicer.update(style=None)`, means unchanged for `fill_kind` and `line_kind`, and is a `TypeError` elsewhere |
 | Anchor keys without the key that triggers them applied nothing | `TypeError` |
 | `picture.set_anchor(row=2, col=0)`, `add_picture(..., row=0, col=0)`, `add_chart(..., row=14, col=0)` | A `DrawingAnchor`: `picture.set_anchor(DrawingAnchor(row=2, col=0))`, `add_picture(data, anchor=DrawingAnchor(row=0, col=0))` |
-| `ThemeColorsInput`, `ThemeScriptFontInput`, `PhoneticPropertiesInput` and `ChartPreviewOverridesInput` dataclasses | Keyword arguments: `set_theme_colors(colors=...)`, `set_theme_script_font(major=..., script=..., typeface=...)`, `set_cell_phonetic_properties(row, col, font_id=..., type=..., alignment=...)`, `chart.get_preview(source=..., ...)` |
+| `ThemeColorsInput`, `ThemeScriptFontInput`, `PhoneticPropertiesInput` and `ChartPreviewOverridesInput` dataclasses | Keyword arguments: `set_theme_colors(colors=...)`, `set_theme_script_font(scheme=..., script=..., typeface=...)`, `set_cell_phonetic_properties(row, col, font_id=..., type=..., alignment=...)`, `chart.get_preview(source=..., ...)` |
 | `set_selection(SheetSelection(...))` | `set_selection(active_row=..., active_col=..., ranges=...)` |
 | `cache.set_worksheet_source(PivotWorksheetSource(...))` | `cache.set_worksheet_source(ref=..., sheet=..., name=...)`; `set_worksheet_source(None)` clears it |
 | `set_field_date_group(field, periods, calendar, ...)` with positional arguments | The arguments after `field_index` are keyword-only |
@@ -113,7 +113,7 @@ Three defaults changed. Data validation `allowBlank`, `showInputMessage` and `sh
 | `ws.getAutoFilterXml` and its setter, and the same for page setup, margins, print options, header and footer, and sheet properties; `setColumnStyle`, `setRowStyle` and their clear forms; `getCellXfIndex`, `setCellXfIndex`, `clearCellXfIndex`, `setRangeXfIndex` | The same names on `ws.ooxml`. `ColumnLayout.styleXf` and `RowLayout.styleXf` are read with `ws.ooxml.getColumnStyle(col)` and `ws.ooxml.getRowStyle(row)` |
 | `fgArgb`, `bgArgb`, `colorArgb` and the other `*Argb` keys | `fg`, `bg`, `color`: a `'#RRGGBB'` string or a `Color` (`kind`, `rgb`, `theme`, `tint`, `indexed`) |
 | `Shape.update({ fillRgb, lineRgb })` | `fillColor`, `lineColor` |
-| A numeric `type`, `op`, `timePeriod` or `iconSet` in a conditional format or validation | The same numbers, now named by the `CfRuleType`, `CfOperator`, `CfTimePeriod`, `CfValueObjectType`, `IconSetName`, `ValidationType` and `ValidationOperator` tables. `CfIconInput.iconSet` is an `IconSetName` number |
+| A numeric `type`, `op`, `timePeriod` or `iconSet` in a conditional format or validation | Named by the `CfRuleType`, `ComparisonOperator`, `DatePeriod`, `CfValueObjectType`, `IconSetName` and `ValidationType` tables. `operator` and `timePeriod` use new numbers (`ComparisonOperator` is shared with validation and AutoFilter conditions, and `DatePeriod` follows the file format's order), so a stored number changes meaning; the other tables keep their numbers. `CfIconInput.iconSet` is an `IconSetName` number |
 
 ### Python reads, errors and packaging
 

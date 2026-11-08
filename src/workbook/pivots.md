@@ -52,7 +52,7 @@ pivot.addDataField({
 })
 
 const layout = pivot.getLayout()
-const labels = layout.cells.map((cell) => cell.value.text).filter(Boolean)
+const labels = layout.cells.map((cell) => cell.value).filter(Boolean)
 if (!labels.includes('East') || !labels.includes('West')) throw new Error('Pivot row labels are missing')
 console.log(labels, ws.getValue('E1')) // E1 holds the projected header
 ```
@@ -92,7 +92,7 @@ with Workbook.create_default() as wb:
     ))
 
     layout = pivot.get_layout()
-    labels = [cell.value.text for cell in layout.cells if cell.value.text]
+    labels = [cell.value for cell in layout.cells if cell.value]
     if 'East' not in labels or 'West' not in labels:
         raise RuntimeError('Pivot row labels are missing')
     print(labels, ws['E1'])
@@ -100,7 +100,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-The pivot `anchor` is the top-left cell of the report: an A1 cell such as `'E1'`, or a zero-based `{ row: 0, col: 4 }` (Python `CellAddress`). A cache value is written with one call per cell, `cache.setRecordValue` (Python `set_record_value`), which picks the typed writer from the type of `value` (`number`, `string`, `boolean`, `null`, or an `ErrorValue`); `{ date: true }` marks a number as a date serial and is a `TypeError` for any other type. `cache.addFieldSharedItem(field, value, { date })` works the same way for shared items. The cache source is required before saving a newly authored pivot. A cache without it would produce a package Excel offers to repair, so `save()` fails instead. The anchor locates the projected report, which the engine writes into `E1` and the cells around it. Saving keeps the PivotTable definition and cache for Excel to render and refresh.
+The pivot `anchor` is the top-left cell of the report: an A1 cell such as `'E1'`, or a zero-based `{ row: 0, col: 4 }` (Python `CellAddress`). A cache value is written with one call per cell, `cache.setRecordValue` (Python `set_record_value`), which picks the typed writer from the type of `value` (`number`, `string`, `boolean`, `null`, `Date` or an `ErrorValue`). A `Date` is stored as a date and a number as a number; Python takes `date` and `datetime` the same way. `cache.addFieldSharedItem(field, value)` works the same way for shared items. A layout cell's `value` is a native value, and a date label reads as its serial: `numberFormat` tells it is a date. `listFieldSharedItems()` entries carry `isDate` (Python `is_date`), and the `value` of a date item is its serial. The cache source is required before saving a newly authored pivot. A cache without it would produce a package Excel offers to repair, so `save()` fails instead. The anchor locates the projected report, which the engine writes into `E1` and the cells around it. Saving keeps the PivotTable definition and cache for Excel to render and refresh.
 
 The focused snippets below are continuations. Insert them after the setup of the full example above, while its workbook is still open, or repeat the setup in a new live workbook.
 
@@ -186,7 +186,7 @@ A pivot's definition can be read back whether it was built in the session or loa
 
 A data field added or replaced with no name is named from the profile's pivot wording, such as `Sum of Sales` under an English profile and `合計 / Sales` under `ja_JP`.
 
-`pivot.setFieldSort(fieldIndex, order, { byField })` (Python `set_field_sort(field_index, order, by_field=None)`; C `fm_sheet_set_pivot_field_sort`) takes a `PivotSortOrder`: `Descending` (`0`), `Ascending` (`1`), or `Manual` (`2`) — `PivotSortOrder.DESCENDING` / `ASCENDING` / `MANUAL` in Python and `FM_PIVOT_SORT_DESCENDING` / `_ASCENDING` / `_MANUAL` in C; any other value is rejected. `Manual` keeps the field's items in the order they were added with `addFieldItem()` and takes no by-field key; it is saved as `sortType="manual"`. For the other orders an empty by-field key sorts by label. An item added by label binds to the cache's shared item of that label, so its saved `<item x>` matches the cache.
+`pivot.setFieldSort(fieldIndex, order, { byField })` (Python `set_field_sort(field_index, order, by_field=None)`; C `fm_sheet_set_pivot_field_sort`) takes a `PivotSortOrder`: `Manual` (`0`, Excel's default), `Ascending` (`1`), or `Descending` (`2`) — `PivotSortOrder.MANUAL` / `ASCENDING` / `DESCENDING` in Python and `FM_PIVOT_SORT_ORDER_MANUAL` / `_ASCENDING` / `_DESCENDING` in C; any other value is rejected. `Manual` keeps the field's items in the order they were added with `addFieldItem()` and takes no by-field key; it is saved as `sortType="manual"`. For the other orders an empty by-field key sorts by label. An item added by label binds to the cache's shared item of that label, so its saved `<item x>` matches the cache.
 
 `addField()` and `setFieldAxis()` keep the row and column field orders in step with the field's axis, so a field added on the row or column axis appears without a separate order call. A pivot's fields are positional over its cache's fields, so the index `addField()` returns is the cache field's position, and adding the same source name again updates that field. `setRowFieldOrder()` / `setColumnFieldOrder()` set the axis's whole membership: fields left out of the list leave the axis, and a duplicate index is rejected. `clearFields()` empties both orders and removes the fields.
 
@@ -195,12 +195,12 @@ A data field added or replaced with no name is named from the profile's pivot wo
 `PivotDataFieldInput.showAs` / `show_as` also supports `PercentOf`, `PercentOfRunningTotal`, `RankAscending`, and `RankDescending`. Set `showAsBaseField` / `show_as_base_field` and `showAsBaseItem` / `show_as_base_item` for modes that need a base item. Percent of Grand Total and Index divide by the whole-table aggregate when the grand totals are hidden. Loaded x14 `pivotShowAs` values and `subtotalHiddenItems` are preserved on save.
 
 ::: warning Filter authoring and round-tripping
-A filter added with `pivot.addFilter()` affects `pivot.getLayout()` and `GETPIVOTDATA`, is written by `save()`, and is listed by `pivot.listFilters()` after a reload. A filter needs a `valueKind` (`Int`, `Double`, or `Text`) for the value it carries; one without it is rejected. Loaded `<filters>` blocks are preserved on save, including `valueEqual`, `valueNotEqual`, `valueGreaterThan`, `valueGreaterThanOrEqual`, `valueLessThan`, `valueLessThanOrEqual`, `valueBetween`, and `valueNotBetween`.
+A filter added with `pivot.addFilter()` affects `pivot.getLayout()` and `GETPIVOTDATA`, is written by `save()`, and is listed by `pivot.listFilters()` after a reload. A filter states its operand as `value`, a number for a value filter and a string for a label filter (a mismatch is rejected with `StatusCode.InvalidArgument`); the range types (`ValueBetween`, `LabelBetween`, `DateBetween` and their `Not` forms) take the upper bound in `valueHigh`, and no other type may set it. `listFilters()` returns `null` for an operand the filter does not have. Loaded `<filters>` blocks are preserved on save, including `valueEqual`, `valueNotEqual`, `valueGreaterThan`, `valueGreaterThanOrEqual`, `valueLessThan`, `valueLessThanOrEqual`, `valueBetween`, and `valueNotBetween`.
 :::
 
 ### Group dates by an explicit day interval
 
-`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })` groups a date field the way Excel's Group command does. `periods` is a mask of `PivotDatePeriod` bits (`Seconds`, `Minutes`, `Hours`, `Days`, `Months`, `Quarters`, `Years`), and each period becomes a group field appended to the pivot cache, finest first. `PivotDatePeriod.Days` with `intervalDays` above 1 is Excel's interval-based grouping; there is no separate week granularity, so use `intervalDays: 7` / `interval_days=7` for a seven-day bucket. The snippets below assume a separate pivot whose cache includes an `OrderDate` field; `dateField` is the index returned when that field is added. `calendar` defaults to `PivotCalendar.Gregorian`, `intervalDays` to `1`, and `start` / `end` to `NaN`, which lets the engine use the field's data minimum as Start and the data maximum plus one day as End; an explicit `start` or `end` is an Excel serial. Labels use the bucket's date range; values below or above an explicit window are labelled `<start` or `>end`. A zero interval, an interval above 1 combined with any period but `Days`, a Start after End, an empty or unknown mask, or a field that holds anything but dates is rejected with `StatusCode.InvalidArgument`.
+`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })` groups a date field the way Excel's Group command does. `periods` is a mask of `PivotDatePeriod` bits (`Seconds`, `Minutes`, `Hours`, `Days`, `Months`, `Quarters`, `Years`), and each period becomes a group field appended to the pivot cache, finest first. `PivotDatePeriod.Days` with `intervalDays` above 1 is Excel's interval-based grouping; there is no separate week granularity, so use `intervalDays: 7` / `interval_days=7` for a seven-day bucket. The snippets below assume a separate pivot whose cache includes an `OrderDate` field; `dateField` is the index returned when that field is added. `calendar` defaults to `PivotCalendar.Gregorian` and `intervalDays` to `1`. A `start` or `end` that is left out lets the engine use the field's data minimum as Start and the data maximum plus one day as End; an explicit one is a `CivilTime` or a `Date` (Python `date` or `datetime`), read through its local fields. Labels use the bucket's date range; values below or above an explicit window are labelled `<start` or `>end`. A zero interval, an interval above 1 combined with any period but `Days`, a Start after End, an empty or unknown mask, or a field that holds anything but dates is rejected with `StatusCode.InvalidArgument`.
 
 The date field index is the integer returned by `pivot.addField()`:
 

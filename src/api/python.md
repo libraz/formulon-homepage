@@ -26,13 +26,15 @@ The process runs one WebAssembly instance. Calls into it are serialized, so thre
 | --- | --- |
 | Values and status | `ColorKind`, `ParseErrorCode` (the `parse_error.code` of a syntax failure), `ErrorCode` (`NULL = 0`, `DIV0 = 1`, … `UNKNOWN = 16`; `ErrorCode.DIV0.display_name` is `#DIV/0!`), `StatusCode` (the `code` of a `FormulonError`) |
 | Geometry and display | `GeometryMode` (`DISPLAY = 0`, `PRINT = 1`), `DisplayStatus` (`OK = 0`, `OVERFLOW = 1`, `INVALID_FORMAT = 2`) |
-| AutoFilter | `FilterKind`, `FilterOperator`, `DynamicFilterType`, `SortBy`, `SortMethod`, `DateTimeGrouping` |
+| AutoFilter | `FilterKind`, `ComparisonOperator` (shared with conditional formats and validation), `DynamicFilterType`, `SortBy`, `SortMethod`, `DateTimeGrouping` |
 | Validation | `ValidationErrorStyle` (`STOP = 0`, `WARNING = 1`, `INFORMATION = 2`) |
-| Conditional formats | `CfRuleType`, `CfOperator`, `CfTimePeriod`, `CfValueObjectType`, `IconSetName` |
-| Data validation | `ValidationType`, `ValidationOperator` |
+| Conditional formats | `CfRuleType`, `DatePeriod`, `CfValueObjectType`, `IconSetName` |
+| Data validation | `ValidationType` |
+| Tables, charts and sparklines | `TableTotalsRowFunction`, `TableStyleElementType`, `ChartLegendPosition`, `ChartTickLabelPosition`, `ChartDomain`, `ChartPointState`, `BlanksAs` |
+| Page setup and text | `PageOrder`, `PaperSize` (named paper codes; the field stays an `int`), `PhoneticType`, `PhoneticAlignment`, `WidthPlatform`, `FontScheme`, `FunctionAvailability` |
 | Themes and styles | `ColorContext`, `ColorResolution`, `ThemeSource`, `EffectiveStyleSource` |
 | Images and drawings | `ImageFormat`, `DrawingObjectKind`, `AnchorKind`, `AnchorEditAs` |
-| PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterType`, `PivotFilterValueKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind` |
+| PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind` |
 | Text collation | `CollationStrength` (`COMPARE = 0`, `DYNAMIC = 1`, `CLASSIC_EXACT = 2`) |
 | Workbook state | `CalcMode` (`AUTO` computes dirty cells before a read or save, `MANUAL` only on `recalc()`, `AUTO_NO_TABLE` is `AUTO` without data tables), `RefMode`, `SheetVisibility`, `WorkbookFormat`, `ExternalLinkKind` |
 | Logging | `LogLevel` (`DEBUG = 0`, `INFO = 1`, `WARN = 2`, `ERROR = 3`, `OFF = 4`) |
@@ -110,7 +112,7 @@ with Workbook.create_default() as wb:
 
 ### Dates {#dates}
 
-`ws.set_value(cell, value)` takes a `datetime.date`, `datetime.datetime` or `datetime.time` and stores a serial, honoring the workbook's date system. A General-format cell also gets a date format (a date, a date with time, or a time). `ws.get_date(cell)` reads a number cell back as a `datetime.datetime`; it returns `None` for an empty cell and raises `InvalidArgumentError` for a cell that holds no number. A cell holding a date reads back as a `float` serial through `ws[...]`. `wb.set_pinned_now` also accepts a `datetime`.
+`ws.set_value(cell, value)` takes a `datetime.date`, `datetime.datetime` (naive, read as the local wall clock) or `datetime.time` and stores a serial, honoring the workbook's date system. A General-format cell also gets a date format (a date, a date with time, or a time). `ws.get_date(cell)` reads a number cell back as a `datetime.datetime`; it returns `None` for an empty cell and raises `InvalidArgumentError` for a cell that holds no number. A cell holding a date reads back as a `float` serial through `ws[...]`. `wb.set_pinned_now`, `evaluate_cf_range(today=)`, the group bounds of `set_field_date_group` and the pivot-cache value setters take a naive `datetime` or `date` the same way (an aware `datetime` raises `ValueError` in every slot), and reads of a date-time return a naive `datetime`.
 
 ```python
 import datetime
@@ -365,7 +367,7 @@ A table, PivotTable, pivot cache or drawing object is a handle that stays on its
 
 `CellStyle` is the named-style record used by `wb.set_cell_style()` and `wb.get_cell_style()`. Its fields are `name`, `xf_id`, `builtin_id`, `i_level`, `hidden`, and `custom_builtin`; `name` and `xf_id` are required, while the other fields use their dataclass defaults. Leave `builtin_id` at its default for a custom style. The `xf_id` points into the named-style XF table, not the per-cell XF table.
 
-Row and column styles, `ws.clear_cell_xf_index()` versus `ws.set_cell_xf_index(..., 0)`, and the `ws.get_range_style_bases()` → `ws.remap_range_style()` edit with its `ws.snapshot_range_style()` / `ws.restore_range_style()` undo capture follow [Workbook operations](/workbook/operations). `wb.get_theme_fonts()` returns the four theme typefaces, and `wb.get_theme_script_font(major=..., script=...)` / `wb.set_theme_script_font()` read and write one script entry; the script-font rules are in [Presentation and geometry](/workbook/presentation).
+Row and column styles, `ws.clear_cell_xf_index()` versus `ws.set_cell_xf_index(..., 0)`, and the `ws.get_range_style_bases()` → `ws.remap_range_style()` edit with its `ws.snapshot_range_style()` / `ws.restore_range_style()` undo capture follow [Workbook operations](/workbook/operations). `wb.get_theme_fonts()` returns the four theme typefaces, and `wb.get_theme_script_font(scheme=..., script=...)` / `wb.set_theme_script_font()` read and write one script entry; the script-font rules are in [Presentation and geometry](/workbook/presentation).
 
 `ws.evaluate_formula(row, col, formula)` evaluates a formula read-only and returns a native value (a scalar for a 1x1 result, a list of rows otherwise), `ws.evaluate_formula_array(row, col, formula)` always returns the result as a list of rows, `ws.evaluate_typed_formula(...)` and `ws.evaluate_typed_formula_array(...)` return tagged `Value`s, and `ws.evaluate_cf_formula(row, col, anchor_row, anchor_col, formula)` evaluates a conditional-format predicate and returns a `bool`. Each also takes A1 strings in place of the coordinates.
 
@@ -463,7 +465,7 @@ with Workbook.create_default() as wb:
     wb.set_pinned_now(None)  # follow the host clock again
 ```
 
-`get_pinned_now()` returns a naive `datetime.datetime`, or `None` when the workbook follows the host clock. `set_pinned_now()` requires a naive `datetime.datetime`: a `date` raises `TypeError`, and a value with a time zone raises `ValueError`. It validates `year` 1900–9999 and raises `InvalidArgumentError` for a value outside that range; fractions of a second are dropped. The value is a local wall-clock reading, not a timestamp, so it has no timezone interpretation. Setting or clearing the pin does not recalculate cached formula values; call `recalc()` explicitly. The pin is workbook model state, not file state: saving does not record it, and a reloaded workbook is unpinned.
+`get_pinned_now()` returns a naive `datetime.datetime`, or `None` when the workbook follows the host clock. `set_pinned_now()` takes a `datetime.datetime` or a `datetime.date` (midnight): a naive `datetime` is read as the local wall clock, an aware one raises `ValueError`, and any other type raises `TypeError`. It validates `year` 1900–9999 and raises `InvalidArgumentError` for a value outside that range; fractions of a second are dropped. The value is a local wall-clock reading, not a timestamp, so it has no timezone interpretation. Setting or clearing the pin does not recalculate cached formula values; call `recalc()` explicitly. The pin is workbook model state, not file state: saving does not record it, and a reloaded workbook is unpinned.
 
 ## Values {#values}
 
@@ -493,7 +495,7 @@ elif value.kind is ValueKind.ERROR:
     print(value.error_code.display_name)
 ```
 
-`Value` validates its payload on construction. `kind` is coerced to `ValueKind`; a payload the kind does not take, or a missing one, raises `ValueError`, and a payload of the wrong type raises `TypeError`. `Value(ValueKind.NUMBER)` and `Value(ValueKind.BLANK, text="a")` therefore fail, and a `bool` is not accepted as a number. `Value.to_python()` converts a `Value` you already hold to the native form, for example one built by hand or kept from a typed read; native reads need no conversion. An `ErrorCode` value outside the table raises `ValueError`.
+`Value` validates its payload on construction. `kind` is coerced to `ValueKind`; a payload the kind does not take, or a missing one, raises `ValueError`, and a payload of the wrong type raises `TypeError`. `Value(ValueKind.NUMBER)` and `Value(ValueKind.BLANK, text="a")` therefore fail, and a `bool` is not accepted as a number. `formulon.to_native(value)` converts a `Value` you already hold to the native form, for example one built by hand or kept from a typed read; native reads need no conversion. An `ErrorCode` value outside the table raises `ValueError`.
 
 ## Error handling {#error-handling}
 

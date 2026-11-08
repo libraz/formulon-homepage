@@ -239,7 +239,7 @@ try {
   ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
   ws.updateCellFormat('A1:B1', {
     font: { bold: true, color: '#FFFFFF' },
-    fill: { fg: '#2F6FED' },
+    fill: { foreground: '#2F6FED' },
     alignment: { horizontal: HorizontalAlign.Center },
     border: { bottom: { style: BorderStyle.Thin, color: '#000000' } },
   })
@@ -263,7 +263,7 @@ with Workbook.create_default() as wb:
     ws.update_cell_format(
         "A1:B1",
         font={"bold": True, "color": "#FFFFFF"},
-        fill={"fg": "#2F6FED"},
+        fill={"foreground": "#2F6FED"},
         alignment={"horizontal": HorizontalAlign.CENTER},
         border={"bottom": {"style": BorderStyle.THIN, "color": "#000000"}},
     )
@@ -312,7 +312,7 @@ with Workbook.create_default() as wb:
 
 ## 日付を読み書きする
 
-JavaScript の `Date`（UTC の各成分を使います）と Python の `date`、`datetime`、`time` は、ワークブックの日付システムに従ったシリアル値として保存されます。標準書式のセルには日付の表示形式も付くので、日付として表示されます。`getDate`（Python は `get_date`）はセルを `Date`（`datetime`）として読み戻し、空のセルでは `null`（`None`）を返します。`getValue` が返すのはシリアル値のままです。`wb.formatValue(value, code)` は、セルに触れずに、タグ付きの値を任意の書式コードで整形します。
+JavaScript の `Date`（ローカルの各成分を使います）と Python の `date`、`datetime`、`time` は、ワークブックの日付システムに従ったシリアル値として保存されます。標準書式のセルには日付の表示形式も付くので、日付として表示されます。`getDate`（Python は `get_date`）はセルを `Date`（`datetime`）として読み戻し、空のセルでは `null`（`None`）を返します。`getValue` が返すのはシリアル値のままです。`wb.formatValue(value, code)` は、セルに触れずに、タグ付きの値を任意の書式コードで整形します。
 
 JavaScript:
 
@@ -323,10 +323,11 @@ const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  ws.setValue('A1', new Date(Date.UTC(2026, 10, 7, 13, 30)))
+  ws.setValue('A1', new Date(2026, 10, 7, 13, 30))
   ws.updateCellFormat('A1', { numberFormat: 'yyyy-mm-dd' })
 
-  console.log(ws.getDate('A1').toISOString()) // 2026-11-07T13:30:00.000Z
+  const back = ws.getDate('A1')
+  console.log(back.getFullYear(), back.getMonth() + 1, back.getDate(), back.getHours(), back.getMinutes()) // 2026 11 7 13 30
   console.log(ws.getValue('A1')) // 46333.5625
   console.log(ws.getDisplayText('A1').text) // 2026-11-07
   console.log(wb.formatValue(ws.getTypedValue('A1'), 'd mmm yyyy').text) // 7 Nov 2026

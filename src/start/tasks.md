@@ -239,7 +239,7 @@ try {
   ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
   ws.updateCellFormat('A1:B1', {
     font: { bold: true, color: '#FFFFFF' },
-    fill: { fg: '#2F6FED' },
+    fill: { foreground: '#2F6FED' },
     alignment: { horizontal: HorizontalAlign.Center },
     border: { bottom: { style: BorderStyle.Thin, color: '#000000' } },
   })
@@ -263,7 +263,7 @@ with Workbook.create_default() as wb:
     ws.update_cell_format(
         "A1:B1",
         font={"bold": True, "color": "#FFFFFF"},
-        fill={"fg": "#2F6FED"},
+        fill={"foreground": "#2F6FED"},
         alignment={"horizontal": HorizontalAlign.CENTER},
         border={"bottom": {"style": BorderStyle.THIN, "color": "#000000"}},
     )
@@ -312,7 +312,7 @@ with Workbook.create_default() as wb:
 
 ## Read and write dates
 
-A JavaScript `Date` (its UTC components) and a Python `date`, `datetime` or `time` are stored as serial numbers in the workbook's date system. A cell in the General format also gets a date format, so it displays as a date. `getDate` (Python `get_date`) reads the cell back as a `Date` (`datetime`), and returns `null` (`None`) for an empty cell. `getValue` still gives the serial. `wb.formatValue(value, code)` renders a tagged value under any format code without touching a cell.
+A JavaScript `Date` (its local components) and a Python `date`, `datetime` or `time` are stored as serial numbers in the workbook's date system. A cell in the General format also gets a date format, so it displays as a date. `getDate` (Python `get_date`) reads the cell back as a `Date` (`datetime`), and returns `null` (`None`) for an empty cell. `getValue` still gives the serial. `wb.formatValue(value, code)` renders a tagged value under any format code without touching a cell.
 
 JavaScript:
 
@@ -323,10 +323,11 @@ const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  ws.setValue('A1', new Date(Date.UTC(2026, 10, 7, 13, 30)))
+  ws.setValue('A1', new Date(2026, 10, 7, 13, 30))
   ws.updateCellFormat('A1', { numberFormat: 'yyyy-mm-dd' })
 
-  console.log(ws.getDate('A1').toISOString()) // 2026-11-07T13:30:00.000Z
+  const back = ws.getDate('A1')
+  console.log(back.getFullYear(), back.getMonth() + 1, back.getDate(), back.getHours(), back.getMinutes()) // 2026 11 7 13 30
   console.log(ws.getValue('A1')) // 46333.5625
   console.log(ws.getDisplayText('A1').text) // 2026-11-07
   console.log(wb.formatValue(ws.getTypedValue('A1'), 'd mmm yyyy').text) // 7 Nov 2026

@@ -63,7 +63,7 @@ The three library bindings share the workbook model, the `Workbook` / `Sheet` sp
 | Tagged values | `getTypedValue`, `getTypedValues`, `evaluateTypedFormula`, `evaluateTypedFormulaArray` | Same as WASM | `get_typed_value`, `get_typed_values`, `evaluate_typed_formula`, `evaluate_typed_formula_array` |
 | Read-only evaluation | `ws.evaluateFormula()` (a scalar for a 1×1 result, else a 2-D array), `ws.evaluateFormulaArray()` (always 2-D) | Same as WASM | `ws.evaluate_formula()`, `ws.evaluate_formula_array()` |
 | Part-level members | `wb.ooxml.*`, `ws.ooxml.*` | Same as WASM | `wb.ooxml.*`, `ws.ooxml.*` (snake_case) |
-| Dates | `ws.setValue(cell, Date)` (UTC fields), `ws.getDate(cell)`, `wb.setPinnedNow(Date)` | Same as WASM | `date`, `datetime` and `time` accepted by `set_value`; `ws.get_date(cell)`; `wb.set_pinned_now(datetime)` |
+| Dates | `ws.setValue(cell, Date)` (local fields), `ws.getDate(cell)`, `wb.setPinnedNow(Date)` | Same as WASM | `date`, `datetime` and `time` accepted by `set_value`; `ws.get_date(cell)`; `wb.set_pinned_now(datetime)` (naive is local, aware raises) |
 | Colors | `ColorInput` (`'#RRGGBB'`, `'#AARRGGBB'`, `Color`) in, `Color` out; `ws.getTabColor()` / `setTabColor()` | Same as WASM | Same, `ws.get_tab_color()` / `set_tab_color()` |
 | Iterative-progress callback | `wb.setIterativeProgress()` | `wb.setIterativeProgress()` | — |
 | Log sink | `formulon.setLogSink()` | `formulon.setLogSink()` | — (`formulon.set_log_min_level()` only) |
@@ -73,7 +73,7 @@ The three library bindings share the workbook model, the `Workbook` / `Sheet` sp
 | Unreadable file | `FormulonError` with an `Io*` `StatusCode` | Same as WASM | `InvalidFileError` |
 | Error display name | `ErrorDisplayName[code]` | `ErrorDisplayName[code]` | `ErrorCode.display_name` |
 | Index access to a cell | — (`ws.getValue('A1')`) | — | `ws['A1']`, `ws[row, col]`, `ws['A1:B2']` (list of rows), and the same assignments |
-| Native value of a `Value` you hold | `formulon.toNative(value)` | `formulon.toNative(value)` | `value.to_python()` |
+| Native value of a `Value` you hold | `formulon.toNative(value)` | `formulon.toNative(value)` | `formulon.to_native(value)` |
 | Sheet lookup helpers | `wb.sheet(key)`, `wb.listSheets()`, `for (const ws of wb)` | Same as WASM | `wb[key]`, `len(wb)`, iteration, `in`, plus `wb.sheet(key)` |
 | Loading | `Workbook.load(bytes)`: `Uint8Array`, `ArrayBuffer`, typed array | Same as WASM | `Workbook.load(source)`: bytes, path, binary stream |
 | Saving XLSB | `wb.save(WorkbookFormat.Xlsb)` | Same as WASM | `wb.save('out.xlsb')`, or `format=` for another extension |

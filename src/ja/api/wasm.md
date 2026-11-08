@@ -93,11 +93,11 @@ console.log(ws.getValue('A1'), ws.getValue('A2')) // 2 =1+1
 
 ### 日付 {#dates}
 
-`ws.setValue(cell, date)` は JavaScript の `Date` を受け取り、UTC の各成分をワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには日付の書式も付きます（1 日単位なら `m/d/yyyy`、時刻を含むなら `m/d/yyyy h:mm`）。`ws.getDate(cell)` は数値のセルを、UTC の各フィールドが値を表す `Date` として読み戻します。空のセルは `null`、数値でないセルは `InvalidArgument` です。`wb.setPinnedNow` も `Date` を受け取り、`formulon.convertCivilToSerial` の `hour`、`minute`、`second` は省略できます。
+`ws.setValue(cell, date)` は JavaScript の `Date` を受け取り、ローカルの各成分（`getFullYear()` から `getSeconds()`。ミリ秒は切り捨て）をワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには日付の書式も付きます（1 日単位なら `m/d/yyyy`、時刻を含むなら `m/d/yyyy h:mm`）。`ws.getDate(cell)` は数値のセルを、ローカルの各フィールドが値を表す `Date` として読み戻すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。空のセルは `null`、数値でないセルは `InvalidArgument` です。`wb.setPinnedNow` も `Date` を受け取り、`formulon.convertCivilToSerial` の `hour`、`minute`、`second` は省略できます。
 
 ```ts
-ws.setValue('A1', new Date(Date.UTC(2026, 0, 2, 12, 30)))
-console.log(ws.getDate('A1').toISOString()) // 2026-01-02T12:30:00.000Z
+ws.setValue('A1', new Date(2026, 0, 2, 12, 30))
+console.log(ws.getDate('A1').getHours()) // 12
 ```
 
 ### 色 {#colors}
@@ -222,13 +222,15 @@ enum ValueKind {
 | --- | --- |
 | 値とステータス | `ValueKind`、`ColorKind`、`ParseErrorCode`（構文エラーの `parseError.code`）、`ErrorCode`（`Null = 0`、`Div0 = 1`、… `Python = 15`、`Unknown = 16`。`Value.errorCode` の値で、`setError` の引数にも使う）、`StatusCode`（`FormulonError` の `code`） |
 | 寸法と表示 | `GeometryMode`（`Display = 0`、`Print = 1`）、`DisplayStatus`（`Ok = 0`、`Overflow = 1`、`InvalidFormat = 2`） |
-| AutoFilter | `FilterKind`、`FilterOperator`、`DynamicFilterType`、`SortBy`、`SortMethod`、`DateTimeGrouping` |
+| AutoFilter | `FilterKind`、`ComparisonOperator`（条件付き書式・入力規則と共通）、`DynamicFilterType`、`SortBy`、`SortMethod`、`DateTimeGrouping` |
 | 入力規則 | `ValidationErrorStyle`（`Stop = 0`、`Warning = 1`、`Information = 2`） |
-| 条件付き書式 | `CfRuleType`、`CfOperator`、`CfTimePeriod`、`CfValueObjectType`、`IconSetName`、`CfMatchKind`（`DifferentialFormat = 0`、`ColorScale = 1`、`DataBar = 2`、`IconSet = 3`） |
-| データの入力規則の種類 | `ValidationType`、`ValidationOperator` |
+| 条件付き書式 | `CfRuleType`、`DatePeriod`、`CfValueObjectType`、`IconSetName`、`CfMatchKind`（`DifferentialFormat = 0`、`ColorScale = 1`、`DataBar = 2`、`IconSet = 3`） |
+| データの入力規則の種類 | `ValidationType` |
+| テーブル・グラフ・スパークライン | `TableTotalsRowFunction`、`TableStyleElementType`、`ChartLegendPosition`、`ChartTickLabelPosition`、`ChartDomain`、`BlanksAs` |
+| ページ設定とテキスト | `PageOrder`、`PaperSize`（用紙コードの名前付き定数。フィールドは数値のまま）、`PhoneticType`、`PhoneticAlignment`、`WidthPlatform`、`FontScheme` |
 | テーマとスタイル | `ColorContext`、`ColorResolution`、`ThemeSource`、`EffectiveStyleSource` |
 | 画像と描画 | `ImageFormat`、`DrawingObjectKind`、`AnchorKind`、`AnchorEditAs` |
-| ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterType`、`PivotFilterValueKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind`、定数 `PIVOT_SHOW_AS_BASE_PREVIOUS` / `PIVOT_SHOW_AS_BASE_NEXT` / `PIVOT_VALUES_FIELD` |
+| ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind`、定数 `PIVOT_SHOW_AS_BASE_PREVIOUS` / `PIVOT_SHOW_AS_BASE_NEXT` / `PIVOT_VALUES_FIELD` |
 | テキスト照合 | `CollationStrength`（`Compare = 0`、`Dynamic = 1`、`ClassicExact = 2`） |
 | ワークブック状態 | `CalcMode`（ファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` のときだけ計算し、`AutoNoTable` はデータテーブルを除いた `Auto` です）、`RefMode`、`SheetVisibility`、`WorkbookFormat`、`ExternalLinkKind` |
 | ログ | `LogLevel`（`Debug = 0`、`Info = 1`、`Warn = 2`、`Error = 3`、`Off = 4`） |
@@ -290,7 +292,7 @@ const xlsb = wb.save(formulon.WorkbookFormat.Xlsb)
 
 ## 固定する時計
 
-ワークブックの時計を固定していないと、`NOW()`、`TODAY()`、ピボットの相対期間フィルターはホストの時計を読みます。再計算の中で結果をそろえたいとき、またホストをまたいで再現したいときは、ワークブックを 1 つのローカル日時に固定します。`setPinnedNow` は `CivilTime` オブジェクトか `Date`（UTC のフィールドを使います）を受け取ります。
+ワークブックの時計を固定していないと、`NOW()`、`TODAY()`、ピボットの相対期間フィルターはホストの時計を読みます。再計算の中で結果をそろえたいとき、またホストをまたいで再現したいときは、ワークブックを 1 つのローカル日時に固定します。`setPinnedNow` は `CivilTime` オブジェクトか `Date`（ローカルのゲッターで読みます）を受け取ります。
 
 ```ts
 wb.setPinnedNow({ year: 2026, month: 8, day: 19, hour: 12, minute: 0, second: 0 })
@@ -560,7 +562,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 
 `ws.getPagination()` は、解決済みの印刷レイアウトを 1 つの `Pagination` オブジェクトで返します。`printArea`、`rowBreaks`、`columnBreaks`、`pageCount`、`paper`、`margins`、`printable`、`scale`、`pageOrder`、`printTitles`、`pages`、`rowBreakManual`、`columnBreakManual` を持ちます。`paper` はポイント単位の寸法、向き、保存された用紙コードが既知だったかどうかを報告します。`pages` は物理ページを印刷順に並べます。印刷範囲が宣言されていない場合、`printArea` は空のままで、ページ分割は使用範囲にフォールバックします（`ws.getPrintArea()` は `null` を返します）。手動改ページの配列は、改ページの配列と並行します。
 
-`ws.evaluateFormula` と `ws.evaluateCfFormula` は、既存のワークブックに対して数式テキストを **変更せず、依存グラフにも参加せずに** 評価します。ローカルおよび他シートの参照、定義名、`ROW()` / `COLUMN()` の基準位置を解決します。条件付き書式の評価では、ルールのアンカーからの相対参照のずらしと、Excel と同じ述語の型変換も適用します。1×1 の結果はスカラー、それ以外の形は 2 次元配列のネイティブ値で返ります。`evaluateTypedFormula` はタグ付きの `Value` を返し、配列は `ArrayValue` になります。自分のアンカーセルを参照する数式は、`#REF!` を出さずにそのセルのキャッシュ値を読みます。
+`ws.evaluateFormula` と `ws.evaluateCfFormula` は、既存のワークブックに対して数式テキストを **変更せず、依存グラフにも参加せずに** 評価します。ローカルおよび他シートの参照、定義名、`ROW()` / `COLUMN()` の基準位置を解決します。条件付き書式の評価では、ルールのアンカーからの相対参照のずらしと、Excel と同じ述語の型変換も適用し、`evaluateCfFormula` は `boolean` を返します。1×1 の結果はスカラー、それ以外の形は 2 次元配列のネイティブ値で返ります。`evaluateTypedFormula` はタグ付きの `Value` を返し、配列は `ArrayValue` になります。自分のアンカーセルを参照する数式は、`#REF!` を出さずにそのセルのキャッシュ値を読みます。
 
 `ws.evaluateFormulaArray` は `ws.evaluateFormula` の配列全体版です。同じ読み取り専用の解決規則で、依存グラフには参加しませんが、常に結果全体をネイティブ値の行（`NativeValue[][]`。スカラーは 1×1 の配列）として返します。`evaluateTypedFormulaArray` はタグ付きの `Value` の行を返します。範囲を表す定義名は `Array` 値として評価され、スピル先のセルは `listCells()` で列挙されます。
 

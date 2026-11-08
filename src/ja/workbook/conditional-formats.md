@@ -17,7 +17,7 @@ Formulon は条件付き書式のルールをワークシートに保持し、�
 ::: code-group
 
 ```js [JavaScript]
-import createFormulon, { CfOperator, CfRuleType, FillPattern } from '@libraz/formulon'
+import createFormulon, { CfRuleType, ComparisonOperator, FillPattern } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
@@ -32,19 +32,19 @@ const dxfIndex = wb.ooxml.addDxf({
 ws.addCfRule({
   ranges: 'A1:A4',
   type: CfRuleType.CellIs,
-  op: CfOperator.GreaterThan,
+  operator: ComparisonOperator.GreaterThan,
   formula1: '70',
   dxfIndex,
 })
 
-const hits = ws.evaluateCfRange('A1:A4', NaN)
+const hits = ws.evaluateCfRange('A1:A4')
 for (const cell of hits) console.log(cell.row, cell.matches[0].dxfIndex)
 // 1 0
 // 2 0
 ```
 
 ```python [Python]
-from formulon import (CfOperator, CfRuleType, ConditionalFormatInput, DxfInput, Fill, FillPattern,
+from formulon import (CfRuleType, ComparisonOperator, ConditionalFormatInput, DxfInput, Fill, FillPattern,
                       Workbook)
 
 with Workbook.create_default() as wb:
@@ -59,7 +59,7 @@ with Workbook.create_default() as wb:
     ws.add_cf_rule(ConditionalFormatInput(
         ranges="A1:A4",
         type=CfRuleType.CELL_IS,
-        op=CfOperator.GREATER_THAN,
+        operator=ComparisonOperator.GREATER_THAN,
         formula1="70",
         dxf_index=dxf_index,
     ))
@@ -72,7 +72,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメソッドを持ちます。`ranges` には A1 形式の文字列（`'A1:A4'`）、`CellRect`、またはそれらの配列を渡せます。`listCfRules()` は `CellRect` で読み戻します。Python の `ConditionalFormatInput` では、`dxf_index`、`op`、`rank`、`std_dev`、`time_period` が `Optional` です。`None` でない値は保存され、`None` ならその項目は省かれます。ルールが指定していない `ConditionalFormat.op`、`rank`、`std_dev`、`time_period` は `None` で返るため、読み取ったルールをそのまま `add_cf_rule` に渡せます。演算子のない `cellIs` ルールはどのセルにも一致せず、`dxfIndex` のないルールは適用する書式がないまま一致します。
+Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメソッドを持ちます。`ranges` には A1 形式の文字列（`'A1:A4'`）、`CellRect`、またはそれらの配列を渡せます。`listCfRules()` は `CellRect` で読み戻します。Python の `ConditionalFormatInput` では、`dxf_index`、`operator`、`rank`、`std_dev`、`time_period` が `Optional` です。`None` でない値は保存され、`None` ならその項目は省かれます。ルールが指定していない `ConditionalFormat.operator`、`rank`、`std_dev`、`time_period` は `None` で返るため、読み取ったルールをそのまま `add_cf_rule` に渡せます。演算子のない `cellIs` ルールはどのセルにも一致せず、`dxfIndex` のないルールは適用する書式がないまま一致します。
 
 ## 差分書式
 
@@ -87,7 +87,7 @@ Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメ�
 | `CfRuleType` | ルール | 項目 |
 | --- | --- | --- |
 | `Expression` | 数式 | `formula1` |
-| `CellIs` | セルの値 | `op`、`formula1`、範囲指定では `formula2` |
+| `CellIs` | セルの値 | `operator`、`formula1`、範囲指定では `formula2` |
 | `ColorScale` | カラースケール | `colorScale` |
 | `DataBar` | データバー | `dataBar` |
 | `IconSet` | アイコンセット | `iconSet` |
@@ -100,19 +100,19 @@ Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメ�
 
 これらのテーブルは序数のオブジェクトで、`enumName(CfRuleType, 3)` は `'DataBar'` を返します（Python は `enum_name(CfRuleType, 3)` で `'DATA_BAR'`）。該当するメンバーがなければ `null`（`None`）です。ルールを読み戻すと番号で返るので、同じ呼び出しで名前に直せます。
 
-`cellIs` の演算子 `op` は `CfOperator` で、`LessThan`、`LessThanOrEqual`、`Equal`、`NotEqual`、`GreaterThanOrEqual`、`GreaterThan`、`Between`、`NotBetween` です。`ValidationOperator` とは並びが違うので、番号ではなくメンバーを渡してください。範囲内・範囲外のルールは、上限と下限をどちらの順で渡しても構いません。
+`cellIs` の `operator` は `ComparisonOperator` で、`Between`（0）、`NotBetween`、`Equal`、`NotEqual`、`LessThan`、`LessThanOrEqual`、`GreaterThan`、`GreaterThanOrEqual`（7）です。入力規則とオートフィルターのユーザー設定条件も同じ表を使います。範囲内・範囲外のルールは、上限と下限をどちらの順で渡しても構いません。
 
 `cellIs` ルールはワークシートと同じ意味で比較します。空白セルは数値との比較では `0`、文字列との比較では `""` として扱われ、値の大小は数値、文字列、論理値の順です。エラーセルは「含まない」の文字列ルールに一致し、「空白なし」のルールには一致しません。
 
-`timePeriod` は `CfTimePeriod` で、`Today`、`Yesterday`、`Tomorrow`、`Last7Days`、`ThisWeek`、`LastWeek`、`NextWeek`、`ThisMonth`、`LastMonth`、`NextMonth` です。
+`timePeriod` は `DatePeriod` で、`Today`（0）、`Yesterday`、`Tomorrow`、`Last7Days`、`ThisMonth`、`LastMonth`、`NextMonth`、`ThisWeek`、`LastWeek`、`NextWeek`（9）です。
 
-`formula1` / `formula2` は先頭の `=` があってもなくても受け付けます（`'$B1>100'` と `'=$B1>100'` は同じ入力です）。数式型のしきい値は `=` なしで保存されます。ルールの `formula1` と `formula2` は先頭に `=` が付いて読み戻されます。`==` で始まる数式は拒否されます。数式ルールは、ルールのすべての範囲を囲む外接矩形の左上セルを基準に書き、他のセルでは参照がずれます。たとえば `A1:C10` に `formula1: '$B1>100'` を設定すると、各行の B 列を判定します。空でない数式や数式型のしきい値が解析できない場合は、パーサーのステータス（1000〜1014）と `parseError` を伴って拒否されます。数式なしで追加した文字列、空白、エラー、期間のルールには Excel が保存する数式が設定され、同じセルを基準にして、`formula1` で読み戻せます。「指定の文字列を含む」ルールは `SEARCH` と同じくワイルドカード付きで照合し、「で始まる」「で終わる」ルールは実行中のプロファイルの [照合順序](/ja/compatibility/text-collation) で比較します。ルールを追加せずに 1 つのセルで判定式の結果を確かめるには `ws.evaluateCfFormula()` を使います（[アドホック数式評価](/ja/workbook/operations#ad-hoc-formula-evaluation) を参照）。
+`formula1` / `formula2` は先頭の `=` があってもなくても受け付けます（`'$B1>100'` と `'=$B1>100'` は同じ入力です）。ルールの `formula1`、`formula2` と数式型のしきい値は、先頭に `=` が付いて読み戻されます。`==` で始まる数式は拒否されます。数式ルールは、ルールのすべての範囲を囲む外接矩形の左上セルを基準に書き、他のセルでは参照がずれます。たとえば `A1:C10` に `formula1: '$B1>100'` を設定すると、各行の B 列を判定します。空でない数式や数式型のしきい値が解析できない場合は、パーサーのステータス（1000〜1014）と `parseError` を伴って拒否されます。数式なしで追加した文字列、空白、エラー、期間のルールには Excel が保存する数式が設定され、同じセルを基準にして、`formula1` で読み戻せます。「指定の文字列を含む」ルールは `SEARCH` と同じくワイルドカード付きで照合し、「で始まる」「で終わる」ルールは実行中のプロファイルの [照合順序](/ja/compatibility/text-collation) で比較します。ルールを追加せずに 1 つのセルで判定式の結果を確かめるには `ws.evaluateCfFormula()` を使います（[アドホック数式評価](/ja/workbook/operations#ad-hoc-formula-evaluation) を参照）。
 
 `priority` はシート全体でのルールの順序で、小さい番号から評価されます。省略するか 0 以下を指定すると、新しいルールは既存のすべてのルールの後ろに入ります。`stopIfTrue` を指定したルールが一致すると、そのセルでは優先順位の低いルールを評価しません。
 
 ## 範囲を評価する
 
-`ws.evaluateCfRange(range, todaySerial)` / `ws.evaluate_cf_range(range, today_serial)` は、シート上のすべてのルールを両端を含む `CellRect` に対して評価します。ワークブックは変更しません。結果は `{ row, col, matches }` の一覧で、含まれるのは 1 つ以上のルールに一致したセルだけです。各セルの一致は優先順位順に並びます。
+`ws.evaluateCfRange(range, { today })` / `ws.evaluate_cf_range(range, today=None)` は、シート上のすべてのルールを両端を含む `CellRect` に対して評価します。ワークブックは変更しません。結果は `{ row, col, matches }` の一覧で、含まれるのは 1 つ以上のルールに一致したセルだけです。各セルの一致は優先順位順に並びます。
 
 | `kind`（`CfMatchKind`） | 一致の種類 | 読む項目 |
 | --- | --- | --- |
@@ -123,12 +123,12 @@ Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメ�
 
 一致結果の色は `Color` オブジェクトで、`rgb` は `0xAARRGGBB` です。Python は snake_case の項目名と、`IntEnum` の `CfMatchKind` を使います。
 
-`todaySerial` は日付ルールが比較の基準にする日付で、Excel のシリアル値で渡します。`NaN` を渡すと日付ルールは無効になり、どれも一致しません。Python の既定値はこの `NaN` です。`0` では無効になりません。`0` は 1899-12-30 のシリアル値なので、日付ルールはその日付を基準に判定されます。現在のローカル日付を使う場合は次のようにします。
+`today` は日付ルールが比較の基準にする日付で、`CivilTime` か `Date`（Python は `date` か `datetime`）を渡し、ローカルの年月日時分秒として読みます。省略すると、ワークブックに固定した時刻（`wb.setPinnedNow()`）があればそれを、なければローカルの今日を使います。現在のローカル日付を渡す場合は次のようにします。
 
 ::: code-group
 
 ```js [JavaScript]
-import createFormulon, { CfRuleType, CfTimePeriod, FillPattern } from '@libraz/formulon'
+import createFormulon, { CfRuleType, DatePeriod, FillPattern } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
@@ -139,21 +139,19 @@ const dxfIndex = wb.ooxml.addDxf({
 ws.addCfRule({
   ranges: 'A1:J100',
   type: CfRuleType.TimePeriod,
-  timePeriod: CfTimePeriod.Today,
+  timePeriod: DatePeriod.Today,
   dxfIndex,
 })
 
-// 現在のローカル日付の Excel シリアル値。
-const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000) + 25569
 ws.setFormula('A1', '=TODAY()')
-const hits = ws.evaluateCfRange('A1:J100', today)
+const hits = ws.evaluateCfRange('A1:J100', { today: new Date() })
 console.log(hits.length) // 1
 ```
 
 ```python [Python]
 from datetime import date
 
-from formulon import CfRuleType, CfTimePeriod, ConditionalFormatInput, DxfInput, Fill, FillPattern, Workbook
+from formulon import CfRuleType, ConditionalFormatInput, DatePeriod, DxfInput, Fill, FillPattern, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
@@ -161,13 +159,11 @@ with Workbook.create_default() as wb:
         fill=Fill(pattern=FillPattern.SOLID, fg="#FFC7CE", bg="#FFC7CE"),
     ))
     ws.add_cf_rule(ConditionalFormatInput(
-        ranges="A1:J100", type=CfRuleType.TIME_PERIOD, time_period=CfTimePeriod.TODAY, dxf_index=dxf_index,
+        ranges="A1:J100", type=CfRuleType.TIME_PERIOD, time_period=DatePeriod.TODAY, dxf_index=dxf_index,
     ))
 
-    # 現在のローカル日付の Excel シリアル値。
-    today = (date.today() - date(1899, 12, 30)).days
     ws["A1"] = "=TODAY()"
-    hits = ws.evaluate_cf_range("A1:J100", today_serial=today)
+    hits = ws.evaluate_cf_range("A1:J100", today=date.today())
     print(len(hits))  # 1
 ```
 
@@ -210,7 +206,7 @@ ws.addCfRule({
   },
 })
 
-for (const cell of ws.evaluateCfRange(ranges, NaN)) {
+for (const cell of ws.evaluateCfRange(ranges)) {
   const parts = cell.matches.map((m) => {
     if (m.kind === CfMatchKind.ColorScale) {
       const { rgb } = m.color
@@ -268,7 +264,7 @@ with Workbook.create_default() as wb:
 
 **アイコンセット** には、`IconSetName` の `name` と、N 個のアイコンを分ける、ちょうど N−1 個の `thresholds` を渡します。`ThreeArrows` なら 2 つです。個数が違うルールの追加は `StatusCode.InvalidArgument` で拒否され、読み込んだルールの N−1 を超えるしきい値は評価時に無視されます。メンバーは `ThreeArrows`、`ThreeArrowsGray`、`ThreeFlags`、`ThreeTrafficLights1`、`ThreeTrafficLights2`、`ThreeSigns`、`ThreeSymbols`、`ThreeSymbols2`、`FourArrows`、`FourArrowsGray`、`FourRedToBlack`、`FourRating`、`FourTrafficLights`、`FiveArrows`、`FiveArrowsGray`、`FiveRating`、`FiveQuarters` で、先頭の単語がレベル数です。`floor` は最も低い区分の下限で、既定値は `percent 0` です。この値を下回るセルにはアイコンが付かず、一致にも含まれません。`iconIndex` は最も低い区分を `0` として数え、`reverse` を指定すると逆順になります。`percent` フラグは保存と読み込みで保持されるだけで、評価には使われません。しきい値の解釈は、それぞれのしきい値の `type` で決まります。
 
-アイコンセットは、`name` が示す標準のアイコンの代わりに独自のアイコンを描かせることもできます。`icons` に、レベルごとに 1 件（セットのアイコン数ぶん）を渡します。各件は、アイコンの出どころのセットを OOXML の綴り（`"3Arrows"`、`"3Triangles"`、`"5Boxes"`、何も描かないレベルは `"NoIcons"`）で指定し、そのセット内の 0 始まりの `iconId` を添えます。JavaScript では `{ iconSet: '3Triangles', iconId: 0 }`、Python では `CfIcon("3Triangles", 0)` です。`icons` を省略するとセット標準のアイコンになります。評価は引き続き `name` に対して区分するため、`iconIndex` がレベルを選び、ホストがそのレベルの項目を引きます。独自アイコンはルールの `x14` 拡張に保存され、Excel が `x14` にだけ保存したルールも 1 つのルールとして読み込まれます。
+アイコンセットは、`name` が示す標準のアイコンの代わりに独自のアイコンを描かせることもできます。`icons` に、レベルごとに 1 件（セットのアイコン数ぶん）を渡します。各件は、アイコンの出どころのセットを `IconSetName` で指定し、そのセット内の 0 始まりの `iconIndex` を添えます。JavaScript では `{ iconSet: IconSetName.ThreeTriangles, iconIndex: 0 }`、Python では `CfIcon(IconSetName.THREE_TRIANGLES, 0)` です。独自アイコンのレベルだけは、上のメンバーに加えて `ThreeStars`（17）、`ThreeTriangles`（18）、`FiveBoxes`（19）、`NoIcons`（20、何も描かないレベル）も指定できます。ルール自身の `name` にこの 4 つを渡すと `StatusCode.InvalidArgument` で拒否されます。`icons` を省略するとセット標準のアイコンになります。評価は引き続き `name` に対して区分するため、`iconIndex` がレベルを選び、ホストがそのレベルの項目を引きます。独自アイコンはルールの `x14` 拡張に保存され、Excel が `x14` にだけ保存したルールも 1 つのルールとして読み込まれます。
 
 ## ルールの読み出しと削除
 
@@ -283,7 +279,7 @@ with Workbook.create_default() as wb:
 ::: code-group
 
 ```js [JavaScript]
-import createFormulon, { CfRuleType, CfTimePeriod, FillPattern } from '@libraz/formulon'
+import createFormulon, { CfRuleType, DatePeriod, FillPattern } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 let bytes
@@ -293,7 +289,7 @@ let bytes
   const dxfIndex = wb.ooxml.addDxf({
     fill: { pattern: FillPattern.Solid, fg: '#C6EFCE', bg: '#C6EFCE' },
   })
-  ws.addCfRule({ ranges: 'A1:A10', type: CfRuleType.TimePeriod, timePeriod: CfTimePeriod.Today, dxfIndex })
+  ws.addCfRule({ ranges: 'A1:A10', type: CfRuleType.TimePeriod, timePeriod: DatePeriod.Today, dxfIndex })
   ws.addCfRule({ ranges: 'A1:A10', type: CfRuleType.DuplicateValues, dxfIndex })
   bytes = wb.save()
 }
@@ -310,7 +306,7 @@ lws.clearCfRules()
 ```
 
 ```python [Python]
-from formulon import (CfRuleType, CfTimePeriod, ConditionalFormatInput, DxfInput, Fill, FillPattern,
+from formulon import (CfRuleType, ConditionalFormatInput, DatePeriod, DxfInput, Fill, FillPattern,
                       Workbook, enum_name)
 
 with Workbook.create_default() as wb:
@@ -318,7 +314,7 @@ with Workbook.create_default() as wb:
     dxf_index = wb.ooxml.add_dxf(DxfInput(
         fill=Fill(pattern=FillPattern.SOLID, fg="#C6EFCE", bg="#C6EFCE"),
     ))
-    ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.TIME_PERIOD, time_period=CfTimePeriod.TODAY, dxf_index=dxf_index))
+    ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.TIME_PERIOD, time_period=DatePeriod.TODAY, dxf_index=dxf_index))
     ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.DUPLICATE_VALUES, dxf_index=dxf_index))
     data = wb.save()
 

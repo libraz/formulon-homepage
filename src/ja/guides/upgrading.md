@@ -76,7 +76,7 @@ try {
 | `shape.update(...)` と `slicer.update(...)` は `None` を「変更なし」に使っていた | 引数の既定値は `formulon.UNCHANGED`。`None` は `Slicer.update(style=None)` では消去、`fill_kind` と `line_kind` では変更なし、それ以外では `TypeError` |
 | 引き金になるキーなしでアンカーのキーを渡すと、何も適用されなかった | `TypeError` |
 | `picture.set_anchor(row=2, col=0)`、`add_picture(..., row=0, col=0)`、`add_chart(..., row=14, col=0)` | `DrawingAnchor` を渡す。`picture.set_anchor(DrawingAnchor(row=2, col=0))`、`add_picture(data, anchor=DrawingAnchor(row=0, col=0))` |
-| データクラスの `ThemeColorsInput`、`ThemeScriptFontInput`、`PhoneticPropertiesInput`、`ChartPreviewOverridesInput` | キーワード引数。`set_theme_colors(colors=...)`、`set_theme_script_font(major=..., script=..., typeface=...)`、`set_cell_phonetic_properties(row, col, font_id=..., type=..., alignment=...)`、`chart.get_preview(source=..., ...)` |
+| データクラスの `ThemeColorsInput`、`ThemeScriptFontInput`、`PhoneticPropertiesInput`、`ChartPreviewOverridesInput` | キーワード引数。`set_theme_colors(colors=...)`、`set_theme_script_font(scheme=..., script=..., typeface=...)`、`set_cell_phonetic_properties(row, col, font_id=..., type=..., alignment=...)`、`chart.get_preview(source=..., ...)` |
 | `set_selection(SheetSelection(...))` | `set_selection(active_row=..., active_col=..., ranges=...)` |
 | `cache.set_worksheet_source(PivotWorksheetSource(...))` | `cache.set_worksheet_source(ref=..., sheet=..., name=...)`。`set_worksheet_source(None)` で消去 |
 | `set_field_date_group(field, periods, calendar, ...)` の位置引数 | `field_index` より後の引数はキーワード専用 |
@@ -113,7 +113,7 @@ try {
 | `ws.getAutoFilterXml` とその setter。ページ設定、余白、印刷オプション、ヘッダーとフッター、シートのプロパティも同様。`setColumnStyle`、`setRowStyle` とそのクリア、`getCellXfIndex`、`setCellXfIndex`、`clearCellXfIndex`、`setRangeXfIndex` | 同じ名前を `ws.ooxml` に置く。`ColumnLayout.styleXf` と `RowLayout.styleXf` は `ws.ooxml.getColumnStyle(col)` と `ws.ooxml.getRowStyle(row)` で読む |
 | `fgArgb`、`bgArgb`、`colorArgb` などの `*Argb` キー | `fg`、`bg`、`color`。`'#RRGGBB'` 文字列か `Color`（`kind`、`rgb`、`theme`、`tint`、`indexed`） |
 | `Shape.update({ fillRgb, lineRgb })` | `fillColor`、`lineColor` |
-| 条件付き書式や検証の数値の `type`、`op`、`timePeriod`、`iconSet` | 数値は同じで、`CfRuleType`、`CfOperator`、`CfTimePeriod`、`CfValueObjectType`、`IconSetName`、`ValidationType`、`ValidationOperator` の表で名前が付く。`CfIconInput.iconSet` は `IconSetName` の数値 |
+| 条件付き書式や検証の数値の `type`、`op`、`timePeriod`、`iconSet` | `CfRuleType`、`ComparisonOperator`、`DatePeriod`、`CfValueObjectType`、`IconSetName`、`ValidationType` の表で名前が付く。`operator` と `timePeriod` は新しい数値になる（`ComparisonOperator` は入力規則やオートフィルターの条件と共通で、`DatePeriod` はファイル形式の順序に従う）ので、保存済みの数値は意味が変わる。ほかの表の数値は同じ。`CfIconInput.iconSet` は `IconSetName` の数値 |
 
 ### Python の読み取り、エラー、パッケージ
 

@@ -63,7 +63,7 @@ description: Formulon の JavaScript/WASM、Native Node、Python、CLI、C の�
 | タグ付きの値 | `getTypedValue`、`getTypedValues`、`evaluateTypedFormula`、`evaluateTypedFormulaArray` | WASM と同じ | `get_typed_value`、`get_typed_values`、`evaluate_typed_formula`、`evaluate_typed_formula_array` |
 | 読み取り専用評価 | `ws.evaluateFormula()`（1×1 ならスカラー、それ以外は 2 次元配列）、`ws.evaluateFormulaArray()`（常に 2 次元） | WASM と同じ | `ws.evaluate_formula()`、`ws.evaluate_formula_array()` |
 | パーツ単位のメンバー | `wb.ooxml.*`、`ws.ooxml.*` | WASM と同じ | `wb.ooxml.*`、`ws.ooxml.*`（snake_case） |
-| 日付 | `ws.setValue(cell, Date)`（UTC のフィールド）、`ws.getDate(cell)`、`wb.setPinnedNow(Date)` | WASM と同じ | `set_value` が `date`・`datetime`・`time` を受け取る。`ws.get_date(cell)`。`wb.set_pinned_now(datetime)` |
+| 日付 | `ws.setValue(cell, Date)`（ローカルのフィールド）、`ws.getDate(cell)`、`wb.setPinnedNow(Date)` | WASM と同じ | `set_value` が `date`・`datetime`・`time` を受け取る。`ws.get_date(cell)`。`wb.set_pinned_now(datetime)`（naive はローカル、タイムゾーン付きは例外） |
 | 色 | 入力は `ColorInput`（`'#RRGGBB'`、`'#AARRGGBB'`、`Color`）、出力は `Color`。`ws.getTabColor()` / `setTabColor()` | WASM と同じ | 同じ。`ws.get_tab_color()` / `set_tab_color()` |
 | 反復計算の進捗コールバック | `wb.setIterativeProgress()` | `wb.setIterativeProgress()` | — |
 | ログの受け取り先 | `formulon.setLogSink()` | `formulon.setLogSink()` | —（`formulon.set_log_min_level()` のみ） |
@@ -73,7 +73,7 @@ description: Formulon の JavaScript/WASM、Native Node、Python、CLI、C の�
 | 読めないファイル | `Io*` の `StatusCode` を持つ `FormulonError` | WASM と同じ | `InvalidFileError` |
 | エラーの表示名 | `ErrorDisplayName[code]` | `ErrorDisplayName[code]` | `ErrorCode.display_name` |
 | セルへの添字アクセス | —（`ws.getValue('A1')`） | — | `ws['A1']`、`ws[row, col]`、`ws['A1:B2']`（行のリスト）、および同じ形の代入 |
-| 手元の `Value` をネイティブ値にする | `formulon.toNative(value)` | `formulon.toNative(value)` | `value.to_python()` |
+| 手元の `Value` をネイティブ値にする | `formulon.toNative(value)` | `formulon.toNative(value)` | `formulon.to_native(value)` |
 | シートの取得 | `wb.sheet(key)`、`wb.listSheets()`、`for (const ws of wb)` | WASM と同じ | `wb[key]`、`len(wb)`、反復、`in`、および `wb.sheet(key)` |
 | 読み込み | `Workbook.load(bytes)`: `Uint8Array`、`ArrayBuffer`、型付き配列 | WASM と同じ | `Workbook.load(source)`: bytes、パス、バイナリストリーム |
 | XLSB の保存 | `wb.save(WorkbookFormat.Xlsb)` | WASM と同じ | `wb.save('out.xlsb')`。ほかの拡張子では `format=` |

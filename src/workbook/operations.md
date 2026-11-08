@@ -61,11 +61,11 @@ ws.setText('C1', 'sku-001')
 ws.setFormula('D1', '=SUM(A1:A10)')
 ws.setBlank('E1')
 ws.setValue('F1', '=A1*2') // a string that starts with "=" is a formula
-ws.setValue('G1', new Date(Date.UTC(2026, 7, 19)))
+ws.setValue('G1', new Date(2026, 7, 19))
 console.log(ws.getValue('D1')) // 10
 console.log(ws.getValue('C1')) // sku-001
 console.log(ws.getValue('F1')) // 20
-console.log(ws.getDate('G1')) // 2026-08-19T00:00:00.000Z
+console.log(ws.getDate('G1').toDateString()) // Wed Aug 19 2026
 console.log(ws.getTypedValue('G1')) // { kind: 1, number: 46253 }
 ```
 
@@ -96,7 +96,7 @@ A read returns a native value: `null` (Python `None`) for a blank cell, a number
 
 `ws.setValue(cell, value)` (`ws["A1"] = value` in Python) stores a number, string, boolean, `null` or `Date` (Python `date`, `datetime`, `time`) through the matching typed setter. A string starting with `=` is a formula, entered through the same path as `setFormula` and failing the same way; `'='` alone is a syntax error, and strings starting with `+`, `-`, `@` or the fullwidth `＝` are text. Pass untrusted text to `ws.setText(cell, text)` / `set_text`, which always stores text.
 
-A `Date` or Python date is stored as a serial under the workbook's date system (`getDate1904()`). A cell whose format is General also gets a date format: `m/d/yyyy` (built-in id 14) for a date at midnight, `m/d/yyyy h:mm` (id 22) for a date-time, and `h:mm:ss` (id 21) for a Python `time`. A cell that already has a number format keeps it. JavaScript reads the UTC components of a `Date`. `ws.getDate(cell)` / `get_date` returns a `Date` (Python `datetime`), `null` for an empty cell, and throws `InvalidArgument` for a cell that is not a number.
+A `Date` or Python date is stored as a serial under the workbook's date system (`getDate1904()`). A cell whose format is General also gets a date format: `m/d/yyyy` (built-in id 14) for a date at midnight, `m/d/yyyy h:mm` (id 22) for a date-time, and `h:mm:ss` (id 21) for a Python `time`. A cell that already has a number format keeps it. JavaScript reads a `Date` through its local getters (`getFullYear()` to `getSeconds()`, milliseconds dropped), as Python reads a naive `datetime`. `ws.getDate(cell)` / `get_date` returns a `Date` (Python `datetime`) whose local fields carry the serial, so `ws.setValue(cell, ws.getDate(cell))` stores the same value back. It returns `null` for an empty cell and throws `InvalidArgument` for a cell that is not a number.
 
 ::: tip Setting a formula does not compute it
 `setFormula()` only mutates the model; the cell is dirty until the next read computes it. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) says whether any cell is dirty. Under Manual calc mode the cell reads `null` until `recalc()`.
@@ -305,7 +305,7 @@ WASM, Native Node, and Python can author worksheet tables on a sheet. `ws.addTab
 
 Creating or renaming a table throws `StatusCode.InvalidArgument` for a `displayName` Excel would not accept: a cell address such as `T1`, a name starting with an R1C1 reference such as `R2D2`, `TRUE` or `FALSE`, a leading digit, a space, or a name another table or a defined name already uses. Creating one also refuses a range that overlaps another table, a PivotTable, a data table or a multi-cell array formula, or that cuts through merged cells. Merged cells wholly inside the range are unmerged, as in Excel. Changing a table's `rect` refuses the same overlaps and any merged cell in the new range, keeps the first row where it is, and keeps at least one data row under a header row.
 
-`table.name` is the name formulas and `wb.table()` use, and `table.rename('Rev')` changes it. `table.getProperties()` returns a `TableProperties` record with the `headerRow` and `totalsRow` flags (booleans) and each column's `totalsRowFunction`, `totalsRowLabel`, and `totalsRowFormula`; Python's `table.get_properties()` yields the same fields. `table.getStyleOptions()` returns the table's `<tableStyleInfo>` (`styleName`, `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes`) and `table.updateStyleOptions(patch)` changes only the keys it names; `styleName: null` removes the style. `table.renameColumn(column, name)` (Python `rename_column`) renames one column by its 0-based position, as typing over its header cell does, and returns the final name: an empty name takes the profile's `Column<N>`, a duplicate gains the lowest unused number from 2, and structured references to the column follow. `table.update(patch)` changes only the keys the patch names: the `headerRow` / `totalsRow` flags, the names, and `range`, which resizes the table and takes an A1 string or a `SheetRect` on the table's own sheet. In Python these are keyword arguments defaulting to `UNCHANGED`. `table.setColumnTotals(column, { function, label, formula })` (Python: `set_column_totals()`) sets one column's totals-row function, with `formula` required for `'custom'`. While the totals row is shown, the column's totals cell follows: `SUBTOTAL(109,Table[Column])` and the other 1xx codes for a built-in function, the formula for a custom one, else the label as text. Turning `totalsRow` on writes every column's totals cell.
+`table.name` is the name formulas and `wb.table()` use, and `table.rename('Rev')` changes it. `table.getProperties()` returns a `TableProperties` record with the `headerRow` and `totalsRow` flags (booleans) and each column's `totalsRowFunction`, `totalsRowLabel`, and `totalsRowFormula`; Python's `table.get_properties()` yields the same fields. `table.getStyleOptions()` returns the table's `<tableStyleInfo>` (`styleName`, `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes`) and `table.updateStyleOptions(patch)` changes only the keys it names; `styleName: null` removes the style. `table.renameColumn(column, name)` (Python `rename_column`) renames one column by its 0-based position, as typing over its header cell does, and returns the final name: an empty name takes the profile's `Column<N>`, a duplicate gains the lowest unused number from 2, and structured references to the column follow. `table.update(patch)` changes only the keys the patch names: the `headerRow` / `totalsRow` flags, the names, and `range`, which resizes the table and takes an A1 string or a `SheetRect` on the table's own sheet. In Python these are keyword arguments defaulting to `UNCHANGED`. `table.setColumnTotals(column, { function, label, formula })` (Python: `set_column_totals()`) sets one column's totals-row function, with `formula` required for `TableTotalsRowFunction.Custom`. The `function` and each column's `totalsRowFunction` are a `TableTotalsRowFunction` (`None` (0), `Sum`, `Min`, `Max`, `Average`, `Count`, `CountNumbers`, `StdDev`, `Var`, `Custom` (9)). While the totals row is shown, the column's totals cell follows: `SUBTOTAL(109,Table[Column])` and the other 1xx codes for a built-in function, the formula for a custom one, else the label as text. Turning `totalsRow` on writes every column's totals cell.
 
 Passing `name` to `table.update()` (Python: `table.update(name=...)`; C: `fm_sheet_rename_table`) renames the table and rewrites structured references to the old name in cell formulas, defined names, conditional formats, data validations, calculated-column and totals-row formulas, and chart series. A pivot cache sourced from the table follows. A bare table name used as a reference is not rewritten, and the update is all-or-nothing.
 
@@ -341,7 +341,7 @@ Use `ws.validateValue(row, col, value)` / `validate_value()` to check a proposed
 
 ### Conditional formats
 
-`ws.addCfRule()` / `add_cf_rule()` adds a rule, and `ws.evaluateCfRange()` / `evaluate_cf_range()` reports which cells match. Rule types, differential formats, data bars, color scales, icon sets, and the `todaySerial` argument are covered in [Conditional formats](/workbook/conditional-formats).
+`ws.addCfRule()` / `add_cf_rule()` adds a rule, and `ws.evaluateCfRange()` / `evaluate_cf_range()` reports which cells match. Rule types, differential formats, data bars, color scales, icon sets, and the `today` option are covered in [Conditional formats](/workbook/conditional-formats).
 
 ### Hyperlink ranges
 
@@ -428,7 +428,7 @@ The call does not mutate the workbook or join the dependency graph, so nothing i
 
 The module-level `formulon.evaluateFormula(formula)` (Python `formulon.evaluate_formula(formula)`) evaluates against a fresh one-sheet workbook instead of a sheet of yours.
 
-`ws.evaluateCfFormula(row, col, anchorRow, anchorCol, formula)` (Python `evaluate_cf_formula()`) evaluates a conditional-format predicate under the same read-only rule. It also shifts relative references from the rule's anchor and applies Excel's predicate coercion (error, blank, text, and numeric zero are `false`; any other number is `true`), so the result matches what a real rule would evaluate to at that cell. JavaScript returns it as a Boolean `Value`; Python returns a `bool`.
+`ws.evaluateCfFormula(row, col, anchorRow, anchorCol, formula)` (Python `evaluate_cf_formula()`) evaluates a conditional-format predicate under the same read-only rule. It also shifts relative references from the rule's anchor and applies Excel's predicate coercion (error, blank, text, and numeric zero are `false`; any other number is `true`), so the result matches what a real rule would evaluate to at that cell. Both return a `boolean`.
 
 The normal edit path and the ad-hoc path answer different questions. The first commits a value you can read again later; the second is a disposable "what if" query:
 

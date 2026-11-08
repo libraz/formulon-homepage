@@ -32,7 +32,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 
 `ChartProperties` には、名前、説明、タイトル、凡例、`blanksAs`、`plotVisibleOnly`、`plots`、`axes`、非表示のカテゴリ、`source` が含まれます。`source` はすべての系列の元になった範囲、方向、見出しのフラグを記録し、系列が共通の範囲を持たない場合は `null` です。各プロットは種類、グループ化、系列ごとの参照、塗りつぶし、線、マーカー、データ要素、データラベルを持ちます。作成できる 7 種類以外のグラフ（レーダー、株価、サーフェスなど）も読み取れます。`ChartPlotType` はすべてのプロットグループを表し、`isChartex`、`isPivotChart`、`onChartsheet` で特殊な形式を判別できます。
 
-`data` は Excel の規則で各系列を数値に解決したものです。`domain` は `category` または `xy` です。`categories` にラベルが入り、`series` の `values` には要素ごとに `states`（`ChartPointState` の `Value`、`Gap`、`Connect`）が対応します。解決できなかった参照は `unresolved` に並びます。解決済み系列は x 値の数値書式 `xFormatCode`（Python は `x_format_code`）も持ちます。`getPreview` は `source`、`direction`、`headerRow`、`headerColumn`、`blanksAs`、`plotVisibleOnly`、`naAsBlank` を受け取るので、エディターは別のソース範囲を確定する前に、何がプロットされるかを表示できます。
+`data` は Excel の規則で各系列を数値に解決したものです。`domain` は `ChartDomain`（`Category` または `Xy`）です。`categories` にラベルが入り、`series` の `values` には要素ごとに `states`（`ChartPointState` の `Value`、`Gap`、`Connect`）が対応します。解決できなかった参照は `unresolved` に並びます。解決済み系列は x 値の数値書式 `xFormatCode`（Python は `x_format_code`）も持ちます。`getPreview` は `source`、`direction`、`headerRow`、`headerColumn`、`blanksAs`、`plotVisibleOnly`、`naAsBlank` を受け取るので、エディターは別のソース範囲を確定する前に、何がプロットされるかを表示できます。
 
 ## グラフの作成
 
@@ -60,8 +60,8 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | `setTitle(title)` | タイトル文字列、削除を表す `null`、またはタイトルオブジェクトを受け取ります。 |
 | `updateLegend(patch)` | `patch` は `{ position, overlay, hiddenSeries }` です。省略したキーは値を保つため、`{ position: ChartLegendPosition.Right }` は `overlay` を変えません。凡例のないグラフでは、パッチから凡例を作り、省略したキーは Excel の既定（`Right`、`false`、`[]`）になります。`position` と `hiddenSeries` に `null` は渡せません。Python は `chart.update_legend(position=..., overlay=...)` です。 |
 | `setLegend(legend)` | 凡例を `ChartLegend` レコード（`getProperties().legend` が返すものなど）で置き換え、`null` なら削除します。Python は `chart.set_legend(None)` です。 |
-| `updateAxis(axisId, patch)` | 表示、タイトル、`min`、`max`、`majorUnit`、`numberFormat`、`majorGridlines`、`reversed`、`logBase`、`crosses` と `crossesAt`、`tickLabelPosition`。 |
-| `updateDisplay(patch)` | `blanksAs`、`plotVisibleOnly`、`naAsBlank`。空白セルの扱い、非表示セルを除外するかどうか、`#N/A` を空白として描くかどうか。 |
+| `updateAxis(axisId, patch)` | 表示、タイトル、`min`、`max`、`majorUnit`、`numberFormat`、`majorGridlines`、`reversed`、`logBase`、`crosses` と `crossesAt`、`tickLabelPosition`（`ChartTickLabelPosition`）。 |
+| `updateDisplay(patch)` | `blanksAs`（`BlanksAs` の `Zero`、`Gap`、`Span`）、`plotVisibleOnly`、`naAsBlank`。空白セルの扱い、非表示セルを除外するかどうか、`#N/A` を空白として描くかどうか。 |
 | `updateSeries(plot, seriesIndex, patch)` | 系列の参照、塗りつぶし、線、マーカー、スムージング、データラベル。 |
 | `updatePoint(plot, seriesIndex, pointIndex, patch)` | データ要素 1 点の塗りつぶし、線、マーカーを、既存の設定にマージします。 |
 | `setPoint(plot, seriesIndex, pointIndex, point)` | 設定を `ChartPoint` レコードで置き換え、`null` なら削除します。 |
@@ -71,7 +71,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | `addSeries(plot, patch)` | 系列を末尾に追加します。パッチには `values`（散布図では `y`）が必要です。 |
 | `removeSeries(plot, seriesIndex)` | 系列を削除します。 |
 
-パッチでは、`undefined` のフィールドは変更なし、`null` は削除を表します。Python ではパッチのフィールドがキーワード専用引数（`chart.update_plot(0, gap_width_pct=80)`）で、既定値の `UNCHANGED` は変更なし、`None` は削除です。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。プロットの種類にないフィールドは拒否されます。`holeSize`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `nextTo`、`low`、`high`、`none` のいずれかで、`null` で既定に戻ります。色は入力では `'#RRGGBB'` 文字列か `Color` オブジェクトで、読み戻すと `Color` オブジェクト（`rgb` は `0xAARRGGBB`）になり、色がなければ `null` です。
+パッチでは、`undefined` のフィールドは変更なし、`null` は削除を表します。Python ではパッチのフィールドがキーワード専用引数（`chart.update_plot(0, gap_width_pct=80)`）で、既定値の `UNCHANGED` は変更なし、`None` は削除です。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。プロットの種類にないフィールドは拒否されます。`holeSize`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `ChartTickLabelPosition`（`NextTo`、`High`、`Low`、`None`）で、`null` で既定に戻ります。色は入力では `'#RRGGBB'` 文字列か `Color` オブジェクトで、読み戻すと `Color` オブジェクト（`rgb` は `0xAARRGGBB`）になり、色がなければ `null` です。
 
 `setTitle` は文字列、`null`、`{ kind, text?, formula? }`（Python は `ChartTitle`）を受け取ります。`ChartTitleKind.Auto` を指定すると Excel の自動タイトルに戻ります。`updateAxis` の `title` パッチにも同じタイトルオブジェクトを指定できます。マーカー記号には `x`、`star`、`plus`、`dot`、`dash` があります。`picture` マーカーは読み取れますが、マーカーパッチから設定できません。
 

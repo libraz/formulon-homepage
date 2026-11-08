@@ -184,7 +184,7 @@ with Workbook.create_default() as wb:
 
 When a workbook has no pinned clock, `NOW()`, `TODAY()`, and pivot relative-period filters read the host clock. Each read can observe a different instant, including across a midnight boundary. A pin gives all of them one local civil-time reading for a reproducible recalculation.
 
-The pin lives on the `Workbook`. JavaScript uses `wb.getPinnedNow()` and `wb.setPinnedNow(time)`, where `time` is a `CivilTime` object (`year`, `month`, `day`, `hour`, `minute`, `second`) or a `Date` (its UTC components are read), and `null` clears the pin; the getter returns `null` while the host clock is active. Python uses `wb.get_pinned_now()` and `wb.set_pinned_now(t)` with a `datetime.datetime` or `None`. The CLI takes `--now <date[Thh:mm:ss]>`.
+The pin lives on the `Workbook`. JavaScript uses `wb.getPinnedNow()` and `wb.setPinnedNow(time)`, where `time` is a `CivilTime` object (`year`, `month`, `day`, `hour`, `minute`, `second`) or a `Date` (read through its local getters, milliseconds dropped), and `null` clears the pin; the getter returns `null` while the host clock is active. Python uses `wb.get_pinned_now()` and `wb.set_pinned_now(t)` with a `datetime.datetime`, a `datetime.date` (midnight) or `None`. The CLI takes `--now <date[Thh:mm:ss]>`.
 
 ::: code-group
 

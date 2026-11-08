@@ -20,7 +20,7 @@ AutoFilter の定義、条件に合う行の判定、行の表示状態は別々
 
 ## 型付き AutoFilter
 
-`ws.getAutoFilter()` と `table.getAutoFilter()` は `AutoFilter` を返し、フィルターがない場合は `null` です。`AutoFilter` は、ヘッダー行を含む包含範囲 `range`（`CellRect`。JavaScript の `setAutoFilter` は `'A1:A3'` のような A1 形式の文字列も受け付けます）、順序付きの `columns`、任意の `sort` を持ちます。各 `AutoFilterColumn.colId` は範囲の先頭列からのオフセットです。`FilterKind` は `Values`、`Custom`、`Top10`、`Dynamic`、`Color`、`Icon` のいずれかを選び、対応するフィールドに値、日付グループ、演算子、しきい値、色、アイコンを指定します。`SortBy`、`SortMethod`、`DateTimeGrouping` は並べ替えと日付グループの状態を表します。
+`ws.getAutoFilter()` と `table.getAutoFilter()` は `AutoFilter` を返し、フィルターがない場合は `null` です。`AutoFilter` は、ヘッダー行を含む包含範囲 `range`（`CellRect`。JavaScript の `setAutoFilter` は `'A1:A3'` のような A1 形式の文字列も受け付けます）、順序付きの `columns`、任意の `sort` を持ちます。各 `AutoFilterColumn.colId` は範囲の先頭列からのオフセットです。`FilterKind` は `Values`、`Custom`、`Top10`、`Dynamic`、`Color`、`Icon` のいずれかを選び、対応するフィールドに値、日付グループ、演算子、しきい値、色、アイコンを指定します。ユーザー設定条件は `operator1`（と `operator2`）に必ず `ComparisonOperator` を指定します。使えるのは `Equal`、`NotEqual`、`LessThan`、`LessThanOrEqual`、`GreaterThan`、`GreaterThanOrEqual` で、`Between` と `NotBetween` は `StatusCode.InvalidArgument` で拒否されます。並べ替え条件の `descending` は真偽値です。`SortBy`、`SortMethod`、`DateTimeGrouping` は並べ替えと日付グループの状態を表します。
 
 `setAutoFilter` はシートのフィルターを置き換えますが、行の表示状態は変更しません。`evaluateAutoFilter` は読み取り専用で、データ行の先頭行 `firstRow` と各行の条件一致を示す `match` 配列を持つ `AutoFilterEval` を返します。`applyAutoFilter` は条件に合わない行を非表示にし、一致する行を表示して、`SUBTOTAL` や `AGGREGATE` などの依存式を再計算待ちにします。新しい値を読む前に再計算してください。シートにフィルターがなければ `StatusCode.NotFound` を投げます。`clearAutoFilterCriteria` は条件を削除して全データ行を表示します。`setAutoFilter(null)` は定義を削除しますが、表示状態は変更しません。定義がなければ何もしません。`Table` にも同じ 5 つのメンバーが同じ名前であります（`getAutoFilter`、`setAutoFilter`、`evaluateAutoFilter`、`applyAutoFilter`、`clearAutoFilterCriteria`）。Python は snake_case です。
 
@@ -40,9 +40,9 @@ C の名前は `fm_sheet_get_auto_filter`、`fm_sheet_set_auto_filter`、`fm_she
 
 <ValidationDemo />
 
-`ws.listValidations()` は保存済みの規則を読み取り、`ws.addValidation(rule)` は規則を追加してそのインデックスを返します。`ranges` には A1 形式の文字列、`CellRect`、またはそれらの配列を渡せます。`type` は `ValidationType`（`Whole`、`Decimal`、`List`、`Date`、`Time`、`TextLength`、`Custom`）、`op` は `ValidationOperator`（`Between`、`NotBetween`、`Equal`、`NotEqual`、`GreaterThan`、`LessThan`、`GreaterThanOrEqual`、`LessThanOrEqual`）です。並びは `CfOperator` と異なります。`ValidationErrorStyle` は `Stop`、`Warning`、`Information` です。読み戻した規則の `type` には `enumName(ValidationType, 3)` で `'List'` を得られます（Python は `enum_name`）。規則の数式は先頭の `=` の有無を問わず受け付け、読み戻しでは `=` が付きます。`==` で始まる数式は `StatusCode.ParserUnexpectedToken` で拒否され、解析できない数式はパーサーのステータスと `parseError` を伴って失敗します。
+`ws.listValidations()` は保存済みの規則を読み取り、`ws.addValidation(rule)` は規則を追加してそのインデックスを返します。`ranges` には A1 形式の文字列、`CellRect`、またはそれらの配列を渡せます。`type` は `ValidationType`（`Whole`、`Decimal`、`List`、`Date`、`Time`、`TextLength`、`Custom`）、`operator` は `ComparisonOperator`（`Between`（0）、`NotBetween`、`Equal`、`NotEqual`、`LessThan`、`LessThanOrEqual`、`GreaterThan`、`GreaterThanOrEqual`（7））です。条件付き書式の `cellIs` ルールとオートフィルターの条件も同じ表を使います。`ValidationErrorStyle` は `Stop`、`Warning`、`Information` です。読み戻した規則の `type` には `enumName(ValidationType, 3)` で `'List'` を得られます（Python は `enum_name`）。規則の数式は先頭の `=` の有無を問わず受け付け、読み戻しでは `=` が付きます。`==` で始まる数式は `StatusCode.ParserUnexpectedToken` で拒否され、解析できない数式はパーサーのステータスと `parseError` を伴って失敗します。
 
-`ws.validateValue(cell, value)` は、型付きの `Value` で渡した値を保存せずに指定セルへ適用される規則を検証します。結果には `valid`、`ruleIndex`、`errorStyle` が含まれ、セルを覆う規則がなければ `ruleIndex` と `errorStyle` は `null`、`valid` は `true` です。規則が重なる場合は、保存順で最初の規則が適用されます。`ws.getInvalidCells(cursor, limit)` は、現在の値が規則に違反する入力済みセルを行優先順で返し、続きの取得に使う `nextCursor` を返します（`getCellsInRange` と同じページ送りです）。値の設定は入力規則を自動で強制しません。ホスト側で `validateValue()` を呼び、その結果を見て、受け付ける値だけ別の操作で書き込む必要があります。既存のワークブックを検査する場合は `getInvalidCells()` を使います。カスタム式、リストの参照元、規則の境界値などの数式は、検証対象セルを読む箇所で入力候補の値に置き換えて評価します。範囲参照や間接参照から対象セルを読む場合も同じです。それ以外のセル値は保存済みのままで、検証によってワークブックが変更されることはありません。たとえば、A 列のセルに `5` を入力する検証では、`COUNTIF($A:$A,5)>0` は候補値の `5` を参照します。
+`ws.validateValue(cell, value)` は、`setValue` と同じ形（数値、文字列、真偽値、`null`、`Date`、`Value`）で渡した値を保存せずに指定セルへ適用される規則を検証します。結果には `valid`、`ruleIndex`、`errorStyle` が含まれ、セルを覆う規則がなければ `ruleIndex` と `errorStyle` は `null`、`valid` は `true` です。規則が重なる場合は、保存順で最初の規則が適用されます。`ws.getInvalidCells(cursor, limit)` は、現在の値が規則に違反する入力済みセルを行優先順で返し、続きの取得に使う `nextCursor` を返します（`getCellsInRange` と同じページ送りです）。値の設定は入力規則を自動で強制しません。ホスト側で `validateValue()` を呼び、その結果を見て、受け付ける値だけ別の操作で書き込む必要があります。既存のワークブックを検査する場合は `getInvalidCells()` を使います。カスタム式、リストの参照元、規則の境界値などの数式は、検証対象セルを読む箇所で入力候補の値に置き換えて評価します。範囲参照や間接参照から対象セルを読む場合も同じです。それ以外のセル値は保存済みのままで、検証によってワークブックが変更されることはありません。たとえば、A 列のセルに `5` を入力する検証では、`COUNTIF($A:$A,5)>0` は候補値の `5` を参照します。
 
 `"Open,Closed"` のようなインラインリストでは、Excel が表示する文字列の先頭・末尾から U+0020 の空白を削除して比較します。リストの解析時には各コンマの直後にある U+0020 も削除します。文字列の一致は大文字・小文字と幅を含めて完全一致です。数値として読める表示文字列とリスト項目は実行中のプロファイルで数値としても比較するため、`01`、全角の `１`、`1e0` は `1` に一致し、パーセント表示は `50%` に一致します。範囲を参照するリストの挙動（`MATCH(..., 0)`）は変わりません。
 
@@ -53,7 +53,7 @@ C の名前は `fm_sheet_get_auto_filter`、`fm_sheet_set_auto_filter`、`fm_she
 ::: code-group
 
 ```js [JavaScript]
-import createFormulon, { FilterKind, ValidationType, ValueKind } from '@libraz/formulon'
+import createFormulon, { FilterKind, ValidationType } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
@@ -71,13 +71,12 @@ ws.addValidation({
   type: ValidationType.List,
   formula1: '"Open,Closed"',
 })
-console.log(ws.validateValue('B1', { kind: ValueKind.Text, text: 'Open' }).valid) // true
-console.log(ws.validateValue('B1', { kind: ValueKind.Text, text: 'Done' }).valid) // false
+console.log(ws.validateValue('B1', 'Open').valid) // true
+console.log(ws.validateValue('B1', 'Done').valid) // false
 ```
 
 ```python [Python]
-from formulon import (AutoFilter, AutoFilterColumn, CellRect, DataValidationInput, FilterKind, ValidationType,
-                      Value, ValueKind, Workbook)
+from formulon import AutoFilter, AutoFilterColumn, CellRect, DataValidationInput, FilterKind, ValidationType, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
@@ -85,8 +84,8 @@ with Workbook.create_default() as wb:
     ws.set_auto_filter(AutoFilter(CellRect(0, 0, 2, 0), [AutoFilterColumn(0, kind=FilterKind.VALUES, values=["Ada"])]))
     print(ws.evaluate_auto_filter().match)  # [True, False]
     ws.add_validation(DataValidationInput(type=ValidationType.LIST, ranges="B1", formula1='"Open,Closed"'))
-    print(ws.validate_value("B1", Value(ValueKind.TEXT, text="Open")).valid)  # True
-    print(ws.validate_value("B1", Value(ValueKind.TEXT, text="Done")).valid)  # False
+    print(ws.validate_value("B1", "Open").valid)  # True
+    print(ws.validate_value("B1", "Done").valid)  # False
 ```
 
 :::

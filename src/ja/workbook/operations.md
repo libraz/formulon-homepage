@@ -61,11 +61,11 @@ ws.setText('C1', 'sku-001')
 ws.setFormula('D1', '=SUM(A1:A10)')
 ws.setBlank('E1')
 ws.setValue('F1', '=A1*2') // 先頭が "=" の文字列は数式
-ws.setValue('G1', new Date(Date.UTC(2026, 7, 19)))
+ws.setValue('G1', new Date(2026, 7, 19))
 console.log(ws.getValue('D1')) // 10
 console.log(ws.getValue('C1')) // sku-001
 console.log(ws.getValue('F1')) // 20
-console.log(ws.getDate('G1')) // 2026-08-19T00:00:00.000Z
+console.log(ws.getDate('G1').toDateString()) // Wed Aug 19 2026
 console.log(ws.getTypedValue('G1')) // { kind: 1, number: 46253 }
 ```
 
@@ -96,7 +96,7 @@ with Workbook.create_default() as wb:
 
 `ws.setValue(cell, value)`（Python は `ws["A1"] = value`）は、数値、文字列、真偽値、`null`、`Date`（Python は `date`、`datetime`、`time`）を、対応する型付きの設定メソッドで保存します。`=` で始まる文字列は数式で、`setFormula` と同じ経路で入力され、同じ失敗の仕方をします。`'='` だけの文字列は構文エラーです。`+`、`-`、`@`、全角の `＝` で始まる文字列は文字列として保存されます。信頼できないテキストは、必ず文字列として保存する `ws.setText(cell, text)` / `set_text` に渡してください。
 
-`Date` や Python の日付は、ワークブックの日付システム（`getDate1904()`）に従ったシリアル値で保存されます。セルの書式が標準のときは日付の書式も付き、0 時ちょうどの日付は `m/d/yyyy`（組み込み ID 14）、日時は `m/d/yyyy h:mm`（ID 22）、Python の `time` は `h:mm:ss`（ID 21）になります。数値書式がすでにあるセルはそれを保ちます。JavaScript は `Date` の UTC 成分を読みます。`ws.getDate(cell)` / `get_date` は `Date`（Python は `datetime`）を返し、空のセルでは `null`、数値でないセルでは `InvalidArgument` を投げます。
+`Date` や Python の日付は、ワークブックの日付システム（`getDate1904()`）に従ったシリアル値で保存されます。セルの書式が標準のときは日付の書式も付き、0 時ちょうどの日付は `m/d/yyyy`（組み込み ID 14）、日時は `m/d/yyyy h:mm`（ID 22）、Python の `time` は `h:mm:ss`（ID 21）になります。数値書式がすでにあるセルはそれを保ちます。JavaScript は `Date` をローカルのゲッター（`getFullYear()` から `getSeconds()`。ミリ秒は切り捨て）で読みます。Python が naive な `datetime` を読むのと同じです。`ws.getDate(cell)` / `get_date` は、ローカルの成分にシリアル値を載せた `Date`（Python は `datetime`）を返すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。空のセルでは `null` を返し、数値でないセルでは `InvalidArgument` を投げます。
 
 ::: tip 数式を設定しても、その場では計算されない
 `setFormula()` はモデルを書き換えるだけで、次に値を読むまでそのセルは再計算待ちです。再計算待ちのセルがあるかどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で分かります。Manual 計算モードでは、`recalc()` を呼ぶまでセルは `null` と読まれます。
@@ -305,7 +305,7 @@ WASM、Native Node、Python はシートでワークシートテーブルを作�
 
 テーブルの作成と名前変更では、Excel が受け付けない `displayName` に `StatusCode.InvalidArgument` を投げます。対象は `T1` のようなセル番地、`R2D2` のように R1C1 形式の参照で始まる名前、`TRUE` と `FALSE`、数字で始まる名前、空白を含む名前、ほかのテーブルや定義名がすでに使っている名前です。作成時は、ほかのテーブル、ピボットテーブル、データテーブル、複数セルの配列数式に重なる範囲と、結合セルの途中で切れる範囲も拒否します。範囲内に収まる結合セルは、Excel と同じく結合を解除します。`table.update` でテーブルの `rect` を変更する場合も同じ重なりを拒否し、新しい範囲に結合セルがあれば拒否します。先頭行は動かせず、見出し行のあるテーブルにはデータ行が 1 行以上必要です。
 
-`table.name` は数式と `wb.table()` が使う名前で、`table.rename('Rev')` で変更します。`table.getProperties()` は `TableProperties` レコードを返し、真偽値の `headerRow` と `totalsRow`、各列の `totalsRowFunction`・`totalsRowLabel`・`totalsRowFormula` を含みます。Python の `table.get_properties()` も同じフィールドを返します。`table.getStyleOptions()` はテーブルの `<tableStyleInfo>`（`styleName`、`showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes`）を返し、`table.updateStyleOptions(patch)` は書いたキーだけを変更します。`styleName: null` でスタイルを外します。`table.renameColumn(column, name)`（Python は `rename_column`）は、0 始まりの位置で 1 列の名前を変更します。ヘッダーセルに上書き入力した場合と同じ動作で、最終的な名前を返します。空の名前にはプロファイルの `Column<N>` が付き、重複する名前には 2 以降で未使用の最小の番号が付き、その列への構造化参照は追従します。`table.update(patch)` はパッチに書いたキーだけを変更します。対象は `headerRow` / `totalsRow` フラグ、名前、そしてテーブルを広げ縮めする `range`（A1 文字列か、テーブル自身のシートの `SheetRect`）です。Python では既定値が `UNCHANGED` のキーワード引数です。`table.setColumnTotals(column, { function, label, formula })`（Python は `set_column_totals()`）は 1 列の集計行の関数を設定し、`'custom'` では `formula` が必須です。集計行が表示されている間は、その列の集計セルが設定に追随します。組み込み関数なら `SUBTOTAL(109,Table[Column])` などの 1xx コード、カスタムなら指定した数式、それ以外ならラベルのテキストです。`totalsRow` を有効にすると、全列の集計セルを書き込みます。
+`table.name` は数式と `wb.table()` が使う名前で、`table.rename('Rev')` で変更します。`table.getProperties()` は `TableProperties` レコードを返し、真偽値の `headerRow` と `totalsRow`、各列の `totalsRowFunction`・`totalsRowLabel`・`totalsRowFormula` を含みます。Python の `table.get_properties()` も同じフィールドを返します。`table.getStyleOptions()` はテーブルの `<tableStyleInfo>`（`styleName`、`showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes`）を返し、`table.updateStyleOptions(patch)` は書いたキーだけを変更します。`styleName: null` でスタイルを外します。`table.renameColumn(column, name)`（Python は `rename_column`）は、0 始まりの位置で 1 列の名前を変更します。ヘッダーセルに上書き入力した場合と同じ動作で、最終的な名前を返します。空の名前にはプロファイルの `Column<N>` が付き、重複する名前には 2 以降で未使用の最小の番号が付き、その列への構造化参照は追従します。`table.update(patch)` はパッチに書いたキーだけを変更します。対象は `headerRow` / `totalsRow` フラグ、名前、そしてテーブルを広げ縮めする `range`（A1 文字列か、テーブル自身のシートの `SheetRect`）です。Python では既定値が `UNCHANGED` のキーワード引数です。`table.setColumnTotals(column, { function, label, formula })`（Python は `set_column_totals()`）は 1 列の集計行の関数を設定し、`TableTotalsRowFunction.Custom` では `formula` が必須です。`function` と各列の `totalsRowFunction` は `TableTotalsRowFunction`（`None`（0）、`Sum`、`Min`、`Max`、`Average`、`Count`、`CountNumbers`、`StdDev`、`Var`、`Custom`（9））です。集計行が表示されている間は、その列の集計セルが設定に追随します。組み込み関数なら `SUBTOTAL(109,Table[Column])` などの 1xx コード、カスタムなら指定した数式、それ以外ならラベルのテキストです。`totalsRow` を有効にすると、全列の集計セルを書き込みます。
 
 `table.update()` に `name` を渡すと（Python は `table.update(name=...)`、C は `fm_sheet_rename_table`）、テーブルの名前と表示名を変更し、旧名を使う構造化参照を、セルの数式、定義名、条件付き書式、入力規則、計算列と集計行の数式、グラフ系列の中で書き換えます。そのテーブルを元にしたピボットキャッシュも追随します。参照としてテーブル名だけを書いた式は書き換えず、更新は全か無かで適用されます。
 
@@ -341,7 +341,7 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 
 ### 条件付き書式
 
-`ws.addCfRule()` / `add_cf_rule()` でルールを追加し、`ws.evaluateCfRange()` / `evaluate_cf_range()` で一致するセルを調べます。ルールの種類、差分書式、データバー、カラースケール、アイコンセット、`todaySerial` 引数については [条件付き書式](/ja/workbook/conditional-formats) を参照してください。
+`ws.addCfRule()` / `add_cf_rule()` でルールを追加し、`ws.evaluateCfRange()` / `evaluate_cf_range()` で一致するセルを調べます。ルールの種類、差分書式、データバー、カラースケール、アイコンセット、`today` オプションについては [条件付き書式](/ja/workbook/conditional-formats) を参照してください。
 
 ### ハイパーリンクの範囲
 
@@ -428,7 +428,7 @@ with Workbook.create_default() as wb:
 
 新しい 1 シートのワークブックに対して評価するのは、モジュール関数の `formulon.evaluateFormula(formula)`（Python は `formulon.evaluate_formula(formula)`）です。自分のシートに対しては評価しません。
 
-`ws.evaluateCfFormula(row, col, anchorRow, anchorCol, formula)`（Python は `evaluate_cf_formula()`）は、条件付き書式の判定式を同じく読み取り専用で評価します。さらにルールの起点から相対参照をずらし、Excel の判定規則（エラー、空白、文字列、数値ゼロは `false`、それ以外の数値は `true`）を適用するので、そのセルで実際のルールを評価した結果と一致します。JavaScript は真偽値の `Value` を、Python は `bool` を返します。
+`ws.evaluateCfFormula(row, col, anchorRow, anchorCol, formula)`（Python は `evaluate_cf_formula()`）は、条件付き書式の判定式を同じく読み取り専用で評価します。さらにルールの起点から相対参照をずらし、Excel の判定規則（エラー、空白、文字列、数値ゼロは `false`、それ以外の数値は `true`）を適用するので、そのセルで実際のルールを評価した結果と一致します。どちらも `boolean` を返します。
 
 通常の編集経路とアドホック経路は異なる問いに答えます。前者はあとで読み返せる値を確定させ、後者は使い捨ての「もし」問い合わせです。
 

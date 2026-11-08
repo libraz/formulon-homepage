@@ -69,7 +69,7 @@ try {
 }
 ```
 
-`kind` を持つタグ付きの `Value` は、`getTypedValue`、`getTypedValues`、`evaluateTypedFormula`、`evaluateTypedFormulaArray`（Python は `get_typed_value`、`get_typed_values`、`evaluate_typed_formula`、`evaluate_typed_formula_array`）で得ます。タグが必要な場面で使います。たとえば `"1"` というテキストのセルと数値のセルを区別するとき、型を失わずに格子を書き戻すときです。`setValues` は `getTypedValues` の結果を受け付け、`TextValue` は常にテキストとして書きます。すでに手元にある `Value` は `formulon.toNative(value)`（Python は `value.to_python()`）でネイティブ値にできます。
+`kind` を持つタグ付きの `Value` は、`getTypedValue`、`getTypedValues`、`evaluateTypedFormula`、`evaluateTypedFormulaArray`（Python は `get_typed_value`、`get_typed_values`、`evaluate_typed_formula`、`evaluate_typed_formula_array`）で得ます。タグが必要な場面で使います。たとえば `"1"` というテキストのセルと数値のセルを区別するとき、型を失わずに格子を書き戻すときです。`setValues` は `getTypedValues` の結果を受け付け、`TextValue` は常にテキストとして書きます。すでに手元にある `Value` は `formulon.toNative(value)`（Python は `formulon.to_native(value)`）でネイティブ値にできます。
 
 Python では `ws["A1"]`、`ws[row, col]`、`ws["A1:B2"]` がネイティブ値を読み書きします。範囲の形は行のリストです。`get_value` と `get_values` も同じ結果を返します。
 
@@ -140,9 +140,9 @@ with formulon.Workbook.create_default() as wb:
 
 ### 日付
 
-`setValue`、`setValues`、`ws[...] =` は、JavaScript の `Date`（UTC の成分を使います）と、Python の `date`、`datetime`、`time` を受け付けます。値はブックの日付システムに従うシリアル値で保存されます。セルの実効の書式が General のときは、日付の書式も付きます。日付は `m/d/yyyy`、時刻つきの日付は `m/d/yyyy h:mm`（UTC の 0 時の JavaScript `Date` は日付として扱います）、時刻だけなら `h:mm:ss` です。タイムゾーンつきの Python の `datetime` は `ValueError`、`timedelta` は `TypeError` です。
+`setValue`、`setValues`、`ws[...] =` は、JavaScript の `Date`（ローカルのゲッターで読み、ミリ秒は切り捨てます。Python が naive な `datetime` を読むのと同じです）と、Python の `date`、`datetime`、`time` を受け付けます。値はブックの日付システムに従うシリアル値で保存されます。セルの実効の書式が General のときは、日付の書式も付きます。日付は `m/d/yyyy`、時刻つきの日付は `m/d/yyyy h:mm`（ローカルの 0 時の JavaScript `Date` は日付として扱います）、時刻だけなら `h:mm:ss` です。タイムゾーンつきの Python の `datetime` は `ValueError`、`timedelta` は `TypeError` です。
 
-`getDate`（Python は `get_date`）は、日付のセルを `Date`（Python は `datetime`）として読み戻します。空のセルは `null`、数値でないセルは `InvalidArgument` で失敗します。日付のセルを `getValue` で読むと数値のままです。日付は書式を持つ数値だからです。
+`getDate`（Python は `get_date`）は、日付のセルを `Date`（Python は `datetime`）として読み戻します。ローカルの成分にシリアル値を載せた `Date` を返すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。空のセルは `null`、数値でないセルは `InvalidArgument` で失敗します。日付のセルを `getValue` で読むと数値のままです。日付は書式を持つ数値だからです。
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -151,10 +151,10 @@ const formulon = await createFormulon();
 const wb = formulon.Workbook.createDefault();
 try {
   const ws = wb.sheet(0);
-  ws.setValue('A1', new Date(Date.UTC(2026, 10, 8)));
+  ws.setValue('A1', new Date(2026, 10, 8));
   console.log(ws.getValue('A1')); // 46334
   console.log(ws.getDisplayText('A1').text); // 11/8/26
-  console.log(ws.getDate('A1').toISOString()); // 2026-11-08T00:00:00.000Z
+  console.log(ws.getDate('A1').toDateString()); // Sun Nov 08 2026
 } finally {
   wb.dispose();
 }
@@ -174,7 +174,7 @@ with formulon.Workbook.create_default() as wb:
 
 ### 色
 
-渡す色は `ColorInput` で、`'#RRGGBB'` か `'#AARRGGBB'` の文字列、または `Color` オブジェクトです。読み取る色は `Color` で、`kind`（`ColorKind`）、`rgb`（AARRGGBB の数値）、`theme`、`tint`、`indexed` を持ちます。意味を持つのは `kind` に対応するフィールドだけです。フォント、塗り、罫線、条件付き書式、スパークライン、図形、グラフの部品、タブの色（`ws.getTabColor()`、`ws.setTabColor(color | null)`）で、同じ 2 つの型を使います。テーマ色やインデックス色は、読み取りでは RGB に解決されません。解決した色は `wb.resolveColor` で得ます。
+渡す色は `ColorInput` で、`'#RRGGBB'` か `'#AARRGGBB'` の文字列、または `Color` オブジェクトです。読み取る色は `Color` で、`kind`（`ColorKind`）、`argb`（AARRGGBB の数値）、`theme`、`tint`、`indexed` を持ちます。意味を持つのは `kind` に対応するフィールドだけです。フォント、塗り、罫線、条件付き書式、スパークライン、図形、グラフの部品、タブの色（`ws.getTabColor()`、`ws.setTabColor(color | null)`）で、同じ 2 つの型を使います。テーマ色やインデックス色は、読み取りでは RGB に解決されません。解決した色は `wb.resolveColor` で得ます。
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -186,7 +186,7 @@ try {
   ws.updateCellFormat('A1', { font: { color: '#C00000' } });
   const color = ws.getCellFormat('A1').font.color;
   console.log(color.kind === formulon.ColorKind.Rgb); // true
-  console.log(color.rgb.toString(16)); // ffc00000
+  console.log(color.argb.toString(16)); // ffc00000
 } finally {
   wb.dispose();
 }
@@ -280,12 +280,12 @@ C ライブラリが値の集合を定義しているものは、数値の表で
 似て見えても、意図して別にしてある表があります。
 
 - `ReadingOrder`（セルの配置）と `CfDataBarDirection`（データバー）は、どちらも読み方向を表すので、同じ 3 つの方向を持ちます。機能ごとの用語で読めるように、名前は別です。
-- `AnchorKind` は、オブジェクトのアンカーの種類を表します。`AnchorEditAs` は、2 セルアンカーが行・列の編集にどう追随するかを表します。`ChartBlanksAs` と `SparklineEmptyCells` は、空白セルの描き方を表します。どの組も同じ数値を持ち、2 つの概念に 2 つの名前を付けて残しています。
-- `DynamicFilterType.Today` と `PivotFilterType.DateToday` は、OOXML のフィルター型の名前をそのまま使っています。
+- `AnchorKind` は、オブジェクトのアンカーの種類を表します。`AnchorEditAs` は、2 セルアンカーが行・列の編集にどう追随するかを表します。
+- `DatePeriod`（条件付き書式の期間）、`DynamicFilterType`（オートフィルター）、`PivotFilterKind`（ピボットのフィルター）は、含むメンバーが違うので別の表です。3 つが共有する期間は、どの表でも同じ綴り（`Today`、`ThisMonth`、`NextQuarter`）です。
 - `Col` は座標と軸の短い形です（`firstCol`、`PivotAxis.Col`）。`Column` は OOXML の属性名に合わせた名前に現れます。テーブルの `showColumnStripes` とピボットテーブルスタイルの `showColStripes` が違うのは、2 つの属性名が違うからです。
 - `ChartDataSource.kind` は文字列ではなく、`ChartSourceKind` の数値（`None`、`Ref`、`Literal`）です。
 
-条件付き書式のルール・演算子・期間・値オブジェクトの数値、検証の種類と演算子、アイコンセット（`IconSetName`）、パーサーのコード（`ParseErrorCode`）も表になっています。`formulon.enumName(table, value)`（Python は `enum_name`）は、数値からメンバー名を返します（`enumName(CfRuleType, 1)` など）。
+条件付き書式のルール・期間・値オブジェクトの数値、検証の種類、比較演算子（条件付き書式・検証・オートフィルターで共通の `ComparisonOperator`）、アイコンセット（`IconSetName`）、パーサーのコード（`ParseErrorCode`）も表になっています。`formulon.enumName(table, value)`（Python は `enum_name`）は、数値からメンバー名を返します（`enumName(CfRuleType, 1)` など）。
 
 ## パーツ単位のメンバー
 

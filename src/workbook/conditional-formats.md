@@ -17,7 +17,7 @@ Register the fill with `wb.ooxml.addDxf()`, then add a `cellIs` rule on the shee
 ::: code-group
 
 ```js [JavaScript]
-import createFormulon, { CfOperator, CfRuleType, FillPattern } from '@libraz/formulon'
+import createFormulon, { CfRuleType, ComparisonOperator, FillPattern } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
@@ -32,19 +32,19 @@ const dxfIndex = wb.ooxml.addDxf({
 ws.addCfRule({
   ranges: 'A1:A4',
   type: CfRuleType.CellIs,
-  op: CfOperator.GreaterThan,
+  operator: ComparisonOperator.GreaterThan,
   formula1: '70',
   dxfIndex,
 })
 
-const hits = ws.evaluateCfRange('A1:A4', NaN)
+const hits = ws.evaluateCfRange('A1:A4')
 for (const cell of hits) console.log(cell.row, cell.matches[0].dxfIndex)
 // 1 0
 // 2 0
 ```
 
 ```python [Python]
-from formulon import (CfOperator, CfRuleType, ConditionalFormatInput, DxfInput, Fill, FillPattern,
+from formulon import (CfRuleType, ComparisonOperator, ConditionalFormatInput, DxfInput, Fill, FillPattern,
                       Workbook)
 
 with Workbook.create_default() as wb:
@@ -59,7 +59,7 @@ with Workbook.create_default() as wb:
     ws.add_cf_rule(ConditionalFormatInput(
         ranges="A1:A4",
         type=CfRuleType.CELL_IS,
-        op=CfOperator.GREATER_THAN,
+        operator=ComparisonOperator.GREATER_THAN,
         formula1="70",
         dxf_index=dxf_index,
     ))
@@ -72,7 +72,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-Native Node (`@libraz/formulon-native`) has the same methods as the WASM package. `ranges` takes an A1 string (`'A1:A4'`), a `CellRect`, or an array of either; `listCfRules()` reads them back as `CellRect`s. In Python's `ConditionalFormatInput`, `dxf_index`, `op`, `rank`, `std_dev`, and `time_period` are `Optional`: a value that is not `None` is stored, and `None` leaves the field out. `ConditionalFormat.op`, `rank`, `std_dev`, and `time_period` are `None` when the rule does not state them, so a rule read back can be passed to `add_cf_rule` unchanged. A `cellIs` rule with no operator never matches, and a rule with no `dxfIndex` matches without a format to apply.
+Native Node (`@libraz/formulon-native`) has the same methods as the WASM package. `ranges` takes an A1 string (`'A1:A4'`), a `CellRect`, or an array of either; `listCfRules()` reads them back as `CellRect`s. In Python's `ConditionalFormatInput`, `dxf_index`, `operator`, `rank`, `std_dev`, and `time_period` are `Optional`: a value that is not `None` is stored, and `None` leaves the field out. `ConditionalFormat.operator`, `rank`, `std_dev`, and `time_period` are `None` when the rule does not state them, so a rule read back can be passed to `add_cf_rule` unchanged. A `cellIs` rule with no operator never matches, and a rule with no `dxfIndex` matches without a format to apply.
 
 ## Differential formats
 
@@ -87,7 +87,7 @@ Colours are `'#RRGGBB'` or `'#AARRGGBB'` strings, or `Color` objects (`{ kind, r
 | `CfRuleType` | Rule | Fields |
 | --- | --- | --- |
 | `Expression` | Formula | `formula1` |
-| `CellIs` | Cell value | `op`, `formula1`, `formula2` for between |
+| `CellIs` | Cell value | `operator`, `formula1`, `formula2` for between |
 | `ColorScale` | Color scale | `colorScale` |
 | `DataBar` | Data bar | `dataBar` |
 | `IconSet` | Icon set | `iconSet` |
@@ -100,19 +100,19 @@ Colours are `'#RRGGBB'` or `'#AARRGGBB'` strings, or `Color` objects (`{ kind, r
 
 The tables are ordinal objects, and `enumName(CfRuleType, 3)` returns `'DataBar'` (Python `enum_name(CfRuleType, 3)`, `'DATA_BAR'`); it returns `null` (`None`) when no member has the value. Reading a rule back gives the number, and the same call names it.
 
-The `cellIs` operator `op` is a `CfOperator`: `LessThan`, `LessThanOrEqual`, `Equal`, `NotEqual`, `GreaterThanOrEqual`, `GreaterThan`, `Between`, `NotBetween`. This order differs from `ValidationOperator`, so pass the member rather than a number. A between rule accepts its bounds in either order.
+The `cellIs` `operator` is a `ComparisonOperator`: `Between` (0), `NotBetween`, `Equal`, `NotEqual`, `LessThan`, `LessThanOrEqual`, `GreaterThan`, `GreaterThanOrEqual` (7). Validation and custom AutoFilter conditions use the same table. A between rule accepts its bounds in either order.
 
 A `cellIs` rule compares with worksheet semantics: a blank cell is `0` against a number and `""` against text, and values order as numbers, then text, then booleans. Error cells match a does-not-contain text rule and do not match a no-blanks rule.
 
-`timePeriod` is a `CfTimePeriod`: `Today`, `Yesterday`, `Tomorrow`, `Last7Days`, `ThisWeek`, `LastWeek`, `NextWeek`, `ThisMonth`, `LastMonth`, `NextMonth`.
+`timePeriod` is a `DatePeriod`: `Today` (0), `Yesterday`, `Tomorrow`, `Last7Days`, `ThisMonth`, `LastMonth`, `NextMonth`, `ThisWeek`, `LastWeek`, `NextWeek` (9).
 
-`formula1` / `formula2` are accepted with or without a leading `=` (`'$B1>100'` and `'=$B1>100'` are the same input), and a formula-typed threshold is stored without it. A rule's `formula1` and `formula2` read back with the leading `=`. A formula that starts with `==` is rejected. An expression is written for the top-left cell of the bounding box of all the rule's ranges and shifts for the others, so `formula1: '$B1>100'` over `A1:C10` tests column B of each row. A non-empty formula, or a formula-typed threshold, that does not parse is rejected with a parser status (1000–1014) and a `parseError`. Text, blanks, errors, and time-period rules added without a formula get the formula Excel stores for them, anchored at the same cell, and `formula1` reads it back. A contains rule matches like `SEARCH`, wildcards included, and begins-with and ends-with rules compare under the active profile's [collation](/compatibility/text-collation). To check what a predicate returns at one cell without adding a rule, use `ws.evaluateCfFormula()` (see [Ad-hoc formula evaluation](/workbook/operations#ad-hoc-formula-evaluation)).
+`formula1` / `formula2` are accepted with or without a leading `=` (`'$B1>100'` and `'=$B1>100'` are the same input), A rule's `formula1`, `formula2` and formula-typed thresholds read back with the leading `=`. A formula that starts with `==` is rejected. An expression is written for the top-left cell of the bounding box of all the rule's ranges and shifts for the others, so `formula1: '$B1>100'` over `A1:C10` tests column B of each row. A non-empty formula, or a formula-typed threshold, that does not parse is rejected with a parser status (1000–1014) and a `parseError`. Text, blanks, errors, and time-period rules added without a formula get the formula Excel stores for them, anchored at the same cell, and `formula1` reads it back. A contains rule matches like `SEARCH`, wildcards included, and begins-with and ends-with rules compare under the active profile's [collation](/compatibility/text-collation). To check what a predicate returns at one cell without adding a rule, use `ws.evaluateCfFormula()` (see [Ad-hoc formula evaluation](/workbook/operations#ad-hoc-formula-evaluation)).
 
 `priority` orders rules across the sheet: a lower number is evaluated first. When it is omitted or not positive, the new rule goes after every existing rule. With `stopIfTrue`, a match stops evaluation of lower-priority rules for that cell.
 
 ## Evaluate a range
 
-`ws.evaluateCfRange(range, todaySerial)` / `ws.evaluate_cf_range(rect, today_serial)` evaluates every rule on the sheet against the inclusive `CellRect`. It does not change the workbook. The result is a list of `{ row, col, matches }` that holds only cells that matched at least one rule, each with its matches in priority order:
+`ws.evaluateCfRange(range, { today })` / `ws.evaluate_cf_range(rect, today=None)` evaluates every rule on the sheet against the inclusive `CellRect`. It does not change the workbook. The result is a list of `{ row, col, matches }` that holds only cells that matched at least one rule, each with its matches in priority order:
 
 | `kind` (`CfMatchKind`) | Match | Fields to read |
 | --- | --- | --- |
@@ -123,12 +123,12 @@ A `cellIs` rule compares with worksheet semantics: a blank cell is `0` against a
 
 Colours in a match are `Color` objects whose `rgb` is `0xAARRGGBB`. Python uses the snake-case field names and the `CfMatchKind` `IntEnum`.
 
-`todaySerial` is the date that time-period rules compare against, as an Excel serial. `NaN` switches those rules off, so none of them match; this is the Python default. `0` does not switch them off: it is the serial for 1899-12-30, and the rules compare against that date. To use the current local date:
+`today` is the date that time-period rules compare against: a `CivilTime` or a `Date` (Python `date` or `datetime`), read as local wall-clock fields. Left out, it is the pinned clock when the workbook has one (`wb.setPinnedNow()`), else the local date. To pass the current local date:
 
 ::: code-group
 
 ```js [JavaScript]
-import createFormulon, { CfRuleType, CfTimePeriod, FillPattern } from '@libraz/formulon'
+import createFormulon, { CfRuleType, DatePeriod, FillPattern } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
@@ -139,21 +139,19 @@ const dxfIndex = wb.ooxml.addDxf({
 ws.addCfRule({
   ranges: 'A1:J100',
   type: CfRuleType.TimePeriod,
-  timePeriod: CfTimePeriod.Today,
+  timePeriod: DatePeriod.Today,
   dxfIndex,
 })
 
-// Excel serial of the current local date.
-const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000) + 25569
 ws.setFormula('A1', '=TODAY()')
-const hits = ws.evaluateCfRange('A1:J100', today)
+const hits = ws.evaluateCfRange('A1:J100', { today: new Date() })
 console.log(hits.length) // 1
 ```
 
 ```python [Python]
 from datetime import date
 
-from formulon import CfRuleType, CfTimePeriod, ConditionalFormatInput, DxfInput, Fill, FillPattern, Workbook
+from formulon import CfRuleType, ConditionalFormatInput, DatePeriod, DxfInput, Fill, FillPattern, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
@@ -161,13 +159,11 @@ with Workbook.create_default() as wb:
         fill=Fill(pattern=FillPattern.SOLID, fg="#FFC7CE", bg="#FFC7CE"),
     ))
     ws.add_cf_rule(ConditionalFormatInput(
-        ranges="A1:J100", type=CfRuleType.TIME_PERIOD, time_period=CfTimePeriod.TODAY, dxf_index=dxf_index,
+        ranges="A1:J100", type=CfRuleType.TIME_PERIOD, time_period=DatePeriod.TODAY, dxf_index=dxf_index,
     ))
 
-    # Excel serial of the current local date.
-    today = (date.today() - date(1899, 12, 30)).days
     ws["A1"] = "=TODAY()"
-    hits = ws.evaluate_cf_range("A1:J100", today_serial=today)
+    hits = ws.evaluate_cf_range("A1:J100", today=date.today())
     print(len(hits))  # 1
 ```
 
@@ -210,7 +206,7 @@ ws.addCfRule({
   },
 })
 
-for (const cell of ws.evaluateCfRange(ranges, NaN)) {
+for (const cell of ws.evaluateCfRange(ranges)) {
   const parts = cell.matches.map((m) => {
     if (m.kind === CfMatchKind.ColorScale) {
       const { rgb } = m.color
@@ -268,7 +264,7 @@ A **data bar** takes `min`, `max`, and `fill` (Python: `minimum`, `maximum`, `fi
 
 An **icon set** takes `name`, an `IconSetName`, and exactly N−1 `thresholds` between the buckets of an N-icon set; `ThreeArrows` takes two. Adding a rule with any other count is rejected with `StatusCode.InvalidArgument`, and evaluation ignores thresholds past N−1 in a loaded rule. The members are `ThreeArrows`, `ThreeArrowsGray`, `ThreeFlags`, `ThreeTrafficLights1`, `ThreeTrafficLights2`, `ThreeSigns`, `ThreeSymbols`, `ThreeSymbols2`, `FourArrows`, `FourArrowsGray`, `FourRedToBlack`, `FourRating`, `FourTrafficLights`, `FiveArrows`, `FiveArrowsGray`, `FiveRating` and `FiveQuarters`; the leading word is the level count. `floor` is the lower bound of the lowest bucket and defaults to `percent 0`; a value below it gets no icon and no match. `iconIndex` counts from `0` for the lowest bucket, and `reverse` flips it. The `percent` flag is kept for round-trip only; each threshold's own `type` decides how it is read.
 
-A set can draw its own icons instead of the ones its `name` implies. Give `icons`, one entry per level (the set's icon count), each naming the set the icon comes from by its OOXML spelling (`"3Arrows"`, `"3Triangles"`, `"5Boxes"`, or `"NoIcons"` for a level that draws nothing) and its zero-based `iconId` within that set: `{ iconSet: '3Triangles', iconId: 0 }` in JavaScript, `CfIcon("3Triangles", 0)` in Python. Omit `icons` for the set's own icons. Evaluation still buckets against `name`, so `iconIndex` selects the level and the host looks up that level's entry. Custom icons are saved in the rule's `x14` extension, and a rule Excel stores only there loads as one rule.
+A set can draw its own icons instead of the ones its `name` implies. Give `icons`, one entry per level (the set's icon count), each naming the set the icon comes from as an `IconSetName` and its zero-based `iconIndex` within that set: `{ iconSet: IconSetName.ThreeTriangles, iconIndex: 0 }` in JavaScript, `CfIcon(IconSetName.THREE_TRIANGLES, 0)` in Python. A custom level also takes `ThreeStars` (17), `ThreeTriangles` (18), `FiveBoxes` (19) and `NoIcons` (20, a level that draws nothing); a rule's own `name` rejects those four with `StatusCode.InvalidArgument`. Omit `icons` for the set's own icons. Evaluation still buckets against `name`, so `iconIndex` selects the level and the host looks up that level's entry. Custom icons are saved in the rule's `x14` extension, and a rule Excel stores only there loads as one rule.
 
 ## Read back and remove rules
 
@@ -283,7 +279,7 @@ Rules are saved in both `.xlsx` and `.xlsb`, with the differential formats they 
 ::: code-group
 
 ```js [JavaScript]
-import createFormulon, { CfRuleType, CfTimePeriod, FillPattern } from '@libraz/formulon'
+import createFormulon, { CfRuleType, DatePeriod, FillPattern } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 let bytes
@@ -293,7 +289,7 @@ let bytes
   const dxfIndex = wb.ooxml.addDxf({
     fill: { pattern: FillPattern.Solid, fg: '#C6EFCE', bg: '#C6EFCE' },
   })
-  ws.addCfRule({ ranges: 'A1:A10', type: CfRuleType.TimePeriod, timePeriod: CfTimePeriod.Today, dxfIndex })
+  ws.addCfRule({ ranges: 'A1:A10', type: CfRuleType.TimePeriod, timePeriod: DatePeriod.Today, dxfIndex })
   ws.addCfRule({ ranges: 'A1:A10', type: CfRuleType.DuplicateValues, dxfIndex })
   bytes = wb.save()
 }
@@ -310,7 +306,7 @@ lws.clearCfRules()
 ```
 
 ```python [Python]
-from formulon import (CfRuleType, CfTimePeriod, ConditionalFormatInput, DxfInput, Fill, FillPattern,
+from formulon import (CfRuleType, ConditionalFormatInput, DatePeriod, DxfInput, Fill, FillPattern,
                       Workbook, enum_name)
 
 with Workbook.create_default() as wb:
@@ -318,7 +314,7 @@ with Workbook.create_default() as wb:
     dxf_index = wb.ooxml.add_dxf(DxfInput(
         fill=Fill(pattern=FillPattern.SOLID, fg="#C6EFCE", bg="#C6EFCE"),
     ))
-    ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.TIME_PERIOD, time_period=CfTimePeriod.TODAY, dxf_index=dxf_index))
+    ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.TIME_PERIOD, time_period=DatePeriod.TODAY, dxf_index=dxf_index))
     ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.DUPLICATE_VALUES, dxf_index=dxf_index))
     data = wb.save()
 

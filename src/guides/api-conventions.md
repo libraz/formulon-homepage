@@ -69,7 +69,7 @@ try {
 }
 ```
 
-The tagged `Value`, which names its `kind`, comes from `getTypedValue`, `getTypedValues`, `evaluateTypedFormula` and `evaluateTypedFormulaArray` (Python `get_typed_value`, `get_typed_values`, `evaluate_typed_formula`, `evaluate_typed_formula_array`). Use it when the tag matters, for example to tell a text cell holding `"1"` from a number, or to write a grid back without losing types: `setValues` accepts the result of `getTypedValues`, and a `TextValue` is always stored as text. `formulon.toNative(value)` (Python `value.to_python()`) converts a `Value` you already hold.
+The tagged `Value`, which names its `kind`, comes from `getTypedValue`, `getTypedValues`, `evaluateTypedFormula` and `evaluateTypedFormulaArray` (Python `get_typed_value`, `get_typed_values`, `evaluate_typed_formula`, `evaluate_typed_formula_array`). Use it when the tag matters, for example to tell a text cell holding `"1"` from a number, or to write a grid back without losing types: `setValues` accepts the result of `getTypedValues`, and a `TextValue` is always stored as text. `formulon.toNative(value)` (Python `formulon.to_native(value)`) converts a `Value` you already hold.
 
 In Python, `ws["A1"]`, `ws[row, col]` and `ws["A1:B2"]` read and write native values, and the range form is a list of rows. `get_value` and `get_values` give the same results.
 
@@ -140,9 +140,9 @@ with formulon.Workbook.create_default() as wb:
 
 ### Dates
 
-`setValue`, `setValues` and `ws[...] =` accept a JavaScript `Date` (read by its UTC components) and a Python `date`, `datetime` or `time`. The value is stored as a serial number in the workbook's date system. When the cell's effective format is General, the cell also gets a date format: `m/d/yyyy` for a date, `m/d/yyyy h:mm` for a date with a time (a JavaScript `Date` at UTC midnight counts as a date), `h:mm:ss` for a time. A Python `datetime` with a time zone raises `ValueError`, and a `timedelta` raises `TypeError`.
+`setValue`, `setValues` and `ws[...] =` accept a JavaScript `Date` (read through its local getters, milliseconds dropped, as Python reads a naive `datetime`) and a Python `date`, `datetime` or `time`. The value is stored as a serial number in the workbook's date system. When the cell's effective format is General, the cell also gets a date format: `m/d/yyyy` for a date, `m/d/yyyy h:mm` for a date with a time (a JavaScript `Date` at local midnight counts as a date), `h:mm:ss` for a time. A Python `datetime` with a time zone raises `ValueError`, and a `timedelta` raises `TypeError`.
 
-`getDate` (Python `get_date`) reads a date cell back as a `Date` (Python `datetime`). It returns `null` for an empty cell and fails with `InvalidArgument` for a cell that is not a number. A plain `getValue` of a date cell stays a number, because a date is a number with a format.
+`getDate` (Python `get_date`) reads a date cell back as a `Date` (Python `datetime`) whose local fields carry the serial, so `ws.setValue(cell, ws.getDate(cell))` stores the same value back. It returns `null` for an empty cell and fails with `InvalidArgument` for a cell that is not a number. A plain `getValue` of a date cell stays a number, because a date is a number with a format.
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -151,10 +151,10 @@ const formulon = await createFormulon();
 const wb = formulon.Workbook.createDefault();
 try {
   const ws = wb.sheet(0);
-  ws.setValue('A1', new Date(Date.UTC(2026, 10, 8)));
+  ws.setValue('A1', new Date(2026, 10, 8));
   console.log(ws.getValue('A1')); // 46334
   console.log(ws.getDisplayText('A1').text); // 11/8/26
-  console.log(ws.getDate('A1').toISOString()); // 2026-11-08T00:00:00.000Z
+  console.log(ws.getDate('A1').toDateString()); // Sun Nov 08 2026
 } finally {
   wb.dispose();
 }
@@ -174,7 +174,7 @@ with formulon.Workbook.create_default() as wb:
 
 ### Colours
 
-A colour you pass is a `ColorInput`: a `'#RRGGBB'` or `'#AARRGGBB'` string, or a `Color` object. A colour you read is a `Color` with `kind` (`ColorKind`), `rgb` (a number, AARRGGBB), `theme`, `tint` and `indexed`; only the fields that match `kind` are meaningful. The same two types apply to fonts, fills, borders, conditional formats, sparklines, shapes, the chart parts and the tab colour (`ws.getTabColor()`, `ws.setTabColor(color | null)`). A theme or indexed colour is not resolved to RGB by a read; `wb.resolveColor` renders it.
+A colour you pass is a `ColorInput`: a `'#RRGGBB'` or `'#AARRGGBB'` string, or a `Color` object. A colour you read is a `Color` with `kind` (`ColorKind`), `argb` (a number, AARRGGBB), `theme`, `tint` and `indexed`; only the fields that match `kind` are meaningful. The same two types apply to fonts, fills, borders, conditional formats, sparklines, shapes, the chart parts and the tab colour (`ws.getTabColor()`, `ws.setTabColor(color | null)`). A theme or indexed colour is not resolved to RGB by a read; `wb.resolveColor` renders it.
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -186,7 +186,7 @@ try {
   ws.updateCellFormat('A1', { font: { color: '#C00000' } });
   const color = ws.getCellFormat('A1').font.color;
   console.log(color.kind === formulon.ColorKind.Rgb); // true
-  console.log(color.rgb.toString(16)); // ffc00000
+  console.log(color.argb.toString(16)); // ffc00000
 } finally {
   wb.dispose();
 }
@@ -280,12 +280,12 @@ An enum is a table of numbers wherever the C library defines a set of values: a 
 Some tables look alike and stay separate on purpose:
 
 - `ReadingOrder` (cell alignment) and `CfDataBarDirection` (data bars) hold the same three directions, because both name a reading direction. Each keeps its own name so a call reads in the terms of its feature.
-- `AnchorKind` says what kind of anchor an object has, and `AnchorEditAs` says how a two-cell anchor follows row and column edits. `ChartBlanksAs` and `SparklineEmptyCells` say how blank cells are drawn. Each pair holds the same numbers and is kept as two names for two concepts.
-- `DynamicFilterType.Today` and `PivotFilterType.DateToday` keep the names of their OOXML filter types.
+- `AnchorKind` says what kind of anchor an object has, and `AnchorEditAs` says how a two-cell anchor follows row and column edits.
+- `DatePeriod` (conditional-format time periods), `DynamicFilterType` (AutoFilter) and `PivotFilterKind` (pivot filters) are separate tables because their sets differ, but a period they share is spelled the same way in all three (`Today`, `ThisMonth`, `NextQuarter`).
 - `Col` is the short form in coordinates and axes (`firstCol`, `PivotAxis.Col`). `Column` appears where a name mirrors an OOXML attribute: a table's `showColumnStripes` and a PivotTable style's `showColStripes` differ because the two attributes do.
 - `ChartDataSource.kind` is a `ChartSourceKind` number (`None`, `Ref`, `Literal`), not a string.
 
-The rule, operator, time-period and value-object numbers of conditional formats, the validation types and operators, the icon sets (`IconSetName`) and the parser codes (`ParseErrorCode`) are tables too. `formulon.enumName(table, value)` (Python `enum_name`) gives the member name of a number, as in `enumName(CfRuleType, 1)`.
+The rule, date-period and value-object numbers of conditional formats, the validation types, the comparison operators (`ComparisonOperator`, shared by conditional formats, validation and AutoFilter), the icon sets (`IconSetName`) and the parser codes (`ParseErrorCode`) are tables too. `formulon.enumName(table, value)` (Python `enum_name`) gives the member name of a number, as in `enumName(CfRuleType, 1)`.
 
 ## Part-level members
 

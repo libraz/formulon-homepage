@@ -93,11 +93,11 @@ console.log(ws.getValue('A1'), ws.getValue('A2')) // 2 =1+1
 
 ### Dates {#dates}
 
-`ws.setValue(cell, date)` takes a JavaScript `Date` and stores its UTC components as a serial, honoring the workbook's date system. A General-format cell also gets a date format (`m/d/yyyy` for a whole day, `m/d/yyyy h:mm` when the time of day is not midnight). `ws.getDate(cell)` reads a number cell back as a `Date` whose UTC fields carry the value; it returns `null` for an empty cell and throws `InvalidArgument` for a cell that holds no number. `wb.setPinnedNow` also accepts a `Date`, and `formulon.convertCivilToSerial` takes optional `hour`, `minute` and `second`.
+`ws.setValue(cell, date)` takes a JavaScript `Date` and stores its local components (`getFullYear()` to `getSeconds()`, milliseconds dropped) as a serial, honoring the workbook's date system. A General-format cell also gets a date format (`m/d/yyyy` for a whole day, `m/d/yyyy h:mm` when the time of day is not midnight). `ws.getDate(cell)` reads a number cell back as a `Date` whose local fields carry the value, so `ws.setValue(cell, ws.getDate(cell))` round-trips; it returns `null` for an empty cell and throws `InvalidArgument` for a cell that holds no number. `wb.setPinnedNow` also accepts a `Date`, and `formulon.convertCivilToSerial` takes optional `hour`, `minute` and `second`.
 
 ```ts
-ws.setValue('A1', new Date(Date.UTC(2026, 0, 2, 12, 30)))
-console.log(ws.getDate('A1').toISOString()) // 2026-01-02T12:30:00.000Z
+ws.setValue('A1', new Date(2026, 0, 2, 12, 30))
+console.log(ws.getDate('A1').getHours()) // 12
 ```
 
 ### Colors {#colors}
@@ -222,13 +222,15 @@ The declarations also export these enum groups. `formulon.enumName(table, value)
 | --- | --- |
 | Values and status | `ValueKind`, `ColorKind`, `ParseErrorCode` (the `parseError.code` of a syntax failure), `ErrorCode` (`Null = 0`, `Div0 = 1`, … `Python = 15`, `Unknown = 16`; the ordinal in `Value.errorCode` and the argument of `setError`), `StatusCode` (the `code` of a `FormulonError`) |
 | Geometry and display | `GeometryMode` (`Display = 0`, `Print = 1`), `DisplayStatus` (`Ok = 0`, `Overflow = 1`, `InvalidFormat = 2`) |
-| AutoFilter | `FilterKind`, `FilterOperator`, `DynamicFilterType`, `SortBy`, `SortMethod`, `DateTimeGrouping` |
+| AutoFilter | `FilterKind`, `ComparisonOperator` (shared with conditional formats and validation), `DynamicFilterType`, `SortBy`, `SortMethod`, `DateTimeGrouping` |
 | Validation | `ValidationErrorStyle` (`Stop = 0`, `Warning = 1`, `Information = 2`) |
-| Conditional formats | `CfRuleType`, `CfOperator`, `CfTimePeriod`, `CfValueObjectType`, `IconSetName`, `CfMatchKind` (`DifferentialFormat = 0`, `ColorScale = 1`, `DataBar = 2`, `IconSet = 3`) |
-| Data validation | `ValidationType`, `ValidationOperator` |
+| Conditional formats | `CfRuleType`, `DatePeriod`, `CfValueObjectType`, `IconSetName`, `CfMatchKind` (`DifferentialFormat = 0`, `ColorScale = 1`, `DataBar = 2`, `IconSet = 3`) |
+| Data validation | `ValidationType` |
+| Tables, charts and sparklines | `TableTotalsRowFunction`, `TableStyleElementType`, `ChartLegendPosition`, `ChartTickLabelPosition`, `ChartDomain`, `BlanksAs` |
+| Page setup and text | `PageOrder`, `PaperSize` (named paper codes; the field stays a number), `PhoneticType`, `PhoneticAlignment`, `WidthPlatform`, `FontScheme` |
 | Themes and styles | `ColorContext`, `ColorResolution`, `ThemeSource`, `EffectiveStyleSource` |
 | Images and drawings | `ImageFormat`, `DrawingObjectKind`, `AnchorKind`, `AnchorEditAs` |
-| PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterType`, `PivotFilterValueKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind`, plus the constants `PIVOT_SHOW_AS_BASE_PREVIOUS` / `PIVOT_SHOW_AS_BASE_NEXT` / `PIVOT_VALUES_FIELD` |
+| PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind`, plus the constants `PIVOT_SHOW_AS_BASE_PREVIOUS` / `PIVOT_SHOW_AS_BASE_NEXT` / `PIVOT_VALUES_FIELD` |
 | Text collation | `CollationStrength` (`Compare = 0`, `Dynamic = 1`, `ClassicExact = 2`) |
 | Workbook state | `CalcMode` (saved in the file: `Auto` computes dirty cells before a read or save, `Manual` only on `recalc()`, and `AutoNoTable` is `Auto` without data tables), `RefMode`, `SheetVisibility`, `WorkbookFormat`, `ExternalLinkKind` |
 | Logging | `LogLevel` (`Debug = 0`, `Info = 1`, `Warn = 2`, `Error = 3`, `Off = 4`) |
@@ -290,7 +292,7 @@ const xlsb = wb.save(formulon.WorkbookFormat.Xlsb)
 
 ## Pinned clock
 
-`NOW()`, `TODAY()`, and pivot relative-period filters read the host clock when the workbook is unpinned. Pin the workbook to one local civil-time reading when those results must agree within a recalculation or be reproducible across hosts. `setPinnedNow` takes a `CivilTime` object or a `Date` (its UTC fields are used):
+`NOW()`, `TODAY()`, and pivot relative-period filters read the host clock when the workbook is unpinned. Pin the workbook to one local civil-time reading when those results must agree within a recalculation or be reproducible across hosts. `setPinnedNow` takes a `CivilTime` object or a `Date` (read through its local getters):
 
 ```ts
 wb.setPinnedNow({ year: 2026, month: 8, day: 19, hour: 12, minute: 0, second: 0 })
@@ -560,7 +562,7 @@ AutoFilter criteria are stored separately from row visibility. Use `ws.evaluateA
 
 `ws.getPagination()` returns the resolved print layout in one `Pagination` object: `printArea`, `rowBreaks`, `columnBreaks`, `pageCount`, `paper`, `margins`, `printable`, `scale`, `pageOrder`, `printTitles`, `pages`, `rowBreakManual`, and `columnBreakManual`. `paper` reports point dimensions, orientation, and whether the stored paper code was known. `pages` lists physical pages in print order. A missing declared print area leaves `printArea` empty while pagination falls back to the used range (`ws.getPrintArea()` returns `null`); the manual-break arrays parallel their break arrays.
 
-`ws.evaluateFormula` and `ws.evaluateCfFormula` evaluate formula text against an existing workbook **without mutating it or joining the dependency graph**. They resolve local and cross-sheet references, defined names, and `ROW()` / `COLUMN()` anchoring; conditional-format evaluation also shifts relative references from the rule anchor and applies Excel-style predicate coercion. A 1×1 result is returned as the scalar and any other shape as a 2-D array of native values; `evaluateTypedFormula` returns the tagged `Value`, with an array as an `ArrayValue`. A formula that references its own anchor cell reads that cell's cached value rather than raising `#REF!`.
+`ws.evaluateFormula` and `ws.evaluateCfFormula` evaluate formula text against an existing workbook **without mutating it or joining the dependency graph**. They resolve local and cross-sheet references, defined names, and `ROW()` / `COLUMN()` anchoring; conditional-format evaluation also shifts relative references from the rule anchor and applies Excel-style predicate coercion, and `evaluateCfFormula` returns a `boolean`. A 1×1 result is returned as the scalar and any other shape as a 2-D array of native values; `evaluateTypedFormula` returns the tagged `Value`, with an array as an `ArrayValue`. A formula that references its own anchor cell reads that cell's cached value rather than raising `#REF!`.
 
 `ws.evaluateFormulaArray` is the whole-array companion to `ws.evaluateFormula`. It shares the same read-only resolution and never joins the dependency graph, but always returns the whole result as rows of native values (`NativeValue[][]`; a scalar is a 1×1 array). `evaluateTypedFormulaArray` returns rows of tagged `Value`s. Range-shaped defined names evaluate as `Array` values and spill-phantom cells are enumerated by `listCells()`.
 

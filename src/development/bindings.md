@@ -76,7 +76,7 @@ Every binding follows the same contract at the value boundary. The JavaScript pa
 | Reads | `getValue`, `getValues`, `evaluateFormula` return `null`, number, boolean, string, `ExcelError` or a 2-D array | `ws["A1"]`, `get_value`, `evaluate_formula` return the same shapes; numbers are `float` | `fm_value_t` with a `kind` |
 | Tagged reads | `getTypedValue`, `evaluateTypedFormula` return a `Value` | `get_typed_value`, `evaluate_typed_formula` | the `fm_value_t` itself |
 | Excel error | `ExcelError` with `code` and `toString()` | `ExcelError` with `code` and `str()` | `FM_VAL_ERROR` with the code ordinal |
-| Dates | `setValue(cell, new Date(...))` stores a serial (UTC components, date1904 honored); `getDate(cell)` reads a `Date` back | `date`, `datetime` and `time` store serials; `get_date` reads a `datetime` back | serial numbers only |
+| Dates | `setValue(cell, new Date(...))` stores a serial (local components, date1904 honored); `getDate(cell)` reads a `Date` back | `date`, `datetime` and `time` store serials; `get_date` reads a `datetime` back | serial numbers only |
 | Colours | input `ColorInput` (`'#RRGGBB'`, `'#AARRGGBB'` or `Color`); output `Color { kind, rgb, theme, tint, indexed }` with `rgb` as an AARRGGBB number | same shape | `fm_color_spec_t` |
 | Part-level members | `wb.ooxml.*`, `ws.ooxml.*` (fonts, fills, borders, number formats, XF indexes, XML fragments) | `wb.ooxml.*`, `ws.ooxml.*` | the part-level functions with numeric indexes |
 | Formula that does not parse | `FormulonError` with a parser status and `parseError` | `FormulaSyntaxError` with `parse_error` and position attributes | a parser status; `fm_get_last_parse_error` |

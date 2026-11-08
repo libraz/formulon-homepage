@@ -26,13 +26,15 @@ Python ABI タグ・プラットフォームタグ・ネイティブコードの
 | --- | --- |
 | 値とステータス | `ColorKind`、`ParseErrorCode`（構文エラーの `parse_error.code`）、`ErrorCode`（`NULL = 0`、`DIV0 = 1`、… `UNKNOWN = 16`。`ErrorCode.DIV0.display_name` は `#DIV/0!`）、`StatusCode`（`FormulonError` の `code`） |
 | 寸法と表示 | `GeometryMode`（`DISPLAY = 0`、`PRINT = 1`）、`DisplayStatus`（`OK = 0`、`OVERFLOW = 1`、`INVALID_FORMAT = 2`） |
-| AutoFilter | `FilterKind`、`FilterOperator`、`DynamicFilterType`、`SortBy`、`SortMethod`、`DateTimeGrouping` |
+| AutoFilter | `FilterKind`、`ComparisonOperator`（条件付き書式・入力規則と共通）、`DynamicFilterType`、`SortBy`、`SortMethod`、`DateTimeGrouping` |
 | 入力規則 | `ValidationErrorStyle`（`STOP = 0`、`WARNING = 1`、`INFORMATION = 2`） |
-| 条件付き書式 | `CfRuleType`、`CfOperator`、`CfTimePeriod`、`CfValueObjectType`、`IconSetName` |
-| データの入力規則の種類 | `ValidationType`、`ValidationOperator` |
+| 条件付き書式 | `CfRuleType`、`DatePeriod`、`CfValueObjectType`、`IconSetName` |
+| データの入力規則の種類 | `ValidationType` |
+| テーブル・グラフ・スパークライン | `TableTotalsRowFunction`、`TableStyleElementType`、`ChartLegendPosition`、`ChartTickLabelPosition`、`ChartDomain`、`ChartPointState`、`BlanksAs` |
+| ページ設定とテキスト | `PageOrder`、`PaperSize`（用紙コードの名前付き定数。フィールドは `int` のまま）、`PhoneticType`、`PhoneticAlignment`、`WidthPlatform`、`FontScheme`、`FunctionAvailability` |
 | テーマとスタイル | `ColorContext`、`ColorResolution`、`ThemeSource`、`EffectiveStyleSource` |
 | 画像と描画 | `ImageFormat`、`DrawingObjectKind`、`AnchorKind`、`AnchorEditAs` |
-| ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterType`、`PivotFilterValueKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind` |
+| ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind` |
 | テキスト照合 | `CollationStrength`（`COMPARE = 0`、`DYNAMIC = 1`、`CLASSIC_EXACT = 2`） |
 | ワークブック状態 | `CalcMode`（`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` のときだけ計算し、`AUTO_NO_TABLE` はデータテーブルを除いた `AUTO`）、`RefMode`、`SheetVisibility`、`WorkbookFormat`、`ExternalLinkKind` |
 | ログ | `LogLevel`（`DEBUG = 0`、`INFO = 1`、`WARN = 2`、`ERROR = 3`、`OFF = 4`） |
@@ -110,7 +112,7 @@ with Workbook.create_default() as wb:
 
 ### 日付 {#dates}
 
-`ws.set_value(cell, value)` は `datetime.date`、`datetime.datetime`、`datetime.time` を受け取り、ワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには日付の書式（日付、日時、時刻）も付きます。`ws.get_date(cell)` は数値のセルを `datetime.datetime` として読み戻し、空のセルは `None`、数値でないセルは `InvalidArgumentError` です。日付を入れたセルを `ws[...]` で読むと、シリアル値の `float` が返ります。`wb.set_pinned_now` も `datetime` を受け取ります。
+`ws.set_value(cell, value)` は `datetime.date`、`datetime.datetime`（naive はローカルの時刻表示として読みます）、`datetime.time` を受け取り、ワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには日付の書式（日付、日時、時刻）も付きます。`ws.get_date(cell)` は数値のセルを `datetime.datetime` として読み戻し、空のセルは `None`、数値でないセルは `InvalidArgumentError` です。日付を入れたセルを `ws[...]` で読むと、シリアル値の `float` が返ります。`wb.set_pinned_now`、`evaluate_cf_range(today=)`、`set_field_date_group` のグループ境界、ピボットキャッシュの値設定も naive な `datetime` と `date` を同じように受け取り（タイムゾーン付きの `datetime` はどのスロットでも `ValueError`）、日時の読み取りは naive な `datetime` を返します。
 
 ```python
 import datetime
@@ -365,7 +367,7 @@ print(order, classes.class_ids, classes.class_count)
 
 `CellStyle` は `wb.set_cell_style()` と `wb.get_cell_style()` が使う名前付きスタイルのレコードです。フィールドは `name`、`xf_id`、`builtin_id`、`i_level`、`hidden`、`custom_builtin` で、`name` と `xf_id` は必須、ほかはデータクラスの既定値を使います。カスタムスタイルでは `builtin_id` を既定値のままにします。`xf_id` が指すのはセルごとの XF テーブルではなく、名前付きスタイル用の XF テーブルです。
 
-行と列のスタイル、`ws.clear_cell_xf_index()` と `ws.set_cell_xf_index(..., 0)` の違い、`ws.get_range_style_bases()` → `ws.remap_range_style()` による編集と、`ws.snapshot_range_style()` / `ws.restore_range_style()` による元に戻す用の記録は [ワークブック操作](/ja/workbook/operations) に従います。`wb.get_theme_fonts()` はテーマの 4 つの書体を返し、`wb.get_theme_script_font(major=..., script=...)` / `wb.set_theme_script_font()` は 1 つのスクリプトのエントリを読み書きします。スクリプト別フォントの規則は [表示とレイアウト](/ja/workbook/presentation) にあります。
+行と列のスタイル、`ws.clear_cell_xf_index()` と `ws.set_cell_xf_index(..., 0)` の違い、`ws.get_range_style_bases()` → `ws.remap_range_style()` による編集と、`ws.snapshot_range_style()` / `ws.restore_range_style()` による元に戻す用の記録は [ワークブック操作](/ja/workbook/operations) に従います。`wb.get_theme_fonts()` はテーマの 4 つの書体を返し、`wb.get_theme_script_font(scheme=..., script=...)` / `wb.set_theme_script_font()` は 1 つのスクリプトのエントリを読み書きします。スクリプト別フォントの規則は [表示とレイアウト](/ja/workbook/presentation) にあります。
 
 `ws.evaluate_formula(row, col, formula)` は数式を読み取り専用で評価してネイティブ値を返します（1×1 の結果ならスカラー、それ以外なら行のリスト）。`ws.evaluate_formula_array(row, col, formula)` は常に結果を行のリストで返し、`ws.evaluate_typed_formula(...)` と `ws.evaluate_typed_formula_array(...)` はタグ付きの `Value` を返します。`ws.evaluate_cf_formula(row, col, anchor_row, anchor_col, formula)` は条件付き書式の述語を評価して `bool` を返します。どれも座標の代わりに A1 文字列を受け取ります。
 
@@ -463,7 +465,7 @@ with Workbook.create_default() as wb:
     wb.set_pinned_now(None)  # ホストの時計に戻す
 ```
 
-`get_pinned_now()` は、タイムゾーンなしの `datetime.datetime` を返し、ワークブックがホストの時計に従っているときは `None` を返します。`set_pinned_now()` はタイムゾーンなしの `datetime.datetime` を要求し、`date` は `TypeError`、タイムゾーン付きの値は `ValueError` になります。`year` を 1900〜9999 として検証し、範囲外は `InvalidArgumentError` を送出します。秒未満は切り捨てます。値はタイムスタンプではなくローカルの時刻表示なので、タイムゾーンの解釈はありません。固定や解除をしてもキャッシュ済みの数式の値は再計算されないため、明示的に `recalc()` を呼んでください。固定はワークブックのモデル状態で、ファイルの状態ではありません。保存しても記録されず、読み込み直したワークブックは固定されていません。
+`get_pinned_now()` は、タイムゾーンなしの `datetime.datetime` を返し、ワークブックがホストの時計に従っているときは `None` を返します。`set_pinned_now()` は `datetime.datetime` か `datetime.date`（0 時）を受け取ります。naive な `datetime` はローカルの時刻表示として読み、タイムゾーン付きの値は `ValueError`、それ以外の型は `TypeError` になります。`year` を 1900〜9999 として検証し、範囲外は `InvalidArgumentError` を送出します。秒未満は切り捨てます。値はタイムスタンプではなくローカルの時刻表示なので、タイムゾーンの解釈はありません。固定や解除をしてもキャッシュ済みの数式の値は再計算されないため、明示的に `recalc()` を呼んでください。固定はワークブックのモデル状態で、ファイルの状態ではありません。保存しても記録されず、読み込み直したワークブックは固定されていません。
 
 ## 値 {#values}
 
@@ -493,7 +495,7 @@ elif value.kind is ValueKind.ERROR:
     print(value.error_code.display_name)
 ```
 
-`Value` は生成時にペイロードを検証します。`kind` は `ValueKind` に変換され、その種類が取らないペイロードや、必要なペイロードの欠落は `ValueError`、型の違うペイロードは `TypeError` になります。したがって `Value(ValueKind.NUMBER)` と `Value(ValueKind.BLANK, text="a")` は失敗し、`bool` は数値として受け付けません。`Value.to_python()` は、手元にある `Value`（手で組み立てた値や型付き読み取りで保持した値）をネイティブ形式に変換します。ネイティブ値の読み取りに変換は要りません。表にない `ErrorCode` の値は `ValueError` になります。
+`Value` は生成時にペイロードを検証します。`kind` は `ValueKind` に変換され、その種類が取らないペイロードや、必要なペイロードの欠落は `ValueError`、型の違うペイロードは `TypeError` になります。したがって `Value(ValueKind.NUMBER)` と `Value(ValueKind.BLANK, text="a")` は失敗し、`bool` は数値として受け付けません。`formulon.to_native(value)` は、手元にある `Value`（手で組み立てた値や型付き読み取りで保持した値）をネイティブ形式に変換します。ネイティブ値の読み取りに変換は要りません。表にない `ErrorCode` の値は `ValueError` になります。
 
 ## エラー処理 {#error-handling}
 

@@ -182,7 +182,7 @@ with Workbook.create_default() as wb:
 
 ワークブックに固定した時計がない場合、`NOW()`、`TODAY()`、ピボットの相対期間フィルターはホストの時計を読み取ります。読み取りごとに別の時刻になる可能性があり、日付が変わる境界では 1 回の再計算の中でも結果が一致しないことがあります。固定時刻を設定すると、すべてが 1 つの現地時刻を共有して再現可能な再計算になります。
 
-固定時刻は `Workbook` が保持します。JavaScript では `wb.getPinnedNow()` と `wb.setPinnedNow(time)` を使います。`time` は `CivilTime`（`year`、`month`、`day`、`hour`、`minute`、`second`）か `Date`（UTC の成分を読みます）で、`null` を渡すと固定を解除します。ホストの時計を使う状態では getter が `null` を返します。Python では `wb.get_pinned_now()` と `wb.set_pinned_now(t)` を使い、引数は `datetime.datetime` または `None` です。CLI では `--now <date[Thh:mm:ss]>` を指定します。
+固定時刻は `Workbook` が保持します。JavaScript では `wb.getPinnedNow()` と `wb.setPinnedNow(time)` を使います。`time` は `CivilTime`（`year`、`month`、`day`、`hour`、`minute`、`second`）か `Date`（ローカルのゲッターで読み、ミリ秒は切り捨てます）で、`null` を渡すと固定を解除します。ホストの時計を使う状態では getter が `null` を返します。Python では `wb.get_pinned_now()` と `wb.set_pinned_now(t)` を使い、引数は `datetime.datetime`、`datetime.date`（0 時）または `None` です。CLI では `--now <date[Thh:mm:ss]>` を指定します。
 
 ::: code-group
 
