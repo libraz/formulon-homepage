@@ -198,6 +198,8 @@ try {
 
 矩形の引数は `CellRect` か `'A1:B2'` のような A1 文字列を取ります。レコードのフィールドがセルや範囲を持つ場合も、A1 文字列を受け付けます。`PivotInput.anchor: 'E1'`、検証や条件付き書式の `ranges`、印刷範囲が該当します。範囲の配列を取るフィールドは、文字列 1 つも受け付けます。`SheetRect` のフィールドは `'Sheet1!A1:B2'` を取り、シート名がなければレコード自身のシートで解決します。空白で区切った複数の領域の文字列は受け付けません。数値のままなのは、EMU のオフセットを伴うアンカー（`ShapeInput`、`SlicerInput`）と、`ParseReferenceOptions` の基準セルです。
 
+矩形 1 つを持つフィールドは `range`、矩形のリストを持つフィールドは `ranges` という名前で、どのレコードでも Python のキーワード引数でも同じです（`TableInput.range`、`ArrayFormula.range`、`ParsedReference.range`、`ProtectedRangeInput.ranges`、`get_values(range)`）。自分のシート上の矩形は `CellRect`、シート名を伴う矩形は `SheetRect` です。単一のセルは `CellAddress`（`{ row, col }`）で、`cell`、`active`、`topLeft`、`location` といった名前のフィールドに入り、入力では `'B2'` のような A1 形式のセルも受け付けます。定義名の `scope` は `SheetRef`、ワークブックスコープなら `null` です。
+
 ```js
 import createFormulon from '@libraz/formulon'
 
@@ -213,7 +215,9 @@ try {
 }
 ```
 
-セルのブロックを読む方法は 4 つあります。`getValues(range)` はすべての位置に枠のある密な格子を返し、`listCells(range?)` は値か数式を持つセルだけを列挙し、`getCellsInRange(range, cursor, limit)` は大きな範囲をページングして読み、`iterRows(range?)`（Python は `iter_rows`）はネイティブ値の行を順に返します。範囲を省略すると使用範囲を走査します。`getUsedRange()` は、値か数式を持つセルの外接矩形（書式は含みません）か `null` を返します。違いは [ワークブック操作](/ja/workbook/operations) で比べています。
+セルのブロックを読む方法は 4 つあります。`getValues(range?)` はすべての位置に枠のある密な格子を返し、`listCells(range?)` は値か数式を持つセルだけを列挙し、`getCellsInRange(range?, cursor, limit)` は大きな範囲をページングして読み、`iterRows(range?)`（Python は `iter_rows`）はネイティブ値の行を順に返します。`getTypedValues(range?)` は `getValues` の型付き版です。`getUsedRange()` は、値か数式を持つセルの外接矩形（書式は含みません）か `null` を返します。
+
+5 つのブロック読み取りは既定値を共有し、`range` を省略するか `null` にすると使用範囲を指します。使用範囲のないシートでは、`getValues` は `[]`、`iterRows` は行なし、`listCells` はセルなし、`getCellsInRange` は `nextCursor: null` の空のページを返します。違いは [ワークブック操作](/ja/workbook/operations) で比べています。
 
 宣言より多くの位置引数を渡すと `TypeError`（`Sheet.getValue takes at most 1 argument`）を投げます。
 
@@ -231,9 +235,11 @@ try {
 
 - シートやワークブックに 1 つだけ持つレコード（シート保護、オートフィルター、固定時刻、テーマ、グラフのタイトルや凡例）は、`set<X>(record)` で置き換え、`set<X>(null)` で削除します。これらに `remove<X>` はなく、`update<X>(patch)` はマージです。`ws.setSheetProtection(null)` はシートの保護を外し、`ws.updateSheetProtection({ allowFormatCells: true })` はフラグを 1 つだけ変更します。
 - `reset<X>` は既定値に戻します（`resetRowHeight`、`resetColumnWidth`、`resetTheme`、`resetCellXfIndex`）。`remove<X>` は対象がなければ `StatusCode.NotFound` で失敗し、`clear<X>` は消すものがなければ何もしません。
-- パッチで `null`（Python は `None`）を受け付けるのは、消去できるキーだけです。読み戻したときの型に `null` が含まれるキーがそれにあたり、`null` でそのキーを消去します。ほかのキーに `null` を渡すと `TypeError` です。
+- パッチで `null`（Python は `None`）を受け付けるのは、消去できるキーだけです。パッチ型の `Clearable` パラメーター、つまり `Patch<T, Clearable>` に挙げたキーがそれにあたります（`SheetProtectionPatch` が消去できるのは `algorithmName`、`hashValue`、`saltValue`、`legacyPasswordHash`、`spinCount` です）。`null` でそのキーを消去し、TypeScript ではほかのキーに `null` を渡すとコンパイルエラーで、実行時には `TypeError` です。
+- 空のパッチは何も変更しません。
 - ゲッターは `null` を返しても、「ない」状態を書き戻せないキー（図形の `fillKind` と `lineKind`）は、`null` を「変更しない」として受け付けます。読み取ったレコードをそのまま渡し直せるようにするためです。
 - 未知のキーは、どの深さでも `TypeError` です。`{ font: { bogus: 1 } }` のような綴りの誤りは、無視されずに失敗します。ゲッターが返すレコードのキーは既知です。レコードにあってパッチにないキー（`objectId`、`kind`、`columns`）は無視されます。
+- 入力レコード（`TableInput`、`ChartInsertInput`、`FontInput`、`CommentInput` などの `*Input` 型）は、設定する内容を書き、残りは既定値になります。省略したキーは文書化された既定値を取り、`null` は型が認める場所でだけ受け付けます。セッターはゲッターが返すレコードも受け付けるので、`ws.setComment('A1', ws.getComment('B1'))` や `wb.setWorkbookProtection(wb.getWorkbookProtection())` に変換は要りません。設定できないキーは無視されます。入力レコードの未知のキーは `TypeError` です。
 
 ```js
 import createFormulon from '@libraz/formulon'
@@ -256,6 +262,8 @@ Python の部分更新は、既定値が `formulon.UNCHANGED` のキーワード
 ws.update_view(zoom_pct=125)  # 表示のほかのフィールドは値が保たれる
 table.update_style_options(style_name=None)  # None でテーブルのスタイルを消去する
 ```
+
+Python でレコードを取る add や set は dataclass を取り（`ws.set_auto_filter(AutoFilterInput("A1:C9"))`、`ws.add_chart(ChartInsertInput(type=ChartPlotType.BAR, range="A1:B5"))`、`cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B5"))`）、ゲッターが返すレコードも代わりに渡せます。`update_*` はキーをキーワード専用で取ります。`set_theme_colors`、`set_theme_script_font`、`set_cell_phonetic_properties`、`set_selection`、`set_column_totals`、グラフの `set_source`、`set_field_date_group` も同じ形です。
 
 ## 検索: null か NotFound か
 
@@ -336,7 +344,6 @@ key は `SheetRef` で、シートを対象にするワークブックのメソ�
 - **Python は `get_` と `set_` のメソッドを保ちます。** 名前は JavaScript の名前の snake_case 形で、多くのゲッターがセル・範囲・キーを引数に取るためです。プロパティでは引数を渡せません。組み込み名と同じ名前の引数は、その名前のままです。
 - **`setHyperlink` と `setComment` は置き換えます。** セルにはハイパーリンクもコメントも 1 つしか付けられないので、`setHyperlink(cell, link)` と `setComment(cell, comment)` は設定するか置き換えます。`setHyperlink(cell, null)` はハイパーリンクを削除します。
 - **テーブルとピボットはシートに属します。** `ws.addTable(input)`、`ws.table(ref)`、`ws.pivot(ref)` は同じ形で動き、テーブルのインデックスはシート内で通しです。テーブル名はワークブック内で一意なので、`wb.table(name)` がワークブック全体を名前で探す唯一のメソッドで、どこからでも見つかります。
-- **`TableTotalsRowFunction` は文字列の集合です。** C ライブラリが集計関数を文字列で表すので、バインディングも文字列にしています。列挙型の規則は、C ライブラリが数値を定義している場合に適用されます。
 - **負のインデックスはエラーです。** `wb[-1]` は `ValueError` です。末尾より後の位置は `StatusCode.IndexOutOfRange` です。
 - **JavaScript のエラークラスは 1 つです。** `FormulonError` が `code`、`message`、`context`、構文エラーでは `parseError` を持ちます。Python は同じステータスにサブクラスを用意しています。
 - **別のシートのセルを指すには、シートのハンドルを使います。** `wb.sheet('Sheet1').getValue('A1')` で別のシートのセルを読めます。`ws.getValue('Sheet1!A1')` はこの書き方を案内して拒否されます。

@@ -30,18 +30,19 @@ Within a chart, a plot group is addressed by its index in `plots`, a series by i
 
 `ws.chart(99)` throws `FormulonError` with `StatusCode.NotFound` when the sheet has no object 99, and with `StatusCode.InvalidArgument` when the object is not a chart.
 
-`ChartProperties` carries the name, description, title, legend, `blanksAs`, `plotVisibleOnly`, `plots`, `axes`, hidden categories, and `source`. `source` records the range, direction, and header flags the series were split from, or is `null` when the series do not share one. Each plot has its type, grouping, and per-series references, fill, line, marker, data points and data labels. A chart type outside the seven creatable kinds, such as radar, stock or surface, is still readable: `ChartPlotType` covers every plot group, and `isChartex`, `isPivotChart` and `onChartsheet` tell the special forms apart.
+`ChartProperties` carries the name, description, title, legend, `blanksAs`, `plotVisibleOnly`, `plots`, `axes`, `filter`, and `source`. `filter` is the `{ hiddenSeries, hiddenCategories }` the chart filter hides, two empty lists when unfiltered. `source` is a `ChartSource` that records the `range` (a `SheetRect`), direction, and header flags the series were split from, or is `null` when the series do not share one. Each plot has its type, grouping, and per-series references, fill, line, marker, data points and data labels. A chart type outside the seven creatable kinds, such as radar, stock or surface, is still readable: `ChartPlotType` covers every plot group, and `isChartex`, `isPivotChart` and `onChartsheet` tell the special forms apart.
 
-`data` resolves each series into numbers by Excel's rules. `domain` is a `ChartDomain` (`Category` or `Xy`); `categories` holds the labels, `series` holds `values` with one `states` entry per point (`Value`, `Gap` or `Connect`, from `ChartPointState`), and `unresolved` lists references that did not resolve. Each resolved series also carries `xFormatCode` (`x_format_code` in Python), the number format of its x values. `getPreview` accepts `source`, `direction`, `headerRow`, `headerColumn`, `blanksAs`, `plotVisibleOnly` and `naAsBlank`, so an editor can show what a different source range would plot before committing it.
+`data` resolves each series into numbers by Excel's rules. `domain` is a `ChartDomain` (`Category` or `Xy`); `categories` holds the labels, `series` holds `values` with one `states` entry per point (`Value`, `Gap` or `Connect`, from `ChartPointState`), and `unresolved` lists references that did not resolve. Each resolved series also carries `xFormatCode` (`x_format_code` in Python), the number format of its x values. `getPreview` accepts `range`, `direction`, `headerRow`, `headerColumn`, `blanksAs`, `plotVisibleOnly` and `naAsBlank`, so an editor can show what a different source range would plot before committing it.
 
 ## Creating a chart
 
-`ws.addChart(options)` builds a chart over an A1 rectangle and returns the new `Chart` (Python `ws.add_chart(kind, source, ...)`). The kind is one of the seven creatable `ChartInsertKind` values: `Column`, `Bar`, `Line`, `Area`, `Pie`, `Scatter` and `Doughnut`.
+`ws.addChart(options)` builds a chart over a range and returns the new `Chart` (Python `ws.add_chart(ChartInsertInput(...))`). The `type` is a `ChartPlotType`, one of `Bar`, `Line`, `Area`, `Pie`, `Doughnut` and `Scatter`; any other plot type fails with `StatusCode.InvalidArgument`. A column chart is `Bar` with `barDirection: ChartBarDirection.Col`, which is also the default.
 
 | Option | Meaning |
 | --- | --- |
-| `kind`, `source` | Required. `source` is sheet-qualified or on `sheet`. |
-| `grouping` | `Clustered`, `Stacked`, `PercentStacked` or `Standard`; applies to column, bar, line and area. |
+| `type`, `range` | Required. `range` is a `SheetRect` or an A1 range; an unqualified range resolves on the receiving sheet. |
+| `barDirection` | A `ChartBarDirection`, `Col` or `Bar`; for the `Bar` type only, and an explicit value with another type throws `TypeError`. |
+| `grouping` | `Clustered`, `Stacked`, `PercentStacked` or `Standard`; applies to bar, line and area. |
 | `direction` | `Columns`, `Rows` or `Auto`, which follows Excel. |
 | `headerRow`, `headerColumn` | Omitted follows Excel's header detection. |
 | `title` | Omitted gives Excel's automatic title; an empty string gives no title. |
@@ -56,22 +57,22 @@ Every edit throws `FormulonError` on failure and returns nothing, except `addSer
 
 | Method | Edits |
 | --- | --- |
-| `setType(plot, kind, grouping?)` | Replaces a plot group's type while keeping each series' references, idx and order. Series colors, lines and point formatting follow Excel's type-change rules. |
+| `setType(plot, type, { barDirection?, grouping? })` | Replaces a plot group's type while keeping each series' references, idx and order. `type` is one of the creatable types above, `barDirection` applies to `Bar` only and `grouping` to bar, line and area. `getProperties().plots[plot]` passes as `type`, `barDirection` and `grouping`. Series colors, lines and point formatting follow Excel's type-change rules. |
 | `setTitle(title)` | Accepts title text, `null` to remove the title, or a title object. |
-| `updateLegend(patch)` | `patch` is `{ position, overlay, hiddenSeries }`; an omitted key keeps its value, so `{ position: ChartLegendPosition.Right }` leaves `overlay` alone. A chart with no legend gets one from the patch, with Excel's defaults (`Right`, `false`, `[]`) for the keys left out. `position` and `hiddenSeries` cannot be `null`. Python: `chart.update_legend(position=..., overlay=...)`. |
+| `updateLegend(patch)` | `patch` is `{ position, overlay, hiddenEntries }`; an omitted key keeps its value, so `{ position: ChartLegendPosition.Right }` leaves `overlay` alone. `hiddenEntries` holds the `c:idx` values of the legend entries to hide, which are independent of the series the chart filter hides. A chart with no legend gets one from the patch, with Excel's defaults (`Right`, `false`, `[]`) for the keys left out. No key can be `null`. Python: `chart.update_legend(position=..., overlay=..., hidden_entries=...)`. |
 | `setLegend(legend)` | Replaces the legend with a `ChartLegend` record, such as the one `getProperties().legend` returns, or removes it for `null`. Python: `chart.set_legend(None)`. |
-| `updateAxis(axisId, patch)` | Visibility, title, `min`, `max`, `majorUnit`, `numberFormat`, `majorGridlines`, `reversed`, `logBase`, `crosses` with `crossesAt`, and `tickLabelPosition` (a `ChartTickLabelPosition`). |
-| `updateDisplay(patch)` | `blanksAs` (a `BlanksAs`: `Zero`, `Gap` or `Span`), `plotVisibleOnly`, and `naAsBlank`: how blanks plot, whether hidden cells are skipped, and whether `#N/A` draws as blank. |
+| `updateAxis(axisId, patch)` | Visibility, title, `min`, `max`, `majorUnit`, `minorUnit`, `numberFormat`, `sourceLinked`, `majorGridlines`, `minorGridlines`, `position` (a `ChartAxisPosition`), `reversed`, `logBase`, `crosses` with `crossesAt`, and `tickLabelPosition` (a `ChartTickLabelPosition`). |
+| `updateDisplay(patch)` | `blanksAs` (a `BlanksAs`: `Zero`, `Gap` or `Span`), `plotVisibleOnly`, and `naAsBlank`: how blanks plot, whether hidden cells are skipped, and whether `#N/A` draws as blank; and `style`, the chart style 1 to 48. |
 | `updateSeries(plot, seriesIndex, patch)` | A series' references, fill, line, marker, smoothing and data labels. |
-| `updatePoint(plot, seriesIndex, pointIndex, patch)` | One data point's fill, line and marker, merged into the override. |
+| `updatePoint(plot, seriesIndex, pointIndex, patch)` | One data point's fill, line and marker, merged into the override. An empty patch changes nothing, and a point whose override ends up empty loses it. |
 | `setPoint(plot, seriesIndex, pointIndex, point)` | Replaces the override with a `ChartPoint` record, or removes it for `null`. |
 | `updatePlot(plot, patch)` | `gapWidthPct`, `overlap`, `firstSliceAngleDeg`, `varyColors` and `holeSize`. |
-| `setFilter(hiddenSeries, hiddenCategories)` | Replaces the chart filter. |
-| `setSource({ source, direction, headerRow?, headerColumn? })` | Rebuilds every series from a new range, keeping the chart kind and each series' formatting by index, and clears the filter. |
+| `setFilter({ hiddenSeries?, hiddenCategories? })` | Replaces the chart filter; an omitted list hides nothing. The `filter` of `getProperties()` passes as is. |
+| `setSource({ range, direction, headerRow?, headerColumn? })` | Rebuilds every series from a new range (a `SheetRect` or an A1 range on the chart's sheet), keeping the chart kind and each series' formatting by index, and clears the filter. |
 | `addSeries(plot, patch)` | Appends a series; the patch must set `values` (`y` for a scatter plot). |
 | `removeSeries(plot, seriesIndex)` | Removes a series. |
 
-In a patch, an `undefined` field means keep and `null` means clear. In Python the patch fields are keyword-only arguments (`chart.update_plot(0, gap_width_pct=80)`) that default to `UNCHANGED`, which means keep, and `None` means clear; a nested field such as `fill` is a `TypedDict` that follows the same rule. A field the plot type does not have is rejected, and `holeSize` (10 to 90) applies to doughnut plots only. On an axis, a `null` `logBase` makes the axis linear, `crosses: ChartAxisCrosses.At` reads `crossesAt`, and `tickLabelPosition` is a `ChartTickLabelPosition` (`NextTo`, `High`, `Low` or `None`), with `null` restoring the default. Colours are `'#RRGGBB'` strings or `Color` objects on input; a chart read back returns `Color` objects (`rgb` is `0xAARRGGBB`), or `null` for no colour.
+In a patch, an `undefined` field means keep and `null` clears a field that has a cleared form: on an axis `title`, `min`, `max`, `majorUnit`, `minorUnit`, `numberFormat`, `logBase` and `tickLabelPosition`; on a series `name`, `categories`, `x`, `marker` and `labels`. `null` on any other key is a `TypeError`, and an empty patch changes nothing. In Python the patch fields are keyword-only arguments (`chart.update_plot(0, gap_width_pct=80)`) that default to `UNCHANGED`, which means keep, and `None` means clear; a nested field such as `fill` is a `TypedDict` that follows the same rule. A field the plot type does not have is rejected, and `holeSize` (10 to 90) applies to doughnut plots only. On an axis, a `null` bound makes it automatic, a `null` `logBase` makes the axis linear, `crosses: ChartAxisCrosses.At` reads `crossesAt`, and `tickLabelPosition` is a `ChartTickLabelPosition` (`NextTo`, `High`, `Low` or `None`), with `null` restoring the default. Colours are `'#RRGGBB'` strings or `Color` objects on input; a chart read back returns `Color` objects (`rgb` is `0xAARRGGBB`), or `null` for no colour.
 
 `setTitle` accepts text, `null`, or `{ kind, text?, formula? }` (`ChartTitle` in Python). Use `ChartTitleKind.Auto` to return the chart to Excel's automatic title. The `title` patch on `updateAxis` accepts the same title object. Marker symbols include `x`, `star`, `plus`, `dot` and `dash`; `picture` markers can be read but cannot be set with a marker patch.
 
@@ -90,7 +91,7 @@ The example builds a small table, inserts a column chart, restyles it, and reads
 ::: code-group
 
 ```js [JavaScript]
-import createFormulon, { ChartInsertKind, ChartLegendPosition } from '@libraz/formulon'
+import createFormulon, { ChartBarDirection, ChartLegendPosition, ChartPlotType } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
@@ -99,8 +100,9 @@ const rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4',
 ws.setValues('A1', rows)
 
 const chart = ws.addChart({
-  kind: ChartInsertKind.Column,
-  source: 'A1:B5',
+  type: ChartPlotType.Bar,
+  barDirection: ChartBarDirection.Col,
+  range: 'A1:B5',
   title: 'Sales by quarter',
   legend: ChartLegendPosition.Right,
   placement: { anchor: { row: 6, col: 0 } },
@@ -117,17 +119,18 @@ console.log(data.categories.labels, Array.from(data.series[0].values)) // [ 'Q1'
 ```
 
 ```python [Python]
-from formulon import ChartInsertKind, ChartLegendPosition, DrawingAnchor, Workbook
+from formulon import ChartBarDirection, ChartInsertInput, ChartLegendPosition, ChartPlotType, DrawingAnchor, PictureInput, Workbook
 
 rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws.set_values('A1', rows)
 
-    chart = ws.add_chart(
-        ChartInsertKind.COLUMN, 'A1:B5',
-        title='Sales by quarter', legend=ChartLegendPosition.RIGHT, anchor=DrawingAnchor(row=6, col=0),
-    )
+    chart = ws.add_chart(ChartInsertInput(
+        type=ChartPlotType.BAR, bar_direction=ChartBarDirection.COLUMN, range='A1:B5',
+        title='Sales by quarter', legend=ChartLegendPosition.RIGHT,
+        placement=PictureInput(anchor=DrawingAnchor(row=6, col=0)),
+    ))
 
     props = chart.get_properties()
     series_idx = props.plots[0].series[0].index

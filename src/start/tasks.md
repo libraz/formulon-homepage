@@ -373,7 +373,7 @@ try {
   ws.setValues('A1', [['Region', 'Amount'], ...data])
 
   const cache = wb.addPivotCache()
-  cache.setWorksheetSource({ ref: 'A1:B4', sheet: 'Sheet1' })
+  cache.setWorksheetSource({ range: 'A1:B4', sheet: 'Sheet1' })
   cache.addField('Region')
   cache.addField('Amount')
   for (const [region, amount] of data) {
@@ -392,7 +392,7 @@ try {
   })
   console.log(JSON.stringify(ws.getValues('E1:F4'))) // [["Row Labels","Sum of Amount"],["East",15],["West",30],["Grand Total",45]]
 
-  pivot.setFieldSort(regionField, formulon.PivotSortOrder.Descending)
+  pivot.updateField(regionField, { sortOrder: formulon.PivotSortOrder.Descending })
   pivot.rename('Sales by region')
   console.log(JSON.stringify(ws.getValues('E2:F3'))) // [["West",30],["East",15]]
   console.log(ws.listPivots().map((p) => p.name).join()) // Sales by region
@@ -411,6 +411,7 @@ from formulon import (
     PivotFieldInput,
     PivotInput,
     PivotSortOrder,
+    PivotWorksheetSourceInput,
     Workbook,
 )
 
@@ -420,7 +421,7 @@ with Workbook.create_default() as wb:
     ws.set_values("A1", [["Region", "Amount"], *data])
 
     cache = wb.add_pivot_cache()
-    cache.set_worksheet_source(ref="A1:B4", sheet="Sheet1")
+    cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B4", sheet="Sheet1"))
     cache.add_field("Region")
     cache.add_field("Amount")
     for region, amount in data:
@@ -436,7 +437,7 @@ with Workbook.create_default() as wb:
     )
     print(ws["E1:F4"])  # [['Row Labels', 'Sum of Amount'], ['East', 15.0], ['West', 30.0], ['Grand Total', 45.0]]
 
-    pivot.set_field_sort(region_field, PivotSortOrder.DESCENDING)
+    pivot.update_field(region_field, sort_order=PivotSortOrder.DESCENDING)
     pivot.rename("Sales by region")
     print(ws["E2:F3"])  # [['West', 30.0], ['East', 15.0]]
     print(",".join(p.name for p in ws.list_pivots()))  # Sales by region
@@ -449,7 +450,7 @@ with Workbook.create_default() as wb:
 JavaScript:
 
 ```js run
-import createFormulon, { ChartInsertKind, ChartLegendPosition } from '@libraz/formulon'
+import createFormulon, { ChartLegendPosition, ChartPlotType } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
@@ -457,8 +458,8 @@ try {
   const ws = wb.sheet(0)
   ws.setValues('A10', [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150]])
   const chart = ws.addChart({
-    kind: ChartInsertKind.Column,
-    source: 'A10:B12',
+    type: ChartPlotType.Bar,
+    range: 'A10:B12',
     title: 'Sales',
     placement: { anchor: { row: 14, col: 0 } },
   })
@@ -476,14 +477,15 @@ try {
 Python:
 
 ```python run
-from formulon import ChartInsertKind, ChartLegendPosition, DrawingAnchor, Workbook
+from formulon import ChartInsertInput, ChartLegendPosition, ChartPlotType, DrawingAnchor, PictureInput, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws.set_values("A10", [["Quarter", "Sales"], ["Q1", 120], ["Q2", 150]])
-    chart = ws.add_chart(
-        ChartInsertKind.COLUMN, "A10:B12", title="Sales", anchor=DrawingAnchor(row=14, col=0),
-    )
+    chart = ws.add_chart(ChartInsertInput(
+        type=ChartPlotType.BAR, range="A10:B12", title="Sales",
+        placement=PictureInput(anchor=DrawingAnchor(row=14, col=0)),
+    ))
     chart.set_title("Sales by quarter")
     chart.update_legend(position=ChartLegendPosition.RIGHT)
     chart.update_plot(0, gap_width_pct=80)

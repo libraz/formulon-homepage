@@ -198,6 +198,8 @@ A method that **inserts or deletes** rows or columns takes `(start, count)`. Eve
 
 A rectangle argument takes a `CellRect` or an A1 string such as `'A1:B2'`. Wherever a record has a field that holds a cell or a range, that field takes an A1 string too: `PivotInput.anchor: 'E1'`, the `ranges` of a validation or a conditional format, a print area. A field that holds an array of ranges takes a single string. A `SheetRect` field takes `'Sheet1!A1:B2'`; without a sheet prefix the string resolves on the record's own sheet. A string with several space-separated areas is not accepted. The exceptions that stay numeric are the anchors with EMU offsets (`ShapeInput`, `SlicerInput`) and the base cell of `ParseReferenceOptions`.
 
+A field that holds one rectangle is named `range`, and a field that holds a list of them is named `ranges`, in every record and in Python keyword arguments (`TableInput.range`, `ArrayFormula.range`, `ParsedReference.range`, `ProtectedRangeInput.ranges`, `get_values(range)`). A rectangle on its own sheet is a `CellRect`; one that names its sheet is a `SheetRect`. A single cell is a `CellAddress` (`{ row, col }`), in a field called `cell`, `active`, `topLeft` or `location`, and takes an A1 cell such as `'B2'` on input. A defined name's `scope` is a `SheetRef` or `null` for the workbook.
+
 ```js
 import createFormulon from '@libraz/formulon'
 
@@ -213,7 +215,9 @@ try {
 }
 ```
 
-Four readers cover a block of cells. `getValues(range)` returns a dense grid with a slot for every position, `listCells(range?)` lists only the cells that hold a value or a formula, `getCellsInRange(range, cursor, limit)` pages through a large range, and `iterRows(range?)` (Python `iter_rows`) walks rows of native values, over the used range when you pass none. `getUsedRange()` returns the bounding rectangle of the cells that hold a value or a formula, formatting not included, or `null`. [Workbook operations](/workbook/operations) compares them.
+Four readers cover a block of cells. `getValues(range?)` returns a dense grid with a slot for every position, `listCells(range?)` lists only the cells that hold a value or a formula, `getCellsInRange(range?, cursor, limit)` pages through a large range, and `iterRows(range?)` (Python `iter_rows`) walks rows of native values. `getTypedValues(range?)` is `getValues` with tagged values. `getUsedRange()` returns the bounding rectangle of the cells that hold a value or a formula, formatting not included, or `null`.
+
+The five block reads share one default: an omitted or `null` `range` is the used range. A sheet with no used range gives `[]` from `getValues`, no rows from `iterRows`, no cells from `listCells`, and an empty page with `nextCursor: null` from `getCellsInRange`. [Workbook operations](/workbook/operations) compares them.
 
 A call with more positional arguments than a method declares throws `TypeError` (`Sheet.getValue takes at most 1 argument`).
 
@@ -231,9 +235,11 @@ A trailing argument with an obvious default can be left out. `getPrecedents(cell
 
 - A record that lives once per sheet or workbook (sheet protection, an AutoFilter, the pinned time, the theme, a chart title or legend) is replaced by `set<X>(record)` and removed by `set<X>(null)`; there is no `remove<X>` for it, and `update<X>(patch)` merges. `ws.setSheetProtection(null)` unprotects the sheet and `ws.updateSheetProtection({ allowFormatCells: true })` changes one flag.
 - `reset<X>` restores the default (`resetRowHeight`, `resetColumnWidth`, `resetTheme`, `resetCellXfIndex`). `remove<X>` fails with `StatusCode.NotFound` when the thing is absent, and `clear<X>` does nothing when there is nothing to clear.
-- A patch accepts `null` (Python `None`) only for a key that can be cleared, meaning a key whose read-back type includes `null`. It clears that key. `null` for any other key throws `TypeError`.
+- A patch accepts `null` (Python `None`) only for a key that can be cleared, meaning a key named in the patch type's `Clearable` parameter, `Patch<T, Clearable>` (`SheetProtectionPatch` clears `algorithmName`, `hashValue`, `saltValue`, `legacyPasswordHash` and `spinCount`). It clears that key, and in TypeScript `null` on any other key is a compile error. At run time it throws `TypeError`.
+- An empty patch changes nothing.
 - A key that a getter reports as `null` but that cannot be written back as "absent" (a shape's `fillKind` and `lineKind`) accepts `null` as "leave unchanged", so a record you read can be passed straight back.
 - An unknown key throws `TypeError` at any depth, so a misspelled `{ font: { bogus: 1 } }` fails instead of being ignored. The keys of a record a getter returns are known: a key that exists on the record but not on the patch (`objectId`, `kind`, `columns`) is ignored.
+- An input record (`TableInput`, `ChartInsertInput`, `FontInput`, `CommentInput`, and the other `*Input` types) states what it sets and defaults the rest: an omitted key takes its documented default, and `null` is accepted only where the type says so. A setter accepts the record its getter returns, so `ws.setComment('A1', ws.getComment('B1'))` and `wb.setWorkbookProtection(wb.getWorkbookProtection())` need no conversion; the keys that cannot be set are ignored. An unknown key in an input record throws `TypeError`.
 
 ```js
 import createFormulon from '@libraz/formulon'
@@ -256,6 +262,8 @@ In Python a partial update takes keyword-only arguments that default to `formulo
 ws.update_view(zoom_pct=125)  # other view fields keep their values
 table.update_style_options(style_name=None)  # None clears the table style
 ```
+
+A Python add or set that takes a record takes a dataclass (`ws.set_auto_filter(AutoFilterInput("A1:C9"))`, `ws.add_chart(ChartInsertInput(type=ChartPlotType.BAR, range="A1:B5"))`, `cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B5"))`), and the record a getter returns is accepted in its place. An `update_*` method takes its keys keyword-only. `set_theme_colors`, `set_theme_script_font`, `set_cell_phonetic_properties`, `set_selection`, `set_column_totals`, `set_source` on a chart and `set_field_date_group` follow the same shape.
 
 ## Lookups: null or NotFound
 
@@ -336,7 +344,6 @@ Objects other than sheets work the same way. A table, a PivotTable, a pivot cach
 - **Python keeps `get_` and `set_` methods.** Each name is the snake_case form of the JavaScript one, and most getters take a cell, a range or a key, which a property cannot. A Python argument that shares a name with a built-in keeps it.
 - **`setHyperlink` and `setComment` replace.** A cell has at most one hyperlink and one comment, so `setHyperlink(cell, link)` and `setComment(cell, comment)` set or replace it, and `setHyperlink(cell, null)` removes the hyperlink.
 - **Tables and pivots belong to the sheet.** `ws.addTable(input)`, `ws.table(ref)` and `ws.pivot(ref)` work the same way, and a table index is local to its sheet. A table name is unique in the workbook, so `wb.table(name)` is the one workbook-wide lookup and finds it from anywhere.
-- **`TableTotalsRowFunction` is a set of strings.** The C library spells the totals functions as strings, so the binding does too; the enum rule applies where the C library defines numbers.
 - **A negative index is an error.** `wb[-1]` raises `ValueError`; a position past the end is `StatusCode.IndexOutOfRange`.
 - **One error class in JavaScript.** `FormulonError` carries `code`, `message`, `context` and, for a syntax error, `parseError`; Python has subclasses for the same statuses.
 - **A cell argument can name its sheet only through the sheet handle.** `wb.sheet('Sheet1').getValue('A1')` reads a cell of another sheet; `ws.getValue('Sheet1!A1')` is refused with that advice.

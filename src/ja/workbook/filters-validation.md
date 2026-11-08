@@ -20,7 +20,7 @@ AutoFilter の定義、条件に合う行の判定、行の表示状態は別々
 
 ## 型付き AutoFilter
 
-`ws.getAutoFilter()` と `table.getAutoFilter()` は `AutoFilter` を返し、フィルターがない場合は `null` です。`AutoFilter` は、ヘッダー行を含む包含範囲 `range`（`CellRect`。JavaScript の `setAutoFilter` は `'A1:A3'` のような A1 形式の文字列も受け付けます）、順序付きの `columns`、任意の `sort` を持ちます。各 `AutoFilterColumn.colId` は範囲の先頭列からのオフセットです。`FilterKind` は `Values`、`Custom`、`Top10`、`Dynamic`、`Color`、`Icon` のいずれかを選び、対応するフィールドに値、日付グループ、演算子、しきい値、色、アイコンを指定します。ユーザー設定条件は `operator1`（と `operator2`）に必ず `ComparisonOperator` を指定します。使えるのは `Equal`、`NotEqual`、`LessThan`、`LessThanOrEqual`、`GreaterThan`、`GreaterThanOrEqual` で、`Between` と `NotBetween` は `StatusCode.InvalidArgument` で拒否されます。並べ替え条件の `descending` は真偽値です。`SortBy`、`SortMethod`、`DateTimeGrouping` は並べ替えと日付グループの状態を表します。
+`ws.getAutoFilter()` と `table.getAutoFilter()` は `AutoFilter` を返し、フィルターがない場合は `null` です。`AutoFilter` は、ヘッダー行を含む包含範囲 `range`（`CellRect`。`setAutoFilter` は JavaScript でも Python でも、`range` に `'A1:A3'` のような A1 形式の文字列を受け付けます）、順序付きの `columns`、任意の `sort` を持ちます。各 `AutoFilterColumn.columnOffset` は範囲の先頭列からのオフセットです。`FilterKind` は `Values`、`Custom`、`Top10`、`Dynamic`、`Color`、`Icon` のいずれかを選び、対応するフィールドに値、日付グループ、演算子、しきい値、色、アイコンを指定します。ユーザー設定の列は 1 つまたは 2 つの `conditions` を持ち、各条件は `ComparisonOperator` の `operator` と `<customFilter val>` のテキスト `value` からなります（ほかの種類では空で、これ以外の個数は `StatusCode.InvalidArgument` です）。演算子に使えるのは `Equal`、`NotEqual`、`LessThan`、`LessThanOrEqual`、`GreaterThan`、`GreaterThanOrEqual` で、`Between` と `NotBetween` は `StatusCode.InvalidArgument` で拒否されます。並べ替え条件の `descending` は真偽値です。`SortBy`、`SortMethod`、`DateTimeGrouping` は並べ替えと日付グループの状態を表します。
 
 `setAutoFilter` はシートのフィルターを置き換えますが、行の表示状態は変更しません。`evaluateAutoFilter` は読み取り専用で、データ行の先頭行 `firstRow` と各行の条件一致を示す `match` 配列を持つ `AutoFilterEval` を返します。`applyAutoFilter` は条件に合わない行を非表示にし、一致する行を表示して、`SUBTOTAL` や `AGGREGATE` などの依存式を再計算待ちにします。新しい値を読む前に再計算してください。シートにフィルターがなければ `StatusCode.NotFound` を投げます。`clearAutoFilterCriteria` は条件を削除して全データ行を表示します。`setAutoFilter(null)` は定義を削除しますが、表示状態は変更しません。定義がなければ何もしません。`Table` にも同じ 5 つのメンバーが同じ名前であります（`getAutoFilter`、`setAutoFilter`、`evaluateAutoFilter`、`applyAutoFilter`、`clearAutoFilterCriteria`）。Python は snake_case です。
 
@@ -62,7 +62,7 @@ ws.setValues('A1', [['Name'], ['Ada'], ['Bob']])
 // 条件が使わない項目は省略できます。0、false、空として読まれます。
 ws.setAutoFilter({
   range: 'A1:A3',
-  columns: [{ colId: 0, kind: FilterKind.Values, values: ['Ada'] }],
+  columns: [{ columnOffset: 0, kind: FilterKind.Values, values: ['Ada'] }],
   sort: null,
 })
 console.log(ws.evaluateAutoFilter().match) // [ true, false ]
@@ -76,12 +76,12 @@ console.log(ws.validateValue('B1', 'Done').valid) // false
 ```
 
 ```python [Python]
-from formulon import AutoFilter, AutoFilterColumn, CellRect, DataValidationInput, FilterKind, ValidationType, Workbook
+from formulon import AutoFilterColumn, AutoFilterInput, DataValidationInput, FilterKind, ValidationType, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1:A3"] = [["Name"], ["Ada"], ["Bob"]]
-    ws.set_auto_filter(AutoFilter(CellRect(0, 0, 2, 0), [AutoFilterColumn(0, kind=FilterKind.VALUES, values=["Ada"])]))
+    ws.set_auto_filter(AutoFilterInput("A1:A3", [AutoFilterColumn(0, kind=FilterKind.VALUES, values=["Ada"])]))
     print(ws.evaluate_auto_filter().match)  # [True, False]
     ws.add_validation(DataValidationInput(type=ValidationType.LIST, ranges="B1", formula1='"Open,Closed"'))
     print(ws.validate_value("B1", "Open").valid)  # True

@@ -28,18 +28,18 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 | --- | --- |
 | ズームと表示モード | `zoomPct`、`viewMode`、`rightToLeft` |
 | 固定と分割 | `freezeRows`、`freezeCols`、`splitX`、`splitY`（twips） |
-| スクロール起点 | `topLeftRow`、`topLeftCol` |
-| ペイン起点 | `paneTopLeftRow`、`paneTopLeftCol` |
+| スクロール起点 | `topLeft` |
+| ペイン起点 | `paneTopLeft` |
 | 描画する要素 | `showGridLines`、`showRowColHeaders`、`showZeros`、`showFormulas`、`showOutlineSymbols` |
 | タブ | `visibility`、`tabSelected` |
 
 `ws.updateView({ zoomPct: 125, showGridLines: false })` はその 2 項目だけを変更し、`{}` は何も変更せず、キーに `null` を渡すと `TypeError` です。Python では `ws.update_view(zoom_pct=125, show_grid_lines=False)` と書きます。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
 
-`topLeftRow` と `topLeftCol` はスクロール起点を設定します。固定または分割されたビューでは、`paneTopLeftRow` と `paneTopLeftCol` で右下ペインの最初の表示セルを設定します。このセルは固定した行と列より後ろにある必要があり、ペインのないビューにこれを設定するパッチは `StatusCode.InvalidArgument` で拒否されます。検査はマージ後の状態に対して行うため、ペインがまだないビューでも `setView({ freezeRows: 1, paneTopLeftRow: 3 })` は受け付けられます。固定を変更すると、ペイン起点は固定されていない最初のセルに戻ります。
+`topLeft` はスクロール起点を設定します。読み取りは `CellAddress`（`{ row, col }`）を返し、パッチは `CellAddress` か `'C5'` のような A1 形式のセルを受け取ります。固定または分割されたビューでは、`paneTopLeft` が右下ペインの最初の表示セルを同じ形式で設定します。このセルは固定した行と列より後ろにある必要があり、ペインのないビューにこれを設定するパッチは `StatusCode.InvalidArgument` で拒否されます。検査はマージ後の状態に対して行うため、ペインがまだないビューでも `updateView({ freezeRows: 1, paneTopLeft: 'A4' })` は受け付けられます。固定を変更すると、ペイン起点は固定されていない最初のセルに戻ります。
 
 `splitX` と `splitY` は、ビューを固定せずに、各軸の twips 単位のオフセットで分割します。`0` はその軸を分割せず、`0, 0` は分割を解除します。分割は固定を置き換え、固定は分割を置き換えるため、0 でない固定と 0 でない分割を同時に指定するパッチは `TypeError` になります。どちらの変更でもペイン起点とアクティブペインはリセットされ、アクティブな選択は保持されます。負の値や有限でない値は `StatusCode.InvalidArgument` で失敗し、表示中の唯一のシートを非表示にする指定も同じです。パッチ全体は書き込む前に検査しますが、エンジンが途中で報告した失敗では、すでに適用したフィールドが残ります。ビューが固定されている間、`splitX` と `splitY` は `0` を返します。
 
-`ws.getSelection()` はアクティブペインのアクティブセルと選択範囲を返し、`ws.setSelection({ activeRow, activeCol, ranges })` はそれらを置き換えます。`ranges` を省略するとアクティブセルだけが選択されます。固定または分割されたビューでは、他のペインがそれぞれの選択を保持し、保存時にはペインごとに 1 つの選択を書き出します。ビューにないペインの選択は保存時に破棄され、どの選択範囲にも入らないアクティブセルは先頭の範囲の左上セルに移ります。Python では `get_selection()` と、キーワード専用引数の `set_selection(active_row=..., active_col=..., ranges=...)` を使います。
+`ws.getSelection()` はアクティブペインのアクティブセルと選択範囲を返し、`ws.setSelection({ active, ranges })` はそれらを置き換えます。`active` は `CellAddress` か A1 形式のセル、`ranges` は `CellRect` か A1 形式の範囲のリスト（または A1 文字列 1 つ）で、`ranges` を省略するとアクティブセルだけが選択されます。`getSelection()` が返す選択はそのまま渡せます。固定または分割されたビューでは、他のペインがそれぞれの選択を保持し、保存時にはペインごとに 1 つの選択を書き出します。ビューにないペインの選択は保存時に破棄され、どの選択範囲にも入らないアクティブセルは先頭の範囲の左上セルに移ります。Python では `get_selection()` と `set_selection(SheetSelectionInput(active=..., ranges=...))` を使います。
 
 再保存では、モデルとして公開していないビュー属性も保持されます。対象は `windowProtection`、`showRuler`、`showWhiteSpace`、`defaultGridColor`、`colorId`、標準・ページレイアウト・シートレイアウトの 3 種類のズーム倍率、`activeCellId`、ピボットの選択、ビューの拡張リストです。2 つ目以降の `<sheetView>` 要素（追加のブックウィンドウ）は、モデル化したビューの後ろにそのまま書き出されます。
 
@@ -57,15 +57,15 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 レコード内の色は `Color`（`kind`、`rgb`、`theme`、`tint`、`indexed`）で、`rgb` は `0xAARRGGBB` の数値です。テーマ色やインデックス色は `resolveColor` が描画色にするまで参照のまま保たれます。色を入力として受け取る箇所では、`'#RRGGBB'` または `'#AARRGGBB'` の文字列も使えます。タブの色には専用の組があり、`ws.getTabColor()` は `Color` か `null` を返し、`ws.setTabColor(color)` は `null` で色を外します。Python では `get_tab_color()` と `set_tab_color()` です。
 
-テーマはスクリプトごとのフォールバックフォントも主要・本文のフォントセットごとに持ちます。`wb.getThemeScriptFont({ scheme, script })` は 1 項目を読み取り（セットにそのスクリプトがなければ `null`）、`wb.setThemeScriptFont({ scheme, script, typeface })`（Python は `get_theme_script_font(scheme=..., script=...)` / `set_theme_script_font(scheme=..., script=..., typeface=...)`）は他の項目を保持したまま 1 項目を更新し、未知の 4 文字スクリプトは末尾に追加します。East Asian フォントが明示されていない場合だけ、報告されるフォントは `Jpan` へフォールバックします。明示的な設定がある場合はそちらが優先されます。テーマパーツがないワークブックで最初に呼ぶと、既定の全リストを持つテーマを作成します。`scheme` は `FontScheme` の `Major`（見出し）か `Minor`（本文）で、`FontScheme.None` は `StatusCode.InvalidArgument` で拒否されます。スクリプトは 4 文字の ASCII 英字、書体名は空でない文字列で指定し、満たさない場合は `StatusCode.InvalidArgument` が投げられます。
+テーマはスクリプトごとのフォールバックフォントも主要・本文のフォントセットごとに持ちます。`wb.getThemeScriptFont({ scheme, script })` は 1 項目を読み取り（セットにそのスクリプトがなければ `null`）、`wb.setThemeScriptFont({ scheme, script, typeface })`（Python は `get_theme_script_font(scheme=..., script=...)` / `set_theme_script_font(ThemeScriptFont(scheme, script, typeface))`）は他の項目を保持したまま 1 項目を更新し、未知の 4 文字スクリプトは末尾に追加します。East Asian フォントが明示されていない場合だけ、報告されるフォントは `Jpan` へフォールバックします。明示的な設定がある場合はそちらが優先されます。テーマパーツがないワークブックで最初に呼ぶと、既定の全リストを持つテーマを作成します。`scheme` は `FontScheme` の `Major`（見出し）か `Minor`（本文）で、`FontScheme.None` は `StatusCode.InvalidArgument` で拒否されます。スクリプトは 4 文字の ASCII 英字、書体名は空でない文字列で指定し、満たさない場合は `StatusCode.InvalidArgument` が投げられます。
 
-フォントレコードには `outline`、`shadow`、`condense`、`extend` の切り替えがあり、値は `boolean | null` です。`null` は要素がないことを表し、差分フォントでは設定を変更せず、`false` なら設定を解除します。塗りつぶしレコードは `gradient`（`GradientFill`）を持てます。`type` は線形なら `0`、パスなら `1`、`degree` は線形の角度、`left`、`right`、`top`、`bottom`（0〜1）はパスグラデーションの焦点位置、`stops` は位置と色の一覧です。`gradient` がある場合、パターンのフィールドは無視されます。塗りつぶしレコードと差分書式（`wb.addFill`、`wb.addDxf`）はどちらも読み書きでき、Python では `Font`、`Fill`、`GradientFill` のレコードが対応します。
+フォントレコードには `outline`、`shadow`、`condense`、`extend` の切り替えがあり、値は `boolean | null` です。`null` は要素がないことを表し、差分フォントでは設定を変更せず、`false` なら設定を解除します。`addFont`、`addFill`、`addBorder`、`addDxf` が受け取る `FontInput`、`FillInput`、`BorderInput` は、フォントでは `name` だけが必須で、ほかは設定するキーだけを書きます。省略した、または `null` の切り替え、サイズ、ファミリー、文字セットは要素なしを表し、読み取りが返すレコードはそのまま渡せます。塗りつぶしレコードは `gradient`（`GradientFill`）を持てます。`type` は線形なら `0`、パスなら `1`、`degree` は線形の角度、`left`、`right`、`top`、`bottom`（0〜1）はパスグラデーションの焦点位置、`stops` は位置と色の一覧です。`gradient` がある場合、パターンのフィールドは無視されます。塗りつぶしレコードと差分書式（`wb.addFill`、`wb.addDxf`）はどちらも読み書きでき、Python では `Font`、`Fill`、`GradientFill` のレコードが対応します。
 
 `ws.getEffectiveStyle(row, col)` はセル、行、列、既定値のいずれからスタイルを採用したかを解決し、`EffectiveStyleSource`、フォント・塗りつぶし・枠線のインデックス、解決済みカラー、保護フラグ、表示形式コードを返します。この結果に条件付き書式は含まれません。条件付き書式は専用 API で別に評価します。
 
 ## ページ分割
 
-`ws.getPagination()` は、定義された印刷範囲、物理ページ数、用紙、余白（インチ単位、`leftIn` など）、印刷可能矩形、倍率（百分率の `scalePct`）、ページ順、印刷タイトル、各ページのレイアウト、各改ページが手動かどうかを返します。印刷範囲が定義されていない場合、`printArea` は空のままですが、ページ分割は使用範囲へフォールバックします。入力は `ws.updatePageSetup`、`updatePageMargins`、`setPrintArea`、`setPrintTitles`、`setRowBreak` と `setColumnBreak` で設定します（`null` を渡すと改ページを削除し、`clearBreaks` はすべてを削除します）。設定は `getPageSetup`、`getPageMargins`、`getPrintOptions`、`getHeaderFooter`、`getPrintTitles`、`listRowBreaks`、`listColumnBreaks` で読み戻せます。詳しくは [ワークブック操作](/ja/workbook/operations#author-worksheet-print-settings) を参照してください。印刷範囲が未定義のとき、`ws.getPrintArea()` は `null` を返します。
+`ws.getPagination()` は、定義された印刷範囲、物理ページ数、用紙、余白（インチ単位、`leftIn` など）、印刷可能矩形、倍率（百分率の `scalePct`）、ページ順、印刷タイトル、各ページのレイアウト、各改ページが手動かどうかを返します。印刷範囲が定義されていない場合、`printArea` は空のままですが、ページ分割は使用範囲へフォールバックします。入力は `ws.updatePageSetup`、`updatePageMargins`、`setPrintArea`、`setPrintTitles`（`{ rows, columns }` の各軸は `{ first: 0, last: 1 }` のような範囲、`'1:2'` や `'A:B'` のような範囲文字列、繰り返さない場合の `null` のいずれかで、Python は `PrintTitlesInput`）、`setRowBreak` と `setColumnBreak` で設定します（`null` を渡すと改ページを削除し、`clearBreaks` はすべてを削除します）。設定は `getPageSetup`、`getPageMargins`、`getPrintOptions`、`getHeaderFooter`、`getPrintTitles`、`listRowBreaks`、`listColumnBreaks` で読み戻せます。詳しくは [ワークブック操作](/ja/workbook/operations#author-worksheet-print-settings) を参照してください。印刷範囲が未定義のとき、`ws.getPrintArea()` は `null` を返します。
 
 C 層では `fm_sheet_get_pagination` と `fm_pagination_*` の読み取り関数が同じモデルを公開します。ジオメトリ、表示、テーマ、スタイルの関数は `src/c_api/formulon_c.h` の `fm_sheet_*`、`fm_workbook_get_theme_*`、`fm_workbook_reset_theme`、`fm_workbook_resolve_color`、`fm_sheet_get_effective_style` です。
 

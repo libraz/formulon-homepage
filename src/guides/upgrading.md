@@ -24,13 +24,14 @@ The 0.19 release carries three sets of breaking changes. The first is the new na
 | `table.update({ rect, ... })`, typed `TableUpdateInput` | `table.update({ range, ... })`, typed `TablePatch`. `range` is an A1 string or a `SheetRect` on the table's own sheet |
 | `TableProperties.headerRowCount`, `totalsRowCount` (numbers) | `headerRow`, `totalsRow` (booleans), the names `TableInput` already uses |
 | `updateSparklineGroup(index, spec)` and `updateProtectedRange(ref, spec)` reset omitted fields to defaults | Partial updates: an omitted key keeps its value, and `ranges` or `sparklines` left out keep the stored ones. An empty array is `InvalidArgument` |
-| An unknown key in a patch was ignored | An unknown key throws `TypeError` at any depth |
+| An unknown key in a patch or an input record was ignored | An unknown key throws `TypeError` at any depth |
 | `null` for a key that cannot be cleared (`Shape.update` ignored it) | `TypeError`. `null` is accepted only for clearable keys, and for `fillKind` and `lineKind` it means unchanged |
-| `Shape.update` or `Slicer.update` with anchor keys but no `anchorKind` (or `fromRow`) applied nothing | `TypeError` |
+| `Shape.update` with anchor keys but no `anchorKind` applied nothing | `TypeError` |
+| `addSlicer` with only `fromRow` (the other anchor keys optional), and `Slicer.update` with `fromRow` alone | `fromRow`, `fromCol`, `toRow` and `toCol` are all required on `addSlicer` (the four offsets stay optional), and `Slicer.update` takes the four together or none; a partial anchor is `TypeError` |
 | `slicer.update({ name })` was `InvalidArgument` | The `name` key, and the other keys of a read-back record that cannot change, are ignored |
 | `ChartDataSource.kind` was a string | A `ChartSourceKind` number: `None` 0, `Ref` 1, `Literal` 2 |
 | `pivot.addFieldSharedItem(field, cacheIndex, false)` | `pivot.addFieldSharedItem(field, cacheIndex, { visible: false })` |
-| `cache.setWorksheetSource({ present: true, ref, sheet })` and `{ present: false }` | `cache.setWorksheetSource({ ref, sheet })` and `cache.setWorksheetSource(null)` |
+| `cache.setWorksheetSource({ present: true, ref, sheet })` and `{ present: false }` | `cache.setWorksheetSource({ range, sheet, name })` and `cache.setWorksheetSource(null)`. `range` is a `SheetRect` or an A1 range, and `sheet` qualifies an unqualified one. `getWorksheetSource()` returns `null` when the cache has none, otherwise `{ range, sheet, name }` with `range` a `SheetRect` or `null` |
 | `pivot.setAnchor(rect)` | The parameter is named `range`; the type is unchanged |
 
 ```js
@@ -40,7 +41,7 @@ const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const cache = wb.addPivotCache()
-  cache.setWorksheetSource({ ref: 'A1:C10', sheet: 'Sheet1' })
+  cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Sheet1' })
   cache.setWorksheetSource(null) // clears the source
 } finally {
   wb.dispose()
@@ -69,17 +70,70 @@ try {
 
 Three defaults changed. Data validation `allowBlank`, `showInputMessage` and `showErrorMessage` default to `true`, as in Excel's dialog, so a rule that left `allowBlank` out now accepts an empty cell. Sheet protection `allow*` flags start from Excel's defaults (selecting cells allowed, everything else not). A new table or pivot takes the style from the workbook's table-style defaults, `TableStyleMedium2` with row stripes when none is set.
 
+### Ranges, addresses and records
+
+| Before | Now |
+| --- | --- |
+| `rect` in `ArrayFormula`, `DataTable` and `addDataTable`, `Hyperlink`, `SpillInfo`, `PivotLayout`, `ParsedReference` | `range`. A field holding a list of rectangles is `ranges` |
+| `ref` in `AutoFilter`, `AutoFilterSortState` and `AutoFilterSortCondition` | `range` |
+| The A1 text `source` of `addChart`, `Chart.setSource` and the `getPreview` overrides | `range`, a `SheetRect` or an A1 range. `ChartProperties.source` is a `ChartSource` whose `range` is a `SheetRect` |
+| `listDefinedNames()` entries with `localSheetId` | `scope`: `null` for workbook scope, otherwise the index of the sheet the name is local to |
+| `SheetView.topLeftRow` / `topLeftCol` and `paneTopLeftRow` / `paneTopLeftCol` | `topLeft` and `paneTopLeft`, each a `CellAddress`. `updateView` also takes an A1 cell such as `'C5'` |
+| `ThreadedComment.row` / `col`, and the same keys on `addThreadedComment` | `cell`, a `CellAddress`; on input also an A1 cell, A1 when omitted |
+| `ws.listThreadedComments()` for every thread only | `ws.listThreadedComments('B2')` (or `(row, col)`) lists the thread at one cell |
+| `Sparkline.formula` (text with a leading `=`) and `location` (A1 text) | `source`, a `SheetRect` or `null`, and `location`, a `CellAddress`. Input takes a `SheetRect` or A1 text for `source` and a `CellAddress` or A1 text for `location` |
+| `SparklineGroup.dateAxisRef` | `dateAxisRange`, a `SheetRect` or `null` |
+| `table.setColumnTotals(column, { function, label, formula })` | `{ totalsRowFunction, totalsRowLabel, totalsRowFormula }`, the keys of `TableColumn` |
+| An AutoFilter column with `customCount`, `operator1`, `value1`, `operator2` and `value2` | `conditions: [{ operator, value }]`, one or two entries for `FilterKind.Custom`; any other count is `InvalidArgument` |
+| `CfMatch` as one record with `dxfIndexEngaged`, `barLengthPct`, `barFill`, `barBorderEngaged`, `iconSetName`, `iconIndex` and the other flat fields | One of four shapes told apart by `kind`: `dxfIndex` (`null` when the rule applies no format), `color`, `bar` (`lengthPct`, `axisPositionPct`, `isNegative`, `fill`, `border` or `null`, `gradient`, `direction`) or `icon` (`setName`, `index`) |
+| `ChartLegend.hiddenSeries` and `updateLegend({ hiddenSeries })` | `hiddenEntries`: the legend entries, independent of the series the chart filter hides |
+| `chart.setFilter(hiddenSeries, hiddenCategories)`, and `hiddenCategories` on `ChartProperties` | `chart.setFilter({ hiddenSeries, hiddenCategories })`; `getProperties().filter` is the record to pass back |
+| `ws.addChart({ kind, source })` and `chart.setType(plot, kind, grouping)` with a `ChartInsertKind` | `ws.addChart({ type, barDirection, range })` and `chart.setType(plot, type, { barDirection, grouping })` with a `ChartPlotType`; `barDirection` is for `Bar` only and an explicit one on another type is `TypeError`. `ChartInsertKind` is removed; see the table below |
+| `pivot.setFieldSort(field, order, { byField })` and `pivot.setFieldShowDetail(field, on)` | `pivot.updateField(field, { sortOrder, sortByField, showDetail })`; `sortByField: null` sorts by label |
+| `updatePoint(plot, series, point, {})` removed the point's override | An empty patch changes nothing; a point whose override ends up empty loses it, as `setPoint(..., null)` does |
+| `getRangeXfBasesExcluding(range, excludedRows, excludedCols)` and `remapRangeXfs(range, fromXfs, toXfs)` | `getRangeXfBasesExcluding(range, excluded)` with `CellAddress` or A1 entries, and `remapRangeXfs(range, mapping)` with a `Map` (a plain object is `TypeError`) |
+| `convertCivilToSerial(civil, true)` and `convertSerialToCivil(serial, true)` | `convertCivilToSerial(civil, { date1904: true })` and `convertSerialToCivil(serial, { date1904: true })`; a bare boolean is `TypeError` |
+| `getValues(range)`, `getTypedValues(range)`, `getCellsInRange(range)` needed a range | The block reads `getValues`, `getTypedValues`, `getCellsInRange`, `iterRows` and `listCells` default to the used range; a sheet without one yields nothing |
+| `CellXf` keys `hasAlignment`, `hasHorizontal`, `hasVertical`, `hasWrapText`, `hasJustifyLastLine` and `hasProtection` | Removed. An omitted or `null` `horizontal`, `vertical`, `wrapText`, `justifyLastLine`, `locked` or `hidden` is an absent attribute |
+| `setComment(cell, { text, author })` with a required `author` | `author` is optional (`''`); Python `Comment(text, author="")` |
+| `Font`, `Fill`, `Border`, `CellXf`, `CellStyle`, `Dxf`, `Person`, `Comment`, `WorkbookProtection`, `ProtectedRange`, `ArrayFormula`, `TableStyle` and `PrintTitles` as setter arguments | `FontInput`, `FillInput`, `BorderInput`, `CellXfInput`, `DxfInput`, `CellStyleInput`, `PersonInput`, `CommentInput`, `WorkbookProtectionInput`, `ProtectedRangeInput`, `ArrayFormulaInput`, `TableStyleInput` and `PrintTitlesInput` state only what they set; the record a getter returns passes back as is |
+| `setPrintTitles({ rows: Span \| null, columns: Span \| null })` | Each axis is also a span string: `'1:2'`, `'3'`, `'A:B'`, `'B'` |
+| `null` cleared any key whose read-back type includes `null` | `Patch<T, Clearable>`: `null` clears only the keys the patch type names, and an empty patch changes nothing |
+
+`ChartInsertKind` is removed. Its stored ordinals map as follows:
+
+| `ChartInsertKind` | Now |
+| --- | --- |
+| `Column` 0 | `ChartPlotType.Bar` 0 with `barDirection: ChartBarDirection.Col` |
+| `Bar` 1 | `ChartPlotType.Bar` 0 with `barDirection: ChartBarDirection.Bar` |
+| `Line` 2 | `ChartPlotType.Line` 2 |
+| `Area` 3 | `ChartPlotType.Area` 4 |
+| `Pie` 4 | `ChartPlotType.Pie` 6 |
+| `Scatter` 5 | `ChartPlotType.Scatter` 10 |
+| `Doughnut` 6 | `ChartPlotType.Doughnut` 8 |
+
 ### Python
 
 | Before | Now |
 | --- | --- |
+| `Sheet(...)`, `Table(...)`, `Pivot(...)` and the other handle classes could be constructed directly | Handles come only from the workbook (`wb.sheet(...)`, `ws.table(...)`, ...); a direct constructor call raises `TypeError` |
 | `shape.update(...)` and `slicer.update(...)` used `None` for "unchanged" | The arguments default to `formulon.UNCHANGED`. `None` clears `Slicer.update(style=None)`, means unchanged for `fill_kind` and `line_kind`, and is a `TypeError` elsewhere |
 | Anchor keys without the key that triggers them applied nothing | `TypeError` |
 | `picture.set_anchor(row=2, col=0)`, `add_picture(..., row=0, col=0)`, `add_chart(..., row=14, col=0)` | A `DrawingAnchor`: `picture.set_anchor(DrawingAnchor(row=2, col=0))`, `add_picture(data, anchor=DrawingAnchor(row=0, col=0))` |
-| `ThemeColorsInput`, `ThemeScriptFontInput`, `PhoneticPropertiesInput` and `ChartPreviewOverridesInput` dataclasses | Keyword arguments: `set_theme_colors(colors=...)`, `set_theme_script_font(scheme=..., script=..., typeface=...)`, `set_cell_phonetic_properties(row, col, font_id=..., type=..., alignment=...)`, `chart.get_preview(source=..., ...)` |
-| `set_selection(SheetSelection(...))` | `set_selection(active_row=..., active_col=..., ranges=...)` |
-| `cache.set_worksheet_source(PivotWorksheetSource(...))` | `cache.set_worksheet_source(ref=..., sheet=..., name=...)`; `set_worksheet_source(None)` clears it |
-| `set_field_date_group(field, periods, calendar, ...)` with positional arguments | The arguments after `field_index` are keyword-only |
+| `set_cell_phonetic_properties(row, col, font_index=..., type=..., alignment=...)` | `set_cell_phonetic_properties(row, col, PhoneticProperties(...))` and `(a1, properties)`; `present` is ignored on input |
+| `ws.add_chart(kind, source, grouping=..., anchor=...)` with a `ChartInsertKind` | `ws.add_chart(ChartInsertInput(type=ChartPlotType.BAR, range=..., bar_direction=..., placement=PictureInput(anchor=...)))`; `ChartInsertKind` is removed and its ordinals are in the table above |
+| `chart.set_type(plot, kind, grouping)`, `chart.set_filter(hidden_series, hidden_categories)` | `chart.set_type(plot, type, bar_direction=..., grouping=...)`, `chart.set_filter(ChartFilter(hidden_series=..., hidden_categories=...))` |
+| `chart.set_source(source, direction=..., header_row=..., header_column=...)` | `chart.set_source(ChartSourceInput(range=..., direction=...))`; `chart.get_preview(range=...)` and `update_legend(hidden_entries=...)` follow the JavaScript keys |
+| `cache.set_worksheet_source(ref=..., sheet=..., name=...)` | `cache.set_worksheet_source(PivotWorksheetSourceInput(range=..., sheet=..., name=...))`; `set_worksheet_source(None)` clears it |
+| `pivot.set_field_date_group(field, periods=..., calendar=..., interval_days=...)` | `pivot.set_field_date_group(field_index, PivotDateGroupInput(periods=..., calendar=..., interval_days=...))` |
+| `pivot.set_field_sort(...)` and `pivot.set_field_show_detail(...)` | `pivot.update_field(field_index, sort_order=..., sort_by_field=..., show_detail=...)` |
+| `set_selection(active_row=..., active_col=..., ranges=...)` | `set_selection(SheetSelectionInput(active=..., ranges=...))` |
+| `table.set_column_totals(column, function=..., label=..., formula=...)` | `table.set_column_totals(column, TableColumnTotalsInput(totals_row_function=..., totals_row_label=..., totals_row_formula=...))` |
+| `set_theme_colors(colors=...)` and `set_theme_script_font(scheme=..., script=..., typeface=...)` | `set_theme_colors(ThemeColorsInput(colors))` and `set_theme_script_font(ThemeScriptFont(scheme, script, typeface))` |
+| `ws.set_auto_filter(auto_filter)` and `ws.add_sparkline_group(group)` annotated with the read records | `AutoFilterInput(range, columns=..., sort=...)` and `SparklineGroupInput(...)` (a `SparklineInput` has `source` and `location`); the read records are still accepted |
+| `Comment(text, author)` with a required author | `Comment(text, author="")` |
+| `PivotFilterInput` and `PivotFilter` took their fields positionally | Keyword-only: `PivotFilterInput(axis=..., field_name=..., type=...)` |
+| `formulon.Sheet(wb, 0, "X")`, `formulon.Table(wb, 0)` and the other handle constructors | Raise `TypeError`. Obtain a handle from `wb.sheet()`, `ws.table()`, `ws.pivot()` and the other accessors |
 | `update_sparkline_group(...)` and `update_protected_range(...)` | Keyword-only partial updates that default to `UNCHANGED`. `ranges=()` is `InvalidArgument`, and `ranges=UNCHANGED` keeps the stored ranges |
 | Rectangle arguments passed by keyword under varying names | They are named `range` (`get_values(range)`, `add_merge(range)`, `set_cell_format(range, ...)`, and so on) or after the JavaScript field, as in `add_data_table(rect, ...)`. Only calls that pass the argument by keyword break |
 | `TableProperties.header_row_count`, `totals_row_count` | `header_row`, `totals_row` (booleans) |
@@ -144,6 +198,15 @@ Three defaults changed. Data validation `allowBlank`, `showInputMessage` and `sh
 | `formulon --version` printed the number alone | It prints `formulon <version>` |
 | `formulon eval` with a syntax error printed `#NAME?` | Exit status 65, with the position on standard error |
 | `recalc -o out.dat` wrote XLSX | `.xlsx` or `.xlsb`, otherwise `--format xlsx\|xlsb` (exit 64) |
+| `fm_defined_name_input_t`; `fm_workbook_set_defined_name` took it | Removed. `fm_workbook_set_defined_name(wb, const fm_defined_name_t*)`, and `fm_workbook_get_defined_name(wb, name, local_sheet_id, out_present, out)` reports whether the name exists |
+| `fm_sheet_add_table` and `fm_sheet_add_pivot` with separate scalar arguments, and `fm_workbook_parse_reference` with option arguments | One struct each: `fm_table_spec_t`, `fm_pivot_spec_t` and `fm_parse_reference_spec_t`. A table is added with its style toggles in one call |
+| `fm_pagination_is_row_break_manual` and `fm_pagination_is_column_break_manual` | Removed. `fm_pagination_get_row_break_at(p, i, fm_row_break_t*)` and `fm_pagination_get_column_break_at(p, i, fm_column_break_t*)` fill a record that carries `manual` |
+| The twelve per-property pivot field and item setters, among them `fm_sheet_set_pivot_field_sort` | Removed. `fm_sheet_update_pivot_field` with `fm_pivot_field_patch_t` (`sort_order`, `sort_by_field`, `show_detail` and the others, each with an `_op` of keep, clear or set) and `fm_sheet_update_pivot_field_item` with `fm_pivot_item_patch_t`. `fm_pivot_style_options_patch_t` takes the same form, and `fm_pivot_field_info_t` gains `show_detail` |
+| `fm_sheet_set_pivot_field_date_group` with the grouping passed as separate arguments | `fm_sheet_set_pivot_field_date_group` takes `fm_pivot_date_group_spec_t` |
+| `fm_filter_column_t` with `custom_count`, `operator1`, `value1`, `operator2` and `value2` | A list of `fm_filter_condition_t` (`operator`, `value`), one or two for a custom column |
+| `fm_chart_insert_kind_t`, and the kind argument of `fm_sheet_set_chart_type` and `fm_chart_insert_t` | Removed. `fm_chart_insert_t.type` and `.bar_direction`; `fm_sheet_set_chart_type(wb, sheet, object_id, plot, type, bar_direction, grouping)`. A zero `bar_direction` is a column and is accepted for any type; `BAR` with a type other than bar is `FM_STATUS_INVALID_ARGUMENT` |
+| `hidden_series` in the chart legend records | `hidden_entries`; `fm_sheet_set_chart_filter` keeps `hidden_series` |
+| `fm_chart_axis_patch_t`, `fm_chart_labels_patch_t`, `fm_chart_display_patch_t` and `fm_chart_series_patch_t` | The axis patch gains `minor_unit`, `minor_gridlines`, `position` and `source_linked`; the labels patch `source_linked` and `deleted`; the display patch `style`; each series role takes an `<role>_op` and an `fm_chart_data_source_spec_t` |
 
 ## What was added
 

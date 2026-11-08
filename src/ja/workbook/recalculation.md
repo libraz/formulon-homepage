@@ -258,13 +258,13 @@ const ws = wb.sheet(0)
 ws.setNumber('B1', 10)
 ws.setFormula('B2', '=B1*2') // 数式の行
 ws.setValues('A3', [[1], [2], [3]])
-ws.addDataTable({ rect: 'B3:B5', columnInput: 'B1' })
+ws.addDataTable({ range: 'B3:B5', columnInput: 'B1' })
 console.log(ws.getValue('B4')) // 4
 console.log(ws.getDataTable('B4')?.twoDimensional) // false
 ```
 
 ```python [Python]
-from formulon import Workbook
+from formulon import DataTableInput, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
@@ -272,14 +272,14 @@ with Workbook.create_default() as wb:
     ws["B1"] = 10
     ws["B2"] = "=B1*2"  # 数式の行
     ws["A3:A5"] = [[1], [2], [3]]
-    ws.add_data_table("B3:B5", column_input="B1")
+    ws.add_data_table(DataTableInput("B3:B5", column_input="B1"))
     print(ws["B4"])  # 4.0
     print(ws.get_data_table("B4").two_dimensional)  # False
 ```
 
 :::
 
-- `ws.addDataTable({ rect, rowInput, columnInput })` / `ws.add_data_table(rect, row_input=..., column_input=...)` は結果範囲にテーブルを作ります（`rect` と入力セルは A1 形式の文字列でもレコード形式でも渡せます）。範囲の上に行、左に列が必要で、入力セルは範囲の外になければなりません。満たさない場合や、別のテーブルと重なる場合は `FormulonError`（`StatusCode.DataTableInvalid`、8005）を投げます。結果セルは次の計算で埋まります。
+- `ws.addDataTable({ range, rowInput, columnInput })` / `ws.add_data_table(DataTableInput(range, row_input=..., column_input=...))` は結果範囲にテーブルを作ります（`range` と入力セルは A1 形式の文字列でもレコード形式でも渡せ、読み取りが返す `DataTable` もそのまま渡せます）。範囲の上に行、左に列が必要で、入力セルは範囲の外になければなりません。満たさない場合や、別のテーブルと重なる場合は `FormulonError`（`StatusCode.DataTableInvalid`、8005）を投げます。結果セルは次の計算で埋まります。
 - `ws.getDataTable(row, col)` / `get_data_table(row, col)` は、結果範囲にそのセルを含むテーブルを返します（該当がなければ `null`、Python は `None`）。`ws.removeDataTable(row, col)` はテーブルを削除し、結果セルを空にします。
 - 結果範囲へのセル書き込みは `StatusCode.PreconditionFailed`（「cannot change part of a data table」）で拒否されます。結果範囲、または見出しの行・列に食い込む行・列の挿入と削除も同じ `StatusCode` で拒否されます。ブロック全体を削除するとテーブルも削除されます。外側の編集では範囲と入力セルが移動します。
 - 入力セルを削除すると、その入力は `deleted` になり、テーブルは `#REF!` に評価されます。

@@ -46,7 +46,7 @@ API は次の階層に分かれています。下の一覧に出てくる名前�
 | --- | --- | --- |
 | `formulon` | `await createFormulon()` | ライブラリ関数、状態を持たないヘルパー（関数カタログ、ロケールと数式テキスト、照合、画像情報）、enum テーブル、`Workbook` クラス |
 | `wb`（`Workbook`） | `formulon.Workbook.createDefault()`、`createEmpty()`、`createForProfile(id)`、`load(bytes)`（`Uint8Array`、`ArrayBuffer`、その他の型付き配列） | ワークブック全体の操作: 保存、再計算と計算設定、プロファイル、シート管理、定義名、テーブル、セルスタイル、テーマ、ユーザー、ピボットキャッシュ。`wb.ooxml` は [パーツ単位のメンバー](#ooxml) を持つ。ワークブックを反復するとシートを順に返す |
-| `ws`（`Sheet`） | `wb.sheet(key)`、`wb.listSheets()`、`wb.addSheet(name)`、`wb.copySheet(...)`、`wb.getActiveSheet()` | 1 枚のシートを対象にするすべての操作: セルと数式、セルの書式、タブの色、読み取り専用の評価、構造編集、行と列、表示、印刷設定、結合、コメント、入力規則、条件付き書式、描画・グラフ・ピボットテーブルの取得と `add*` / `remove*` / `list*` |
+| `ws`（`Sheet`） | `wb.sheet(key)`、`wb.listSheets()`、`wb.addSheet(name)`、`wb.copySheet(...)`、`wb.activeSheet()` | 1 枚のシートを対象にするすべての操作: セルと数式、セルの書式、タブの色、読み取り専用の評価、構造編集、行と列、表示、印刷設定、結合、コメント、入力規則、条件付き書式、描画・グラフ・ピボットテーブルの取得と `add*` / `remove*` / `list*` |
 | `table`、`pivot`、`cache`、`drawing`、`picture`、`chart`、`shape`、`slicer` | `wb.table(ref)`、`ws.pivot(ref)`、`wb.pivotCache(id)`、`ws.drawing(id)`、`ws.picture(id)`、`ws.chart(id)`、`ws.shape(id)`、`ws.slicer(id)`、各 `list*`、各 `add*` が返すオブジェクト | 1 つのテーブル、ピボット、ピボットキャッシュ、描画オブジェクトに対する操作すべて。[ハンドルクラス](#handle-classes) を参照 |
 
 セルとシートの操作はシート引数を取りません。`Sheet` ハンドルに対して呼び出します。行・列・各インデックスは 0 始まりです。セルを引数に取るメソッドは、`(row, col)` と A1 文字列のどちらでも受け取ります。
@@ -71,7 +71,7 @@ console.log(ws.getValue(2, 0), ws.name, ws.index) // 同じセルを行と列で
 
 レコードは、セルや範囲を取る位置のどこでも A1 文字列を受け取ります。`PivotInput.anchor` は `'E1'`、入力規則や条件付き書式の範囲は `'A1:B10'`、印刷範囲は文字列で、範囲の配列を期待する位置には文字列 1 つを渡せます。宣言された個数を超える位置引数は `TypeError("Sheet.setNumber takes at most 2 arguments")` になります。
 
-`ws.getValues(range)` はブロックをネイティブ値の行として読み、空のセルは `null`、スピルした値も含みます。4,194,304 セルを超える範囲は `InvalidArgument` です。`ws.getTypedValues(range)` は同じブロックをタグ付きの `Value` で返します。`ws.setValues(a1, values)`（または `setValues(row, col, values)`）は、`number | string | boolean | null | Date | ExcelError | Value` の長方形の配列を `setValue` と同じ規則で書き込みます。先頭が `=` の文字列の扱いは [数式とテキスト](#formulas-text) にあります。最初のセルを書く前に、すべての要素と形を検証します。データテーブルと重なるなど、エンジン自身が途中で拒否した書き込みでは、それまでに書いたセルが残ります。
+`ws.getValues(range?)` はブロックをネイティブ値の行として読み、空のセルは `null`、スピルした値も含みます。4,194,304 セルを超える範囲は `InvalidArgument` です。`ws.getTypedValues(range)` は同じブロックをタグ付きの `Value` で返します。`getValues`、`getTypedValues`、`getCellsInRange`、`iterRows`、`listCells` は、`range` を省略するか `null` にすると `ws.getUsedRange()` を対象にします。使用範囲のないシートは、行もセルも返さず、空のページになります。`ws.setValues(a1, values)`（または `setValues(row, col, values)`）は、`number | string | boolean | null | Date | ExcelError | Value` の長方形の配列を `setValue` と同じ規則で書き込みます。先頭が `=` の文字列の扱いは [数式とテキスト](#formulas-text) にあります。最初のセルを書く前に、すべての要素と形を検証します。データテーブルと重なるなど、エンジン自身が途中で拒否した書き込みでは、それまでに書いたセルが残ります。
 
 ```ts
 ws.setValues('A1', [[1, 'x'], [true, null]])
@@ -105,7 +105,7 @@ console.log(ws.getDate('A1').getHours()) // 12
 色の入力は `ColorInput` で、`'#RRGGBB'` または `'#AARRGGBB'` の文字列か `Color` レコードです。読み取りは `kind`（`ColorKind`）、`rgb`（AARRGGBB の数値）、`theme`、`tint`、`indexed` を持つ `Color` を返し、テーマ色やインデックス色は `wb.resolveColor` で実色にします。フォント、塗り、罫線、条件付き書式、データバー、スパークライン、図形（`fillColor`、`lineColor`）、グラフで同じ型を使います。
 
 ```ts
-ws.setCellFormat('A1', { fill: { fg: '#FFF2CC' }, font: { color: '#C00000' } })
+ws.updateCellFormat('A1', { fill: { foreground: '#FFF2CC' }, font: { color: '#C00000' } })
 ws.setTabColor('#FF0000')
 console.log(ws.getTabColor().kind === formulon.ColorKind.Rgb) // true
 ```
@@ -130,11 +130,11 @@ console.log(wb.hasDirtyCells()) // false
 
 ### 部分更新とコレクションの列挙 {#patches}
 
-部分更新は 1 つのパッチレコードで行います。省略したキーは値を保ち、`null` は消去できるキーを消去します。パッチを取る呼び出しは `ws.setView`、`pivot.updateField`、`pivot.updateItem`、`pivot.setStyleInfo`、`ws.setPrintOptions`、`ws.setHeaderFooter`、`chart.setLegend`、`ws.setCellFormat` と、従来からある `setIterative`、`pivot.setOptions`、`cache.setOptions`、`setFormatDefaults`、`chart.setDisplay` です。パッチの型にないキーは `TypeError` になり、消去の状態がないキーへの `null` も `TypeError` です。
+部分更新は 1 つのパッチレコードで行います。省略したキーは値を保ち、空のパッチは何も変更せず、`null` はパッチの型が消去可能と定めたキーだけを消去します。パッチを取る呼び出しは `ws.updateView`、`ws.updateCellFormat`、`ws.updatePageSetup`、`ws.updatePageMargins`、`ws.updatePrintOptions`、`ws.updateHeaderFooter`、`ws.updateFormatDefaults`、`wb.updateIterative`、`wb.updateTableStyleDefaults`、`pivot.updateField`、`pivot.updateFieldItem`、`pivot.updateOptions`、`pivot.updateStyleOptions`、`cache.updateOptions`、`chart.updateLegend`、`chart.updateDisplay` です。setter は getter が返すレコードも受け取り、設定できないフィールドは無視します。パッチの型にないキーは `TypeError` になり、消去の状態がないキーへの `null` も `TypeError` です。
 
 ```ts
-ws.setView({ zoomScale: 125, showGridLines: false }) // ほかのビューのフィールドは値を保ちます
-ws.setView({ freezeRows: 1 }) // freezeCols は現在の値のままです
+ws.updateView({ zoomPct: 125, showGridLines: false }) // ほかのビューのフィールドは値を保ちます
+ws.updateView({ freezeRows: 1 }) // freezeCols は現在の値のままです
 ```
 
 コレクションは `list*` メソッド 1 つで読み、毎回新しい配列を返します。`listFonts()`、`listFills()`、`listBorders()`、`listCellXfs()`、`listCellStyleXfs()`、`listDxfs()`、`ws.listPivots()`（ハンドル）、`pivot.listFieldItems(field)`、`cache.listFields()`、`cache.listFieldSharedItems(field)`、`ws.listCells()` です。件数の getter で残るのは `cache.getRecordCount` だけです。`getFont(index)` のような要素の getter は残ります。
@@ -449,7 +449,7 @@ try {
 
 ### パーツ単位のメンバー {#ooxml}
 
-`wb.ooxml` と `ws.ooxml` には、ファイルのパーツを直接読み書きするメンバーを置いています。日常の書式設定には要りません。`ws.setCellFormat(range, patch)` と `ws.getCellFormat(cell)` を使い、列や行全体には `setCellFormat('B:B', ...)` を使います。
+`wb.ooxml` と `ws.ooxml` には、ファイルのパーツを直接読み書きするメンバーを置いています。日常の書式設定には要りません。`ws.updateCellFormat(range, patch)` と `ws.getCellFormat(cell)` を使い、列や行全体には `updateCellFormat('B:B', ...)` を使います。
 
 - `wb.ooxml` は、インデックスで指すスタイルレコードの表（`listFonts`、`listFills`、`listBorders`、`listCellXfs`、`listDxfs`、`getFont`、`addFont`、`addNumFmt`、`addCellXf`、`getNumFmtString`）、名前付きスタイル（`listCellStyles`、`listCellStyleXfs`、`getCellStyle`、`setCellStyle`、`removeCellStyle`）、パススルーパーツ（`listPassthroughs`、`getPassthrough`）を持ちます。
 - `ws.ooxml` は、セル・行・列の XF インデックス（`getCellXfIndex`、`setCellXfIndex`、`setRangeXfIndex`、`getRowStyle`、`setRowStyle`、`getColumnStyle`、`setColumnStyle`、`getRangeStyleBases`、`remapRangeStyle`）と、保存されているワークシートの XML 断片（`getAutoFilterXml`、`getPageSetupXml`、`getPageMarginsXml`、`getPrintOptionsXml`、`getHeaderFooterXml`、`getSheetPrXml`。いずれも setter 付き）を持ちます。
@@ -508,13 +508,13 @@ try {
 
 `wb.recalcParallel(threadCount)` は同期呼び出しで、`ParallelRecalcStats` を返します。既定の `@libraz/formulon` の入口ではこの呼び出しを直列に評価し、`workerThreadsStarted === 0` を報告します。`@libraz/formulon/threads` の入口ではワーカーを起動します。`0` は自動検出（最大 8 ワーカー）、`1` は呼び出しスレッドのまま、`2..8` はワーカー数の上限です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数・負の数・有限でない数は `RangeError`、8 を超える数は `InvalidArgument` です。
 
-`wb.setIterative({ enabled, maxIterations, maxChange })` は反復計算の設定を保存し、省略したキーは現在の値を保ちます。`wb.getIterative()` は設定を `IterativeSettings` オブジェクトで返します。`maxIterations` は `[1, 32767]` に丸められ、getter は丸めた値を報告します。
+`wb.updateIterative({ enabled, maxIterations, maxChange })` は反復計算の設定を保存し、省略したキーは現在の値を保ちます。`wb.getIterative()` は設定を `IterativeSettings` オブジェクトで返します。`maxIterations` は `[1, 32767]` に丸められ、getter は丸めた値を報告します。
 
 `wb.setIterativeProgress(callback)` と `formulon.setLogSink(sink)` は関数か `null` を受け取ります。それ以外の値は `TypeError` を送出し、登録済みのコールバックはそのまま残ります。反復計算の進捗コールバックの中から `Workbook` のメソッドを呼ぶと、`code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` を送出し、何も変更しません。
 
 `wb.setCalcMode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` を呼んだときだけ計算します。`AutoNoTable` は `Auto` と同じですが、`wb.recalcDataTables()` を呼ぶまでデータテーブルの結果を飛ばします。`getFullPrecision()`、`getCalcOnSave()`、`getRefMode()`、`getDate1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ setter があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
-`wb.getActiveSheet()` / `wb.setActiveSheet(sheet)` はアクティブなタブを読み書きし、`Sheet` ハンドルを返す／受け取ります。設定したシートはタブ選択状態がそのシートだけになり、非表示のシートは拒否されます。アクティブなシートを非表示にするか削除すると、右側で最初に見えるシートが、なければ左側で最も近い見えるシートがアクティブになります。`ws.setView(patch)` は `SheetView` のフィールド（スクロール起点の `topLeftRow` / `topLeftCol` と `paneTopLeftRow` / `paneTopLeftCol`、ツイップ単位の `splitX` / `splitY`、`freezeRows` / `freezeCols`、`show*` フラグ、`zoomScale`、`viewMode`、`rightToLeft`、`tabSelected`、`visibility`）のどれでも書き込み、`ws.getView()` はレコード全体を返します。固定と分割は排他で、両方を設定するパッチは `TypeError` になります。分割は固定を置き換え、固定も分割を置き換え、`0` でどちらも解除します。パッチはマージ後の状態に対して検査してから書き込みます。エンジンが途中で失敗を報告した場合は、すでに適用したフィールドが残ります。`ws.getSelection()` / `ws.setSelection()` はアクティブなペインの選択範囲を扱います。
+`wb.activeSheet()` / `wb.setActiveSheet(sheet)` はアクティブなタブを読み書きし、`Sheet` ハンドルを返す／受け取ります。設定したシートはタブ選択状態がそのシートだけになり、非表示のシートは拒否されます。アクティブなシートを非表示にするか削除すると、右側で最初に見えるシートが、なければ左側で最も近い見えるシートがアクティブになります。`ws.updateView(patch)` は `SheetView` のフィールド（スクロール起点の `topLeft` と `paneTopLeft`（どちらも `CellAddress` か A1 のセル）、ツイップ単位の `splitXTwips` / `splitYTwips`、`freezeRows` / `freezeCols`、`show*` フラグ、`zoomPct`、`viewMode`、`rightToLeft`、`tabSelected`、`visibility`）のどれでも書き込み、`ws.getView()` はレコード全体を返します。固定と分割は排他で、両方を設定するパッチは `TypeError` になります。分割は固定を置き換え、固定も分割を置き換え、`0` でどちらも解除します。パッチはマージ後の状態に対して検査してから書き込みます。エンジンが途中で失敗を報告した場合は、すでに適用したフィールドが残ります。`ws.getSelection()` / `ws.setSelection({ active, ranges? })` はアクティブなペインの選択範囲を扱います。`active` は `CellAddress` か A1 のセルで、`ranges` は空にも省略にもできます。
 
 `ws.setRowCollapsed()` と `ws.setColumnCollapsed()` は、`listRowOverrides()` と `listColumnOverrides()` が報告するアウトラインの `collapsed` フラグを設定します。アウトラインレベルが 7 を超えると `StatusCode.InvalidArgument` で失敗します。
 
@@ -528,19 +528,19 @@ try {
 
 `wb.getWorkbookProtection()` / `wb.setWorkbookProtection()` は `<workbookProtection>` を読み書きし、`ws.listProtectedRanges()`、`ws.addProtectedRange()`、`ws.updateProtectedRange()`、`ws.removeProtectedRange()` はシートの `<protectedRange>` を管理します。パスワードのハッシュは、ホストが計算した値のまま保存します。どちらの保護もセルの編集では強制されません。
 
-`wb.listTables()` は `Table` ハンドルを返し、`table.getProperties()` は、テーブルのスタイル名とストライプの切り替え、ヘッダー行と集計行の行数、列を読み取ります。配列内の位置がワークブック全体のテーブルインデックスで、`wb.table`、`wb.removeTable`、`ws.addSlicer` は、このインデックスかテーブルの `displayName` を受け取ります。`table.update`、`renameColumn`、`setColumnTotals`、テーブル AutoFilter のメソッドはハンドルのメンバーです。`table.setColumnTotals(column, totals)` は 1 列の集計関数とラベルを設定します。集計行が表示されている間は、そのセルも合わせて書き込まれます。`wb.getTableStyle()`、`setTableStyle()`、`removeTableStyle()`、`getTableStyleDefaults()`、`setTableStyleDefaults()` は、カスタムの `<tableStyles>` と、テーブル・ピボットテーブルの既定スタイル名を管理します。`pivot.getStyleInfo()` / `pivot.setStyleInfo(patch)` はピボットテーブルのスタイルを読み書きします。`wb.setDefinedName({ name, formula, scope?, comment?, hidden? })`（`scope` は `SheetRef` で、省略か `null` ならワークブックスコープ）は、同じスコープに同名の定義名がなければ追加し、あればすべての属性を置き換えます。そのため `comment` や `hidden` を省略すると既定値に戻ります。
+`wb.listTables()` は `Table` ハンドルを返し、`table.getProperties()` は、テーブルのスタイル名とストライプの切り替え、ヘッダー行と集計行の行数、列を読み取ります。配列内の位置がワークブック全体のテーブルインデックスで、`wb.table`、`wb.removeTable`、`ws.addSlicer` は、このインデックスかテーブルの `displayName` を受け取ります。`table.update`、`renameColumn`、`setColumnTotals`、テーブル AutoFilter のメソッドはハンドルのメンバーです。`table.setColumnTotals(column, totals)` は、キー `totalsRowFunction`、`totalsRowLabel`、`totalsRowFormula` で 1 列の集計を設定します。集計行が表示されている間は、そのセルも合わせて書き込まれます。`wb.getTableStyle()`、`setTableStyle()`、`removeTableStyle()`、`getTableStyleDefaults()`、`updateTableStyleDefaults()` は、カスタムの `<tableStyles>` と、テーブル・ピボットテーブルの既定スタイル名を管理します。`pivot.getStyleOptions()` / `pivot.updateStyleOptions(patch)` はピボットテーブルのスタイルを読み書きします。`wb.setDefinedName({ name, formula, scope?, comment?, hidden? })`（`scope` は `SheetRef` で、省略か `null` ならワークブックスコープ）は、同じスコープに同名の定義名がなければ追加し、あればすべての属性を置き換えます。そのため `comment` や `hidden` を省略すると既定値に戻ります。
 
 `ws.getCommentVisible()` / `ws.setCommentVisible()` は、従来のメモを常時表示するかどうかを読み書きします。`ws.getCellShowPhonetic()` / `ws.setCellShowPhonetic()` はセルごとの「ふりがなの表示」フラグを読み書きします。保存ファイルに記録されるのは定数と空白セルだけで、数式セルには記録されません。
 
-`SheetVisibility` は `Visible = 0`、`Hidden = 1`、`VeryHidden = 2` です。`ws.setView({ visibility })` はタブの状態全体を書き込み、`ws.getView().visibility` は 2 種類の非表示を区別します。表示中の唯一のシートを非表示にすると `StatusCode.InvalidArgument` で失敗します。
+`SheetVisibility` は `Visible = 0`、`Hidden = 1`、`VeryHidden = 2` です。`ws.updateView({ visibility })` はタブの状態全体を書き込み、`ws.getView().visibility` は 2 種類の非表示を区別します。表示中の唯一のシートを非表示にすると `StatusCode.InvalidArgument` で失敗します。
 
 `wb.addSheet()` と `ws.rename()` は、空の名前、UTF-16 で 31 文字を超える名前、`: \ / ? * [ ]` を含む名前、アポストロフィで始まるか終わる名前、大文字小文字を畳み込んだ結果がほかのシート名と一致する名前に対して `StatusCode.InvalidSheetName` で失敗します。既定を含む `win-*` プロファイルでは、大文字小文字を問わず `History` も拒否され、`mac-*` プロファイルは受け付けます。`ws.insertRows()`、`ws.deleteRows()`、`ws.insertColumns()`、`ws.deleteColumns()` は、データテーブル、従来の配列ブロック、ピボットテーブルを横切る場合と、それらやテーブルをグリッドの端の外へ押し出す場合に、`StatusCode.PreconditionFailed` で失敗します。
 
-ワークシートの印刷設定は `ws.setPageSetup()`、`ws.setPageMargins()`、`ws.setPrintOptions()`、`ws.setHeaderFooter()`、`ws.setPrintArea()`、`ws.setPrintTitles()`、`ws.addRowBreak()`、`ws.addColumnBreak()` で組み立てます。`*Xml` の getter と setter は、モデル化されていない断片を読み書きし、`null` を渡すとその断片を削除します。ヘッダー／フッターの入力はデコード済みの Excel のセクション文字列を使うため、アンパサンドそのものは `&&` と書きます。
+ワークシートの印刷設定は `ws.updatePageSetup()`、`ws.updatePageMargins()`、`ws.updatePrintOptions()`、`ws.updateHeaderFooter()`、`ws.setPrintArea()`、`ws.setPrintTitles()`、`ws.setRowBreak()`、`ws.setColumnBreak()` で組み立てます。`setPrintTitles({ rows, columns })` は軸ごとに `Span` か `'1:2'` のような A1 文字列を受け取り、`null` で印刷タイトルを削除します。`setRowBreak(row, input)` と `setColumnBreak(col, input)` はその位置の改ページを置き換え、`null` で削除します。`*Xml` の getter と setter は、モデル化されていない断片を読み書きし、`null` を渡すとその断片を削除します。ヘッダー／フッターの入力はデコード済みの Excel のセクション文字列を使うため、アンパサンドそのものは `&&` と書きます。
 
 `ws.setRangeXfIndex(range, xfIndex)` は、両端を含む矩形に 1 つのセルスタイル XF インデックスを適用し、存在しないセルを書式だけの空白セルとして作ります。
 
-行と列のスタイル、`ws.clearCellXfIndex()` と `ws.setCellXfIndex(..., 0)` の違い、`ws.getRangeStyleBases()` → `ws.remapRangeStyle()` による属性だけの編集と、`ws.snapshotRangeStyle()` / `ws.restoreRangeStyle()` による元に戻す用の記録は [ワークブック操作](/ja/workbook/operations) に記載があります。`ws.getEffectiveStyle().source` は、スタイルが `Cell`、`Row`、`Column`、`Default` のどれ由来かを報告します。
+行と列のスタイル、`ws.resetCellXfIndex()` と `ws.setCellXfIndex(..., 0)` の違い、`ws.getRangeXfBases()` / `ws.getRangeXfBasesExcluding(range, excluded)` → `ws.remapRangeXfs(range, mapping)` による属性だけの編集と、`ws.snapshotRangeXfs()` / `ws.restoreRangeXfs()` による元に戻す用の記録は [ワークブック操作](/ja/workbook/operations) に記載があります。`ws.getEffectiveStyle().source` は、スタイルが `Cell`、`Row`、`Column`、`Default` のどれ由来かを報告します。
 
 `ws.setFormula()` は、セルを変更する前に数式全体を検証します。不正な数式は、パーサーの `code` と `parseError` を持つ `FormulonError`（[数式の構文エラー](#parse-errors) を参照）を送出し、既存の数式、キャッシュ値、依存エッジはそのまま残ります。XLSX や XLSB ファイルにすでに保存されている不正な数式はファイル上のテキストとして保たれ、再計算後のセルは `#NAME?` エラー値になります。アドホックな `formulon.evaluateFormula()` の経路も、解析できないテキストには同じエラーを送出します。
 
@@ -552,11 +552,11 @@ try {
 
 `wb.getThemeFonts()` はテーマの 4 つの書体を返します。`wb.getThemeScriptFont({ major, script })` は 1 つのスクリプトのエントリを読み、`wb.setThemeScriptFont({ major, script, typeface })` は 1 つを変更または追加します。既定値と `Jpan` のフォールバック規則は [表示とレイアウト](/ja/workbook/presentation) に記載があります。
 
-`pivot.addFieldSharedItem(fieldIndex, cacheIndex, { visible })` は、手動フィルター項目を、結び付いたキャッシュフィールドの共有項目インデックスで指定します。空白のピボットメンバーを特定できるのはこの形式だけです。`pivot.addFieldItem()` に空の名前を渡してもテキスト一致になるため、空白メンバーは特定できません。解決できないインデックスは受け付けられますが、何もフィルターしません。
+`cache.addFieldSharedItem(fieldIndex, value)` はキャッシュフィールドに共有項目を追加し、`pivot.addFieldItem(fieldIndex, { cacheIndex }, { visible })` は、手動フィルター項目をその共有項目インデックスで指定します。空白のピボットメンバーを特定できるのはインデックスによる形式だけです。`pivot.addFieldItem()` に空の名前を渡してもテキスト一致になるため、空白メンバーは特定できません。解決できないインデックスは受け付けられますが、何もフィルターしません。
 
 入力規則の入力では、`allowBlank` を省略すると `false` になります。空のセルを許可するには `allowBlank: true` を渡してください。
 
-AutoFilter の条件は、行の表示状態とは別に保存されます。一致するセルは `ws.evaluateAutoFilter()` で調べ、非表示の行は `ws.applyAutoFilter()` で更新します。`ws.clearAutoFilter()` は AutoFilter の範囲を残したまま条件を削除します。`ws.validateValue()` は提案された値を保存せずに検証し、`ws.getInvalidCells()` は既存の違反を列挙します。
+AutoFilter の条件は、行の表示状態とは別に保存されます。一致するセルは `ws.evaluateAutoFilter()` で調べ、非表示の行は `ws.applyAutoFilter()` で更新します。`ws.clearAutoFilterCriteria()` は AutoFilter の範囲を残したまま条件を削除します。`ws.validateValue()` は提案された値を保存せずに検証し、`ws.getInvalidCells()` は既存の違反を列挙します。
 
 `formulon.getImageInfo(bytes)` は、ワークブックに触れずに PNG、JPEG、GIF、BMP の寸法を読み取ります。`ws.listDrawings()` はアンカー付きオブジェクトを `Drawing` ハンドルとして文書順に返します。`picture.getProperties()` は画像のバイト列をコピーし、`ws.addPicture()` は既存の描画内容を保ち、`ws.removeDrawing()` は画像、グラフ、図形、スライサーのフレームを削除して、ほかのオブジェクトが参照していなければメディアも解放します。グラフのメソッドは [グラフ](/ja/workbook/charts) に記載があります。スレッドコメントのメソッドは返信を含み、ユーザーのリストは `wb.listPeople()` などで管理します。コメントやメンションが参照しているユーザーの削除は失敗します。
 

@@ -30,18 +30,19 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 
 `ws.chart(99)` は、シートにオブジェクト 99 がなければ `StatusCode.NotFound` の `FormulonError` を、オブジェクトがグラフでなければ `StatusCode.InvalidArgument` を投げます。
 
-`ChartProperties` には、名前、説明、タイトル、凡例、`blanksAs`、`plotVisibleOnly`、`plots`、`axes`、非表示のカテゴリ、`source` が含まれます。`source` はすべての系列の元になった範囲、方向、見出しのフラグを記録し、系列が共通の範囲を持たない場合は `null` です。各プロットは種類、グループ化、系列ごとの参照、塗りつぶし、線、マーカー、データ要素、データラベルを持ちます。作成できる 7 種類以外のグラフ（レーダー、株価、サーフェスなど）も読み取れます。`ChartPlotType` はすべてのプロットグループを表し、`isChartex`、`isPivotChart`、`onChartsheet` で特殊な形式を判別できます。
+`ChartProperties` には、名前、説明、タイトル、凡例、`blanksAs`、`plotVisibleOnly`、`plots`、`axes`、`filter`、`source` が含まれます。`filter` はグラフフィルターが隠す `{ hiddenSeries, hiddenCategories }` で、フィルターがなければ 2 つの空リストです。`source` は `ChartSource` で、すべての系列の元になった `range`（`SheetRect`）、方向、見出しのフラグを記録し、系列が共通の範囲を持たない場合は `null` です。各プロットは種類、グループ化、系列ごとの参照、塗りつぶし、線、マーカー、データ要素、データラベルを持ちます。作成できる 7 種類以外のグラフ（レーダー、株価、サーフェスなど）も読み取れます。`ChartPlotType` はすべてのプロットグループを表し、`isChartex`、`isPivotChart`、`onChartsheet` で特殊な形式を判別できます。
 
-`data` は Excel の規則で各系列を数値に解決したものです。`domain` は `ChartDomain`（`Category` または `Xy`）です。`categories` にラベルが入り、`series` の `values` には要素ごとに `states`（`ChartPointState` の `Value`、`Gap`、`Connect`）が対応します。解決できなかった参照は `unresolved` に並びます。解決済み系列は x 値の数値書式 `xFormatCode`（Python は `x_format_code`）も持ちます。`getPreview` は `source`、`direction`、`headerRow`、`headerColumn`、`blanksAs`、`plotVisibleOnly`、`naAsBlank` を受け取るので、エディターは別のソース範囲を確定する前に、何がプロットされるかを表示できます。
+`data` は Excel の規則で各系列を数値に解決したものです。`domain` は `ChartDomain`（`Category` または `Xy`）です。`categories` にラベルが入り、`series` の `values` には要素ごとに `states`（`ChartPointState` の `Value`、`Gap`、`Connect`）が対応します。解決できなかった参照は `unresolved` に並びます。解決済み系列は x 値の数値書式 `xFormatCode`（Python は `x_format_code`）も持ちます。`getPreview` は `range`、`direction`、`headerRow`、`headerColumn`、`blanksAs`、`plotVisibleOnly`、`naAsBlank` を受け取るので、エディターは別のソース範囲を確定する前に、何がプロットされるかを表示できます。
 
 ## グラフの作成
 
-`ws.addChart(options)` は A1 形式の矩形からグラフを作り、新しい `Chart` を返します（Python は `ws.add_chart(kind, source, ...)`）。作成できる種類は `ChartInsertKind` の 7 つ、`Column`、`Bar`、`Line`、`Area`、`Pie`、`Scatter`、`Doughnut` です。
+`ws.addChart(options)` は範囲からグラフを作り、新しい `Chart` を返します（Python は `ws.add_chart(ChartInsertInput(...))`）。`type` は `ChartPlotType` の `Bar`、`Line`、`Area`、`Pie`、`Doughnut`、`Scatter` のいずれかで、それ以外のプロットの種類は `StatusCode.InvalidArgument` で失敗します。縦棒グラフは `Bar` に `barDirection: ChartBarDirection.Col`（既定値）を指定したものです。
 
 | オプション | 意味 |
 | --- | --- |
-| `kind`、`source` | 必須です。`source` はシート名付きでも、`sheet` 上の範囲でも構いません。 |
-| `grouping` | `Clustered`、`Stacked`、`PercentStacked`、`Standard`。縦棒、横棒、折れ線、面に適用されます。 |
+| `type`、`range` | 必須です。`range` は `SheetRect` か A1 形式の範囲で、シート名のない範囲は受け取るシートで解決されます。 |
+| `barDirection` | `ChartBarDirection` の `Col` または `Bar`。`Bar` 型にだけ指定でき、ほかの種類に明示すると `TypeError` です。 |
+| `grouping` | `Clustered`、`Stacked`、`PercentStacked`、`Standard`。棒、折れ線、面に適用されます。 |
 | `direction` | `Columns`、`Rows`、`Auto`（Excel に従う）。 |
 | `headerRow`、`headerColumn` | 省略すると Excel の見出し判定に従います。 |
 | `title` | 省略すると Excel の自動タイトルになります。空文字列ならタイトルなしです。 |
@@ -56,22 +57,22 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 
 | メソッド | 編集する内容 |
 | --- | --- |
-| `setType(plot, kind, grouping?)` | プロットグループの種類を置き換え、各系列の参照、index、順序を保ちます。系列の色、線、データ要素の書式は Excel の種類変更規則に従います。 |
+| `setType(plot, type, { barDirection?, grouping? })` | プロットグループの種類を置き換え、各系列の参照、index、順序を保ちます。`type` は上記の作成できる種類のいずれかで、`barDirection` は `Bar` にだけ、`grouping` は棒、折れ線、面に適用されます。`getProperties().plots[plot]` はそのまま `type`、`barDirection`、`grouping` として渡せます。系列の色、線、データ要素の書式は Excel の種類変更規則に従います。 |
 | `setTitle(title)` | タイトル文字列、削除を表す `null`、またはタイトルオブジェクトを受け取ります。 |
-| `updateLegend(patch)` | `patch` は `{ position, overlay, hiddenSeries }` です。省略したキーは値を保つため、`{ position: ChartLegendPosition.Right }` は `overlay` を変えません。凡例のないグラフでは、パッチから凡例を作り、省略したキーは Excel の既定（`Right`、`false`、`[]`）になります。`position` と `hiddenSeries` に `null` は渡せません。Python は `chart.update_legend(position=..., overlay=...)` です。 |
+| `updateLegend(patch)` | `patch` は `{ position, overlay, hiddenEntries }` です。`hiddenEntries` は隠す凡例項目の `c:idx` で、グラフフィルターが隠す系列とは独立しています。省略したキーは値を保つため、`{ position: ChartLegendPosition.Right }` は `overlay` を変えません。凡例のないグラフでは、パッチから凡例を作り、省略したキーは Excel の既定（`Right`、`false`、`[]`）になります。どのキーにも `null` は渡せません。Python は `chart.update_legend(position=..., overlay=..., hidden_entries=...)` です。 |
 | `setLegend(legend)` | 凡例を `ChartLegend` レコード（`getProperties().legend` が返すものなど）で置き換え、`null` なら削除します。Python は `chart.set_legend(None)` です。 |
-| `updateAxis(axisId, patch)` | 表示、タイトル、`min`、`max`、`majorUnit`、`numberFormat`、`majorGridlines`、`reversed`、`logBase`、`crosses` と `crossesAt`、`tickLabelPosition`（`ChartTickLabelPosition`）。 |
-| `updateDisplay(patch)` | `blanksAs`（`BlanksAs` の `Zero`、`Gap`、`Span`）、`plotVisibleOnly`、`naAsBlank`。空白セルの扱い、非表示セルを除外するかどうか、`#N/A` を空白として描くかどうか。 |
+| `updateAxis(axisId, patch)` | 表示、タイトル、`min`、`max`、`majorUnit`、`minorUnit`、`numberFormat`、`sourceLinked`、`majorGridlines`、`minorGridlines`、`position`（`ChartAxisPosition`）、`reversed`、`logBase`、`crosses` と `crossesAt`、`tickLabelPosition`（`ChartTickLabelPosition`）。 |
+| `updateDisplay(patch)` | `blanksAs`（`BlanksAs` の `Zero`、`Gap`、`Span`）、`plotVisibleOnly`、`naAsBlank`。空白セルの扱い、非表示セルを除外するかどうか、`#N/A` を空白として描くかどうか。さらに `style`（グラフスタイル 1 から 48）。 |
 | `updateSeries(plot, seriesIndex, patch)` | 系列の参照、塗りつぶし、線、マーカー、スムージング、データラベル。 |
-| `updatePoint(plot, seriesIndex, pointIndex, patch)` | データ要素 1 点の塗りつぶし、線、マーカーを、既存の設定にマージします。 |
+| `updatePoint(plot, seriesIndex, pointIndex, patch)` | データ要素 1 点の塗りつぶし、線、マーカーを、既存の設定にマージします。空のパッチは何も変えず、設定が空になったデータ要素は設定を失います。 |
 | `setPoint(plot, seriesIndex, pointIndex, point)` | 設定を `ChartPoint` レコードで置き換え、`null` なら削除します。 |
 | `updatePlot(plot, patch)` | `gapWidthPct`、`overlap`、`firstSliceAngleDeg`、`varyColors`、`holeSize`。 |
-| `setFilter(hiddenSeries, hiddenCategories)` | グラフフィルターを置き換えます。 |
-| `setSource({ source, direction, headerRow?, headerColumn? })` | 新しい範囲から全系列を作り直します。グラフの種類と系列ごとの書式は index で引き継がれ、フィルターは解除されます。 |
+| `setFilter({ hiddenSeries?, hiddenCategories? })` | グラフフィルターを置き換えます。省略したリストは何も隠しません。`getProperties()` の `filter` はそのまま渡せます。 |
+| `setSource({ range, direction, headerRow?, headerColumn? })` | 新しい範囲（`SheetRect`、またはグラフのシート上の A1 形式の範囲）から全系列を作り直します。グラフの種類と系列ごとの書式は index で引き継がれ、フィルターは解除されます。 |
 | `addSeries(plot, patch)` | 系列を末尾に追加します。パッチには `values`（散布図では `y`）が必要です。 |
 | `removeSeries(plot, seriesIndex)` | 系列を削除します。 |
 
-パッチでは、`undefined` のフィールドは変更なし、`null` は削除を表します。Python ではパッチのフィールドがキーワード専用引数（`chart.update_plot(0, gap_width_pct=80)`）で、既定値の `UNCHANGED` は変更なし、`None` は削除です。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。プロットの種類にないフィールドは拒否されます。`holeSize`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `ChartTickLabelPosition`（`NextTo`、`High`、`Low`、`None`）で、`null` で既定に戻ります。色は入力では `'#RRGGBB'` 文字列か `Color` オブジェクトで、読み戻すと `Color` オブジェクト（`rgb` は `0xAARRGGBB`）になり、色がなければ `null` です。
+パッチでは、`undefined` のフィールドは変更なしで、`null` は削除の形があるフィールドだけが削除を表します。軸では `title`、`min`、`max`、`majorUnit`、`minorUnit`、`numberFormat`、`logBase`、`tickLabelPosition`、系列では `name`、`categories`、`x`、`marker`、`labels` です。ほかのキーに `null` を渡すと `TypeError` で、空のパッチは何も変えません。Python ではパッチのフィールドがキーワード専用引数（`chart.update_plot(0, gap_width_pct=80)`）で、既定値の `UNCHANGED` は変更なし、`None` は削除です。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。プロットの種類にないフィールドは拒否されます。`holeSize`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、範囲の端を `null` にすると自動になり、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `ChartTickLabelPosition`（`NextTo`、`High`、`Low`、`None`）で、`null` で既定に戻ります。色は入力では `'#RRGGBB'` 文字列か `Color` オブジェクトで、読み戻すと `Color` オブジェクト（`rgb` は `0xAARRGGBB`）になり、色がなければ `null` です。
 
 `setTitle` は文字列、`null`、`{ kind, text?, formula? }`（Python は `ChartTitle`）を受け取ります。`ChartTitleKind.Auto` を指定すると Excel の自動タイトルに戻ります。`updateAxis` の `title` パッチにも同じタイトルオブジェクトを指定できます。マーカー記号には `x`、`star`、`plus`、`dot`、`dash` があります。`picture` マーカーは読み取れますが、マーカーパッチから設定できません。
 
@@ -90,7 +91,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 ::: code-group
 
 ```js [JavaScript]
-import createFormulon, { ChartInsertKind, ChartLegendPosition } from '@libraz/formulon'
+import createFormulon, { ChartBarDirection, ChartLegendPosition, ChartPlotType } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
@@ -99,8 +100,9 @@ const rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4',
 ws.setValues('A1', rows)
 
 const chart = ws.addChart({
-  kind: ChartInsertKind.Column,
-  source: 'A1:B5',
+  type: ChartPlotType.Bar,
+  barDirection: ChartBarDirection.Col,
+  range: 'A1:B5',
   title: 'Sales by quarter',
   legend: ChartLegendPosition.Right,
   placement: { anchor: { row: 6, col: 0 } },
@@ -117,17 +119,18 @@ console.log(data.categories.labels, Array.from(data.series[0].values)) // [ 'Q1'
 ```
 
 ```python [Python]
-from formulon import ChartInsertKind, ChartLegendPosition, DrawingAnchor, Workbook
+from formulon import ChartBarDirection, ChartInsertInput, ChartLegendPosition, ChartPlotType, DrawingAnchor, PictureInput, Workbook
 
 rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws.set_values('A1', rows)
 
-    chart = ws.add_chart(
-        ChartInsertKind.COLUMN, 'A1:B5',
-        title='Sales by quarter', legend=ChartLegendPosition.RIGHT, anchor=DrawingAnchor(row=6, col=0),
-    )
+    chart = ws.add_chart(ChartInsertInput(
+        type=ChartPlotType.BAR, bar_direction=ChartBarDirection.COLUMN, range='A1:B5',
+        title='Sales by quarter', legend=ChartLegendPosition.RIGHT,
+        placement=PictureInput(anchor=DrawingAnchor(row=6, col=0)),
+    ))
 
     props = chart.get_properties()
     series_idx = props.plots[0].series[0].index

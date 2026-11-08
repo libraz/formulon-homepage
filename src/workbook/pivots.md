@@ -32,7 +32,7 @@ ws.setValues('A1', [
 ])
 
 const cache = wb.addPivotCache()
-cache.setWorksheetSource({ ref: 'A1:C3', sheet: 'Sheet1' })
+cache.setWorksheetSource({ range: 'A1:C3', sheet: 'Sheet1' })
 for (const name of ['Region', 'Product', 'Sales']) cache.addField(name)
 for (const [region, product, sales] of [['East', 'Widget', 10], ['West', 'Gadget', 30]]) {
   const record = cache.addRecord()
@@ -60,7 +60,7 @@ console.log(labels, ws.getValue('E1')) // E1 holds the projected header
 ```python [Python]
 from formulon import (
     PivotAggregation, PivotAxis, PivotDataFieldInput, PivotFieldInput, PivotInput,
-    Workbook,
+    PivotWorksheetSourceInput, Workbook,
 )
 
 with Workbook.create_default() as wb:
@@ -72,7 +72,7 @@ with Workbook.create_default() as wb:
     ])
 
     cache = wb.add_pivot_cache()
-    cache.set_worksheet_source(ref='A1:C3', sheet='Sheet1')
+    cache.set_worksheet_source(PivotWorksheetSourceInput(range='A1:C3', sheet='Sheet1'))
     for name in ('Region', 'Product', 'Sales'):
         cache.add_field(name)
     for region, product, sales in [('East', 'Widget', 10), ('West', 'Gadget', 30)]:
@@ -128,7 +128,7 @@ Pivot a small sales table below. The source rows sit in a read-only `formulon-ce
 
 ## Inspect the projected result
 
-`pivot.getLayout()` / `get_layout()` returns the projected `rect` (`null` when there is none) and `cells`; each cell has `row`, `col`, `value` (a tagged `Value`), `kind` (`PivotCellKind`), `depth`, `fieldName`, and `numberFormat`. It evaluates the pivot and writes nothing. The engine writes the report into the worksheet cells when the pivot is created or edited; after a cache or record change `pivot.isProjectionPending()` is `true` and the sheet cells are stale until `pivot.project()` runs. Saving preserves the PivotTable definition and cache for Excel to render and refresh.
+`pivot.getLayout()` / `get_layout()` returns the projected `range` (`null` when there is none) and `cells`; each cell has `row`, `col`, `value` (a tagged `Value`), `kind` (`PivotCellKind`), `depth`, `fieldName`, and `numberFormat`. It evaluates the pivot and writes nothing. The engine writes the report into the worksheet cells when the pivot is created or edited; after a cache or record change `pivot.isProjectionPending()` is `true` and the sheet cells are stale until `pivot.project()` runs. Saving preserves the PivotTable definition and cache for Excel to render and refresh.
 
 The layout snippet follows the same live-workbook rule: run it while the workbook is open, or repeat the setup in a new workbook.
 
@@ -149,16 +149,16 @@ for cell in layout.cells:
 
 ## Configure an existing pivot
 
-Each structural setting is its own call on the `Pivot` handle; properties of a field or an item are changed with one patch call, `updateField` and `updateFieldItem`, in which an omitted key keeps its value and `null` clears a nullable one. Fields and items are addressed by the index the add call returned. Python uses the snake_case name unless the table shows otherwise.
+Each structural setting is its own call on the `Pivot` handle; properties of a field or an item are changed with one patch call, `updateField` and `updateFieldItem`, in which an omitted key keeps its value and `null` clears a key that has a cleared form (`customName`, `numberFormat` and `sortByField` on a field, `caption` on an item). The whole patch is checked first and applied atomically, so a rejected key changes nothing, and an empty patch changes nothing. Fields and items are addressed by the index the add call returned. Python uses the snake_case name unless the table shows otherwise.
 
 | Task | JavaScript (`pivot`) |
 | --- | --- |
 | Compact, tabular, or outline form | `setReportLayout`, `getReportLayout` (Python: `set_report_layout`) |
 | Grand totals, name, anchor | `updateGrandTotals`, `rename`, `setAnchor` |
 | Field placement and order | `setFieldAxis`, `setRowFieldOrder`, `setColumnFieldOrder` |
-| Sort | `setFieldSort` |
+| Sort and expansion | `updateField(field, { sortOrder, sortByField, showDetail })` |
 | Subtotals | `addFieldSubtotalFn`, `clearFieldSubtotalFns`, `updateField(field, { subtotalTop })` |
-| Field properties | `updateField(field, { customName, numberFormat, defaultSubtotal, insertBlankRow, fillDownLabels, showAll, subtotalTop })` (Python: `update_field(field, custom_name=…)`) |
+| Field properties | `updateField(field, { customName, numberFormat, defaultSubtotal, insertBlankRow, fillDownLabels, showAll, subtotalTop, sortOrder, sortByField, showDetail })` (Python: `update_field(field, custom_name=…)`) |
 | Show or hide items | `addFieldItem`, `updateFieldItem(field, item, { visible, showDetail, caption })`, `clearFieldItems` |
 | Value fields | `addDataField`, `setDataField`, `clearDataFields` |
 | Label and value filters | `addFilter`, `listFilters`, `removeFilter`, `clearFilters` |
@@ -186,7 +186,7 @@ A pivot's definition can be read back whether it was built in the session or loa
 
 A data field added or replaced with no name is named from the profile's pivot wording, such as `Sum of Sales` under an English profile and `合計 / Sales` under `ja_JP`.
 
-`pivot.setFieldSort(fieldIndex, order, { byField })` (Python `set_field_sort(field_index, order, by_field=None)`; C `fm_sheet_set_pivot_field_sort`) takes a `PivotSortOrder`: `Manual` (`0`, Excel's default), `Ascending` (`1`), or `Descending` (`2`) — `PivotSortOrder.MANUAL` / `ASCENDING` / `DESCENDING` in Python and `FM_PIVOT_SORT_ORDER_MANUAL` / `_ASCENDING` / `_DESCENDING` in C; any other value is rejected. `Manual` keeps the field's items in the order they were added with `addFieldItem()` and takes no by-field key; it is saved as `sortType="manual"`. For the other orders an empty by-field key sorts by label. An item added by label binds to the cache's shared item of that label, so its saved `<item x>` matches the cache.
+`pivot.updateField(fieldIndex, { sortOrder, sortByField })` (Python `update_field(field_index, sort_order=..., sort_by_field=...)`; C `fm_sheet_update_pivot_field`) takes a `PivotSortOrder`: `Manual` (`0`, Excel's default), `Ascending` (`1`), or `Descending` (`2`) — `PivotSortOrder.MANUAL` / `ASCENDING` / `DESCENDING` in Python and `FM_PIVOT_SORT_ORDER_MANUAL` / `_ASCENDING` / `_DESCENDING` in C; any other value is rejected. `Manual` keeps the field's items in the order they were added with `addFieldItem()` and takes no `sortByField`; a `Manual` order with a `sortByField` is `StatusCode.InvalidArgument`, and the order is saved as `sortType="manual"`. For the other orders a `null` or empty `sortByField` sorts by label. `showDetail` expands or collapses every item of the field; a read reports it as `true` only when every item and the default marker are expanded. An item added by label binds to the cache's shared item of that label, so its saved `<item x>` matches the cache.
 
 `addField()` and `setFieldAxis()` keep the row and column field orders in step with the field's axis, so a field added on the row or column axis appears without a separate order call. A pivot's fields are positional over its cache's fields, so the index `addField()` returns is the cache field's position, and adding the same source name again updates that field. `setRowFieldOrder()` / `setColumnFieldOrder()` set the axis's whole membership: fields left out of the list leave the axis, and a duplicate index is rejected. `clearFields()` empties both orders and removes the fields.
 
@@ -200,7 +200,7 @@ A filter added with `pivot.addFilter()` affects `pivot.getLayout()` and `GETPIVO
 
 ### Group dates by an explicit day interval
 
-`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })` groups a date field the way Excel's Group command does. `periods` is a mask of `PivotDatePeriod` bits (`Seconds`, `Minutes`, `Hours`, `Days`, `Months`, `Quarters`, `Years`), and each period becomes a group field appended to the pivot cache, finest first. `PivotDatePeriod.Days` with `intervalDays` above 1 is Excel's interval-based grouping; there is no separate week granularity, so use `intervalDays: 7` / `interval_days=7` for a seven-day bucket. The snippets below assume a separate pivot whose cache includes an `OrderDate` field; `dateField` is the index returned when that field is added. `calendar` defaults to `PivotCalendar.Gregorian` and `intervalDays` to `1`. A `start` or `end` that is left out lets the engine use the field's data minimum as Start and the data maximum plus one day as End; an explicit one is a `CivilTime` or a `Date` (Python `date` or `datetime`), read through its local fields. Labels use the bucket's date range; values below or above an explicit window are labelled `<start` or `>end`. A zero interval, an interval above 1 combined with any period but `Days`, a Start after End, an empty or unknown mask, or a field that holds anything but dates is rejected with `StatusCode.InvalidArgument`.
+`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })` (Python `set_field_date_group(field_index, PivotDateGroupInput(...))`) groups a date field the way Excel's Group command does. `periods` is a mask of `PivotDatePeriod` bits (`Seconds`, `Minutes`, `Hours`, `Days`, `Months`, `Quarters`, `Years`), and each period becomes a group field appended to the pivot cache, finest first. `PivotDatePeriod.Days` with `intervalDays` above 1 is Excel's interval-based grouping; there is no separate week granularity, so use `intervalDays: 7` / `interval_days=7` for a seven-day bucket. The snippets below assume a separate pivot whose cache includes an `OrderDate` field; `dateField` is the index returned when that field is added. `calendar` defaults to `PivotCalendar.Gregorian` and `intervalDays` to `1`. A `start` or `end` that is left out lets the engine use the field's data minimum as Start and the data maximum plus one day as End; an explicit one is a `CivilTime` or a `Date` (Python `date` or `datetime`), read through its local fields. Labels use the bucket's date range; values below or above an explicit window are labelled `<start` or `>end`. A zero interval, an interval above 1 combined with any period but `Days`, a Start after End, an empty or unknown mask, or a field that holds anything but dates is rejected with `StatusCode.InvalidArgument`.
 
 The date field index is the integer returned by `pivot.addField()`:
 
@@ -216,8 +216,8 @@ pivot.setFieldDateGroup(dateField, {
 
 ```python [Python]
 pivot.set_field_date_group(
-    date_field, periods=PivotDatePeriod.DAYS, calendar=PivotCalendar.GREGORIAN,
-    interval_days=7,
+    date_field,
+    PivotDateGroupInput(periods=PivotDatePeriod.DAYS, calendar=PivotCalendar.GREGORIAN, interval_days=7),
 )
 ```
 

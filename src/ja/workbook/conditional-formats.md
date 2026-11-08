@@ -116,12 +116,12 @@ Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメ�
 
 | `kind`（`CfMatchKind`） | 一致の種類 | 読む項目 |
 | --- | --- | --- |
-| `DifferentialFormat` | 差分書式 | `dxfIndexEngaged`、`dxfIndex` |
+| `DifferentialFormat` | 差分書式 | `dxfIndex`（ルールが書式を適用しない場合は `null`） |
 | `ColorScale` | カラースケール | `color` |
-| `DataBar` | データバー | `barLengthPct`、`barAxisPositionPct`、`barIsNegative`、`barFill`、`barBorderEngaged`、`barBorder`、`barGradient`、`barDirection` |
-| `IconSet` | アイコンセット | `iconSetName`、`iconIndex` |
+| `DataBar` | データバー | `bar`: `lengthPct`、`axisPositionPct`、`isNegative`、`fill`、`border`（枠線を描かないバーでは `null`）、`gradient`、`direction` |
+| `IconSet` | アイコンセット | `icon`: `setName`、`index` |
 
-一致結果の色は `Color` オブジェクトで、`rgb` は `0xAARRGGBB` です。Python は snake_case の項目名と、`IntEnum` の `CfMatchKind` を使います。
+一致結果は `kind` で区別される 4 つの形のいずれかで、それぞれ自分の種類の項目だけを持つため、TypeScript では `if (m.kind === CfMatchKind.DataBar) m.bar` で型が絞り込まれます。どの形にも `priority` があります。一致結果の色は `Color` オブジェクトで、`rgb` は `0xAARRGGBB` です。Python の `CfMatch` は `kind`、`priority`、メンバー `dxf_index`、`color`、`bar`、`icon` を持ち、その種類で使わないものは `None` です。項目名は snake_case で、種類は `IntEnum` の `CfMatchKind` です。
 
 `today` は日付ルールが比較の基準にする日付で、`CivilTime` か `Date`（Python は `date` か `datetime`）を渡し、ローカルの年月日時分秒として読みます。省略すると、ワークブックに固定した時刻（`wb.setPinnedNow()`）があればそれを、なければローカルの今日を使います。現在のローカル日付を渡す場合は次のようにします。
 
@@ -173,7 +173,7 @@ with Workbook.create_default() as wb:
 
 ## カラースケール、データバー、アイコンセット
 
-視覚ルールは、セルの値がしきい値のどこに位置するかで描画を決めます。しきい値は値オブジェクトで、`type`（`CfValueObjectType` の `Number`、`Percent`、`Percentile`、`Min`、`Max`、`Formula`、`AutoMin`、`AutoMax`）、種類に応じて必要な `value` 文字列、`gte` を持ちます。色は `'#RRGGBB'` 文字列か `Color` オブジェクトです。
+視覚ルールは、セルの値がしきい値のどこに位置するかで描画を決めます。しきい値は値オブジェクトで、`type`（`CfValueObjectType` の `Number`、`Percent`、`Percentile`、`Min`、`Max`、`Formula`、`AutoMin`、`AutoMax`）、種類に応じて必要な `value` 文字列（その種類に値がなければ読み取りでは `null`）、`gte` を持ちます。読み取りが返すしきい値は、そのままルールの入力に渡せます。色は `'#RRGGBB'` 文字列か `Color` オブジェクトです。
 
 ::: code-group
 
@@ -212,8 +212,8 @@ for (const cell of ws.evaluateCfRange(ranges)) {
       const { rgb } = m.color
       return `rgb(${(rgb >>> 16) & 255},${(rgb >>> 8) & 255},${rgb & 255})`
     }
-    if (m.kind === CfMatchKind.DataBar) return `bar ${m.barLengthPct.toFixed(1)}%`
-    return `icon ${m.iconIndex}`
+    if (m.kind === CfMatchKind.DataBar) return `bar ${m.bar.lengthPct.toFixed(1)}%`
+    return `icon ${m.icon.index}`
   })
   console.log(cell.row, parts.join(' | '))
 }
@@ -249,7 +249,7 @@ with Workbook.create_default() as wb:
     for cell in ws.evaluate_cf_range(ranges):
         color, bar, icon = (m for m in cell.matches if m.kind != CfMatchKind.DIFFERENTIAL_FORMAT)
         r, g, b = (color.color.rgb >> 16) & 255, (color.color.rgb >> 8) & 255, color.color.rgb & 255
-        print(cell.row, (r, g, b), round(bar.bar_length_pct, 1), icon.icon_index)
+        print(cell.row, (r, g, b), round(bar.bar.length_pct, 1), icon.icon.index)
     # 0 (248, 105, 107) 10.0 0
     # 1 (198, 133, 112) 36.7 1
     # 2 (149, 162, 118) 63.3 1

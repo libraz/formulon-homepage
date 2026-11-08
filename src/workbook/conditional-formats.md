@@ -112,16 +112,16 @@ A `cellIs` rule compares with worksheet semantics: a blank cell is `0` against a
 
 ## Evaluate a range
 
-`ws.evaluateCfRange(range, { today })` / `ws.evaluate_cf_range(rect, today=None)` evaluates every rule on the sheet against the inclusive `CellRect`. It does not change the workbook. The result is a list of `{ row, col, matches }` that holds only cells that matched at least one rule, each with its matches in priority order:
+`ws.evaluateCfRange(range, { today })` / `ws.evaluate_cf_range(range, today=None)` evaluates every rule on the sheet against the inclusive `CellRect`. It does not change the workbook. The result is a list of `{ row, col, matches }` that holds only cells that matched at least one rule, each with its matches in priority order:
 
 | `kind` (`CfMatchKind`) | Match | Fields to read |
 | --- | --- | --- |
-| `DifferentialFormat` | Differential format | `dxfIndexEngaged`, `dxfIndex` |
+| `DifferentialFormat` | Differential format | `dxfIndex` (`null` when the rule applies no format) |
 | `ColorScale` | Color scale | `color` |
-| `DataBar` | Data bar | `barLengthPct`, `barAxisPositionPct`, `barIsNegative`, `barFill`, `barBorderEngaged`, `barBorder`, `barGradient`, `barDirection` |
-| `IconSet` | Icon set | `iconSetName`, `iconIndex` |
+| `DataBar` | Data bar | `bar`: `lengthPct`, `axisPositionPct`, `isNegative`, `fill`, `border` (`null` when the bar draws none), `gradient`, `direction` |
+| `IconSet` | Icon set | `icon`: `setName`, `index` |
 
-Colours in a match are `Color` objects whose `rgb` is `0xAARRGGBB`. Python uses the snake-case field names and the `CfMatchKind` `IntEnum`.
+A match is one of four shapes told apart by `kind`, and each carries only the fields of its kind, so `if (m.kind === CfMatchKind.DataBar) m.bar` narrows in TypeScript; every shape also has `priority`. Colours in a match are `Color` objects whose `rgb` is `0xAARRGGBB`. Python's `CfMatch` has `kind`, `priority` and the members `dxf_index`, `color`, `bar` and `icon`, the ones the kind does not use being `None`, with the snake-case field names and the `CfMatchKind` `IntEnum`.
 
 `today` is the date that time-period rules compare against: a `CivilTime` or a `Date` (Python `date` or `datetime`), read as local wall-clock fields. Left out, it is the pinned clock when the workbook has one (`wb.setPinnedNow()`), else the local date. To pass the current local date:
 
@@ -173,7 +173,7 @@ with Workbook.create_default() as wb:
 
 ## Color scales, data bars, and icon sets
 
-Visual rules position a cell between thresholds. Each threshold is a value object with a `type` (a `CfValueObjectType`: `Number`, `Percent`, `Percentile`, `Min`, `Max`, `Formula`, `AutoMin`, `AutoMax`), a `value` string where the type needs one, and `gte`. Colours are `'#RRGGBB'` strings or `Color` objects.
+Visual rules position a cell between thresholds. Each threshold is a value object with a `type` (a `CfValueObjectType`: `Number`, `Percent`, `Percentile`, `Min`, `Max`, `Formula`, `AutoMin`, `AutoMax`), a `value` string where the type needs one (`null` on a read for a type that has none), and `gte`. The threshold a read returns passes back to a rule input as is. Colours are `'#RRGGBB'` strings or `Color` objects.
 
 ::: code-group
 
@@ -212,8 +212,8 @@ for (const cell of ws.evaluateCfRange(ranges)) {
       const { rgb } = m.color
       return `rgb(${(rgb >>> 16) & 255},${(rgb >>> 8) & 255},${rgb & 255})`
     }
-    if (m.kind === CfMatchKind.DataBar) return `bar ${m.barLengthPct.toFixed(1)}%`
-    return `icon ${m.iconIndex}`
+    if (m.kind === CfMatchKind.DataBar) return `bar ${m.bar.lengthPct.toFixed(1)}%`
+    return `icon ${m.icon.index}`
   })
   console.log(cell.row, parts.join(' | '))
 }
@@ -249,7 +249,7 @@ with Workbook.create_default() as wb:
     for cell in ws.evaluate_cf_range(ranges):
         color, bar, icon = (m for m in cell.matches if m.kind != CfMatchKind.DIFFERENTIAL_FORMAT)
         r, g, b = (color.color.rgb >> 16) & 255, (color.color.rgb >> 8) & 255, color.color.rgb & 255
-        print(cell.row, (r, g, b), round(bar.bar_length_pct, 1), icon.icon_index)
+        print(cell.row, (r, g, b), round(bar.bar.length_pct, 1), icon.icon.index)
     # 0 (248, 105, 107) 10.0 0
     # 1 (198, 133, 112) 36.7 1
     # 2 (149, 162, 118) 63.3 1

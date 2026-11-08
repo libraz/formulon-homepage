@@ -54,11 +54,11 @@ Formulon は、数学、統計、論理、テキスト、日付 / 時刻、検�
 
 ### 配列数式と LAMBDA のテキスト
 
-従来の配列数式（CSE）は、1 つの数式で矩形を埋めます。`ws.setArrayFormula({ rect, formula })`（Python は `set_array_formula(ArrayFormula(rect=..., formula=...))`）で保存すると、次の計算で結果がブロックに配られます。`ws.getArrayFormula(cell)`（Python は `get_array_formula`）は、ブロックのどのセルでも同じレコードを返し、ブロックの外では `null`（Python は `None`）を返します。動的配列のスピルは配列数式ではないので、`ws.getSpillInfo()` で読みます。矩形が別の配列と一部だけ重なる場合、結合範囲、データテーブル、ピボットテーブルをまたぐ場合、複数セルでテーブルをまたぐ場合は拒否されます。左上のセルへ書き込むとブロック全体が置き換わり、ブロックを消すにはこの方法を使います。ブロックのほかのセルへの書き込みは拒否されます。
+従来の配列数式（CSE）は、1 つの数式で矩形を埋めます。`ws.setArrayFormula({ range, formula })`（Python は `set_array_formula(ArrayFormula(range=..., formula=...))`。`range` は `CellRect` かそのシート上の A1 形式の範囲）で保存すると、次の計算で結果がブロックに配られます。`ws.getArrayFormula(cell)`（Python は `get_array_formula`）は、ブロックのどのセルでも同じレコードを返し、ブロックの外では `null`（Python は `None`）を返します。動的配列のスピルは配列数式ではないので、`ws.getSpillInfo()` で読みます。矩形が別の配列と一部だけ重なる場合、結合範囲、データテーブル、ピボットテーブルをまたぐ場合、複数セルでテーブルをまたぐ場合は拒否されます。左上のセルへ書き込むとブロック全体が置き換わり、ブロックを消すにはこの方法を使います。ブロックのほかのセルへの書き込みは拒否されます。
 
 ```ts
 ws.setValues('A1', [[1, 2], [3, 4]])
-ws.setArrayFormula({ rect: { firstRow: 0, firstCol: 3, lastRow: 1, lastCol: 4 }, formula: '=A1:B2*2' })
+ws.setArrayFormula({ range: { firstRow: 0, firstCol: 3, lastRow: 1, lastCol: 4 }, formula: '=A1:B2*2' })
 console.log(ws.getValues('D1:E2')) // [[2, 4], [6, 8]]
 ```
 

@@ -59,16 +59,18 @@ int main(void) {
 先頭のメンバーが `uint32_t struct_size` の構造体はレコードです。呼び出し側は、コンパイル時の型の `sizeof` を `struct_size` に設定します。入力レコードにも出力レコードにも当てはまり、`FM_STRUCT_INIT(T)` で設定できます。C では初期化子 `{.struct_size = sizeof(T)}` に、C++ では `fm_struct_init<T>()` の呼び出しに展開されます。どちらもほかのフィールドは 0 です。
 
 ```c
-fm_defined_name_input_t name = FM_STRUCT_INIT(fm_defined_name_input_t);
+fm_defined_name_t name = FM_STRUCT_INIT(fm_defined_name_t);
 name.name = "Rate";
 name.formula = "=0.05";
 name.local_sheet_id = -1; /* ワークブックスコープ */
 fm_status_t status = fm_workbook_set_defined_name(wb, &name);
 ```
 
+パッチレコードは、値のほかにキーごとの `<key>_op` メンバーを持ちます。`FM_CHART_PATCH_OP_KEEP`（0）はそのキーに触れず、`FM_CHART_PATCH_OP_SET` は値を書き込み、`FM_CHART_PATCH_OP_CLEAR` は削除します。`CLEAR` を受け付けるのは消去できるキーだけで、それ以外では `FM_STATUS_INVALID_ARGUMENT` を返します。ゼロ初期化したパッチは何も変更せず、すべてのキーを検査してから適用します。`fm_pivot_field_patch_t`、`fm_pivot_item_patch_t`、グラフのパッチがこの形です。
+
 ライブラリが最初に定めたレコードのレイアウトより小さい `struct_size` は `FM_STATUS_INVALID_ARGUMENT` を返します。それより大きい値では、ライブラリが知っているフィールドの範囲だけを読み書きし、出力レコードの `struct_size` は書き換えません。レコードにフィールドが増えるのは末尾だけです。それ以外の構造体（座標、`fm_value_t`、`fm_color_spec_t`、矩形、配列の要素、値として埋め込まれる構造体）は値型で、固定されています。フィールドの追加、削除、並べ替えは起きません。
 
-`FM_VERSION_MAJOR`、`FM_VERSION_MINOR`、`FM_VERSION_PATCH`、`FM_VERSION_NUMBER` はヘッダーのバージョンをコンパイル時に、`fm_get_version()` と `fm_get_version_number()` はリンクしたライブラリのバージョンを実行時に返します。`FM_CHECK_VERSION()` は、リンクしたライブラリのメジャーとマイナーがヘッダーと同じとき非 0 です。関数の削除や意味の変更はなく、新しいデータは新しい関数で提供されます。
+`FM_VERSION_MAJOR`、`FM_VERSION_MINOR`、`FM_VERSION_PATCH`、`FM_VERSION_NUMBER` はヘッダーのバージョンをコンパイル時に、`fm_get_version()` と `fm_get_version_number()` はリンクしたライブラリのバージョンを実行時に返します。`FM_CHECK_VERSION()` は、リンクしたライブラリのメジャーとマイナーがヘッダーと同じとき非 0 です。このリリースで削除した関数と、シグネチャが変わった関数は、[アップグレードガイド](/ja/guides/upgrading#c-とコマンドライン)の C の表にまとめています。
 
 ## シート単位の関数
 
@@ -89,11 +91,11 @@ C ABI にはシートのハンドルがありません。名前が `fm_sheet_` �
 | 値 | 有効期間 |
 | --- | --- |
 | `fm_workbook_t *` | owned（`fm_workbook_destroy` まで）。`NULL` でも構いません。 |
-| `fm_workbook_save`、`fm_workbook_save_as`、`fm_workbook_save_with_diagnostics`、`fm_sheet_snapshot_range_style`、`fm_sheet_snapshot_drawing` が返すバイト列 | owned（`fm_buffer_destroy` まで）。`free()` や `delete[]` は使いません。 |
+| `fm_workbook_save`、`fm_workbook_save_as`、`fm_workbook_save_with_diagnostics`、`fm_sheet_snapshot_range_xfs`、`fm_sheet_snapshot_drawing` が返すバイト列 | owned（`fm_buffer_destroy` まで）。`free()` や `delete[]` は使いません。 |
 | `fm_value_t.u.text` とテキスト取得結果 | transient。次の読み取りの成功、変更、ハンドル破棄の前にコピーします。 |
 | エラーメッセージとコンテキスト、`fm_localize_formula` / `fm_canonicalize_formula` が返す数式テキスト | transient。スレッドごとで、同じスレッドの次の API 呼び出し（数式テキストはどちらかの関数の次の呼び出し）まで有効です。 |
 | `fm_get_version()`、`fm_get_status_name()`、`fm_get_error_display_name()`、関数名、ロケール情報 | static |
-| `fm_cell_range_t *`、`fm_pagination_t *`、`fm_cf_results_t *`、`fm_cell_nodes_t *`、`fm_pivot_cells_t *` | owned（それぞれ `fm_cell_range_destroy`、`fm_pagination_destroy`、`fm_cf_results_destroy`、`fm_cell_nodes_destroy`、`fm_pivot_cells_destroy` まで）。スナップショットから読んだ文字列は破棄まで有効です。 |
+| `fm_cell_range_t *`、`fm_pagination_t *`、`fm_cf_results_t *`、`fm_cell_nodes_t *`、`fm_pivot_report_t *` | owned（それぞれ `fm_cell_range_destroy`、`fm_pagination_destroy`、`fm_cf_results_destroy`、`fm_cell_nodes_destroy`、`fm_pivot_report_destroy` まで）。スナップショットから読んだ文字列は破棄まで有効です。 |
 
 所有するハンドルやバッファを返す呼び出しは、検証の前に出力を `NULL`（長さは `0`）にし、失敗時もそのまま残します。`fm_buffer_destroy(NULL)` も安全なので、例のように無条件で後処理できます。
 
@@ -133,15 +135,15 @@ C ABI にはシートのハンドルがありません。名前が `fm_sheet_` �
 
 `fm_workbook_get_profile_id()` と `fm_workbook_set_profile_id()` は、Excel プロファイルを ID 文字列（`{mac,win}-365-<locale>`、28 個）で読み取り・選択します。getter が返すポインタは static です。レコードの色のフィールドはすべて `fm_color_spec_t`（`kind`、AARRGGBB の `rgb`、`theme`、`tint`、`indexed`）で、テーマ色・インデックス色・自動色はセレクターなので `fm_workbook_resolve_color` で実色にします。
 
-`fm_workbook_get_iterative()` は `enabled`、`max_iterations`、`max_change` を出力引数に書き込みます。`fm_workbook_set_iterative()` は `fm_iterative_settings_patch_t` を受け取り、負のフィールドはその設定を変更せず、反復回数の上限を `32767` に制限します。getter は制限後の値を返します。`fm_workbook_set_pinned_now()` は時計を `fm_civil_time_t` に固定し、`fm_workbook_clear_pinned_now()` は固定を解除します。`fm_sheet_set_visibility()` は `FM_SHEET_VISIBLE`、`FM_SHEET_HIDDEN`、`FM_SHEET_VERY_HIDDEN` を受け取り、`fm_sheet_get_view()` は `fm_sheet_view_t` に 3 状態の `visibility` を返します。
+`fm_workbook_get_iterative()` は `enabled`、`max_iterations`、`max_change` を出力引数に書き込みます。`fm_workbook_update_iterative()` は `fm_iterative_settings_patch_t` を受け取り、負のフィールドはその設定を変更せず、反復回数の上限を `32767` に制限します。getter は制限後の値を返します。`fm_workbook_set_pinned_now()` は時計を `fm_civil_time_t` に固定し、`NULL` を渡すと固定を解除します。`fm_sheet_set_visibility()` は `FM_SHEET_VISIBLE`、`FM_SHEET_HIDDEN`、`FM_SHEET_VERY_HIDDEN` を受け取り、`fm_sheet_get_view()` は `fm_sheet_view_t` に 3 状態の `visibility` を返します。
 
-ワークシートの印刷設定 API は、ページ設定、余白、印刷オプション、ヘッダー / フッター、印刷範囲、印刷タイトル、手動の行 / 列改ページを扱います（フィット印刷のフラグを持つ `fm_sheet_set_page_setup`、`fm_sheet_set_page_margins`、`fm_sheet_set_print_options`、`fm_sheet_set_header_footer`、`fm_sheet_set_print_area`、`fm_sheet_set_print_titles`、`fm_sheet_add_row_break`、`fm_sheet_add_column_break`）。`fm_sheet_get_print_options` と `fm_sheet_get_header_footer` は、印刷オプションとヘッダー / フッターを読み戻します。`_xml` で終わる設定 API（`fm_sheet_set_page_setup_xml` など）は、保存前に整形式でサイズ制限内の断片かを検証します。`fm_sheet_set_range_xf_index()` はセル書式（XF）インデックスを両端を含む矩形へ適用し、書式付きの空セルを作成します。
+ワークシートの印刷設定 API は、ページ設定、余白、印刷オプション、ヘッダー / フッター、印刷範囲、印刷タイトル、手動の行 / 列改ページを扱います（フィット印刷のフラグを持つ `fm_sheet_update_page_setup`、`fm_sheet_update_page_margins`、`fm_sheet_update_print_options`、`fm_sheet_update_header_footer`、`fm_sheet_set_print_area`、`fm_sheet_set_print_titles`、`fm_sheet_set_row_break`、`fm_sheet_set_column_break`）。`fm_sheet_get_print_options` と `fm_sheet_get_header_footer` は、印刷オプションとヘッダー / フッターを読み戻します。`_xml` で終わる設定 API（`fm_sheet_set_page_setup_xml` など）は、保存前に整形式でサイズ制限内の断片かを検証します。`fm_sheet_set_range_xf_index()` はセル書式（XF）インデックスを両端を含む矩形へ適用し、書式付きの空セルを作成します。
 
 ピボットの `number_format`（`fm_pivot_field_spec_t`、データフィールドの spec、ピボットフィールドの setter）は、`0.00%` のような書式コードです。数字だけの文字列も、数値書式の ID ではなく書式コードとして読まれます。
 
-テーブルやピボットのインデックスは、ほかのものを追加・削除すると変わります。`fm_workbook_get_table_runtime_id` と `fm_sheet_get_pivot_runtime_id` は、ワークブックハンドルが存在する間オブジェクトに付いて回る ID を返します（0 でなく、再利用されず、保存されません）。`fm_workbook_resolve_table_runtime_id` と `fm_sheet_resolve_pivot_runtime_id` は ID を現在のインデックスに戻し、オブジェクトが削除されていれば `FM_STATUS_NOT_FOUND` を返します。
+テーブルやピボットのインデックスは、ほかのものを追加・削除すると変わります。`fm_sheet_get_table_runtime_id` と `fm_sheet_get_pivot_runtime_id` は、ワークブックハンドルが存在する間オブジェクトに付いて回る ID を返します（0 でなく、再利用されず、保存されません）。`fm_workbook_resolve_table_runtime_id` と `fm_sheet_resolve_pivot_runtime_id` は ID を現在のインデックスに戻し、オブジェクトが削除されていれば `FM_STATUS_NOT_FOUND` を返します。
 
-`fm_sheet_add_pivot_field_shared_item()` はキャッシュの共有項目インデックスで手動フィルター項目を指定します。空白のピボット項目を表現できる形式で、ラベル形式の `fm_sheet_add_pivot_field_item()` に空文字列を渡しても指定できません。
+`fm_sheet_add_pivot_field_item_by_cache_index()` はキャッシュの共有項目インデックスで手動フィルター項目を指定します。空白のピボット項目を表現できる形式で、ラベル形式の `fm_sheet_add_pivot_field_item()` に空文字列を渡しても指定できません。
 
 外部ワークブック参照はメタデータとキャッシュ済み値を入力にします。XLSX と XLSB の読み込みは `[1]Sheet1!A1` のようなインデックス形式と、`[Book1.xlsx]Sheet1!A1` のような名前 / パス形式の両方を受け付けます。エンジンはパッケージに保存された値だけを使い、参照先のワークブックを開いたりネットワークへアクセスしたりしません。`fm_workbook_get_external_link_count()` と `fm_workbook_get_external_link()` でリンクレコードを取得し、ホスト側で互換性を確認できます。
 
@@ -149,7 +151,7 @@ C ABI にはシートのハンドルがありません。名前が `fm_sheet_` �
 
 FFI のレイアウトでレコードを写すバインディングは、フィールドの順序、サイズ、パディングを `formulon_c.h` から取ります。ヘッダーが正です。レコードの `struct_size` はクライアントがコンパイルしたときのレイアウトを表すため、古いヘッダーでビルドしたクライアントも新しいライブラリでそのまま動きます。値型のレイアウトは変わりません。`fm_locale_facts_t` は `collation_measured` を持ち、実測したテキスト照合とそれ以外のロケール情報を区別します。
 
-`fm_sheet_format_defaults_t` は `default_col_width`、`default_row_height`、`base_col_width`、`has_default_col_width`、`has_default_row_height`、`custom_height`、`zero_height` に続けて `effective_default_col_width` と `effective_default_row_height` を持ちます。列幅は、`<col width>` が持つのと同じ、列のパディングを含む保存幅で、高さはポイント単位です。`fm_sheet_get_format_defaults()` は、保存された既定値、または `base_col_width` と標準フォントから導出した値から effective フィールドを埋めます（Calibri 11・基準幅 8 の保存幅は `9.140625` で、表示は 8.43、行の高さは `102/7` ポイントです）。`fm_sheet_set_format_defaults()` は effective フィールドを無視し、負数・NaN・無限大の既定値を拒否します。
+`fm_sheet_format_defaults_t` は `default_column_width_chars`、`default_row_height_pt`、`base_column_width_chars`、`has_default_column_width_chars`、`has_default_row_height_pt`、`custom_height`、`zero_height` に続けて `effective_default_column_width_chars` と `effective_default_row_height_pt` を持ちます。列幅は、`<col width>` が持つのと同じ、列のパディングを含む保存幅で、高さはポイント単位です。`fm_sheet_get_format_defaults()` は、保存された既定値、または `base_column_width_chars` と標準フォントから導出した値から effective フィールドを埋めます（Calibri 11・基準幅 8 の保存幅は `9.140625` で、表示は 8.43、行の高さは `102/7` ポイントです）。`fm_sheet_update_format_defaults()` は effective フィールドを無視し、負数・NaN・無限大の既定値を拒否します。
 
 関数メタデータは構造情報で、ロケールに依存しません。Excel の表示名を必要とするホストは、プロファイル単位の関数を使います。
 
@@ -179,7 +181,7 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 
 名前付きスタイルは、`name`、`xf_id`、`builtin_id`、`i_level`、`hidden`、`custom_builtin` を持つ `fm_cell_style_record_t` で表します。`fm_workbook_get_cell_style()` で読み取り、`fm_workbook_set_cell_style()` で追加または置換します。`xf_id` は名前付きスタイルの `cellStyleXfs` テーブルを指します。`builtin_id` は `0..53`、カスタムスタイルでは `FM_CELL_STYLE_BUILTIN_ID_NONE` です。`i_level` は組み込みの `RowLevel_n` / `ColLevel_n` スタイルで `0..6`、それ以外では `0` です。読み取り結果の `name` はワークブックが所有し、setter は入力文字列をコピーします。
 
-行と列のスタイル（`fm_sheet_set_column_style()`、`fm_sheet_set_row_style()` と対応する `clear` 関数）、`fm_sheet_clear_cell_xf_index()`、`fm_sheet_get_range_style_bases()` → `fm_sheet_remap_range_style()` による変更と、その取り消しに使う `fm_sheet_snapshot_range_style()` / `fm_sheet_restore_range_style()` は [ワークブック操作](/ja/workbook/operations) の規則に従います。スナップショットは不透明なバイト列で、`fm_buffer_destroy()` で解放します。テーマのスクリプト別フォント（`fm_workbook_get_theme_script_font_count()` / `_at()`、`fm_workbook_set_theme_script_font()`）は [表示とレイアウト](/ja/workbook/presentation) を参照してください。
+行と列のスタイル（`fm_sheet_set_column_xf_index()`、`fm_sheet_set_row_xf_index()` と対応する `reset` 関数）、`fm_sheet_reset_cell_xf_index()`、`fm_sheet_get_range_xf_bases()` / `fm_sheet_get_range_xf_bases_excluding()` → `fm_sheet_remap_range_xfs()` による変更と、その取り消しに使う `fm_sheet_snapshot_range_xfs()` / `fm_sheet_restore_range_xfs()` は [ワークブック操作](/ja/workbook/operations) の規則に従います。スナップショットは不透明なバイト列で、`fm_buffer_destroy()` で解放します。テーマのスクリプト別フォント（`fm_workbook_get_theme_script_font_count()` / `_at()`、`fm_workbook_set_theme_script_font()`）は [表示とレイアウト](/ja/workbook/presentation) を参照してください。
 
 ## 関数群
 

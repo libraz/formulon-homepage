@@ -54,11 +54,11 @@ The reference forms `A1:.A10`, `A1.:A10`, and `A1.:.A10` trim blank rows or colu
 
 ### Array formulas and LAMBDA text
 
-A legacy array (CSE) formula fills a rectangle with one formula. `ws.setArrayFormula({ rect, formula })` (Python `set_array_formula(ArrayFormula(rect=..., formula=...))`) stores it, and the next calculation distributes the result over the block. `ws.getArrayFormula(cell)` (Python `get_array_formula`) returns the same record for every cell of the block, and `null` (Python `None`) outside any block. A dynamic-array spill is not an array formula; read it through `ws.getSpillInfo()`. The call is refused when the rectangle partially overlaps another array, crosses a merged area, a data table or a PivotTable, or, for more than one cell, a table. Writing to the top-left cell replaces the whole block, which is how a block is cleared; a write to any other cell of it is refused.
+A legacy array (CSE) formula fills a rectangle with one formula. `ws.setArrayFormula({ range, formula })` (Python `set_array_formula(ArrayFormula(range=..., formula=...))`; `range` is a `CellRect` or an A1 range on the sheet) stores it, and the next calculation distributes the result over the block. `ws.getArrayFormula(cell)` (Python `get_array_formula`) returns the same record for every cell of the block, and `null` (Python `None`) outside any block. A dynamic-array spill is not an array formula; read it through `ws.getSpillInfo()`. The call is refused when the rectangle partially overlaps another array, crosses a merged area, a data table or a PivotTable, or, for more than one cell, a table. Writing to the top-left cell replaces the whole block, which is how a block is cleared; a write to any other cell of it is refused.
 
 ```ts
 ws.setValues('A1', [[1, 2], [3, 4]])
-ws.setArrayFormula({ rect: { firstRow: 0, firstCol: 3, lastRow: 1, lastCol: 4 }, formula: '=A1:B2*2' })
+ws.setArrayFormula({ range: { firstRow: 0, firstCol: 3, lastRow: 1, lastCol: 4 }, formula: '=A1:B2*2' })
 console.log(ws.getValues('D1:E2')) // [[2, 4], [6, 8]]
 ```
 

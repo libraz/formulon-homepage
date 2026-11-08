@@ -20,9 +20,9 @@ These operations do not run recalculation themselves. After a state-changing ope
 
 ## Typed AutoFilters
 
-`ws.getAutoFilter()` and `table.getAutoFilter()` return the `AutoFilter`, or `null` when no filter exists. An `AutoFilter` contains an inclusive `range` (a `CellRect`, including its header; `setAutoFilter` also takes an A1 string such as `'A1:A3'` in JavaScript), ordered `columns`, and optional `sort`. Each `AutoFilterColumn.colId` is an offset from the first column of the range. `FilterKind` selects `Values`, `Custom`, `Top10`, `Dynamic`, `Color`, or `Icon`; the corresponding fields carry values, date groups, operators, thresholds, colours, or icons. A custom condition always states its `operator1` (and `operator2`) as a `ComparisonOperator`; it takes `Equal`, `NotEqual`, `LessThan`, `LessThanOrEqual`, `GreaterThan` and `GreaterThanOrEqual`, and `Between` or `NotBetween` there throws `StatusCode.InvalidArgument`. A sort condition's `descending` is a boolean. `SortBy`, `SortMethod`, and `DateTimeGrouping` describe sort and date-group state.
+`ws.getAutoFilter()` and `table.getAutoFilter()` return the `AutoFilter`, or `null` when no filter exists. An `AutoFilter` contains an inclusive `range` (a `CellRect`, including its header; `setAutoFilter` also takes an A1 string such as `'A1:A3'` as `range`, in JavaScript and Python), ordered `columns`, and optional `sort`. Each `AutoFilterColumn.columnOffset` is an offset from the first column of the range. `FilterKind` selects `Values`, `Custom`, `Top10`, `Dynamic`, `Color`, or `Icon`; the corresponding fields carry values, date groups, operators, thresholds, colours, or icons. A custom column lists its one or two `conditions`, each `{ operator, value }` with a `ComparisonOperator` and the `<customFilter val>` text (the list is empty for any other kind, and any other count is `StatusCode.InvalidArgument`); an operator takes `Equal`, `NotEqual`, `LessThan`, `LessThanOrEqual`, `GreaterThan` and `GreaterThanOrEqual`, and `Between` or `NotBetween` throws `StatusCode.InvalidArgument`. A sort condition's `descending` is a boolean. `SortBy`, `SortMethod`, and `DateTimeGrouping` describe sort and date-group state.
 
-`setAutoFilter` replaces a sheet filter but does not change row visibility. `evaluateAutoFilter` is read-only and returns an `AutoFilterEval`: `firstRow` plus a Boolean `match` array for body rows. `applyAutoFilter` hides excluded rows, shows matching rows, and marks dependent formulas such as `SUBTOTAL` and `AGGREGATE` dirty; the next read recomputes their values. It throws `StatusCode.NotFound` when the sheet has no filter. `clearAutoFilterCriteria` drops criteria and shows all body rows. `setAutoFilter(null)` removes the definition while leaving visibility unchanged, and does nothing when there is none. `Table` has the same five members under the same names (`getAutoFilter`, `setAutoFilter`, `evaluateAutoFilter`, `applyAutoFilter`, `clearAutoFilterCriteria`); Python uses snake_case.
+`setAutoFilter` replaces a sheet filter but does not change row visibility. `evaluateAutoFilter` is read-only and returns an `AutoFilterEval`: `firstRow` (a row position) plus a Boolean `match` array for body rows. `applyAutoFilter` hides excluded rows, shows matching rows, and marks dependent formulas such as `SUBTOTAL` and `AGGREGATE` dirty; the next read recomputes their values. It throws `StatusCode.NotFound` when the sheet has no filter. `clearAutoFilterCriteria` drops criteria and shows all body rows. `setAutoFilter(null)` removes the definition while leaving visibility unchanged, and does nothing when there is none. `Table` has the same five members under the same names (`getAutoFilter`, `setAutoFilter`, `evaluateAutoFilter`, `applyAutoFilter`, `clearAutoFilterCriteria`); Python uses snake_case.
 
 Typed writes retain `xr:uid`, `calendarType`, `extLst`, and unknown AutoFilter attributes that the model does not interpret.
 
@@ -62,7 +62,7 @@ ws.setValues('A1', [['Name'], ['Ada'], ['Bob']])
 // Fields a criterion does not use may be left out; they read as zero, false or empty.
 ws.setAutoFilter({
   range: 'A1:A3',
-  columns: [{ colId: 0, kind: FilterKind.Values, values: ['Ada'] }],
+  columns: [{ columnOffset: 0, kind: FilterKind.Values, values: ['Ada'] }],
   sort: null,
 })
 console.log(ws.evaluateAutoFilter().match) // [ true, false ]
@@ -76,12 +76,12 @@ console.log(ws.validateValue('B1', 'Done').valid) // false
 ```
 
 ```python [Python]
-from formulon import AutoFilter, AutoFilterColumn, CellRect, DataValidationInput, FilterKind, ValidationType, Workbook
+from formulon import AutoFilterColumn, AutoFilterInput, DataValidationInput, FilterKind, ValidationType, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1:A3"] = [["Name"], ["Ada"], ["Bob"]]
-    ws.set_auto_filter(AutoFilter(CellRect(0, 0, 2, 0), [AutoFilterColumn(0, kind=FilterKind.VALUES, values=["Ada"])]))
+    ws.set_auto_filter(AutoFilterInput("A1:A3", [AutoFilterColumn(0, kind=FilterKind.VALUES, values=["Ada"])]))
     print(ws.evaluate_auto_filter().match)  # [True, False]
     ws.add_validation(DataValidationInput(type=ValidationType.LIST, ranges="B1", formula1='"Open,Closed"'))
     print(ws.validate_value("B1", "Open").valid)  # True

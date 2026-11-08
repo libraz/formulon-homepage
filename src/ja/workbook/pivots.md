@@ -32,7 +32,7 @@ ws.setValues('A1', [
 ])
 
 const cache = wb.addPivotCache()
-cache.setWorksheetSource({ ref: 'A1:C3', sheet: 'Sheet1' })
+cache.setWorksheetSource({ range: 'A1:C3', sheet: 'Sheet1' })
 for (const name of ['Region', 'Product', 'Sales']) cache.addField(name)
 for (const [region, product, sales] of [['East', 'Widget', 10], ['West', 'Gadget', 30]]) {
   const record = cache.addRecord()
@@ -60,7 +60,7 @@ console.log(labels, ws.getValue('E1')) // E1 holds the projected header
 ```python [Python]
 from formulon import (
     PivotAggregation, PivotAxis, PivotDataFieldInput, PivotFieldInput, PivotInput,
-    Workbook,
+    PivotWorksheetSourceInput, Workbook,
 )
 
 with Workbook.create_default() as wb:
@@ -72,7 +72,7 @@ with Workbook.create_default() as wb:
     ])
 
     cache = wb.add_pivot_cache()
-    cache.set_worksheet_source(ref='A1:C3', sheet='Sheet1')
+    cache.set_worksheet_source(PivotWorksheetSourceInput(range='A1:C3', sheet='Sheet1'))
     for name in ('Region', 'Product', 'Sales'):
         cache.add_field(name)
     for region, product, sales in [('East', 'Widget', 10), ('West', 'Gadget', 30)]:
@@ -128,7 +128,7 @@ pivot.add_field_item(0, cache_index=2, visible=False)  # field_index=0
 
 ## 投影結果を調べる
 
-`pivot.getLayout()` / `get_layout()` は、投影した `rect`（なければ `null`）と `cells` を返します。各セルは `row`、`col`、`value`、`kind`（`PivotCellKind`）、`depth`、`fieldName`、`numberFormat` を持ちます。ピボットを評価するだけで、何も書き込みません。エンジンはピボットの作成時や編集時にレポートをワークシートのセルへ書き込みます。キャッシュやレコードを変更すると `pivot.isProjectionPending()` が `true` になり、`pivot.project()` を実行するまでシートのセルは古いままです。保存するとピボットテーブルの定義とキャッシュが保持され、Excel が表示と更新を行えます。
+`pivot.getLayout()` / `get_layout()` は、投影した `range`（なければ `null`）と `cells` を返します。各セルは `row`、`col`、`value`、`kind`（`PivotCellKind`）、`depth`、`fieldName`、`numberFormat` を持ちます。ピボットを評価するだけで、何も書き込みません。エンジンはピボットの作成時や編集時にレポートをワークシートのセルへ書き込みます。キャッシュやレコードを変更すると `pivot.isProjectionPending()` が `true` になり、`pivot.project()` を実行するまでシートのセルは古いままです。保存するとピボットテーブルの定義とキャッシュが保持され、Excel が表示と更新を行えます。
 
 投影結果のコードも同じライフサイクル規則に従います。ワークブックを開いたまま実行するか、新しいワークブックでセットアップを繰り返してください。
 
@@ -149,7 +149,7 @@ for cell in layout.cells:
 
 ## 既存のピボットを設定する
 
-構造を変える設定ごとに、`Pivot` ハンドルの個別のメソッドがあります。フィールドやアイテムのプロパティは、パッチを取る `updateField` と `updateFieldItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去できるキーを消去します。フィールドとアイテムは、追加の呼び出しが返したインデックスで指定します。表に別名がない限り、Python では snake_case の名前を使います。
+構造を変える設定ごとに、`Pivot` ハンドルの個別のメソッドがあります。フィールドやアイテムのプロパティは、パッチを取る `updateField` と `updateFieldItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去の形があるキー（フィールドの `customName`、`numberFormat`、`sortByField`、アイテムの `caption`）を消去します。パッチ全体を先に検査してから原子的に適用するため、拒否されたキーがあれば何も変わらず、空のパッチも何も変えません。フィールドとアイテムは、追加の呼び出しが返したインデックスで指定します。表に別名がない限り、Python では snake_case の名前を使います。
 
 | 作業 | JavaScript（`pivot`） |
 | --- | --- |
@@ -158,7 +158,7 @@ for cell in layout.cells:
 | フィールドの配置と順序 | `setFieldAxis`、`setRowFieldOrder`、`setColumnFieldOrder` |
 | 並べ替え | `setFieldSort` |
 | 小計 | `addFieldSubtotalFn`、`clearFieldSubtotalFns`、`updateField(field, { subtotalTop })` |
-| フィールドのプロパティ | `updateField(field, { customName, numberFormat, defaultSubtotal, insertBlankRow, fillDownLabels, showAll, subtotalTop })`（Python は `update_field(field, custom_name=…)`） |
+| フィールドのプロパティ | `updateField(field, { customName, numberFormat, defaultSubtotal, insertBlankRow, fillDownLabels, showAll, subtotalTop, sortOrder, sortByField, showDetail })`（Python は `update_field(field, custom_name=…)`） |
 | アイテムの表示・非表示 | `addFieldItem`、`updateFieldItem(field, item, { visible, showDetail, caption })`、`clearFieldItems` |
 | 値フィールド | `addDataField`、`setDataField`、`clearDataFields` |
 | ラベルフィルターと値フィルター | `addFilter`、`listFilters`、`removeFilter`、`clearFilters` |
@@ -186,7 +186,7 @@ for cell in layout.cells:
 
 名前を指定せずに追加または置換したデータフィールドには、プロファイルのピボット用語から名前が付きます。英語のプロファイルでは `Sum of Sales`、`ja_JP` では `合計 / Sales` です。
 
-`pivot.setFieldSort(fieldIndex, order, { byField })`（Python は `set_field_sort(field_index, order, by_field=None)`、C は `fm_sheet_set_pivot_field_sort`）は `PivotSortOrder` を受け取ります。`Manual`（`0`。Excel の既定）、`Ascending`（`1`）、`Descending`（`2`）のいずれかで、Python では `PivotSortOrder.MANUAL` / `ASCENDING` / `DESCENDING`、C では `FM_PIVOT_SORT_ORDER_MANUAL` / `_ASCENDING` / `_DESCENDING` です。それ以外の値は拒否されます。`Manual` はフィールドのアイテムを `addFieldItem()` で追加した順に保ち、by-field キーは取りません。保存時は `sortType="manual"` になります。それ以外の順序では、by-field キーが空ならラベルで並べ替えます。ラベルで追加したアイテムはキャッシュの共有アイテムのうち同じラベルのものに結び付くため、保存される `<item x>` はキャッシュと一致します。
+`pivot.updateField(fieldIndex, { sortOrder, sortByField })`（Python は `update_field(field_index, sort_order=..., sort_by_field=...)`、C は `fm_sheet_update_pivot_field`）は `PivotSortOrder` を受け取ります。`Manual`（`0`。Excel の既定）、`Ascending`（`1`）、`Descending`（`2`）のいずれかで、Python では `PivotSortOrder.MANUAL` / `ASCENDING` / `DESCENDING`、C では `FM_PIVOT_SORT_ORDER_MANUAL` / `_ASCENDING` / `_DESCENDING` です。それ以外の値は拒否されます。`Manual` はフィールドのアイテムを `addFieldItem()` で追加した順に保ち、`sortByField` は取りません。`Manual` と `sortByField` の組み合わせは `StatusCode.InvalidArgument` で、保存時は `sortType="manual"` になります。それ以外の順序では、`sortByField` が `null` か空ならラベルで並べ替えます。`showDetail` はフィールドのすべてのアイテムを展開または折りたたみます。読み取りでは、すべてのアイテムと既定のマーカーが展開されているときだけ `true` です。ラベルで追加したアイテムはキャッシュの共有アイテムのうち同じラベルのものに結び付くため、保存される `<item x>` はキャッシュと一致します。
 
 `addField()` と `setFieldAxis()` は、行フィールドと列フィールドの順序をフィールドの配置先に合わせて保ちます。行軸や列軸に追加したフィールドは、順序を別に設定しなくても表示されます。ピボットのフィールドはキャッシュのフィールドと位置で対応するため、`addField()` が返すインデックスはキャッシュフィールドの位置で、同じ元の名前を再び追加するとそのフィールドを更新します。`setRowFieldOrder()` / `setColumnFieldOrder()` は軸のメンバー全体を設定し、リストに含めなかったフィールドは軸から外れ、重複するインデックスは拒否されます。`clearFields()` は両方の順序を空にし、フィールドを削除します。
 
@@ -200,7 +200,7 @@ for cell in layout.cells:
 
 ### 日付を明示した日数単位でグループ化する
 
-`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })` は、Excel の「グループ化」コマンドと同じように日付フィールドをグループ化します。`periods` は `PivotDatePeriod` のビット（`Seconds`、`Minutes`、`Hours`、`Days`、`Months`、`Quarters`、`Years`）の組み合わせで、各期間はグループ用のフィールドとしてピボットキャッシュの末尾に細かい順に追加されます。`PivotDatePeriod.Days` で `intervalDays` を 1 より大きくすると、Excel の日数間隔によるグループ化です。週専用の粒度はないため、7 日単位なら `intervalDays: 7` / `interval_days=7` を使います。以下のコードは、`OrderDate` フィールドを持つ別のピボットを前提にしています。`dateField` には、そのフィールドを追加したときに返されたインデックスを渡します。`calendar` の既定は `PivotCalendar.Gregorian`、`intervalDays` は `1` です。`start` / `end` を省略すると、フィールドのデータ最小値を開始値、データ最大値に 1 日を加えた値を終了値として自動設定します。明示する場合は `CivilTime` か `Date`（Python は `date` か `datetime`）で、ローカルの年月日時分秒として読みます。ラベルは単位区間の日付範囲になり、明示した範囲より前後の値は `<start` / `>end` と表示されます。単位が 0、`Days` 以外の期間と組み合わせた 1 より大きい日数間隔、開始値が終了値より後、空または未知のマスク、日付以外を含むフィールドは `StatusCode.InvalidArgument` で拒否されます。
+`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })`（Python は `set_field_date_group(field_index, PivotDateGroupInput(...))`）は、Excel の「グループ化」コマンドと同じように日付フィールドをグループ化します。`periods` は `PivotDatePeriod` のビット（`Seconds`、`Minutes`、`Hours`、`Days`、`Months`、`Quarters`、`Years`）の組み合わせで、各期間はグループ用のフィールドとしてピボットキャッシュの末尾に細かい順に追加されます。`PivotDatePeriod.Days` で `intervalDays` を 1 より大きくすると、Excel の日数間隔によるグループ化です。週専用の粒度はないため、7 日単位なら `intervalDays: 7` / `interval_days=7` を使います。以下のコードは、`OrderDate` フィールドを持つ別のピボットを前提にしています。`dateField` には、そのフィールドを追加したときに返されたインデックスを渡します。`calendar` の既定は `PivotCalendar.Gregorian`、`intervalDays` は `1` です。`start` / `end` を省略すると、フィールドのデータ最小値を開始値、データ最大値に 1 日を加えた値を終了値として自動設定します。明示する場合は `CivilTime` か `Date`（Python は `date` か `datetime`）で、ローカルの年月日時分秒として読みます。ラベルは単位区間の日付範囲になり、明示した範囲より前後の値は `<start` / `>end` と表示されます。単位が 0、`Days` 以外の期間と組み合わせた 1 より大きい日数間隔、開始値が終了値より後、空または未知のマスク、日付以外を含むフィールドは `StatusCode.InvalidArgument` で拒否されます。
 
 日付フィールドのインデックスには `pivot.addField()` の戻り値を使います。
 
@@ -216,8 +216,8 @@ pivot.setFieldDateGroup(dateField, {
 
 ```python [Python]
 pivot.set_field_date_group(
-    date_field, periods=PivotDatePeriod.DAYS, calendar=PivotCalendar.GREGORIAN,
-    interval_days=7,
+    date_field,
+    PivotDateGroupInput(periods=PivotDatePeriod.DAYS, calendar=PivotCalendar.GREGORIAN, interval_days=7),
 )
 ```
 

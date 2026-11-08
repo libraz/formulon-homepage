@@ -77,7 +77,7 @@ The recalc engine stores per-anchor spill metadata:
 When the anchor recomputes to a different shape, dependents anywhere in the old or new spill rectangle are marked dirty.
 
 ::: tip Inspecting spill state
-`ws.getSpillInfo(row, col)` (`get_spill_info()` in Python) reports whether a cell belongs to a spill (`engaged`), whether the spill is `blocked`, and the `rect` it covers; the MCP `formulon_trace` tool reads precedents, dependents, and spill info from a session. Use these when a formula returns `#SPILL!` and you need to find what occupies the target cells.
+`ws.getSpillInfo(row, col)` (`get_spill_info()` in Python) reports whether a cell belongs to a spill (`engaged`), whether the spill is `blocked`, and the `range` it covers; the MCP `formulon_trace` tool reads precedents, dependents, and spill info from a session. Use these when a formula returns `#SPILL!` and you need to find what occupies the target cells.
 :::
 
 ## Compatibility caveats

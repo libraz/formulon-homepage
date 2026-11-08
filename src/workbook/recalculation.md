@@ -260,13 +260,13 @@ const ws = wb.sheet(0)
 ws.setNumber('B1', 10)
 ws.setFormula('B2', '=B1*2') // the formula row
 ws.setValues('A3', [[1], [2], [3]])
-ws.addDataTable({ rect: 'B3:B5', columnInput: 'B1' })
+ws.addDataTable({ range: 'B3:B5', columnInput: 'B1' })
 console.log(ws.getValue('B4')) // 4
 console.log(ws.getDataTable('B4')?.twoDimensional) // false
 ```
 
 ```python [Python]
-from formulon import Workbook
+from formulon import DataTableInput, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
@@ -274,14 +274,14 @@ with Workbook.create_default() as wb:
     ws["B1"] = 10
     ws["B2"] = "=B1*2"  # the formula row
     ws["A3:A5"] = [[1], [2], [3]]
-    ws.add_data_table("B3:B5", column_input="B1")
+    ws.add_data_table(DataTableInput("B3:B5", column_input="B1"))
     print(ws["B4"])  # 4.0
     print(ws.get_data_table("B4").two_dimensional)  # False
 ```
 
 :::
 
-- `ws.addDataTable({ rect, rowInput, columnInput })` / `ws.add_data_table(rect, row_input=..., column_input=...)` creates a table over the result range (`rect` and the input cells take A1 strings or the record forms); the range needs a row above and a column to its left, and the inputs must lie outside it. Otherwise it throws `FormulonError` with `StatusCode.DataTableInvalid` (8005), as it does for a range that overlaps another table. The result cells are filled by the next calculation.
+- `ws.addDataTable({ range, rowInput, columnInput })` / `ws.add_data_table(DataTableInput(range, row_input=..., column_input=...))` creates a table over the result range (`range` and the input cells take A1 strings or the record forms; the `DataTable` a read returns passes back as is); the range needs a row above and a column to its left, and the inputs must lie outside it. Otherwise it throws `FormulonError` with `StatusCode.DataTableInvalid` (8005), as it does for a range that overlaps another table. The result cells are filled by the next calculation.
 - `ws.getDataTable(row, col)` / `get_data_table(row, col)` returns the table whose result range contains the cell, or `null` (Python `None`) when none does. `ws.removeDataTable(row, col)` removes it and blanks its result cells.
 - The result range refuses cell writes with `StatusCode.PreconditionFailed` ("cannot change part of a data table"). Row and column inserts and deletes that cut into a table, either its result range or the header row and column, are refused with the same status; deleting the whole block removes the table. Edits outside shift the range and its input cells.
 - Deleting an input cell marks that input `deleted`, and the table evaluates to `#REF!`.
