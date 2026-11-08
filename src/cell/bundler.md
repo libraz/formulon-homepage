@@ -60,4 +60,4 @@ The engine loads once per page, so the first load's resolver decides the URL and
 - Verify that the generated `.wasm` asset is copied and served.
 - Give the mounted host a height; bundler configuration cannot provide layout size.
 
-The default loader is single-threaded, starts no workers, and does not use `SharedArrayBuffer`. Only an application that imports `@libraz/formulon/threads` directly needs `worker: { format: 'es' }` in the Vite config and the cross-origin isolation headers (`Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`).
+The default loader is single-threaded, starts no workers, and does not use `SharedArrayBuffer`. Only an application that imports `@libraz/formulon/threads` directly needs `worker: { format: 'es' }` in the Vite config and [cross-origin isolation](/runtimes/wasm#cross-origin-isolation).

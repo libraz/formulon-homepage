@@ -60,4 +60,4 @@ await Spreadsheet.mount(host, { workbook })
 - 生成された `.wasm` アセットがコピーされ、配信されることを確認します。
 - マウント先の要素に高さを指定します。バンドラ設定だけではレイアウトの高さは決まりません。
 
-標準ローダーは単一スレッドで動作し、ワーカーを起動せず、`SharedArrayBuffer` も使いません。`@libraz/formulon/threads` を直接読み込むアプリケーションだけが、Vite 設定の `worker: { format: 'es' }` とクロスオリジン分離ヘッダー（`Cross-Origin-Opener-Policy: same-origin`、`Cross-Origin-Embedder-Policy: require-corp`）を必要とします。
+標準ローダーは単一スレッドで動作し、ワーカーを起動せず、`SharedArrayBuffer` も使いません。`@libraz/formulon/threads` を直接読み込むアプリケーションだけが、Vite 設定の `worker: { format: 'es' }` と[クロスオリジン分離](/ja/runtimes/wasm#cross-origin-isolation)を必要とします。
