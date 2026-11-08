@@ -12,7 +12,7 @@ A rule applies to one or more ranges (its `ranges`) and has a type, a condition,
 
 ## Highlight values above a threshold
 
-Register the fill with `wb.addDxf()`, then add a `cellIs` rule on the sheet with `ws.addCfRule()` that points at it. The example marks values in `A1:A4` that are greater than 70.
+Register the fill with `wb.ooxml.addDxf()`, then add a `cellIs` rule on the sheet with `ws.addCfRule()` that points at it. The example marks values in `A1:A4` that are greater than 70.
 
 ::: code-group
 

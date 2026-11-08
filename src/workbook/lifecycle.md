@@ -89,7 +89,7 @@ except InvalidArgumentError as e:
 
 :::
 
-The reader builds the model from cells, formulas, styles, defined names, tables, comments, hyperlinks, merges, validations, conditional formats, pivot caches, and external-link tables. Parts it does not model are kept as passthrough bytes so the file round-trips; `wb.ooxml.listPassthroughs()` / `wb.ooxml.list_passthroughs()` lists their paths. Loading computes nothing yet: formulas are marked pending, and a pivot cache is not rebuilt from its source range, and an external reference such as `[1]Sheet1!A1` reads the values cached in the file. Formulon never opens the source workbook or fetches a network target. See [File formats](/workbook/file-formats) for what each format preserves.
+The reader builds the model from cells, formulas, styles, defined names, tables, comments, hyperlinks, merges, validations, conditional formats, pivot caches, and external-link tables. Parts it does not model are kept as passthrough bytes so the file round-trips; `wb.ooxml.listPassthroughs()` / `wb.ooxml.list_passthroughs()` lists their paths. Loading computes nothing yet: formulas are marked dirty, and a pivot cache is not rebuilt from its source range, and an external reference such as `[1]Sheet1!A1` reads the values cached in the file. Formulon never opens the source workbook or fetches a network target. See [File formats](/workbook/file-formats) for what each format preserves.
 
 ::: warning WASM workbook handles wrap native memory
 WASM `Workbook` instances own C++ memory allocated inside the WASM heap and must be released with `wb.dispose()`, or a `using wb = ...` declaration, once you are done. `dispose()` is idempotent; after it, `wb.disposed` is `true` and every call on the workbook or on one of its `Sheet` handles throws `FormulonError` with `StatusCode.BindingInvalidHandle`. Both npm packages may also release a workbook the caller forgot when the garbage collector reclaims it, but that is best-effort: the collector can run late or never, so call `dispose()` when memory must come back at a known point. Python's `with Workbook.load(...)` block calls `close()` for you, and a closed workbook raises `WorkbookClosedError`. CLI processes need no cleanup.
@@ -101,11 +101,11 @@ Cells, formulas, sheet structure, defined names, tables, styles, and many other 
 
 ## Recalculate
 
-In the default Auto calc mode the engine computes pending cells itself: before a value read and before `save()`. `wb.recalc()` computes them at a chosen moment and is what Manual mode relies on. `ws.recalcViewport(range)` updates only the pending formula cells needed for the requested output range of one sheet and leaves unrelated pending cells for later. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) reports whether edits have been made since the last full calculation; a workbook with formulas reports `true` right after `load`, and `recalcViewport` does not clear it. See [Recalculation](/workbook/recalculation) for the calc modes, volatile functions, dependency closure, and iterative calculation.
+In the default Auto calc mode the engine computes dirty cells itself: before a value read and before `save()`. `wb.recalc()` computes them at a chosen moment and is what Manual mode relies on. `ws.recalcViewport(range)` updates only the dirty formula cells needed for the requested output range of one sheet and leaves unrelated dirty cells for later. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) reports whether edits have been made since the last full calculation; a workbook with formulas reports `true` right after `load`, and `recalcViewport` does not clear it. See [Recalculation](/workbook/recalculation) for the calc modes, volatile functions, dependency closure, and iterative calculation.
 
 ## Read or save
 
-A read returns a current value without a preceding `recalc()`. `save()` computes pending cells first, so the saved bytes hold formula and cached-value pairs for downstream consumers that do not run a calculation engine:
+A read returns a current value without a preceding `recalc()`. `save()` computes dirty cells first, so the saved bytes hold formula and cached-value pairs for downstream consumers that do not run a calculation engine:
 
 ::: code-group
 

@@ -165,13 +165,13 @@ Rust のメモリ安全性には利点があります。Formulon では、OOXML 
 
 はい。ソースツリーの `packages/npm-native` は、WASM と同じ `Workbook` と `Sheet` のメソッドを、同じ引数・戻り値・`FormulonError` の失敗で提供します。`createDefault` / `createEmpty` / `createForProfile` / `load` の 4 つの静的ファクトリー、テーブルの作成、AutoFilter XML、セルスタイルなども含みます。型宣言は WASM パッケージのものから生成されるので、共通のレコードやメソッドに差はありません。
 
-どちらのパッケージにも `getMemoryUsage()` があります。セル、共有文字列、保持する未解析データ、ワークブックのメタデータを含むメモリ使用量の推定値を返し、Native Node では呼び出すと V8 への外部メモリ使用量の報告も更新されます。どちらのパッケージも、ワークブックは `dispose()`（または `using` 宣言）で解放します。Native Node では、解放し忘れた場合にガベージコレクションが処理します。同じワークブックのメソッドが実行中（たとえばコールバックの中）に `dispose()` を呼ぶと `TypeError` を送出し、ハンドルはそのまま残ります。
+どちらのパッケージにも `getMemoryUsage()` があります。セル、共有文字列、保持する未解析データ、ワークブックのメタデータを含むメモリ使用量の推定値を返し、Native Node では呼び出すと V8 への外部メモリ使用量の報告も更新されます。どちらのパッケージも、ワークブックは `dispose()`（または `using` 宣言）で解放します。Native Node では、解放し忘れた場合にガベージコレクションが処理します。同じワークブックのメソッドが実行中（たとえばコールバックの中）に `dispose()` を呼ぶと `StatusCode.GraphRecalcReentrant` の `FormulonError` を送出し、ハンドルはそのまま残ります。
 
 ソースツリー内のパッケージをビルドし、実行環境に合う `.node` バイナリを配置できるなら Native Node を選べます。ネイティブスレッドの利用や、`Workbook.load` / `save` でのメモリコピー削減を重視する用途向けです。ブラウザやネイティブアドオンを配置できない Node.js 環境では WASM を使います。
 
 ### WASM と Native Node では不正な JavaScript 引数をどう報告しますか？
 
-どちらのパッケージも、エンジン呼び出しの前にすべての位置引数を検査します。必須引数の欠落、プリミティブ型またはネストしたフィールドの型の誤り、関数でないコールバック、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError`、有限でない値・小数・範囲外の整数は `RangeError` になります。欠落した引数を既定値で補うことはありません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。形式は正しくてもエンジンが拒否する引数は `FormulonError` を送出し、たとえば `StatusCode.InvalidArgument`（2）になります。位置引数の 64 bit カーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。
+どちらのパッケージも、エンジン呼び出しの前にすべての位置引数を検査します。必須引数の欠落、プリミティブ型またはネストしたフィールドの型の誤り、関数でないコールバック、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError`、有限でない値・小数・範囲外の整数は `RangeError` になります。欠落した必須引数を既定値で補うことはありません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。形式は正しくてもエンジンが拒否する引数は `FormulonError` を送出し、たとえば `StatusCode.InvalidArgument`（2）になります。位置引数の 64 bit カーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。
 
 `Workbook.load` は `Uint8Array`、そのほかの型付き配列、`ArrayBufferView`、`ArrayBuffer` を受け取ります。画像 API には `Uint8Array` が必要です。Node の `Buffer` は `Uint8Array` なので使えますが、文字列と `Blob` は使えません（`Blob` は `await blob.arrayBuffer()` で読み取ります）。ネストした文字列項目は JavaScript の文字列または 1 バイトバッファーを受け取り、Native Node では `Buffer` も該当します。任意のオブジェクトを暗黙に文字列化することはありません。これらのバインディング入力エラーは、`FormulonError` や Excel のセルエラー値とは別のものです。詳しくは [エラーモデル](/ja/compatibility/errors) を参照してください。
 
@@ -225,11 +225,11 @@ WASM、Python、CLI、Native Node は同じ C++ コアを使います。応答�
 
 ### 値を読む前に `recalc()` を呼ぶ必要はありますか？
 
-ありません。既定の `CalcMode.Auto` では、`getValue`、`getValues`、`getDisplayText`（Python は `get_value`、`get_values`、`get_display_text`）と `save()` が、編集で未計算になったセルを先に計算してから答えます。そのため、書き込みの後に読めば新しい値が見えます。`recalc()` は「未計算のセルを今すぐ計算する」ための呼び出しとして残ります。再計算の失敗を決まった位置で表面化させたいとき、`recalcParallel` を実行するとき、`CalcMode.Manual` に切り替えて編集をまとめるときに使います。`CalcMode.Manual` では読み取りがキャッシュ値を返し、キャッシュがなければ `null`（Python は `None`）です。編集が再計算を待っているかどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で確認できます。[再計算](/ja/workbook/recalculation) を参照してください。
+ありません。既定の `CalcMode.Auto` では、`getValue`、`getValues`、`getDisplayText`（Python は `get_value`、`get_values`、`get_display_text`）と `save()` が、編集で再計算待ちになったセルを先に計算してから答えます。そのため、書き込みの後に読めば新しい値が見えます。`recalc()` は「再計算待ちのセルを今すぐ計算する」ための呼び出しとして残ります。再計算の失敗を決まった位置で表面化させたいとき、`recalcParallel` を実行するとき、`CalcMode.Manual` に切り替えて編集をまとめるときに使います。`CalcMode.Manual` では読み取りがキャッシュ値を返し、キャッシュがなければ `null`（Python は `None`）です。編集が再計算を待っているかどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で確認できます。[再計算](/ja/workbook/recalculation) を参照してください。
 
 ### ファイルに保存されている値を、再計算せずに読むには？
 
-ファイルを読み込むと数式は未計算の扱いになり、最初の読み取りか `save()` で再計算されます。ファイルが持つキャッシュ値を読むには、読み込んだ直後に `wb.setCalcMode(CalcMode.Manual)`（Python は `set_calc_mode(CalcMode.MANUAL)`）を呼びます。そのまま保存したいときは `wb.setCalcOnSave(false)` も加えます。`NOW` や `RAND` のような揮発性関数は、変更があったときか `recalc()` のときに再計算され、読み取りのたびには再計算されません。
+ファイルを読み込むと数式は再計算待ちの扱いになり、最初の読み取りか `save()` で再計算されます。ファイルが持つキャッシュ値を読むには、読み込んだ直後に `wb.setCalcMode(CalcMode.Manual)`（Python は `set_calc_mode(CalcMode.MANUAL)`）を呼びます。そのまま保存したいときは `wb.setCalcOnSave(false)` も加えます。`NOW` や `RAND` のような揮発性関数は、変更があったときか `recalc()` のときに再計算され、読み取りのたびには再計算されません。
 
 ### 読み取りが `Value` ではなく数値を返すのはなぜですか？
 

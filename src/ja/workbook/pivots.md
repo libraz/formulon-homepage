@@ -225,6 +225,44 @@ pivot.set_field_date_group(
 
 ピボットフィールドとデータフィールドの表示形式は、`#,##0.00` や `0.0%` のような書式コードで、コードそのものを渡します。組み込みの書式もコードで指定します。書式コードとして有効でない文字列は拒否されます。
 
+## 計算フィールドと計算アイテム
+
+計算フィールドは、ほかのキャッシュフィールドに対する数式を値とするキャッシュフィールドです。`cache.addCalculatedField(name, formula)`（Python は `add_calculated_field`）は、最後のキャッシュフィールドとして追加し、そのインデックスを返します。数式は英語の正規形で書き、名前を指定できるのはキャッシュフィールドだけです。空白を含む名前は `'Net Amt'` のように引用符で囲みます。追加したフィールドは、名前を指定して通常のフィールドと同じようにピボットへ配置します。`cache.setCalculatedFieldFormula(fieldIndex, formula)` は数式を置き換え、`cache.removeCalculatedField(fieldIndex)` はそのフィールドと、すべてのピボットにあるその値フィールドを削除します。
+
+計算アイテムは、1 つのフィールドのアイテムに対する数式です。`cache.addCalculatedItem(fieldIndex, name, formula)` はキャッシュフィールド `fieldIndex` に追加し、計算順での位置を返します。数式で名前を指定できるのは、そのフィールドが共有アイテムとして持っているアイテムで、`East`、`'North East'`、`Region[East]`、`Region[2]`、`Region[-1]` のように書きます。`cache.listCalculatedItems()` はアイテムを計算順に列挙し（`fieldIndex`、`name`、先頭に `=` が付く `formula`、`scoped`）、`cache.setCalculatedItemFormula(index, formula)` と `cache.removeCalculatedItem(index)` は 1 件を変更し、`cache.moveCalculatedItem(index, newIndex)` は順序を入れ替えます。Python では `list_calculated_items`、`set_calculated_item_formula`、`remove_calculated_item`、`move_calculated_item` です。
+
+::: code-group
+
+```ts [JavaScript]
+cache.addCalculatedField('Bonus', 'Sales*0.1')
+const bonusField = pivot.addField({ sourceName: 'Bonus', axis: PivotAxis.Value })
+pivot.addDataField({ name: 'Sum of Bonus', fieldIndex: bonusField, aggregation: PivotAggregation.Sum })
+
+cache.addFieldSharedItem(0, 'East')
+cache.addFieldSharedItem(0, 'West')
+cache.addCalculatedItem(0, 'Total', 'East+West')
+console.log(cache.listCalculatedItems()[0].formula) // =Region[East]+Region[West]
+```
+
+```python [Python]
+cache.add_calculated_field('Bonus', 'Sales*0.1')
+bonus_field = pivot.add_field(PivotFieldInput(source_name='Bonus', axis=PivotAxis.VALUE))
+pivot.add_data_field(PivotDataFieldInput(
+    name='Sum of Bonus', field_index=bonus_field, aggregation=PivotAggregation.SUM,
+))
+
+cache.add_field_shared_item(0, 'East')
+cache.add_field_shared_item(0, 'West')
+cache.add_calculated_item(0, 'Total', 'East+West')
+print(cache.list_calculated_items()[0].formula)  # =Region[East]+Region[West]
+```
+
+:::
+
+キャッシュのそれ以外の状態も、同じハンドルから扱えます。`cache.getRecordCount()` と `cache.clearRecords()`（Python は `get_record_count`、`clear_records`）は、レコード数を返し、レコードを破棄します。`cache.listFieldSharedItems(fieldIndex)` と `cache.clearFieldSharedItems(fieldIndex)` は、1 つのフィールドの共有アイテムを読み出し、破棄します。`cache.getWorksheetSource()` は `setWorksheetSource` で設定した参照元を返し、なければ `null`（Python は `None`）を返します。`cache.getOptions()` / `cache.setOptions(patch)` は `saveData`、`refreshOnLoad`、`missingItemsLimit` を読み書きします（`missingItemsLimit` は `0` で保持なし、最大 `1048576`、自動は JavaScript では `null`、Python では `-1`）。省略したメンバーは値を保ちます。Python ではキーワード引数で渡します（`cache.set_options(refresh_on_load=True)`）。`wb.removePivotCache(cache)`（Python は `remove_pivot_cache`）はキャッシュを削除します。ピボットがまだ参照している間は失敗します。
+
+ピボット自身にもオプションがあります。`pivot.getOptions()` / `pivot.setOptions(patch)`（Python は `get_options` / `set_options`）はピボットテーブルのオプションを読み書きし、`pivot.setFieldShowDetail(fieldIndex, on)` はフィールド全体を展開または折りたたみ、`pivot.getDataFieldDefaultName(fieldIndex, aggregation)` は新しい値フィールドに付く名前を返します。`pivot.showDetails('F2')`（または `showDetails(row, col)`、Python は `show_details`）は、値セルの元になったレコードをピボットのシートの前に挿入した新しいシートへ書き出し、そのシートを返します。
+
 ## フィールド名、範囲、再計算
 
 フィールド名は 1 つのピボットフィールドに一意に解決できなければなりません。同じ名前が異なるフィールドに使われている場合、フィルターの設定は曖昧な名前を既存のフィルターを変更せずに拒否します。値フィルターで未知のフィールド名を指定した場合も設定時に拒否されます。`GETPIVOTDATA` は、フィールド名が曖昧な場合に `#REF!` を返します。

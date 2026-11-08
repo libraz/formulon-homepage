@@ -83,7 +83,7 @@ A malformed formula already stored in an XLSX or XLSB file can still be loaded; 
 
 ## A read returns `null` or an old value
 
-In the default `Auto` mode a read computes pending cells first, so a formula cell is never stale. Under `CalcMode.Manual` a read returns the cached value, which is `null` for a formula written since the last calculation and the old result for a cell whose precedent changed. Call `recalc()` or switch back with `setCalcMode(CalcMode.Auto)`. [Recalculate a workbook](/start/recalculate#when-a-calculation-happens) lists the three behaviors.
+In the default `Auto` mode a read computes dirty cells first, so a formula cell is never stale. Under `CalcMode.Manual` a read returns the cached value, which is `null` for a formula written since the last calculation and the old result for a cell whose precedent changed. Call `recalc()` or switch back with `setCalcMode(CalcMode.Auto)`. [Recalculate a workbook](/start/recalculate#when-a-calculation-happens) lists the three behaviors.
 
 ## A validation unexpectedly rejects blank cells
 

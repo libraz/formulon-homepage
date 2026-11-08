@@ -32,11 +32,11 @@ with Workbook.load(path) as stored:
     print(stored["Sheet1"]["C1"])  # 30.0
 ```
 
-Loading a file marks its formulas pending, so the first read or `save()` recomputes them, and the saved file carries the results as cached values. The second block reloads the file in manual mode, which returns the stored values without recalculating. That is the view `load_workbook(path, data_only=True)` has: `sheet["C1"].value` is `30.0` instead of `None`. `load_workbook(path)` without `data_only` still returns the formula, so the file can go back into the same openpyxl pipeline.
+Loading a file marks its formulas dirty, so the first read or `save()` recomputes them, and the saved file carries the results as cached values. The second block reloads the file in manual mode, which returns the stored values without recalculating. That is the view `load_workbook(path, data_only=True)` has: `sheet["C1"].value` is `30.0` instead of `None`. `load_workbook(path)` without `data_only` still returns the formula, so the file can go back into the same openpyxl pipeline.
 
 ## Things to know
 
-- **Recalculate last.** Formulon writes the values it holds when `save()` runs, after recomputing anything pending. If openpyxl edits and saves the file after that, the cache is gone again.
+- **Recalculate last.** Formulon writes the values it holds when `save()` runs, after recomputing anything dirty. If openpyxl edits and saves the file after that, the cache is gone again.
 - **Pick a profile.** Text formats, decimal separators and some text functions depend on the Excel locale. The profile is not saved in the file, so call `set_profile_id` after every load. See [Locale profiles](/compatibility/locale-profiles).
 - **Pin the clock for dates.** `NOW()` and `TODAY()` read the current time. Call `set_pinned_now(datetime.datetime(...))` before reading or saving when the output must be reproducible.
 - **Check what your workbook uses.** Function coverage and the parts of `.xlsx` that survive a save are listed in [Formula coverage](/compatibility/formula-coverage) and [File format support](/compatibility/file-format-support).

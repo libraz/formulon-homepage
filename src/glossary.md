@@ -29,14 +29,14 @@ These terms describe workbook data, calculation, and the layers that expose the 
 | A1 address | A cell or range name such as `Summary!B2`; numeric API indexes start at zero instead | [Basic concepts](/start/concepts) |
 | Cached value | A formula's stored result; it may be stale until recalculation | [Recalculation](/workbook/recalculation) |
 | Display text | The string obtained by formatting a value, distinct from the raw value and formula text | [Presentation](/workbook/presentation) |
-| Dirty cell | A cell whose calculated value needs refreshing | [Recalculation](/workbook/recalculation) |
+| Dirty cell | A cell whose calculated value is out of date after an edit or a load; the cells a calculation computes | [Recalculation](/workbook/recalculation) |
 | Precedents | Cells a formula reads: A1 is a precedent of B1 when B1 contains `=A1*2` | [Dependency tracing](/workbook/recalculation) |
 | Dependents | Formula cells that read a cell: B1 is a dependent of A1 in that example | [Dependency tracing](/workbook/recalculation) |
 | Dependency graph | The relationships used to determine which formulas need recalculation and in which order | [Recalculation](/workbook/recalculation) |
 | Volatile function | A function reevaluated on recalculation even without an input edit, such as `NOW` or `RAND` | [Recalculation](/workbook/recalculation) |
 | Spill / anchor | An array formula's output area / the cell containing that formula | [Dynamic arrays](/workbook/dynamic-arrays) |
-| Partial recalculation | Refreshes requested output cells and the formulas they need; other dirty cells may remain pending | [Recalculation](/workbook/recalculation) |
-| Calc mode | `CalcMode.Auto` (the default) computes pending cells before a read or a save; `CalcMode.Manual` returns cached values until `recalc()` | [Recalculation](/workbook/recalculation) |
+| Partial recalculation | Refreshes requested output cells and the formulas they need; other cells may remain dirty | [Recalculation](/workbook/recalculation) |
+| Calc mode | `CalcMode.Auto` (the default) computes dirty cells before a read or a save; `CalcMode.Manual` returns cached values until `recalc()` | [Recalculation](/workbook/recalculation) |
 | `ExcelError` | The native value of an Excel cell error such as `#DIV/0!`, with a `code` and a text form; distinct from `FormulonError`, which reports a host failure | [Error model](/compatibility/errors) |
 | Parse error position | The `parseError` of a formula that does not parse: a code and the `start`, `end`, `line` and `column` of the problem, with offsets counted in UTF-16 units of the text you passed | [Error model](/compatibility/errors) |
 

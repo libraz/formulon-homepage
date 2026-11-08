@@ -10,7 +10,7 @@ JavaScript と Python の API は同じ規則に従っています。1 つのメ
 
 ### 読み取りは計算済みの値を返す
 
-既定の計算モード `CalcMode.Auto` では、読み取りの前に保留中のセルがすべて計算されます。そのため `setFormula` の直後に `getValue` を呼んでも `recalc()` は要りません。`save` も同じで、書き出す前に保留中のセルを計算します。`CalcMode.Manual` では `recalc()` を呼ぶまで計算されません。読み取りは直前の計算の値を返し、一度も計算されていないセルでは `null`（Python は `None`）を返します。`AutoNoTable` は `Auto` と同じで、データテーブルだけを飛ばします。
+既定の計算モード `CalcMode.Auto` では、読み取りの前に再計算待ちのセルがすべて計算されます。そのため `setFormula` の直後に `getValue` を呼んでも `recalc()` は要りません。`save` も同じで、書き出す前に再計算待ちのセルを計算します。`CalcMode.Manual` では `recalc()` を呼ぶまで計算されません。読み取りは直前の計算の値を返し、一度も計算されていないセルでは `null`（Python は `None`）を返します。`AutoNoTable` は `Auto` と同じで、データテーブルだけを飛ばします。
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -32,7 +32,7 @@ try {
 }
 ```
 
-`recalc()` は「保留中のセルを今すぐ計算する」ための呼び出しです。`wb.hasDirtyCells()` で、計算待ちのセルがあるかどうかを確認できます。`NOW()` や `RAND()` のような揮発性の関数は、変更か `recalc()` で保留になったときに再評価され、読み取りのたびには再評価されません。読み込んだファイルは数式が保留の状態で始まるので、`Auto` では最初の読み取りか保存でブック全体が再計算されます。ファイルに保存されている値をそのまま読むには、読み込み直後に `setCalcMode(CalcMode.Manual)` を呼びます。保存でも保つには、さらに `setCalcOnSave(false)` を呼びます。
+`recalc()` は「再計算待ちのセルを今すぐ計算する」ための呼び出しです。`wb.hasDirtyCells()` で、再計算待ちのセルがあるかどうかを確認できます。`NOW()` や `RAND()` のような揮発性の関数は、変更か `recalc()` で再計算待ちになったときに再評価され、読み取りのたびには再評価されません。読み込んだファイルは数式が再計算待ちの状態で始まるので、`Auto` では最初の読み取りか保存でブック全体が再計算されます。ファイルに保存されている値をそのまま読むには、読み込み直後に `setCalcMode(CalcMode.Manual)` を呼びます。保存でも保つには、さらに `setCalcOnSave(false)` を呼びます。
 
 読み取りが計算を伴うことがあるので、再計算のステータス（`StatusCode.Graph*`）で失敗する場合があります。反復計算の進捗コールバックの中から読み取ると、`StatusCode.GraphRecalcReentrant` を投げます。
 
@@ -62,7 +62,7 @@ try {
   const value = ws.getValue('A1');
   console.log(value instanceof formulon.ExcelError); // true
   console.log(String(value)); // #DIV/0!
-  console.log(value.code === formulon.ErrorCode.Div0); // true
+  console.log(value instanceof formulon.ExcelError && value.code === formulon.ErrorCode.Div0); // true
   console.log(ws.getTypedValue('A1').kind === formulon.ValueKind.Error); // true
 } finally {
   wb.dispose();
@@ -223,7 +223,7 @@ try {
 
 ## 末尾の引数の省略
 
-既定値が自明な末尾の引数は省略できます。`getPrecedents(cell)` と `getDependents(cell)` は 1 段だけたどり（`depth` は 1）、`recalcParallel()` はハードウェアのスレッドをすべて使い（`threadCount` は 0）、`copySheet(index)` は複製を末尾に追加し、`evaluateCfRange(range)` は期間指定のルールを今日の日付で評価します。今日の日付は、ワークブックに固定した日時があればその日付、なければホストの日付です。Python も同じ既定値を取ります（`get_precedents`、`get_dependents`、`copy_sheet`、`evaluate_cf_range`）。メソッドが宣言するより多い引数を渡すと、メソッド名と引数の上限を含む `TypeError` が投げられます。
+既定値が自明な末尾の引数は省略できます。`getPrecedents(cell)` と `getDependents(cell)` は 1 段だけたどり（`depth` は 1）、`recalcParallel()` はスレッド数を自分で決め（`threadCount` は 0、最大 8）、`copySheet(index)` は複製を末尾に追加し、`evaluateCfRange(range)` は期間指定のルールを今日の日付で評価します。今日の日付は、ワークブックに固定した日時があればその日付、なければホストの日付です。Python も同じ既定値を取ります（`get_precedents`、`get_dependents`、`copy_sheet`、`evaluate_cf_range`）。メソッドが宣言するより多い引数を渡すと、メソッド名と引数の上限を含む `TypeError` が投げられます。
 
 ## set・update・パッチ
 
@@ -265,8 +265,8 @@ Python は負のインデックスを受け付けません。`wb[-1]` は最後�
 
 API が表現できない値はプログラミングの誤りで、エンジンが動く前に投げられます。型が違えば `TypeError`、整数でない値や範囲外の整数は JavaScript では `RangeError`（Python は `ValueError`）です。表現はできてもエンジンが受け付けない値は、`StatusCode.InvalidArgument` の `FormulonError` です。`recalcParallel()` で 3 つの場合がわかります。
 
-- 引数なしは `TypeError`
-- `1.5` や負の数は `RangeError`
+- `'2'` のような数値でない値は `TypeError`（引数の省略は `TypeError` ではなく、`0` の扱いです）
+- `1.5`、負の数、`NaN` は `RangeError`
 - `9` は `InvalidArgument` の `FormulonError`。エンジンが受け付けるスレッド数は最大 8 だからです
 
 `#DIV/0!` のような Excel エラーはどちらでもなく、読み取る値です。[数式を評価する](/ja/start/evaluate) で例を示しています。構文を解析できない数式は、位置つきで拒否される値です。[構文エラー](#syntax-errors)を参照してください。

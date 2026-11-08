@@ -22,7 +22,7 @@ console.log(formulon.evaluateFormula('=SUM(1,2,3)')) // 6
 
 `evaluateFormula` は素の JavaScript 値（`null`、数値、真偽値、文字列、`ExcelError`、2 次元配列）を返します。タグ付きの `Value` が必要なら `evaluateTypedFormula` を使います。
 
-パッケージは ESM 専用で、ブラウザ以外では Node 22 以降が必要です。`createFormulon()` は非同期で `formulon.wasm` を読み込みます。ワーカーまたはプロセスごとに 1 回だけ呼び、返される `Formulon` オブジェクトを保持してください。このオブジェクトは凍結されており、`Workbook`、`evaluateFormula`、関数カタログとロケールのヘルパー、値のテーブルを持ちます。
+パッケージは ESM 専用で、ブラウザ以外では Node 22 以降が必要です。`createFormulon()` は非同期で `formulon.wasm` を読み込みます。ワーカーまたはプロセスごとに 1 回だけ呼び、返される `Formulon` オブジェクトを保持してください。このオブジェクトは凍結されており、`Workbook`、`evaluateFormula`、関数カタログとロケールのヘルパー、値のテーブルを持ちます。このオブジェクトに破棄の手段はなく、メモリとワーカーは JS のレルムとともに解放されます。ワークブックは 1 つずつ dispose してください。
 
 ## 入口を選ぶ
 
@@ -97,7 +97,7 @@ try {
 }
 ```
 
-`Workbook.load` は不正な入力に対して `FormulonError` を送出し、`save()` と `recalc()` も失敗時に送出します。そのため呼び出しのあとにステータスを確認する必要はありません。既定の `CalcMode.Auto` では、値の読み取りと `save()` が未計算のセルを先に計算します。`recalc()` は明示的な「今すぐ計算」です。明示的なリソース管理に対応した実行環境では、`using wb = formulon.Workbook.load(bytes)` で try / finally を置き換えられます。
+`Workbook.load` は不正な入力に対して `FormulonError` を送出し、`save()` と `recalc()` も失敗時に送出します。そのため呼び出しのあとにステータスを確認する必要はありません。既定の `CalcMode.Auto` では、値の読み取りと `save()` が再計算待ちのセルを先に計算します。`recalc()` は明示的な「今すぐ計算」です。明示的なリソース管理に対応した実行環境では、`using wb = formulon.Workbook.load(bytes)` で try / finally を置き換えられます。
 
 ::: tip ライフタイムをヘルパーで包む
 try / finally を `withWorkbook(bytes, fn)` のようなヘルパーに閉じ込めると、毎回の呼び出しが揃います。`dispose()` を忘れると、ガベージコレクターがたまたまハンドルを回収するまで、メモリは WASM ヒープ内に残ります。回収はベストエフォートで、ページをリロードするまで起きないこともあります。

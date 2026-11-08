@@ -138,7 +138,7 @@ with Workbook.create_default() as wb:
     print(ws.get_display_text("A1").text)  # 3,5
 ```
 
-The profile belongs to the workbook instance, not to a process-wide flag, so different workbooks in one process can target different profiles. Selecting a profile does not rewrite formula text: formulas are entered and read back in en-US, and the profile changes how they evaluate and how values display. The saved file does not carry the profile. Persist the selected ID in application state and apply it again after loading. Changing the profile marks formulas pending, so the next read recomputes under the new profile.
+The profile belongs to the workbook instance, not to a process-wide flag, so different workbooks in one process can target different profiles. Selecting a profile does not rewrite formula text: formulas are entered and read back in en-US, and the profile changes how they evaluate and how values display. The saved file does not carry the profile. Persist the selected ID in application state and apply it again after loading. Changing the profile marks formulas dirty, so the next read recomputes under the new profile.
 
 ## Read next
 

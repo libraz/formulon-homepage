@@ -83,7 +83,7 @@ XLSX / XLSB に保存済みの不正な数式は読み込めますが、読み�
 
 ## 読み取りが `null` や古い値を返す
 
-既定の `Auto` モードでは、読み取りの前に保留中のセルが計算されるので、数式セルが古い値のままになることはありません。`CalcMode.Manual` ではキャッシュ値が返ります。最後の計算のあとに書いた数式では `null` が、前提セルが変わったセルでは古い結果が返ります。`recalc()` を呼ぶか、`setCalcMode(CalcMode.Auto)` で戻してください。3 つの動作は [ワークブックを再計算する](/ja/start/recalculate#when-a-calculation-happens) にまとめています。
+既定の `Auto` モードでは、読み取りの前に再計算待ちのセルが計算されるので、数式セルが古い値のままになることはありません。`CalcMode.Manual` ではキャッシュ値が返ります。最後の計算のあとに書いた数式では `null` が、前提セルが変わったセルでは古い結果が返ります。`recalc()` を呼ぶか、`setCalcMode(CalcMode.Auto)` で戻してください。3 つの動作は [ワークブックを再計算する](/ja/start/recalculate#when-a-calculation-happens) にまとめています。
 
 ## 入力規則が空セルを拒否する
 

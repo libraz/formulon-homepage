@@ -65,7 +65,7 @@ Font records carry `outline`, `shadow`, `condense`, and `extend` toggles that ar
 
 ## Pagination
 
-`ws.getPagination()` returns the declared print areas, physical page count, paper, margins, printable rectangle, scale, page order, print titles, each page layout, and whether each break is manual. If no print area is declared, `printArea` stays empty while pagination falls back to the used range. Configure the inputs with `ws.setPageSetup`, `setPageMargins`, `setPrintArea`, `setPrintTitles`, and row or column break methods such as `addRowBreak`; `ws.getPrintArea()` returns `null` when none is declared.
+`ws.getPagination()` returns the declared print areas, physical page count, paper, margins, printable rectangle, scale, page order, print titles, each page layout, and whether each break is manual. If no print area is declared, `printArea` stays empty while pagination falls back to the used range. Configure the inputs with `ws.setPageSetup`, `setPageMargins`, `setPrintArea`, `setPrintTitles`, and row or column break methods such as `addRowBreak` (`removeRowBreak`, `removeColumnBreak` and `clearBreaks` remove them); `getPageSetup`, `getPageMargins`, `getPrintOptions`, `getHeaderFooter`, `getPrintTitles`, `listRowBreaks` and `listColumnBreaks` read the settings back, as [Operations](/workbook/operations#author-worksheet-print-settings) describes; `ws.getPrintArea()` returns `null` when none is declared.
 
 The C layer exposes the same model through `fm_sheet_get_pagination` and the `fm_pagination_*` readers. Geometry, view, theme, and style calls are `fm_sheet_*`, `fm_workbook_get_theme_*`, `fm_workbook_clear_theme`, `fm_workbook_resolve_color`, and `fm_sheet_get_effective_style` in `src/c_api/formulon_c.h`.
 

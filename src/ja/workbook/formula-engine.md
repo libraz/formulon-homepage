@@ -52,6 +52,18 @@ Formulon は、数学、統計、論理、テキスト、日付 / 時刻、検�
 
 `A1:.A10`、`A1.:A10`、`A1.:.A10` の参照形式は、それぞれ範囲の末尾、先頭、両端にある空白の行・列を取り除きます。`TRIMRANGE(...)` も同じ参照として動作します。これらは参照のまま編集に追随します。数式バーの表記は Excel の保存形式（関数値は `_xleta.`、トリミング演算子は `_xlfn._TRO_TRAILING`、`_xlfn._TRO_LEADING`、`_xlfn._TRO_ALL`）へ変換され、読み取り時に戻されます。XLSX / XLSB の保存・再読み込みでも同じです。
 
+### 配列数式と LAMBDA のテキスト
+
+従来の配列数式（CSE）は、1 つの数式で矩形を埋めます。`ws.setArrayFormula({ rect, formula })`（Python は `set_array_formula(ArrayFormula(rect=..., formula=...))`）で保存すると、次の計算で結果がブロックに配られます。`ws.getArrayFormula(cell)`（Python は `get_array_formula`）は、ブロックのどのセルでも同じレコードを返し、ブロックの外では `null`（Python は `None`）を返します。動的配列のスピルは配列数式ではないので、`ws.getSpillInfo()` で読みます。矩形が別の配列と一部だけ重なる場合、結合範囲、データテーブル、ピボットテーブルをまたぐ場合、複数セルでテーブルをまたぐ場合は拒否されます。左上のセルへ書き込むとブロック全体が置き換わり、ブロックを消すにはこの方法を使います。ブロックのほかのセルへの書き込みは拒否されます。
+
+```ts
+ws.setValues('A1', [[1, 2], [3, 4]])
+ws.setArrayFormula({ rect: { firstRow: 0, firstCol: 3, lastRow: 1, lastCol: 4 }, formula: '=A1:B2*2' })
+console.log(ws.getValues('D1:E2')) // [[2, 4], [6, 8]]
+```
+
+`ws.getLambdaText(cell)`（Python は `get_lambda_text`）は、セルが持つラムダ値を `=LAMBDA(p1,p2,body)` のテキストにして返します。セルがない場合やラムダ以外の値の場合は `null`（Python は `None`）を返します。
+
 ### 数式の境界ケース
 
 混同しやすい文字列と空白の状態も、現在の Excel と同じ挙動にしています。
@@ -119,7 +131,7 @@ ws.setValues('A1', [[1], [0]])
 
 ws.setFormula('B1', '=A1/A2')
 const value = ws.getValue('B1')
-console.log(value instanceof ExcelError, value.code === ErrorCode.Div0, String(value)) // true true #DIV/0!
+console.log(value instanceof ExcelError, value instanceof ExcelError && value.code === ErrorCode.Div0, String(value)) // true true #DIV/0!
 
 try {
   ws.setFormula('B2', '=SUM(')

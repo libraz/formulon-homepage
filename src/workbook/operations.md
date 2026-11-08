@@ -92,15 +92,17 @@ with Workbook.create_default() as wb:
 
 :::
 
-A read returns a native value: `null` (Python `None`) for a blank cell, a number (Python `float`), a boolean, a string, an `ExcelError`, or a 2-D array. `getTypedValue` / `get_typed_value` returns the tagged `Value` with its `kind`, which is the form to use when the kind matters, for example to tell a blank cell from an empty string. In Auto calc mode the read computes pending cells first, so no `recalc()` call sits between an edit and the read; see [Recalculation](/workbook/recalculation).
+A read returns a native value: `null` (Python `None`) for a blank cell, a number (Python `float`), a boolean, a string, an `ExcelError`, or a 2-D array. `getTypedValue` / `get_typed_value` returns the tagged `Value` with its `kind`, which is the form to use when the kind matters, for example to tell a blank cell from an empty string. In Auto calc mode the read computes dirty cells first, so no `recalc()` call sits between an edit and the read; see [Recalculation](/workbook/recalculation).
 
 `ws.setValue(cell, value)` (`ws["A1"] = value` in Python) stores a number, string, boolean, `null` or `Date` (Python `date`, `datetime`, `time`) through the matching typed setter. A string starting with `=` is a formula, entered through the same path as `setFormula` and failing the same way; `'='` alone is a syntax error, and strings starting with `+`, `-`, `@` or the fullwidth `＝` are text. Pass untrusted text to `ws.setText(cell, text)` / `set_text`, which always stores text.
 
 A `Date` or Python date is stored as a serial under the workbook's date system (`getDate1904()`). A cell whose format is General also gets a date format: `m/d/yyyy` (built-in id 14) for a date at midnight, `m/d/yyyy h:mm` (id 22) for a date-time, and `h:mm:ss` (id 21) for a Python `time`. A cell that already has a number format keeps it. JavaScript reads the UTC components of a `Date`. `ws.getDate(cell)` / `get_date` returns a `Date` (Python `datetime`), `null` for an empty cell, and throws `InvalidArgument` for a cell that is not a number.
 
 ::: tip Setting a formula does not compute it
-`setFormula()` only mutates the model; the cell is pending until the next read computes it. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) says whether a calculation is pending. Under Manual calc mode the cell reads `null` until `recalc()`.
+`setFormula()` only mutates the model; the cell is dirty until the next read computes it. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) says whether any cell is dirty. Under Manual calc mode the cell reads `null` until `recalc()`.
 :::
+
+`ws.setError(cell, errorCode)` (Python `set_error`) stores an Excel error literal such as `#N/A` as the cell's value. The `ErrorCode` is required, because an omitted code is rejected rather than written as `#NULL!`. A read returns an `ExcelError`.
 
 ## Inspect a range
 
@@ -108,7 +110,7 @@ A `Date` or Python date is stored as a serial under the workbook's date system (
 
 Public formula setters reject a malformed non-empty formula before mutating the workbook. Cell formulas, defined names, conditional-format formulas, and data-validation formulas throw `FormulonError` with a parser status (1000–1014; `StatusCode.ParserUnexpectedToken` for most failures) and a `parseError` of `{ code, start, end, line, column }`, where `code` is a `ParseErrorCode` and `start` / `end` are UTF-16 offsets into the text passed in. Python raises `FormulaSyntaxError`, a `FormulonError` and `InvalidArgumentError` with `parse_error`, `parse_error_code`, `start`, `end`, `line` and `column`. Entry also rejects tabs, carriage returns, and whitespace between a built-in function name and `(`. Nonzero number literals outside Excel's numeric range, such as `1E308` or `1E-310`, throw `StatusCode.ParserInvalidNumber` instead of entering calculation as `#NUM!` or `0`. `wb.parseReference(text)` (Python `parse_reference`) throws `StatusCode.ParserInvalidReference` on text that is not a reference instead of returning `null`. A malformed formula that was already stored in an input file is preserved verbatim for round-trip, evaluates to `#NAME?`, and makes `getFormulaR1C1()` throw `StatusCode.ParserUnexpectedToken`; formula setters never create that state. `#NAME?` otherwise means a well-formed formula that names something unknown.
 
-`ws.getCellsInRange(range, cursor, limit)` (the range is a `CellRect` or `'A1:B2'`) returns `{ cells, nextCursor }` in row-major order. Each entry has `row`, `col`, `formula`, and the current `value`, a native value. The inclusive `range` has `firstRow`, `firstCol`, `lastRow`, and `lastCol`. Omit the cursor for the first page, then pass back `nextCursor` until it is `null`. Omitted or zero `limit` means at most 65,536 entries. Populated cells include formulas, non-blank values, and spill phantoms; styled blanks are not included. In Auto calc mode the enumeration computes pending cells first.
+`ws.getCellsInRange(range, cursor, limit)` (the range is a `CellRect` or `'A1:B2'`) returns `{ cells, nextCursor }` in row-major order. Each entry has `row`, `col`, `formula`, and the current `value`, a native value. The inclusive `range` has `firstRow`, `firstCol`, `lastRow`, and `lastCol`. Omit the cursor for the first page, then pass back `nextCursor` until it is `null`. Omitted or zero `limit` means at most 65,536 entries. Populated cells include formulas, non-blank values, and spill phantoms; styled blanks are not included. In Auto calc mode the enumeration computes dirty cells first.
 
 Python's `ws.get_cells_in_range(range, cursor=None, limit=None)` takes a `CellRect` or an A1 string and returns a `CellsInRange` with `cells` and `next_cursor`; completion is `None`. Treat cursors as continuation tokens, not page numbers. JavaScript cursors must be non-negative safe integers. `ws.getMergesInRange(range)` / `get_merges_in_range()` lists merges intersecting a rectangle.
 
@@ -232,9 +234,66 @@ The part-level members (the font, fill, border, number-format and XF tables, dif
 
 Phonetic guides can be read and written as an ordered set of UTF-16 text spans with `ws.getCellPhoneticRuns(row, col)` / `ws.setCellPhoneticRuns(row, col, runs)` (Python `get_cell_phonetic_runs()` / `set_cell_phonetic_runs()`). `ws.getCellPhoneticProperties()` / `ws.setCellPhoneticProperties()` separately control the ruby font, kana form, and alignment. Writing a cell value clears both its readings and its properties.
 
+### Named cell styles
+
+A named cell style is an entry in Excel's Cell Styles gallery. It has two parts: a style XF in the `<cellStyleXfs>` table that carries the format, and a `CellStyle` record that gives that XF a name. Cells that use the style point at it through the `xfId` of their own XF. All of it lives under `wb.ooxml`.
+
+::: code-group
+
+```js [JavaScript]
+import createFormulon, { HorizontalAlign, VerticalAlign } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+
+const plain = {
+  fillIndex: 0, borderIndex: 0, numFmtId: 0,
+  horizontalAlign: HorizontalAlign.General, verticalAlign: VerticalAlign.Bottom, wrapText: false,
+}
+const fontIndex = wb.ooxml.addFont({ ...wb.ooxml.getFont(0), bold: true })
+const styleXf = wb.ooxml.addCellStyleXf({ ...plain, fontIndex })
+wb.ooxml.setCellStyle({ name: 'Emphasis', xfId: styleXf })
+
+// A cell XF that inherits from the style, applied to A1.
+const cellXf = wb.ooxml.addCellXf({ ...plain, fontIndex, xfId: styleXf })
+ws.setValue('A1', 'Total')
+ws.ooxml.setCellXfIndex('A1', cellXf)
+console.log(ws.getCellFormat('A1').font.bold) // true
+```
+
+```python [Python]
+import dataclasses
+
+from formulon import CellStyle, CellXfInput, HorizontalAlign, VerticalAlign, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    plain = CellXfInput(
+        font_index=0, fill_index=0, border_index=0, num_fmt_id=0,
+        horizontal_align=HorizontalAlign.GENERAL, vertical_align=VerticalAlign.BOTTOM,
+        wrap_text=False,
+    )
+    font_index = wb.ooxml.add_font(dataclasses.replace(wb.ooxml.get_font(0), bold=True))
+    style_xf = wb.ooxml.add_cell_style_xf(dataclasses.replace(plain, font_index=font_index))
+    wb.ooxml.set_cell_style(CellStyle(name='Emphasis', xf_id=style_xf))
+
+    # A cell XF that inherits from the style, applied to A1.
+    cell_xf = wb.ooxml.add_cell_xf(dataclasses.replace(plain, font_index=font_index, xf_id=style_xf))
+    ws['A1'] = 'Total'
+    ws.ooxml.set_cell_xf_index('A1', cell_xf)
+    print(ws.get_cell_format('A1').font.bold)  # True
+```
+
+:::
+
+`wb.ooxml.getCellStyle(name)` returns the record for a name, or `null` (Python `None`), and `listCellStyles()` lists every named style in file order. `listCellStyleXfs()` and `getCellStyleXf(index)` read the style XF table; `setCellStyle` with an existing name replaces that entry. Python spells these `get_cell_style`, `list_cell_styles`, `list_cell_style_xfs` and `get_cell_style_xf`.
+
+`ws.setRowAutoHeight(first, last, height)` (Python `set_row_auto_height`) stores `height` as the cached automatic height of rows `first` to `last`: the rows keep following their content and font, unlike `setRowHeight`, which fixes a manual height. A span string such as `'3:5'` works in place of the two indices.
+
 ### Workbook settings and protection
 
-`<calcPr>` settings have typed accessors on `wb`: `getFullPrecision()` / `setFullPrecision()` (false means "set precision as displayed"), `getCalcOnSave()` / `setCalcOnSave()`, and `getRefMode()` / `setRefMode()` with `RefMode.A1` or `RefMode.R1C1`. They record the workbook's state and do not change evaluation. The other `<calcPr>` attributes are kept across a resave. `getDate1904()` / `setDate1904()` read and switch the date system. Switching does not convert stored serials, so every date shifts by 1462 days. Python uses `get_full_precision()`, `get_calc_on_save()`, `get_ref_mode()`, and `get_date1904()` with matching `set_` methods.
+`<calcPr>` settings have typed accessors on `wb`: `getFullPrecision()` / `setFullPrecision()` (false means "set precision as displayed"), `getCalcOnSave()` / `setCalcOnSave()`, and `getRefMode()` / `setRefMode()` with `RefMode.A1` or `RefMode.R1C1`. They record the workbook's state and do not change evaluation. The other `<calcPr>` attributes are kept across a resave. `getFileName()` / `setFileName(name)` (Python `get_file_name()` / `set_file_name()`) hold the name the workbook is shown under, extension included and without a directory, or `null` when unset. While it is set, a reference to the workbook's own defined name reads `Book.xlsx!Name` rather than `[0]!Name`, and `[Book.xlsx]Sheet1!A1` entered in a formula means this workbook, with no external link; loading from bytes leaves it unset. `wb.formatReference(range, { absolute })` (Python `format_reference(rect, sheet_name=None, absolute=False)`) writes a `CellRect` as A1 text. `getDate1904()` / `setDate1904()` read and switch the date system. Switching does not convert stored serials, so every date shifts by 1462 days. Python uses `get_full_precision()`, `get_calc_on_save()`, `get_ref_mode()`, and `get_date1904()` with matching `set_` methods.
 
 `getWorkbookProtection()` / `setWorkbookProtection(protection)` read and replace `<workbookProtection>`: `lockStructure`, `lockWindows`, `lockRevision`, the legacy password hashes, and the `workbook*` and `revisions*` algorithm, hash, salt, and spin-count fields. Hashes are stored as the host computes them, the engine does not enforce the locks, and attributes the record does not model are kept. An all-empty record removes the element. Python uses `get_workbook_protection()` / `set_workbook_protection()` with a `WorkbookProtection`.
 
@@ -246,7 +305,7 @@ WASM, Native Node, and Python can author worksheet tables on `wb`. `wb.addTable(
 
 Creating or renaming a table throws `StatusCode.InvalidArgument` for a `displayName` Excel would not accept: a cell address such as `T1`, a name starting with an R1C1 reference such as `R2D2`, `TRUE` or `FALSE`, a leading digit, a space, or a name another table or a defined name already uses. Creating one also refuses a range that overlaps another table, a PivotTable, a data table or a multi-cell array formula, or that cuts through merged cells. Merged cells wholly inside the range are unmerged, as in Excel. Changing a table's `rect` refuses the same overlaps and any merged cell in the new range, keeps the first row where it is, and keeps at least one data row under a header row.
 
-`table.getProperties()` returns a `TableProperties` record with the table's `<tableStyleInfo>` (`styleName`, `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes`; the toggles read false when the element is absent), the `headerRow` and `totalsRow` flags (booleans), and each column's `totalsRowFunction`, `totalsRowLabel`, and `totalsRowFormula`. Python's `table.get_properties()` yields the same fields. `table.update(patch)` changes only the keys the patch names: the style (`styleName: null` removes it), the toggles, the `headerRow` / `totalsRow` flags, the names, and `range`, which resizes the table and takes an A1 string or a `SheetRect` on the table's own sheet. In Python these are keyword arguments defaulting to `UNCHANGED`. `table.setColumnTotals(column, { function, label, formula })` (Python: `set_column_totals()`) sets one column's totals-row function, with `formula` required for `'custom'`. While the totals row is shown, the column's totals cell follows: `SUBTOTAL(109,Table[Column])` and the other 1xx codes for a built-in function, the formula for a custom one, else the label as text. Turning `totalsRow` on writes every column's totals cell.
+`table.getProperties()` returns a `TableProperties` record with the table's `<tableStyleInfo>` (`styleName`, `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes`; the toggles read false when the element is absent), the `headerRow` and `totalsRow` flags (booleans), and each column's `totalsRowFunction`, `totalsRowLabel`, and `totalsRowFormula`. Python's `table.get_properties()` yields the same fields. `table.renameColumn(column, name)` (Python `rename_column`) renames one column by its 0-based position, as typing over its header cell does, and returns the final name: an empty name takes the profile's `Column<N>`, a duplicate gains the lowest unused number from 2, and structured references to the column follow. `table.update(patch)` changes only the keys the patch names: the style (`styleName: null` removes it), the toggles, the `headerRow` / `totalsRow` flags, the names, and `range`, which resizes the table and takes an A1 string or a `SheetRect` on the table's own sheet. In Python these are keyword arguments defaulting to `UNCHANGED`. `table.setColumnTotals(column, { function, label, formula })` (Python: `set_column_totals()`) sets one column's totals-row function, with `formula` required for `'custom'`. While the totals row is shown, the column's totals cell follows: `SUBTOTAL(109,Table[Column])` and the other 1xx codes for a built-in function, the formula for a custom one, else the label as text. Turning `totalsRow` on writes every column's totals cell.
 
 Passing `name` to `table.update()` (Python: `table.update(name=...)`; C: `fm_workbook_rename_table`) renames the table and rewrites structured references to the old name in cell formulas, defined names, conditional formats, data validations, calculated-column and totals-row formulas, and chart series. A pivot cache sourced from the table follows. A bare table name used as a reference is not rewritten, and the update is all-or-nothing.
 
@@ -264,11 +323,13 @@ Sheet visibility is a three-state value. JavaScript uses `SheetVisibility.Visibl
 
 The `Sheet` handle has typed setters for page setup, margins, print options, header/footer, print area, print titles, and manual row/column breaks (`setPageSetup()`, `setPageMargins()`, `setPrintOptions()`, `setHeaderFooter()`, `setPrintArea()`, `setPrintTitles()`, `addRowBreak()`, and `addColumnBreak()`). `setPrintOptions` and `setHeaderFooter` take a patch: an omitted key keeps its value, and a header or footer text field is cleared by `null` or `''`. `getPrintArea()` returns `null` when no print area is set. Python exposes the corresponding `set_page_setup()`, `set_page_margins()`, `set_print_options()`, `set_header_footer()`, `set_print_area()`, `set_print_titles()`, `add_row_break()`, and `add_column_break()` methods. Raw XML setters such as `ws.ooxml.setPageSetupXml()` remain available for unmodeled fields, and malformed fragments are rejected. Header/footer section strings use Excel's decoded syntax; write a literal ampersand as `&&`.
 
+Each setter has a getter that reads the settings back: `getPageSetup()`, `getPageMargins()`, `getPrintOptions()`, `getHeaderFooter()` and `getPrintTitles()` (`null` when none is set), and in Python `get_page_setup()`, `get_page_margins()`, `get_print_options()`, `get_header_footer()` and `get_print_titles()`. `ws.listRowBreaks()` and `ws.listColumnBreaks()` list the breaks as `{ id, min, max, manual }`; `removeRowBreak(row)` and `removeColumnBreak(col)` remove one, and `clearBreaks()` removes them all (Python `list_row_breaks()`, `list_column_breaks()`, `remove_row_break()`, `remove_column_break()`, `clear_breaks()`). The raw XML of the worksheet elements the typed setters cover has matching readers on `ws.ooxml`: `getPageMarginsXml()`, `getPrintOptionsXml()`, `getHeaderFooterXml()` and `getSheetPrXml()`, each `null` when the element is absent, with `set…Xml()` writers (Python `get_page_margins_xml()` and so on).
+
 `ws.ooxml.setRangeXfIndex(range, xfIndex)` (Python `ws.ooxml.set_range_xf_index(range, xf_index)`) applies a cell-style XF index across an inclusive rectangle in one call. Missing cells are materialized as styled blanks, which is useful for ruling an empty report area.
 
 ### Attribute-only range styles
 
-`ws.ooxml.getRangeStyleBases(range)` / `get_range_style_bases(range)` lists, in ascending order, every cell XF that some cell of the selection resolves to: the XF of each cell that carries its own, and the row, column, or default (`0`) style of the rest. A selection wholly covered by styled cells does not list `0`, and a column style shadowed everywhere by row styles is not listed. For an attribute-only change, read those bases, build the patched XFs with `wb.ooxml.addFont()` / `wb.ooxml.addCellXf()` (Python: `add_font()` / `add_cell_xf()`), then pass the pairs to `ws.ooxml.remapRangeStyle(range, fromXfs, toXfs)`; Python's `remap_range_style(range, mapping)` takes a `{from_xf: to_xf}` dict. Take a `snapshotRangeStyle()` / `snapshot_range_style()` first when the operation needs an undo path, and pass its bytes to `restoreRangeStyle()` / `restore_range_style()` to restore the style state.
+`ws.ooxml.getRangeStyleBases(range)` / `get_range_style_bases(range)` lists, in ascending order, every cell XF that some cell of the selection resolves to: the XF of each cell that carries its own, and the row, column, or default (`0`) style of the rest. A selection wholly covered by styled cells does not list `0`, and a column style shadowed everywhere by row styles is not listed. For an attribute-only change, read those bases, build the patched XFs with `wb.ooxml.addFont()` / `wb.ooxml.addCellXf()` (Python: `add_font()` / `add_cell_xf()`), then pass the pairs to `ws.ooxml.remapRangeStyle(range, fromXfs, toXfs)`; Python's `remap_range_style(range, mapping)` takes a `{from_xf: to_xf}` dict. Take a `snapshotRangeStyle()` / `snapshot_range_style()` first when the operation needs an undo path, and pass its bytes to `restoreRangeStyle()` / `restore_range_style()` to restore the style state. `ws.ooxml.getRangeStyleBasesExcluding(range, excludedRows, excludedCols)` (Python `get_range_style_bases_excluding()`) gives the base list with the listed cells left out, for a host that resolves those cells itself.
 
 The remap rewrites covered row and column styles and existing cell XFs while leaving values and formulas untouched. A plain finite range materializes every cell; a row, column, or whole-sheet selection materializes only cells whose row-over-column precedence would otherwise change and does not enumerate blank cells on a covered axis. The operation fails without mutation when the mapping arrays differ in length, a source XF repeats, a target is outside the cell-XF table, or more than `1,048,576` cells would be written.
 
@@ -373,7 +434,7 @@ The normal edit path and the ad-hoc path answer different questions. The first c
 
 <DiagramFlow :steps="[
   { label: 'setFormula()', note: 'writes the formula into the cell' },
-  { label: 'getValue()', note: 'computes pending cells, then reads the value' }
+  { label: 'getValue()', note: 'computes dirty cells, then reads the value' }
 ]" label="Normal edit path: setFormula, getValue" caption="The normal path commits a value you can read again later; the ad-hoc path does not." />
 
 <DiagramFlow :steps="[

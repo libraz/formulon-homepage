@@ -99,8 +99,10 @@ with Workbook.create_default() as wb:
 `Date` や Python の日付は、ワークブックの日付システム（`getDate1904()`）に従ったシリアル値で保存されます。セルの書式が標準のときは日付の書式も付き、0 時ちょうどの日付は `m/d/yyyy`（組み込み ID 14）、日時は `m/d/yyyy h:mm`（ID 22）、Python の `time` は `h:mm:ss`（ID 21）になります。数値書式がすでにあるセルはそれを保ちます。JavaScript は `Date` の UTC 成分を読みます。`ws.getDate(cell)` / `get_date` は `Date`（Python は `datetime`）を返し、空のセルでは `null`、数値でないセルでは `InvalidArgument` を投げます。
 
 ::: tip 数式を設定しても、その場では計算されない
-`setFormula()` はモデルを書き換えるだけで、次に値を読むまでそのセルは計算待ちです。計算が保留中かどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で分かります。Manual 計算モードでは、`recalc()` を呼ぶまでセルは `null` と読まれます。
+`setFormula()` はモデルを書き換えるだけで、次に値を読むまでそのセルは再計算待ちです。再計算待ちのセルがあるかどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で分かります。Manual 計算モードでは、`recalc()` を呼ぶまでセルは `null` と読まれます。
 :::
+
+`ws.setError(cell, errorCode)`（Python は `set_error`）は、`#N/A` のような Excel のエラーリテラルをセルの値として保存します。`ErrorCode` は必須で、省略したコードは `#NULL!` として書かれず、拒否されます。読み取ると `ExcelError` が返ります。
 
 ## 範囲を調べる
 
@@ -110,7 +112,7 @@ with Workbook.create_default() as wb:
 
 `ws.getCellsInRange(range, cursor, limit)`（range は `CellRect` か `'A1:B2'`）は `{ cells, nextCursor }` を行順で返します。各セルには `row`、`col`、`formula`、現在の値 `value`（ネイティブ値）があります。範囲は `firstRow`、`firstCol`、`lastRow`、`lastCol` で指定し、両端を含みます。最初はカーソルを省略し、以後は `nextCursor` を渡して、`null` になったら終了します。`limit` を省略するか `0` にすると、最大 65,536 件を取得します。数式、空白以外の値、スピル先のセルが対象で、書式だけの空白セルは含みません。Auto 計算モードでは、列挙の前に再計算待ちのセルを計算します。
 
-Python の `ws.get_cells_in_range(cell_range, cursor=None, limit=None)` は `CellRect` を受け取り、`cells` と `next_cursor` を持つ `CellsInRange` を返します。終了時のカーソルは `None` です。カーソルはページ番号ではなく、続きから読み出すための値として扱ってください。JavaScript のカーソルは非負の安全な整数である必要があります。`ws.getMergesInRange(range)` / `get_merges_in_range()` は指定矩形と交差する結合範囲を列挙します。
+Python の `ws.get_cells_in_range(range, cursor=None, limit=None)` は `CellRect` または A1 形式の文字列を受け取り、`cells` と `next_cursor` を持つ `CellsInRange` を返します。終了時のカーソルは `None` です。カーソルはページ番号ではなく、続きから読み出すための値として扱ってください。JavaScript のカーソルは非負の安全な整数である必要があります。`ws.getMergesInRange(range)` / `get_merges_in_range()` は指定矩形と交差する結合範囲を列挙します。
 
 `wb.listExternalLinks()` / `wb.list_external_links()` は外部リンクレコードをファイル内の順序で列挙します。C 層では `fm_workbook_get_external_link_count` と `fm_workbook_get_external_link` を使います。セル、定義名、条件付き書式、入力規則の数式に未登録のブックを角括弧形式またはパス形式で書くと、既存リンクの番号を変えずにレコードを追加します。大文字・小文字だけが異なる既存ブックは同じレコードを再利用します。
 
@@ -232,9 +234,66 @@ JavaScript の `wb.ooxml.setCellStyle(record)` は `name`、`xfId`、`builtinId`
 
 ふりがなは `ws.getCellPhoneticRuns(row, col)` / `ws.setCellPhoneticRuns(row, col, runs)`（Python は `get_cell_phonetic_runs()` / `set_cell_phonetic_runs()`）で UTF-16 のテキスト範囲として順序付きで取得・設定できます。`ws.getCellPhoneticProperties()` / `ws.setCellPhoneticProperties()` は、ルビのフォント、かなの形式、配置を読みと表示内容から独立して扱います。セルの値を書き換えると、読みとプロパティの両方が消えます。
 
+### 名前付きセルスタイル
+
+名前付きセルスタイルは、Excel の「セルのスタイル」ギャラリーの項目です。書式を持つ `<cellStyleXfs>` 表のスタイル XF と、その XF に名前を付ける `CellStyle` レコードの 2 つで成り立ちます。スタイルを使うセルは、自分の XF の `xfId` でスタイルを指します。操作はすべて `wb.ooxml` にあります。
+
+::: code-group
+
+```js [JavaScript]
+import createFormulon, { HorizontalAlign, VerticalAlign } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+
+const plain = {
+  fillIndex: 0, borderIndex: 0, numFmtId: 0,
+  horizontalAlign: HorizontalAlign.General, verticalAlign: VerticalAlign.Bottom, wrapText: false,
+}
+const fontIndex = wb.ooxml.addFont({ ...wb.ooxml.getFont(0), bold: true })
+const styleXf = wb.ooxml.addCellStyleXf({ ...plain, fontIndex })
+wb.ooxml.setCellStyle({ name: 'Emphasis', xfId: styleXf })
+
+// スタイルを継承するセル XF を作り、A1 に適用する
+const cellXf = wb.ooxml.addCellXf({ ...plain, fontIndex, xfId: styleXf })
+ws.setValue('A1', 'Total')
+ws.ooxml.setCellXfIndex('A1', cellXf)
+console.log(ws.getCellFormat('A1').font.bold) // true
+```
+
+```python [Python]
+import dataclasses
+
+from formulon import CellStyle, CellXfInput, HorizontalAlign, VerticalAlign, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    plain = CellXfInput(
+        font_index=0, fill_index=0, border_index=0, num_fmt_id=0,
+        horizontal_align=HorizontalAlign.GENERAL, vertical_align=VerticalAlign.BOTTOM,
+        wrap_text=False,
+    )
+    font_index = wb.ooxml.add_font(dataclasses.replace(wb.ooxml.get_font(0), bold=True))
+    style_xf = wb.ooxml.add_cell_style_xf(dataclasses.replace(plain, font_index=font_index))
+    wb.ooxml.set_cell_style(CellStyle(name='Emphasis', xf_id=style_xf))
+
+    # スタイルを継承するセル XF を作り、A1 に適用する
+    cell_xf = wb.ooxml.add_cell_xf(dataclasses.replace(plain, font_index=font_index, xf_id=style_xf))
+    ws['A1'] = 'Total'
+    ws.ooxml.set_cell_xf_index('A1', cell_xf)
+    print(ws.get_cell_format('A1').font.bold)  # True
+```
+
+:::
+
+`wb.ooxml.getCellStyle(name)` は名前に対応するレコードを返し、なければ `null`（Python は `None`）を返します。`listCellStyles()` は名前付きスタイルをファイルの順に列挙します。`listCellStyleXfs()` と `getCellStyleXf(index)` はスタイル XF の表を読み、既存の名前で `setCellStyle` を呼ぶとその項目を置き換えます。Python では `get_cell_style`、`list_cell_styles`、`list_cell_style_xfs`、`get_cell_style_xf` です。
+
+`ws.setRowAutoHeight(first, last, height)`（Python は `set_row_auto_height`）は、`first` 行から `last` 行までの自動高さのキャッシュとして `height` を保存します。手動の高さを固定する `setRowHeight` と違い、行は内容とフォントに追従し続けます。2 つのインデックスの代わりに `'3:5'` のような範囲文字列も使えます。
+
 ### ワークブックの設定と保護
 
-`<calcPr>` の設定には `wb` の型付きアクセサがあります。`getFullPrecision()` / `setFullPrecision()`（false は「表示桁数で計算」）、`getCalcOnSave()` / `setCalcOnSave()`、`getRefMode()` / `setRefMode()`（`RefMode.A1` または `RefMode.R1C1`）です。これらはワークブックの状態を記録するだけで、評価は変わりません。その他の `<calcPr>` 属性は再保存でも保持されます。`getDate1904()` / `setDate1904()` は日付システムを読み取り、切り替えます。切り替えても保存済みのシリアル値は変換されないため、すべての日付が 1462 日ずれます。Python では `get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` と、対応する `set_` メソッドを使います。
+`<calcPr>` の設定には `wb` の型付きアクセサがあります。`getFullPrecision()` / `setFullPrecision()`（false は「表示桁数で計算」）、`getCalcOnSave()` / `setCalcOnSave()`、`getRefMode()` / `setRefMode()`（`RefMode.A1` または `RefMode.R1C1`）です。これらはワークブックの状態を記録するだけで、評価は変わりません。その他の `<calcPr>` 属性は再保存でも保持されます。`getFileName()` / `setFileName(name)`（Python は `get_file_name()` / `set_file_name()`）は、ワークブックが表示される名前を、拡張子付き・ディレクトリなしで保持します。未設定なら `null` です。設定している間は、ワークブック自身の定義名への参照が `[0]!Name` ではなく `Book.xlsx!Name` と読まれ、数式に入力した `[Book.xlsx]Sheet1!A1` はこのワークブックを指し、外部リンクは作られません。バイト列から読み込んだ場合は未設定のままです。`wb.formatReference(range, { absolute })`（Python は `format_reference(rect, sheet_name=None, absolute=False)`）は `CellRect` を A1 形式のテキストにします。`getDate1904()` / `setDate1904()` は日付システムを読み取り、切り替えます。切り替えても保存済みのシリアル値は変換されないため、すべての日付が 1462 日ずれます。Python では `get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` と、対応する `set_` メソッドを使います。
 
 `getWorkbookProtection()` / `setWorkbookProtection(protection)` は `<workbookProtection>` を読み取り、置き換えます。対象は `lockStructure`、`lockWindows`、`lockRevision`、従来形式のパスワードハッシュ、`workbook*` と `revisions*` のアルゴリズム・ハッシュ・ソルト・スピン回数です。ハッシュはホストが計算した値のまま保存され、エンジンはロックを強制せず、レコードがモデル化していない属性は保持されます。すべて空のレコードを渡すと要素を削除します。Python では `WorkbookProtection` を使う `get_workbook_protection()` / `set_workbook_protection()` です。
 
@@ -246,7 +305,7 @@ WASM、Native Node、Python は `wb` でワークシートテーブルを作成�
 
 テーブルの作成と名前変更では、Excel が受け付けない `displayName` に `StatusCode.InvalidArgument` を投げます。対象は `T1` のようなセル番地、`R2D2` のように R1C1 形式の参照で始まる名前、`TRUE` と `FALSE`、数字で始まる名前、空白を含む名前、ほかのテーブルや定義名がすでに使っている名前です。作成時は、ほかのテーブル、ピボットテーブル、データテーブル、複数セルの配列数式に重なる範囲と、結合セルの途中で切れる範囲も拒否します。範囲内に収まる結合セルは、Excel と同じく結合を解除します。`table.update` でテーブルの `rect` を変更する場合も同じ重なりを拒否し、新しい範囲に結合セルがあれば拒否します。先頭行は動かせず、見出し行のあるテーブルにはデータ行が 1 行以上必要です。
 
-`table.getProperties()` は `TableProperties` レコードを返し、テーブルの `<tableStyleInfo>`（`styleName`、`showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes`。要素がない場合は切り替えがすべて false）、真偽値の `headerRow` と `totalsRow`、各列の `totalsRowFunction`・`totalsRowLabel`・`totalsRowFormula` を含みます。Python の `table.get_properties()` も同じフィールドを返します。`table.update(patch)` はパッチに書いたキーだけを変更します。対象はスタイル（`styleName: null` で削除）、切り替え、`headerRow` / `totalsRow` フラグ、名前、そしてテーブルを広げ縮めする `range`（A1 文字列か、テーブル自身のシートの `SheetRect`）です。Python では既定値が `UNCHANGED` のキーワード引数です。`table.setColumnTotals(column, { function, label, formula })`（Python は `set_column_totals()`）は 1 列の集計行の関数を設定し、`'custom'` では `formula` が必須です。集計行が表示されている間は、その列の集計セルが設定に追随します。組み込み関数なら `SUBTOTAL(109,Table[Column])` などの 1xx コード、カスタムなら指定した数式、それ以外ならラベルのテキストです。`totalsRow` を有効にすると、全列の集計セルを書き込みます。
+`table.getProperties()` は `TableProperties` レコードを返し、テーブルの `<tableStyleInfo>`（`styleName`、`showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes`。要素がない場合は切り替えがすべて false）、真偽値の `headerRow` と `totalsRow`、各列の `totalsRowFunction`・`totalsRowLabel`・`totalsRowFormula` を含みます。Python の `table.get_properties()` も同じフィールドを返します。`table.renameColumn(column, name)`（Python は `rename_column`）は、0 始まりの位置で 1 列の名前を変更します。ヘッダーセルに上書き入力した場合と同じ動作で、最終的な名前を返します。空の名前にはプロファイルの `Column<N>` が付き、重複する名前には 2 以降で未使用の最小の番号が付き、その列への構造化参照は追従します。`table.update(patch)` はパッチに書いたキーだけを変更します。対象はスタイル（`styleName: null` で削除）、切り替え、`headerRow` / `totalsRow` フラグ、名前、そしてテーブルを広げ縮めする `range`（A1 文字列か、テーブル自身のシートの `SheetRect`）です。Python では既定値が `UNCHANGED` のキーワード引数です。`table.setColumnTotals(column, { function, label, formula })`（Python は `set_column_totals()`）は 1 列の集計行の関数を設定し、`'custom'` では `formula` が必須です。集計行が表示されている間は、その列の集計セルが設定に追随します。組み込み関数なら `SUBTOTAL(109,Table[Column])` などの 1xx コード、カスタムなら指定した数式、それ以外ならラベルのテキストです。`totalsRow` を有効にすると、全列の集計セルを書き込みます。
 
 `table.update()` に `name` を渡すと（Python は `table.update(name=...)`、C は `fm_workbook_rename_table`）、テーブルの名前と表示名を変更し、旧名を使う構造化参照を、セルの数式、定義名、条件付き書式、入力規則、計算列と集計行の数式、グラフ系列の中で書き換えます。そのテーブルを元にしたピボットキャッシュも追随します。参照としてテーブル名だけを書いた式は書き換えず、更新は全か無かで適用されます。
 
@@ -264,11 +323,13 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 
 `Sheet` ハンドルは、ページ設定、余白、印刷オプション、ヘッダー / フッター、印刷範囲、印刷タイトル、手動の行 / 列改ページを型付きの設定メソッド（`setPageSetup()`、`setPageMargins()`、`setPrintOptions()`、`setHeaderFooter()`、`setPrintArea()`、`setPrintTitles()`、`addRowBreak()`、`addColumnBreak()`）で設定できます。`setPrintOptions` と `setHeaderFooter` はパッチを受け取ります。省略したキーは値を保ち、ヘッダーとフッターの文字列は `null` か `''` で消去します。`getPrintArea()` は、印刷範囲が未設定のとき `null` を返します。Python は対応する `set_page_setup()`、`set_page_margins()`、`set_print_options()`、`set_header_footer()`、`set_print_area()`、`set_print_titles()`、`add_row_break()`、`add_column_break()` を公開します。モデル化していない項目には `ws.ooxml.setPageSetupXml()` などの生の XML を設定するメソッドも使えますが、不正な断片は拒否します。ヘッダー / フッターのセクション文字列は Excel のデコード済み構文を受け取り、文字どおりのアンパサンドは `&&` と書きます。
 
+各セッターには設定を読み戻すゲッターがあります。`getPageSetup()`、`getPageMargins()`、`getPrintOptions()`、`getHeaderFooter()`、`getPrintTitles()`（未設定なら `null`）で、Python では `get_page_setup()`、`get_page_margins()`、`get_print_options()`、`get_header_footer()`、`get_print_titles()` です。`ws.listRowBreaks()` と `ws.listColumnBreaks()` は改ページを `{ id, min, max, manual }` として列挙し、`removeRowBreak(row)` と `removeColumnBreak(col)` は 1 件を、`clearBreaks()` はすべてを削除します（Python は `list_row_breaks()`、`list_column_breaks()`、`remove_row_break()`、`remove_column_break()`、`clear_breaks()`）。型付きセッターが扱うワークシート要素の生の XML には、`ws.ooxml` に対応する読み取りメソッド `getPageMarginsXml()`、`getPrintOptionsXml()`、`getHeaderFooterXml()`、`getSheetPrXml()` があり、要素がなければ `null` を返します。書き込みは `set…Xml()` です（Python は `get_page_margins_xml()` など）。
+
 `ws.ooxml.setRangeXfIndex(range, xfIndex)`（Python は `ws.ooxml.set_range_xf_index(range, xf_index)`）は、セルスタイルの XF インデックスを両端を含む矩形へ 1 回で適用します。存在しないセルは書式付きの空白セルとして作成されるため、空の帳票領域にも罫線を設定できます。
 
 ### 属性だけを変更する範囲スタイル
 
-`ws.ooxml.getRangeStyleBases(range)` / `get_range_style_bases(range)` は、選択範囲のいずれかのセルが実際に解決するセル XF を昇順で返します。独自の XF を持つセルはその XF、それ以外のセルは行・列のスタイルまたは既定（`0`）のスタイルに解決します。選択範囲がすべて書式付きセルで覆われていれば `0` は含まれず、全域で行スタイルに隠れる列スタイルも含まれません。属性だけを変更する場合は、まずこの一覧を読み、`wb.ooxml.addFont()` / `wb.ooxml.addCellXf()`（Python は `add_font()` / `add_cell_xf()`）で変更後の XF を作り、対応する組を `ws.ooxml.remapRangeStyle(range, fromXfs, toXfs)` に渡します。Python の `remap_range_style(range, mapping)` は `{変更前の xf: 変更後の xf}` の辞書を受け取ります。取り消しが必要な操作では先に `snapshotRangeStyle()` / `snapshot_range_style()` を取得し、そのバイト列を `restoreRangeStyle()` / `restore_range_style()` に渡して書式状態を戻します。
+`ws.ooxml.getRangeStyleBases(range)` / `get_range_style_bases(range)` は、選択範囲のいずれかのセルが実際に解決するセル XF を昇順で返します。独自の XF を持つセルはその XF、それ以外のセルは行・列のスタイルまたは既定（`0`）のスタイルに解決します。選択範囲がすべて書式付きセルで覆われていれば `0` は含まれず、全域で行スタイルに隠れる列スタイルも含まれません。属性だけを変更する場合は、まずこの一覧を読み、`wb.ooxml.addFont()` / `wb.ooxml.addCellXf()`（Python は `add_font()` / `add_cell_xf()`）で変更後の XF を作り、対応する組を `ws.ooxml.remapRangeStyle(range, fromXfs, toXfs)` に渡します。Python の `remap_range_style(range, mapping)` は `{変更前の xf: 変更後の xf}` の辞書を受け取ります。取り消しが必要な操作では先に `snapshotRangeStyle()` / `snapshot_range_style()` を取得し、そのバイト列を `restoreRangeStyle()` / `restore_range_style()` に渡して書式状態を戻します。`ws.ooxml.getRangeStyleBasesExcluding(range, excludedRows, excludedCols)`（Python は `get_range_style_bases_excluding()`）は、指定したセルを除いた基底の一覧を返します。そのセルをホスト側で解決する場合に使います。
 
 再マッピングは対象となる行・列のスタイルと既存セルの XF を書き換えますが、値と数式は変更しません。通常の有限範囲ではすべてのセルが実体化され、行・列またはワークシート全体の選択では、行が列より優先される関係が変わるセルだけが実体化され、対象軸の空白セルは列挙されません。対応する配列の長さが違う場合、元の XF が重複する場合、変換先がセル XF 表の範囲外の場合、書き込みセル数が `1,048,576` を超える場合は、状態を変更せず失敗します。
 

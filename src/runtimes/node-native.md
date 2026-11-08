@@ -39,7 +39,7 @@ try {
 }
 ```
 
-Reads return native values (`null`, number, boolean, string, `ExcelError`, or a 2-D array), and in the default `CalcMode.Auto` a read computes the cells a write left pending, so no `recalc()` call sits between `setFormula` and `getValue`. `recalc()` stays as the explicit "compute now".
+Reads return native values (`null`, number, boolean, string, `ExcelError`, or a 2-D array), and in the default `CalcMode.Auto` a read computes the cells a write left dirty, so no `recalc()` call sits between `setFormula` and `getValue`. `recalc()` stays as the explicit "compute now".
 
 Call `dispose()` when the workbook leaves scope. JavaScript garbage collection also finalizes a handle the caller missed, but only as a best-effort fallback.
 
@@ -63,7 +63,7 @@ Native Node has the same `Workbook` and `Sheet` methods and enums as the WASM pa
 | Log sink delivery | Synchronous | A record raised on an engine thread reaches the sink after the native call returns |
 | `FormulonError` identity | Class of `@libraz/formulon` | A separate class; test `e.name === 'FormulonError'` when both packages are loaded |
 
-`getMemoryUsage()` estimates the bytes held by cells, shared strings, passthrough parts, and workbook metadata; it is not an allocation ledger. On Native Node each call also refreshes the external-memory figure reported to V8, so the garbage collector sees large native workbooks; the figure is a hint and goes stale between the points where the addon updates it. After `dispose()` it returns `0`.
+`getMemoryUsage()` estimates the bytes held by cells, shared strings, passthrough parts, and workbook metadata; it is not an allocation ledger. On Native Node each call also refreshes the external-memory figure reported to V8, so the garbage collector sees large native workbooks; the figure is a hint and goes stale between the points where the addon updates it. After `dispose()` it throws `BindingInvalidHandle`, like every member but `disposed`.
 
 ## Read next
 

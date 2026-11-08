@@ -22,9 +22,9 @@ description: ユーザーがアップロードした .xlsx をブラウザ内で
     { label: 'ArrayBuffer を読み込む', note: 'await file.arrayBuffer()' },
     { label: 'formulon.Workbook.load', note: '不正なファイルは FormulonError を送出' },
     { label: '入力値を変更', note: '入力セルへ書き込む' },
-    { label: '値を読む / 保存', note: 'どちらも未計算のセルを先に計算' }
+    { label: '値を読む / 保存', note: 'どちらも再計算待ちのセルを先に計算' }
   ]"
-  label="ブラウザでのアップロード処理の流れ。ユーザーが .xlsx を選び、ページが ArrayBuffer を読み込み、読み込んだワークブックの入力値を変更し、値を読むかバイト列を保存する（このとき未計算のセルが計算される）"
+  label="ブラウザでのアップロード処理の流れ。ユーザーが .xlsx を選び、ページが ArrayBuffer を読み込み、読み込んだワークブックの入力値を変更し、値を読むかバイト列を保存する（このとき再計算待ちのセルが計算される）"
   caption="ファイルはブラウザ内で再計算されるため、サーバーへアップロードされません。"
 />
 
@@ -40,7 +40,7 @@ export async function recalcUpload(file) {
   const wb = formulon.Workbook.load(await file.arrayBuffer())
 
   try {
-    // 値の読み取りと保存は、未計算のセルを先に計算する。
+    // 値の読み取りと保存は、再計算待ちのセルを先に計算する。
     const cell = wb.sheet(0).getValue('A1')
     return { cell, bytes: wb.save() }
   } finally {

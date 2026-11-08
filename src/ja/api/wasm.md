@@ -114,9 +114,9 @@ console.log(ws.getTabColor().kind === formulon.ColorKind.Rgb) // true
 
 ### 再計算と読み取り {#dirty}
 
-`CalcMode.Auto`（既定）では、値の読み取り（`getValue`、`getValues`、`getTypedValue`、`listCells`、`getDisplayText`）と `save` が、編集で未計算になったセルを先に計算します。そのため書き込みの後の読み取りは、`recalc()` を呼ばなくても新しい値を返します。この読み取りは反復計算の進捗コールバックを呼ぶことがあり、再計算のステータス（`StatusCode` の 4000〜4006）で失敗することもあります。`CalcMode.Manual` では `recalc()` までは何も計算せず、読み取りはキャッシュ値を返します（なければ `null`）。`wb.recalc()` は未計算のセルを今すぐ計算し、`wb.hasDirtyCells()` は未計算の編集があれば `true` です。
+`CalcMode.Auto`（既定）では、値の読み取り（`getValue`、`getValues`、`getTypedValue`、`listCells`、`getDisplayText`）と `save` が、編集で再計算待ちになったセルを先に計算します。そのため書き込みの後の読み取りは、`recalc()` を呼ばなくても新しい値を返します。この読み取りは反復計算の進捗コールバックを呼ぶことがあり、再計算のステータス（`StatusCode` の 4000〜4006）で失敗することもあります。`CalcMode.Manual` では `recalc()` までは何も計算せず、読み取りはキャッシュ値を返します（なければ `null`）。`wb.recalc()` は再計算待ちのセルを今すぐ計算し、`wb.hasDirtyCells()` は再計算待ちのセルがあれば `true` です。
 
-読み込んだファイルでは数式が未計算として扱われるため、最初の読み取りか `save` で再計算されます。ファイルに保存された値を読むには、`load` の直後に `wb.setCalcMode(formulon.CalcMode.Manual)` を呼び、変更せずに保存するには `wb.setCalcOnSave(false)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalcViewport` は表示中のセルを計算しますが、未計算のフラグは下げません。
+読み込んだファイルでは数式が再計算待ちとして扱われるため、最初の読み取りか `save` で再計算されます。ファイルに保存された値を読むには、`load` の直後に `wb.setCalcMode(formulon.CalcMode.Manual)` を呼び、変更せずに保存するには `wb.setCalcOnSave(false)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalcViewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
 
 ```ts
 const wb = formulon.Workbook.createDefault()
@@ -230,7 +230,7 @@ enum ValueKind {
 | 画像と描画 | `ImageFormat`、`DrawingObjectKind`、`AnchorKind`、`AnchorEditAs` |
 | ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterType`、`PivotFilterValueKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind`、定数 `PIVOT_SHOW_AS_BASE_PREVIOUS` / `PIVOT_SHOW_AS_BASE_NEXT` / `PIVOT_VALUES_FIELD` |
 | テキスト照合 | `CollationStrength`（`Compare = 0`、`Dynamic = 1`、`ClassicExact = 2`） |
-| ワークブック状態 | `CalcMode`（ファイルに保存される設定です。`Auto` は読み取りや保存の前に未計算のセルを計算し、`Manual` は `recalc()` のときだけ計算し、`AutoNoTable` はデータテーブルを除いた `Auto` です）、`RefMode`、`SheetVisibility`、`WorkbookFormat`、`ExternalLinkKind` |
+| ワークブック状態 | `CalcMode`（ファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` のときだけ計算し、`AutoNoTable` はデータテーブルを除いた `Auto` です）、`RefMode`、`SheetVisibility`、`WorkbookFormat`、`ExternalLinkKind` |
 | ログ | `LogLevel`（`Debug = 0`、`Info = 1`、`Warn = 2`、`Error = 3`、`Off = 4`） |
 
 フィルター関連の enum は対応する OOXML の序数に従います。`ImageFormat` は `Unknown` に加えて `Png`、`Jpeg`、`Gif`、`Bmp` を表します。全メンバーは宣言ファイルを参照してください。
@@ -255,7 +255,7 @@ try {
 } // ここで wb.dispose() が実行されます
 ```
 
-`wb.getMemoryUsage()` は、ワークブックが占めるヒープの推定バイト数（セルストア、共有文字列、パススルーパーツ、メタデータ）を返します。同じワークブックの反復計算の進捗コールバックの中や、ほかのメソッド呼び出しの実行中に `dispose()` を呼ぶと `TypeError` を送出し、ハンドルは有効なままです。
+`wb.getMemoryUsage()` は、ワークブックが占めるヒープの推定バイト数（セルストア、共有文字列、パススルーパーツ、メタデータ）を返します。同じワークブックの反復計算の進捗コールバックの中や、ほかのメソッド呼び出しの実行中に `dispose()` を呼ぶと `StatusCode.GraphRecalcReentrant` の `FormulonError` を送出し、ハンドルは有効なままです。
 
 ## コンテナ形式 {#container-format}
 
@@ -504,13 +504,13 @@ try {
 
 `ws.setCellPhoneticRuns()` は、注釈を付けるセルテキストを UTF-16 で重ならないように順に分割した読みを受け取ります。`ws.setCellPhoneticProperties()` は、読みとは独立にフォント、かな種別、配置を変更します。値を書き込むメソッドはすべて、読みの run とそのプロパティの両方を消すため、セルのテキストを書いた後で呼んでください。
 
-`wb.recalcParallel(threadCount)` は同期呼び出しで、`ParallelRecalcStats` を返します。既定の `@libraz/formulon` の入口ではこの呼び出しを直列に評価し、`workerThreadsStarted === 0` を報告します。`@libraz/formulon/threads` の入口ではワーカーを起動します。`0` は自動検出（最大 8 ワーカー）、`1` は呼び出しスレッドのまま、`2..8` はワーカー数の上限です。未指定、小数、有限でない値、負の値、8 を超える値は `StatusCode.InvalidArgument` で失敗します。
+`wb.recalcParallel(threadCount)` は同期呼び出しで、`ParallelRecalcStats` を返します。既定の `@libraz/formulon` の入口ではこの呼び出しを直列に評価し、`workerThreadsStarted === 0` を報告します。`@libraz/formulon/threads` の入口ではワーカーを起動します。`0` は自動検出（最大 8 ワーカー）、`1` は呼び出しスレッドのまま、`2..8` はワーカー数の上限です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数・負の数・有限でない数は `RangeError`、8 を超える数は `InvalidArgument` です。
 
 `wb.setIterative({ enabled, maxIterations, maxChange })` は反復計算の設定を保存し、省略したキーは現在の値を保ちます。`wb.getIterative()` は設定を `IterativeSettings` オブジェクトで返します。`maxIterations` は `[1, 32767]` に丸められ、getter は丸めた値を報告します。
 
 `wb.setIterativeProgress(callback)` と `formulon.setLogSink(sink)` は関数か `null` を受け取ります。それ以外の値は `TypeError` を送出し、登録済みのコールバックはそのまま残ります。反復計算の進捗コールバックの中から `Workbook` のメソッドを呼ぶと、`code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` を送出し、何も変更しません。
 
-`wb.setCalcMode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`Auto` は読み取りや保存の前に未計算のセルを計算し、`Manual` は `recalc()` を呼んだときだけ計算します。`AutoNoTable` は `Auto` と同じですが、`wb.recalcDataTables()` を呼ぶまでデータテーブルの結果を飛ばします。`getFullPrecision()`、`getCalcOnSave()`、`getRefMode()`、`getDate1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ setter があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
+`wb.setCalcMode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` を呼んだときだけ計算します。`AutoNoTable` は `Auto` と同じですが、`wb.recalcDataTables()` を呼ぶまでデータテーブルの結果を飛ばします。`getFullPrecision()`、`getCalcOnSave()`、`getRefMode()`、`getDate1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ setter があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
 `wb.getActiveSheet()` / `wb.setActiveSheet(sheet)` はアクティブなタブを読み書きし、`Sheet` ハンドルを返す／受け取ります。設定したシートはタブ選択状態がそのシートだけになり、非表示のシートは拒否されます。アクティブなシートを非表示にするか削除すると、右側で最初に見えるシートが、なければ左側で最も近い見えるシートがアクティブになります。`ws.setView(patch)` は `SheetView` のフィールド（スクロール起点の `topLeftRow` / `topLeftCol` と `paneTopLeftRow` / `paneTopLeftCol`、ツイップ単位の `splitX` / `splitY`、`freezeRows` / `freezeCols`、`show*` フラグ、`zoomScale`、`viewMode`、`rightToLeft`、`tabSelected`、`visibility`）のどれでも書き込み、`ws.getView()` はレコード全体を返します。固定と分割は排他で、両方を設定するパッチは `TypeError` になります。分割は固定を置き換え、固定も分割を置き換え、`0` でどちらも解除します。パッチはマージ後の状態に対して検査してから書き込みます。エンジンが途中で失敗を報告した場合は、すでに適用したフィールドが残ります。`ws.getSelection()` / `ws.setSelection()` はアクティブなペインの選択範囲を扱います。
 

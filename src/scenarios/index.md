@@ -38,7 +38,7 @@ After the one-formula quick start, test one representative workbook as early as 
 
 ## What the scenarios share
 
-Every scenario follows the same `load → mutate → read → save` lifecycle described in [Workbook lifecycle](/workbook/lifecycle). A read or a save recalculates pending cells first. What changes between them is:
+Every scenario follows the same `load → mutate → read → save` lifecycle described in [Workbook lifecycle](/workbook/lifecycle). A read or a save recalculates dirty cells first. What changes between them is:
 
 - where the bytes come from (`File`, file system, IO stream, MCP tool input),
 - where the bytes go (`save()` result, written file, returned `bytes` field),

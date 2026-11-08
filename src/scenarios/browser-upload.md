@@ -22,9 +22,9 @@ The browser represents file bytes with an `ArrayBuffer`, which a `Uint8Array` ca
     { label: 'Read ArrayBuffer', note: 'await file.arrayBuffer()' },
     { label: 'formulon.Workbook.load', note: 'Throws FormulonError for a bad file' },
     { label: 'Mutate inputs', note: 'Write the input cells' },
-    { label: 'Read or save', note: 'Both recalculate pending cells first' }
+    { label: 'Read or save', note: 'Both recalculate dirty cells first' }
   ]"
-  label="Browser upload flow: the user selects an .xlsx, the page reads its ArrayBuffer, loads it, mutates inputs, then reads values or saves bytes, which recalculates pending cells"
+  label="Browser upload flow: the user selects an .xlsx, the page reads its ArrayBuffer, loads it, mutates inputs, then reads values or saves bytes, which recalculates dirty cells"
   caption="The file is recalculated in the browser, so nothing is uploaded to a server."
 />
 
@@ -40,7 +40,7 @@ export async function recalcUpload(file) {
   const wb = formulon.Workbook.load(await file.arrayBuffer())
 
   try {
-    // Reading and saving recalculate pending cells first.
+    // Reading and saving recalculate dirty cells first.
     const cell = wb.sheet(0).getValue('A1')
     return { cell, bytes: wb.save() }
   } finally {

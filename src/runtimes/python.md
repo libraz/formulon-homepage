@@ -29,7 +29,7 @@ with Workbook.create_default() as wb:
 
 Reads return native Python values: `None` for a blank cell, `float` for a number (every Excel number is a double, so `6.0` and not `6`), `bool`, `str`, and an `ExcelError` for an Excel error. A string that starts with `=` assigned through `ws[...]`, `set_value` or `set_values` is entered as a formula; `ws.set_text(cell, text)` always stores text, which is the call for text that comes from outside. Cell operations live on the `Sheet` handle that `wb.sheet(key)` (or `wb[key]`) returns, and a cell is a zero-based `(row, col)` pair or one A1 string. The `with` block releases the workbook on exit, including when an exception is raised; call `close()` yourself where a context manager does not fit.
 
-In the default Auto calculation mode a read computes whatever an earlier write left pending, so no `recalc()` call sits between the write and the read above. `wb.recalc()` is still the call for "compute now".
+In the default Auto calculation mode a read computes whatever an earlier write left dirty, so no `recalc()` call sits between the write and the read above. `wb.recalc()` is still the call for "compute now".
 
 ::: tip Best fit
 Use Python when the spreadsheet is part of a batch job or analysis workflow. Use WASM when the workbook should stay in the browser.
@@ -60,7 +60,7 @@ with open("output.xlsx", "wb") as f:
     f.write(output)
 ```
 
-This is the canonical pattern: `load → mutate → read → save`, where a read or a save recalculates pending cells first. `Workbook.load` and `save` also accept a path or a binary stream. `save(path)` takes the container from the extension: `.xlsx` and `.xlsb` (any case) write that format, and any other extension raises `ValueError` unless `format=WorkbookFormat.XLSX` or `WorkbookFormat.XLSB` is passed. `save()` with no destination, or to a stream, writes XLSX unless `format` says otherwise. See [Python batch recalculation](/scenarios/python-batch) for a fuller example.
+This is the canonical pattern: `load → mutate → read → save`, where a read or a save recalculates dirty cells first. `Workbook.load` and `save` also accept a path or a binary stream. `save(path)` takes the container from the extension: `.xlsx` and `.xlsb` (any case) write that format, and any other extension raises `ValueError` unless `format=WorkbookFormat.XLSX` or `WorkbookFormat.XLSB` is passed. `save()` with no destination, or to a stream, writes XLSX unless `format` says otherwise. See [Python batch recalculation](/scenarios/python-batch) for a fuller example.
 
 ## Differences from the other runtimes
 

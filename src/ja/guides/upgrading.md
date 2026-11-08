@@ -72,7 +72,7 @@ try {
 | `ws.getValue(cell)` はタグ付きの `Value` を返し、`formulon.toNative(value)` で変換していた | `getValue`、`getValues`、`listCells`、`getCellsInRange`、`iterRows`、`evaluateFormula` はネイティブ値を返す。`null`、数値、真偽値、文字列、`ExcelError`、2 次元配列のいずれか。タグ付きの `Value` は `getTypedValue`、`getTypedValues`、`evaluateTypedFormula`、`evaluateTypedFormulaArray` で得る |
 | `RangeCell.value` は `Value` | `RangeCell.value` はネイティブ値、`RangeCell.kind` は `ValueKind` |
 | `formulon.evaluateFormula('=SEQUENCE(2,2)')` は左上の値を返していた | 結果の全体を返す。1×1 ならスカラー、それ以外は 2 次元配列 |
-| 数式の結果を読む前に `wb.recalc()` | `CalcMode.Auto` では読み取りが保留中のセルを計算する。`recalc()` は `Manual` モードと、好きな時点で計算したいときのために残る |
+| 数式の結果を読む前に `wb.recalc()` | `CalcMode.Auto` では読み取りが再計算待ちのセルを計算する。`recalc()` は `Manual` モードと、好きな時点で計算したいときのために残る |
 | `setValue` に渡した `=` で始まる文字列はテキストだった | 数式になり、失敗の仕方は `setFormula` と同じ。テキストのままにしたい値は `setText` で入れる |
 | 構文を解析できない数式は `#NAME?` になるか、invalid-argument のエラーで返っていた | 解析のステータス（1000〜1014）の `FormulonError` と、`parseError`（`code`、`start`、`end`、`line`、`column`） |
 | `parseReference` は不正な文字列に `null` を返していた | `FormulonError`（ステータス 1004）を投げる |

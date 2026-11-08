@@ -6,7 +6,7 @@ description: 値の読み取り、シート全体の取得、日付、ピボッ�
 
 よく使う作業のレシピ集です。どれも JavaScript と Python の両方のコードがあります。コードはすべて、そのまま実行できる完全なプログラムです。JavaScript は ES モジュールで `@libraz/formulon` を、Python は `formulon` を使います（[インストール](/ja/start/install) を参照してください）。行と列は 0 始まりで、セルは A1 形式の文字列でも指定できます。
 
-計算モードが既定の `Auto` のとき、読み取りの前に保留中のセルが計算されます。書き込みと読み取りの間に `recalc()` を呼ぶ必要はありません。計算モードについては [ワークブックを再計算する](/ja/start/recalculate) を参照してください。
+計算モードが既定の `Auto` のとき、読み取りの前に再計算待ちのセルが計算されます。書き込みと読み取りの間に `recalc()` を呼ぶ必要はありません。計算モードについては [ワークブックを再計算する](/ja/start/recalculate) を参照してください。
 
 ## セルをネイティブ値として読む
 
@@ -533,7 +533,7 @@ with Workbook.load("book.xlsb") as back:
 
 ## ファイルが持つ値を再計算せずに読む {#read-the-values-a-file-carries-without-recalculating}
 
-ファイルを読み込むと数式は保留中になり、最初の読み取りか `save` で再計算されます。ファイルに保存されている値をそのまま読むには、読み込み直後に手動計算へ切り替えます。すると読み取りはキャッシュ値を返し、ファイルに値がなければ `null` を返します。`setCalcOnSave(false)` を併用すると、`save` はキャッシュ値を変えずに書き出します。最後に Excel が計算したファイルを、そのまま保つ用途に向いています。
+ファイルを読み込むと数式は再計算待ちになり、最初の読み取りか `save` で再計算されます。ファイルに保存されている値をそのまま読むには、読み込み直後に手動計算へ切り替えます。すると読み取りはキャッシュ値を返し、ファイルに値がなければ `null` を返します。`setCalcOnSave(false)` を併用すると、`save` はキャッシュ値を変えずに書き出します。最後に Excel が計算したファイルを、そのまま保つ用途に向いています。
 
 JavaScript:
 
@@ -586,6 +586,6 @@ with Workbook.load("cached.xlsx") as wb:
     wb.save("unchanged.xlsx")
 ```
 
-`recalc()` は、どちらのモードでも、保留中のセルを好きなタイミングで計算します。
+`recalc()` は、どちらのモードでも、再計算待ちのセルを好きなタイミングで計算します。
 
 各呼び出しの解説先は、[WASM API](/ja/api/wasm)、[Python API](/ja/api/python)、[ワークブック操作](/ja/workbook/operations)、[グラフ](/ja/workbook/charts)、[ピボットテーブル](/ja/workbook/pivots) です。

@@ -72,7 +72,7 @@ formulon eval --json '=1/0'         # → {"format":1,"rows":[[{"kind":"error","
 formulon eval '=SEQUENCE(2,2)'       # → タブ区切りの 2 行: 1\t2 と 3\t4
 echo '=1+1' | formulon eval -        # → 2
 formulon eval --in book.xlsx '=SUM(A1:B2)'
-formulon eval --profile mac-365-de_DE --local '=SUMME(1,2)'
+formulon eval --profile mac-365-de_DE --local '=SUMME(1;2)'   # → 3
 formulon eval --profile mac-365-de_DE --now 2026-10-09T09:30:00 '=NOW()'
 ```
 

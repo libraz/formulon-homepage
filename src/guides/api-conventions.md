@@ -10,7 +10,7 @@ The JavaScript and Python APIs follow the same rules, so what you learn from one
 
 ### A read returns a calculated value
 
-With the default calculation mode, `CalcMode.Auto`, a read first computes every pending cell, so `getValue` after `setFormula` needs no `recalc()` call. The same holds for `save`, which computes pending cells before it writes. Under `CalcMode.Manual` nothing is computed until `recalc()`: a read returns the value from the last calculation, and `null` (Python `None`) for a cell that was never calculated. `AutoNoTable` behaves like `Auto` but skips data tables.
+With the default calculation mode, `CalcMode.Auto`, a read first computes every dirty cell, so `getValue` after `setFormula` needs no `recalc()` call. The same holds for `save`, which computes dirty cells before it writes. Under `CalcMode.Manual` nothing is computed until `recalc()`: a read returns the value from the last calculation, and `null` (Python `None`) for a cell that was never calculated. `AutoNoTable` behaves like `Auto` but skips data tables.
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -32,7 +32,7 @@ try {
 }
 ```
 
-`recalc()` is the verb for "compute the pending cells now"; `wb.hasDirtyCells()` reports whether any are waiting. A volatile function such as `NOW()` or `RAND()` is evaluated again when a change or `recalc()` marks it pending, not on every read. A loaded file starts with its formulas pending, so under `Auto` the first read or save recomputes the workbook. To read the values the file carries instead, call `setCalcMode(CalcMode.Manual)` right after loading, and `setCalcOnSave(false)` as well to save them unchanged.
+`recalc()` is the verb for "compute the dirty cells now"; `wb.hasDirtyCells()` reports whether any are waiting. A volatile function such as `NOW()` or `RAND()` is evaluated again when a change or `recalc()` marks it dirty, not on every read. A loaded file starts with its formulas dirty, so under `Auto` the first read or save recomputes the workbook. To read the values the file carries instead, call `setCalcMode(CalcMode.Manual)` right after loading, and `setCalcOnSave(false)` as well to save them unchanged.
 
 Because a read can compute, it can fail with the recalculation statuses (`StatusCode.Graph*`), and a read made from inside an iterative-calculation progress callback throws `StatusCode.GraphRecalcReentrant`.
 
@@ -62,7 +62,7 @@ try {
   const value = ws.getValue('A1');
   console.log(value instanceof formulon.ExcelError); // true
   console.log(String(value)); // #DIV/0!
-  console.log(value.code === formulon.ErrorCode.Div0); // true
+  console.log(value instanceof formulon.ExcelError && value.code === formulon.ErrorCode.Div0); // true
   console.log(ws.getTypedValue('A1').kind === formulon.ValueKind.Error); // true
 } finally {
   wb.dispose();
@@ -223,7 +223,7 @@ A `Workbook` is iterable: `for (const ws of wb)` yields its sheets in order.
 
 ## Optional trailing arguments
 
-A trailing argument with an obvious default can be left out. `getPrecedents(cell)` and `getDependents(cell)` follow one level (`depth` 1), `recalcParallel()` uses every hardware thread (`threadCount` 0), `copySheet(index)` appends the copy, and `evaluateCfRange(range)` evaluates time-period rules against today: the pinned date when the workbook has one, otherwise the host's date. Python takes the same defaults (`get_precedents`, `get_dependents`, `copy_sheet`, `evaluate_cf_range`). An argument beyond the ones a method declares throws `TypeError` naming the method and how many arguments it takes.
+A trailing argument with an obvious default can be left out. `getPrecedents(cell)` and `getDependents(cell)` follow one level (`depth` 1), `recalcParallel()` chooses the thread count itself (`threadCount` 0, at most 8), `copySheet(index)` appends the copy, and `evaluateCfRange(range)` evaluates time-period rules against today: the pinned date when the workbook has one, otherwise the host's date. Python takes the same defaults (`get_precedents`, `get_dependents`, `copy_sheet`, `evaluate_cf_range`). An argument beyond the ones a method declares throws `TypeError` naming the method and how many arguments it takes.
 
 ## Set, update and patch
 
@@ -265,8 +265,8 @@ Python does not accept negative indexes: `wb[-1]` raises `ValueError` rather tha
 
 A value the API cannot represent is a programming error. It throws before the engine runs: `TypeError` for a wrong type, and `RangeError` in JavaScript (`ValueError` in Python) for a non-integer or an integer outside its range. A value that is representable but that the engine refuses throws `FormulonError` with `StatusCode.InvalidArgument`. `recalcParallel()` shows the three cases:
 
-- no argument is a `TypeError`;
-- `1.5` or a negative count is a `RangeError`;
+- a non-number such as `'2'` is a `TypeError` (an omitted argument is not: it means `0`);
+- `1.5`, a negative count or `NaN` is a `RangeError`;
 - `9` is a `FormulonError` with `InvalidArgument`, because the engine accepts at most 8 threads.
 
 An Excel error such as `#DIV/0!` is neither: it is a value you read, as [Evaluate a formula](/start/evaluate) shows. A formula that does not parse is a refused value with a position; see [Syntax errors](#syntax-errors).

@@ -22,7 +22,7 @@ console.log(formulon.evaluateFormula('=SUM(1,2,3)')) // 6
 
 `evaluateFormula` returns a plain JavaScript value (`null`, a number, a boolean, a string, an `ExcelError`, or a 2-D array); `evaluateTypedFormula` returns the tagged `Value` instead.
 
-The package is ESM-only and needs Node 22 or newer outside the browser. `createFormulon()` is async and loads `formulon.wasm`; call it once per worker or process and keep the returned `Formulon` object, which is frozen and holds `Workbook`, `evaluateFormula`, the function-catalog and locale helpers, and the value tables.
+The package is ESM-only and needs Node 22 or newer outside the browser. `createFormulon()` is async and loads `formulon.wasm`; call it once per worker or process and keep the returned `Formulon` object, which is frozen and holds `Workbook`, `evaluateFormula`, the function-catalog and locale helpers, and the value tables. The result has no teardown: its memory and workers are released with the JS realm, so dispose workbooks individually.
 
 ## Choose an entry point
 
@@ -97,7 +97,7 @@ try {
 }
 ```
 
-`Workbook.load` throws `FormulonError` on bad input, and `save()` and `recalc()` throw on failure, so no status check follows a call. In the default `CalcMode.Auto`, a read and `save()` compute pending cells first; `recalc()` is the explicit "compute now". Where the runtime supports explicit resource management, `using wb = formulon.Workbook.load(bytes)` replaces the try / finally.
+`Workbook.load` throws `FormulonError` on bad input, and `save()` and `recalc()` throw on failure, so no status check follows a call. In the default `CalcMode.Auto`, a read and `save()` compute dirty cells first; `recalc()` is the explicit "compute now". Where the runtime supports explicit resource management, `using wb = formulon.Workbook.load(bytes)` replaces the try / finally.
 
 ::: tip Lifetime patterns
 Wrap the try / finally in a helper (`withWorkbook(bytes, fn)`) so every call site is consistent. Forgetting `dispose()` leaves the memory inside the WASM heap until the garbage collector happens to reclaim the handle, which is best-effort and may never happen before the page reloads.

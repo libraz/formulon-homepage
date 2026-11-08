@@ -16,6 +16,8 @@ description: 編集内容を最新の計算結果に反映する再計算の仕�
 
 `A1` を `12` に変更すると、`B1` と `C1` は再計算待ちになり、エンジンが計算するまではキャッシュ値 `20` と `21` のままです。既定の Auto モードでは、値の読み出しやワークブックの保存のときに計算されるので、`recalc()` を呼ばなくても `ws.getValue('C1')` は `25` を返します。`recalc()` は再計算待ちのセルを好きな時点で計算する呼び出しで、Manual モードでは唯一の契機です。部分再計算は、指定したセルとその数式が読むセルだけを更新します。
 
+セルは、編集や読み込みによって計算結果が古くなると再計算待ち（dirty）になります。計算が処理するのは、この再計算待ちのセルです。（キャッシュの変更でシートのセルが古くなったピボットは、別に「保留」と呼びます。[ピボットテーブル](/ja/workbook/pivots) を参照してください。）
+
 `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）は、最後の全体計算以降に編集があったかを返します。対象はセル、名前、プロファイル、行・列・シートの編集で、揮発性関数は含みません。`=NOW()` だけを持つワークブックは計算の後に `false` を返します。数式を持つワークブックは、読み込んだ数式が再計算待ちで始まるため、`load()` の直後に `true` を返します。`recalcViewport` は必要なセルを計算しますが再計算待ちの集合は縮まないため、指定した範囲の外に残った依存セルがあればフラグは `true` のままです。失敗した計算はフラグを残します。反復計算の進捗コールバックの中から `recalc()` を呼ぶと、ほかの `Workbook` メソッドと同じく `StatusCode.GraphRecalcReentrant` の `FormulonError` を投げます。
 
 ## 計算が行われるタイミング {#when-calculation-runs}
@@ -316,7 +318,8 @@ wb.setIterativeProgress(() => {
 })
 wb.recalc()
 console.log(wb.getIterative()) // { enabled: true, maxIterations: 100, maxChange: 0.001 }
-console.log(sweeps > 0, ws.getValue('A1').toFixed(2)) // true 2.00
+const a1 = ws.getValue('A1')
+console.log(sweeps > 0, typeof a1 === 'number' && a1.toFixed(2)) // true 2.00
 ```
 
 ```python [Python]

@@ -104,7 +104,7 @@ server.listen(Number(process.env.PORT))
 // {"total":240}
 ```
 
-既定の `CalcMode.Auto` では、`getValue` と `save()` が未計算のセルを先に計算するため、ここでは `recalc()` の呼び出しは省略できます。`recalc()` は「今すぐ計算する」ための動詞として残ります。再計算の失敗を決まった位置で捕まえたいときや、`CalcMode.Manual` に切り替えて編集をまとめるときに使います。セルのエラーは例外ではなく値です。`ExcelError` を `JSON.stringify` すると `{"code":1}` になるので、クライアントが Excel の表記を必要とするなら `String(value)`（`'#DIV/0!'`）を返します。再計算したワークブック自体を返すなら、`Uint8Array` を返す `wb.save()` をレスポンスにします。
+既定の `CalcMode.Auto` では、`getValue` と `save()` が再計算待ちのセルを先に計算するため、ここでは `recalc()` の呼び出しは省略できます。`recalc()` は「今すぐ計算する」ための動詞として残ります。再計算の失敗を決まった位置で捕まえたいときや、`CalcMode.Manual` に切り替えて編集をまとめるときに使います。セルのエラーは例外ではなく値です。`ExcelError` を `JSON.stringify` すると `{"code":1}` になるので、クライアントが Excel の表記を必要とするなら `String(value)`（`'#DIV/0!'`）を返します。再計算したワークブック自体を返すなら、`Uint8Array` を返す `wb.save()` をレスポンスにします。
 
 構文として解釈できない数式を `setValue` に渡すと `FormulonError` が送出され、位置が `e.parseError` に入ります。4xx のレスポンスに対応づけます。ユーザーが入力した文字列を数式にしたくないときは `ws.setText(cell, text)` を使います。
 

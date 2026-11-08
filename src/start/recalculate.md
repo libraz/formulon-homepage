@@ -16,12 +16,12 @@ Single-formula tests prove the package loads. A representative workbook proves w
     { label: 'Input bytes', note: 'An .xlsx read by the host', tone: 'alt' },
     { label: 'Workbook.load', note: 'Python: the same name' },
     { label: 'Change inputs', note: 'Sheet setValue, setFormula' },
-    { label: 'Read results', note: 'Auto mode computes pending cells first' },
-    { label: 'save()', note: 'Computes pending cells, then writes' },
+    { label: 'Read results', note: 'Auto mode computes dirty cells first' },
+    { label: 'save()', note: 'Computes dirty cells, then writes' },
     { label: 'Output bytes', note: 'The host stores the file', tone: 'alt' }
   ]"
   label="Load workbook bytes, change inputs, read the recalculated results, then save new bytes for the host to store"
-  caption="Bytes in, bytes out: the host owns the files, and in Auto mode both a read and save() compute pending cells first."
+  caption="Bytes in, bytes out: the host owns the files, and in Auto mode both a read and save() compute dirty cells first."
 />
 
 ## JavaScript / WASM
@@ -97,15 +97,15 @@ formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values --sheet
 
 The CLI cannot change an input cell: `recalc` recalculates the file as stored and writes the result. Edit cells with the JavaScript or Python API first, as the `input.xlsx` written above shows, then hand the file to the CLI. `-o` needs an `.xlsx` or `.xlsb` extension; for another name, pass `--format xlsx|xlsb`.
 
-The profile and the pinned clock are runtime state: neither is saved in the output file, so set both again after every load. `setPinnedNow` (Python `set_pinned_now`) fixes what `NOW()`, `TODAY()` and relative date filters read, which keeps date-dependent results reproducible; it takes a `Date` (`datetime`) or civil fields, and passing `null` (Python `None`) releases the pin. The pin does not mark existing formulas pending, so call `recalc()` after changing it. `--profile` selects the Excel profile in the CLI; formula text stays in en-US unless `--local` is given.
+The profile and the pinned clock are runtime state: neither is saved in the output file, so set both again after every load. `setPinnedNow` (Python `set_pinned_now`) fixes what `NOW()`, `TODAY()` and relative date filters read, which keeps date-dependent results reproducible; it takes a `Date` (`datetime`) or civil fields, and passing `null` (Python `None`) releases the pin. Setting or clearing the pin marks every formula dirty: in Auto mode the next read uses it, and in Manual mode `recalc()` does. `--profile` selects the Excel profile in the CLI; formula text stays in en-US unless `--local` is given.
 
 ## When a calculation happens
 
 The calculation mode (`CalcMode`) is a setting saved in the file, and the default is `Auto`.
 
-- **Auto.** A read (`getValue`, `getValues`, `evaluateFormula`, and the rest) and `save` compute the pending cells first, so no `recalc()` call is needed between a write and a read. Loading a file marks its formulas pending, so the first read or `save` recomputes them.
-- **Manual.** A read returns the cached value, or `null` where there is none, and `save` computes pending cells unless `setCalcOnSave(false)` is set.
-- **`recalc()`.** Computes the pending cells now, in either mode. Call it to choose when the work happens, or before a read in `Manual` mode. `wb.hasDirtyCells()` reports whether edits are waiting.
+- **Auto.** A read (`getValue`, `getValues`, `evaluateFormula`, and the rest) and `save` compute the dirty cells first, so no `recalc()` call is needed between a write and a read. Loading a file marks its formulas dirty, so the first read or `save` recomputes them.
+- **Manual.** A read returns the cached value, or `null` where there is none, and `save` computes dirty cells unless `setCalcOnSave(false)` is set.
+- **`recalc()`.** Computes the dirty cells now, in either mode. Call it to choose when the work happens, or before a read in `Manual` mode. `wb.hasDirtyCells()` reports whether edits are waiting.
 
 Volatile functions such as `NOW()` and `RAND()` re-evaluate when a cell they depend on changes or when `recalc()` runs, not on every read.
 

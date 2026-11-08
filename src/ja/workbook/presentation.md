@@ -65,7 +65,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 ## ページ分割
 
-`ws.getPagination()` は、定義された印刷範囲、物理ページ数、用紙、余白、印刷可能矩形、倍率、ページ順、印刷タイトル、各ページのレイアウト、各改ページが手動かどうかを返します。印刷範囲が定義されていない場合、`printArea` は空のままですが、ページ分割は使用範囲へフォールバックします。入力は `ws.setPageSetup`、`setPageMargins`、`setPrintArea`、`setPrintTitles`、`addRowBreak` などの行・列改ページメソッドで設定します。印刷範囲が未定義のとき、`ws.getPrintArea()` は `null` を返します。
+`ws.getPagination()` は、定義された印刷範囲、物理ページ数、用紙、余白、印刷可能矩形、倍率、ページ順、印刷タイトル、各ページのレイアウト、各改ページが手動かどうかを返します。印刷範囲が定義されていない場合、`printArea` は空のままですが、ページ分割は使用範囲へフォールバックします。入力は `ws.setPageSetup`、`setPageMargins`、`setPrintArea`、`setPrintTitles`、`addRowBreak` などの行・列改ページメソッドで設定します（改ページは `removeRowBreak`、`removeColumnBreak`、`clearBreaks` で削除します）。設定は `getPageSetup`、`getPageMargins`、`getPrintOptions`、`getHeaderFooter`、`getPrintTitles`、`listRowBreaks`、`listColumnBreaks` で読み戻せます。詳しくは [ワークブック操作](/ja/workbook/operations#author-worksheet-print-settings) を参照してください。印刷範囲が未定義のとき、`ws.getPrintArea()` は `null` を返します。
 
 C 層では `fm_sheet_get_pagination` と `fm_pagination_*` の読み取り関数が同じモデルを公開します。ジオメトリ、表示、テーマ、スタイルの関数は `src/c_api/formulon_c.h` の `fm_sheet_*`、`fm_workbook_get_theme_*`、`fm_workbook_clear_theme`、`fm_workbook_resolve_color`、`fm_sheet_get_effective_style` です。
 

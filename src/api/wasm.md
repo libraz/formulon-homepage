@@ -114,9 +114,9 @@ console.log(ws.getTabColor().kind === formulon.ColorKind.Rgb) // true
 
 ### Recalculation and reads {#dirty}
 
-Under `CalcMode.Auto`, the default, a value read (`getValue`, `getValues`, `getTypedValue`, `listCells`, `getDisplayText`) and a `save` first compute the cells that edits left pending, so a read after a write sees the new value without a `recalc()` call. Such a read can run the iterative-progress callback and can fail with a recalculation status (`StatusCode` 4000-4006). Under `CalcMode.Manual` nothing is computed until `recalc()`, and a read returns the cached value (`null` when there is none). `wb.recalc()` computes the pending cells now; `wb.hasDirtyCells()` is `true` while edits are pending.
+Under `CalcMode.Auto`, the default, a value read (`getValue`, `getValues`, `getTypedValue`, `listCells`, `getDisplayText`) and a `save` first compute the cells that edits left dirty, so a read after a write sees the new value without a `recalc()` call. Such a read can run the iterative-progress callback and can fail with a recalculation status (`StatusCode` 4000-4006). Under `CalcMode.Manual` nothing is computed until `recalc()`, and a read returns the cached value (`null` when there is none). `wb.recalc()` computes the dirty cells now; `wb.hasDirtyCells()` is `true` while any cell is dirty.
 
-A loaded file marks its formulas pending, so the first read or `save` recomputes them. To read the values stored in the file, call `wb.setCalcMode(formulon.CalcMode.Manual)` right after `load`, and `wb.setCalcOnSave(false)` to save them unchanged. A volatile function such as `NOW()` is re-evaluated when a change or `recalc()` recomputes it, not on every read. `recalcViewport` computes the cells in view but does not clear the pending flag.
+A loaded file marks its formulas dirty, so the first read or `save` recomputes them. To read the values stored in the file, call `wb.setCalcMode(formulon.CalcMode.Manual)` right after `load`, and `wb.setCalcOnSave(false)` to save them unchanged. A volatile function such as `NOW()` is re-evaluated when a change or `recalc()` recomputes it, not on every read. `recalcViewport` computes the cells in view but does not clear the dirty flag.
 
 ```ts
 const wb = formulon.Workbook.createDefault()
@@ -230,7 +230,7 @@ The declarations also export these enum groups. `formulon.enumName(table, value)
 | Images and drawings | `ImageFormat`, `DrawingObjectKind`, `AnchorKind`, `AnchorEditAs` |
 | PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterType`, `PivotFilterValueKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind`, plus the constants `PIVOT_SHOW_AS_BASE_PREVIOUS` / `PIVOT_SHOW_AS_BASE_NEXT` / `PIVOT_VALUES_FIELD` |
 | Text collation | `CollationStrength` (`Compare = 0`, `Dynamic = 1`, `ClassicExact = 2`) |
-| Workbook state | `CalcMode` (saved in the file: `Auto` computes pending cells before a read or save, `Manual` only on `recalc()`, and `AutoNoTable` is `Auto` without data tables), `RefMode`, `SheetVisibility`, `WorkbookFormat`, `ExternalLinkKind` |
+| Workbook state | `CalcMode` (saved in the file: `Auto` computes dirty cells before a read or save, `Manual` only on `recalc()`, and `AutoNoTable` is `Auto` without data tables), `RefMode`, `SheetVisibility`, `WorkbookFormat`, `ExternalLinkKind` |
 | Logging | `LogLevel` (`Debug = 0`, `Info = 1`, `Warn = 2`, `Error = 3`, `Off = 4`) |
 
 The filter enums follow the corresponding OOXML ordinals, and `ImageFormat` identifies `Png`, `Jpeg`, `Gif`, and `Bmp` in addition to `Unknown`. See the declaration file for the complete enum members.
@@ -255,7 +255,7 @@ Release a workbook with `dispose()` when finished. It is idempotent, and `wb.dis
 } // wb.dispose() runs here
 ```
 
-`wb.getMemoryUsage()` returns an estimate in bytes of the heap the workbook occupies (cell store, shared strings, passthrough parts and metadata). `dispose()` throws `TypeError`, and leaves the handle intact, when it is called from inside the workbook's own iterative-progress callback or another active method call of the same workbook.
+`wb.getMemoryUsage()` returns an estimate in bytes of the heap the workbook occupies (cell store, shared strings, passthrough parts and metadata). `dispose()` throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, and leaves the handle intact, when it is called from inside the workbook's own iterative-progress callback or another active method call of the same workbook.
 
 ## Container format
 
@@ -504,13 +504,13 @@ A table, PivotTable, pivot cache or drawing object is a handle that stays on its
 
 `ws.setCellPhoneticRuns()` accepts an ordered, non-overlapping UTF-16 partition of the annotated cell text. `ws.setCellPhoneticProperties()` changes its font, kana form, and alignment independently of those readings; every value setter clears both the runs and their properties, so call it after the cell's text.
 
-`wb.recalcParallel(threadCount)` is synchronous and returns `ParallelRecalcStats`. The default `@libraz/formulon` entry evaluates this call serially and reports `workerThreadsStarted === 0`. The `@libraz/formulon/threads` entry starts workers: a count of `0` selects automatic detection capped at 8 workers, `1` stays on the caller thread, and `2..8` sets the worker upper bound. Missing, fractional, non-finite, negative, or above-8 values fail with `StatusCode.InvalidArgument`.
+`wb.recalcParallel(threadCount)` is synchronous and returns `ParallelRecalcStats`. The default `@libraz/formulon` entry evaluates this call serially and reports `workerThreadsStarted === 0`. The `@libraz/formulon/threads` entry starts workers: a count of `0` selects automatic detection capped at 8 workers, `1` stays on the caller thread, and `2..8` sets the worker upper bound. `threadCount` is optional (0 = automatic, capped at 8); a non-number is `TypeError`, a fractional, negative or non-finite number `RangeError`, and a number above 8 `InvalidArgument`.
 
 `wb.setIterative({ enabled, maxIterations, maxChange })` stores iterative-calculation settings; an omitted key keeps its value. `wb.getIterative()` reads them back as an `IterativeSettings` object; `maxIterations` is clamped to `[1, 32767]`, and the getter reports the clamped value.
 
 `wb.setIterativeProgress(callback)` and `formulon.setLogSink(sink)` accept a function or `null`; any other value throws `TypeError` and keeps the installed callback. A `Workbook` method called from the iterative progress callback throws `FormulonError` with `code === StatusCode.GraphRecalcReentrant` (4005) and changes nothing.
 
-`wb.setCalcMode(mode)` takes a `CalcMode`, a setting saved in the file. `Auto` computes pending cells before a read or a save, `Manual` only when `recalc()` is called, and `AutoNoTable` behaves as `Auto` but skips data-table results until `wb.recalcDataTables()` runs. `getFullPrecision()`, `getCalcOnSave()`, `getRefMode()`, and `getDate1904()` read the corresponding `<calcPr>` and `<workbookPr>` settings, and each has a setter. Other `<calcPr>` attributes are kept across a resave.
+`wb.setCalcMode(mode)` takes a `CalcMode`, a setting saved in the file. `Auto` computes dirty cells before a read or a save, `Manual` only when `recalc()` is called, and `AutoNoTable` behaves as `Auto` but skips data-table results until `wb.recalcDataTables()` runs. `getFullPrecision()`, `getCalcOnSave()`, `getRefMode()`, and `getDate1904()` read the corresponding `<calcPr>` and `<workbookPr>` settings, and each has a setter. Other `<calcPr>` attributes are kept across a resave.
 
 `wb.getActiveSheet()` / `wb.setActiveSheet(sheet)` read and write the active tab and return or take `Sheet` handles; setting it makes the sheet the only tab-selected one and rejects a hidden sheet. Hiding or removing the active sheet activates the next visible sheet to the right, otherwise the nearest visible one on the left. `ws.setView(patch)` writes any of the `SheetView` fields (`topLeftRow` / `topLeftCol` and `paneTopLeftRow` / `paneTopLeftCol` for the scroll origins, `splitX` / `splitY` in twips, `freezeRows` / `freezeCols`, the `show*` flags, `zoomScale`, `viewMode`, `rightToLeft`, `tabSelected`, `visibility`), and `ws.getView()` returns the whole record. A freeze and a split are exclusive: a patch that sets both throws `TypeError`, a split replaces a freeze and the other way round, and `0` removes either. The patch is checked against the merged state before anything is written; a failure the engine reports part-way leaves the fields it already applied. `ws.getSelection()` / `ws.setSelection()` address the selection of the active pane.
 

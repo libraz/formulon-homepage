@@ -73,7 +73,7 @@ with Workbook.create_default() as wb:
 
 Every method of a handle that takes a cell accepts two forms: 0-based coordinates `(row, col)` (`setNumber(0, 1, 5)`) or one A1 string such as `B3`, `$B$3`, or `b3` (`setNumber('B3', 5)`). A method that takes a rectangle accepts `'A1:B2'` as well as a `CellRect`. An A1 address with a sheet name (`Sheet1!B3`) or more than one cell where one is expected (`B3:C4`) fails with `StatusCode.InvalidArgument`, because the handle already fixes the sheet. Python `ws["B3"]` and `ws[row, col]` read and write native values.
 
-A read returns a native value: `null` (Python `None`) for a blank cell, a number, a boolean or a string, and an `ExcelError` for an Excel error. In the default `Auto` calculation mode a read computes pending cells first. [Editing and recalculation](#editing-and-recalculation) covers the other modes.
+A read returns a native value: `null` (Python `None`) for a blank cell, a number, a boolean or a string, and an `ExcelError` for an Excel error. In the default `Auto` calculation mode a read computes dirty cells first. [Editing and recalculation](#editing-and-recalculation) covers the other modes.
 
 ## A formula, its value, and its display are different
 
@@ -93,9 +93,9 @@ An error such as `#DIV/0!` is also a spreadsheet value, read as an `ExcelError`.
 
 Changing A1 to `150` makes B1 need recalculation. The calculation mode decides when that happens:
 
-- In `Auto`, the default, the next read or `save` computes the pending cells first, so B1 reads `300` with no extra call.
+- In `Auto`, the default, the next read or `save` computes the dirty cells first, so B1 reads `300` with no extra call.
 - In `Manual`, a read returns the cached value, and B1 keeps `200` until `recalc()` runs.
-- `recalc()` computes the pending cells now, in either mode.
+- `recalc()` computes the dirty cells now, in either mode.
 
 <DiagramFlow
   :steps="[
@@ -104,11 +104,11 @@ Changing A1 to `150` makes B1 need recalculation. The calculation mode decides w
     { label: 'B1 is 300', note: 'A1 × 2' },
     { label: 'Save bytes', note: 'host writes the output file' }
   ]"
-  label="A direct engine edit followed by a read that computes the pending cell, and saving"
-  caption="In Auto mode a read or save computes pending cells; in Manual mode call recalc() to choose when."
+  label="A direct engine edit followed by a read that computes the dirty cell, and saving"
+  caption="In Auto mode a read or save computes dirty cells; in Manual mode call recalc() to choose when."
 />
 
-Loading a file marks its formulas pending, so the first read or `save` recomputes them; to read the values stored in the file, switch to `Manual` right after loading. Full recalculation updates the workbook; partial recalculation updates the requested output cells and the inputs they depend on, leaving unrelated results pending. Cell and MCP call recalculation as part of their higher-level operations; check those operations' defaults rather than assuming every read recalculates. See [Workbook lifecycle](/workbook/lifecycle), [Recalculation](/workbook/recalculation), and [MCP workflow](/mcp/workflow).
+Loading a file marks its formulas dirty, so the first read or `save` recomputes them; to read the values stored in the file, switch to `Manual` right after loading. Full recalculation updates the workbook; partial recalculation updates the requested output cells and the inputs they depend on, leaving unrelated results dirty. Cell and MCP call recalculation as part of their higher-level operations; check those operations' defaults rather than assuming every read recalculates. See [Workbook lifecycle](/workbook/lifecycle), [Recalculation](/workbook/recalculation), and [MCP workflow](/mcp/workflow).
 
 ## Three settings called “profile” or “locale”
 

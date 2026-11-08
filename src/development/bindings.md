@@ -83,7 +83,7 @@ Every binding follows the same contract at the value boundary. The JavaScript pa
 | Input bytes | `ArrayBuffer` or a typed array | `bytes`-like | byte pointer + length |
 | Records | plain objects; extra positional arguments throw `TypeError` | keyword and positional arguments | a record starting with `uint32_t struct_size`, set with `FM_STRUCT_INIT(T)` |
 
-A read recalculates pending cells first when the calc mode is Auto, so a binding does not call `recalc()` before reading. Under manual calc mode a read returns the cached value. The C ABI read functions therefore can return `FM_STATUS_GRAPH_*` statuses.
+A read recalculates dirty cells first when the calc mode is Auto, so a binding does not call `recalc()` before reading. Under manual calc mode a read returns the cached value. The C ABI read functions therefore can return `FM_STATUS_GRAPH_*` statuses.
 
 `struct_size` lets a record grow without breaking a caller: a size below the first layout returns `FM_STATUS_INVALID_ARGUMENT`, and a larger size is read as far as the library knows the fields. Value types (rectangles, values, colours, style records, chart parts) are frozen. `FM_CHECK_VERSION()` compares the header a program was built against with the library it loaded. Every function that returns a pointer documents its lifetime as `static`, `transient`, or `owned (until <destroy function>)`. The JavaScript and Python bindings fill `struct_size` themselves.
 

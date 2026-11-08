@@ -62,7 +62,7 @@ The panel below reads that set out of the running engine and runs both channels 
 | WASM, Native Node | `FormulonError` thrown by the call; `code` is a `StatusCode`, `message` and `context` describe it |
 | Python | `FormulonError` (or one of its subclasses) raised by the call; `code` is a `StatusCode`, `message` and `context` describe it |
 | CLI | non-zero exit code and diagnostic on stderr |
-| C ABI | non-zero `fm_status_t` plus `fm_last_error_message()` / `fm_last_error_context()` |
+| C ABI | non-zero `fm_status_t` plus `fm_get_last_error_message()` / `fm_get_last_error_context()` |
 | MCP | MCP error response with structured payload |
 
 A lookup by natural key that finds nothing and is documented to return `null` (`getDefinedName`, `getComment`, `parseReference`) does not throw. A call that names a table, pivot, conditional-format rule, protected range or drawing object that is not there (`removeTable('Missing')`, `removeDrawing(id)`, `ws.chart(id)`) throws `StatusCode.NotFound`, and a number past the end of a list throws `IndexOutOfRange`.

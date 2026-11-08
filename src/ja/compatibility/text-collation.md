@@ -103,7 +103,7 @@ print(formulon.compare_text("straße", "strasse", CollationStrength.COMPARE, "ma
 
 :::
 
-Python の `get_collation_classes(values, strength, profile_id)` は `class_ids` と `class_count` を持つ `CollationClasses` レコードを返します。どちらのバインディングも、ホスト側の失敗では `FormulonError` を送出します。C の対応する関数は `fm_text_compare` と `fm_collation_classes` です。CLI には独立した比較コマンドはありません。
+Python の `get_collation_classes(values, strength, profile_id)` は `class_ids` と `class_count` を持つ `CollationClasses` レコードを返します。どちらのバインディングも、ホスト側の失敗では `FormulonError` を送出します。C の対応する関数は `fm_compare_text` と `fm_get_collation_classes` です。CLI には独立した比較コマンドはありません。
 
 ## 3 つのバインディングで同じ式を比較する
 

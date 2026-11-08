@@ -103,7 +103,7 @@ print(formulon.compare_text("straße", "strasse", CollationStrength.COMPARE, "ma
 
 :::
 
-Python's `get_collation_classes(values, strength, profile_id)` returns a `CollationClasses` record with `class_ids` and `class_count`. Both bindings throw `FormulonError` on a host failure. The C equivalents are `fm_text_compare` and `fm_collation_classes`; the CLI does not expose a standalone comparison command.
+Python's `get_collation_classes(values, strength, profile_id)` returns a `CollationClasses` record with `class_ids` and `class_count`. Both bindings throw `FormulonError` on a host failure. The C equivalents are `fm_compare_text` and `fm_get_collation_classes`; the CLI does not expose a standalone comparison command.
 
 ## Compare the same formula on three bindings
 

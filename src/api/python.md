@@ -34,7 +34,7 @@ The process runs one WebAssembly instance. Calls into it are serialized, so thre
 | Images and drawings | `ImageFormat`, `DrawingObjectKind`, `AnchorKind`, `AnchorEditAs` |
 | PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterType`, `PivotFilterValueKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind` |
 | Text collation | `CollationStrength` (`COMPARE = 0`, `DYNAMIC = 1`, `CLASSIC_EXACT = 2`) |
-| Workbook state | `CalcMode` (`AUTO` computes pending cells before a read or save, `MANUAL` only on `recalc()`, `AUTO_NO_TABLE` is `AUTO` without data tables), `RefMode`, `SheetVisibility`, `WorkbookFormat`, `ExternalLinkKind` |
+| Workbook state | `CalcMode` (`AUTO` computes dirty cells before a read or save, `MANUAL` only on `recalc()`, `AUTO_NO_TABLE` is `AUTO` without data tables), `RefMode`, `SheetVisibility`, `WorkbookFormat`, `ExternalLinkKind` |
 | Logging | `LogLevel` (`DEBUG = 0`, `INFO = 1`, `WARN = 2`, `ERROR = 3`, `OFF = 4`) |
 
 The function catalog is split by responsibility. `formulon.get_function_metadata(name)` returns structural fields only (canonical name, arity, availability); the human-readable signature and description are `None`. Use the profile-based helpers for Excel display names and formula text, and use `formulon.merge_function_metadata()` with a host-owned BCP-47 UI locale for translated descriptions.
@@ -138,9 +138,9 @@ with Workbook.create_default() as wb:
 
 ### Recalculation and reads {#dirty}
 
-Under `CalcMode.AUTO`, the default, a value read (`get_value`, `ws[...]`, `get_values`, `get_typed_value`, `list_cells`, `get_display_text`) and a `save` first compute the cells that edits left pending, so a read after a write sees the new value without a `recalc()` call. Under `CalcMode.MANUAL` nothing is computed until `recalc()`, and a read returns the cached value (`None` when there is none). `wb.recalc()` computes the pending cells now; `wb.has_dirty_cells()` is `True` while edits are pending.
+Under `CalcMode.AUTO`, the default, a value read (`get_value`, `ws[...]`, `get_values`, `get_typed_value`, `list_cells`, `get_display_text`) and a `save` first compute the cells that edits left dirty, so a read after a write sees the new value without a `recalc()` call. Under `CalcMode.MANUAL` nothing is computed until `recalc()`, and a read returns the cached value (`None` when there is none). `wb.recalc()` computes the dirty cells now; `wb.has_dirty_cells()` is `True` while any cell is dirty.
 
-A loaded file marks its formulas pending, so the first read or `save` recomputes them. To read the values stored in the file, call `wb.set_calc_mode(CalcMode.MANUAL)` right after `load`, and `wb.set_calc_on_save(False)` to save them unchanged. A volatile function such as `NOW()` is re-evaluated when a change or `recalc()` recomputes it, not on every read. `recalc_viewport` computes the cells in view but does not clear the pending flag.
+A loaded file marks its formulas dirty, so the first read or `save` recomputes them. To read the values stored in the file, call `wb.set_calc_mode(CalcMode.MANUAL)` right after `load`, and `wb.set_calc_on_save(False)` to save them unchanged. A volatile function such as `NOW()` is re-evaluated when a change or `recalc()` recomputes it, not on every read. `recalc_viewport` computes the cells in view but does not clear the dirty flag.
 
 ```python
 from formulon import Workbook
@@ -371,7 +371,7 @@ Row and column styles, `ws.clear_cell_xf_index()` versus `ws.set_cell_xf_index(.
 
 `wb.get_iterative()` returns `IterativeSettings(enabled, max_iterations, max_change)`; the engine caps `max_iterations` at `32767` and reports the capped value. `wb.set_iterative(enabled=..., max_iterations=..., max_change=...)` takes keyword arguments, and an argument left out keeps its stored value.
 
-`wb.set_calc_mode(mode)` takes a `CalcMode`, a setting saved in the file. `AUTO` computes pending cells before a read or a save, `MANUAL` only when `recalc()` is called, and `AUTO_NO_TABLE` behaves as `AUTO` but skips data-table results until `wb.recalc_data_tables()` runs. `get_full_precision()`, `get_calc_on_save()`, `get_ref_mode()`, and `get_date1904()` read the corresponding `<calcPr>` and `<workbookPr>` settings, and each has a `set_` counterpart. Other `<calcPr>` attributes are kept across a resave.
+`wb.set_calc_mode(mode)` takes a `CalcMode`, a setting saved in the file. `AUTO` computes dirty cells before a read or a save, `MANUAL` only when `recalc()` is called, and `AUTO_NO_TABLE` behaves as `AUTO` but skips data-table results until `wb.recalc_data_tables()` runs. `get_full_precision()`, `get_calc_on_save()`, `get_ref_mode()`, and `get_date1904()` read the corresponding `<calcPr>` and `<workbookPr>` settings, and each has a `set_` counterpart. Other `<calcPr>` attributes are kept across a resave.
 
 `wb.get_active_sheet()` / `wb.set_active_sheet(sheet)` read and write the active tab and return or take `Sheet` handles; setting it makes the sheet the only tab-selected one and rejects a hidden sheet. Hiding or removing the active sheet activates the next visible sheet to the right, otherwise the nearest visible one on the left. `ws.set_view(...)` writes any of the `SheetView` fields by keyword (`top_left_row` / `top_left_col` and `pane_top_left_row` / `pane_top_left_col` for the scroll origins, `split_x` / `split_y` in twips, `freeze_rows` / `freeze_cols`, the `show_*` flags, `zoom_scale`, `view_mode`, `right_to_left`, `tab_selected`, `visibility`), and `ws.get_view()` returns the whole record. A freeze and a split are exclusive: setting both raises `TypeError`, a split replaces a freeze and the other way round, and `0` removes either. The arguments are checked against the merged state before anything is written; a failure the engine reports part-way leaves the fields it already applied. `ws.get_selection()` / `ws.set_selection()` address the selection of the active pane.
 

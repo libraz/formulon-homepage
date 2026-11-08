@@ -14,21 +14,23 @@ Consider this three-cell chain:
 | `B1` | `=A1*2` | `20` |
 | `C1` | `=B1+1` | `21` |
 
-If `A1` changes to `12`, `B1` and `C1` become pending: their cached values stay `20` and `21` until the engine computes them. In the default Auto mode that happens when a value is read or the workbook is saved, so `ws.getValue('C1')` returns `25` without a call to `recalc()`. `recalc()` computes the pending cells at a moment the host picks, and it is the only trigger under Manual mode. A partial recalculation only updates the requested cells and the formulas they read.
+If `A1` changes to `12`, `B1` and `C1` become dirty: their cached values stay `20` and `21` until the engine computes them. In the default Auto mode that happens when a value is read or the workbook is saved, so `ws.getValue('C1')` returns `25` without a call to `recalc()`. `recalc()` computes the dirty cells at a moment the host picks, and it is the only trigger under Manual mode. A partial recalculation only updates the requested cells and the formulas they read.
 
-`wb.hasDirtyCells()` (Python `has_dirty_cells()`) tells whether edits have been made since the last full calculation. It covers cells, names, the profile, and row, column and sheet edits, but not volatile functions: a workbook whose only formula is `=NOW()` reports `false` after a calculation. A workbook that has formulas reports `true` right after `load()`, since loaded formulas start pending. `recalcViewport` computes the cells it needs but does not shrink the pending set, so a dependent left outside the requested rectangle keeps the flag `true`; a failed calculation leaves it set. Calling `recalc()` from inside the iterative-progress callback throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, like every other `Workbook` method.
+A cell is dirty when an edit or a load has left its calculated value out of date; the dirty cells are what a calculation computes. (A pivot whose sheet cells are out of date after a cache change is called pending instead; see [Pivot tables](/workbook/pivots).)
+
+`wb.hasDirtyCells()` (Python `has_dirty_cells()`) tells whether edits have been made since the last full calculation. It covers cells, names, the profile, and row, column and sheet edits, but not volatile functions: a workbook whose only formula is `=NOW()` reports `false` after a calculation. A workbook that has formulas reports `true` right after `load()`, since loaded formulas start dirty. `recalcViewport` computes the cells it needs but does not shrink the dirty set, so a dependent left outside the requested rectangle keeps the flag `true`; a failed calculation leaves it set. Calling `recalc()` from inside the iterative-progress callback throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, like every other `Workbook` method.
 
 ## When calculation runs
 
-The calc mode (`CalcMode`) decides which calls compute pending cells.
+The calc mode (`CalcMode`) decides which calls compute dirty cells.
 
 | `CalcMode` | Value reads and `save()` | `recalc()` |
 | --- | --- | --- |
-| `Auto` (default) | Compute pending cells first | Computes them now |
+| `Auto` (default) | Compute dirty cells first | Computes them now |
 | `AutoNoTable` | As `Auto`, but [data tables](#what-if-data-tables) are skipped | Skips data tables too; `recalcDataTables()` computes them |
 | `Manual` | Return the stored value, `null` for a cell that has none; `save()` computes only when `calcOnSave` is on | Computes them |
 
-Reads are the value getters (`getValue`, `getValues`, `getTypedValue`, `getDisplayText`, `listCells`, `getCellsInRange`, `iterRows`) and the formula evaluators. A read that triggers a calculation can fail with a `StatusCode.Graph*` code (4000–4006) when the calculation does, for example on a re-entrant call from the progress callback; the cells it did not finish stay pending and the next read tries again.
+Reads are the value getters (`getValue`, `getValues`, `getTypedValue`, `getDisplayText`, `listCells`, `getCellsInRange`, `iterRows`) and the formula evaluators. A read that triggers a calculation can fail with a `StatusCode.Graph*` code (4000–4006) when the calculation does, for example on a re-entrant call from the progress callback; the cells it did not finish stay dirty and the next read tries again.
 
 Call `recalc()` when:
 
@@ -40,7 +42,7 @@ Call `recalc()` when:
 
 ### Reading the values stored in a file
 
-Loading a file marks every formula pending, so the first read or `save()` in Auto mode recomputes them and replaces the values the file carried. To read the stored values as they are, switch to Manual mode right after the load. `wb.setCalcOnSave(false)` additionally makes a Manual-mode `save()` write the stored values unchanged; in Auto mode `save()` always computes first.
+Loading a file marks every formula dirty, so the first read or `save()` in Auto mode recomputes them and replaces the values the file carried. To read the stored values as they are, switch to Manual mode right after the load. `wb.setCalcOnSave(false)` additionally makes a Manual-mode `save()` write the stored values unchanged; in Auto mode `save()` always computes first.
 
 ::: code-group
 
@@ -120,7 +122,7 @@ The recalculation engine keeps state across edits:
 | Workbook clock | An optional local civil-time reading shared by `NOW`, `TODAY`, and pivot relative-period filters |
 | Iterative settings | Iteration enabled / disabled, max iterations, max change for cyclic models |
 | Dynamic-array spill shapes | Per-anchor result shapes so dependents can be re-shaped or invalidated correctly |
-| Calc mode | `Auto`, `Manual` or `AutoNoTable`, saved in the file; it decides whether reads and saves compute pending cells (see [When calculation runs](#when-calculation-runs)). `AutoNoTable` skips [data tables](#what-if-data-tables) |
+| Calc mode | `Auto`, `Manual` or `AutoNoTable`, saved in the file; it decides whether reads and saves compute dirty cells (see [When calculation runs](#when-calculation-runs)). `AutoNoTable` skips [data tables](#what-if-data-tables) |
 | Data tables | What-If `TABLE()` ranges, recomputed by a calculation pass that had work to do |
 
 <DiagramLayers :layers="[
@@ -139,7 +141,7 @@ That graph can also be read back through the `Sheet` handle. For `C1 = B1+1`, `w
 
 A full calculation (`recalc()`, or the one a read or save runs) walks every dirty cell in topological order, and visits cells in a deterministic order, so spill winners and legacy array blocks resolve the same way on every run. `ws.recalcViewport(rect)` (Python `ws.recalc_viewport(rect)`) recomputes the dirty formula cells needed to make the requested rectangle of that sheet current, including their transitive precedents, and returns how many cells it recomputed. Dirty cells outside that dependency closure, including dependents of cells just recomputed, remain dirty and keep their previous cached values. A later read in Auto mode, a `recalc()`, or a partial recalc whose closure includes them refreshes them. Pass the output cells you want to display; use `recalc()` to update the whole workbook under Manual mode.
 
-The rectangle is an A1 string or a `CellRect` with inclusive bounds. For example, if `B1` refers to `A1`, `C1` to `B1` and `D1` to `C1`, pass `B1:C1` after changing `A1` so both displayed results become current while `D1` stays pending until it is read:
+The rectangle is an A1 string or a `CellRect` with inclusive bounds. For example, if `B1` refers to `A1`, `C1` to `B1` and `D1` to `C1`, pass `B1:C1` after changing `A1` so both displayed results become current while `D1` stays dirty until it is read:
 
 ::: code-group
 
@@ -225,7 +227,7 @@ Changing iterative-calculation options, the Excel profile, or the pinned clock m
 
 ## Calculation settings and file persistence
 
-Calc mode (`wb.getCalcMode()` / `wb.setCalcMode()`, with `CalcMode.Auto`, `Manual`, or `AutoNoTable`; `get_calc_mode()` / `set_calc_mode()` in Python) and iterative settings are workbook state while the workbook is open, and the mode is saved in the file. The mode decides when pending cells are computed, as [When calculation runs](#when-calculation-runs) describes. A workbook loaded with `Manual` stays manual, so reading it returns its stored values until `recalc()`.
+Calc mode (`wb.getCalcMode()` / `wb.setCalcMode()`, with `CalcMode.Auto`, `Manual`, or `AutoNoTable`; `get_calc_mode()` / `set_calc_mode()` in Python) and iterative settings are workbook state while the workbook is open, and the mode is saved in the file. The mode decides when dirty cells are computed, as [When calculation runs](#when-calculation-runs) describes. A workbook loaded with `Manual` stays manual, so reading it returns its stored values until `recalc()`.
 
 The other `<calcPr>` settings have typed accessors too, and every attribute of the element is kept across a resave:
 
@@ -318,7 +320,8 @@ wb.setIterativeProgress(() => {
 })
 wb.recalc()
 console.log(wb.getIterative()) // { enabled: true, maxIterations: 100, maxChange: 0.001 }
-console.log(sweeps > 0, ws.getValue('A1').toFixed(2)) // true 2.00
+const a1 = ws.getValue('A1')
+console.log(sweeps > 0, typeof a1 === 'number' && a1.toFixed(2)) // true 2.00
 ```
 
 ```python [Python]

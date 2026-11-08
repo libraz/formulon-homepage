@@ -72,7 +72,7 @@ try {
 | `ws.getValue(cell)` returned a tagged `Value`, and `formulon.toNative(value)` unwrapped it | `getValue`, `getValues`, `listCells`, `getCellsInRange`, `iterRows` and `evaluateFormula` return native values: `null`, a number, a boolean, a string, an `ExcelError` or a 2-D array. The tagged `Value` comes from `getTypedValue`, `getTypedValues`, `evaluateTypedFormula` and `evaluateTypedFormulaArray` |
 | `RangeCell.value` was a `Value` | `RangeCell.value` is a native value, and `RangeCell.kind` is the `ValueKind` |
 | `formulon.evaluateFormula('=SEQUENCE(2,2)')` returned the top-left value | It returns the whole result: a scalar for 1x1, a 2-D array otherwise |
-| `wb.recalc()` before reading a formula result | A read computes pending cells under `CalcMode.Auto`; `recalc()` stays for `Manual` mode and for computing at a chosen point |
+| `wb.recalc()` before reading a formula result | A read computes dirty cells under `CalcMode.Auto`; `recalc()` stays for `Manual` mode and for computing at a chosen point |
 | A string starting with `=` in `setValue` was text | It is a formula, with the failure of `setFormula`. Use `setText` for text that must stay text |
 | An unparsable formula evaluated to `#NAME?` or came back as an invalid-argument error | `FormulonError` with a parser status (1000 to 1014) and `parseError` (`code`, `start`, `end`, `line`, `column`) |
 | `parseReference` returned `null` for bad text | It throws `FormulonError` (status 1004) |

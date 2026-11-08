@@ -62,7 +62,7 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 | WASM、Native Node | 呼び出しが `FormulonError` を送出します。`code` は `StatusCode` で、`message` と `context` が内容を説明します |
 | Python | 呼び出しが `FormulonError`（またはそのサブクラス）を送出します。`code` は `StatusCode` で、`message` と `context` が内容を説明します |
 | CLI | 非ゼロ終了コード + stderr 診断 |
-| C ABI | 非ゼロ `fm_status_t` + `fm_last_error_message()` / `fm_last_error_context()` |
+| C ABI | 非ゼロ `fm_status_t` + `fm_get_last_error_message()` / `fm_get_last_error_context()` |
 | MCP | 構造化データを含む MCP エラー応答 |
 
 自然キーの検索で何も見つからず、`null` を返すと文書化されているメソッド（`getDefinedName`、`getComment`、`parseReference`）は、例外を送出しません。存在しないテーブル、ピボット、条件付き書式のルール、保護範囲、描画オブジェクトを指定した呼び出し（`removeTable('Missing')`、`removeDrawing(id)`、`ws.chart(id)`）は `StatusCode.NotFound` を投げ、一覧の末尾を超える番号は `IndexOutOfRange` を投げます。

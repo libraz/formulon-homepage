@@ -225,6 +225,44 @@ pivot.set_field_date_group(
 
 A pivot field or data-field number format is a format code such as `#,##0.00` or `0.0%`; pass the code itself. A built-in format is its code too. A string that is not a valid format code is rejected.
 
+## Calculated fields and items
+
+A calculated field is a cache field whose value is a formula over the other cache fields. `cache.addCalculatedField(name, formula)` (Python `add_calculated_field`) appends it as the last cache field and returns its index; the formula is in English canonical form, names cache fields only, and quotes a name with spaces as `'Net Amt'`. The new field is placed on a pivot like any other, by its name. `cache.setCalculatedFieldFormula(fieldIndex, formula)` replaces the formula, and `cache.removeCalculatedField(fieldIndex)` removes the field together with its data fields in every pivot.
+
+A calculated item is a formula over items of one field. `cache.addCalculatedItem(fieldIndex, name, formula)` adds it to cache field `fieldIndex` and returns its position in solve order; the formula names items the field already holds as shared items, as `East`, `'North East'`, `Region[East]`, `Region[2]` or `Region[-1]`. `cache.listCalculatedItems()` lists the items in solve order (`fieldIndex`, `name`, `formula` with its leading `=`, `scoped`), `cache.setCalculatedItemFormula(index, formula)` and `cache.removeCalculatedItem(index)` change one, and `cache.moveCalculatedItem(index, newIndex)` reorders them. Python spells these `list_calculated_items`, `set_calculated_item_formula`, `remove_calculated_item` and `move_calculated_item`.
+
+::: code-group
+
+```ts [JavaScript]
+cache.addCalculatedField('Bonus', 'Sales*0.1')
+const bonusField = pivot.addField({ sourceName: 'Bonus', axis: PivotAxis.Value })
+pivot.addDataField({ name: 'Sum of Bonus', fieldIndex: bonusField, aggregation: PivotAggregation.Sum })
+
+cache.addFieldSharedItem(0, 'East')
+cache.addFieldSharedItem(0, 'West')
+cache.addCalculatedItem(0, 'Total', 'East+West')
+console.log(cache.listCalculatedItems()[0].formula) // =Region[East]+Region[West]
+```
+
+```python [Python]
+cache.add_calculated_field('Bonus', 'Sales*0.1')
+bonus_field = pivot.add_field(PivotFieldInput(source_name='Bonus', axis=PivotAxis.VALUE))
+pivot.add_data_field(PivotDataFieldInput(
+    name='Sum of Bonus', field_index=bonus_field, aggregation=PivotAggregation.SUM,
+))
+
+cache.add_field_shared_item(0, 'East')
+cache.add_field_shared_item(0, 'West')
+cache.add_calculated_item(0, 'Total', 'East+West')
+print(cache.list_calculated_items()[0].formula)  # =Region[East]+Region[West]
+```
+
+:::
+
+The cache keeps the rest of its state behind the same handle. `cache.getRecordCount()` and `cache.clearRecords()` (Python `get_record_count`, `clear_records`) count and drop the records. `cache.listFieldSharedItems(fieldIndex)` and `cache.clearFieldSharedItems(fieldIndex)` read and drop one field's shared items. `cache.getWorksheetSource()` returns the source set with `setWorksheetSource`, or `null` (Python `None`) when the cache has none. `cache.getOptions()` / `cache.setOptions(patch)` read and write `saveData`, `refreshOnLoad` and `missingItemsLimit` (`0` keeps no missing items, up to `1048576`; automatic is `null` in JavaScript and `-1` in Python); an omitted member keeps its value, and Python passes them as keyword arguments (`cache.set_options(refresh_on_load=True)`). `wb.removePivotCache(cache)` (Python `remove_pivot_cache`) removes a cache; it fails while a pivot still references it.
+
+A pivot has its own options as well: `pivot.getOptions()` / `pivot.setOptions(patch)` (Python `get_options` / `set_options`) cover the PivotTable Options, `pivot.setFieldShowDetail(fieldIndex, on)` expands or collapses a whole field, and `pivot.getDataFieldDefaultName(fieldIndex, aggregation)` returns the name a new data field would get. `pivot.showDetails('F2')` (or `showDetails(row, col)`; Python `show_details`) writes the records behind a data cell onto a new sheet inserted before the pivot's sheet and returns that sheet.
+
 ## Field names, grid bounds, and recalculation
 
 Field names must resolve to one distinct pivot field. If a name is shared by distinct fields, filter authoring rejects the ambiguous name without mutating the existing filter; value filters also reject an unknown field name at authoring. `GETPIVOTDATA` returns `#REF!` when a field name is ambiguous.

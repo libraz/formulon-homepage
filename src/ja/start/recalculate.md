@@ -16,12 +16,12 @@ description: .xlsx のバイト列を読み込み、入力セルを変更して�
     { label: '入力バイト列', note: 'ホストが読み込んだ .xlsx', tone: 'alt' },
     { label: 'Workbook.load', note: 'Python も同じ名前' },
     { label: '入力を変更', note: 'Sheet の setValue、setFormula' },
-    { label: '結果を読む', note: 'Auto では保留中のセルを先に計算' },
-    { label: 'save()', note: '保留中のセルを計算してから書き出す' },
+    { label: '結果を読む', note: 'Auto では再計算待ちのセルを先に計算' },
+    { label: 'save()', note: '再計算待ちのセルを計算してから書き出す' },
     { label: '出力バイト列', note: 'ホストがファイルを保存', tone: 'alt' }
   ]"
   label="ワークブックのバイト列を読み込み、入力を変更して再計算後の結果を読み、新しいバイト列として保存してホストが保管する流れ"
-  caption="入力も出力もバイト列で、ファイルの扱いはホストが担います。Auto では読み取りも save() も、先に保留中のセルを計算します。"
+  caption="入力も出力もバイト列で、ファイルの扱いはホストが担います。Auto では読み取りも save() も、先に再計算待ちのセルを計算します。"
 />
 
 ## JavaScript / WASM
@@ -97,15 +97,15 @@ formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values --sheet
 
 CLI では入力セルを変更できません。`recalc` は保存されているままのファイルを再計算して書き出します。セルの編集は、上で書き出した `input.xlsx` のように JavaScript か Python の API で先に行い、そのファイルを CLI に渡してください。`-o` には `.xlsx` か `.xlsb` の拡張子が必要です。別の名前にするときは `--format xlsx|xlsb` を指定します。
 
-プロファイルと固定した時刻は実行時の状態で、どちらも出力ファイルには保存されません。読み込みのたびに設定し直してください。`setPinnedNow`（Python は `set_pinned_now`）は、`NOW()`、`TODAY()`、相対日付フィルターが読む時刻を固定し、日付に依存する結果を再現可能にします。`Date`（`datetime`）か年月日時分秒のフィールドを渡せて、`null`（Python は `None`）を渡すと固定を解除します。固定しても既存の数式は保留中になりません。変更したあとは `recalc()` を呼んでください。CLI では `--profile` で Excel プロファイルを選びます。`--local` を付けない限り、数式のテキストは en-US のままです。
+プロファイルと固定した時刻は実行時の状態で、どちらも出力ファイルには保存されません。読み込みのたびに設定し直してください。`setPinnedNow`（Python は `set_pinned_now`）は、`NOW()`、`TODAY()`、相対日付フィルターが読む時刻を固定し、日付に依存する結果を再現可能にします。`Date`（`datetime`）か年月日時分秒のフィールドを渡せて、`null`（Python は `None`）を渡すと固定を解除します。固定の設定と解除はすべての数式を再計算待ちにします。Auto では次の読み取りが新しい固定時刻を使い、Manual では `recalc()` が使います。CLI では `--profile` で Excel プロファイルを選びます。`--local` を付けない限り、数式のテキストは en-US のままです。
 
 ## 計算が行われるとき {#when-a-calculation-happens}
 
 計算モード（`CalcMode`）はファイルに保存される設定で、既定は `Auto` です。
 
-- **Auto。** 読み取り（`getValue`、`getValues`、`evaluateFormula` など）と `save` は、先に保留中のセルを計算します。書き込みと読み取りの間に `recalc()` は要りません。ファイルを読み込むと数式は保留中になるので、最初の読み取りか `save` で再計算されます。
-- **Manual。** 読み取りはキャッシュ値を返し、なければ `null` を返します。`save` は、`setCalcOnSave(false)` を設定しない限り、保留中のセルを計算します。
-- **`recalc()`。** どちらのモードでも、保留中のセルをその場で計算します。計算のタイミングを自分で決めるときや、`Manual` で読み取る前に呼びます。編集が待っているかどうかは `wb.hasDirtyCells()` で分かります。
+- **Auto。** 読み取り（`getValue`、`getValues`、`evaluateFormula` など）と `save` は、先に再計算待ちのセルを計算します。書き込みと読み取りの間に `recalc()` は要りません。ファイルを読み込むと数式は再計算待ちになるので、最初の読み取りか `save` で再計算されます。
+- **Manual。** 読み取りはキャッシュ値を返し、なければ `null` を返します。`save` は、`setCalcOnSave(false)` を設定しない限り、再計算待ちのセルを計算します。
+- **`recalc()`。** どちらのモードでも、再計算待ちのセルをその場で計算します。計算のタイミングを自分で決めるときや、`Manual` で読み取る前に呼びます。編集が待っているかどうかは `wb.hasDirtyCells()` で分かります。
 
 `NOW()` や `RAND()` のような揮発性関数は、依存するセルが変わったときか `recalc()` のときに再評価されます。読み取りのたびには再評価されません。
 

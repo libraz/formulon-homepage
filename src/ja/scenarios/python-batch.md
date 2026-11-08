@@ -51,7 +51,7 @@ print(recalc_report(Path("input.xlsx"), Path("report.xlsx"), 125_000.0))  # 1250
 
 プロファイルと時刻はファイルに保存されないため、このジョブは実行のたびに両方を設定します。設定しないと、ロケールや日付に依存する結果が実行ごとに変わる可能性があります。詳しくは [ロケールプロファイル](/ja/compatibility/locale-profiles) を参照してください。
 
-`ws["C1"]` は素の `float` を返します（Excel の数値はすべて double です）。ワークブックは既定の Auto 計算モードなので、読み取りの時点で書き込みが残した未計算のセルが計算されます。読み取りの前に `recalc()` を呼ぶ必要はありません。`wb.recalc()` は「未計算のセルを今すぐ計算する」ための動詞として残り、たとえば `CalcMode.MANUAL` で編集をまとめた後に使います。`save(path)` は拡張子（`.xlsx` または `.xlsb`）からコンテナ形式を決め、それ以外の拡張子は `format=` を指定しない限り拒否します。`wb.save("report.dat")` は `ValueError` を送出し、`wb.save("report.dat", format=WorkbookFormat.XLSX)` なら `.xlsx` を書き出します。
+`ws["C1"]` は素の `float` を返します（Excel の数値はすべて double です）。ワークブックは既定の Auto 計算モードなので、読み取りの時点で書き込みが残した再計算待ちのセルが計算されます。読み取りの前に `recalc()` を呼ぶ必要はありません。`wb.recalc()` は「再計算待ちのセルを今すぐ計算する」ための動詞として残り、たとえば `CalcMode.MANUAL` で編集をまとめた後に使います。`save(path)` は拡張子（`.xlsx` または `.xlsb`）からコンテナ形式を決め、それ以外の拡張子は `format=` を指定しない限り拒否します。`wb.save("report.dat")` は `ValueError` を送出し、`wb.save("report.dat", format=WorkbookFormat.XLSX)` なら `.xlsx` を書き出します。
 
 ## 複数セルを変更する
 

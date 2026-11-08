@@ -34,7 +34,7 @@ Python ABI タグ・プラットフォームタグ・ネイティブコードの
 | 画像と描画 | `ImageFormat`、`DrawingObjectKind`、`AnchorKind`、`AnchorEditAs` |
 | ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterType`、`PivotFilterValueKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind` |
 | テキスト照合 | `CollationStrength`（`COMPARE = 0`、`DYNAMIC = 1`、`CLASSIC_EXACT = 2`） |
-| ワークブック状態 | `CalcMode`（`AUTO` は読み取りや保存の前に未計算のセルを計算し、`MANUAL` は `recalc()` のときだけ計算し、`AUTO_NO_TABLE` はデータテーブルを除いた `AUTO`）、`RefMode`、`SheetVisibility`、`WorkbookFormat`、`ExternalLinkKind` |
+| ワークブック状態 | `CalcMode`（`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` のときだけ計算し、`AUTO_NO_TABLE` はデータテーブルを除いた `AUTO`）、`RefMode`、`SheetVisibility`、`WorkbookFormat`、`ExternalLinkKind` |
 | ログ | `LogLevel`（`DEBUG = 0`、`INFO = 1`、`WARN = 2`、`ERROR = 3`、`OFF = 4`） |
 
 関数カタログは責務ごとに分かれています。`formulon.get_function_metadata(name)` が返すのは構造情報（正規名、引数の個数、利用可否）だけで、人間向けのシグネチャと説明は `None` です。Excel での表示名と数式テキストにはプロファイル指定のヘルパーを使い、翻訳済みの説明には、ホストが持つ BCP-47 の UI ロケールとともに `formulon.merge_function_metadata()` を使います。
@@ -138,9 +138,9 @@ with Workbook.create_default() as wb:
 
 ### 再計算と読み取り {#dirty}
 
-`CalcMode.AUTO`（既定）では、値の読み取り（`get_value`、`ws[...]`、`get_values`、`get_typed_value`、`list_cells`、`get_display_text`）と `save` が、編集で未計算になったセルを先に計算します。そのため書き込みの後の読み取りは、`recalc()` を呼ばなくても新しい値を返します。`CalcMode.MANUAL` では `recalc()` までは何も計算せず、読み取りはキャッシュ値を返します（なければ `None`）。`wb.recalc()` は未計算のセルを今すぐ計算し、`wb.has_dirty_cells()` は未計算の編集があれば `True` です。
+`CalcMode.AUTO`（既定）では、値の読み取り（`get_value`、`ws[...]`、`get_values`、`get_typed_value`、`list_cells`、`get_display_text`）と `save` が、編集で再計算待ちになったセルを先に計算します。そのため書き込みの後の読み取りは、`recalc()` を呼ばなくても新しい値を返します。`CalcMode.MANUAL` では `recalc()` までは何も計算せず、読み取りはキャッシュ値を返します（なければ `None`）。`wb.recalc()` は再計算待ちのセルを今すぐ計算し、`wb.has_dirty_cells()` は再計算待ちのセルがあれば `True` です。
 
-読み込んだファイルでは数式が未計算として扱われるため、最初の読み取りか `save` で再計算されます。ファイルに保存された値を読むには、`load` の直後に `wb.set_calc_mode(CalcMode.MANUAL)` を呼び、変更せずに保存するには `wb.set_calc_on_save(False)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalc_viewport` は表示中のセルを計算しますが、未計算のフラグは下げません。
+読み込んだファイルでは数式が再計算待ちとして扱われるため、最初の読み取りか `save` で再計算されます。ファイルに保存された値を読むには、`load` の直後に `wb.set_calc_mode(CalcMode.MANUAL)` を呼び、変更せずに保存するには `wb.set_calc_on_save(False)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalc_viewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
 
 ```python
 from formulon import Workbook
@@ -371,7 +371,7 @@ print(order, classes.class_ids, classes.class_count)
 
 `wb.get_iterative()` は `IterativeSettings(enabled, max_iterations, max_change)` を返します。エンジンは `max_iterations` の上限を `32767` に丸め、丸めた値を報告します。`wb.set_iterative(enabled=..., max_iterations=..., max_change=...)` はキーワード引数を受け取り、省略した引数は保存済みの値を保ちます。
 
-`wb.set_calc_mode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`AUTO` は読み取りや保存の前に未計算のセルを計算し、`MANUAL` は `recalc()` を呼んだときだけ計算します。`AUTO_NO_TABLE` は `AUTO` と同じですが、`wb.recalc_data_tables()` を呼ぶまでデータテーブルの結果を飛ばします。`get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ `set_` で始まる対の関数があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
+`wb.set_calc_mode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` を呼んだときだけ計算します。`AUTO_NO_TABLE` は `AUTO` と同じですが、`wb.recalc_data_tables()` を呼ぶまでデータテーブルの結果を飛ばします。`get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ `set_` で始まる対の関数があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
 `wb.get_active_sheet()` / `wb.set_active_sheet(sheet)` はアクティブなタブを読み書きし、`Sheet` ハンドルを返す／受け取ります。設定したシートはタブ選択状態がそのシートだけになり、非表示のシートは拒否されます。アクティブなシートを非表示にするか削除すると、右側で最初に見えるシートが、なければ左側で最も近い見えるシートがアクティブになります。`ws.set_view(...)` は `SheetView` のフィールドをキーワードで書き込みます（スクロール起点の `top_left_row` / `top_left_col` と `pane_top_left_row` / `pane_top_left_col`、ツイップ単位の `split_x` / `split_y`、`freeze_rows` / `freeze_cols`、`show_*` フラグ、`zoom_scale`、`view_mode`、`right_to_left`、`tab_selected`、`visibility`）。`ws.get_view()` はレコード全体を返します。固定と分割は排他で、両方を設定すると `TypeError` になります。分割は固定を置き換え、固定も分割を置き換え、`0` でどちらも解除します。引数はマージ後の状態に対して検査してから書き込みます。エンジンが途中で失敗を報告した場合は、すでに適用したフィールドが残ります。`ws.get_selection()` / `ws.set_selection()` はアクティブなペインの選択範囲を扱います。
 

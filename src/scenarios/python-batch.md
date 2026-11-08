@@ -51,7 +51,7 @@ print(recalc_report(Path("input.xlsx"), Path("report.xlsx"), 125_000.0))  # 1250
 
 The job sets the profile and the clock on every run because neither is saved in the file. Without them, locale-sensitive and date-dependent results can differ between runs. See [Locale profiles](/compatibility/locale-profiles).
 
-`ws["C1"]` returns a plain `float` (every Excel number is a double), and the workbook is in the default Auto calculation mode, so the read computes whatever the write left pending. No `recalc()` call is needed before it. `wb.recalc()` remains the verb for "compute pending cells now", for example under `CalcMode.MANUAL` after a batch of edits. `save(path)` takes the container from the extension (`.xlsx` or `.xlsb`) and refuses any other extension unless `format=` is given, so `wb.save("report.dat")` raises `ValueError` and `wb.save("report.dat", format=WorkbookFormat.XLSX)` writes an `.xlsx`.
+`ws["C1"]` returns a plain `float` (every Excel number is a double), and the workbook is in the default Auto calculation mode, so the read computes whatever the write left dirty. No `recalc()` call is needed before it. `wb.recalc()` remains the verb for "compute dirty cells now", for example under `CalcMode.MANUAL` after a batch of edits. `save(path)` takes the container from the extension (`.xlsx` or `.xlsb`) and refuses any other extension unless `format=` is given, so `wb.save("report.dat")` raises `ValueError` and `wb.save("report.dat", format=WorkbookFormat.XLSX)` writes an `.xlsx`.
 
 ## Mutating many cells
 

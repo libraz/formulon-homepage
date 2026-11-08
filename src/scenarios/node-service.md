@@ -104,7 +104,7 @@ server.listen(Number(process.env.PORT))
 // {"total":240}
 ```
 
-In the default `CalcMode.Auto`, `getValue` and `save()` compute pending cells first, so the `recalc()` call is optional there. It stays useful as the verb for "compute now": to catch a recalculation failure at a known point, or after switching to `CalcMode.Manual` to batch edits. A cell error is a value, not an exception: `JSON.stringify` of an `ExcelError` gives `{"code":1}`, so send `String(value)` (`'#DIV/0!'`) when the client needs the Excel text. To return the recalculated workbook instead, respond with `wb.save()`, which is a `Uint8Array`.
+In the default `CalcMode.Auto`, `getValue` and `save()` compute dirty cells first, so the `recalc()` call is optional there. It stays useful as the verb for "compute now": to catch a recalculation failure at a known point, or after switching to `CalcMode.Manual` to batch edits. A cell error is a value, not an exception: `JSON.stringify` of an `ExcelError` gives `{"code":1}`, so send `String(value)` (`'#DIV/0!'`) when the client needs the Excel text. To return the recalculated workbook instead, respond with `wb.save()`, which is a `Uint8Array`.
 
 A formula that does not parse throws `FormulonError` from `setValue` with the position in `e.parseError`; map it to a 4xx response. Text that comes from a user and must not become a formula goes through `ws.setText(cell, text)`.
 

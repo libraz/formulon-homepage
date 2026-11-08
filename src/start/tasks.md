@@ -6,7 +6,7 @@ description: 'Recipes for common Formulon tasks in JavaScript and Python: native
 
 Recipes for work that comes up often, each with a JavaScript and a Python version. Every block is a complete program: the JavaScript ones are ES modules that need `@libraz/formulon`, the Python ones need `formulon` ([Install](/start/install)). Rows and columns are 0-based, and a cell can be given as an A1 string.
 
-In the default calculation mode (`Auto`) a read computes pending cells first, so no `recalc()` call sits between a write and a read. [Recalculate a workbook](/start/recalculate) covers the modes.
+In the default calculation mode (`Auto`) a read computes dirty cells first, so no `recalc()` call sits between a write and a read. [Recalculate a workbook](/start/recalculate) covers the modes.
 
 ## Read a cell as a native value
 
@@ -533,7 +533,7 @@ with Workbook.load("book.xlsb") as back:
 
 ## Read the values a file carries without recalculating
 
-Loading a file marks its formulas pending, so the first read or `save` recomputes them. To read the values stored in the file, switch to manual calculation right after loading: a read then returns the cached value, or `null` where the file has none. `setCalcOnSave(false)` makes `save` write the cached values unchanged, which keeps a file that was last calculated by Excel exactly as it was.
+Loading a file marks its formulas dirty, so the first read or `save` recomputes them. To read the values stored in the file, switch to manual calculation right after loading: a read then returns the cached value, or `null` where the file has none. `setCalcOnSave(false)` makes `save` write the cached values unchanged, which keeps a file that was last calculated by Excel exactly as it was.
 
 JavaScript:
 
@@ -586,6 +586,6 @@ with Workbook.load("cached.xlsx") as wb:
     wb.save("unchanged.xlsx")
 ```
 
-`recalc()` computes the pending cells at the moment you choose, in either mode.
+`recalc()` computes the dirty cells at the moment you choose, in either mode.
 
 For where each call is documented, see the [WASM API](/api/wasm), the [Python API](/api/python), [Workbook operations](/workbook/operations), [Charts](/workbook/charts) and [PivotTables](/workbook/pivots).
