@@ -25,7 +25,7 @@ C の呼び出しは `fm_sheet_get_threaded_comment_count`、`fm_sheet_get_threa
 | メンバー | 読み取る内容・動作 |
 | --- | --- |
 | `drawing.getDrawingProperties()` | `DrawingProperties`。`objectId`、`kind`、アンカー種別、`AnchorEditAs`、セル座標、EMU（English Metric Units。1 ポイント = 12,700 EMU）単位のオフセットと寸法、`name`、`description`、`mediaPath`、`imageFormat` |
-| `picture.getProperties()` | `PictureProperties`。`{ format, pxWidth, pxHeight, bytes }` で、画像のメディアのコピーです。メディアのパーツがなければ `StatusCode.NotFound` で失敗します |
+| `picture.getProperties()` | `PictureProperties`。`{ format, widthPx, heightPx, bytes }` で、画像のメディアのコピーです。メディアのパーツがなければ `StatusCode.NotFound` で失敗します |
 | `drawing.sheet`、`objectId`、`kind` | 所属するシート、描画内でのオブジェクトの ID、種類。オブジェクトを削除したあとも読めます |
 
 `ws.addPicture(bytes, { name, description, anchor })` は 1 セルまたは 2 セルの `anchor`（`anchorKind`、`editAs`、`row`、`col`、オフセット、`widthEmu`、`heightEmu`）を受け取り、`Picture` を返します。既存の絶対位置アンカーは `getDrawingProperties` で読み取れますが、この API から絶対位置アンカーを挿入することはできません。2 セル画像が編集に追随する方法は `AnchorEditAs` で指定します。幅または高さが 0 の場合は、判定したピクセル寸法を EMU に変換して使います。`ws.removeDrawing(objectOrId)` は他の描画オブジェクトを残して画像、グラフ、図形、スライサーのフレームを削除し、存在しない ID では `StatusCode.NotFound` を投げます。メディアを参照するオブジェクトがなくなれば、未使用のメディアも削除されます。1 セルおよび 2 セルの画像アンカーは、行や列の挿入・削除に追随します。オブジェクトを削除すると、そのハンドルのメンバーのうち `sheet`、`objectId`、`kind` 以外はすべて `StatusCode.NotFound` を投げます。
@@ -44,7 +44,7 @@ using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='), c => c.charCodeAt(0))
 
-console.log(formulon.getImageInfo(png)) // { format: 1, pxWidth: 1, pxHeight: 1 }
+console.log(formulon.getImageInfo(png)) // { format: 1, widthPx: 1, heightPx: 1 }
 const picture = ws.addPicture(png, { name: 'dot', anchor: { row: 0, col: 0 } })
 console.log(ws.listDrawings().map((d) => d.getDrawingProperties().name))
 console.log(picture.getProperties().bytes.length)
@@ -102,7 +102,7 @@ const shape = ws.addShape({
   text: 'Review',
   fillKind: ShapePaint.Solid, fillColor: '#FFF2CC',
 })
-shape.update({ text: 'Approved', rotation: 0 })
+shape.update({ text: 'Approved', rotationDeg: 0 })
 const props = shape.getProperties()
 console.log(props.text, props.fillColor.rgb.toString(16)) // Approved fffff2cc
 ```
@@ -119,7 +119,7 @@ with Workbook.create_default() as wb:
         text="Review",
         fill_kind=ShapePaint.SOLID, fill_color="#FFF2CC",
     )
-    shape.update(text="Approved", rotation=0)
+    shape.update(text="Approved", rotation_deg=0)
     props = shape.get_properties()
     print(props.text, hex(props.fill_color.rgb))  # Approved 0xfffff2cc
 ```

@@ -87,7 +87,7 @@ XLSX / XLSB に保存済みの不正な数式は読み込めますが、読み�
 
 ## 入力規則が空セルを拒否する
 
-WASM と Native Node で `allowBlank` を省略した場合の既定値は、Python と同じ `false` です。空セルを許可する入力規則では `allowBlank: true`（Python は `allow_blank=True`）を明示してください。
+`allowBlank` の既定値は、Excel のダイアログと同じく WASM、Native Node、Python のいずれでも `true` です。空セルを拒否する入力規則は、ここで、または読み込んだファイルの中で `allowBlank: false`（Python は `allow_blank=False`）と書かれています。空セルを許可する場合は `allowBlank: true`（Python は `allow_blank=True`）を指定してください。
 
 ## Python が WASM 実行環境を読み込めない
 

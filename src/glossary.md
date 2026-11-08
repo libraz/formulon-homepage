@@ -46,7 +46,7 @@ These terms describe workbook data, calculation, and the layers that expose the 
 | --- | --- | --- |
 | Round trip | Load a workbook and save it again; preservation does not imply rendering or evaluation of every feature | [File formats](/workbook/file-formats) |
 | Passthrough | File parts retained as bytes rather than interpreted by the workbook model | [File formats](/workbook/file-formats) |
-| OOXML layer | The `ooxml` member of a workbook or sheet, which holds the part-level data: font, fill, border and number-format tables, cell and style XF records, XML fragments such as page setup. Everyday formatting uses `setCellFormat` instead | [WASM API](/api/wasm) |
+| OOXML layer | The `ooxml` member of a workbook or sheet, which holds the part-level data: font, fill, border and number-format tables, cell and style XF records, XML fragments such as page setup. Everyday formatting uses `updateCellFormat` instead | [WASM API](/api/wasm) |
 | XF index | The position of a cell-format record in the workbook's format table; cells, rows and columns point to one | [WASM API](/api/wasm) |
 | Loss diagnostics | Reports of file features skipped, deferred, or dropped during reading or writing | [File format support](/compatibility/file-format-support) |
 | Pivot cache | The stored source records and items a PivotTable summarizes; recalculation does not refresh the cache from its source | [PivotTables](/workbook/pivots) |

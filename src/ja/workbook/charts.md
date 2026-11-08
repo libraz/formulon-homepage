@@ -58,20 +58,22 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | --- | --- |
 | `setType(plot, kind, grouping?)` | プロットグループの種類を置き換え、各系列の参照、index、順序を保ちます。系列の色、線、データ要素の書式は Excel の種類変更規則に従います。 |
 | `setTitle(title)` | タイトル文字列、削除を表す `null`、またはタイトルオブジェクトを受け取ります。 |
-| `setLegend(patch)` | `patch` は `{ position, overlay, hiddenSeries }` です。省略したキーは値を保つため、`{ position: ChartLegendPosition.Right }` は `overlay` を変えません。`null` で凡例を削除します。凡例のないグラフでは、パッチから凡例を作り、省略したキーは Excel の既定（`Right`、`false`、`[]`）になります。`position` と `hiddenSeries` に `null` は渡せません。Python は `chart.set_legend(position=..., overlay=...)` と `chart.set_legend(None)` です。 |
-| `setAxis(axisId, patch)` | 表示、タイトル、`min`、`max`、`majorUnit`、`numberFormat`、`majorGridlines`、`reversed`、`logBase`、`crosses` と `crossesAt`、`tickLabelPosition`。 |
-| `setDisplay(patch)` | `blanksAs`、`plotVisibleOnly`、`naAsBlank`。空白セルの扱い、非表示セルを除外するかどうか、`#N/A` を空白として描くかどうか。 |
-| `setSeries(plot, seriesIndex, patch)` | 系列の参照、塗りつぶし、線、マーカー、スムージング、データラベル。 |
-| `setPoint(plot, seriesIndex, pointIndex, patch)` | データ要素 1 点の塗りつぶし、線、マーカー。`null` で書式を消します。 |
-| `setPlot(plot, patch)` | `gapWidth`、`overlap`、`firstSliceAngle`、`varyColors`、`holeSize`。 |
+| `updateLegend(patch)` | `patch` は `{ position, overlay, hiddenSeries }` です。省略したキーは値を保つため、`{ position: ChartLegendPosition.Right }` は `overlay` を変えません。凡例のないグラフでは、パッチから凡例を作り、省略したキーは Excel の既定（`Right`、`false`、`[]`）になります。`position` と `hiddenSeries` に `null` は渡せません。Python は `chart.update_legend(position=..., overlay=...)` です。 |
+| `setLegend(legend)` | 凡例を `ChartLegend` レコード（`getProperties().legend` が返すものなど）で置き換え、`null` なら削除します。Python は `chart.set_legend(None)` です。 |
+| `updateAxis(axisId, patch)` | 表示、タイトル、`min`、`max`、`majorUnit`、`numberFormat`、`majorGridlines`、`reversed`、`logBase`、`crosses` と `crossesAt`、`tickLabelPosition`。 |
+| `updateDisplay(patch)` | `blanksAs`、`plotVisibleOnly`、`naAsBlank`。空白セルの扱い、非表示セルを除外するかどうか、`#N/A` を空白として描くかどうか。 |
+| `updateSeries(plot, seriesIndex, patch)` | 系列の参照、塗りつぶし、線、マーカー、スムージング、データラベル。 |
+| `updatePoint(plot, seriesIndex, pointIndex, patch)` | データ要素 1 点の塗りつぶし、線、マーカーを、既存の設定にマージします。 |
+| `setPoint(plot, seriesIndex, pointIndex, point)` | 設定を `ChartPoint` レコードで置き換え、`null` なら削除します。 |
+| `updatePlot(plot, patch)` | `gapWidthPct`、`overlap`、`firstSliceAngleDeg`、`varyColors`、`holeSize`。 |
 | `setFilter(hiddenSeries, hiddenCategories)` | グラフフィルターを置き換えます。 |
 | `setSource({ source, direction, headerRow?, headerColumn? })` | 新しい範囲から全系列を作り直します。グラフの種類と系列ごとの書式は index で引き継がれ、フィルターは解除されます。 |
 | `addSeries(plot, patch)` | 系列を末尾に追加します。パッチには `values`（散布図では `y`）が必要です。 |
 | `removeSeries(plot, seriesIndex)` | 系列を削除します。 |
 
-パッチでは、`undefined` のフィールドは変更なし、`null` は削除を表します。Python ではパッチのフィールドがキーワード専用引数（`chart.set_plot(0, gap_width=80)`）で、既定値の `UNCHANGED` は変更なし、`None` は削除です。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。プロットの種類にないフィールドは拒否されます。`holeSize`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `nextTo`、`low`、`high`、`none` のいずれかで、`null` で既定に戻ります。色は入力では `'#RRGGBB'` 文字列か `Color` オブジェクトで、読み戻すと `Color` オブジェクト（`rgb` は `0xAARRGGBB`）になり、色がなければ `null` です。
+パッチでは、`undefined` のフィールドは変更なし、`null` は削除を表します。Python ではパッチのフィールドがキーワード専用引数（`chart.update_plot(0, gap_width_pct=80)`）で、既定値の `UNCHANGED` は変更なし、`None` は削除です。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。プロットの種類にないフィールドは拒否されます。`holeSize`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `nextTo`、`low`、`high`、`none` のいずれかで、`null` で既定に戻ります。色は入力では `'#RRGGBB'` 文字列か `Color` オブジェクトで、読み戻すと `Color` オブジェクト（`rgb` は `0xAARRGGBB`）になり、色がなければ `null` です。
 
-`setTitle` は文字列、`null`、`{ kind, text?, formula? }`（Python は `ChartTitle`）を受け取ります。`ChartTitleKind.Auto` を指定すると Excel の自動タイトルに戻ります。`setAxis` の `title` パッチにも同じタイトルオブジェクトを指定できます。マーカー記号には `x`、`star`、`plus`、`dot`、`dash` があります。`picture` マーカーは読み取れますが、マーカーパッチから設定できません。
+`setTitle` は文字列、`null`、`{ kind, text?, formula? }`（Python は `ChartTitle`）を受け取ります。`ChartTitleKind.Auto` を指定すると Excel の自動タイトルに戻ります。`updateAxis` の `title` パッチにも同じタイトルオブジェクトを指定できます。マーカー記号には `x`、`star`、`plus`、`dot`、`dash` があります。`picture` マーカーは読み取れますが、マーカーパッチから設定できません。
 
 系列の `name`、`categories`、`x` に空文字列を渡すとその参照を削除します。`values`、`y`、`size` に空文字列を渡すと拒否されます。
 
@@ -106,9 +108,9 @@ const chart = ws.addChart({
 
 const props = chart.getProperties()
 const seriesIdx = props.plots[0].series[0].index
-chart.setSeries(0, seriesIdx, { fill: { color: '#2F6FED' } })
-chart.setAxis(props.axes[1].id, { title: 'Units', min: 0 })
-chart.setPlot(0, { gapWidth: 80 })
+chart.updateSeries(0, seriesIdx, { fill: { color: '#2F6FED' } })
+chart.updateAxis(props.axes[1].id, { title: 'Units', min: 0 })
+chart.updatePlot(0, { gapWidthPct: 80 })
 
 const data = chart.getData()
 console.log(data.categories.labels, Array.from(data.series[0].values)) // [ 'Q1', 'Q2', 'Q3', 'Q4' ] [ 120, 150, 90, 180 ]
@@ -129,9 +131,9 @@ with Workbook.create_default() as wb:
 
     props = chart.get_properties()
     series_idx = props.plots[0].series[0].index
-    chart.set_series(0, series_idx, fill={'color': '#2F6FED'})
-    chart.set_axis(props.axes[1].id, title='Units', min=0)
-    chart.set_plot(0, gap_width=80)
+    chart.update_series(0, series_idx, fill={'color': '#2F6FED'})
+    chart.update_axis(props.axes[1].id, title='Units', min=0)
+    chart.update_plot(0, gap_width_pct=80)
 
     data = chart.get_data()
     print(data.categories.labels, data.series[0].values)  # ['Q1', 'Q2', 'Q3', 'Q4'] [120.0, 150.0, 90.0, 180.0]
@@ -139,4 +141,4 @@ with Workbook.create_default() as wb:
 
 :::
 
-C の呼び出しは `fm_sheet_add_chart`、`fm_sheet_get_chart`、`fm_sheet_get_chart_data`、`fm_sheet_get_chart_preview`、`fm_sheet_set_chart_type`、`fm_sheet_set_chart_title`、`fm_sheet_set_chart_legend`、`fm_sheet_set_chart_axis`、`fm_sheet_set_chart_display`、`fm_sheet_set_chart_series`、`fm_sheet_set_chart_point`、`fm_sheet_set_chart_plot`、`fm_sheet_set_chart_filter`、`fm_sheet_set_chart_source`、`fm_sheet_add_chart_series`、`fm_sheet_remove_chart_series` です。WASM と Native Node では `Chart` ハンドルのメソッド（`chart.setTitle`、`chart.getData`）として、Python では `Chart` クラスの snake_case のメソッドとして公開されています。
+C の呼び出しは `fm_sheet_add_chart`、`fm_sheet_get_chart`、`fm_sheet_get_chart_data`、`fm_sheet_get_chart_preview`、`fm_sheet_set_chart_type`、`fm_sheet_set_chart_title`、`fm_sheet_set_chart_legend`, `fm_sheet_update_chart_legend`、`fm_sheet_update_chart_axis`、`fm_sheet_update_chart_display`、`fm_sheet_update_chart_series`、`fm_sheet_update_chart_point`、`fm_sheet_update_chart_plot`、`fm_sheet_set_chart_filter`、`fm_sheet_set_chart_source`、`fm_sheet_add_chart_series`、`fm_sheet_remove_chart_series` です。WASM と Native Node では `Chart` ハンドルのメソッド（`chart.setTitle`、`chart.getData`）として、Python では `Chart` クラスの snake_case のメソッドとして公開されています。

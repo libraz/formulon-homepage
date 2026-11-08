@@ -47,6 +47,28 @@ try {
 }
 ```
 
+### Updates, resets, tables and units
+
+| Before | Now |
+| --- | --- |
+| `setPageSetup`, `setPageMargins`, `setPrintOptions`, `setHeaderFooter`, `setView`, `setFormatDefaults`, `setCellFormat`, `setIterative`, `setTableStyleDefaults`, `Pivot.setGrandTotals`, `Pivot.setOptions`, `Chart.setAxis`, `setDisplay`, `setSeries`, `setPlot` | The same name with `update`. Each merges the keys of its patch. Python takes keyword arguments that default to `UNCHANGED` |
+| `Chart.setLegend(patch)`, `Chart.setPoint(..., patch)` | `updateLegend(patch)` and `updatePoint(..., patch)` merge; `setLegend(legend \| null)` and `setPoint(..., point \| null)` replace the record or remove it |
+| `clearPinnedNow()`, `removeAutoFilter()`, `removeRowBreak(row)`, `ws.setSheetProtection({ enabled: false })` | `setPinnedNow(null)`, `setAutoFilter(null)`, `setRowBreak(row, null)`, `setSheetProtection(null)` |
+| `clearRowHeight`, `clearColumnWidth`, `clearTheme`, `clearColumnStyle`, `clearRowStyle` | `resetRowHeight`, `resetColumnWidth`, `resetTheme`, `resetColumnXfIndex`, `resetRowXfIndex` |
+| `ws.clearAutoFilter()` | `ws.clearAutoFilterCriteria()`; `ws.setAutoFilter(null)` removes the filter |
+| `wb.addTable(input)`, `wb.table(index)`, `wb.listTables()`, `wb.removeTable(ref)` | The same calls on `ws`. A table index is local to its sheet, and `wb.table(name)` finds a table by name on any sheet |
+| `ws.addHyperlink(cell, link)` | `ws.setHyperlink(cell, link)`; `null` removes the link. `addHyperlinkRange` is `setHyperlinkRange` |
+| `ws.addRowBreak(row)`, `ws.addColumnBreak(col)` | `ws.setRowBreak(row, { first?, last?, manual? })`, `ws.setColumnBreak(col, ...)`; breaks read as `{ row, first, last, manual }` |
+| `pivot.addFieldSharedItem(field, cacheIndex)`, `pivot.updateItem` | `pivot.addFieldItem(field, { cacheIndex })`, `pivot.updateFieldItem` |
+| `getStyleInfo()` / `updateStyleInfo()`, and the style fields of `TableProperties` | `getStyleOptions()` / `updateStyleOptions(patch)` on `Table` and `Pivot` |
+| `dxfId` on a conditional-format rule | `dxfIndex` |
+| `getActiveSheet()` | `activeSheet()` |
+| Margins `left`, `right`, `top`, `bottom`, `header`, `footer`; `scale`; `zoomScale` | `leftIn` and so on (inches); `scalePct`; `zoomPct` |
+| `setRowHeight(rows, height)`; `width`, `defaultColWidth`, `defaultRowHeight` | `setRowHeight(rows, heightPt)`; `widthChars`, `defaultColWidthChars`, `defaultRowHeightPt` |
+| `pxWidth` / `pxHeight`; `rotation`; `gapWidth`; `transparency` | `widthPx` / `heightPx`; `rotationDeg`; `gapWidthPct`; `transparencyPct` |
+
+Three defaults changed. Data validation `allowBlank`, `showInputMessage` and `showErrorMessage` default to `true`, as in Excel's dialog, so a rule that left `allowBlank` out now accepts an empty cell. Sheet protection `allow*` flags start from Excel's defaults (selecting cells allowed, everything else not). A new table or pivot takes the style from the workbook's table-style defaults, `TableStyleMedium2` with row stripes when none is set.
+
 ### Python
 
 | Before | Now |

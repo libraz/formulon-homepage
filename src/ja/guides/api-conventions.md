@@ -4,7 +4,7 @@ description: JavaScript と Python が共有する規則を説明します。値
 
 # API の規約
 
-JavaScript と Python の API は同じ規則に従っています。1 つのメソッドで覚えたことは、同じ族のほかのメソッドにも、もう一方の言語にも当てはまります。Python の名前は JavaScript の名前を snake_case にしたものです（`setCellFormat` は `set_cell_format`）。Python のキーワード引数の名前は、JavaScript のオブジェクトのキーと同じです。このページでは各規則を 1 回だけ説明します。規則に従うメソッドの一覧は [WASM API](/ja/api/wasm) と [Python API](/ja/api/python) のページにあります。
+JavaScript と Python の API は同じ規則に従っています。1 つのメソッドで覚えたことは、同じ族のほかのメソッドにも、もう一方の言語にも当てはまります。Python の名前は JavaScript の名前を snake_case にしたものです（`updateCellFormat` は `update_cell_format`）。Python のキーワード引数の名前は、JavaScript のオブジェクトのキーと同じです。このページでは各規則を 1 回だけ説明します。規則に従うメソッドの一覧は [WASM API](/ja/api/wasm) と [Python API](/ja/api/python) のページにあります。
 
 ## 値の読み取り
 
@@ -183,7 +183,7 @@ const formulon = await createFormulon();
 const wb = formulon.Workbook.createDefault();
 try {
   const ws = wb.sheet(0);
-  ws.setCellFormat('A1', { font: { color: '#C00000' } });
+  ws.updateCellFormat('A1', { font: { color: '#C00000' } });
   const color = ws.getCellFormat('A1').font.color;
   console.log(color.kind === formulon.ColorKind.Rgb); // true
   console.log(color.rgb.toString(16)); // ffc00000
@@ -227,8 +227,10 @@ try {
 
 ## set・update・パッチ
 
-`update` と `update<X>` は、渡したキーだけを変更します。引数はパッチ（`TablePatch`、`ShapePatch` など）で、省略したキーは値が保たれます。`set<X>` は引数の型で意味が決まります。レコードを渡すと全体を置き換え、パッチを渡すと一部を変更し、入力レコードを渡すと省略した部分に既定値が入ります。
+`update` と `update<X>` は、渡したキーだけを変更します。引数はパッチ（`TablePatch`、`ShapePatch` など）で、省略したキーは値が保たれます。`set<X>` は引数の型で意味が決まります。レコードを渡すと全体を置き換え、入力レコードを渡すと省略した部分に既定値が入ります。
 
+- シートやワークブックに 1 つだけ持つレコード（シート保護、オートフィルター、固定時刻、テーマ、グラフのタイトルや凡例）は、`set<X>(record)` で置き換え、`set<X>(null)` で削除します。これらに `remove<X>` はなく、`update<X>(patch)` はマージです。`ws.setSheetProtection(null)` はシートの保護を外し、`ws.updateSheetProtection({ allowFormatCells: true })` はフラグを 1 つだけ変更します。
+- `reset<X>` は既定値に戻します（`resetRowHeight`、`resetColumnWidth`、`resetTheme`、`resetCellXfIndex`）。`remove<X>` は対象がなければ `StatusCode.NotFound` で失敗し、`clear<X>` は消すものがなければ何もしません。
 - パッチで `null`（Python は `None`）を受け付けるのは、消去できるキーだけです。読み戻したときの型に `null` が含まれるキーがそれにあたり、`null` でそのキーを消去します。ほかのキーに `null` を渡すと `TypeError` です。
 - ゲッターは `null` を返しても、「ない」状態を書き戻せないキー（図形の `fillKind` と `lineKind`）は、`null` を「変更しない」として受け付けます。読み取ったレコードをそのまま渡し直せるようにするためです。
 - 未知のキーは、どの深さでも `TypeError` です。`{ font: { bogus: 1 } }` のような綴りの誤りは、無視されずに失敗します。ゲッターが返すレコードのキーは既知です。レコードにあってパッチにないキー（`objectId`、`kind`、`columns`）は無視されます。
@@ -240,8 +242,8 @@ const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  ws.setCellFormat('A1:B1', { font: { bold: true } }) // 書式のほかのキーは値が保たれる
-  ws.setCellFormat('A1:B1', { font: { bold: null } }) // null で消去できるキーを消す
+  ws.updateCellFormat('A1:B1', { font: { bold: true } }) // 書式のほかのキーは値が保たれる
+  ws.updateCellFormat('A1:B1', { font: { bold: null } }) // null で消去できるキーを消す
   console.log(ws.getCellFormat('A1').font.bold) // null
 } finally {
   wb.dispose()
@@ -251,8 +253,8 @@ try {
 Python の部分更新は、既定値が `formulon.UNCHANGED` のキーワード専用引数を取ります。値を渡すと設定され、引数を省略すると保たれ、消去できるキーに `None` を渡すと消去されます。ほかの場所の `None` は `TypeError` です。`None` を「変更しない」の意味では使いません。
 
 ```python
-ws.set_view(zoom_scale=125)  # 表示のほかのフィールドは値が保たれる
-table.update(style_name=None)  # None でテーブルのスタイルを消去する
+ws.update_view(zoom_pct=125)  # 表示のほかのフィールドは値が保たれる
+table.update_style_options(style_name=None)  # None でテーブルのスタイルを消去する
 ```
 
 ## 検索: null か NotFound か
@@ -289,10 +291,10 @@ C ライブラリが値の集合を定義しているものは、数値の表で
 
 `wb.ooxml` と `ws.ooxml`（Python も `wb.ooxml`、`ws.ooxml`）には、ファイルのパーツを扱うメンバーを置いています。引数はインデックス番号や XML 断片です。
 
-- ワークブック: セル XF、フォント、塗り、罫線、表示形式、DXF、セルスタイル XF の各テーブル（`getCellXf`、`addCellXf`、`listFonts`、`addNumFmt` など、各族のメソッド）、名前付きセルスタイル、パススルーのパーツ。
+- ワークブック: セル XF、フォント、塗り、罫線、表示形式、DXF、セルスタイル XF の各テーブル（`getCellXf`、`addCellXf`、`listFonts`、`addNumberFormat` など、各族のメソッド）、名前付きセルスタイル、パススルーのパーツ。
 - シート: 保存されている XML 断片（`getPageSetupXml` とその setter。オートフィルタ、余白、印刷オプション、ヘッダーとフッター、シートのプロパティも同様）、セル・行・列の XF インデックス、列と行のスタイル。
 
-日常の作業に必要なものは、`wb` と `ws` に直接あります。`setCellFormat` と `getCellFormat` は書式を名前で変更・読み取りし、`setCellFormat('B:B', …)` は列全体を整えます。`getEffectiveStyle` はエンジンが描画に使う結果を返し、`setDefaultFont` とテーマのメンバーはこれまでの場所にあります。ファイル自身のテーブルを扱う作業のときに `ooxml` を使ってください。`ooxml` プロパティは常に同じオブジェクトを返し、メンバーは `wb` や `ws` には重ねて置いていません。
+日常の作業に必要なものは、`wb` と `ws` に直接あります。`updateCellFormat` と `getCellFormat` は書式を名前で変更・読み取りし、`updateCellFormat('B:B', …)` は列全体を整えます。`getEffectiveStyle` はエンジンが描画に使う結果を返し、`setDefaultFont` とテーマのメンバーはこれまでの場所にあります。ファイル自身のテーブルを扱う作業のときに `ooxml` を使ってください。`ooxml` プロパティは常に同じオブジェクトを返し、メンバーは `wb` や `ws` には重ねて置いていません。
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -322,7 +324,7 @@ key は `SheetRef` で、シートを対象にするワークブックのメソ�
 - ハンドルは、シートの追加、コピー、移動、名前変更のあとも同じシートを指します。現在の位置と名前は `ws.index` と `ws.name` で読めます。
 - `removeSheet` のあとは、そのハンドルのあらゆる呼び出しが `StatusCode.NotFound` で失敗します。ワークブックを破棄（Python では close）したあとは、`StatusCode.BindingInvalidHandle`（Python は `WorkbookClosedError`）で失敗します。
 
-シート以外のオブジェクトも同じ形で扱います。テーブル、ピボットテーブル、ピボットキャッシュ、グラフ、画像、図形、スライサーもハンドルで、`wb.table(name)`、`ws.pivot(name)`、`wb.pivotCache(id)`、`ws.chart(id)`、`ws.picture(id)`、`ws.shape(id)`、`ws.slicer(id)` で取得します。親のオブジェクトには `add*`、`remove*`、`list*` と取得用のメソッドがあり、`add*` はどれもハンドルを返します。オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addField(spec)`、`ws.chart(1).setTitle('Revenue')`）。グラフ、画像、図形、スライサーは `Drawing` のメンバーを共有します（`ws.drawing(id)`）。ハンドルは、ほかのオブジェクトが追加・削除されても対象に追随し、対象が削除されると `StatusCode.NotFound` を投げます。Python にも同じクラスがあります。`formulon.Table`、`Pivot`、`PivotCache`、`Drawing`、`Picture`、`Chart`、`Shape`、`Slicer` です。
+シート以外のオブジェクトも同じ形で扱います。テーブル、ピボットテーブル、ピボットキャッシュ、グラフ、画像、図形、スライサーもハンドルで、`ws.table(ref)`、`ws.pivot(name)`、`wb.pivotCache(id)`、`ws.chart(id)`、`ws.picture(id)`、`ws.shape(id)`、`ws.slicer(id)` で取得します。親のオブジェクトには `add*`、`remove*`、`list*` と取得用のメソッドがあり、`add*` はどれもハンドルを返します。オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addField(spec)`、`ws.chart(1).setTitle('Revenue')`）。グラフ、画像、図形、スライサーは `Drawing` のメンバーを共有します（`ws.drawing(id)`）。ハンドルは、ほかのオブジェクトが追加・削除されても対象に追随し、対象が削除されると `StatusCode.NotFound` を投げます。Python にも同じクラスがあります。`formulon.Table`、`Pivot`、`PivotCache`、`Drawing`、`Picture`、`Chart`、`Shape`、`Slicer` です。
 
 ## 寿命 {#lifetime}
 
@@ -330,10 +332,10 @@ key は `SheetRef` で、シートを対象にするワークブックのメソ�
 
 ## 意図して残している規則
 
-- **`add*` の戻り値は 3 通りです。** 追加したものを続けて操作するオブジェクトなら、ハンドルを返します（`addSheet`、`addTable`、`addPivot`、`addChart`、`addShape`、`addSlicer`、`addPicture`、`addPivotCache`）。以降の呼び出しがその番号でレコードを指すなら、新しいレコードのインデックスか ID を返します（`addValidation`、`addCfRule`、`addProtectedRange`、`addSparklineGroup`、`addFont`、`addCellXf`）。位置やキーのほかに識別するものがないレコードなら、何も返しません（`addMerge`、`addHyperlink`、`addPerson`、`addDataTable`、`addRowBreak`）。
+- **`add*` の戻り値は 3 通りです。** 追加したものを続けて操作するオブジェクトなら、ハンドルを返します（`addSheet`、`addTable`、`addPivot`、`addChart`、`addShape`、`addSlicer`、`addPicture`、`addPivotCache`）。以降の呼び出しがその番号でレコードを指すなら、新しいレコードのインデックスか ID を返します（`addValidation`、`addCfRule`、`addProtectedRange`、`addSparklineGroup`、`addFont`、`addCellXf`）。位置やキーのほかに識別するものがないレコードなら、何も返しません（`addMerge`、`addPerson`、`addDataTable`）。
 - **Python は `get_` と `set_` のメソッドを保ちます。** 名前は JavaScript の名前の snake_case 形で、多くのゲッターがセル・範囲・キーを引数に取るためです。プロパティでは引数を渡せません。組み込み名と同じ名前の引数は、その名前のままです。
-- **`addHyperlink` は追加し、`setComment` は置き換えます。** セルには複数のハイパーリンクを付けられるので `addHyperlink` は 1 つ追加します。コメントはセルに 1 つなので、`setComment` は設定するか置き換えます。
-- **テーブルはワークブックに、ピボットはシートに属します。** テーブル名はワークブック内で一意なので、`wb.table(name)` でどこからでも見つかります。ピボットテーブルは 1 つのシートにあり、`ws.pivot(name)` で見つけます。
+- **`setHyperlink` と `setComment` は置き換えます。** セルにはハイパーリンクもコメントも 1 つしか付けられないので、`setHyperlink(cell, link)` と `setComment(cell, comment)` は設定するか置き換えます。`setHyperlink(cell, null)` はハイパーリンクを削除します。
+- **テーブルとピボットはシートに属します。** `ws.addTable(input)`、`ws.table(ref)`、`ws.pivot(ref)` は同じ形で動き、テーブルのインデックスはシート内で通しです。テーブル名はワークブック内で一意なので、`wb.table(name)` がワークブック全体を名前で探す唯一のメソッドで、どこからでも見つかります。
 - **`TableTotalsRowFunction` は文字列の集合です。** C ライブラリが集計関数を文字列で表すので、バインディングも文字列にしています。列挙型の規則は、C ライブラリが数値を定義している場合に適用されます。
 - **負のインデックスはエラーです。** `wb[-1]` は `ValueError` です。末尾より後の位置は `StatusCode.IndexOutOfRange` です。
 - **JavaScript のエラークラスは 1 つです。** `FormulonError` が `code`、`message`、`context`、構文エラーでは `parseError` を持ちます。Python は同じステータスにサブクラスを用意しています。

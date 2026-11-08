@@ -47,6 +47,28 @@ try {
 }
 ```
 
+### 更新、リセット、テーブル、単位
+
+| 変更前 | 現在 |
+| --- | --- |
+| `setPageSetup`、`setPageMargins`、`setPrintOptions`、`setHeaderFooter`、`setView`、`setFormatDefaults`、`setCellFormat`、`setIterative`、`setTableStyleDefaults`、`Pivot.setGrandTotals`、`Pivot.setOptions`、`Chart.setAxis`、`setDisplay`、`setSeries`、`setPlot` | `set` を `update` にした同じ名前。どれもパッチのキーをマージします。Python は既定値が `UNCHANGED` のキーワード引数を取ります |
+| `Chart.setLegend(patch)`、`Chart.setPoint(..., patch)` | `updateLegend(patch)` と `updatePoint(..., patch)` はマージし、`setLegend(legend \| null)` と `setPoint(..., point \| null)` はレコードを置き換えるか削除します |
+| `clearPinnedNow()`、`removeAutoFilter()`、`removeRowBreak(row)`、`ws.setSheetProtection({ enabled: false })` | `setPinnedNow(null)`、`setAutoFilter(null)`、`setRowBreak(row, null)`、`setSheetProtection(null)` |
+| `clearRowHeight`、`clearColumnWidth`、`clearTheme`、`clearColumnStyle`、`clearRowStyle` | `resetRowHeight`、`resetColumnWidth`、`resetTheme`、`resetColumnXfIndex`、`resetRowXfIndex` |
+| `ws.clearAutoFilter()` | `ws.clearAutoFilterCriteria()`。フィルター自体は `ws.setAutoFilter(null)` で削除します |
+| `wb.addTable(input)`、`wb.table(index)`、`wb.listTables()`、`wb.removeTable(ref)` | `ws` の同じ呼び出し。テーブルのインデックスはシート内で通しで、`wb.table(name)` はどのシートのテーブルも名前で取得します |
+| `ws.addHyperlink(cell, link)` | `ws.setHyperlink(cell, link)`。`null` でリンクを削除します。`addHyperlinkRange` は `setHyperlinkRange` です |
+| `ws.addRowBreak(row)`、`ws.addColumnBreak(col)` | `ws.setRowBreak(row, { first?, last?, manual? })`、`ws.setColumnBreak(col, ...)`。改ページは `{ row, first, last, manual }` として読み取れます |
+| `pivot.addFieldSharedItem(field, cacheIndex)`、`pivot.updateItem` | `pivot.addFieldItem(field, { cacheIndex })`、`pivot.updateFieldItem` |
+| `getStyleInfo()` / `updateStyleInfo()`、`TableProperties` のスタイルのフィールド | `Table` と `Pivot` の `getStyleOptions()` / `updateStyleOptions(patch)` |
+| 条件付き書式ルールの `dxfId` | `dxfIndex` |
+| `getActiveSheet()` | `activeSheet()` |
+| 余白の `left`、`right`、`top`、`bottom`、`header`、`footer`、`scale`、`zoomScale` | `leftIn` など（インチ）、`scalePct`、`zoomPct` |
+| `setRowHeight(rows, height)`、`width`、`defaultColWidth`、`defaultRowHeight` | `setRowHeight(rows, heightPt)`、`widthChars`、`defaultColWidthChars`、`defaultRowHeightPt` |
+| `pxWidth` / `pxHeight`、`rotation`、`gapWidth`、`transparency` | `widthPx` / `heightPx`、`rotationDeg`、`gapWidthPct`、`transparencyPct` |
+
+既定値も 3 つ変わりました。入力規則の `allowBlank`、`showInputMessage`、`showErrorMessage` は Excel のダイアログと同じく `true` が既定なので、`allowBlank` を省略した規則は空セルを許可します。シート保護の `allow*` フラグは Excel の既定値（セルの選択は許可、それ以外は不許可）から始まります。新しいテーブルやピボットは、ワークブックのテーブルスタイル既定値からスタイルを取り、未設定なら行の縞模様つきの `TableStyleMedium2` です。
+
 ### Python
 
 | 変更前 | 現在 |

@@ -4,7 +4,7 @@ description: 'The rules JavaScript and Python share: reads and values, formula i
 
 # API conventions
 
-The JavaScript and Python APIs follow the same rules, so what you learn from one method carries over to the rest of its family and to the other language. Python names are the snake_case forms of the JavaScript ones (`setCellFormat` is `set_cell_format`), and a Python keyword argument has the name of the JavaScript object key. This page states each rule once. The [WASM API](/api/wasm) and [Python API](/api/python) pages list the methods that follow them.
+The JavaScript and Python APIs follow the same rules, so what you learn from one method carries over to the rest of its family and to the other language. Python names are the snake_case forms of the JavaScript ones (`updateCellFormat` is `update_cell_format`), and a Python keyword argument has the name of the JavaScript object key. This page states each rule once. The [WASM API](/api/wasm) and [Python API](/api/python) pages list the methods that follow them.
 
 ## Reading values
 
@@ -183,7 +183,7 @@ const formulon = await createFormulon();
 const wb = formulon.Workbook.createDefault();
 try {
   const ws = wb.sheet(0);
-  ws.setCellFormat('A1', { font: { color: '#C00000' } });
+  ws.updateCellFormat('A1', { font: { color: '#C00000' } });
   const color = ws.getCellFormat('A1').font.color;
   console.log(color.kind === formulon.ColorKind.Rgb); // true
   console.log(color.rgb.toString(16)); // ffc00000
@@ -227,8 +227,10 @@ A trailing argument with an obvious default can be left out. `getPrecedents(cell
 
 ## Set, update and patch
 
-`update` and `update<X>` always change only the keys you pass. The argument is a patch (`TablePatch`, `ShapePatch`, and so on), and a key you leave out keeps its value. `set<X>` follows the type of its argument: a record replaces the whole value, a patch changes part of it, and an input record fills in defaults for what it leaves out.
+`update` and `update<X>` always change only the keys you pass. The argument is a patch (`TablePatch`, `ShapePatch`, and so on), and a key you leave out keeps its value. `set<X>` follows the type of its argument: a record replaces the whole value and an input record fills in defaults for what it leaves out.
 
+- A record that lives once per sheet or workbook (sheet protection, an AutoFilter, the pinned time, the theme, a chart title or legend) is replaced by `set<X>(record)` and removed by `set<X>(null)`; there is no `remove<X>` for it, and `update<X>(patch)` merges. `ws.setSheetProtection(null)` unprotects the sheet and `ws.updateSheetProtection({ allowFormatCells: true })` changes one flag.
+- `reset<X>` restores the default (`resetRowHeight`, `resetColumnWidth`, `resetTheme`, `resetCellXfIndex`). `remove<X>` fails with `StatusCode.NotFound` when the thing is absent, and `clear<X>` does nothing when there is nothing to clear.
 - A patch accepts `null` (Python `None`) only for a key that can be cleared, meaning a key whose read-back type includes `null`. It clears that key. `null` for any other key throws `TypeError`.
 - A key that a getter reports as `null` but that cannot be written back as "absent" (a shape's `fillKind` and `lineKind`) accepts `null` as "leave unchanged", so a record you read can be passed straight back.
 - An unknown key throws `TypeError` at any depth, so a misspelled `{ font: { bogus: 1 } }` fails instead of being ignored. The keys of a record a getter returns are known: a key that exists on the record but not on the patch (`objectId`, `kind`, `columns`) is ignored.
@@ -240,8 +242,8 @@ const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  ws.setCellFormat('A1:B1', { font: { bold: true } }) // other format keys keep their values
-  ws.setCellFormat('A1:B1', { font: { bold: null } }) // null clears a clearable key
+  ws.updateCellFormat('A1:B1', { font: { bold: true } }) // other format keys keep their values
+  ws.updateCellFormat('A1:B1', { font: { bold: null } }) // null clears a clearable key
   console.log(ws.getCellFormat('A1').font.bold) // null
 } finally {
   wb.dispose()
@@ -251,8 +253,8 @@ try {
 In Python a partial update takes keyword-only arguments that default to `formulon.UNCHANGED`. Pass a value to set it, leave the argument out to keep it, and pass `None` to clear a key that can be cleared. `None` anywhere else is a `TypeError`. Do not use `None` to mean "unchanged".
 
 ```python
-ws.set_view(zoom_scale=125)  # other view fields keep their values
-table.update(style_name=None)  # None clears the table style
+ws.update_view(zoom_pct=125)  # other view fields keep their values
+table.update_style_options(style_name=None)  # None clears the table style
 ```
 
 ## Lookups: null or NotFound
@@ -289,10 +291,10 @@ The rule, operator, time-period and value-object numbers of conditional formats,
 
 `wb.ooxml` and `ws.ooxml` (Python `wb.ooxml`, `ws.ooxml`) hold the members that work on the parts of the file, with index numbers and XML fragments as arguments:
 
-- Workbook: the cell XF, font, fill, border, number format, DXF and cell-style-XF tables (`getCellXf`, `addCellXf`, `listFonts`, `addNumFmt` and the others in each family), the named cell styles, and the passthrough parts.
+- Workbook: the cell XF, font, fill, border, number format, DXF and cell-style-XF tables (`getCellXf`, `addCellXf`, `listFonts`, `addNumberFormat` and the others in each family), the named cell styles, and the passthrough parts.
 - Sheet: the stored XML fragments (`getPageSetupXml` and its setters, and the same for auto-filter, margins, print options, header and footer, and sheet properties), the XF index of a cell, row or column, and the column and row styles.
 
-Everything an everyday task needs sits directly on `wb` and `ws`: `setCellFormat` and `getCellFormat` change and read a format by name, `setCellFormat('B:B', …)` formats a whole column, `getEffectiveStyle` reads the result the engine draws, and `setDefaultFont` and the theme members stay where they are. Reach for `ooxml` when the task is about the file's own tables. The `ooxml` property always returns the same object, and the members are not repeated on `wb` or `ws`.
+Everything an everyday task needs sits directly on `wb` and `ws`: `updateCellFormat` and `getCellFormat` change and read a format by name, `updateCellFormat('B:B', …)` formats a whole column, `getEffectiveStyle` reads the result the engine draws, and `setDefaultFont` and the theme members stay where they are. Reach for `ooxml` when the task is about the file's own tables. The `ooxml` property always returns the same object, and the members are not repeated on `wb` or `ws`.
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -322,7 +324,7 @@ A handle identifies a sheet, not a position or a name:
 - A handle follows its sheet across add, copy, move, and rename. `ws.index` and `ws.name` report the current position and name.
 - After `removeSheet`, every use of that handle throws `StatusCode.NotFound`. After the workbook is disposed (Python: closed), every use throws `StatusCode.BindingInvalidHandle` (Python `WorkbookClosedError`).
 
-Objects other than sheets work the same way. A table, a PivotTable, a pivot cache, a chart, a picture, a shape and a slicer are handles too: `wb.table(name)`, `ws.pivot(name)`, `wb.pivotCache(id)`, `ws.chart(id)`, `ws.picture(id)`, `ws.shape(id)` and `ws.slicer(id)`. The parent keeps `add*`, `remove*`, `list*` and the lookup, and every `add*` returns the handle; an operation on the object is a method of the handle (`ws.pivot('Sales').addField(spec)`, `ws.chart(1).setTitle('Revenue')`). Chart, picture, shape and slicer share the members of `Drawing` (`ws.drawing(id)`). A handle follows its object while others are added or removed and throws `StatusCode.NotFound` once the object is gone. Python has the same classes: `formulon.Table`, `Pivot`, `PivotCache`, `Drawing`, `Picture`, `Chart`, `Shape` and `Slicer`.
+Objects other than sheets work the same way. A table, a PivotTable, a pivot cache, a chart, a picture, a shape and a slicer are handles too: `ws.table(ref)`, `ws.pivot(name)`, `wb.pivotCache(id)`, `ws.chart(id)`, `ws.picture(id)`, `ws.shape(id)` and `ws.slicer(id)`. The parent keeps `add*`, `remove*`, `list*` and the lookup, and every `add*` returns the handle; an operation on the object is a method of the handle (`ws.pivot('Sales').addField(spec)`, `ws.chart(1).setTitle('Revenue')`). Chart, picture, shape and slicer share the members of `Drawing` (`ws.drawing(id)`). A handle follows its object while others are added or removed and throws `StatusCode.NotFound` once the object is gone. Python has the same classes: `formulon.Table`, `Pivot`, `PivotCache`, `Drawing`, `Picture`, `Chart`, `Shape` and `Slicer`.
 
 ## Lifetime
 
@@ -330,10 +332,10 @@ Objects other than sheets work the same way. A table, a PivotTable, a pivot cach
 
 ## Rules kept on purpose
 
-- **`add*` returns one of three forms.** It returns a handle when the new thing is an object you go on to use (`addSheet`, `addTable`, `addPivot`, `addChart`, `addShape`, `addSlicer`, `addPicture`, `addPivotCache`). It returns the index or id of the new record when later calls address the record by that number (`addValidation`, `addCfRule`, `addProtectedRange`, `addSparklineGroup`, `addFont`, `addCellXf`). It returns nothing when the record has no identity apart from its position or key (`addMerge`, `addHyperlink`, `addPerson`, `addDataTable`, `addRowBreak`).
+- **`add*` returns one of three forms.** It returns a handle when the new thing is an object you go on to use (`addSheet`, `addTable`, `addPivot`, `addChart`, `addShape`, `addSlicer`, `addPicture`, `addPivotCache`). It returns the index or id of the new record when later calls address the record by that number (`addValidation`, `addCfRule`, `addProtectedRange`, `addSparklineGroup`, `addFont`, `addCellXf`). It returns nothing when the record has no identity apart from its position or key (`addMerge`, `addPerson`, `addDataTable`).
 - **Python keeps `get_` and `set_` methods.** Each name is the snake_case form of the JavaScript one, and most getters take a cell, a range or a key, which a property cannot. A Python argument that shares a name with a built-in keeps it.
-- **`addHyperlink` appends and `setComment` replaces.** A cell can carry several hyperlinks, so `addHyperlink` adds one; a cell has at most one comment, so `setComment` sets or replaces it.
-- **Tables belong to the workbook and pivots to the sheet.** A table name is unique in the workbook, so `wb.table(name)` finds it from anywhere. A PivotTable lives on one sheet and is found with `ws.pivot(name)`.
+- **`setHyperlink` and `setComment` replace.** A cell has at most one hyperlink and one comment, so `setHyperlink(cell, link)` and `setComment(cell, comment)` set or replace it, and `setHyperlink(cell, null)` removes the hyperlink.
+- **Tables and pivots belong to the sheet.** `ws.addTable(input)`, `ws.table(ref)` and `ws.pivot(ref)` work the same way, and a table index is local to its sheet. A table name is unique in the workbook, so `wb.table(name)` is the one workbook-wide lookup and finds it from anywhere.
 - **`TableTotalsRowFunction` is a set of strings.** The C library spells the totals functions as strings, so the binding does too; the enum rule applies where the C library defines numbers.
 - **A negative index is an error.** `wb[-1]` raises `ValueError`; a position past the end is `StatusCode.IndexOutOfRange`.
 - **One error class in JavaScript.** `FormulonError` carries `code`, `message`, `context` and, for a syntax error, `parseError`; Python has subclasses for the same statuses.

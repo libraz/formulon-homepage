@@ -4,7 +4,7 @@ description: UI を使わずにメモリ上のワークブックでオートフ�
 
 # フィルターと入力規則
 
-型付き AutoFilter と入力規則の検証は、UI を使わずに表計算の判定を扱う API です。対象はメモリ上のワークブックで、行と列のインデックスは 0 始まりです。シートのフィルターと入力規則は `Sheet` ハンドル（`ws = wb.sheet(key)`）のメソッドで、テーブルのフィルターは `Table` ハンドル（`table = wb.table(key)`）のメソッドです。
+型付き AutoFilter と入力規則の検証は、UI を使わずに表計算の判定を扱う API です。対象はメモリ上のワークブックで、行と列のインデックスは 0 始まりです。シートのフィルターと入力規則は `Sheet` ハンドル（`ws = wb.sheet(key)`）のメソッドで、テーブルのフィルターは `Table` ハンドル（`table = ws.table(key)`）のメソッドです。
 
 AutoFilter の定義、条件に合う行の判定、行の表示状態は別々に管理されます。
 
@@ -13,8 +13,8 @@ AutoFilter の定義、条件に合う行の判定、行の表示状態は別々
 | `setAutoFilter` | 条件を置き換える | 変更しない | 行の表示状態に依存する数式が再計算待ちになる |
 | `evaluateAutoFilter` | 変更しない | 変更せず、データ行ごとの一致結果を返す | 変更しない |
 | `applyAutoFilter` | 変更しない | 不一致の行を隠し、一致する行を表示する | `SUBTOTAL` などの数式セルを再計算待ちにする。次の読み出しで再計算される |
-| `clearAutoFilter` | 条件を消す | すべてのデータ行を表示する | 行の表示状態に依存する数式が再計算待ちになる |
-| `removeAutoFilter` | 定義を削除する | 現在の表示状態を保持する | 行の表示状態に依存する数式が再計算待ちになる |
+| `clearAutoFilterCriteria` | 条件を消す | すべてのデータ行を表示する | 行の表示状態に依存する数式が再計算待ちになる |
+| `setAutoFilter(null)` | 定義を削除する | 現在の表示状態を保持する | 行の表示状態に依存する数式が再計算待ちになる |
 
 これらの操作自体は再計算を行いません。状態を変更した後は、Auto 計算モードなら次の読み出しで、フィルターや行の表示状態に依存する数式が再計算されます。Manual モードでは先に `recalc()` を呼んでください。
 
@@ -22,11 +22,11 @@ AutoFilter の定義、条件に合う行の判定、行の表示状態は別々
 
 `ws.getAutoFilter()` と `table.getAutoFilter()` は `AutoFilter` を返し、フィルターがない場合は `null` です。`AutoFilter` は、ヘッダー行を含む包含範囲 `range`（`CellRect`。JavaScript の `setAutoFilter` は `'A1:A3'` のような A1 形式の文字列も受け付けます）、順序付きの `columns`、任意の `sort` を持ちます。各 `AutoFilterColumn.colId` は範囲の先頭列からのオフセットです。`FilterKind` は `Values`、`Custom`、`Top10`、`Dynamic`、`Color`、`Icon` のいずれかを選び、対応するフィールドに値、日付グループ、演算子、しきい値、色、アイコンを指定します。`SortBy`、`SortMethod`、`DateTimeGrouping` は並べ替えと日付グループの状態を表します。
 
-`setAutoFilter` はシートのフィルターを置き換えますが、行の表示状態は変更しません。`evaluateAutoFilter` は読み取り専用で、データ行の先頭行 `firstRow` と各行の条件一致を示す `match` 配列を持つ `AutoFilterEval` を返します。`applyAutoFilter` は条件に合わない行を非表示にし、一致する行を表示して、`SUBTOTAL` や `AGGREGATE` などの依存式を再計算待ちにします。新しい値を読む前に再計算してください。シートにフィルターがなければ `StatusCode.NotFound` を投げます。`clearAutoFilter` は条件を削除して全データ行を表示します。`removeAutoFilter` は定義を削除しますが、表示状態は変更しません。`Table` にも同じ 6 つのメンバーが同じ名前であります（`getAutoFilter`、`setAutoFilter`、`evaluateAutoFilter`、`applyAutoFilter`、`clearAutoFilter`、`removeAutoFilter`）。Python は snake_case です。
+`setAutoFilter` はシートのフィルターを置き換えますが、行の表示状態は変更しません。`evaluateAutoFilter` は読み取り専用で、データ行の先頭行 `firstRow` と各行の条件一致を示す `match` 配列を持つ `AutoFilterEval` を返します。`applyAutoFilter` は条件に合わない行を非表示にし、一致する行を表示して、`SUBTOTAL` や `AGGREGATE` などの依存式を再計算待ちにします。新しい値を読む前に再計算してください。シートにフィルターがなければ `StatusCode.NotFound` を投げます。`clearAutoFilterCriteria` は条件を削除して全データ行を表示します。`setAutoFilter(null)` は定義を削除しますが、表示状態は変更しません。定義がなければ何もしません。`Table` にも同じ 5 つのメンバーが同じ名前であります（`getAutoFilter`、`setAutoFilter`、`evaluateAutoFilter`、`applyAutoFilter`、`clearAutoFilterCriteria`）。Python は snake_case です。
 
 型付きの書き込みでは、モデルが解釈しない `xr:uid`、`calendarType`、`extLst`、その他の AutoFilter 属性も保持します。
 
-C の名前は `fm_sheet_get_auto_filter`、`fm_sheet_set_auto_filter`、`fm_sheet_evaluate_auto_filter`、`fm_sheet_apply_auto_filter`、`fm_sheet_clear_auto_filter`、`fm_sheet_remove_auto_filter` です。テーブル用には `fm_workbook_*_table_auto_filter` を使います。WASM と Native Node は camelCase、Python は `get_auto_filter`、`set_auto_filter`、`evaluate_auto_filter`、`apply_auto_filter`、`clear_auto_filter`、`remove_auto_filter` を使います。
+C の名前は `fm_sheet_get_auto_filter`、`fm_sheet_set_auto_filter`、`fm_sheet_evaluate_auto_filter`、`fm_sheet_apply_auto_filter`、`fm_sheet_clear_auto_filter_criteria` です。`fm_sheet_set_auto_filter(wb, sheet, NULL)` はフィルターを削除します。テーブル用には `fm_sheet_*_table_auto_filter` を使います。WASM と Native Node は camelCase、Python は `get_auto_filter`、`set_auto_filter`、`evaluate_auto_filter`、`apply_auto_filter`、`clear_auto_filter_criteria` を使い、`set_auto_filter(None)` がフィルターを削除します。
 
 ### 文字列の照合と順序
 

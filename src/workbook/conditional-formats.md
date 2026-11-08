@@ -25,7 +25,7 @@ const ws = wb.sheet(0)
 ws.setValues('A1', [[40], [75], [90], [60]])
 
 // Light red fill. Set both colours: Excel paints a solid dxf fill with bgColor.
-const dxfId = wb.ooxml.addDxf({
+const dxfIndex = wb.ooxml.addDxf({
   fill: { pattern: FillPattern.Solid, fg: '#FFC7CE', bg: '#FFC7CE' },
 })
 
@@ -34,17 +34,17 @@ ws.addCfRule({
   type: CfRuleType.CellIs,
   op: CfOperator.GreaterThan,
   formula1: '70',
-  dxfId,
+  dxfIndex,
 })
 
 const hits = ws.evaluateCfRange('A1:A4', NaN)
-for (const cell of hits) console.log(cell.row, cell.matches[0].dxfId)
+for (const cell of hits) console.log(cell.row, cell.matches[0].dxfIndex)
 // 1 0
 // 2 0
 ```
 
 ```python [Python]
-from formulon import (CfOperator, CfRuleType, ConditionalFormatInput, DifferentialFormat, Fill, FillPattern,
+from formulon import (CfOperator, CfRuleType, ConditionalFormatInput, DxfInput, Fill, FillPattern,
                       Workbook)
 
 with Workbook.create_default() as wb:
@@ -52,7 +52,7 @@ with Workbook.create_default() as wb:
     ws["A1:A4"] = [[40], [75], [90], [60]]
 
     # Light red fill. Set both colours: Excel paints a solid dxf fill with bgColor.
-    dxf_id = wb.ooxml.add_dxf(DifferentialFormat(
+    dxf_index = wb.ooxml.add_dxf(DxfInput(
         fill=Fill(pattern=FillPattern.SOLID, fg="#FFC7CE", bg="#FFC7CE"),
     ))
 
@@ -61,22 +61,22 @@ with Workbook.create_default() as wb:
         type=CfRuleType.CELL_IS,
         op=CfOperator.GREATER_THAN,
         formula1="70",
-        dxf_id=dxf_id,
+        dxf_index=dxf_index,
     ))
 
     for cell in ws.evaluate_cf_range("A1:A4"):
-        print(cell.row, cell.matches[0].dxf_id)
+        print(cell.row, cell.matches[0].dxf_index)
     # 1 0
     # 2 0
 ```
 
 :::
 
-Native Node (`@libraz/formulon-native`) has the same methods as the WASM package. `ranges` takes an A1 string (`'A1:A4'`), a `CellRect`, or an array of either; `listCfRules()` reads them back as `CellRect`s. In Python's `ConditionalFormatInput`, `dxf_id`, `op`, `rank`, `std_dev`, and `time_period` are `Optional`: a value that is not `None` is stored, and `None` leaves the field out. `ConditionalFormat.op`, `rank`, `std_dev`, and `time_period` are `None` when the rule does not state them, so a rule read back can be passed to `add_cf_rule` unchanged. A `cellIs` rule with no operator never matches, and a rule with no `dxfId` matches without a format to apply.
+Native Node (`@libraz/formulon-native`) has the same methods as the WASM package. `ranges` takes an A1 string (`'A1:A4'`), a `CellRect`, or an array of either; `listCfRules()` reads them back as `CellRect`s. In Python's `ConditionalFormatInput`, `dxf_index`, `op`, `rank`, `std_dev`, and `time_period` are `Optional`: a value that is not `None` is stored, and `None` leaves the field out. `ConditionalFormat.op`, `rank`, `std_dev`, and `time_period` are `None` when the rule does not state them, so a rule read back can be passed to `add_cf_rule` unchanged. A `cellIs` rule with no operator never matches, and a rule with no `dxfIndex` matches without a format to apply.
 
 ## Differential formats
 
-`wb.ooxml.addDxf()` / `wb.ooxml.add_dxf()` appends a record to the workbook's `dxf` table and returns its index, which is the rule's `dxfId`. A record holds any of `font`, `fill`, `border`, and `numFmt` (Python: `font`, `fill`, `border`, `num_fmt_id` / `num_fmt_code`); a part left out does not change that aspect of the cell. Several rules can share one record. `wb.ooxml.getDxf()` / `get_dxf()` reads a record back and `wb.ooxml.listDxfs()` / `list_dxfs()` lists the whole table.
+`wb.ooxml.addDxf()` / `wb.ooxml.add_dxf()` appends a record to the workbook's `dxf` table and returns its index, which is the rule's `dxfIndex`. A record holds any of `font`, `fill`, `border`, and `numberFormat` (Python: `font`, `fill`, `border`, `number_format`); a part left out does not change that aspect of the cell. Several rules can share one record. `wb.ooxml.getDxf()` / `get_dxf()` reads a record back and `wb.ooxml.listDxfs()` / `list_dxfs()` lists the whole table.
 
 Colours are `'#RRGGBB'` or `'#AARRGGBB'` strings, or `Color` objects (`{ kind, rgb, theme, tint, indexed }`). A record read back carries `Color` objects whose `rgb` is the number `0xAARRGGBB`. For a fill, use `FillPattern.Solid` and give `bg` the colour as well as `fg`: Excel draws a solid differential fill from its background colour. For a font, set only the fields to change, such as `bold: true` or `color: '#9C0006'`; a field left out or `null` is not stated by the record. A differential font carries `<sz>` only when `size` is a number: a font without one leaves the cell's size unchanged, whereas a font with `size` saves it with the record, so then keep the default 11 or set it to the body font size.
 
@@ -116,7 +116,7 @@ A `cellIs` rule compares with worksheet semantics: a blank cell is `0` against a
 
 | `kind` (`CfMatchKind`) | Match | Fields to read |
 | --- | --- | --- |
-| `DifferentialFormat` | Differential format | `dxfIdEngaged`, `dxfId` |
+| `DifferentialFormat` | Differential format | `dxfIndexEngaged`, `dxfIndex` |
 | `ColorScale` | Color scale | `color` |
 | `DataBar` | Data bar | `barLengthPct`, `barAxisPositionPct`, `barIsNegative`, `barFill`, `barBorderEngaged`, `barBorder`, `barGradient`, `barDirection` |
 | `IconSet` | Icon set | `iconSetName`, `iconIndex` |
@@ -133,14 +133,14 @@ import createFormulon, { CfRuleType, CfTimePeriod, FillPattern } from '@libraz/f
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-const dxfId = wb.ooxml.addDxf({
+const dxfIndex = wb.ooxml.addDxf({
   fill: { pattern: FillPattern.Solid, fg: '#FFC7CE', bg: '#FFC7CE' },
 })
 ws.addCfRule({
   ranges: 'A1:J100',
   type: CfRuleType.TimePeriod,
   timePeriod: CfTimePeriod.Today,
-  dxfId,
+  dxfIndex,
 })
 
 // Excel serial of the current local date.
@@ -153,15 +153,15 @@ console.log(hits.length) // 1
 ```python [Python]
 from datetime import date
 
-from formulon import CfRuleType, CfTimePeriod, ConditionalFormatInput, DifferentialFormat, Fill, FillPattern, Workbook
+from formulon import CfRuleType, CfTimePeriod, ConditionalFormatInput, DxfInput, Fill, FillPattern, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    dxf_id = wb.ooxml.add_dxf(DifferentialFormat(
+    dxf_index = wb.ooxml.add_dxf(DxfInput(
         fill=Fill(pattern=FillPattern.SOLID, fg="#FFC7CE", bg="#FFC7CE"),
     ))
     ws.add_cf_rule(ConditionalFormatInput(
-        ranges="A1:J100", type=CfRuleType.TIME_PERIOD, time_period=CfTimePeriod.TODAY, dxf_id=dxf_id,
+        ranges="A1:J100", type=CfRuleType.TIME_PERIOD, time_period=CfTimePeriod.TODAY, dxf_index=dxf_index,
     ))
 
     # Excel serial of the current local date.
@@ -290,19 +290,19 @@ let bytes
 {
   using wb = formulon.Workbook.createDefault()
   const ws = wb.sheet(0)
-  const dxfId = wb.ooxml.addDxf({
+  const dxfIndex = wb.ooxml.addDxf({
     fill: { pattern: FillPattern.Solid, fg: '#C6EFCE', bg: '#C6EFCE' },
   })
-  ws.addCfRule({ ranges: 'A1:A10', type: CfRuleType.TimePeriod, timePeriod: CfTimePeriod.Today, dxfId })
-  ws.addCfRule({ ranges: 'A1:A10', type: CfRuleType.DuplicateValues, dxfId })
+  ws.addCfRule({ ranges: 'A1:A10', type: CfRuleType.TimePeriod, timePeriod: CfTimePeriod.Today, dxfIndex })
+  ws.addCfRule({ ranges: 'A1:A10', type: CfRuleType.DuplicateValues, dxfIndex })
   bytes = wb.save()
 }
 
 using loaded = formulon.Workbook.load(bytes)
 const lws = loaded.sheet(0)
 const rules = lws.listCfRules()
-console.log(rules.map((r) => `${formulon.enumName(CfRuleType, r.type)}:${r.priority}:${r.dxfId}`)) // [ 'TimePeriod:1:0', 'DuplicateValues:2:0' ]
-console.log(loaded.ooxml.getDxf(rules[0].dxfId).fill.bg.rgb.toString(16)) // ffc6efce
+console.log(rules.map((r) => `${formulon.enumName(CfRuleType, r.type)}:${r.priority}:${r.dxfIndex}`)) // [ 'TimePeriod:1:0', 'DuplicateValues:2:0' ]
+console.log(loaded.ooxml.getDxf(rules[0].dxfIndex).fill.bg.rgb.toString(16)) // ffc6efce
 
 lws.removeCfRule(0)
 console.log(lws.listCfRules().map((r) => formulon.enumName(CfRuleType, r.type))) // [ 'DuplicateValues' ]
@@ -310,23 +310,23 @@ lws.clearCfRules()
 ```
 
 ```python [Python]
-from formulon import (CfRuleType, CfTimePeriod, ConditionalFormatInput, DifferentialFormat, Fill, FillPattern,
+from formulon import (CfRuleType, CfTimePeriod, ConditionalFormatInput, DxfInput, Fill, FillPattern,
                       Workbook, enum_name)
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    dxf_id = wb.ooxml.add_dxf(DifferentialFormat(
+    dxf_index = wb.ooxml.add_dxf(DxfInput(
         fill=Fill(pattern=FillPattern.SOLID, fg="#C6EFCE", bg="#C6EFCE"),
     ))
-    ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.TIME_PERIOD, time_period=CfTimePeriod.TODAY, dxf_id=dxf_id))
-    ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.DUPLICATE_VALUES, dxf_id=dxf_id))
+    ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.TIME_PERIOD, time_period=CfTimePeriod.TODAY, dxf_index=dxf_index))
+    ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.DUPLICATE_VALUES, dxf_index=dxf_index))
     data = wb.save()
 
 with Workbook.load(data) as loaded:
     lws = loaded[0]
     rules = lws.list_cf_rules()
-    print([(enum_name(CfRuleType, r.type), r.priority, r.dxf_id) for r in rules])  # [('TIME_PERIOD', 1, 0), ('DUPLICATE_VALUES', 2, 0)]
-    print(hex(loaded.ooxml.get_dxf(rules[0].dxf_id).fill.bg.rgb))  # 0xffc6efce
+    print([(enum_name(CfRuleType, r.type), r.priority, r.dxf_index) for r in rules])  # [('TIME_PERIOD', 1, 0), ('DUPLICATE_VALUES', 2, 0)]
+    print(hex(loaded.ooxml.get_dxf(rules[0].dxf_index).fill.bg.rgb))  # 0xffc6efce
 
     lws.remove_cf_rule(0)
     print([enum_name(CfRuleType, r.type) for r in lws.list_cf_rules()])  # ['DUPLICATE_VALUES']

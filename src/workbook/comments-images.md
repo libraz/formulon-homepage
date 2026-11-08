@@ -25,7 +25,7 @@ The C calls are `fm_sheet_get_threaded_comment_count`, `fm_sheet_get_threaded_co
 | Member | Reads or does |
 | --- | --- |
 | `drawing.getDrawingProperties()` | `DrawingProperties`: `objectId`, `kind`, anchor kind, `AnchorEditAs`, cell coordinates, offsets and sizes in EMU (English Metric Units; 12,700 per point), `name`, `description`, `mediaPath`, and `imageFormat` |
-| `picture.getProperties()` | `PictureProperties`: `{ format, pxWidth, pxHeight, bytes }`, a copy of the picture's media. Fails with `StatusCode.NotFound` when the media part is missing |
+| `picture.getProperties()` | `PictureProperties`: `{ format, widthPx, heightPx, bytes }`, a copy of the picture's media. Fails with `StatusCode.NotFound` when the media part is missing |
 | `drawing.sheet`, `objectId`, `kind` | The hosting sheet, the object's id in its drawing, and its kind. They stay readable after the object is removed |
 
 `ws.addPicture(bytes, { name, description, anchor })` accepts a one-cell or two-cell `anchor` (`anchorKind`, `editAs`, `row`, `col`, offsets, `widthEmu`, `heightEmu`) and returns the `Picture`. Existing absolute anchors can be read through `getDrawingProperties`, but this API cannot insert an absolute anchor. `AnchorEditAs` controls how a two-cell picture follows edits. A zero width or height uses the probed pixel size in EMU. `ws.removeDrawing(objectOrId)` removes a picture, chart, shape or slicer frame, leaves the other drawing objects, and throws `StatusCode.NotFound` for an unknown id; unused media is removed when no object references it. One-cell and two-cell picture anchors update with row and column insertions and deletions. Once an object is removed, every member of its handle but `sheet`, `objectId` and `kind` throws `StatusCode.NotFound`.
@@ -44,7 +44,7 @@ using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='), c => c.charCodeAt(0))
 
-console.log(formulon.getImageInfo(png)) // { format: 1, pxWidth: 1, pxHeight: 1 }
+console.log(formulon.getImageInfo(png)) // { format: 1, widthPx: 1, heightPx: 1 }
 const picture = ws.addPicture(png, { name: 'dot', anchor: { row: 0, col: 0 } })
 console.log(ws.listDrawings().map((d) => d.getDrawingProperties().name))
 console.log(picture.getProperties().bytes.length)
@@ -102,7 +102,7 @@ const shape = ws.addShape({
   text: 'Review',
   fillKind: ShapePaint.Solid, fillColor: '#FFF2CC',
 })
-shape.update({ text: 'Approved', rotation: 0 })
+shape.update({ text: 'Approved', rotationDeg: 0 })
 const props = shape.getProperties()
 console.log(props.text, props.fillColor.rgb.toString(16)) // Approved fffff2cc
 ```
@@ -119,7 +119,7 @@ with Workbook.create_default() as wb:
         text="Review",
         fill_kind=ShapePaint.SOLID, fill_color="#FFF2CC",
     )
-    shape.update(text="Approved", rotation=0)
+    shape.update(text="Approved", rotation_deg=0)
     props = shape.get_properties()
     print(props.text, hex(props.fill_color.rgb))  # Approved 0xfffff2cc
 ```

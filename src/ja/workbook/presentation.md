@@ -11,7 +11,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 | 層 | 例 | Formulon の API |
 | --- | --- | --- |
 | 保存値 | `0.25` | `ws.getValue()`（ネイティブ値。型付きは `getTypedValue()`） |
-| 表示形式 | `0%` | `ws.getCellFormat()` が書式コードを読み、`ws.setCellFormat()` が変更する |
+| 表示形式 | `0%` | `ws.getCellFormat()` が書式コードを読み、`ws.updateCellFormat()` が変更する |
 | 表示用テキスト | `25%` | `ws.getDisplayText()` または `wb.formatValue()` |
 | セルの描画 | UI 上の文字列、塗りつぶし、枠線、選択状態 | [formulon-cell](/ja/cell/) のようなホスト側のレンダラー |
 | 条件付き書式 | 条件に合うセルの見た目を変えるルール | 条件付き書式 API で評価。基本スタイルとは別に扱う |
@@ -22,18 +22,18 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 `ws.getDisplayText(row, col)` は、セルの有効な表示形式を使って保存値を 1 つ表示用テキストに変換します。結果は `{ text, displayStatus }`（Python は `text` と `display_status` を持つ `DisplayText`）で、`displayStatus` は `DisplayStatus.Ok`、`Overflow`、`InvalidFormat` のいずれかです。オーバーフロー（たとえば負の数に日付の表示形式を適用した場合）のテキストは `########` で、不正な書式コードは標準の表示になります。`wb.formatValue(value, formatCode)` はセルを読まず、指定した形式で値を変換します。
 
-`ws.getView()` は `SheetView` レコード全体を返し、`ws.setView(patch)` はそのフィールドの任意の部分集合を書き込みます。省略したキーは値を保ちます。Python ではフィールド名が snake_case（`zoom_scale`、`show_grid_lines`）になります。
+`ws.getView()` は `SheetView` レコード全体を返し、`ws.updateView(patch)` はそのフィールドの任意の部分集合を書き込みます。省略したキーは値を保ちます。Python ではフィールド名が snake_case（`zoom_pct`、`show_grid_lines`）になります。
 
 | グループ | フィールド |
 | --- | --- |
-| ズームと表示モード | `zoomScale`、`viewMode`、`rightToLeft` |
+| ズームと表示モード | `zoomPct`、`viewMode`、`rightToLeft` |
 | 固定と分割 | `freezeRows`、`freezeCols`、`splitX`、`splitY`（twips） |
 | スクロール起点 | `topLeftRow`、`topLeftCol` |
 | ペイン起点 | `paneTopLeftRow`、`paneTopLeftCol` |
 | 描画する要素 | `showGridLines`、`showRowColHeaders`、`showZeros`、`showFormulas`、`showOutlineSymbols` |
 | タブ | `visibility`、`tabSelected` |
 
-`ws.setView({ zoomScale: 125, showGridLines: false })` はその 2 項目だけを変更し、`{}` は何も変更せず、キーに `null` を渡すと `TypeError` です。Python では `ws.set_view(zoom_scale=125, show_grid_lines=False)` と書きます。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
+`ws.updateView({ zoomPct: 125, showGridLines: false })` はその 2 項目だけを変更し、`{}` は何も変更せず、キーに `null` を渡すと `TypeError` です。Python では `ws.update_view(zoom_pct=125, show_grid_lines=False)` と書きます。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
 
 `topLeftRow` と `topLeftCol` はスクロール起点を設定します。固定または分割されたビューでは、`paneTopLeftRow` と `paneTopLeftCol` で右下ペインの最初の表示セルを設定します。このセルは固定した行と列より後ろにある必要があり、ペインのないビューにこれを設定するパッチは `StatusCode.InvalidArgument` で拒否されます。検査はマージ後の状態に対して行うため、ペインがまだないビューでも `setView({ freezeRows: 1, paneTopLeftRow: 3 })` は受け付けられます。固定を変更すると、ペイン起点は固定されていない最初のセルに戻ります。
 
@@ -49,11 +49,11 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 列幅は、`<col width>` が保持する Excel の保存幅です。列の余白を含めた文字数で表します。Normal フォントが Calibri 11 の場合、Excel が 8.43 文字と表示する列は 9.140625 として保存されます。`ws.setColumnWidth`、`ws.listColumnOverrides`、`convertColumnCharsToPt`、`convertColumnPtToChars`、既定の列幅はすべてこの単位です。画面表示では、`convertColumnCharsToPt` が幅を Normal フォントの最大数字幅のピクセル単位に丸め、`convertColumnPtToChars` は指定したポイント数に対応する保存幅を返します。フォント表が空のワークブックの印刷レイアウトは、Calibri 11 のモデルを使います。
 
-シートの既定値は `ws.getFormatDefaults()` で読み取ります。その `effectiveDefaultColWidth`（保存幅）と `effectiveDefaultRowHeight`（ポイント単位、未設定なら約 14.57、`zeroHeight` で行が既定で非表示のときは 0）が、シートのレイアウトに実際に使われる値です。`defaultColWidth` が明示されていない場合、列幅は `baseColWidth` と Normal フォントから導出され、Calibri 11 と既定の基準値 8 なら 9.140625 になります。`customHeight` は、既定の行高が Excel によって Normal フォントから再計算されない明示的な上書きであることを示します。列ごとの上書きは `ws.listColumnOverrides()`、行ごとの上書きは `ws.listRowOverrides()` で読み取り、どちらもアウトラインの `collapsed` フラグを返します（[ワークブック操作](/ja/workbook/operations)を参照）。編集には `ws.setFormatDefaults`、`setColumnWidth`、`clearColumnWidth`、`setRowHeight`、`clearRowHeight` を使います。`clearColumnWidth` は指定した包含範囲の明示的な幅だけを削除し、非表示やアウトラインのメタデータを保持します。削除後の列は、その後にシートの既定値を変更した場合も現在の有効な既定値に従います。表示テキストは列幅に依存しません。狭い列でも `####` にはならず、繰り返し塗りつぶしも幅に加算されません。
+シートの既定値は `ws.getFormatDefaults()` で読み取ります。その `effectiveDefaultColWidthChars`（保存幅）と `effectiveDefaultRowHeightPt`（ポイント単位、未設定なら約 14.57、`zeroHeight` で行が既定で非表示のときは 0）が、シートのレイアウトに実際に使われる値です。`defaultColWidth` が明示されていない場合、列幅は `baseColWidth` と Normal フォントから導出され、Calibri 11 と既定の基準値 8 なら 9.140625 になります。`customHeight` は、既定の行高が Excel によって Normal フォントから再計算されない明示的な上書きであることを示します。列ごとの上書きは `ws.listColumnOverrides()`、行ごとの上書きは `ws.listRowOverrides()` で読み取り、どちらもアウトラインの `collapsed` フラグを返します（[ワークブック操作](/ja/workbook/operations)を参照）。編集には `ws.updateFormatDefaults`、`setColumnWidth`、`resetColumnWidth`、`setRowHeight`、`resetRowHeight` を使います。`resetColumnWidth` は指定した包含範囲の明示的な幅だけを削除し、非表示やアウトラインのメタデータを保持します。削除後の列は、その後にシートの既定値を変更した場合も現在の有効な既定値に従います。表示テキストは列幅に依存しません。狭い列でも `####` にはならず、繰り返し塗りつぶしも幅に加算されません。
 
 ## テーマと有効なスタイル
 
-`wb.getThemeColors()` は 12 色のテーマカラーと、テーマパーツ、既定テーマ、解析不能なテーマのどれを使ったかを示す `ThemeSource` を返し、`wb.getThemeFonts()` は主要フォントと本文フォントを返します。テーマパーツがない場合の現在の Office 既定値は、アクセント 1 が `#156082`、主要 Latin フォントが `Aptos Display`、本文 Latin フォントが `Aptos Narrow`、主要 East Asian フォントが `游ゴシック Light`、本文 East Asian フォントが `游ゴシック` です。`wb.setThemeColors` と `wb.setThemeFonts` でワークブックのテーマを更新でき、`wb.clearTheme()` はカスタムテーマパーツとそのリレーションシップを削除して、次回の読み取りで既定テーマへ戻します。Excel が保存時に独自のテーマパーツを追加する場合があります。`wb.resolveColor(spec, context)` は RGB、テーマ、インデックス、自動色を ARGB に解決します。`ColorContext` によって、フォント、塗りつぶし、枠線での自動色の意味が決まります。
+`wb.getThemeColors()` は 12 色のテーマカラーと、テーマパーツ、既定テーマ、解析不能なテーマのどれを使ったかを示す `ThemeSource` を返し、`wb.getThemeFonts()` は主要フォントと本文フォントを返します。テーマパーツがない場合の現在の Office 既定値は、アクセント 1 が `#156082`、主要 Latin フォントが `Aptos Display`、本文 Latin フォントが `Aptos Narrow`、主要 East Asian フォントが `游ゴシック Light`、本文 East Asian フォントが `游ゴシック` です。`wb.setThemeColors` と `wb.setThemeFonts` でワークブックのテーマを更新でき、`wb.resetTheme()` はカスタムテーマパーツとそのリレーションシップを削除して、次回の読み取りで既定テーマへ戻します。Excel が保存時に独自のテーマパーツを追加する場合があります。`wb.resolveColor(spec, context)` は RGB、テーマ、インデックス、自動色を ARGB に解決します。`ColorContext` によって、フォント、塗りつぶし、枠線での自動色の意味が決まります。
 
 レコード内の色は `Color`（`kind`、`rgb`、`theme`、`tint`、`indexed`）で、`rgb` は `0xAARRGGBB` の数値です。テーマ色やインデックス色は `resolveColor` が描画色にするまで参照のまま保たれます。色を入力として受け取る箇所では、`'#RRGGBB'` または `'#AARRGGBB'` の文字列も使えます。タブの色には専用の組があり、`ws.getTabColor()` は `Color` か `null` を返し、`ws.setTabColor(color)` は `null` で色を外します。Python では `get_tab_color()` と `set_tab_color()` です。
 
@@ -65,9 +65,9 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 ## ページ分割
 
-`ws.getPagination()` は、定義された印刷範囲、物理ページ数、用紙、余白、印刷可能矩形、倍率、ページ順、印刷タイトル、各ページのレイアウト、各改ページが手動かどうかを返します。印刷範囲が定義されていない場合、`printArea` は空のままですが、ページ分割は使用範囲へフォールバックします。入力は `ws.setPageSetup`、`setPageMargins`、`setPrintArea`、`setPrintTitles`、`addRowBreak` などの行・列改ページメソッドで設定します（改ページは `removeRowBreak`、`removeColumnBreak`、`clearBreaks` で削除します）。設定は `getPageSetup`、`getPageMargins`、`getPrintOptions`、`getHeaderFooter`、`getPrintTitles`、`listRowBreaks`、`listColumnBreaks` で読み戻せます。詳しくは [ワークブック操作](/ja/workbook/operations#author-worksheet-print-settings) を参照してください。印刷範囲が未定義のとき、`ws.getPrintArea()` は `null` を返します。
+`ws.getPagination()` は、定義された印刷範囲、物理ページ数、用紙、余白（インチ単位、`leftIn` など）、印刷可能矩形、倍率（百分率の `scalePct`）、ページ順、印刷タイトル、各ページのレイアウト、各改ページが手動かどうかを返します。印刷範囲が定義されていない場合、`printArea` は空のままですが、ページ分割は使用範囲へフォールバックします。入力は `ws.updatePageSetup`、`updatePageMargins`、`setPrintArea`、`setPrintTitles`、`setRowBreak` と `setColumnBreak` で設定します（`null` を渡すと改ページを削除し、`clearBreaks` はすべてを削除します）。設定は `getPageSetup`、`getPageMargins`、`getPrintOptions`、`getHeaderFooter`、`getPrintTitles`、`listRowBreaks`、`listColumnBreaks` で読み戻せます。詳しくは [ワークブック操作](/ja/workbook/operations#author-worksheet-print-settings) を参照してください。印刷範囲が未定義のとき、`ws.getPrintArea()` は `null` を返します。
 
-C 層では `fm_sheet_get_pagination` と `fm_pagination_*` の読み取り関数が同じモデルを公開します。ジオメトリ、表示、テーマ、スタイルの関数は `src/c_api/formulon_c.h` の `fm_sheet_*`、`fm_workbook_get_theme_*`、`fm_workbook_clear_theme`、`fm_workbook_resolve_color`、`fm_sheet_get_effective_style` です。
+C 層では `fm_sheet_get_pagination` と `fm_pagination_*` の読み取り関数が同じモデルを公開します。ジオメトリ、表示、テーマ、スタイルの関数は `src/c_api/formulon_c.h` の `fm_sheet_*`、`fm_workbook_get_theme_*`、`fm_workbook_reset_theme`、`fm_workbook_resolve_color`、`fm_sheet_get_effective_style` です。
 
 ::: code-group
 

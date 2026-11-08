@@ -260,7 +260,7 @@ const ws = wb.sheet(0)
 ws.setNumber('B1', 10)
 ws.setFormula('B2', '=B1*2') // the formula row
 ws.setValues('A3', [[1], [2], [3]])
-ws.addDataTable({ rect: 'B3:B5', colInput: 'B1' })
+ws.addDataTable({ rect: 'B3:B5', columnInput: 'B1' })
 console.log(ws.getValue('B4')) // 4
 console.log(ws.getDataTable('B4')?.twoDimensional) // false
 ```
@@ -274,18 +274,18 @@ with Workbook.create_default() as wb:
     ws["B1"] = 10
     ws["B2"] = "=B1*2"  # the formula row
     ws["A3:A5"] = [[1], [2], [3]]
-    ws.add_data_table("B3:B5", col_input="B1")
+    ws.add_data_table("B3:B5", column_input="B1")
     print(ws["B4"])  # 4.0
     print(ws.get_data_table("B4").two_dimensional)  # False
 ```
 
 :::
 
-- `ws.addDataTable({ rect, rowInput, colInput })` / `ws.add_data_table(rect, row_input=..., col_input=...)` creates a table over the result range (`rect` and the input cells take A1 strings or the record forms); the range needs a row above and a column to its left, and the inputs must lie outside it. Otherwise it throws `FormulonError` with `StatusCode.DataTableInvalid` (8005), as it does for a range that overlaps another table. The result cells are filled by the next calculation.
+- `ws.addDataTable({ rect, rowInput, columnInput })` / `ws.add_data_table(rect, row_input=..., column_input=...)` creates a table over the result range (`rect` and the input cells take A1 strings or the record forms); the range needs a row above and a column to its left, and the inputs must lie outside it. Otherwise it throws `FormulonError` with `StatusCode.DataTableInvalid` (8005), as it does for a range that overlaps another table. The result cells are filled by the next calculation.
 - `ws.getDataTable(row, col)` / `get_data_table(row, col)` returns the table whose result range contains the cell, or `null` (Python `None`) when none does. `ws.removeDataTable(row, col)` removes it and blanks its result cells.
 - The result range refuses cell writes with `StatusCode.PreconditionFailed` ("cannot change part of a data table"). Row and column inserts and deletes that cut into a table, either its result range or the header row and column, are refused with the same status; deleting the whole block removes the table. Edits outside shift the range and its input cells.
 - Deleting an input cell marks that input `deleted`, and the table evaluates to `#REF!`.
-- Result cells report `=TABLE(row_input,col_input)` through the formula getters. `FORMULATEXT` returns `{=TABLE(...)}` as it does for an array formula, and `ISFORMULA` is `TRUE`.
+- Result cells report `=TABLE(row_input,column_input)` through the formula getters. `FORMULATEXT` returns `{=TABLE(...)}` as it does for an array formula, and `ISFORMULA` is `TRUE`.
 
 XLSX and XLSB both round-trip data tables; XLSB writes them as `BrtTable`.
 
@@ -312,7 +312,7 @@ const ws = wb.sheet(0)
 // A1 and B1 read each other: A1 = B1 / 2 + 1 settles at 2.
 ws.setFormula('A1', '=B1*0.5+1')
 ws.setFormula('B1', '=A1')
-wb.setIterative({ enabled: true, maxIterations: 100, maxChange: 0.001 })
+wb.updateIterative({ enabled: true, maxIterations: 100, maxChange: 0.001 })
 let sweeps = 0
 wb.setIterativeProgress(() => {
   sweeps += 1
@@ -332,7 +332,7 @@ with Workbook.create_default() as wb:
     # A1 and B1 read each other: A1 = B1 / 2 + 1 settles at 2.
     ws["A1"] = "=B1*0.5+1"
     ws["B1"] = "=A1"
-    wb.set_iterative(enabled=True, max_iterations=100, max_change=0.001)
+    wb.update_iterative(enabled=True, max_iterations=100, max_change=0.001)
     wb.recalc()
     print(wb.get_iterative())  # IterativeSettings(enabled=True, max_iterations=100, max_change=0.001)
     print(f"{ws['A1']:.2f}")  # 2.00
@@ -340,7 +340,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-`wb.setIterativeProgress(callback)` registers a callback, called as `(iteration, maxResidual, maxIterations)`, that fires after every sweep over the cyclic cells; `null` removes it. The limits themselves are fields of the `setIterative()` patch, and an omitted field keeps its stored value, so `wb.setIterative({ enabled: false })` toggles iteration while keeping the limits. The callback is JavaScript-only. It runs while the solver holds the workbook mid-sweep, so it must not call any method on that workbook: such a call, a read included, throws `FormulonError` with `code === StatusCode.GraphRecalcReentrant` (4005) and changes nothing. Python's `set_iterative()` takes the same three fields as keyword-only arguments.
+`wb.setIterativeProgress(callback)` registers a callback, called as `(iteration, maxResidual, maxIterations)`, that fires after every sweep over the cyclic cells; `null` removes it. The limits themselves are fields of the `updateIterative()` patch, and an omitted field keeps its stored value, so `wb.updateIterative({ enabled: false })` toggles iteration while keeping the limits. The callback is JavaScript-only. It runs while the solver holds the workbook mid-sweep, so it must not call any method on that workbook: such a call, a read included, throws `FormulonError` with `code === StatusCode.GraphRecalcReentrant` (4005) and changes nothing. Python's `update_iterative()` takes the same three fields as keyword-only arguments.
 
 `wb.getIterative()` returns `{ enabled, maxIterations, maxChange }`; Python's `get_iterative()` returns an `IterativeSettings` record with `enabled`, `max_iterations`, and `max_change`. `maxIterations` is capped at `32767` when it is set, and the getter reports the capped value; the cap also applies when a loaded workbook declares a larger `iterateCount`. Read the settings after a write when a host UI must show the value the engine will use.
 

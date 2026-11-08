@@ -43,7 +43,7 @@ Phonetic runs and rendering properties round-trip through XLSX and XLSB. The per
 
 Attributes and children the model does not interpret on comments, conditional formats, styles, pivot caches and tables are kept across a resave. Sizes read from a file are bounded on load, recalculation and save; a pivot cache above 2^25 record slots fails the load with `StatusCode.IoFileTooLarge`. A sheet name that begins or ends with an apostrophe makes the file fail to load with `StatusCode.IoSheetCorrupt`, since Excel refuses such a name too.
 
-`wb.ooxml.getNumFmtString(numFmtId)` (`wb.ooxml.get_num_fmt_string` in Python) also resolves built-in ids that have no ECMA-376 format code, such as the East Asian date ids 31 and 55–58, the Thai-digit ids 59–81 and the currency ids 5–8. It returns the code the workbook's Excel profile renders them with, so a cell saved by a Japanese, Chinese or Korean desktop spreadsheet reports its date format. Ids with an ECMA-376 code return that code.
+`wb.ooxml.getNumberFormat(numFmtId)` (`wb.ooxml.get_number_format` in Python) also resolves built-in ids that have no ECMA-376 format code, such as the East Asian date ids 31 and 55–58, the Thai-digit ids 59–81 and the currency ids 5–8. It returns the code the workbook's Excel profile renders them with, so a cell saved by a Japanese, Chinese or Korean desktop spreadsheet reports its date format. Ids with an ECMA-376 code return that code.
 
 ::: tip Caching behavior
 On load, formula cells keep both the formula text and the cached value found in the file, and the formulas are marked dirty. In the default Auto calc mode the first read or save replaces the cached values with the engine's computed values, so the file written contains coherent formula / value pairs. To read the cached values as the file stores them, set `CalcMode.Manual` right after the load (see [Recalculation](/workbook/recalculation#reading-the-values-stored-in-a-file)).
@@ -71,7 +71,7 @@ print(out.deferred_feature_count, out.downgraded_formula_count)
 
 | XLSB feature | Current behavior |
 | --- | --- |
-| Styles (`BrtFmt` / `BrtXF`) and differential formats (`BrtDXF`) | modeled and emitted; loading decodes `BrtDXF`, so conditional-format rules keep a resolvable `dxfId` and converting `.xlsb` to `.xlsx` keeps their formatting. An unedited styles table is written byte for byte, and after a style edit such as `addDxf()` the styles part is regenerated from the model |
+| Styles (`BrtFmt` / `BrtXF`) and differential formats (`BrtDXF`) | modeled and emitted; loading decodes `BrtDXF`, so conditional-format rules keep a resolvable `dxfIndex` and converting `.xlsb` to `.xlsx` keeps their formatting. An unedited styles table is written byte for byte, and after a style edit such as `addDxf()` the styles part is regenerated from the model |
 | Row/column layout, merges | modeled and emitted |
 | Workbook properties (`BrtWbProp`, including `date1904`) and calculation settings (`BrtCalcProp`) | modeled and emitted, so manual calculation and iteration survive a save; `workbookPr dateCompatibility` / `allowRefreshQuery` are not written and are reported |
 | Sheet views, zoom, frozen and split panes, selections | modeled and emitted: panes as `BrtPane` with the column split first, one `BrtSel` selection per pane, every workbook window (`BrtBookView`) and the sheet views of extra windows |

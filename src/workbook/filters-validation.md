@@ -4,7 +4,7 @@ description: Apply typed AutoFilters and run data-validation checks on an in-mem
 
 # Filters and validation
 
-Typed AutoFilters and data-validation checks expose spreadsheet decisions without requiring a UI. They operate on the in-memory workbook and use zero-based row and column indices. Sheet filters and validation rules are methods of the `Sheet` handle (`ws = wb.sheet(key)`); table filters are methods of the `Table` handle (`table = wb.table(key)`).
+Typed AutoFilters and data-validation checks expose spreadsheet decisions without requiring a UI. They operate on the in-memory workbook and use zero-based row and column indices. Sheet filters and validation rules are methods of the `Sheet` handle (`ws = wb.sheet(key)`); table filters are methods of the `Table` handle (`table = ws.table(key)`).
 
 An AutoFilter definition, its match results, and row visibility are separate states:
 
@@ -13,8 +13,8 @@ An AutoFilter definition, its match results, and row visibility are separate sta
 | `setAutoFilter` | Replaces the criteria | No | Marks visibility-dependent formulas dirty |
 | `evaluateAutoFilter` | No | No; returns matches for body rows | Unchanged |
 | `applyAutoFilter` | No | Hides non-matching rows and shows matches | Marks dependent formulas such as `SUBTOTAL` dirty; the next read recomputes them |
-| `clearAutoFilter` | Clears criteria | Shows all body rows | Marks visibility-dependent formulas dirty |
-| `removeAutoFilter` | Removes the definition | Leaves current visibility unchanged | Marks visibility-dependent formulas dirty |
+| `clearAutoFilterCriteria` | Clears criteria | Shows all body rows | Marks visibility-dependent formulas dirty |
+| `setAutoFilter(null)` | Removes the definition | Leaves current visibility unchanged | Marks visibility-dependent formulas dirty |
 
 These operations do not run recalculation themselves. After a state-changing operation, the next read in Auto calc mode recomputes the formulas that depend on filtering or row visibility; under Manual mode, call `recalc()` first.
 
@@ -22,11 +22,11 @@ These operations do not run recalculation themselves. After a state-changing ope
 
 `ws.getAutoFilter()` and `table.getAutoFilter()` return the `AutoFilter`, or `null` when no filter exists. An `AutoFilter` contains an inclusive `range` (a `CellRect`, including its header; `setAutoFilter` also takes an A1 string such as `'A1:A3'` in JavaScript), ordered `columns`, and optional `sort`. Each `AutoFilterColumn.colId` is an offset from the first column of the range. `FilterKind` selects `Values`, `Custom`, `Top10`, `Dynamic`, `Color`, or `Icon`; the corresponding fields carry values, date groups, operators, thresholds, colours, or icons. `SortBy`, `SortMethod`, and `DateTimeGrouping` describe sort and date-group state.
 
-`setAutoFilter` replaces a sheet filter but does not change row visibility. `evaluateAutoFilter` is read-only and returns an `AutoFilterEval`: `firstRow` plus a Boolean `match` array for body rows. `applyAutoFilter` hides excluded rows, shows matching rows, and marks dependent formulas such as `SUBTOTAL` and `AGGREGATE` dirty; the next read recomputes their values. It throws `StatusCode.NotFound` when the sheet has no filter. `clearAutoFilter` drops criteria and shows all body rows. `removeAutoFilter` removes the definition while leaving visibility unchanged. `Table` has the same six members under the same names (`getAutoFilter`, `setAutoFilter`, `evaluateAutoFilter`, `applyAutoFilter`, `clearAutoFilter`, `removeAutoFilter`); Python uses snake_case.
+`setAutoFilter` replaces a sheet filter but does not change row visibility. `evaluateAutoFilter` is read-only and returns an `AutoFilterEval`: `firstRow` plus a Boolean `match` array for body rows. `applyAutoFilter` hides excluded rows, shows matching rows, and marks dependent formulas such as `SUBTOTAL` and `AGGREGATE` dirty; the next read recomputes their values. It throws `StatusCode.NotFound` when the sheet has no filter. `clearAutoFilterCriteria` drops criteria and shows all body rows. `setAutoFilter(null)` removes the definition while leaving visibility unchanged, and does nothing when there is none. `Table` has the same five members under the same names (`getAutoFilter`, `setAutoFilter`, `evaluateAutoFilter`, `applyAutoFilter`, `clearAutoFilterCriteria`); Python uses snake_case.
 
 Typed writes retain `xr:uid`, `calendarType`, `extLst`, and unknown AutoFilter attributes that the model does not interpret.
 
-The C names are `fm_sheet_get_auto_filter`, `fm_sheet_set_auto_filter`, `fm_sheet_evaluate_auto_filter`, `fm_sheet_apply_auto_filter`, `fm_sheet_clear_auto_filter`, and `fm_sheet_remove_auto_filter`; table calls use `fm_workbook_*_table_auto_filter`. The WASM and Native Node method names are camelCase. Python uses `get_auto_filter`, `set_auto_filter`, `evaluate_auto_filter`, `apply_auto_filter`, `clear_auto_filter`, and `remove_auto_filter`.
+The C names are `fm_sheet_get_auto_filter`, `fm_sheet_set_auto_filter`, `fm_sheet_evaluate_auto_filter`, `fm_sheet_apply_auto_filter`, and `fm_sheet_clear_auto_filter_criteria`; `fm_sheet_set_auto_filter(wb, sheet, NULL)` removes the filter. Table calls use `fm_sheet_*_table_auto_filter`. The WASM and Native Node method names are camelCase. Python uses `get_auto_filter`, `set_auto_filter`, `evaluate_auto_filter`, `apply_auto_filter` and `clear_auto_filter_criteria`; `set_auto_filter(None)` removes the filter.
 
 ### Text matching and ordering
 

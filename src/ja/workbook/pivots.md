@@ -106,16 +106,16 @@ with Workbook.create_default() as wb:
 
 ### キャッシュ項目をインデックスで指定する
 
-手動フィルターをキャッシュの共有項目インデックスに結び付ける場合は、`pivot.addFieldSharedItem()` / `add_field_shared_item()` を使います。空白の項目を指定できるのはこの形式です。`pivot.addFieldItem()` に空のラベルを渡しても文字列との比較になるため、空白項目は指定できません。インデックスは OOXML のピボット項目 `x` 属性と同じ 0 始まりです。まだ解決できないインデックスも受け付けますが、その項目ではフィルターされません。評価前にキャッシュを構築しておくと、意図した項目に一致します。
+手動フィルターをキャッシュの共有項目インデックスに結び付ける場合は、`pivot.addFieldItem(field, { cacheIndex })` / `add_field_item(field, cache_index=...)` を使います。空白の項目を指定できるのはこの形式です。`pivot.addFieldItem()` に空のラベルを渡しても文字列との比較になるため、空白項目は指定できません。インデックスは OOXML のピボット項目 `x` 属性と同じ 0 始まりです。まだ解決できないインデックスも受け付けますが、その項目ではフィルターされません。評価前にキャッシュを構築しておくと、意図した項目に一致します。
 
 ::: code-group
 
 ```ts [JavaScript]
-pivot.addFieldSharedItem(/*fieldIndex*/ 0, /*cacheIndex*/ 2, { visible: false })
+pivot.addFieldItem(/*fieldIndex*/ 0, { cacheIndex: 2 }, { visible: false })
 ```
 
 ```python [Python]
-pivot.add_field_shared_item(0, 2, visible=False)  # field_index=0, cache_index=2
+pivot.add_field_item(0, cache_index=2, visible=False)  # field_index=0
 ```
 
 :::
@@ -149,17 +149,17 @@ for cell in layout.cells:
 
 ## 既存のピボットを設定する
 
-構造を変える設定ごとに、`Pivot` ハンドルの個別のメソッドがあります。フィールドやアイテムのプロパティは、パッチを取る `updateField` と `updateItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去できるキーを消去します。フィールドとアイテムは、追加の呼び出しが返したインデックスで指定します。表に別名がない限り、Python では snake_case の名前を使います。
+構造を変える設定ごとに、`Pivot` ハンドルの個別のメソッドがあります。フィールドやアイテムのプロパティは、パッチを取る `updateField` と `updateFieldItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去できるキーを消去します。フィールドとアイテムは、追加の呼び出しが返したインデックスで指定します。表に別名がない限り、Python では snake_case の名前を使います。
 
 | 作業 | JavaScript（`pivot`） |
 | --- | --- |
 | コンパクト・表形式・アウトライン形式 | `setReportLayout`、`getReportLayout`（Python は `set_report_layout`） |
-| 総計、名前、配置先 | `setGrandTotals`、`rename`、`setAnchor` |
+| 総計、名前、配置先 | `updateGrandTotals`、`rename`、`setAnchor` |
 | フィールドの配置と順序 | `setFieldAxis`、`setRowFieldOrder`、`setColumnFieldOrder` |
 | 並べ替え | `setFieldSort` |
 | 小計 | `addFieldSubtotalFn`、`clearFieldSubtotalFns`、`updateField(field, { subtotalTop })` |
 | フィールドのプロパティ | `updateField(field, { customName, numberFormat, defaultSubtotal, insertBlankRow, fillDownLabels, showAll, subtotalTop })`（Python は `update_field(field, custom_name=…)`） |
-| アイテムの表示・非表示 | `addFieldItem`、`addFieldSharedItem`、`updateItem(field, item, { visible, showDetail, caption })`、`clearFieldItems` |
+| アイテムの表示・非表示 | `addFieldItem`、`updateFieldItem(field, item, { visible, showDetail, caption })`、`clearFieldItems` |
 | 値フィールド | `addDataField`、`setDataField`、`clearDataFields` |
 | ラベルフィルターと値フィルター | `addFilter`、`listFilters`、`removeFilter`、`clearFilters` |
 | 日付のグループ化 | `setFieldDateGroup`、`clearFieldDateGroup` |
@@ -174,7 +174,7 @@ for cell in layout.cells:
 | 名前、キャッシュ | `pivot.name`、`pivot.getCache()` | `pivot.name`、`pivot.get_cache()` |
 | 名前とキャッシュ ID をレコードで | `pivot.getProperties()`（`PivotProperties`） | `pivot.get_properties()` |
 | 総計 | `getGrandTotals`（`rows`、`columns`） | `get_grand_totals` |
-| テーブルスタイル | `getStyleInfo` | `get_style_info` |
+| テーブルスタイル | `getStyleOptions` | `get_style_options` |
 | 軸の順序 | `getRowFieldOrder`、`getColumnFieldOrder` | `get_row_field_order`、`get_column_field_order` |
 | フィールドとアイテム | `listFields`、`listFieldItems`、`getFieldItem` | `list_fields`、`list_field_items`、`get_field_item` |
 | データフィールド | `listDataFields` | `list_data_fields` |
@@ -182,7 +182,7 @@ for cell in layout.cells:
 
 `pivot.listFields()` は、各フィールドの `axis`（どの軸にも置かれていなければ `null`）、並べ替え、表示形式、日付グループ、小計を返します。`defaultSubtotal` / `default_subtotal` は自動小計を表示するかどうかで、カスタムの集計関数があるときは常に `false` です。`subtotalFns` / `subtotal_fns` はそれらの関数を `PivotAggregation` の昇順で並べたものです。`pivot.listDataFields()` は `PivotDataFieldInput` と同じメンバーを返し、未設定の `showAsBaseField` / `showAsBaseItem` は `null` です。
 
-`pivot.setStyleInfo(patch)` / `set_style_info()` は、テーブルスタイル名と、行見出し・列見出し・縞模様（行）・縞模様（列）・最後の列の各トグルを設定します。省略したキーは値を保ちます。新しいピボットは、行見出し・列見出し・最後の列をオンにした `PivotStyleLight16` で始まります。定義にスタイル要素がない場合、`getStyleInfo()` は `null`（Python は `None`）を返します。
+`pivot.updateStyleOptions(patch)` / `update_style_options()` は、テーブルスタイル名と、行見出し・列見出し・縞模様（行）・縞模様（列）・最後の列の各トグルを設定します。省略したキーは値を保ちます。新しいピボットは、ワークブックのテーブルスタイル既定値の `pivotStyle`（未設定なら `PivotStyleLight16`）で、行見出し・列見出し・最後の列をオンにして始まります。定義にスタイル要素がない場合、`getStyleOptions()` は `null`（Python は `None`）を返します。
 
 名前を指定せずに追加または置換したデータフィールドには、プロファイルのピボット用語から名前が付きます。英語のプロファイルでは `Sum of Sales`、`ja_JP` では `合計 / Sales` です。
 
@@ -259,9 +259,9 @@ print(cache.list_calculated_items()[0].formula)  # =Region[East]+Region[West]
 
 :::
 
-キャッシュのそれ以外の状態も、同じハンドルから扱えます。`cache.getRecordCount()` と `cache.clearRecords()`（Python は `get_record_count`、`clear_records`）は、レコード数を返し、レコードを破棄します。`cache.listFieldSharedItems(fieldIndex)` と `cache.clearFieldSharedItems(fieldIndex)` は、1 つのフィールドの共有アイテムを読み出し、破棄します。`cache.getWorksheetSource()` は `setWorksheetSource` で設定した参照元を返し、なければ `null`（Python は `None`）を返します。`cache.getOptions()` / `cache.setOptions(patch)` は `saveData`、`refreshOnLoad`、`missingItemsLimit` を読み書きします（`missingItemsLimit` は `0` で保持なし、最大 `1048576`、自動は JavaScript では `null`、Python では `-1`）。省略したメンバーは値を保ちます。Python ではキーワード引数で渡します（`cache.set_options(refresh_on_load=True)`）。`wb.removePivotCache(cache)`（Python は `remove_pivot_cache`）はキャッシュを削除します。ピボットがまだ参照している間は失敗します。
+キャッシュのそれ以外の状態も、同じハンドルから扱えます。`cache.getRecordCount()` と `cache.clearRecords()`（Python は `get_record_count`、`clear_records`）は、レコード数を返し、レコードを破棄します。`cache.listFieldSharedItems(fieldIndex)` と `cache.clearFieldSharedItems(fieldIndex)` は、1 つのフィールドの共有アイテムを読み出し、破棄します。`cache.getWorksheetSource()` は `setWorksheetSource` で設定した参照元を返し、なければ `null`（Python は `None`）を返します。`cache.getOptions()` / `cache.updateOptions(patch)` は `saveData`、`refreshOnLoad`、`missingItemsLimit` を読み書きします（`missingItemsLimit` は `0` で保持なし、最大 `1048576`、自動は JavaScript では `null`、Python では `-1`）。省略したメンバーは値を保ちます。Python ではキーワード引数で渡します（`cache.update_options(refresh_on_load=True)`）。`wb.removePivotCache(cache)`（Python は `remove_pivot_cache`）はキャッシュを削除します。ピボットがまだ参照している間は失敗します。
 
-ピボット自身にもオプションがあります。`pivot.getOptions()` / `pivot.setOptions(patch)`（Python は `get_options` / `set_options`）はピボットテーブルのオプションを読み書きし、`pivot.setFieldShowDetail(fieldIndex, on)` はフィールド全体を展開または折りたたみ、`pivot.getDataFieldDefaultName(fieldIndex, aggregation)` は新しい値フィールドに付く名前を返します。`pivot.showDetails('F2')`（または `showDetails(row, col)`、Python は `show_details`）は、値セルの元になったレコードをピボットのシートの前に挿入した新しいシートへ書き出し、そのシートを返します。
+ピボット自身にもオプションがあります。`pivot.getOptions()` / `pivot.updateOptions(patch)`（Python は `get_options` / `update_options`）はピボットテーブルのオプションを読み書きし、`pivot.setFieldShowDetail(fieldIndex, on)` はフィールド全体を展開または折りたたみ、`pivot.getDataFieldDefaultName(fieldIndex, aggregation)` は新しい値フィールドに付く名前を返します。`pivot.showDetails('F2')`（または `showDetails(row, col)`、Python は `show_details`）は、値セルの元になったレコードをピボットのシートの前に挿入した新しいシートへ書き出し、そのシートを返します。
 
 ## フィールド名、範囲、再計算
 

@@ -225,7 +225,7 @@ with formulon.Workbook.create_default() as wb:
 
 ## Format cells
 
-`setCellFormat(range, patch)` changes the number format, font, fill, border, alignment and protection of every cell in the range. A key left out keeps its current value, and `null` (Python `None`) clears a key that can be cleared. A colour is a `"#RRGGBB"` string, and `getCellFormat(cell)` reads the format back.
+`updateCellFormat(range, patch)` changes the number format, font, fill, border, alignment and protection of every cell in the range. A key left out keeps its current value, and `null` (Python `None`) clears a key that can be cleared. A colour is a `"#RRGGBB"` string, and `getCellFormat(cell)` reads the format back.
 
 JavaScript:
 
@@ -237,13 +237,13 @@ const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
-  ws.setCellFormat('A1:B1', {
+  ws.updateCellFormat('A1:B1', {
     font: { bold: true, color: '#FFFFFF' },
     fill: { fg: '#2F6FED' },
     alignment: { horizontal: HorizontalAlign.Center },
     border: { bottom: { style: BorderStyle.Thin, color: '#000000' } },
   })
-  ws.setCellFormat('B2:B3', { numberFormat: '#,##0.00' })
+  ws.updateCellFormat('B2:B3', { numberFormat: '#,##0.00' })
 
   console.log(ws.getCellFormat('A1').font.bold) // true
   console.log(ws.getDisplayText('B2').text) // 120.00
@@ -260,14 +260,14 @@ from formulon import BorderStyle, HorizontalAlign, Workbook
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws.set_values("A1", [["Region", "Sales"], ["East", 120], ["West", 90]])
-    ws.set_cell_format(
+    ws.update_cell_format(
         "A1:B1",
         font={"bold": True, "color": "#FFFFFF"},
         fill={"fg": "#2F6FED"},
         alignment={"horizontal": HorizontalAlign.CENTER},
         border={"bottom": {"style": BorderStyle.THIN, "color": "#000000"}},
     )
-    ws.set_cell_format("B2:B3", number_format="#,##0.00")
+    ws.update_cell_format("B2:B3", number_format="#,##0.00")
 
     print(ws.get_cell_format("A1").font.bold)  # True
     print(ws.get_display_text("B2").text)  # 120.00
@@ -275,7 +275,7 @@ with Workbook.create_default() as wb:
 
 ## Format whole columns and rows
 
-A span string names whole columns or rows: `"B:B"`, `"B:D"`, `"3:5"`. `setCellFormat` formats the column itself when the range is a whole column, so cells typed there later take the format. The size calls accept the same strings.
+A span string names whole columns or rows: `"B:B"`, `"B:D"`, `"3:5"`. `updateCellFormat` formats the column itself when the range is a whole column, so cells typed there later take the format. The size calls accept the same strings.
 
 JavaScript:
 
@@ -287,7 +287,7 @@ const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   ws.setColumnWidth('B:D', 12)
-  ws.setCellFormat('D:D', { numberFormat: '0.0%' })
+  ws.updateCellFormat('D:D', { numberFormat: '0.0%' })
   ws.setRowHeight('1', 24)
 
   console.log(ws.getCellFormat('D5').numberFormat) // 0.0%
@@ -304,7 +304,7 @@ from formulon import Workbook
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws.set_column_width("B:D", 12)
-    ws.set_cell_format("D:D", number_format="0.0%")
+    ws.update_cell_format("D:D", number_format="0.0%")
     ws.set_row_height("1", 24)
 
     print(ws.get_cell_format("D5").number_format)  # 0.0%
@@ -324,7 +324,7 @@ const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   ws.setValue('A1', new Date(Date.UTC(2026, 10, 7, 13, 30)))
-  ws.setCellFormat('A1', { numberFormat: 'yyyy-mm-dd' })
+  ws.updateCellFormat('A1', { numberFormat: 'yyyy-mm-dd' })
 
   console.log(ws.getDate('A1').toISOString()) // 2026-11-07T13:30:00.000Z
   console.log(ws.getValue('A1')) // 46333.5625
@@ -345,7 +345,7 @@ from formulon import Workbook
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1"] = datetime(2026, 11, 7, 13, 30)
-    ws.set_cell_format("A1", number_format="yyyy-mm-dd")
+    ws.update_cell_format("A1", number_format="yyyy-mm-dd")
 
     print(ws.get_date("A1"))  # 2026-11-07 13:30:00
     print(ws["A1"])  # 46333.5625
@@ -462,8 +462,8 @@ try {
     placement: { anchor: { row: 14, col: 0 } },
   })
   chart.setTitle('Sales by quarter')
-  chart.setLegend({ position: ChartLegendPosition.Right })
-  chart.setPlot(0, { gapWidth: 80 })
+  chart.updateLegend({ position: ChartLegendPosition.Right })
+  chart.updatePlot(0, { gapWidthPct: 80 })
 
   console.log(JSON.stringify(Array.from(chart.getData().series[0].values))) // [120,150]
   console.log(ws.chart(chart.objectId) === chart) // true
@@ -484,8 +484,8 @@ with Workbook.create_default() as wb:
         ChartInsertKind.COLUMN, "A10:B12", title="Sales", anchor=DrawingAnchor(row=14, col=0),
     )
     chart.set_title("Sales by quarter")
-    chart.set_legend(position=ChartLegendPosition.RIGHT)
-    chart.set_plot(0, gap_width=80)
+    chart.update_legend(position=ChartLegendPosition.RIGHT)
+    chart.update_plot(0, gap_width_pct=80)
 
     print(chart.get_data().series[0].values)  # [120.0, 150.0]
     print(ws.chart(chart.object_id) is chart)  # True

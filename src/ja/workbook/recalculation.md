@@ -258,7 +258,7 @@ const ws = wb.sheet(0)
 ws.setNumber('B1', 10)
 ws.setFormula('B2', '=B1*2') // 数式の行
 ws.setValues('A3', [[1], [2], [3]])
-ws.addDataTable({ rect: 'B3:B5', colInput: 'B1' })
+ws.addDataTable({ rect: 'B3:B5', columnInput: 'B1' })
 console.log(ws.getValue('B4')) // 4
 console.log(ws.getDataTable('B4')?.twoDimensional) // false
 ```
@@ -272,18 +272,18 @@ with Workbook.create_default() as wb:
     ws["B1"] = 10
     ws["B2"] = "=B1*2"  # 数式の行
     ws["A3:A5"] = [[1], [2], [3]]
-    ws.add_data_table("B3:B5", col_input="B1")
+    ws.add_data_table("B3:B5", column_input="B1")
     print(ws["B4"])  # 4.0
     print(ws.get_data_table("B4").two_dimensional)  # False
 ```
 
 :::
 
-- `ws.addDataTable({ rect, rowInput, colInput })` / `ws.add_data_table(rect, row_input=..., col_input=...)` は結果範囲にテーブルを作ります（`rect` と入力セルは A1 形式の文字列でもレコード形式でも渡せます）。範囲の上に行、左に列が必要で、入力セルは範囲の外になければなりません。満たさない場合や、別のテーブルと重なる場合は `FormulonError`（`StatusCode.DataTableInvalid`、8005）を投げます。結果セルは次の計算で埋まります。
+- `ws.addDataTable({ rect, rowInput, columnInput })` / `ws.add_data_table(rect, row_input=..., column_input=...)` は結果範囲にテーブルを作ります（`rect` と入力セルは A1 形式の文字列でもレコード形式でも渡せます）。範囲の上に行、左に列が必要で、入力セルは範囲の外になければなりません。満たさない場合や、別のテーブルと重なる場合は `FormulonError`（`StatusCode.DataTableInvalid`、8005）を投げます。結果セルは次の計算で埋まります。
 - `ws.getDataTable(row, col)` / `get_data_table(row, col)` は、結果範囲にそのセルを含むテーブルを返します（該当がなければ `null`、Python は `None`）。`ws.removeDataTable(row, col)` はテーブルを削除し、結果セルを空にします。
 - 結果範囲へのセル書き込みは `StatusCode.PreconditionFailed`（「cannot change part of a data table」）で拒否されます。結果範囲、または見出しの行・列に食い込む行・列の挿入と削除も同じ `StatusCode` で拒否されます。ブロック全体を削除するとテーブルも削除されます。外側の編集では範囲と入力セルが移動します。
 - 入力セルを削除すると、その入力は `deleted` になり、テーブルは `#REF!` に評価されます。
-- 結果セルは、数式ゲッターでは `=TABLE(row_input,col_input)` と報告されます。`FORMULATEXT` は配列数式と同様に `{=TABLE(...)}` を返し、`ISFORMULA` は `TRUE` です。
+- 結果セルは、数式ゲッターでは `=TABLE(row_input,column_input)` と報告されます。`FORMULATEXT` は配列数式と同様に `{=TABLE(...)}` を返し、`ISFORMULA` は `TRUE` です。
 
 データテーブルは XLSX と XLSB の両方で往復保存でき、XLSB では `BrtTable` として書き出されます。
 
@@ -310,7 +310,7 @@ const ws = wb.sheet(0)
 // A1 と B1 は互いを参照します。A1 = B1 / 2 + 1 は 2 に収束します。
 ws.setFormula('A1', '=B1*0.5+1')
 ws.setFormula('B1', '=A1')
-wb.setIterative({ enabled: true, maxIterations: 100, maxChange: 0.001 })
+wb.updateIterative({ enabled: true, maxIterations: 100, maxChange: 0.001 })
 let sweeps = 0
 wb.setIterativeProgress(() => {
   sweeps += 1
@@ -330,7 +330,7 @@ with Workbook.create_default() as wb:
     # A1 と B1 は互いを参照します。A1 = B1 / 2 + 1 は 2 に収束します。
     ws["A1"] = "=B1*0.5+1"
     ws["B1"] = "=A1"
-    wb.set_iterative(enabled=True, max_iterations=100, max_change=0.001)
+    wb.update_iterative(enabled=True, max_iterations=100, max_change=0.001)
     wb.recalc()
     print(wb.get_iterative())  # IterativeSettings(enabled=True, max_iterations=100, max_change=0.001)
     print(f"{ws['A1']:.2f}")  # 2.00
@@ -338,7 +338,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-`wb.setIterativeProgress(callback)` は、循環しているセルを 1 回走査するたびに `(iteration, maxResidual, maxIterations)` で呼ばれるコールバックを登録します。`null` を渡すと解除します。上限そのものは `setIterative()` のパッチのフィールドで指定し、省略したフィールドは保存済みの値のままなので、`wb.setIterative({ enabled: false })` は上限を保ったまま反復計算だけを切り替えます。このコールバックは JavaScript でのみ使えます。コールバックはソルバーがワークブックを走査途中で保持している間に実行されるため、そのワークブックのメソッドを呼んではいけません。読み取りを含め、呼び出すと `code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` が投げられ、何も変更されません。Python の `set_iterative()` は同じ 3 つのフィールドをキーワード専用引数として受け取ります。
+`wb.setIterativeProgress(callback)` は、循環しているセルを 1 回走査するたびに `(iteration, maxResidual, maxIterations)` で呼ばれるコールバックを登録します。`null` を渡すと解除します。上限そのものは `updateIterative()` のパッチのフィールドで指定し、省略したフィールドは保存済みの値のままなので、`wb.updateIterative({ enabled: false })` は上限を保ったまま反復計算だけを切り替えます。このコールバックは JavaScript でのみ使えます。コールバックはソルバーがワークブックを走査途中で保持している間に実行されるため、そのワークブックのメソッドを呼んではいけません。読み取りを含め、呼び出すと `code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` が投げられ、何も変更されません。Python の `update_iterative()` は同じ 3 つのフィールドをキーワード専用引数として受け取ります。
 
 `wb.getIterative()` は `{ enabled, maxIterations, maxChange }` を返します。Python の `get_iterative()` は `enabled`、`max_iterations`、`max_change` を持つ `IterativeSettings` レコードを返します。`maxIterations` を設定すると値は `32767` までに制限され、getter は制限後の値を返します。読み込んだワークブックの `iterateCount` がそれを超えている場合も同じ上限が適用されます。ホスト UI に実際に使われる値を表示するときは、設定後に読み戻してください。
 

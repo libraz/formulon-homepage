@@ -87,7 +87,7 @@ In the default `Auto` mode a read computes dirty cells first, so a formula cell 
 
 ## A validation unexpectedly rejects blank cells
 
-`allowBlank` defaults to `false` when omitted on WASM and Native Node, matching Python. Set `allowBlank: true` (or Python's `allow_blank=True`) when the validation should accept an empty cell.
+`allowBlank` defaults to `true` on WASM, Native Node and Python, as in Excel's dialog, so a rule that rejects an empty cell was written with `allowBlank: false` (Python `allow_blank=False`), here or in the file it came from. Set `allowBlank: true` (or Python's `allow_blank=True`) when the validation should accept an empty cell.
 
 ## Python cannot load the WASM runtime
 

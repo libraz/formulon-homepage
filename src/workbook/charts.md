@@ -58,20 +58,22 @@ Every edit throws `FormulonError` on failure and returns nothing, except `addSer
 | --- | --- |
 | `setType(plot, kind, grouping?)` | Replaces a plot group's type while keeping each series' references, idx and order. Series colors, lines and point formatting follow Excel's type-change rules. |
 | `setTitle(title)` | Accepts title text, `null` to remove the title, or a title object. |
-| `setLegend(patch)` | `patch` is `{ position, overlay, hiddenSeries }`; an omitted key keeps its value, so `{ position: ChartLegendPosition.Right }` leaves `overlay` alone. `null` removes the legend. A chart with no legend gets one from the patch, with Excel's defaults (`Right`, `false`, `[]`) for the keys left out. `position` and `hiddenSeries` cannot be `null`. Python: `chart.set_legend(position=..., overlay=...)` and `chart.set_legend(None)`. |
-| `setAxis(axisId, patch)` | Visibility, title, `min`, `max`, `majorUnit`, `numberFormat`, `majorGridlines`, `reversed`, `logBase`, `crosses` with `crossesAt`, and `tickLabelPosition`. |
-| `setDisplay(patch)` | `blanksAs`, `plotVisibleOnly`, and `naAsBlank`: how blanks plot, whether hidden cells are skipped, and whether `#N/A` draws as blank. |
-| `setSeries(plot, seriesIndex, patch)` | A series' references, fill, line, marker, smoothing and data labels. |
-| `setPoint(plot, seriesIndex, pointIndex, patch)` | One data point's fill, line and marker; `null` clears its formatting. |
-| `setPlot(plot, patch)` | `gapWidth`, `overlap`, `firstSliceAngle`, `varyColors` and `holeSize`. |
+| `updateLegend(patch)` | `patch` is `{ position, overlay, hiddenSeries }`; an omitted key keeps its value, so `{ position: ChartLegendPosition.Right }` leaves `overlay` alone. A chart with no legend gets one from the patch, with Excel's defaults (`Right`, `false`, `[]`) for the keys left out. `position` and `hiddenSeries` cannot be `null`. Python: `chart.update_legend(position=..., overlay=...)`. |
+| `setLegend(legend)` | Replaces the legend with a `ChartLegend` record, such as the one `getProperties().legend` returns, or removes it for `null`. Python: `chart.set_legend(None)`. |
+| `updateAxis(axisId, patch)` | Visibility, title, `min`, `max`, `majorUnit`, `numberFormat`, `majorGridlines`, `reversed`, `logBase`, `crosses` with `crossesAt`, and `tickLabelPosition`. |
+| `updateDisplay(patch)` | `blanksAs`, `plotVisibleOnly`, and `naAsBlank`: how blanks plot, whether hidden cells are skipped, and whether `#N/A` draws as blank. |
+| `updateSeries(plot, seriesIndex, patch)` | A series' references, fill, line, marker, smoothing and data labels. |
+| `updatePoint(plot, seriesIndex, pointIndex, patch)` | One data point's fill, line and marker, merged into the override. |
+| `setPoint(plot, seriesIndex, pointIndex, point)` | Replaces the override with a `ChartPoint` record, or removes it for `null`. |
+| `updatePlot(plot, patch)` | `gapWidthPct`, `overlap`, `firstSliceAngleDeg`, `varyColors` and `holeSize`. |
 | `setFilter(hiddenSeries, hiddenCategories)` | Replaces the chart filter. |
 | `setSource({ source, direction, headerRow?, headerColumn? })` | Rebuilds every series from a new range, keeping the chart kind and each series' formatting by index, and clears the filter. |
 | `addSeries(plot, patch)` | Appends a series; the patch must set `values` (`y` for a scatter plot). |
 | `removeSeries(plot, seriesIndex)` | Removes a series. |
 
-In a patch, an `undefined` field means keep and `null` means clear. In Python the patch fields are keyword-only arguments (`chart.set_plot(0, gap_width=80)`) that default to `UNCHANGED`, which means keep, and `None` means clear; a nested field such as `fill` is a `TypedDict` that follows the same rule. A field the plot type does not have is rejected, and `holeSize` (10 to 90) applies to doughnut plots only. On an axis, a `null` `logBase` makes the axis linear, `crosses: ChartAxisCrosses.At` reads `crossesAt`, and `tickLabelPosition` is `nextTo`, `low`, `high` or `none`, with `null` restoring the default. Colours are `'#RRGGBB'` strings or `Color` objects on input; a chart read back returns `Color` objects (`rgb` is `0xAARRGGBB`), or `null` for no colour.
+In a patch, an `undefined` field means keep and `null` means clear. In Python the patch fields are keyword-only arguments (`chart.update_plot(0, gap_width_pct=80)`) that default to `UNCHANGED`, which means keep, and `None` means clear; a nested field such as `fill` is a `TypedDict` that follows the same rule. A field the plot type does not have is rejected, and `holeSize` (10 to 90) applies to doughnut plots only. On an axis, a `null` `logBase` makes the axis linear, `crosses: ChartAxisCrosses.At` reads `crossesAt`, and `tickLabelPosition` is `nextTo`, `low`, `high` or `none`, with `null` restoring the default. Colours are `'#RRGGBB'` strings or `Color` objects on input; a chart read back returns `Color` objects (`rgb` is `0xAARRGGBB`), or `null` for no colour.
 
-`setTitle` accepts text, `null`, or `{ kind, text?, formula? }` (`ChartTitle` in Python). Use `ChartTitleKind.Auto` to return the chart to Excel's automatic title. The `title` patch on `setAxis` accepts the same title object. Marker symbols include `x`, `star`, `plus`, `dot` and `dash`; `picture` markers can be read but cannot be set with a marker patch.
+`setTitle` accepts text, `null`, or `{ kind, text?, formula? }` (`ChartTitle` in Python). Use `ChartTitleKind.Auto` to return the chart to Excel's automatic title. The `title` patch on `updateAxis` accepts the same title object. Marker symbols include `x`, `star`, `plus`, `dot` and `dash`; `picture` markers can be read but cannot be set with a marker patch.
 
 An empty string for a series' `name`, `categories` or `x` removes that reference; an empty `values`, `y` or `size` is rejected.
 
@@ -106,9 +108,9 @@ const chart = ws.addChart({
 
 const props = chart.getProperties()
 const seriesIdx = props.plots[0].series[0].index
-chart.setSeries(0, seriesIdx, { fill: { color: '#2F6FED' } })
-chart.setAxis(props.axes[1].id, { title: 'Units', min: 0 })
-chart.setPlot(0, { gapWidth: 80 })
+chart.updateSeries(0, seriesIdx, { fill: { color: '#2F6FED' } })
+chart.updateAxis(props.axes[1].id, { title: 'Units', min: 0 })
+chart.updatePlot(0, { gapWidthPct: 80 })
 
 const data = chart.getData()
 console.log(data.categories.labels, Array.from(data.series[0].values)) // [ 'Q1', 'Q2', 'Q3', 'Q4' ] [ 120, 150, 90, 180 ]
@@ -129,9 +131,9 @@ with Workbook.create_default() as wb:
 
     props = chart.get_properties()
     series_idx = props.plots[0].series[0].index
-    chart.set_series(0, series_idx, fill={'color': '#2F6FED'})
-    chart.set_axis(props.axes[1].id, title='Units', min=0)
-    chart.set_plot(0, gap_width=80)
+    chart.update_series(0, series_idx, fill={'color': '#2F6FED'})
+    chart.update_axis(props.axes[1].id, title='Units', min=0)
+    chart.update_plot(0, gap_width_pct=80)
 
     data = chart.get_data()
     print(data.categories.labels, data.series[0].values)  # ['Q1', 'Q2', 'Q3', 'Q4'] [120.0, 150.0, 90.0, 180.0]
@@ -139,4 +141,4 @@ with Workbook.create_default() as wb:
 
 :::
 
-The C calls are `fm_sheet_add_chart`, `fm_sheet_get_chart`, `fm_sheet_get_chart_data`, `fm_sheet_get_chart_preview`, `fm_sheet_set_chart_type`, `fm_sheet_set_chart_title`, `fm_sheet_set_chart_legend`, `fm_sheet_set_chart_axis`, `fm_sheet_set_chart_display`, `fm_sheet_set_chart_series`, `fm_sheet_set_chart_point`, `fm_sheet_set_chart_plot`, `fm_sheet_set_chart_filter`, `fm_sheet_set_chart_source`, `fm_sheet_add_chart_series`, and `fm_sheet_remove_chart_series`. WASM and Native Node expose them as methods of the `Chart` handle (`chart.setTitle`, `chart.getData`), and Python as the snake_case methods of its `Chart` class.
+The C calls are `fm_sheet_add_chart`, `fm_sheet_get_chart`, `fm_sheet_get_chart_data`, `fm_sheet_get_chart_preview`, `fm_sheet_set_chart_type`, `fm_sheet_set_chart_title`, `fm_sheet_set_chart_legend`, `fm_sheet_update_chart_legend`, `fm_sheet_update_chart_axis`, `fm_sheet_update_chart_display`, `fm_sheet_update_chart_series`, `fm_sheet_update_chart_point`, `fm_sheet_update_chart_plot`, `fm_sheet_set_chart_filter`, `fm_sheet_set_chart_source`, `fm_sheet_add_chart_series`, and `fm_sheet_remove_chart_series`. WASM and Native Node expose them as methods of the `Chart` handle (`chart.setTitle`, `chart.getData`), and Python as the snake_case methods of its `Chart` class.
