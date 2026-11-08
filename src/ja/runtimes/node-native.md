@@ -17,32 +17,29 @@ Node がネイティブアドオン向けに提供する安定した C インタ
 ```sh
 git clone https://github.com/libraz/formulon.git
 cd formulon
-git checkout v0.18.0
+git checkout v{{ DOCS_VERSION }}
 make NODE_NATIVE_BUILD_DIR=build-node-native node-package
 ```
 
-`node-package` は `formulon.node` をビルドし、JavaScript の入口とともに `packages/npm-native/dist/` に配置します。`make node-test` は同じ処理の後にアドオンのテストも実行します。配置したファイルをパス（`./packages/npm-native/dist/index.mjs`）で直接インポートするか、自分の配布フローで `@libraz/formulon-native` という名前で公開してください。下の例はこのパッケージ名を使います。
+`node-package` は `formulon.node` をビルドし（`node-native` の工程）、JavaScript の入口とともに `packages/npm-native/dist/` に配置します。`make node-test` は同じ処理の後にアドオンのテストも実行します。チェックアウトにビルド済みの `.node` は含まれません。`prebuild` の CI ワークフローが OS とアーキテクチャごとにバイナリを作りますが、置き場はワークフローのアーティファクトだけです。プラットフォームに合うネイティブビルドがないと、`createFormulon()` は reject されます。配置した入口をパス（`./packages/npm-native/dist/index.mjs`）で直接インポートするか、`npm install /path/to/formulon/packages/npm-native` で `packages/npm-native` ディレクトリを自分のプロジェクトにリンクします。リンクすると、下の例で使うパッケージ名が使えます。
 
-```js
+```js run
 import createFormulon from '@libraz/formulon-native'
 
 const formulon = await createFormulon()
-console.log(formulon.toNative(formulon.evaluateFormula('=SUM(1,2,3)'))) // 6
+console.log(formulon.evaluateFormula('=SUM(1,2,3)')) // 6
 
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   ws.setFormula('A1', '=1+2')
-  wb.recalc()
-
-  const result = ws.getValue('A1')
-  if (result.kind === formulon.ValueKind.Number) {
-    console.log(result.number) // 3
-  }
+  console.log(ws.getValue('A1')) // 3
 } finally {
   wb.dispose()
 }
 ```
+
+読み取りはネイティブ値（`null`、数値、真偽値、文字列、`ExcelError`、2 次元配列）を返します。既定の `CalcMode.Auto` では読み取りが、書き込みで未計算になったセルを先に計算するため、`setFormula` と `getValue` の間に `recalc()` は要りません。`recalc()` は明示的な「今すぐ計算」として残ります。
 
 ワークブックが不要になったら `dispose()` を呼びます。呼び忘れたハンドルは JavaScript の GC が最終化しますが、これは予備の仕組みです。
 
@@ -61,12 +58,12 @@ Native Node は、WASM パッケージと同じ `Workbook` と `Sheet` のメソ
 | 違い | WASM | Native Node |
 | --- | --- | --- |
 | `createFormulon(options)` | `formulon.wasm` を読み込む。`locateFile`、`print`、`printErr` が有効 | すぐに解決する。options は受け付けるが使わない。プラットフォームに合うプリビルドがないと reject する |
-| メモリ使用量の推定 | — | `getMemoryUsage()` |
+| `getMemoryUsage()` | 推定値を返す | 推定値を返し、V8 へ報告する外部メモリ量も更新する |
 | `recalcParallel()` のワーカー | `/threads` 入口だけがワーカーを起動する | 並列スケジューラを常に使える |
 | ログシンクへの配送 | 同期 | エンジンのスレッドで発生した記録は、ネイティブ呼び出しが戻ったあとにシンクへ届く |
 | `FormulonError` の同一性 | `@libraz/formulon` のクラス | 別のクラス。両方のパッケージを読み込む場合は `e.name === 'FormulonError'` で判定する |
 
-`getMemoryUsage()` は、セル、共有文字列、そのまま保持するパート、ワークブックのメタデータが使うバイト数の推定値で、割り当ての正確な集計ではありません。呼び出すたびに V8 へ報告する外部メモリ量も更新するため、大きなネイティブワークブックが GC から見えるようになります。`dispose()` 後は `0` を返します。
+`getMemoryUsage()` は、セル、共有文字列、そのまま保持するパート、ワークブックのメタデータが使うバイト数の推定値で、割り当ての正確な集計ではありません。Native Node では呼び出すたびに V8 へ報告する外部メモリ量も更新するため、大きなネイティブワークブックが GC から見えるようになります。この値はヒントで、アドオンが更新する時点の間では古くなります。`dispose()` 後は `0` を返します。
 
 ## 次に読むもの
 

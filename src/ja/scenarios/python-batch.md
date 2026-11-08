@@ -1,6 +1,6 @@
 ---
 title: Python で .xlsx ファイルを再計算する
-description: スケジュール実行のジョブやノートブックの Python から、テンプレートの読み込み、入力の設定、再計算、検証、.xlsx の保存までを行う方法です。
+description: スケジュール実行のジョブやノートブックの Python から、テンプレートの読み込み、入力の設定、再計算された値の読み取り、検証、.xlsx の保存までを行う方法です。
 ---
 
 # Python で .xlsx ファイルを再計算する
@@ -8,21 +8,21 @@ description: スケジュール実行のジョブやノートブックの Python
 スケジュールジョブ、ノートブック、データパイプラインの一部としてスプレッドシート再計算を組み込むパターンです。ブラウザで動くエンジンと同じものを、ホスト言語だけ Python に置き換えて動かします。
 
 ::: tip ワークブックの入出力は端にまとめる
-最初にバイト列を読み込み、明示的に変更して再計算し、最後にバイト列を書き出します。無関係なデータ読み込みの処理をこの範囲に混ぜなければ、失敗の原因を切り分けやすく、ジョブのテストも書きやすくなります。
+最初にワークブックを読み込み、入力を設定し、結果を読んで検証し、最後にファイルを書き出します。無関係なデータ読み込みの処理をこの範囲に混ぜなければ、失敗の原因を切り分けやすく、ジョブのテストも書きやすくなります。
 :::
 
 ## 流れ
 
 <DiagramFlow
   :steps="[
-    { label: 'テンプレートを読む', note: 'ファイルシステムのバイト列' },
-    { label: 'Workbook.load(bytes)', note: 'with ブロックで使う' },
-    { label: '入力を設定', note: 'ws.set_number / ws.set_formula' },
-    { label: 'recalc()', note: '依存する数式を評価' },
-    { label: '検証', note: '対象セルを ws.get_value で確認' },
-    { label: 'save() か例外', note: '成功は書き込み、失敗はログと例外' }
+    { label: 'テンプレートを読む', note: 'Workbook.load(パスかバイト列)、with ブロックで' },
+    { label: 'プロファイルと時刻を固定', note: 'set_profile_id / set_pinned_now' },
+    { label: '入力を設定', note: 'ws[B4] = 125000.0、または set_values' },
+    { label: '結果を読む', note: 'ws[B9] は先に再計算（Auto モード）' },
+    { label: '検証', note: '数値と ExcelError を確認' },
+    { label: 'save() か例外', note: '成功はファイル書き込み、失敗はログと例外' }
   ]"
-  label="バッチジョブの流れ。テンプレートのバイト列を読み込み、Workbook.load、ws.set_number / ws.set_formula で入力を設定し、recalc、ws.get_value で検証する。検証に成功したら save して書き込み、失敗したらログを記録して例外を送出する"
+  label="バッチジョブの流れ。テンプレートを読み込み、プロファイルと時刻を固定し、入力を設定し、結果を読み（このとき再計算される）、検証する。検証に成功したら保存し、失敗したらログを記録して例外を送出する"
   caption="with ブロックにより、例外を送出する経路でもエンジンのハンドルが解放されます。"
 />
 
@@ -30,51 +30,52 @@ description: スケジュール実行のジョブやノートブックの Python
 
 ## ジョブの例
 
-```python
+```python run
 import datetime
 from pathlib import Path
 from formulon import Workbook
 
-def recalc_report(input_path: Path, output_path: Path, revenue: float) -> None:
-    with Workbook.load(input_path.read_bytes()) as wb:
-        wb.set_excel_profile_id("win-365-en_US")
+def recalc_report(input_path: Path, output_path: Path, a1: float) -> float:
+    with Workbook.load(input_path) as wb:
+        wb.set_profile_id("win-365-en_US")
         wb.set_pinned_now(datetime.datetime(2026, 10, 9, 9, 30, 0))
-        wb[0].set_number("B4", revenue)  # Sheet1 の B4
-        wb.recalc()
-        output_path.write_bytes(wb.save())
+        ws = wb[0]
+        # A1 は入力セル。C1 には =A1+B1 が入っている。
+        ws["A1"] = a1
+        total = ws["C1"]
+        wb.save(output_path)
+    return total
 
-recalc_report(Path("template.xlsx"), Path("report.xlsx"), 125_000.0)
+print(recalc_report(Path("input.xlsx"), Path("report.xlsx"), 125_000.0))  # 125020.0
 ```
 
 プロファイルと時刻はファイルに保存されないため、このジョブは実行のたびに両方を設定します。設定しないと、ロケールや日付に依存する結果が実行ごとに変わる可能性があります。詳しくは [ロケールプロファイル](/ja/compatibility/locale-profiles) を参照してください。
 
+`ws["C1"]` は素の `float` を返します（Excel の数値はすべて double です）。ワークブックは既定の Auto 計算モードなので、読み取りの時点で書き込みが残した未計算のセルが計算されます。読み取りの前に `recalc()` を呼ぶ必要はありません。`wb.recalc()` は「未計算のセルを今すぐ計算する」ための動詞として残り、たとえば `CalcMode.MANUAL` で編集をまとめた後に使います。`save(path)` は拡張子（`.xlsx` または `.xlsb`）からコンテナ形式を決め、それ以外の拡張子は `format=` を指定しない限り拒否します。`wb.save("report.dat")` は `ValueError` を送出し、`wb.save("report.dat", format=WorkbookFormat.XLSX)` なら `.xlsx` を書き出します。
+
 ## 複数セルを変更する
 
-```python
-import datetime
-from formulon import Workbook, ValueKind
+```python run
+from formulon import ExcelError, Workbook
 
 INPUTS = [
-    ("Sheet1", "B4", 125_000.0),   # revenue
-    ("Sheet1", "B5",  80_000.0),   # COGS
-    ("Sheet1", "B6",  12_000.0),   # marketing
+    ("Sheet1", "A1", 125_000.0),
+    ("Sheet1", "B1", 80_000.0),
 ]
 
-with Workbook.load(template_bytes) as wb:
-    wb.set_excel_profile_id("win-365-en_US")
-    wb.set_pinned_now(datetime.datetime(2026, 10, 9, 9, 30, 0))
+with Workbook.load("input.xlsx") as wb:
     for sheet, cell, value in INPUTS:
-        wb[sheet].set_number(cell, value)
-    wb.recalc()
+        wb[sheet][cell] = value
 
-    margin = wb[0].get_value("B9")  # gross margin
-    if margin.kind is ValueKind.NUMBER and margin.number < 0:
-        raise RuntimeError(f"Negative margin: {margin.number}")
+    total = wb[0]["C1"]
+    if isinstance(total, ExcelError) or total < 0:
+        raise RuntimeError(f"Unexpected total: {total}")
 
-    output_path.write_bytes(wb.save())
+    wb.save("report.xlsx")
+    print(total)  # 205000.0
 ```
 
-セルの変更には主に `Sheet` の `set_number` / `set_text` / `set_formula` を使います。シートはインデックス（`wb[0]`）または名前（`wb["Sheet1"]`）で取得し、セルは A1 文字列か、0 始まりの `(row, col)` の組で指定します。ブロックなら `ws.set_values("B4", [[125_000.0], [80_000.0], [12_000.0]])` で 3 つの入力をまとめて書けます。詳しくは [ワークブック操作](/ja/workbook/operations) を参照してください。
+`ws["A1"] = value` はネイティブ値を書き込みます。シートはインデックス（`wb[0]`）または名前（`wb["Sheet1"]`）で選びます。ブロックなら `ws["A1:B1"] = [[125_000.0, 80_000.0]]` か `ws.set_values("A1", [[125_000.0, 80_000.0]])` で複数の入力をまとめて書け、`ws["A1:B1"]` は行のリストとして読み戻せます。`=` で始まる文字列は数式として入力されます。ジョブの外から来た文字列は、必ずテキストとして保存する `ws.set_text(cell, text)` に渡します。詳しくは [ワークブック操作](/ja/workbook/operations) を参照してください。
 
 ## 検証パターン
 
@@ -94,21 +95,27 @@ git diff --exit-code report.values.txt
 
 ## エラー処理
 
-```python
-from formulon import Workbook, FormulonError, ValueKind
+```python run
+from formulon import ExcelError, FormulaSyntaxError, FormulonError, Workbook
 
-try:
-    with Workbook.load(blob) as wb:
-        wb.recalc()
-        value = wb[0].get_value("A1")
-        if value.kind is ValueKind.ERROR:
-            # セルの Excel エラー ─ 例外にせずデータとして処理
-            log.warning("cell error: %s", value.error_code.display_name)
-except FormulonError as e:
-    # ホスト失敗（読み込めないバイト列、その他エンジンのステータスエラー）
-    log.error("formulon host failure: %s", e)
-    raise
+with Workbook.load("input.xlsx") as wb:
+    ws = wb[0]
+    try:
+        ws["D1"] = "=SUM(A1:"
+    except FormulaSyntaxError as e:
+        # 位置つきのホスト失敗。数式テキストを解釈できなかった。
+        print(e.line, e.column)  # 1 9
+    except FormulonError:
+        # 読み込めないワークブックのバイト列など、その他のホスト失敗。
+        raise
+
+    ws["D2"] = "=1/0"
+    value = ws["D2"]
+    # セルの Excel エラーは例外ではなくデータ。
+    print(isinstance(value, ExcelError), value)  # True #DIV/0!
 ```
+
+構文として解釈できない数式は `FormulaSyntaxError` を送出します。これは `FormulonError` であり `InvalidArgumentError` でもあり、`parse_error_code`・`start`・`end`・`line`・`column` で渡したテキスト中の位置が分かります。`#NAME?` になるのは、構文として正しい数式が未知の名前を参照している場合だけです。
 
 ## 適合性の確認
 

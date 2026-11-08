@@ -10,7 +10,7 @@ The value stored in a cell, its number format, and its displayed text are separa
 
 | Layer | Example | Formulon API |
 | --- | --- | --- |
-| Stored value | `0.25` | `ws.getValue()` |
+| Stored value | `0.25` | `ws.getValue()` (a native value; `getTypedValue()` for the tagged form) |
 | Number format | `0%` | `ws.getCellFormat()` reads the format code, and `ws.setCellFormat()` changes it |
 | Display text | `25%` | `ws.getDisplayText()` or `wb.formatValue()` |
 | Rendered cell | Text, fill, grid, and selection drawn in a UI | A host renderer such as [formulon-cell](/cell/) |
@@ -54,6 +54,8 @@ Sheet defaults come from `ws.getFormatDefaults()`, whose `effectiveDefaultColWid
 ## Theme and effective styles
 
 `wb.getThemeColors()` returns the 12 theme colours and a `ThemeSource` telling whether the theme part, the default theme, or an unparseable theme supplied them; `wb.getThemeFonts()` returns the major and minor typefaces. When no theme part is present, the current Office defaults resolve accent 1 to `#156082`, major Latin to `Aptos Display`, minor Latin to `Aptos Narrow`, major East Asian to `游ゴシック Light`, and minor East Asian to `游ゴシック`. `wb.setThemeColors` and `wb.setThemeFonts` update the workbook theme; `wb.clearTheme()` removes the custom theme part and its relationships so the source falls back to the default on the next read. Excel may add its own theme part when it saves the workbook. `wb.resolveColor(spec, context)` resolves RGB, theme, indexed, and automatic colours to ARGB; `ColorContext` determines what automatic means for a font, fill, or border.
+
+A colour in a record is a `Color` with `kind`, `rgb` (the number `0xAARRGGBB`), `theme`, `tint` and `indexed`; a theme or indexed colour keeps its reference until `resolveColor` renders it. Anywhere a colour is an input, a `'#RRGGBB'` or `'#AARRGGBB'` string is accepted too. The tab colour has its own pair, `ws.getTabColor()` (a `Color`, or `null`) and `ws.setTabColor(color)` (`null` removes it); Python spells them `get_tab_color()` and `set_tab_color()`.
 
 The theme also carries per-script fallback faces for the major and minor font sets. `wb.getThemeScriptFont({ major, script })` reads one (`null` when the set does not list the script), and `wb.setThemeScriptFont({ major, script, typeface })` (Python `get_theme_script_font(major=..., script=...)` / `set_theme_script_font(major=..., script=..., typeface=...)`) changes one entry while preserving the others; an unknown four-letter script is appended. The reported East Asian face falls back to `Jpan` only when the theme has no explicit East Asian typeface; an explicit face keeps precedence. The first call on a workbook without a theme creates one with the full default set. The script must contain four ASCII letters and the typeface must be non-empty, otherwise the call throws `StatusCode.InvalidArgument`.
 

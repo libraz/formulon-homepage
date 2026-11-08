@@ -101,28 +101,44 @@ Formulon は 28 個のプロファイル ID を提供します。形式は `{mac
 
 ## プロファイルの選択と永続化
 
-JavaScript バインディングでは次のように選択します。
+`getProfileId()` / `setProfileId(profileId)`（Python は `get_profile_id()` / `set_profile_id(profile_id)`）でプロファイルを読み書きします。引数の型は `ProfileId` で、未知の ID は `StatusCode.InvalidArgument` の `FormulonError` になります。
 
-::: code-group
+```js run
+import createFormulon from '@libraz/formulon';
 
-```ts [WASM / Native Node]
-// wb is an initialized Workbook.
-const selected = 'mac-365-de_DE'
-wb.setExcelProfileId(selected) // throws FormulonError for an unknown id
-console.log(wb.getExcelProfileId()) // mac-365-de_DE
-wb.recalc()
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  const ws = wb.sheet(0);
+  console.log(wb.getProfileId()); // win-365-en_US
+  wb.setProfileId('mac-365-de_DE');
+  console.log(wb.getProfileId()); // mac-365-de_DE
+  // The formula text stays en-US; the results follow the profile.
+  ws.setFormula('A1', '=SUM(1.5,2)');
+  console.log(ws.getFormula('A1')); // =SUM(1.5,2)
+  console.log(ws.getValue('A1')); // 3.5
+  console.log(ws.getDisplayText('A1').text); // 3,5
+} finally {
+  wb.dispose();
+}
 ```
 
-```python [Python]
-selected = "mac-365-de_DE"
-wb.set_excel_profile_id(selected)
-print(wb.get_excel_profile_id())  # mac-365-de_DE
-wb.recalc()
+```python run
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    print(wb.get_profile_id())  # win-365-en_US
+    wb.set_profile_id("mac-365-de_DE")
+    print(wb.get_profile_id())  # mac-365-de_DE
+    # 数式のテキストは en-US のままで、結果がプロファイルに従います。
+    ws["A1"] = "=SUM(1.5,2)"
+    print(ws.get_formula("A1"))  # =SUM(1.5,2)
+    print(ws["A1"])  # 3.5
+    print(ws.get_display_text("A1").text)  # 3,5
 ```
 
-:::
-
-プロファイルはランタイム全体のフラグではなく、ワークブックのインスタンスに属します。そのため同じプロセスで異なるプロファイルのワークブックを共存させられます。プロファイルは XLSX / XLSB ファイルへシリアライズされません。アプリケーションの状態として ID を保存し、読み込み後に再適用してください。プロファイルを変更すると数式は再計算待ちになります。値を読む前に `recalc()` を呼び出してください。
+プロファイルはランタイム全体のフラグではなく、ワークブックのインスタンスに属します。そのため同じプロセスで異なるプロファイルのワークブックを共存させられます。プロファイルを選んでも数式のテキストは書き換わりません。数式は常に en-US で入力・取得し、プロファイルは評価結果と表示を変えます。保存したファイルにプロファイルは含まれません。アプリケーションの状態として ID を保存し、読み込み後に再適用してください。プロファイルを変更すると数式は再計算待ちになり、次の読み取りで新しいプロファイルのもとで再計算されます。
 
 ## 次に読むもの
 

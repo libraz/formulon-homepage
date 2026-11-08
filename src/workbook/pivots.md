@@ -41,7 +41,7 @@ for (const [region, product, sales] of [['East', 'Widget', 10], ['West', 'Gadget
   cache.setRecordValue(record, 2, sales)
 }
 
-const pivot = ws.addPivot({ name: 'SalesSummary', cacheId: cache.cacheId, anchorRow: 0, anchorCol: 4 })
+const pivot = ws.addPivot({ name: 'SalesSummary', cacheId: cache.cacheId, anchor: 'E1' })
 const regionField = pivot.addField({ sourceName: 'Region', axis: PivotAxis.Row })
 const productField = pivot.addField({ sourceName: 'Product', axis: PivotAxis.Row })
 const salesField = pivot.addField({ sourceName: 'Sales', axis: PivotAxis.Value })
@@ -54,12 +54,12 @@ pivot.addDataField({
 const layout = pivot.getLayout()
 const labels = layout.cells.map((cell) => cell.value.text).filter(Boolean)
 if (!labels.includes('East') || !labels.includes('West')) throw new Error('Pivot row labels are missing')
-console.log(labels, ws.getValue('E1').text) // E1 holds the projected header
+console.log(labels, ws.getValue('E1')) // E1 holds the projected header
 ```
 
 ```python [Python]
 from formulon import (
-    PivotAggregation, PivotAxis, PivotDataFieldInput, PivotFieldInput,
+    PivotAggregation, PivotAxis, PivotDataFieldInput, PivotFieldInput, PivotInput,
     Workbook,
 )
 
@@ -81,7 +81,7 @@ with Workbook.create_default() as wb:
         cache.set_record_value(record, 1, product)
         cache.set_record_value(record, 2, sales)
 
-    pivot = ws.add_pivot(name='SalesSummary', cache_id=cache.cache_id, anchor_row=0, anchor_col=4)
+    pivot = ws.add_pivot(PivotInput(name='SalesSummary', cache_id=cache.cache_id, anchor='E1'))
     region_field = pivot.add_field(PivotFieldInput(source_name='Region', axis=PivotAxis.ROW))
     product_field = pivot.add_field(PivotFieldInput(source_name='Product', axis=PivotAxis.ROW))
     sales_field = pivot.add_field(PivotFieldInput(source_name='Sales', axis=PivotAxis.VALUE))
@@ -95,12 +95,12 @@ with Workbook.create_default() as wb:
     labels = [cell.value.text for cell in layout.cells if cell.value.text]
     if 'East' not in labels or 'West' not in labels:
         raise RuntimeError('Pivot row labels are missing')
-    print(labels, ws.get_value('E1').text)
+    print(labels, ws['E1'])
 ```
 
 :::
 
-All workbook coordinates are zero-based, so the pivot anchor `anchorRow: 0, anchorCol: 4` is `E1`. A cache value is written with one call per cell, `cache.setRecordValue` (Python `set_record_value`), which picks the typed writer from the type of `value` (`number`, `string`, `boolean`, `null`, or an `ErrorValue`); `{ date: true }` marks a number as a date serial and is a `TypeError` for any other type. `cache.addFieldSharedItem(field, value, { date })` works the same way for shared items. The cache source is required before saving a newly authored pivot. A cache without it would produce a package Excel offers to repair, so `save()` fails instead. The anchor locates the projected report, which the engine writes into `E1` and the cells around it. Saving keeps the PivotTable definition and cache for Excel to render and refresh.
+The pivot `anchor` is the top-left cell of the report: an A1 cell such as `'E1'`, or a zero-based `{ row: 0, col: 4 }` (Python `CellAddress`). A cache value is written with one call per cell, `cache.setRecordValue` (Python `set_record_value`), which picks the typed writer from the type of `value` (`number`, `string`, `boolean`, `null`, or an `ErrorValue`); `{ date: true }` marks a number as a date serial and is a `TypeError` for any other type. `cache.addFieldSharedItem(field, value, { date })` works the same way for shared items. The cache source is required before saving a newly authored pivot. A cache without it would produce a package Excel offers to repair, so `save()` fails instead. The anchor locates the projected report, which the engine writes into `E1` and the cells around it. Saving keeps the PivotTable definition and cache for Excel to render and refresh.
 
 The focused snippets below are continuations. Insert them after the setup of the full example above, while its workbook is still open, or repeat the setup in a new live workbook.
 
@@ -128,7 +128,7 @@ Pivot a small sales table below. The source rows sit in a read-only `formulon-ce
 
 ## Inspect the projected result
 
-`pivot.getLayout()` / `get_layout()` returns the projected `rect` (`null` when there is none) and `cells`; each cell has `row`, `col`, `value`, `kind` (`PivotCellKind`), `depth`, `fieldName`, and `numberFormat`. It evaluates the pivot and writes nothing. The engine writes the report into the worksheet cells when the pivot is created or edited; after a cache or record change `pivot.isProjectionPending()` is `true` and the sheet cells are stale until `pivot.project()` runs. Saving preserves the PivotTable definition and cache for Excel to render and refresh.
+`pivot.getLayout()` / `get_layout()` returns the projected `rect` (`null` when there is none) and `cells`; each cell has `row`, `col`, `value` (a tagged `Value`), `kind` (`PivotCellKind`), `depth`, `fieldName`, and `numberFormat`. It evaluates the pivot and writes nothing. The engine writes the report into the worksheet cells when the pivot is created or edited; after a cache or record change `pivot.isProjectionPending()` is `true` and the sheet cells are stale until `pivot.project()` runs. Saving preserves the PivotTable definition and cache for Excel to render and refresh.
 
 The layout snippet follows the same live-workbook rule: run it while the workbook is open, or repeat the setup in a new workbook.
 
@@ -231,7 +231,7 @@ Field names must resolve to one distinct pivot field. If a name is shared by dis
 
 Pivot anchors and their rendered spans must fit within the worksheet grid, so a new out-of-grid anchor is rejected. If a row or column insertion pushes an entire PivotTable off the grid, the engine removes that pivot. A `GETPIVOTDATA` formula that reads the removed pivot then returns `#REF!` after recalculation.
 
-Pivot authoring edits — including cache-record, field, layout, filter, data-field, add, and remove operations — dirty formula cells that depend on pivot results and invalidate derived layout. After `recalc()`, `GETPIVOTDATA` observes the edited result. Recreating a removed pivot at its anchor wakes a dependent formula so it can recover on the next recalculation.
+Pivot authoring edits — including cache-record, field, layout, filter, data-field, add, and remove operations — dirty formula cells that depend on pivot results and invalidate derived layout. `GETPIVOTDATA` observes the edited result at the next calculation, which is the next read in Auto calc mode or a `recalc()`. Recreating a removed pivot at its anchor wakes a dependent formula so it can recover on the next calculation.
 
 ## Boundaries
 

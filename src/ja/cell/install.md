@@ -5,7 +5,7 @@ description: formulon-cell の表計算 UI キットをインストールして�
 
 # インストール
 
-cell の各パッケージは `@libraz/formulon@0.18.0` を使い、Node.js 22 以降が必要です。
+cell の各パッケージは `@libraz/formulon` に依存し、Node.js 22 以降が必要です。
 
 コアパッケージと、そのピア依存関係である `zustand` をインストールします。
 

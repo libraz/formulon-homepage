@@ -14,9 +14,87 @@ Consider this three-cell chain:
 | `B1` | `=A1*2` | `20` |
 | `C1` | `=B1+1` | `21` |
 
-If `A1` changes to `12`, `B1` and `C1` become dirty, but their cached values stay `20` and `21` until recalculation. A successful full `recalc()` updates them to `24` and `25`. This is why hosts must recalculate before they rely on values across the workbook; a partial recalculation only updates the requested cells and the formulas they read.
+If `A1` changes to `12`, `B1` and `C1` become pending: their cached values stay `20` and `21` until the engine computes them. In the default Auto mode that happens when a value is read or the workbook is saved, so `ws.getValue('C1')` returns `25` without a call to `recalc()`. `recalc()` computes the pending cells at a moment the host picks, and it is the only trigger under Manual mode. A partial recalculation only updates the requested cells and the formulas they read.
 
-Recalculation is always explicit: a read (`getValue`, `getValues`, `getDisplayText`) returns the value as of the last full `recalc()` or `recalcParallel()`, never a fresh evaluation. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) tells whether edits have been made since then. It covers cells, names, the profile, and row, column and sheet edits, but not volatile functions: a workbook whose only formula is `=NOW()` reports `false` after `recalc()`. A workbook that has formulas reports `true` right after `load()`, since loaded formulas start dirty. `recalcViewport` computes the cells it needs but does not shrink the dirty set, so a dependent left outside the requested rectangle keeps the flag `true`; a failed `recalc()` leaves it set. Calling it from inside the iterative-progress callback throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, like every other `Workbook` method.
+`wb.hasDirtyCells()` (Python `has_dirty_cells()`) tells whether edits have been made since the last full calculation. It covers cells, names, the profile, and row, column and sheet edits, but not volatile functions: a workbook whose only formula is `=NOW()` reports `false` after a calculation. A workbook that has formulas reports `true` right after `load()`, since loaded formulas start pending. `recalcViewport` computes the cells it needs but does not shrink the pending set, so a dependent left outside the requested rectangle keeps the flag `true`; a failed calculation leaves it set. Calling `recalc()` from inside the iterative-progress callback throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, like every other `Workbook` method.
+
+## When calculation runs
+
+The calc mode (`CalcMode`) decides which calls compute pending cells.
+
+| `CalcMode` | Value reads and `save()` | `recalc()` |
+| --- | --- | --- |
+| `Auto` (default) | Compute pending cells first | Computes them now |
+| `AutoNoTable` | As `Auto`, but [data tables](#what-if-data-tables) are skipped | Skips data tables too; `recalcDataTables()` computes them |
+| `Manual` | Return the stored value, `null` for a cell that has none; `save()` computes only when `calcOnSave` is on | Computes them |
+
+Reads are the value getters (`getValue`, `getValues`, `getTypedValue`, `getDisplayText`, `listCells`, `getCellsInRange`, `iterRows`) and the formula evaluators. A read that triggers a calculation can fail with a `StatusCode.Graph*` code (4000–4006) when the calculation does, for example on a re-entrant call from the progress callback; the cells it did not finish stay pending and the next read tries again.
+
+Call `recalc()` when:
+
+- the workbook is in Manual mode, where nothing else computes;
+- a calculation should happen at a known point, such as before a timed section or inside a `try` that handles its failure;
+- the host wants the parallel scheduler (`recalcParallel`) or an iterative-progress callback to run once for the whole workbook.
+
+`recalcViewport` computes the cells one rectangle needs and nothing more; see [Full vs partial recalculation](#full-vs-partial-recalculation).
+
+### Reading the values stored in a file
+
+Loading a file marks every formula pending, so the first read or `save()` in Auto mode recomputes them and replaces the values the file carried. To read the stored values as they are, switch to Manual mode right after the load. `wb.setCalcOnSave(false)` additionally makes a Manual-mode `save()` write the stored values unchanged; in Auto mode `save()` always computes first.
+
+::: code-group
+
+```js [JavaScript]
+import createFormulon, { CalcMode } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+let bytes
+{
+  using wb = formulon.Workbook.createDefault()
+  const ws = wb.sheet(0)
+  ws.setNumber('A1', 10)
+  ws.setFormula('B1', '=A1*2')
+  wb.recalc()
+  // Change the input without recomputing and save the stored values as they are.
+  wb.setCalcMode(CalcMode.Manual)
+  wb.setCalcOnSave(false)
+  ws.setNumber('A1', 20)
+  bytes = wb.save()
+}
+
+using loaded = formulon.Workbook.load(bytes)
+loaded.setCalcMode(CalcMode.Manual)
+console.log(loaded.sheet(0).getValue('B1')) // 20
+loaded.setCalcMode(CalcMode.Auto)
+console.log(loaded.sheet(0).getValue('B1')) // 40
+```
+
+```python [Python]
+from formulon import CalcMode, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1"] = 10
+    ws["B1"] = "=A1*2"
+    wb.recalc()
+    # Change the input without recomputing and save the stored values as they are.
+    wb.set_calc_mode(CalcMode.MANUAL)
+    wb.set_calc_on_save(False)
+    ws["A1"] = 20
+    data = wb.save()
+
+with Workbook.load(data) as loaded:
+    loaded.set_calc_mode(CalcMode.MANUAL)
+    print(loaded[0]["B1"])  # 20.0
+    loaded.set_calc_mode(CalcMode.AUTO)
+    print(loaded[0]["B1"])  # 40.0
+```
+
+:::
+
+### Volatile functions
+
+`NOW`, `TODAY`, `RAND` and the other volatile functions re-evaluate when an edit or a `recalc()` calculates them. A read does not re-evaluate them: two reads of `=RAND()` with no edit in between return the same number.
 
 ::: info Glossary: dependency graph
 A directed graph the engine builds from formulas. Each formula cell points to the cells (or named ranges, or external links) it reads from, so the recalc engine can compute things in the right order and recompute only what changed.
@@ -37,21 +115,21 @@ The recalculation engine keeps state across edits:
 | State | Purpose |
 | --- | --- |
 | Dependency graph | Forward / reverse edges between formula cells, defined names, tables, and external links |
-| Dirty set | Cells whose value must be recomputed before reads are valid |
+| Dirty set | Cells whose value must be recomputed before a read returns a current value |
 | Volatile functions | `NOW`, `TODAY`, `RAND`, `RANDBETWEEN`, `RANDARRAY`, `OFFSET`, `INDIRECT`, `INFO`, `CELL`, `FORMULATEXT`, `SHEET`, and `SHEETS`, which are always treated as dirty |
 | Workbook clock | An optional local civil-time reading shared by `NOW`, `TODAY`, and pivot relative-period filters |
 | Iterative settings | Iteration enabled / disabled, max iterations, max change for cyclic models |
 | Dynamic-array spill shapes | Per-anchor result shapes so dependents can be re-shaped or invalidated correctly |
-| Calc mode | Excel's automatic / manual / automatic-except-tables setting, kept for round-trip; the engine recalculates only when the host calls `wb.recalc()` or `ws.recalcViewport()`, whatever the mode. Only `AutoNoTable` changes what `recalc()` computes: it skips [data tables](#what-if-data-tables) |
-| Data tables | What-If `TABLE()` ranges, recomputed by `recalc()` after a pass that had work to do |
+| Calc mode | `Auto`, `Manual` or `AutoNoTable`, saved in the file; it decides whether reads and saves compute pending cells (see [When calculation runs](#when-calculation-runs)). `AutoNoTable` skips [data tables](#what-if-data-tables) |
+| Data tables | What-If `TABLE()` ranges, recomputed by a calculation pass that had work to do |
 
 <DiagramLayers :layers="[
   { title: 'Edit', nodes: [{ label: 'Edit / set_cell', note: 'changes a cell value or formula' }, { label: 'Volatile functions', note: 'NOW · RAND · INDIRECT · …' }] },
   { title: 'Dirty tracking', nodes: [{ label: 'Mark dirty', note: 'walks reverse edges of the graph' }] },
-  { title: 'Recalc', nodes: [{ label: 'recalc / recalcViewport', note: 'all dirty cells, or a requested closure' }] },
+  { title: 'Recalc', nodes: [{ label: 'Read, save, recalc or recalcViewport', note: 'all dirty cells, or a requested closure' }] },
   { title: 'Per cell', nodes: [{ label: 'Non-array result', note: 'writes the value' }, { label: 'Dynamic array', note: 'updates spill shape and dependents' }] },
-  { title: 'Done', nodes: [{ label: 'Mark clean', note: 'a full recalc clears the whole dirty set' }] }
-]" label="Edits and volatile functions mark cells dirty; recalc evaluates them, writes values or updates spill shapes, then marks them clean" caption="recalcViewport makes only the requested cells current; only a full recalc() clears the whole dirty set." />
+  { title: 'Done', nodes: [{ label: 'Mark clean', note: 'a full calculation clears the whole dirty set' }] }
+]" label="Edits and volatile functions mark cells dirty; recalc evaluates them, writes values or updates spill shapes, then marks them clean" caption="recalcViewport makes only the requested cells current; only a full calculation clears the whole dirty set." />
 
 That graph can also be read back through the `Sheet` handle. For `C1 = B1+1`, `ws.getPrecedents(0, 2, 1)` returns `B1`, the cell that `C1` reads. For `B1 = A1*2`, `ws.getDependents(0, 1, 1)` returns `C1`, the formula cell that reads `B1`. Both take `(row, col, depth)` and return `{ sheet, row, col }` nodes; Python spells them `ws.get_precedents()` and `ws.get_dependents()`, with `depth` defaulting to `1`. Pick a cell in the seeded sheet below and the arrows are drawn from the addresses those calls returned. Raise the depth and the chain behind `D1` unwinds a column at a time, back to the literals in column A.
 
@@ -59,24 +137,43 @@ That graph can also be read back through the `Sheet` handle. For `C1 = B1+1`, `w
 
 ## Full vs partial recalculation
 
-`recalc()` walks every dirty cell in topological order, and visits cells in a deterministic order, so spill winners and legacy array blocks resolve the same way on every run. `ws.recalcViewport(rect)` (Python `ws.recalc_viewport(rect)`) recomputes the dirty formula cells needed to make the requested rectangle of that sheet current, including their transitive precedents, and returns how many cells it recomputed. Dirty cells outside that dependency closure, including dependents of cells just recomputed, remain dirty and keep their previous cached values. A later full recalc or a partial recalc whose closure includes them refreshes them. Pass the output cells you want to display; use `recalc()` to update the whole workbook.
+A full calculation (`recalc()`, or the one a read or save runs) walks every dirty cell in topological order, and visits cells in a deterministic order, so spill winners and legacy array blocks resolve the same way on every run. `ws.recalcViewport(rect)` (Python `ws.recalc_viewport(rect)`) recomputes the dirty formula cells needed to make the requested rectangle of that sheet current, including their transitive precedents, and returns how many cells it recomputed. Dirty cells outside that dependency closure, including dependents of cells just recomputed, remain dirty and keep their previous cached values. A later read in Auto mode, a `recalc()`, or a partial recalc whose closure includes them refreshes them. Pass the output cells you want to display; use `recalc()` to update the whole workbook under Manual mode.
 
-The rectangle is a `CellRect` with inclusive bounds. For example, if `B1` refers to `A1` and `C1` refers to `B1`, pass `B1:C1` after changing `A1` so both displayed results become current:
+The rectangle is an A1 string or a `CellRect` with inclusive bounds. For example, if `B1` refers to `A1`, `C1` to `B1` and `D1` to `C1`, pass `B1:C1` after changing `A1` so both displayed results become current while `D1` stays pending until it is read:
 
 ::: code-group
 
-```ts [JavaScript]
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-const recomputed = ws.recalcViewport({ firstRow: 0, firstCol: 1, lastRow: 0, lastCol: 2 })
-console.log(`recomputed ${recomputed} cell(s)`)
+ws.setNumber('A1', 10)
+ws.setFormula('B1', '=A1*2')
+ws.setFormula('C1', '=B1+1')
+ws.setFormula('D1', '=C1+1')
+const recomputed = ws.recalcViewport('B1:C1')
+console.log(`recomputed ${recomputed} cell(s)`) // recomputed 2 cell(s)
+console.log(wb.hasDirtyCells()) // true
+console.log(ws.getValue('D1')) // 22
+console.log(wb.hasDirtyCells()) // false
 ```
 
 ```python [Python]
-from formulon import CellRect
+from formulon import Workbook
 
-ws = wb[0]
-recomputed = ws.recalc_viewport(CellRect(0, 1, 0, 2))  # first_row, first_col, last_row, last_col
-print(f"recomputed {recomputed} cell(s)")
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1"] = 10
+    ws["B1"] = "=A1*2"
+    ws["C1"] = "=B1+1"
+    ws["D1"] = "=C1+1"
+    recomputed = ws.recalc_viewport("B1:C1")
+    print(f"recomputed {recomputed} cell(s)")  # recomputed 2 cell(s)
+    print(wb.has_dirty_cells())  # True
+    print(ws["D1"])  # 22.0
+    print(wb.has_dirty_cells())  # False
 ```
 
 :::
@@ -85,13 +182,19 @@ print(f"recomputed {recomputed} cell(s)")
 
 When a workbook has no pinned clock, `NOW()`, `TODAY()`, and pivot relative-period filters read the host clock. Each read can observe a different instant, including across a midnight boundary. A pin gives all of them one local civil-time reading for a reproducible recalculation.
 
-The pin lives on the `Workbook`. JavaScript uses `wb.getPinnedNow()` and `wb.setPinnedNow(time)`, where `time` is a `CivilTime` object (`year`, `month`, `day`, `hour`, `minute`, `second`) and `null` clears the pin; the getter returns `null` while the host clock is active. Python uses `wb.get_pinned_now()` and `wb.set_pinned_now(t)` with a naive `datetime.datetime` or `None`. The CLI takes `--now <date[Thh:mm:ss]>`.
+The pin lives on the `Workbook`. JavaScript uses `wb.getPinnedNow()` and `wb.setPinnedNow(time)`, where `time` is a `CivilTime` object (`year`, `month`, `day`, `hour`, `minute`, `second`) or a `Date` (its UTC components are read), and `null` clears the pin; the getter returns `null` while the host clock is active. Python uses `wb.get_pinned_now()` and `wb.set_pinned_now(t)` with a `datetime.datetime` or `None`. The CLI takes `--now <date[Thh:mm:ss]>`.
 
 ::: code-group
 
-```ts [JavaScript]
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setFormula('A1', '=TODAY()')
 wb.setPinnedNow({ year: 2026, month: 8, day: 19, hour: 12, minute: 0, second: 0 })
-wb.recalc()
+console.log(ws.getValue('A1')) // 46253
 console.log(wb.getPinnedNow()) // { year: 2026, month: 8, day: 19, hour: 12, minute: 0, second: 0 }
 wb.setPinnedNow(null)
 console.log(wb.getPinnedNow()) // null
@@ -100,31 +203,36 @@ console.log(wb.getPinnedNow()) // null
 ```python [Python]
 import datetime
 
-wb.set_pinned_now(datetime.datetime(2026, 8, 19, 12, 0, 0))
-wb.recalc()
-print(wb.get_pinned_now())  # 2026-08-19 12:00:00
-wb.set_pinned_now(None)
-print(wb.get_pinned_now())  # None
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1"] = "=TODAY()"
+    wb.set_pinned_now(datetime.datetime(2026, 8, 19, 12, 0, 0))
+    print(ws["A1"])  # 46253.0
+    print(wb.get_pinned_now())  # 2026-08-19 12:00:00
+    wb.set_pinned_now(None)
+    print(wb.get_pinned_now())  # None
 ```
 
 :::
 
-The pin uses local civil fields rather than a timestamp, so it has no residual timezone interpretation. An invalid pin throws `FormulonError` with `StatusCode.InvalidArgument`: `setPinnedNow()` rejects a year outside 1900–9999, a month outside 1–12, an invalid day for that month, an hour outside 0–23, or a minute / second outside 0–59; it does not roll invalid fields into another date. Setting or clearing the pin marks every formula cell dirty and clears affected derived PivotTable results, but does not recompute cached values until `recalc()` runs. The pin is model state, not file state: saving does not record it and a reloaded workbook follows the host clock until pinned again.
+The pin uses local civil fields rather than a timestamp, so it has no residual timezone interpretation. An invalid pin throws `FormulonError` with `StatusCode.InvalidArgument`: `setPinnedNow()` rejects a year outside 1900–9999, a month outside 1–12, an invalid day for that month, an hour outside 0–23, or a minute / second outside 0–59; it does not roll invalid fields into another date. Setting or clearing the pin marks every formula cell dirty and clears affected derived PivotTable results; the cached values are recomputed by the next read in Auto mode or by `recalc()`. The pin is model state, not file state: saving does not record it and a reloaded workbook follows the host clock until pinned again.
 
 ## Workbook-wide invalidation
 
-Changing iterative-calculation options, the Excel profile, or the pinned clock marks every formula cell dirty. Context-dependent changes also clear derived PivotTable results that depend on them. Call `recalc()` to refresh the formulas and any dependent pivot results; setting an identical effective value is a no-op.
+Changing iterative-calculation options, the Excel profile, or the pinned clock marks every formula cell dirty. Context-dependent changes also clear derived PivotTable results that depend on them. The next calculation, which is the next read in Auto mode or a `recalc()`, refreshes the formulas and any dependent pivot results; setting an identical effective value is a no-op.
 
 ## Calculation settings and file persistence
 
-Calc mode (`wb.getCalcMode()` / `wb.setCalcMode()`, with `CalcMode.Auto`, `Manual`, or `AutoNoTable`; `get_calc_mode()` / `set_calc_mode()` in Python) and iterative settings are workbook state while the workbook is open. The mode is a setting saved in the file. The engine recalculates only when `recalc()` is called; it does not calculate on its own, `Auto` included. A host UI can show the mode, but apart from `AutoNoTable` the engine does not act on it.
+Calc mode (`wb.getCalcMode()` / `wb.setCalcMode()`, with `CalcMode.Auto`, `Manual`, or `AutoNoTable`; `get_calc_mode()` / `set_calc_mode()` in Python) and iterative settings are workbook state while the workbook is open, and the mode is saved in the file. The mode decides when pending cells are computed, as [When calculation runs](#when-calculation-runs) describes. A workbook loaded with `Manual` stays manual, so reading it returns its stored values until `recalc()`.
 
 The other `<calcPr>` settings have typed accessors too, and every attribute of the element is kept across a resave:
 
 | Setting | JavaScript (`wb`) | Python (`wb`) |
 | --- | --- | --- |
 | Set precision as displayed (`fullPrecision`; metadata only) | `getFullPrecision()` / `setFullPrecision(value)` | `get_full_precision()` / `set_full_precision(value)` |
-| Recalculate before saving (`calcOnSave`, default on) | `getCalcOnSave()` / `setCalcOnSave(value)` | `get_calc_on_save()` / `set_calc_on_save(value)` |
+| Recalculate before saving under Manual mode (`calcOnSave`, default on) | `getCalcOnSave()` / `setCalcOnSave(value)` | `get_calc_on_save()` / `set_calc_on_save(value)` |
 | Reference notation (`refMode`) | `getRefMode()` / `setRefMode(RefMode.A1 \| RefMode.R1C1)` | `get_ref_mode()` / `set_ref_mode(mode)` |
 | 1904 date system (`<workbookPr date1904>`) | `getDate1904()` / `setDate1904(value)` | `get_date1904()` / `set_date1904(value)` |
 
@@ -136,41 +244,42 @@ XLSX stores these in `<calcPr>` and `<workbookPr>`. The XLSB writer emits them a
 
 A What-If data table (`<f t="dataTable">`) is modelled, not frozen into values. The sheet keeps each table's result range, its orientation and its input cells, and a save writes the formula back on the anchor cell. Substitution values sit in the row above the result range and the column to its left. A one-variable table has a row or a column input cell; a two-variable table has both.
 
-A full `recalc()` fills the result cells by substituting each value into the input cell(s), recalculating the cells that read them, and restoring the inputs. Under `CalcMode.AutoNoTable` it leaves them alone until `wb.recalcDataTables()` (`recalc_data_tables()`), which computes every table on demand whatever the mode. `ws.recalcViewport()` never computes data tables.
+A full calculation fills the result cells by substituting each value into the input cell(s), recalculating the cells that read them, and restoring the inputs. Under `CalcMode.AutoNoTable` a calculation leaves them alone until `wb.recalcDataTables()` (`recalc_data_tables()`), which computes every table on demand whatever the mode. `ws.recalcViewport()` never computes data tables.
 
 ::: code-group
 
-```ts [JavaScript]
-// Column input B1 receives the values in A3:A5; B3:B5 holds =B1*2 results.
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
+// Column input B1 receives the values in A3:A5; B3:B5 holds =B1*2 results.
 ws.setNumber('B1', 10)
 ws.setFormula('B2', '=B1*2') // the formula row
 ws.setValues('A3', [[1], [2], [3]])
-ws.addDataTable({
-  rect: { firstRow: 2, firstCol: 1, lastRow: 4, lastCol: 1 },
-  colInput: { row: 0, col: 1 },
-})
-wb.recalc()
-console.log(ws.getValue('B4')) // { kind: 1, number: 4 }
-console.log(ws.getDataTable(3, 1)?.twoDimensional) // false
+ws.addDataTable({ rect: 'B3:B5', colInput: 'B1' })
+console.log(ws.getValue('B4')) // 4
+console.log(ws.getDataTable('B4')?.twoDimensional) // false
 ```
 
 ```python [Python]
-from formulon import CellRect
+from formulon import Workbook
 
-ws = wb[0]
-ws.set_number("B1", 10)  # the column input cell
-ws.set_formula("B2", "=B1*2")  # the formula row
-ws.set_values("A3", [[1], [2], [3]])
-ws.add_data_table(CellRect(2, 1, 4, 1), col_input=(0, 1))  # first_row, first_col, last_row, last_col
-wb.recalc()
-print(ws.get_value("B4").to_python())  # 4.0
-print(ws.get_data_table(3, 1).two_dimensional)  # False
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    # Column input B1 receives the values in A3:A5; B3:B5 holds =B1*2 results.
+    ws["B1"] = 10
+    ws["B2"] = "=B1*2"  # the formula row
+    ws["A3:A5"] = [[1], [2], [3]]
+    ws.add_data_table("B3:B5", col_input="B1")
+    print(ws["B4"])  # 4.0
+    print(ws.get_data_table("B4").two_dimensional)  # False
 ```
 
 :::
 
-- `ws.addDataTable({ rect, rowInput, colInput })` / `ws.add_data_table(rect, row_input=..., col_input=...)` creates a table over the result range; the range needs a row above and a column to its left, and the inputs must lie outside it. Otherwise it throws `FormulonError` with `StatusCode.DataTableInvalid` (8005), as it does for a range that overlaps another table. The result cells read `0` until the next recalc.
+- `ws.addDataTable({ rect, rowInput, colInput })` / `ws.add_data_table(rect, row_input=..., col_input=...)` creates a table over the result range (`rect` and the input cells take A1 strings or the record forms); the range needs a row above and a column to its left, and the inputs must lie outside it. Otherwise it throws `FormulonError` with `StatusCode.DataTableInvalid` (8005), as it does for a range that overlaps another table. The result cells are filled by the next calculation.
 - `ws.getDataTable(row, col)` / `get_data_table(row, col)` returns the table whose result range contains the cell, or `null` (Python `None`) when none does. `ws.removeDataTable(row, col)` removes it and blanks its result cells.
 - The result range refuses cell writes with `StatusCode.PreconditionFailed` ("cannot change part of a data table"). Row and column inserts and deletes that cut into a table, either its result range or the header row and column, are refused with the same status; deleting the whole block removes the table. Edits outside shift the range and its input cells.
 - Deleting an input cell marks that input `deleted`, and the table evaluates to `#REF!`.
@@ -180,7 +289,7 @@ XLSX and XLSB both round-trip data tables; XLSB writes them as `BrtTable`.
 
 ## Recovering a missing-sheet reference
 
-A formula entered while a referenced sheet is absent initially evaluates to `#REF!`. Adding that sheet, or renaming an existing sheet into the referenced name, reparses the affected formulas and rebuilds their dependencies. After values are written, the next `recalc()` produces the result and later edits continue to propagate. Recovery covers direct references, ranges, 3-D spans, defined-name aliases, and spill references; unrelated spills remain intact.
+A formula entered while a referenced sheet is absent initially evaluates to `#REF!`. Adding that sheet, or renaming an existing sheet into the referenced name, reparses the affected formulas and rebuilds their dependencies. The next calculation produces the result, and later edits continue to propagate. Recovery covers direct references, ranges, 3-D spans, defined-name aliases, and spill references; unrelated spills remain intact.
 
 ## `INDIRECT` and R1C1 references
 
@@ -192,20 +301,38 @@ Workbooks with intentional cycles — interest accrual, goal-seek style fixed po
 
 ::: code-group
 
-```ts [JavaScript]
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+// A1 and B1 read each other: A1 = B1 / 2 + 1 settles at 2.
+ws.setFormula('A1', '=B1*0.5+1')
+ws.setFormula('B1', '=A1')
 wb.setIterative({ enabled: true, maxIterations: 100, maxChange: 0.001 })
-wb.setIterativeProgress((iteration, maxResidual) => {
-  console.log(`iteration ${iteration}, max residual ${maxResidual}`)
+let sweeps = 0
+wb.setIterativeProgress(() => {
+  sweeps += 1
   return true // false aborts the solve
 })
 wb.recalc()
 console.log(wb.getIterative()) // { enabled: true, maxIterations: 100, maxChange: 0.001 }
+console.log(sweeps > 0, ws.getValue('A1').toFixed(2)) // true 2.00
 ```
 
 ```python [Python]
-wb.set_iterative(enabled=True, max_iterations=100, max_change=0.001)
-wb.recalc()
-print(wb.get_iterative())  # IterativeSettings(enabled=True, max_iterations=100, max_change=0.001)
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    # A1 and B1 read each other: A1 = B1 / 2 + 1 settles at 2.
+    ws["A1"] = "=B1*0.5+1"
+    ws["B1"] = "=A1"
+    wb.set_iterative(enabled=True, max_iterations=100, max_change=0.001)
+    wb.recalc()
+    print(wb.get_iterative())  # IterativeSettings(enabled=True, max_iterations=100, max_change=0.001)
+    print(f"{ws['A1']:.2f}")  # 2.00
 ```
 
 :::
@@ -214,7 +341,7 @@ print(wb.get_iterative())  # IterativeSettings(enabled=True, max_iterations=100,
 
 `wb.getIterative()` returns `{ enabled, maxIterations, maxChange }`; Python's `get_iterative()` returns an `IterativeSettings` record with `enabled`, `max_iterations`, and `max_change`. `maxIterations` is capped at `32767` when it is set, and the getter reports the capped value; the cap also applies when a loaded workbook declares a larger `iterateCount`. Read the settings after a write when a host UI must show the value the engine will use.
 
-A `maxChange` that is not finite throws `FormulonError` with `StatusCode.InvalidArgument`. A negative `maxChange` is ignored in JavaScript and leaves the stored value unchanged, while Python raises `ValueError`. JavaScript throws `TypeError` for a `maxIterations` that is not an integer `Number` (fractional, `NaN`, a numeric string) and `RangeError` outside `[0, 2147483647]`; accepted values are then clamped to `[1, 32767]`. Python raises `TypeError` for a fractional, `NaN`, or non-numeric `max_iterations` and `ValueError` for an out-of-range one.
+A `maxChange` that is not finite throws `FormulonError` with `StatusCode.InvalidArgument`. A negative `maxChange` throws `RangeError` in JavaScript and raises `ValueError` in Python, and the stored value stays. JavaScript throws `TypeError` for a `maxIterations` that is not an integer `Number` (fractional, `NaN`, a numeric string) and `RangeError` outside `[0, 2147483647]`; accepted values are then clamped to `[1, 32767]`. Python raises `TypeError` for a fractional, `NaN`, or non-numeric `max_iterations` and `ValueError` for an out-of-range one.
 
 ::: warning Cycles outside iteration need inspection
 If iterative calculation is **off**, a cycle containing a single formula cell (for example, `=A1+1` in `A1`) holds `0`; a cycle involving multiple cells produces `#REF!`. A cycle that closes through dynamic references such as `OFFSET` or `INDIRECT` may retain its prior cached values instead. These results are not host exceptions: `recalc()` returns normally. Turn iteration on explicitly when cycles are intentional.

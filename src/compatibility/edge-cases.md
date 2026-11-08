@@ -112,7 +112,7 @@ A matching formula value does not establish that the workbook will behave the sa
 | Area | Behavior checked | Evidence |
 | --- | --- | --- |
 | Formula entry | `1.50` is stored as `1.5`, a touching unary `+5` as `5`; rejected whitespace fails before mutation. The same entry rules cover cells, names, conditional formats, and validation. | [Formula-entry regression tests](https://github.com/libraz/formulon/blob/main/tests/c_api/formulon_c_formula_entry_test.cpp); [Workbook operations](/workbook/operations). |
-| Formula nesting | More than 65 nested function calls is refused (`setFormula` throws `ParserUnexpectedToken`); 256 parentheses and 1024 unary signs parse and evaluate. | [Error model](/compatibility/errors#formula-text-entry-paths). |
+| Formula nesting | More than 65 nested function calls is refused (`setFormula` throws a syntax error whose `parseError.code` is `NestedFormulaTooDeep`); 256 parentheses and 1024 unary signs parse and evaluate. | [Error model](/compatibility/errors#formula-syntax-errors). |
 | Sheet names | A name that begins or ends with an apostrophe is refused on add and rename and fails a file load; `History` in any case is refused under `win-*` profiles and accepted under `mac-*`, as in Excel. | [Statuses](/compatibility/errors#statuses-returned-by-argument-and-structure-checks). |
 | Legacy array formulas | Editing a non-anchor member is rejected without changing the block; every member answers `FORMULATEXT` and `ISFORMULA` from the block formula. | [Dynamic arrays](/workbook/dynamic-arrays). |
 | Validation | A self-referencing rule evaluates the proposed input, including reads through ranges or indirect references, while stored cells remain unchanged. | [Proposed-value regression tests](https://github.com/libraz/formulon/blob/main/tests/unit/validation_eval_test.cpp); [Filters and validation](/workbook/filters-validation). |
@@ -165,7 +165,7 @@ The core repository's [`tests/divergence.yaml`](https://github.com/libraz/formul
 
 ## What this does not promise
 
-Matching these cases does not make every workbook match every Excel build. The Windows profiles other than `ja_JP` are estimates, Excel itself changes between builds, and your workbook may use a function family covered less densely than the ones above. Pin the profile your users run with `wb.setExcelProfileId()`, and keep a few of your own workbooks with known Excel results as fixtures.
+Matching these cases does not make every workbook match every Excel build. The Windows profiles other than `ja_JP` are estimates, Excel itself changes between builds, and your workbook may use a function family covered less densely than the ones above. Pin the profile your users run with `wb.setProfileId()`, and keep a few of your own workbooks with known Excel results as fixtures.
 
 ## Read next
 

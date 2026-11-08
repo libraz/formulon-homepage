@@ -49,6 +49,28 @@ git diff --exit-code testdata/model.values.txt
 
 `dump --values` recalculates first, then prints every non-blank cell in stable sheet/cell order. Pair it with the formula snapshot when both authoring drift and value drift matter.
 
+## Narrow a snapshot to one range
+
+`dump --sheet` and `--range` limit `--formulas` and `--values` to part of a workbook, which keeps a snapshot readable when only an output block matters:
+
+```sh
+formulon dump --values --sheet Summary --range A1:D20 model.xlsx > testdata/summary.values.txt
+```
+
+## Check one value or one formula
+
+`eval --in` evaluates a formula at A1 of a sheet of an existing workbook without saving it. The workbook is calculated in Auto mode, so the answer reflects the current inputs:
+
+```sh
+formulon eval --in model.xlsx --sheet Summary '=B9'
+```
+
+`eval` reads the formula from stdin when the argument is `-`, and a formula that does not parse exits `65` with `formulon: eval: <message> at <line>:<column>` on stderr. A name that does not exist is not a syntax error: `=SUMM(1)` prints `#NAME?` and exits `0`. A job that vets formula text before it reaches a workbook can rely on the exit code:
+
+```sh
+formulon eval - < candidate-formula.txt > /dev/null
+```
+
 ## GitHub Actions example
 
 ```yaml
@@ -65,12 +87,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v0.18.0 --repo libraz/formulon \
-            --pattern 'formulon-0.18.0-linux-x64.tar.gz*' --dir "$RUNNER_TEMP"
+          gh release download v{{ DOCS_VERSION }} --repo libraz/formulon \
+            --pattern 'formulon-{{ DOCS_VERSION }}-linux-x64.tar.gz*' --dir "$RUNNER_TEMP"
           cd "$RUNNER_TEMP"
-          sha256sum -c formulon-0.18.0-linux-x64.tar.gz.sha256
-          tar -xzf formulon-0.18.0-linux-x64.tar.gz
-          echo "$RUNNER_TEMP/formulon-0.18.0-linux-x64" >> "$GITHUB_PATH"
+          sha256sum -c formulon-{{ DOCS_VERSION }}-linux-x64.tar.gz.sha256
+          tar -xzf formulon-{{ DOCS_VERSION }}-linux-x64.tar.gz
+          echo "$RUNNER_TEMP/formulon-{{ DOCS_VERSION }}-linux-x64" >> "$GITHUB_PATH"
       - name: Snapshot formulas
         run: |
           formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --formulas model.xlsx > testdata/model.formulas.txt

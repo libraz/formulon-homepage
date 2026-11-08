@@ -34,47 +34,46 @@ A1 形式のアドレスは、行が 1、列が A から始まります。API �
 
 エンジンの API は 2 段構えです。`Workbook` は、読み込み、保存、再計算、Excel プロファイル、シート一覧といった、ファイル全体に関わる操作を持ちます。1 枚のシートのセルを読み書きする操作は、ワークブックが返す `Sheet` ハンドルにあります。
 
-::: code-group
+JavaScript の例です。
 
-```ts [JavaScript]
-const ws = wb.sheet('Sheet1') // wb.sheet(0) ならシート番号で選ぶ
-ws.setValue('A1', 100) // A1 形式のアドレス
-ws.setFormula('B1', '=A1*2')
-wb.recalc()
-ws.getValue('B1') // { kind: ValueKind.Number, number: 200 }
-ws.getValue(0, 1) // 同じセルを (row, col) で読む
+```js run
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  // wb.sheet(0) ならシート番号で選ぶ
+  const ws = wb.sheet('Sheet1')
+  ws.setValue('A1', 100)
+  ws.setFormula('B1', '=A1*2')
+
+  console.log(ws.getValue('B1')) // 200
+  console.log(ws.getValue(0, 1)) // 200
+} finally {
+  wb.dispose()
+}
 ```
 
-```python [Python]
-ws = wb["Sheet1"]  # wb.sheet("Sheet1") と同じ。wb[0] ならシート番号で選ぶ
-ws.set_value("A1", 100)  # A1 形式のアドレス
-ws.set_formula("B1", "=A1*2")
-wb.recalc()
-ws.get_value("B1")  # Value(NUMBER, 200.0)
-ws["B1"]  # 200.0。Python のネイティブな値。ws[0, 1] も同じセル
+Python の例です。
+
+```python run
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    # wb.sheet("Sheet1") と同じ。wb[0] ならシート番号で選ぶ
+    ws = wb["Sheet1"]
+    ws.set_value("A1", 100)
+    ws.set_formula("B1", "=A1*2")
+
+    print(ws["B1"])  # 200.0
+    print(ws[0, 1])  # 200.0
 ```
 
-:::
-
-`wb.sheet(key)` は 1 枚のシートのハンドルを返し、`listSheets()` はすべてのハンドルを返します。`addSheet(name)` と `copySheet(...)` は、新しいシートのハンドルを返します。Python では `list_sheets()`、`add_sheet(name)`、`copy_sheet(...)` です。key は `SheetRef` で、シートを対象にするワークブックのメソッドはすべて、次の 3 つの形式を受け付けます。
-
-| 形式 | 例 | 備考 |
-| --- | --- | --- |
-| 番号 | `wb.sheet(0)` | 0 始まりの位置。最後のシートを超える番号は `StatusCode.SheetIndexOutOfRange`（Python は `IndexOutOfRangeError`）で失敗します |
-| 名前 | `wb.sheet('Data')` | 大文字小文字を区別せずに比較します。存在しない名前は `StatusCode.NotFound`（Python は `NotFoundError`）で失敗します |
-| ハンドル | `wb.setActiveSheet(ws)` | 同じワークブックの `Sheet` です。別のワークブックのハンドルは `TypeError` になります |
-
-ハンドルが指すのは位置でも名前でもなく、シートそのものです。
-
-- ワークブックはシートごとに 1 つのハンドルを保持します。そのため、番号 0 の `Sheet1` では `wb.sheet(0) === wb.sheet('Sheet1')` が成り立ちます（Python は `is`）。
-- ハンドルは、シートの追加、コピー、移動、名前変更のあとも同じシートを指します。現在の位置と名前は `ws.index` と `ws.name` で読めます。
-- `removeSheet` のあとは、そのハンドルのあらゆる呼び出しが `StatusCode.NotFound` で失敗します。ワークブックを破棄（Python では close）したあとは、`StatusCode.BindingInvalidHandle`（Python は `WorkbookClosedError`）で失敗します。
-
-シート以外のオブジェクトも同じ形で扱います。テーブル、ピボットテーブル、ピボットキャッシュ、グラフ、画像、図形、スライサーもハンドルで、`wb.table(name)`、`ws.pivot(name)`、`wb.pivotCache(id)`、`ws.chart(id)`、`ws.picture(id)`、`ws.shape(id)`、`ws.slicer(id)` で取得します。親のオブジェクトには `add*`、`remove*`、`list*` と取得用のメソッドがあり、`add*` はどれもハンドルを返します。オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addField(spec)`、`ws.chart(1).setTitle('Revenue')`）。グラフ、画像、図形、スライサーは `Drawing` のメンバーを共有します（`ws.drawing(id)`）。ハンドルは、ほかのオブジェクトが追加・削除されても対象に追随し、対象が削除されると `StatusCode.NotFound` を投げます。Python にも同じクラスがあります。`formulon.Table`、`Pivot`、`PivotCache`、`Drawing`、`Picture`、`Chart`、`Shape`、`Slicer` です。
+`wb.sheet(key)` は 1 枚のシートのハンドルを返し、`listSheets()` はすべてのハンドルを返します。`addSheet(name)` と `copySheet(...)` は、新しいシートのハンドルを返します。Python では `list_sheets()`、`add_sheet(name)`、`copy_sheet(...)` で、`Workbook` はシートを反復することもできます。シートは番号、名前、ハンドルのどれでも指定でき、ハンドルはシートの追加、移動、名前変更のあとも同じシートを指します。テーブル、ピボットテーブル、グラフなどのオブジェクトもハンドルです。指定の形式とハンドルの寿命は [API の規約](/ja/guides/api-conventions) にまとめています。
 
 ハンドルのメソッドは、セルを引数に取るとき 2 つの形式を受け付けます。0 始まりの座標 `(row, col)`（`setNumber(0, 1, 5)`）と、`B3`、`$B$3`、`b3` のような A1 文字列 1 つ（`setNumber('B3', 5)`）です。矩形を取るメソッドは、`CellRect` に加えて `'A1:B2'` も受け取ります。シート名付きのアドレス（`Sheet1!B3`）や、1 セルを期待する位置の複数セル（`B3:C4`）は、シートがハンドルで決まっているため `StatusCode.InvalidArgument` で失敗します。Python の `ws["B3"]` と `ws[row, col]` は、ネイティブな値を読み書きします。
 
-読み取りが返すのは、直前の全体 `recalc()` でキャッシュされた値です。その後に書いた数式セルは空白として読め、参照元が変わったセルも古い結果のままです。どちらも、`recalc()` を再度実行すると更新されます。再計算を待っている編集があるかどうかは、`wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で分かります。
+読み取りはネイティブな値を返します。空白のセルは `null`（Python は `None`）、そのほかは数値、真偽値、文字列で、Excel のエラーは `ExcelError` です。既定の `Auto` モードでは、読み取りの前に保留中のセルが計算されます。ほかのモードは [編集と再計算](#editing-and-recalculation) で説明します。
 
 ## 数式・計算結果・表示文字列を区別する
 
@@ -84,44 +83,48 @@ A1 に `100`、B1 に `=A1*2` が入っている例で考えます。
 | --- | --- | --- |
 | 直接入力した値 | A1 の `100` | 保存された数値です。数式ではありません |
 | 数式の文字列 | B1 の `=A1*2` | エンジンが評価する式です |
-| 計算結果 | 再計算後の B1 の `200` | 数式セルのキャッシュに保持される値です |
+| 計算結果 | 計算後の B1 の `200` | 数式セルの [キャッシュ値](/ja/glossary) として保持される値です |
 | 表示形式 | `0.00` | 数値をどのように表示するかを指定します |
 | 表示文字列 | `200.00` | 書式を適用した文字列です。元の値は数値の `200` のままです |
 
-`#DIV/0!` のようなエラーもスプレッドシートの値です。存在しないシート番号を指定した場合など、API 呼び出し自体の失敗とは区別します。後者は `FormulonError` を送出します（Python も `FormulonError` を送出します）。[エラーモデル](/ja/compatibility/errors) を参照してください。
+`#DIV/0!` のようなエラーもスプレッドシートの値で、`ExcelError` として読めます。存在しないシート番号を指定した場合や、構文として読めない数式を渡した場合など、API 呼び出し自体の失敗とは区別します。後者は `FormulonError` を送出します（Python は `FormulonError` かそのサブクラスを送出します）。[エラーモデル](/ja/compatibility/errors) を参照してください。
 
-## 編集と再計算は別の手順
+## 編集と再計算 {#editing-and-recalculation}
 
-A1 を `150` に変更すると、B1 は再計算待ちになります。エンジンを直接呼び出す場合、値の読み取りや保存だけでは再計算されません。`recalc()` を呼び出すと、B1 の値が `300` になります。再計算に失敗した場合、`recalc()` は例外を送出します。
+A1 を `150` に変更すると、B1 は再計算待ちになります。再計算が行われる時点は、計算モードで決まります。
+
+- 既定の `Auto` では、次の読み取りか `save` が、先に保留中のセルを計算します。追加の呼び出しなしで、B1 は `300` と読めます。
+- `Manual` では、読み取りはキャッシュ値を返します。`recalc()` を呼ぶまで B1 は `200` のままです。
+- `recalc()` は、どちらのモードでも、保留中のセルをその場で計算します。
 
 <DiagramFlow
   :steps="[
     { label: '入力を変更', note: 'A1 を 150 にする' },
-    { label: '再計算', note: 'B1 の A1 × 2 を評価' },
-    { label: '結果を読む', note: 'B1 は 300' },
+    { label: '結果を読む', note: 'Auto では B1 を先に計算' },
+    { label: 'B1 は 300', note: 'A1 × 2' },
     { label: 'バイト列を保存', note: 'ホストが出力ファイルへ書き込む' }
   ]"
-  label="エンジンの直接操作で、編集から再計算・読み取り・保存へ進む流れ"
-  caption="エンジンを直接操作する場合、読み取りや保存では再計算されないため、先に recalc() を呼びます。"
+  label="エンジンの直接操作で、編集から、保留中のセルを計算する読み取り、保存へ進む流れ"
+  caption="Auto では読み取りや保存が保留中のセルを計算します。Manual では recalc() で計算のタイミングを決めます。"
 />
 
-ファイルの読み込み直後は、ファイル内のキャッシュ値を読み取ります。全体の再計算はワークブックを更新します。部分再計算は指定した出力セルとその計算に必要な参照元を更新し、それ以外は再計算待ちのまま残します。Cell と MCP には、操作の一部として再計算する機能があります。すべての読み取りで再計算されるとは限らないため、各操作の既定値を確認してください。[ライフサイクル](/ja/workbook/lifecycle)、[再計算](/ja/workbook/recalculation)、[MCP ワークフロー](/ja/mcp/workflow) で詳しく説明しています。
+ファイルを読み込むと数式は保留中になり、最初の読み取りか `save` で再計算されます。ファイルに保存されている値を読むには、読み込み直後に `Manual` へ切り替えます。全体の再計算はワークブックを更新します。部分再計算は指定した出力セルとその計算に必要な参照元を更新し、それ以外は再計算待ちのまま残します。Cell と MCP には、操作の一部として再計算する機能があります。すべての読み取りで再計算されるとは限らないため、各操作の既定値を確認してください。[ライフサイクル](/ja/workbook/lifecycle)、[再計算](/ja/workbook/recalculation)、[MCP ワークフロー](/ja/mcp/workflow) で詳しく説明しています。
 
 ## 「プロファイル」と「ロケール」の違い
 
 | 設定 | 変わるもの |
 | --- | --- |
-| Excel プロファイル（例: `win-365-en_US`） | 計算の挙動、文字列比較、地域設定に依存する書式 |
+| [Excel プロファイル](/ja/glossary)（例: `win-365-en_US`） | 計算の挙動、文字列比較、地域設定に依存する書式 |
 | Cell の UI ロケール（例: `en`、`ja`） | 操作画面の翻訳。`setLocale()` はワークブックの Excel プロファイルも連動して変更します |
 | Cell の UI プロファイル（例: `embedded`、`full`） | 表示する操作部品や有効にする機能 |
 
 これらの設定は、実行する言語やパッケージを選ぶものではありません。UI プロファイルは、計算の互換性や翻訳とは別に操作部品を選びます。
 
-保存する数式の関数名は共通の英語表記です。画面に表示する数式は地域に合わせて変換し、保存前に共通表記へ戻せます。Excel プロファイルは実行時の設定なので、読み込み後に再適用します。プロファイルを選んでも保存済みの関数名は翻訳されません。[数式の言語](/ja/workbook/language) と [言語切り替えデモ](/ja/cell/language-switching) を参照してください。
+保存する数式の関数名は共通の英語表記です。画面に表示する数式は地域に合わせて変換し、保存前に共通表記へ戻せます。Excel プロファイルは実行時の設定（`setProfileId`、Python は `set_profile_id`）なので、読み込み後に再適用します。プロファイルを選んでも保存済みの関数名は翻訳されません。[数式の言語](/ja/workbook/language) と [言語切り替えデモ](/ja/cell/language-switching) を参照してください。
 
 ## JavaScript と Python の共通の規則
 
-2 つの API は、範囲引数、部分更新を表す `update`、未知のキーで投げる `TypeError`、`null` を返すか `NotFound` を投げる検索、`dispose()` で解放するワークブックといった規約を共有しています。1 つのメソッドで覚えた規則は、同じ族のほかのメソッドにも、もう一方の言語にも当てはまります。各規則は [API の規約](/ja/start/api-rules) に例つきでまとめています。
+2 つの API は、範囲引数、部分更新を表す `update`、未知のキーで投げる `TypeError`、`null` を返すか `NotFound` を投げる検索、`dispose()` で解放するワークブックといった規約を共有しています。1 つのメソッドで覚えた規則は、同じ族のほかのメソッドにも、もう一方の言語にも当てはまります。各規則は [API の規約](/ja/guides/api-conventions) に例つきでまとめています。
 
 ## 動く例へ進む
 

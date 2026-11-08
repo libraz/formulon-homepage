@@ -22,29 +22,34 @@ Use a profile id for both directions. In JavaScript the calls are `formulon.loca
 
 ::: code-group
 
-```ts [JavaScript]
-// formulon is the object createFormulon() resolved to; wb is a Workbook; ws = wb.sheet(0).
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 const profile = 'mac-365-de_DE'
 const displayed = formulon.localizeFormula('=SUM(1,2.5)', profile)
 console.log(displayed) // =SUMME(1;2,5)
 
 const stored = formulon.canonicalizeFormula(displayed, profile)
 ws.setFormula('A1', stored)
-wb.recalc()
-console.log(ws.getValue('A1')) // { kind: 1, number: 3.5 }
+console.log(ws.getValue('A1')) // 3.5
 ```
 
 ```python [Python]
-# The Python translation functions are module-level; ws = wb[0].
 import formulon
+from formulon import Workbook
 
 profile = "mac-365-de_DE"
 displayed = formulon.localize_formula("=SUM(1,2.5)", profile)
 print(displayed)  # =SUMME(1;2,5)
-stored = formulon.canonicalize_formula(displayed, profile)
-ws.set_formula("A1", stored)
-wb.recalc()
-print(ws.get_value("A1").to_python())  # 3.5
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    stored = formulon.canonicalize_formula(displayed, profile)
+    ws.set_formula("A1", stored)
+    print(ws["A1"])  # 3.5
 ```
 
 :::
@@ -67,7 +72,10 @@ Use `formulon.getLocaleFacts(profileId)` rather than guessing from the browser's
 
 ::: code-group
 
-```ts [JavaScript]
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
 const facts = formulon.getLocaleFacts('mac-365-de_DE')
 console.log(facts.decimalSeparator, facts.listSeparator) // , ;
 console.log(facts.trueName, facts.falseName) // WAHR FALSCH
@@ -89,9 +97,9 @@ Facts include grouping and array separators, date order, boolean names, currency
 
 `Workbook.createDefault()` / `create_default()` uses `win-365-en_US` for a new workbook. `Workbook.createForProfile(profileId)` / `create_for_profile(profile_id)` selects another profile and applies that profile's new-workbook template defaults. There are [28 profile ids](/compatibility/locale-profiles). A profile affects parsing of numeric and date text, currency formats, code pages, text matching and ordering, and PivotTable labels. It can change results even when the stored formula is identical.
 
-Calling `wb.setExcelProfileId()` (Python `set_excel_profile_id()`) changes the profile and marks formulas dirty. Call `recalc()` before reading their results. A translation call with a different profile only changes the returned string. The profile is not saved into XLSX or XLSB; persist it alongside the file and reapply it after loading.
+`wb.getProfileId()` / `wb.setProfileId(profileId)` (Python `get_profile_id()` / `set_profile_id()`) read and change the profile; the id is a `ProfileId`. Changing it marks formulas dirty, and the next read recomputes them. A translation call with a different profile only changes the returned string. The profile is not saved into XLSX or XLSB; persist it alongside the file and reapply it after loading.
 
-The UI library uses names such as `mac-de_DE` and `windows-de_DE` for its `SpreadsheetProfileId`, while the engine uses `mac-365-de_DE` and `win-365-de_DE` for `ExcelProfileId`. Keep each id at its own API boundary.
+The UI library uses names such as `mac-de_DE` and `windows-de_DE` for its `SpreadsheetProfileId`, while the engine uses `mac-365-de_DE` and `win-365-de_DE` for `ProfileId`. Keep each id at its own API boundary.
 
 ## Sheet-name quoting and formula text
 

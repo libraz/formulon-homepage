@@ -22,29 +22,34 @@ description: ローカライズされた数式を保存用の英語表記へ変�
 
 ::: code-group
 
-```ts [JavaScript]
-// formulon は createFormulon() が解決したオブジェクト、wb は Workbook、ws = wb.sheet(0) です。
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 const profile = 'mac-365-de_DE'
 const displayed = formulon.localizeFormula('=SUM(1,2.5)', profile)
 console.log(displayed) // =SUMME(1;2,5)
 
 const stored = formulon.canonicalizeFormula(displayed, profile)
 ws.setFormula('A1', stored)
-wb.recalc()
-console.log(ws.getValue('A1')) // { kind: 1, number: 3.5 }
+console.log(ws.getValue('A1')) // 3.5
 ```
 
 ```python [Python]
-# Python の変換関数はモジュール関数です。ws = wb[0] です。
 import formulon
+from formulon import Workbook
 
 profile = "mac-365-de_DE"
 displayed = formulon.localize_formula("=SUM(1,2.5)", profile)
 print(displayed)  # =SUMME(1;2,5)
-stored = formulon.canonicalize_formula(displayed, profile)
-ws.set_formula("A1", stored)
-wb.recalc()
-print(ws.get_value("A1").to_python())  # 3.5
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    stored = formulon.canonicalize_formula(displayed, profile)
+    ws.set_formula("A1", stored)
+    print(ws["A1"])  # 3.5
 ```
 
 :::
@@ -67,7 +72,10 @@ CLI は保存用の英語表記で数式を受け取ります。数式全体の�
 
 ::: code-group
 
-```ts [JavaScript]
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
 const facts = formulon.getLocaleFacts('mac-365-de_DE')
 console.log(facts.decimalSeparator, facts.listSeparator) // , ;
 console.log(facts.trueName, facts.falseName) // WAHR FALSCH
@@ -89,9 +97,9 @@ print(facts.true_name, facts.false_name)  # WAHR FALSCH
 
 新しく作成するワークブックでは `Workbook.createDefault()` / `create_default()` が `win-365-en_US` を使います。別のプロファイルを選び、そのプロファイルの新規作成用テンプレート既定値も適用する場合は `Workbook.createForProfile(profileId)` / `create_for_profile(profile_id)` を使います。[28 種類のプロファイル ID](/ja/compatibility/locale-profiles)があります。プロファイルは数値・日付文字列の解析、通貨書式、コードページ、文字列の照合と並び順、ピボットテーブルのラベルに影響します。保存数式が同じでも、結果が変わる場合があります。
 
-`wb.setExcelProfileId()`（Python は `set_excel_profile_id()`）はプロファイルを変更し、数式を再計算待ちにします。結果を読む前に `recalc()` を呼び出してください。別のプロファイルを指定して数式を翻訳するだけなら、戻り値の文字列だけが変わります。プロファイルは XLSX・XLSB に保存されません。ファイルと一緒に保存し、読み込み後に適用し直してください。
+`wb.getProfileId()` / `wb.setProfileId(profileId)`（Python は `get_profile_id()` / `set_profile_id()`）はプロファイルを読み取り、変更します。ID の型は `ProfileId` です。変更すると数式が再計算待ちになり、次の読み出しで再計算されます。別のプロファイルを指定して数式を翻訳するだけなら、戻り値の文字列だけが変わります。プロファイルは XLSX・XLSB に保存されません。ファイルと一緒に保存し、読み込み後に適用し直してください。
 
-UI ライブラリの `SpreadsheetProfileId` は `mac-de_DE`・`windows-de_DE` のような名前を使い、エンジンの `ExcelProfileId` は `mac-365-de_DE`・`win-365-de_DE` を使います。それぞれの API に対応する ID を渡してください。
+UI ライブラリの `SpreadsheetProfileId` は `mac-de_DE`・`windows-de_DE` のような名前を使い、エンジンの `ProfileId` は `mac-365-de_DE`・`win-365-de_DE` を使います。それぞれの API に対応する ID を渡してください。
 
 ## シート名の引用符とシート修飾付きの数式テキスト
 

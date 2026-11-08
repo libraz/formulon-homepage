@@ -49,6 +49,28 @@ git diff --exit-code testdata/model.values.txt
 
 `dump --values` は先に再計算し、空でないセルをすべて、シートとセルの安定した順序で出力します。数式の変更と計算値の変化の両方を見たいときは、数式スナップショットと組にして使います。
 
+## スナップショットを範囲で絞る
+
+`dump --sheet` と `--range` で `--formulas` / `--values` の対象を一部に絞れます。出力ブロックだけが重要なときに、スナップショットを読みやすく保てます。
+
+```sh
+formulon dump --values --sheet Summary --range A1:D20 model.xlsx > testdata/summary.values.txt
+```
+
+## 値や数式を 1 つだけ確認する
+
+`eval --in` は、既存のワークブックのシートの A1 を基点に数式を評価します。ワークブックは保存されません。計算モードは Auto なので、結果は現在の入力値を反映します。
+
+```sh
+formulon eval --in model.xlsx --sheet Summary '=B9'
+```
+
+引数が `-` のとき、`eval` は数式を標準入力から読みます。構文として解釈できない数式は、標準エラーに `formulon: eval: <message> at <line>:<column>` を出力して終了コード `65` で終了します。存在しない名前は構文エラーではなく、`=SUMM(1)` は `#NAME?` を出力して終了コード `0` で終わります。ワークブックに入れる前の数式テキストを検査するジョブでは、終了コードで判定できます。
+
+```sh
+formulon eval - < candidate-formula.txt > /dev/null
+```
+
 ## GitHub Actions 例
 
 ```yaml
@@ -65,12 +87,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v0.18.0 --repo libraz/formulon \
-            --pattern 'formulon-0.18.0-linux-x64.tar.gz*' --dir "$RUNNER_TEMP"
+          gh release download v{{ DOCS_VERSION }} --repo libraz/formulon \
+            --pattern 'formulon-{{ DOCS_VERSION }}-linux-x64.tar.gz*' --dir "$RUNNER_TEMP"
           cd "$RUNNER_TEMP"
-          sha256sum -c formulon-0.18.0-linux-x64.tar.gz.sha256
-          tar -xzf formulon-0.18.0-linux-x64.tar.gz
-          echo "$RUNNER_TEMP/formulon-0.18.0-linux-x64" >> "$GITHUB_PATH"
+          sha256sum -c formulon-{{ DOCS_VERSION }}-linux-x64.tar.gz.sha256
+          tar -xzf formulon-{{ DOCS_VERSION }}-linux-x64.tar.gz
+          echo "$RUNNER_TEMP/formulon-{{ DOCS_VERSION }}-linux-x64" >> "$GITHUB_PATH"
       - name: Snapshot formulas
         run: |
           formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --formulas model.xlsx > testdata/model.formulas.txt

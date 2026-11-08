@@ -69,7 +69,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | `addSeries(plot, patch)` | 系列を末尾に追加します。パッチには `values`（散布図では `y`）が必要です。 |
 | `removeSeries(plot, seriesIndex)` | 系列を削除します。 |
 
-パッチでは、`undefined` のフィールドは変更なし、`null` は削除を表します。Python ではパッチのフィールドがキーワード専用引数（`chart.set_plot(0, gap_width=80)`）で、既定値の `UNCHANGED` は変更なし、`None` は削除です。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。プロットの種類にないフィールドは拒否されます。`holeSize`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `nextTo`、`low`、`high`、`none` のいずれかで、`null` で既定に戻ります。色は ARGB の整数（`0xAARRGGBB`）です。
+パッチでは、`undefined` のフィールドは変更なし、`null` は削除を表します。Python ではパッチのフィールドがキーワード専用引数（`chart.set_plot(0, gap_width=80)`）で、既定値の `UNCHANGED` は変更なし、`None` は削除です。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。プロットの種類にないフィールドは拒否されます。`holeSize`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `nextTo`、`low`、`high`、`none` のいずれかで、`null` で既定に戻ります。色は入力では `'#RRGGBB'` 文字列か `Color` オブジェクトで、読み戻すと `Color` オブジェクト（`rgb` は `0xAARRGGBB`）になり、色がなければ `null` です。
 
 `setTitle` は文字列、`null`、`{ kind, text?, formula? }`（Python は `ChartTitle`）を受け取ります。`ChartTitleKind.Auto` を指定すると Excel の自動タイトルに戻ります。`setAxis` の `title` パッチにも同じタイトルオブジェクトを指定できます。マーカー記号には `x`、`star`、`plus`、`dot`、`dash` があります。`picture` マーカーは読み取れますが、マーカーパッチから設定できません。
 
@@ -106,7 +106,7 @@ const chart = ws.addChart({
 
 const props = chart.getProperties()
 const seriesIdx = props.plots[0].series[0].index
-chart.setSeries(0, seriesIdx, { fill: { color: 0xff2f6fed } })
+chart.setSeries(0, seriesIdx, { fill: { color: '#2F6FED' } })
 chart.setAxis(props.axes[1].id, { title: 'Units', min: 0 })
 chart.setPlot(0, { gapWidth: 80 })
 
@@ -129,7 +129,7 @@ with Workbook.create_default() as wb:
 
     props = chart.get_properties()
     series_idx = props.plots[0].series[0].index
-    chart.set_series(0, series_idx, fill={'color': 0xFF2F6FED})
+    chart.set_series(0, series_idx, fill={'color': '#2F6FED'})
     chart.set_axis(props.axes[1].id, title='Units', min=0)
     chart.set_plot(0, gap_width=80)
 

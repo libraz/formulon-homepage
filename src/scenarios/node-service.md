@@ -18,7 +18,7 @@ Native Node avoids copying workbook bytes into the WASM heap, but it needs a `.n
     { label: 'Validate', note: 'Byte-size policy before loading' },
     { label: 'Load bytes', note: 'Cell-count policy after loading' },
     { label: 'Set inputs and profile', note: 'Profile such as win-365-en_US' },
-    { label: 'wb.recalc()', note: 'Throws FormulonError on failure' },
+    { label: 'Recalculate', note: 'Reads do it in Auto mode; recalc() computes now' },
     { label: 'Read checks and values', note: 'Values and diagnostics' },
     { label: 'Respond', note: 'JSON, or a saved workbook' }
   ]"
@@ -49,7 +49,64 @@ Native Node avoids copying workbook bytes into the WASM heap, but it needs a `.n
   caption="Choose Native Node only when the deployment can supply the binary; formula results should match either way."
 />
 
-Native Node and WASM expose the same `Workbook` and `Sheet` methods, the same `FormulonError` failures, and the same value semantics; the one native-only method is `wb.getMemoryUsage()`. The [Surface matrix](/api/surfaces) lists where the JavaScript bindings and Python differ. The [Native Node integration](/runtimes/node-native) page shows error handling and explicit disposal for the service path.
+Native Node and WASM expose the same `Workbook` and `Sheet` methods, the same `FormulonError` failures, and the same value semantics. The [Surface matrix](/api/surfaces) lists where the JavaScript bindings and Python differ. The [Native Node integration](/runtimes/node-native) page shows error handling and explicit disposal for the service path.
+
+## A complete HTTP handler
+
+The handler below uses only `node:http`. It takes the uploaded `.xlsx` as the request body, sets an input, adds a formula, and answers with the recalculated value as JSON. The workbook is disposed in `finally` on every path.
+
+```js run:node-server
+import { createServer } from 'node:http'
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const MAX_BYTES = 10 * 1024 * 1024
+
+async function readBody(req) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > MAX_BYTES) throw new RangeError('upload too large')
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
+function reply(res, status, body) {
+  res.writeHead(status, { 'content-type': 'application/json' })
+  res.end(JSON.stringify(body))
+}
+
+const server = createServer(async (req, res) => {
+  try {
+    const bytes = await readBody(req)
+    const wb = formulon.Workbook.load(bytes)
+    try {
+      const ws = wb.sheet(0)
+      ws.setValue('A1', 100)
+      ws.setValue('D1', '=SUM(A1:C1)')
+      // Compute now, so a recalculation failure surfaces here and not in the response.
+      wb.recalc()
+      reply(res, 200, { total: ws.getValue('D1') })
+    } finally {
+      wb.dispose()
+    }
+  } catch (e) {
+    if (e instanceof formulon.FormulonError) reply(res, 422, { error: e.message })
+    else if (e instanceof RangeError) reply(res, 413, { error: e.message })
+    else reply(res, 500, { error: 'internal error' })
+  }
+})
+
+server.listen(Number(process.env.PORT))
+
+// {"total":240}
+```
+
+In the default `CalcMode.Auto`, `getValue` and `save()` compute pending cells first, so the `recalc()` call is optional there. It stays useful as the verb for "compute now": to catch a recalculation failure at a known point, or after switching to `CalcMode.Manual` to batch edits. A cell error is a value, not an exception: `JSON.stringify` of an `ExcelError` gives `{"code":1}`, so send `String(value)` (`'#DIV/0!'`) when the client needs the Excel text. To return the recalculated workbook instead, respond with `wb.save()`, which is a `Uint8Array`.
+
+A formula that does not parse throws `FormulonError` from `setValue` with the position in `e.parseError`; map it to a 4xx response. Text that comes from a user and must not become a formula goes through `ws.setText(cell, text)`.
 
 ## Service boundary
 
@@ -64,7 +121,7 @@ At the API boundary, make the conditions for reproducible recalculation explicit
 
 ## Compatibility gate
 
-Not every Microsoft 365 function can execute inside a Node service. Formulon has **511 real implementations among 526** recognized names, including state-dependent `CELL` and `INFO`. Functions that need external services or live connections, including `COPILOT`, `PY`, `IMAGE`, `WEBSERVICE`, `STOCKHISTORY`, `RTD`, and CUBE functions, are recognized but return deterministic unavailable errors.
+Not every Microsoft 365 function can execute inside a Node service. Formulon has **{{ FUNCTION_IMPLEMENTED }} real implementations among {{ FUNCTION_COUNT }}** recognized names, including state-dependent `CELL` and `INFO`. Functions that need external services or live connections, including `COPILOT`, `PY`, `IMAGE`, `WEBSERVICE`, `STOCKHISTORY`, `RTD`, and CUBE functions, are recognized but return deterministic unavailable errors.
 
 For user-uploaded workbooks, surface this as a workbook compatibility issue. For internal templates, fail CI when those functions appear in the formula snapshot unless an explicit exception exists.
 
@@ -79,5 +136,5 @@ For user-uploaded workbooks, surface this as a workbook compatibility issue. For
 
 - [Native Node integration](/runtimes/node-native) — native service deployment.
 - [WASM integration](/runtimes/wasm) — portable Node and browser-compatible deployment.
-- [Formula coverage](/compatibility/formula-coverage) — 511 / 526 real implementations and unavailable stubs.
+- [Formula coverage](/compatibility/formula-coverage) — {{ FUNCTION_IMPLEMENTED }} / {{ FUNCTION_COUNT }} real implementations and unavailable stubs.
 - [CI workbook regression](/scenarios/ci-regression) — catching upgrade drift before deploy.

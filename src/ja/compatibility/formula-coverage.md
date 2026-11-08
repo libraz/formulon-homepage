@@ -7,26 +7,26 @@ description: 'Formulon が認識する Excel 関数名のうち、ローカル�
 このページは、Formulon が認識する Excel 関数名の一覧と、各関数をローカルで評価できるかどうかを説明します。内部的には、実行時レジストリの `RegistryCatalog.CoverageReport` と、`tools/catalog/function_status.tsv` の対応状況注記に基づきます。
 
 ::: warning 認識対象は「ローカルで実行できる関数」と同じではありません
-526 という数は、Formulon が名前を認識する Excel 関数の数です。この中には `COPILOT`、`PY`、`IMAGE`、`RTD`、`STOCKHISTORY`、`WEBSERVICE`、翻訳関数、CUBE 接続関数のように、Excel 側では外部サービスやホスト固有の状態へ処理を委ねる関数も含まれます。これらは意図的に名前を認識しますが、ローカル実装済みではありません。
+{{ FUNCTION_COUNT }} という数は、Formulon が名前を認識する Excel 関数の数です。この中には `COPILOT`、`PY`、`IMAGE`、`RTD`、`STOCKHISTORY`、`WEBSERVICE`、翻訳関数、CUBE 接続関数のように、Excel 側では外部サービスやホスト固有の状態へ処理を委ねる関数も含まれます。これらは意図的に名前を認識しますが、ローカル実装済みではありません。
 :::
 
 ## 概要
 
-Formulon は **526** 件の Excel 関数名を認識します。**511 件の実装（環境依存の `CELL`、`INFO` を含む）と、15 件の未提供スタブ**に分かれます。
+Formulon は **{{ FUNCTION_COUNT }}** 件の Excel 関数名を認識します。**{{ FUNCTION_IMPLEMENTED }} 件の実装（環境依存の `CELL`、`INFO` を含む）と、{{ FUNCTION_STUBS }} 件の未提供スタブ**に分かれます。
 
 | 状態 | 件数 | 意味 |
 | --- | ---: | --- |
-| 実装済み | 511 | ローカルで評価する。`CELL`、`INFO` の結果はワークブック / ホスト状態に依存する |
-| 外部サービススタブ | 15 | 名前と引数数は認識するが、必要な外部サービスが Formulon の外にあるため、決定的な Excel エラーを返す |
-| **認識対象の合計** | **526** | |
+| 実装済み | {{ FUNCTION_IMPLEMENTED }} | ローカルで評価する。`CELL`、`INFO` の結果はワークブック / ホスト状態に依存する |
+| 外部サービススタブ | {{ FUNCTION_STUBS }} | 名前と引数数は認識するが、必要な外部サービスが Formulon の外にあるため、決定的な Excel エラーを返す |
+| **認識対象の合計** | **{{ FUNCTION_COUNT }}** | |
 
 <DiagramLayers
-  label="認識する 526 件の関数名のうち、511 件はローカルで実装済みで、15 件は外部サービスが必要なスタブとして決まった Excel エラーを返します。"
-  caption="関数名を認識していても、ローカルで実行できるとは限りません。15 件は外部サービスを必要とします。"
+  label="認識する {{ FUNCTION_COUNT }} 件の関数名のうち、{{ FUNCTION_IMPLEMENTED }} 件はローカルで実装済みで、{{ FUNCTION_STUBS }} 件は外部サービスが必要なスタブとして決まった Excel エラーを返します。"
+  caption="関数名を認識していても、ローカルで実行できるとは限りません。{{ FUNCTION_STUBS }} 件は外部サービスを必要とします。"
   :layers="[
-  { title: '認識する 526 件の関数名', nodes: [
-    { label: '511 件が実装済み', note: 'CELL・INFO を含む（ホスト状態に依存）' },
-    { label: '15 件が利用不可のスタブ', note: 'Excel のエラー値を決まった形で返す', tone: 'alt' }
+  { title: '認識する {{ FUNCTION_COUNT }} 件の関数名', nodes: [
+    { label: '{{ FUNCTION_IMPLEMENTED }} 件が実装済み', note: 'CELL・INFO を含む（ホスト状態に依存）' },
+    { label: '{{ FUNCTION_STUBS }} 件が利用不可のスタブ', note: 'Excel のエラー値を決まった形で返す', tone: 'alt' }
   ] }
 ]" />
 

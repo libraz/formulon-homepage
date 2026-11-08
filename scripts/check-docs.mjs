@@ -11,6 +11,7 @@ const walk = (directory, suffix) =>
     return entry.isDirectory() ? walk(path, suffix) : path.endsWith(suffix) ? [path] : []
   })
 const pages = walk(source, '.md').map((path) => relative(source, path))
+const facts = JSON.parse(readFileSync(join(source, 'data/facts.json'), 'utf8'))
 const english = new Set(pages.filter((path) => !path.startsWith('ja/')))
 const japanese = new Set(
   pages.filter((path) => path.startsWith('ja/')).map((path) => path.slice(3))
@@ -45,6 +46,61 @@ for (const page of pages) {
   const other = seenDescriptions[locale].get(description)
   if (other) problems.push(`Duplicate description: ${page} and ${other}`)
   else seenDescriptions[locale].set(description, page)
+}
+
+// The documented Formulon version is written once, as `{{ DOCS_VERSION }}`; a literal copy goes
+// stale at the next release. Other products' versions (formulon-cell, formulon-mcp) are theirs.
+const escaped = facts.docsVersion.replaceAll('.', '\\.')
+const hardCodedVersion = [
+  new RegExp(`(?<![\\d.])${escaped}(?![\\d.])`),
+  /@libraz\/formulon(?:\/[a-z-]+)?@\d/,
+  /\bformulon==\d/,
+  /\bformulon-\d+\.\d+\.\d+/,
+  /libraz\/formulon\/releases\/download\/v\d/,
+  /\bgit checkout v\d/
+]
+for (const page of pages) {
+  readFileSync(join(source, page), 'utf8')
+    .split('\n')
+    .forEach((line, index) => {
+      const hit = hardCodedVersion.find((pattern) => pattern.test(line))
+      if (hit) problems.push(`Hard-coded version in ${page}:${index + 1}; write {{ DOCS_VERSION }}.`)
+    })
+}
+
+// Executable fences in the start and scenario pages carry one marker: `run`, `run:node-server`
+// or `no-run`. Both languages carry the same markers in the same order, because the runner
+// executes every page under src.
+const EXECUTABLE = new Set(['js', 'mjs', 'ts', 'tsx', 'jsx', 'vue', 'html', 'python', 'py'])
+const MARKERS = new Set(['run', 'run:node-server', 'no-run'])
+const markersOf = (page) => {
+  const found = []
+  let fence = null
+  readFileSync(join(source, page), 'utf8')
+    .split('\n')
+    .forEach((line, index) => {
+      const open = /^(`{3,}|~{3,})(\S*)(?:[ \t]+(\S+))?/.exec(line)
+      if (fence) {
+        if (line.startsWith(fence)) fence = null
+        return
+      }
+      if (!open) return
+      fence = open[1]
+      if (!EXECUTABLE.has(open[2])) return
+      if (!MARKERS.has(open[3] ?? '')) {
+        problems.push(`Fence without a run marker in ${page}:${index + 1} (run, run:node-server or no-run).`)
+        return
+      }
+      found.push(`${open[2]} ${open[3]}`)
+    })
+  return found
+}
+for (const page of english) {
+  if (!/^(start|scenarios)\//.test(page)) continue
+  const en = markersOf(page)
+  const ja = japanese.has(page) ? markersOf(`ja/${page}`) : en
+  if (en.join('|') !== ja.join('|'))
+    problems.push(`Run markers differ between ${page} and ja/${page}: [${en}] against [${ja}].`)
 }
 
 if (!existsSync(output))

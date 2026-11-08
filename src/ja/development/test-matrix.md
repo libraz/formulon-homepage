@@ -74,6 +74,16 @@ make parity-test
 パリティは利用可能な実行環境同士の一致を確認します。Oracle はコアと Excel の一致を確認します。リリース前には両方の結果が必要です。
 :::
 
+## ドキュメントのスニペット {#documentation-snippets}
+
+```sh
+make docs-snippets FORMULON_DOCS_DIR=../formulon-homepage/src
+```
+
+サイトのページで `run` が付いたフェンスは、完結したスクリプトです。npm（WASM）、Native Node、Python のスニペットランナーが、`input.xlsx` を含むフィクスチャーディレクトリの作業用コピーでそれぞれを実行し、標準出力をフェンス内に書かれた期待値と比較します。期待値は、`console.log` や `print` の行末の `// value`（Python は `# value`）と、末尾に並ぶコメント行です。`run:node-server` のフェンスは `PORT` で HTTP サーバーを起動し、ランナーが `input.xlsx` を POST して応答の本文を確認します。`no-run` のフェンスは型の検査だけを行い、ブラウザー専用の DOM コードとバンドラーの設定に使います。`@libraz/formulon-native` を import する JavaScript のフェンスは native ランナーで、それ以外の JavaScript は WASM ランナーで、`python` のフェンスは Python ランナーで実行されます。
+
+ホームページの `yarn check:docs` は、フェンスの周辺の構造を検査します。`start/` と `scenarios/` の実行可能なフェンスにはマーカーがちょうど 1 つ付いていること、英語と日本語のページでマーカーが同じ順序で並ぶこと、ドキュメントのバージョンがリテラルではなく `{{ DOCS_VERSION }}` で書かれていること、description の長さが範囲内で重複がないこと、ビルド済みサイトのすべての内部リンクとアンカーが解決することを確認します。
+
 ## 診断
 
 | コマンド | 目的 |

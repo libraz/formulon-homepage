@@ -34,47 +34,46 @@ Range bounds are inclusive. The last range above contains four cells. When an AP
 
 The engine API has two levels. A `Workbook` holds the operations that concern the whole file: loading, saving, recalculation, the Excel profile, and the list of sheets. Everything that reads or writes cells of one sheet lives on a `Sheet` handle, which the workbook hands out.
 
-::: code-group
+In JavaScript:
 
-```ts [JavaScript]
-const ws = wb.sheet('Sheet1') // wb.sheet(0) selects by index
-ws.setValue('A1', 100) // A1 address
-ws.setFormula('B1', '=A1*2')
-wb.recalc()
-ws.getValue('B1') // { kind: ValueKind.Number, number: 200 }
-ws.getValue(0, 1) // the same cell by (row, col)
+```js run
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  // wb.sheet(0) selects by index
+  const ws = wb.sheet('Sheet1')
+  ws.setValue('A1', 100)
+  ws.setFormula('B1', '=A1*2')
+
+  console.log(ws.getValue('B1')) // 200
+  console.log(ws.getValue(0, 1)) // 200
+} finally {
+  wb.dispose()
+}
 ```
 
-```python [Python]
-ws = wb["Sheet1"]  # wb.sheet("Sheet1"); wb[0] selects by index
-ws.set_value("A1", 100)  # A1 address
-ws.set_formula("B1", "=A1*2")
-wb.recalc()
-ws.get_value("B1")  # Value(NUMBER, 200.0)
-ws["B1"]  # 200.0, the cell as a native Python value; ws[0, 1] is the same cell
+In Python:
+
+```python run
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    # wb.sheet("Sheet1") is the same call; wb[0] selects by index
+    ws = wb["Sheet1"]
+    ws.set_value("A1", 100)
+    ws.set_formula("B1", "=A1*2")
+
+    print(ws["B1"])  # 200.0
+    print(ws[0, 1])  # 200.0
 ```
 
-:::
-
-`wb.sheet(key)` returns the handle for one sheet, `listSheets()` returns all of them, and `addSheet(name)` and `copySheet(...)` return the handle of the new sheet. Python spells these `list_sheets()`, `add_sheet(name)`, and `copy_sheet(...)`. The key is a `SheetRef`, and every workbook method that targets a sheet accepts the same three forms:
-
-| Form | Example | Notes |
-| --- | --- | --- |
-| Index | `wb.sheet(0)` | 0-based position. An index past the last sheet fails with `StatusCode.SheetIndexOutOfRange` (Python `IndexOutOfRangeError`) |
-| Name | `wb.sheet('Data')` | Compared case-insensitively. An unknown name fails with `StatusCode.NotFound` (Python `NotFoundError`) |
-| Handle | `wb.setActiveSheet(ws)` | A `Sheet` of the same workbook. A handle of another workbook is a `TypeError` |
-
-A handle identifies a sheet, not a position or a name:
-
-- The workbook keeps one handle per sheet, so `wb.sheet(0) === wb.sheet('Sheet1')` for the sheet at index 0 named `Sheet1` (Python `is`).
-- A handle follows its sheet across add, copy, move, and rename. `ws.index` and `ws.name` report the current position and name.
-- After `removeSheet`, every use of that handle throws `StatusCode.NotFound`. After the workbook is disposed (Python: closed), every use throws `StatusCode.BindingInvalidHandle` (Python `WorkbookClosedError`).
-
-Objects other than sheets work the same way. A table, a PivotTable, a pivot cache, a chart, a picture, a shape and a slicer are handles too: `wb.table(name)`, `ws.pivot(name)`, `wb.pivotCache(id)`, `ws.chart(id)`, `ws.picture(id)`, `ws.shape(id)` and `ws.slicer(id)`. The parent keeps `add*`, `remove*`, `list*` and the lookup, and every `add*` returns the handle; an operation on the object is a method of the handle (`ws.pivot('Sales').addField(spec)`, `ws.chart(1).setTitle('Revenue')`). Chart, picture, shape and slicer share the members of `Drawing` (`ws.drawing(id)`). A handle follows its object while others are added or removed and throws `StatusCode.NotFound` once the object is gone. Python has the same classes: `formulon.Table`, `Pivot`, `PivotCache`, `Drawing`, `Picture`, `Chart`, `Shape` and `Slicer`.
+`wb.sheet(key)` returns the handle for one sheet, `listSheets()` returns all of them, and `addSheet(name)` and `copySheet(...)` return the handle of the new sheet. Python spells these `list_sheets()`, `add_sheet(name)`, and `copy_sheet(...)`; a `Workbook` is also iterable over its sheets. A sheet is addressed by index, name or handle, and a handle keeps pointing at its sheet through add, move and rename. A table, a PivotTable, a chart and the other objects are handles too. [API conventions](/guides/api-conventions) states the addressing forms and the lifetime of a handle.
 
 Every method of a handle that takes a cell accepts two forms: 0-based coordinates `(row, col)` (`setNumber(0, 1, 5)`) or one A1 string such as `B3`, `$B$3`, or `b3` (`setNumber('B3', 5)`). A method that takes a rectangle accepts `'A1:B2'` as well as a `CellRect`. An A1 address with a sheet name (`Sheet1!B3`) or more than one cell where one is expected (`B3:C4`) fails with `StatusCode.InvalidArgument`, because the handle already fixes the sheet. Python `ws["B3"]` and `ws[row, col]` read and write native values.
 
-Reads return the value cached by the last full `recalc()`. A formula cell written after that recalculation reads as blank, and a cell whose precedent changed keeps its old result, until `recalc()` runs again. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) reports whether edits are waiting for that recalculation.
+A read returns a native value: `null` (Python `None`) for a blank cell, a number, a boolean or a string, and an `ExcelError` for an Excel error. In the default `Auto` calculation mode a read computes pending cells first. [Editing and recalculation](#editing-and-recalculation) covers the other modes.
 
 ## A formula, its value, and its display are different
 
@@ -84,44 +83,48 @@ Consider `A1` containing `100` and `B1` containing `=A1*2`:
 | --- | --- | --- |
 | Literal input | `100` in A1 | A stored number; it is not a formula |
 | Formula text | `=A1*2` in B1 | The expression the engine evaluates |
-| Calculated value | `200` in B1 after recalculation | The result held in the formula cell's cache |
+| Calculated value | `200` in B1 after calculation | The result held in the formula cell's [cached value](/glossary) |
 | Number format | `0.00` | A rule for displaying a number |
 | Display text | `200.00` | The formatted string; the underlying value is still the number `200` |
 
-An error such as `#DIV/0!` is also a spreadsheet value. It differs from a host API failure such as an invalid sheet index, which throws `FormulonError` (Python raises `FormulonError`). See [Error model](/compatibility/errors).
+An error such as `#DIV/0!` is also a spreadsheet value, read as an `ExcelError`. It differs from a host API failure such as an invalid sheet index or formula text that does not parse, which throws `FormulonError` (Python raises `FormulonError` or a subclass). See [Error model](/compatibility/errors).
 
-## Editing and recalculation are separate steps
+## Editing and recalculation
 
-Changing A1 to `150` makes B1 need recalculation. On the direct engine API, reading or saving the workbook does not itself run the calculation. Call `recalc()` before expecting B1 to contain `300`; it throws if the recalculation fails.
+Changing A1 to `150` makes B1 need recalculation. The calculation mode decides when that happens:
+
+- In `Auto`, the default, the next read or `save` computes the pending cells first, so B1 reads `300` with no extra call.
+- In `Manual`, a read returns the cached value, and B1 keeps `200` until `recalc()` runs.
+- `recalc()` computes the pending cells now, in either mode.
 
 <DiagramFlow
   :steps="[
     { label: 'Write input', note: 'A1 becomes 150' },
-    { label: 'Recalculate', note: 'B1 evaluates A1 × 2' },
-    { label: 'Read result', note: 'B1 is 300' },
+    { label: 'Read result', note: 'Auto mode computes B1 first' },
+    { label: 'B1 is 300', note: 'A1 × 2' },
     { label: 'Save bytes', note: 'host writes the output file' }
   ]"
-  label="A direct engine edit followed by recalculation, reading, and saving"
-  caption="On the direct engine API, reading or saving never recalculates; call recalc() first."
+  label="A direct engine edit followed by a read that computes the pending cell, and saving"
+  caption="In Auto mode a read or save computes pending cells; in Manual mode call recalc() to choose when."
 />
 
-Loading a file initially reads the cached values stored in it. Full recalculation updates the workbook; partial recalculation updates the requested output cells and the inputs they depend on, leaving unrelated results pending. Cell and MCP can call recalculation as part of their higher-level operations; check those operations' defaults rather than assuming every read recalculates. See [Workbook lifecycle](/workbook/lifecycle), [Recalculation](/workbook/recalculation), and [MCP workflow](/mcp/workflow).
+Loading a file marks its formulas pending, so the first read or `save` recomputes them; to read the values stored in the file, switch to `Manual` right after loading. Full recalculation updates the workbook; partial recalculation updates the requested output cells and the inputs they depend on, leaving unrelated results pending. Cell and MCP call recalculation as part of their higher-level operations; check those operations' defaults rather than assuming every read recalculates. See [Workbook lifecycle](/workbook/lifecycle), [Recalculation](/workbook/recalculation), and [MCP workflow](/mcp/workflow).
 
 ## Three settings called “profile” or “locale”
 
 | Setting | What it changes |
 | --- | --- |
-| Excel profile, such as `win-365-en_US` | Calculation behavior, text comparison, and locale-sensitive formatting |
+| [Excel profile](/glossary), such as `win-365-en_US` | Calculation behavior, text comparison, and locale-sensitive formatting |
 | Cell UI locale, such as `en` or `ja` | Translated controls; `setLocale()` also coordinates the mounted workbook's Excel profile |
 | Cell UI profile, such as `embedded` or `full` | Which spreadsheet controls and features are shown |
 
 These settings do not select the host language or package. A UI profile selects controls independently of calculation compatibility and translation.
 
-Stored formulas use invariant English names. A displayed formula can be localized and converted back before storage. The Excel profile is a runtime setting that must be applied again after loading; choosing it does not translate stored formulas. See [Formula language](/workbook/language) and the [language switching demo](/cell/language-switching).
+Stored formulas use invariant English names. A displayed formula can be localized and converted back before storage. The Excel profile is a runtime setting (`setProfileId`, Python `set_profile_id`) that must be applied again after loading; choosing it does not translate stored formulas. See [Formula language](/workbook/language) and the [language switching demo](/cell/language-switching).
 
 ## One set of rules for JavaScript and Python
 
-The two APIs follow the same conventions: range arguments, `update` as a partial change, unknown keys that throw, lookups that return `null` or throw `NotFound`, and a workbook you release with `dispose()`. Learn a rule on one method and it holds for the rest of the family and in the other language. [API conventions](/start/api-rules) states each rule with an example.
+The two APIs follow the same conventions: range arguments, `update` as a partial change, unknown keys that throw, lookups that return `null` or throw `NotFound`, and a workbook you release with `dispose()`. Learn a rule on one method and it holds for the rest of the family and in the other language. [API conventions](/guides/api-conventions) states each rule with an example.
 
 ## Continue with one working example
 

@@ -35,7 +35,7 @@ Read means Formulon can parse the structure. Write means it can emit it. Preserv
   ] }
 ]" />
 
-The CLI picks the output container from the `-o` file extension. Bindings pick it from the explicit `WorkbookFormat` passed to `save(format)` (Python: `save(format=...)`), which defaults to XLSX; Python `save(path)` also picks XLSB for a `.xlsb` extension when no `format` is given. Readers inspect package contents, so a file name does not select the input format.
+`formulon recalc` picks the output container from the `-o` extension, which must be `.xlsx` or `.xlsb`; any other name needs `--format xlsx|xlsb` and otherwise exits 64. Bindings pick it from the explicit `WorkbookFormat` passed to `save(format)` (Python: `save(format=...)`), which defaults to XLSX; Python `save(path)` picks the format from a `.xlsx` or `.xlsb` extension and refuses any other extension unless `format=` is given; in JavaScript, `save('xlsb')` writes XLSB. Readers inspect package contents, so a file name does not select the input format.
 
 ## Load limits
 

@@ -39,16 +39,18 @@ with Workbook.create_default() as wb:
 
 `wb.getActiveSheet()` はワークブックが開くシートの `Sheet` ハンドルを返し、`wb.setActiveSheet(sheet)` で変更します。Python では `get_active_sheet()` と `set_active_sheet(sheet)` です。アクティブなシートはシートの挿入、削除、移動に追随し、設定すると `tabSelected` もそのシートへ移ります。非表示または完全非表示のシートは `StatusCode.InvalidArgument` で拒否されます。アクティブなシートを非表示にするか削除すると、右隣の表示中のシートが、なければ左側で最も近い表示中のシートがアクティブになります。表示中の唯一のシートを非表示にするか削除する操作は `StatusCode.InvalidArgument` で失敗し、ワークブックは変更されません。唯一のシートの削除は `StatusCode.CannotRemoveLastSheet` で失敗します。
 
-Excel プロファイルから作成したワークブックに追加したシートは、最初のシートの行メトリクス、ページ余白、`phoneticPr` を引き継ぎます。これらは作成時点で固定されるため、後からプロファイルを変更（`wb.setExcelProfileId()` / `wb.set_excel_profile_id()`）しても、追加するシートが受け取る内容は変わりません。プレーンなワークブックと読み込んだワークブックは、何も引き継がないシートを追加します。
+Excel プロファイルから作成したワークブックに追加したシートは、最初のシートの行メトリクス、ページ余白、`phoneticPr` を引き継ぎます。これらは作成時点で固定されるため、後からプロファイルを変更（`wb.setProfileId()` / `wb.set_profile_id()`）しても、追加するシートが受け取る内容は変わりません。プレーンなワークブックと読み込んだワークブックは、何も引き継がないシートを追加します。
+
+`wb.copySheet(source, insertBefore, newName)` はシートを複製し、新しい `Sheet` を返します。`insertBefore` はコピーが入る位置の番号です。`wb.copySheet('Data', wb.listSheets().length, 'Data copy')` で最後のシートの後ろに追加でき、Python の `copy_sheet('Data', None, 'Data copy')` も同じです。`ws.getTabColor()` はタブの色を `Color` で返し、色がなければ `null` です。`ws.setTabColor(color)` は `'#RRGGBB'` 文字列か `Color` を受け取り、`null` で色を外します。Python では `get_tab_color()` と `set_tab_color()` です。`wb` はシートを順に返すイテラブルで、`for (const ws of wb)`、`for ws in wb` と書けます。
 
 ## セル
 
-`Sheet` ハンドルで種類ごとに値を設定し、再計算してからキャッシュ済みの結果を読み出します。各例は、そのコードブロック内でワークブックのライフサイクルを完結させています。
+`Sheet` ハンドルで値を設定し、そのまま読み出します。各例は、そのコードブロック内でワークブックのライフサイクルを完結させています。
 
 ::: code-group
 
-```ts [JavaScript]
-import createFormulon, { ValueKind } from '@libraz/formulon'
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
@@ -58,13 +60,18 @@ ws.setBool('B1', true)
 ws.setText('C1', 'sku-001')
 ws.setFormula('D1', '=SUM(A1:A10)')
 ws.setBlank('E1')
-wb.recalc()
-const result = ws.getValue('D1')
-if (result.kind === ValueKind.Number) console.log(result.number) // 10
-console.log(ws.getValue('C1')) // { kind: 3, text: 'sku-001' }
+ws.setValue('F1', '=A1*2') // 先頭が "=" の文字列は数式
+ws.setValue('G1', new Date(Date.UTC(2026, 7, 19)))
+console.log(ws.getValue('D1')) // 10
+console.log(ws.getValue('C1')) // sku-001
+console.log(ws.getValue('F1')) // 20
+console.log(ws.getDate('G1')) // 2026-08-19T00:00:00.000Z
+console.log(ws.getTypedValue('G1')) // { kind: 1, number: 46253 }
 ```
 
 ```python [Python]
+import datetime
+
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
@@ -74,31 +81,44 @@ with Workbook.create_default() as wb:
     ws.set_text("C1", "sku-001")
     ws.set_formula("D1", "=SUM(A1:A10)")
     ws.set_blank("E1")
-    wb.recalc()
-    print(ws.get_value("D1").to_python())  # 10.0
+    ws["F1"] = "=A1*2"  # 先頭が "=" の文字列は数式
+    ws["G1"] = datetime.date(2026, 8, 19)
+    print(ws["D1"])  # 10.0
+    print(ws["C1"])  # sku-001
+    print(ws["F1"])  # 20.0
+    print(ws.get_date("G1"))  # 2026-08-19 00:00:00
+    print(ws.get_typed_value("G1"))  # Value(NUMBER, 46253.0)
 ```
 
 :::
 
-::: warning 数式を設定しても、その場では計算されない
-`setFormula()` はモデルを書き換えるだけです。結果は `recalc()`（または `ws.recalcViewport()`）を呼ぶまで `Blank` のままになります。編集後に値を読むホストは必ず再計算を実行してください。再計算が保留中かどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で分かります。
+読み出し値はネイティブ値です。空白セルは `null`（Python は `None`）、数値は数値（Python は `float`）、ほかに真偽値、文字列、`ExcelError`、2 次元配列が返ります。種類が重要な場合は、`kind` を持つ型付きの `Value` を返す `getTypedValue` / `get_typed_value` を使います。たとえば空白セルと空文字列の区別です。Auto 計算モードでは、読み出しの前に再計算待ちのセルを計算するので、編集と読み出しの間に `recalc()` は要りません。詳しくは [再計算](/ja/workbook/recalculation) を参照してください。
+
+`ws.setValue(cell, value)`（Python は `ws["A1"] = value`）は、数値、文字列、真偽値、`null`、`Date`（Python は `date`、`datetime`、`time`）を、対応する型付きの設定メソッドで保存します。`=` で始まる文字列は数式で、`setFormula` と同じ経路で入力され、同じ失敗の仕方をします。`'='` だけの文字列は構文エラーです。`+`、`-`、`@`、全角の `＝` で始まる文字列は文字列として保存されます。信頼できないテキストは、必ず文字列として保存する `ws.setText(cell, text)` / `set_text` に渡してください。
+
+`Date` や Python の日付は、ワークブックの日付システム（`getDate1904()`）に従ったシリアル値で保存されます。セルの書式が標準のときは日付の書式も付き、0 時ちょうどの日付は `m/d/yyyy`（組み込み ID 14）、日時は `m/d/yyyy h:mm`（ID 22）、Python の `time` は `h:mm:ss`（ID 21）になります。数値書式がすでにあるセルはそれを保ちます。JavaScript は `Date` の UTC 成分を読みます。`ws.getDate(cell)` / `get_date` は `Date`（Python は `datetime`）を返し、空のセルでは `null`、数値でないセルでは `InvalidArgument` を投げます。
+
+::: tip 数式を設定しても、その場では計算されない
+`setFormula()` はモデルを書き換えるだけで、次に値を読むまでそのセルは計算待ちです。計算が保留中かどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で分かります。Manual 計算モードでは、`recalc()` を呼ぶまでセルは `null` と読まれます。
 :::
 
 ## 範囲を調べる
 
 `ws.getFormula(row, col)`（または `ws.getFormula('B3')`）は入力時の文字列ではなく、Excel が保存する表記へ正規化した A1 形式の数式を返します。たとえば、`1.50` は `1.5`、数値リテラルに接する単項の `+5` は `5` になり、Excel が削除する空白も取り除かれます。動的配列以前の数式には Excel の暗黙の交差 `@` が含まれます。この正規化は定義名、条件付き書式、入力規則の数式にも適用されます。戻り値には常に先頭の `=` が付きます。`ws.getFormulaR1C1(row, col)` は保存された数式を解析し、セルを基準にした R1C1 形式へ整形し、こちらも先頭に `=` が付きます。どちらも文字列を返し、数式がない場合は `null` です。Python は `get_formula()` / `get_formula_r1c1()` を使い、文字列か `None` を返します。
 
-公開されている数式設定メソッドは、空でない不正な数式をワークブックへ変更を加える前に拒否します。セル数式、定義名、条件付き書式の数式、入力規則の数式では、`FormulonError`（`StatusCode.ParserUnexpectedToken`、1000）を投げます。入力時にはタブ、復帰文字、組み込み関数名と `(` の間の空白も拒否します。Excel の数値範囲外にあるゼロ以外の数値リテラル（`1E308`、`1E-310` など）は、計算時に `#NUM!` や `0` になる代わりに同じエラーになります。入力ファイルにすでに保存されていた不正な数式はラウンドトリップのため文字列を保持し、評価すると `#NAME?` になり、`getFormulaR1C1()` は `StatusCode.ParserUnexpectedToken` を投げます。数式設定メソッドがこの状態を作ることはありません。
+公開されている数式設定メソッドは、空でない不正な数式をワークブックへ変更を加える前に拒否します。セル数式、定義名、条件付き書式の数式、入力規則の数式では、パーサーのステータス（1000〜1014。多くは `StatusCode.ParserUnexpectedToken`）の `FormulonError` を投げ、`parseError`（`{ code, start, end, line, column }`）を伴います。`code` は `ParseErrorCode`、`start` と `end` は渡したテキストへの UTF-16 オフセットです。Python は `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`）を送出し、`parse_error`、`parse_error_code`、`start`、`end`、`line`、`column` を持ちます。入力時にはタブ、復帰文字、組み込み関数名と `(` の間の空白も拒否します。Excel の数値範囲外にあるゼロ以外の数値リテラル（`1E308`、`1E-310` など）は、計算時に `#NUM!` や `0` になる代わりに `StatusCode.ParserInvalidNumber` になります。`wb.parseReference(text)`（Python は `parse_reference`）は、参照ではないテキストに `null` を返さず `StatusCode.ParserInvalidReference` を投げます。入力ファイルにすでに保存されていた不正な数式はラウンドトリップのため文字列を保持し、評価すると `#NAME?` になり、`getFormulaR1C1()` は `StatusCode.ParserUnexpectedToken` を投げます。数式設定メソッドがこの状態を作ることはありません。それ以外で `#NAME?` になるのは、構文は正しく未知の名前を参照している数式です。
 
-`ws.getCellsInRange(range, cursor, limit)`（range は `CellRect` か `'A1:B2'`）は `{ cells, nextCursor }` を行順で返します。各セルには `row`、`col`、`formula`、現在のキャッシュ値 `value` があります。範囲は `firstRow`、`firstCol`、`lastRow`、`lastCol` で指定し、両端を含みます。最初はカーソルを省略し、以後は `nextCursor` を渡して、`null` になったら終了します。`limit` を省略するか `0` にすると、最大 65,536 件を取得します。数式、空白以外の値、スピル先のセルが対象で、書式だけの空白セルは含みません。最新の数式値が必要なら、列挙の前に再計算してください。
+`ws.getCellsInRange(range, cursor, limit)`（range は `CellRect` か `'A1:B2'`）は `{ cells, nextCursor }` を行順で返します。各セルには `row`、`col`、`formula`、現在の値 `value`（ネイティブ値）があります。範囲は `firstRow`、`firstCol`、`lastRow`、`lastCol` で指定し、両端を含みます。最初はカーソルを省略し、以後は `nextCursor` を渡して、`null` になったら終了します。`limit` を省略するか `0` にすると、最大 65,536 件を取得します。数式、空白以外の値、スピル先のセルが対象で、書式だけの空白セルは含みません。Auto 計算モードでは、列挙の前に再計算待ちのセルを計算します。
 
 Python の `ws.get_cells_in_range(cell_range, cursor=None, limit=None)` は `CellRect` を受け取り、`cells` と `next_cursor` を持つ `CellsInRange` を返します。終了時のカーソルは `None` です。カーソルはページ番号ではなく、続きから読み出すための値として扱ってください。JavaScript のカーソルは非負の安全な整数である必要があります。`ws.getMergesInRange(range)` / `get_merges_in_range()` は指定矩形と交差する結合範囲を列挙します。
 
 `wb.listExternalLinks()` / `wb.list_external_links()` は外部リンクレコードをファイル内の順序で列挙します。C 層では `fm_workbook_get_external_link_count` と `fm_workbook_get_external_link` を使います。セル、定義名、条件付き書式、入力規則の数式に未登録のブックを角括弧形式またはパス形式で書くと、既存リンクの番号を変えずにレコードを追加します。大文字・小文字だけが異なる既存ブックは同じレコードを再利用します。
 
-`ws.listCells(range?)` は、値または数式を持つセルを、シート全体か 1 つの範囲（`CellRect` または `'A1:B2'`）について行優先の順に `RangeCell[]` で返します。対象は数式セル、空でない値、スピル先のセルです。`setBlank` で書き込んだセルや書式だけのセルなど、空白のセルは含みません。Python の `list_cells()` は `Cell` レコードを返します。`getCellsInRange` と違ってカーソルも上限もなく、シートのセルを列挙する方法はこれだけで、件数とインデックスの組はありません。ブロックを密な配列で読むには `ws.getValues(range)` / `get_values(range)`（[A1 アドレスとブロックの読み書き](/ja/api/wasm#a1) を参照）、書くには `ws.setValues(a1, values)` を使います。
+`ws.listCells(range?)` は、値または数式を持つセルを、シート全体か 1 つの範囲（`CellRect` または `'A1:B2'`）について行優先の順に `RangeCell[]` で返します。各 `RangeCell` は `row`、`col`、`formula`、`value`（ネイティブ値）、`kind`（値の `ValueKind`）を持ちます。対象は数式セル、空でない値、スピル先のセルです。`setBlank` で書き込んだセルや書式だけのセルなど、空白のセルは含みません。Python の `list_cells()` は `RangeCell` レコードを返します。`getCellsInRange` と違ってカーソルも上限もなく、シートのセルを列挙する方法はこれだけで、件数とインデックスの組はありません。ブロックを密な配列で読むには `ws.getValues(range)` / `get_values(range)`（[A1 アドレスとブロックの読み書き](/ja/api/wasm#a1) を参照）、書くには `ws.setValues(a1, values)` を使います。
 
-3 つの読み取りの使い分けは次のとおりです。空白も含めてすべての位置に値の入った密な格子が欲しいときは `getValues`、中身のあるセルだけを列挙したいときは `listCells`、大きな範囲をカーソルと上限でページングしたいときは `getCellsInRange` を使います。
+`ws.getUsedRange()` / `get_used_range()` は値を持つセルを囲む `CellRect` を返し、空のシートでは `null`（`None`）です。`ws.iterRows(range?)` / `iter_rows(range=None)` はシート全体または 1 つの範囲を 1 行ずつ、ネイティブ値の配列として返します。格子全体を作らずに処理できます（`for (const row of ws.iterRows('A1:C100'))`）。
+
+読み取りの使い分けは次のとおりです。空白も含めてすべての位置に値の入った密な格子が欲しいときは `getValues`、中身のあるセルだけを列挙したいときは `listCells`、行を保持せずに順に流したいときは `iterRows`、大きな範囲をカーソルと上限でページングしたいときは `getCellsInRange` を使います。`getTypedValues(range)` / `get_typed_values(range)` は `getValues` の要素を型付きの `Value` にしたものです。
 
 ## 構造編集
 
@@ -106,14 +126,31 @@ Python の `ws.get_cells_in_range(cell_range, cursor=None, limit=None)` は `Cel
 
 ::: code-group
 
-```ts [JavaScript]
-ws.insertRows(5, 2) // start row, count
-ws.deleteColumns(3, 1) // start column, count
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValues('A1', [[1], [2], [3]])
+ws.setFormula('D1', '=SUM(A1:A3)')
+ws.insertRows(1, 2) // 開始行, 個数
+console.log(ws.getFormula('D1'), ws.getValue('D1')) // =SUM(A1:A5) 6
+ws.deleteColumns(0, 1) // 開始列, 個数
+console.log(ws.getFormula('C1')) // =SUM(#REF!)
 ```
 
 ```python [Python]
-ws.insert_rows(5, 2)  # start row, count
-ws.delete_columns(3, 1)  # start column, count
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:A3"] = [[1], [2], [3]]
+    ws["D1"] = "=SUM(A1:A3)"
+    ws.insert_rows(1, 2)  # 開始行, 個数
+    print(ws.get_formula("D1"), ws["D1"])  # =SUM(A1:A5) 6.0
+    ws.delete_columns(0, 1)  # 開始列, 個数
+    print(ws.get_formula("C1"))  # =SUM(#REF!)
 ```
 
 :::
@@ -132,39 +169,44 @@ ws.delete_columns(3, 1)  # start column, count
 
 ::: code-group
 
-```ts [JavaScript]
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 ws.setValues('A1', [[10], [20], [30]])
-wb.setDefinedName({ name: 'Sales', formula: 'Sheet1!$A$1:$A$3' }) // workbook scope
-wb.setDefinedName({ name: 'Rate', formula: '0.1', localSheetId: 0 }) // local to sheet 0
+wb.setDefinedName({ name: 'Sales', formula: 'Sheet1!$A$1:$A$3' }) // ブック全体のスコープ
+wb.setDefinedName({ name: 'Rate', formula: '0.1', scope: 0 }) // シート 0 に限定
 ws.setFormula('B1', '=SUM(Sales)*(1+Rate)')
-ws.addMerge({ firstRow: 4, firstCol: 0, lastRow: 4, lastCol: 2 })
+ws.addMerge('A5:C5')
 ws.addHyperlink('A6', { target: 'https://formulon.libraz.net', display: 'Docs' })
 ws.addHyperlink('A7', { target: null, display: 'Back to top', location: 'Sheet1!A1' })
-ws.setRowHidden(2, 2, true) // first row, last row
-ws.setColumnOutline(3, 5, 1) // first column, last column, level
-wb.recalc()
-console.log(ws.getValue('B1').number) // 66
+ws.setRowHidden(2, 2, true) // 先頭行, 末尾行
+ws.setColumnOutline(3, 5, 1) // 先頭列, 末尾列, レベル
+console.log(ws.getValue('B1')) // 66
 ```
 
 ```python [Python]
-from formulon import CellRect, DefinedNameInput
+from formulon import DefinedNameInput, Workbook
 
-ws.set_values("A1", [[10], [20], [30]])
-wb.set_defined_name(DefinedNameInput("Sales", "Sheet1!$A$1:$A$3"))  # workbook scope
-wb.set_defined_name(DefinedNameInput("Rate", "0.1", local_sheet_id=0))  # local to sheet 0
-ws.set_formula("B1", "=SUM(Sales)*(1+Rate)")
-ws.add_merge(CellRect(4, 0, 4, 2))
-ws.add_hyperlink("A6", target="https://formulon.libraz.net", display="Docs")
-ws.add_hyperlink("A7", target=None, display="Back to top", location="Sheet1!A1")
-ws.set_row_hidden(2, 2, True)
-ws.set_column_outline(3, 5, 1)
-wb.recalc()
-print(ws.get_value("B1").to_python())  # 66.0
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:A3"] = [[10], [20], [30]]
+    wb.set_defined_name(DefinedNameInput("Sales", "Sheet1!$A$1:$A$3"))  # ブック全体のスコープ
+    wb.set_defined_name(DefinedNameInput("Rate", "0.1", scope=0))  # シート 0 に限定
+    ws["B1"] = "=SUM(Sales)*(1+Rate)"
+    ws.add_merge("A5:C5")
+    ws.add_hyperlink("A6", target="https://formulon.libraz.net", display="Docs")
+    ws.add_hyperlink("A7", target=None, display="Back to top", location="Sheet1!A1")
+    ws.set_row_hidden(2, 2, True)
+    ws.set_column_outline(3, 5, 1)
+    print(ws["B1"])  # 66.0
 ```
 
 :::
 
-- `wb.setDefinedName({ name, formula, localSheetId, comment, hidden })` は名前を 1 つ書き込みます。`localSheetId` を省略するか `null` にするとワークブックスコープ、それ以外は 0 始まりのシート番号です。名前の数式は先頭の `=` の有無を問わず受け付け、読み戻しでは `=` が付きます。`==` で始まる数式は `StatusCode.ParserUnexpectedToken` で、空の数式は `StatusCode.InvalidArgument` で拒否されます（名前の削除は `wb.removeDefinedName(name, scope?)` を使います）。`wb.listDefinedNames()` は名前を `localSheetId` 付きで列挙し、`wb.getDefinedName(name, scope?)` は 1 件を返します（なければ `null`）。`scope` はシートスコープの名前では `SheetRef`（番号、名前、`Sheet`）で、ワークブックスコープなら `null` か省略です。Python では `set_defined_name(DefinedNameInput(...))`、`list_defined_names()`、`get_defined_name(name, scope=None)` を使います。
+- `wb.setDefinedName({ name, formula, scope, comment, hidden })` は名前を 1 つ書き込みます。`scope` にシート（`SheetRef`: 番号、名前、`Sheet`）を渡すとそのシートに限定した名前になり、省略するか `null` にするとワークブックスコープです。名前の数式は先頭の `=` の有無を問わず受け付け、読み戻しでは `=` が付きます。`==` で始まる数式は `StatusCode.ParserUnexpectedToken` で、空の数式は `StatusCode.InvalidArgument` で拒否されます（名前の削除は `wb.removeDefinedName(name, scope?)` を使います）。`wb.listDefinedNames()` は名前を `localSheetId`（ワークブックスコープなら `null`）付きで列挙し、`wb.getDefinedName(name, scope?)` は 1 件を返します（なければ `null`）。`scope` は `setDefinedName` と同じ値を受け取ります。Python では `set_defined_name(DefinedNameInput(...))`、`list_defined_names()`、`get_defined_name(name, scope=None)` を使います。
 - `comment` と `hidden` は同じレコードの一部です。同じスコープに既にある名前を書き込むと名前全体が置き換えられるため、省略した `comment` や `hidden` は既定値（コメントなし・表示）に戻ります。数式だけを変える場合も属性を渡し直してください。
 - `ws.listMerges()` はシート上の結合をすべて返します。`ws.removeMerge(range)`（`'A1:B2'` も可）は範囲と重なる結合をすべて削除し、重なるものがなければ `StatusCode.NotFound` を投げます。`ws.clearMerges()` はすべてを削除します。
 - ハイパーリンクは、外部リンクなら `target` に URL を渡し、ブック内のリンクなら `target` を `null` にして `location` に A1 形式の移動先を渡します。`ws.listHyperlinks()` で読み出し（ブック内のリンクの `target` は空文字列です）、`ws.removeHyperlink(row, col)`（`removeHyperlink('A6')` も可）で 1 つを削除し、そのセルにリンクがなければ `StatusCode.NotFound` を投げます。`ws.clearHyperlinks()` はすべてを削除します。
@@ -176,17 +218,17 @@ Python では各メソッドの snake_case 名を使います。
 
 ## レイアウト・書式・メタデータ
 
-`Workbook.createDefault()`（および `fm_workbook_create_default`）は、Excel の最小スタイル表から始まります。フォント、罫線、セルスタイルのインデックス `0` と、塗りつぶしのインデックス `0`（`none`）、`1`（`gray125`）が最初から存在します。そのため、重複しない最初の `wb.addFont()` / `wb.addBorder()` は `1`、新しい最初の `wb.addFill()` は `2` を返します。CJK ロケールの `createForProfile()` ではインデックス `1` にふりがなフォントがすでに存在する場合があるため、スタイル表が空だと仮定せず、返り値のインデックスを使ってください。
+`Workbook.createDefault()`（および `fm_workbook_create_default`）は、Excel の最小スタイル表から始まります。フォント、罫線、セルスタイルのインデックス `0` と、塗りつぶしのインデックス `0`（`none`）、`1`（`gray125`）が最初から存在します。そのため、重複しない最初の `wb.ooxml.addFont()` / `wb.ooxml.addBorder()` は `1`、新しい最初の `wb.ooxml.addFill()` は `2` を返します。CJK ロケールの `createForProfile()` ではインデックス `1` にふりがなフォントがすでに存在する場合があるため、スタイル表が空だと仮定せず、返り値のインデックスを使ってください。
 
-`wb.setDefaultFont()` はフォントスロット `0` を置き換えます。`wb.setFont()` は既存の任意のフォントスロットをその場で置き換えます。`Font.scheme` はテーマフォントへのリンクを読み込みと保存で保持します。セルの実効書式には行や列の設定も使われますが、セルに明示したスタイル `0` はそれらに優先し、書式未設定とは区別されます。
+パーツ単位のメンバー（フォント、塗り、罫線、数値書式、XF の各テーブル、差分書式、名前付きスタイル、パススルーパーツ）は `wb.ooxml` に、セル・行・列の XF インデックスやワークシート要素の XML 断片は `ws.ooxml` にあります（Python は `wb.ooxml.get_font(...)`、`ws.ooxml.get_auto_filter_xml()`）。`wb.setDefaultFont()` はフォントスロット `0` を置き換えます。`wb.ooxml.setFont()` は既存の任意のフォントスロットをその場で置き換えます。`Font.scheme` はテーマフォントへのリンクを読み込みと保存で保持します。セルの実効書式には行や列の設定も使われますが、セルに明示したスタイル `0` はそれらに優先し、書式未設定とは区別されます。
 
-`ws.setCellFormat(range, patch)` は、セルの書式を設定する高レベルの方法です。1 回の呼び出しで、数値書式、フォント、塗り、罫線、配置、保護のパッチを範囲内のすべてのセルにマージし、`ws.getCellFormat(cell)` は結果の `CellFormat` を読み取ります。省略したキーは値を保ち、`null`（Python は `None`）は消去できるキーを消去します。列全体（`"D:D"`）、行全体（`"3:3"`）、シート全体の範囲は、その軸に書式を設定するので、あとからそこに入力したセルにも書式が付きます。同じ書式は 1 つのスタイルレコードを共有するため、以下のインデックスを使う呼び出しは、`cellXfs` を自分で管理するコード向けです。Python では `ws.set_cell_format(rect, number_format=..., font={...})` と書きます。[よくある作業](/ja/start/tasks#_3-セルの書式を設定する)も参照してください。
+`ws.setCellFormat(range, patch)` は、セルの書式を設定する高レベルの方法です。1 回の呼び出しで、数値書式、フォント、塗り、罫線、配置、保護のパッチを範囲内のすべてのセルにマージし、`ws.getCellFormat(cell)` は結果の `CellFormat` を読み取ります。省略したキーは値を保ち、`null`（Python は `None`）は消去できるキーを消去します。列全体（`"D:D"`）、行全体（`"3:3"`）、シート全体の範囲は、その軸に書式を設定するので、あとからそこに入力したセルにも書式が付きます。同じ書式は 1 つのスタイルレコードを共有するため、`wb.ooxml` と `ws.ooxml` にある以下のインデックスを使う呼び出しは、`cellXfs` を自分で管理するコード向けです。列や行の書式は `ws.setCellFormat('B:B', patch)`、`ws.setCellFormat('3:3', patch)` で設定します。パッチ内の色は `'#RRGGBB'` 文字列か `Color` です。Python では `ws.set_cell_format(range, number_format=..., font={...})` と書きます。[よくある作業](/ja/start/tasks#セルの書式を設定する)も参照してください。
 
-`ws.setColumnStyle()` / `set_column_style()` と `ws.setRowStyle()` / `set_row_style()` は、両端を含む列または行の範囲 `(first, last, xfIndex)` にスタイル XF を設定します。`clearColumnStyle()` / `clearRowStyle()` はそのスタイル設定だけを削除し、範囲の幅または高さ、非表示、アウトラインの属性を保持します。後から書き込む未設定セルは列または行のスタイルを受け取り、両方が範囲を覆う場合は行のスタイルが優先されます。
+`ws.ooxml.setColumnStyle()` / `set_column_style()` と `ws.ooxml.setRowStyle()` / `set_row_style()` は、両端を含む列または行の範囲 `(first, last, xfIndex)`、または A1 形式の範囲（`'B:D'`、`'3:5'`）とインデックスでスタイル XF を設定します。`ws.ooxml.getColumnStyle()` と `getRowStyle()` はインデックスを読み戻し、なければ `null` です。`clearColumnStyle()` / `clearRowStyle()` はそのスタイル設定だけを削除し、範囲の幅または高さ、非表示、アウトラインの属性を保持します。後から書き込む未設定セルは列または行のスタイルを受け取り、両方が範囲を覆う場合は行のスタイルが優先されます。
 
-`ws.setCellXfIndex(row, col, 0)` は明示的な標準スタイルであり、行や列のスタイルに優先します。`ws.clearCellXfIndex()` / `clear_cell_xf_index()` はセルの直接指定を削除し、空白セルが再び行または列のスタイルを継承できるようにします。値、数式、コメントは保持され、存在しないセルは作成されません。空白でないセルは既定 XF の所有を維持します。`ws.getEffectiveStyle(row, col).source` / `get_effective_style(row, col).source` で、継承したスタイルとセルの直接指定を区別できます。
+`ws.ooxml.setCellXfIndex(row, col, 0)` は明示的な標準スタイルであり、行や列のスタイルに優先します。`ws.ooxml.clearCellXfIndex()` / `clear_cell_xf_index()` はセルの直接指定を削除し、空白セルが再び行または列のスタイルを継承できるようにします。値、数式、コメントは保持され、存在しないセルは作成されません。空白でないセルは既定 XF の所有を維持します。`ws.getEffectiveStyle(row, col).source` / `get_effective_style(row, col).source` で、継承したスタイルとセルの直接指定を区別できます。
 
-JavaScript の `wb.setCellStyle(record)` は `name`、`xfId`、`builtinId`、`iLevel`、`hidden`、`customBuiltin` を受け取ります。Python は snake_case のフィールドを持つ `CellStyle` を `set_cell_style()` に渡します。XF はセル XF ではなく、名前付きスタイルの基底を指定します。`wb.removeCellStyle(name)` / `remove_cell_style(name)` で名前付きスタイルを削除できます。テーマ、解決済みの色、実効書式、表示文字列は [表示とレイアウト](/ja/workbook/presentation) を参照してください。
+JavaScript の `wb.ooxml.setCellStyle(record)` は `name`、`xfId`、`builtinId`、`iLevel`、`hidden`、`customBuiltin` を受け取ります。Python は snake_case のフィールドを持つ `CellStyle` を `wb.ooxml.set_cell_style()` に渡します。XF はセル XF ではなく、名前付きスタイルの基底を指定します。`wb.ooxml.removeCellStyle(name)` / `remove_cell_style(name)` で名前付きスタイルを削除できます。テーマ、解決済みの色、実効書式、表示文字列は [表示とレイアウト](/ja/workbook/presentation) を参照してください。
 
 ふりがなは `ws.getCellPhoneticRuns(row, col)` / `ws.setCellPhoneticRuns(row, col, runs)`（Python は `get_cell_phonetic_runs()` / `set_cell_phonetic_runs()`）で UTF-16 のテキスト範囲として順序付きで取得・設定できます。`ws.getCellPhoneticProperties()` / `ws.setCellPhoneticProperties()` は、ルビのフォント、かなの形式、配置を読みと表示内容から独立して扱います。セルの値を書き換えると、読みとプロパティの両方が消えます。
 
@@ -210,7 +252,7 @@ WASM、Native Node、Python は `wb` でワークシートテーブルを作成�
 
 ユーザー定義のテーブルスタイルとピボットテーブルスタイルは、`wb.listTableStyles()` で列挙し、`getTableStyle(name)` で名前を指定して読み、`setTableStyle(style)` で名前を指定して追加または置換し、`removeTableStyle(name)` で削除します。Python は `list_table_styles()`、`get_table_style()`、`set_table_style()`、`remove_table_style()` です。スタイルは、名前、使用できる対象を示す `table` / `pivot` フラグ、書式を付けた領域ごとの `elements` の要素（`wholeTable`、`headerRow`、`firstRowStripe` など）で構成され、各要素は `dxfId` で差分書式を指します。名前は組み込みスタイル名にできず、同じ種類の要素は 1 つまでです。`getTableStyleDefaults()` / `setTableStyleDefaults({ tableStyle, pivotStyle })` はワークブックの既定のテーブルスタイル名とピボットテーブルスタイル名を読み書きし、空文字列を渡すとその指定を削除します。
 
-ワークシート単位の AutoFilter XML は、完全な `<autoFilter>` 要素を不透明な値として扱えます。`ws.getAutoFilterXml()` / `ws.setAutoFilterXml()`（Python は `get_auto_filter_xml()` / `set_auto_filter_xml()`）で読み書きします。フィルター条件、並べ替え状態、拡張ペイロードはそのまま保持されます。空の値を渡すと AutoFilter を削除し、空でない値は完全な `<autoFilter>` 要素である必要があります。
+ワークシート単位の AutoFilter XML は、完全な `<autoFilter>` 要素を不透明な値として扱えます。`ws.ooxml.getAutoFilterXml()` / `ws.ooxml.setAutoFilterXml()`（Python は `ws.ooxml.get_auto_filter_xml()` / `set_auto_filter_xml()`）で読み書きします。フィルター条件、並べ替え状態、拡張ペイロードはそのまま保持されます。空の値を渡すと AutoFilter を削除し、空でない値は完全な `<autoFilter>` 要素である必要があります。
 
 WASM・Native Node・Python は、シートとテーブルの型付き AutoFilter も公開します。条件を設定するだけでは行の表示状態は変わりません。評価して結果を確認するか、適用して行を表示・非表示にします。設定・適用・条件の解除・フィルターの削除の違いは [フィルターと入力規則](/ja/workbook/filters-validation) を参照してください。
 
@@ -220,13 +262,13 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 
 ### ワークシートの印刷設定を作成する {#author-worksheet-print-settings}
 
-`Sheet` ハンドルは、ページ設定、余白、印刷オプション、ヘッダー / フッター、印刷範囲、印刷タイトル、手動の行 / 列改ページを型付きの設定メソッド（`setPageSetup()`、`setPageMargins()`、`setPrintOptions()`、`setHeaderFooter()`、`setPrintArea()`、`setPrintTitles()`、`addRowBreak()`、`addColumnBreak()`）で設定できます。`setPrintOptions` と `setHeaderFooter` はパッチを受け取ります。省略したキーは値を保ち、ヘッダーとフッターの文字列は `null` か `''` で消去します。`getPrintArea()` は、印刷範囲が未設定のとき `null` を返します。Python は対応する `set_page_setup()`、`set_page_margins()`、`set_print_options()`、`set_header_footer()`、`set_print_area()`、`set_print_titles()`、`add_row_break()`、`add_column_break()` を公開します。モデル化していない項目には `setPageSetupXml()` などの生の XML を設定するメソッドも使えますが、不正な断片は拒否します。ヘッダー / フッターのセクション文字列は Excel のデコード済み構文を受け取り、文字どおりのアンパサンドは `&&` と書きます。
+`Sheet` ハンドルは、ページ設定、余白、印刷オプション、ヘッダー / フッター、印刷範囲、印刷タイトル、手動の行 / 列改ページを型付きの設定メソッド（`setPageSetup()`、`setPageMargins()`、`setPrintOptions()`、`setHeaderFooter()`、`setPrintArea()`、`setPrintTitles()`、`addRowBreak()`、`addColumnBreak()`）で設定できます。`setPrintOptions` と `setHeaderFooter` はパッチを受け取ります。省略したキーは値を保ち、ヘッダーとフッターの文字列は `null` か `''` で消去します。`getPrintArea()` は、印刷範囲が未設定のとき `null` を返します。Python は対応する `set_page_setup()`、`set_page_margins()`、`set_print_options()`、`set_header_footer()`、`set_print_area()`、`set_print_titles()`、`add_row_break()`、`add_column_break()` を公開します。モデル化していない項目には `ws.ooxml.setPageSetupXml()` などの生の XML を設定するメソッドも使えますが、不正な断片は拒否します。ヘッダー / フッターのセクション文字列は Excel のデコード済み構文を受け取り、文字どおりのアンパサンドは `&&` と書きます。
 
-`ws.setRangeXfIndex(range, xfIndex)`（Python は `set_range_xf_index(rect, xf_index)`）は、セルスタイルの XF インデックスを両端を含む矩形へ 1 回で適用します。存在しないセルは書式付きの空白セルとして作成されるため、空の帳票領域にも罫線を設定できます。
+`ws.ooxml.setRangeXfIndex(range, xfIndex)`（Python は `ws.ooxml.set_range_xf_index(range, xf_index)`）は、セルスタイルの XF インデックスを両端を含む矩形へ 1 回で適用します。存在しないセルは書式付きの空白セルとして作成されるため、空の帳票領域にも罫線を設定できます。
 
 ### 属性だけを変更する範囲スタイル
 
-`ws.getRangeStyleBases(range)` / `get_range_style_bases(rect)` は、選択範囲のいずれかのセルが実際に解決するセル XF を昇順で返します。独自の XF を持つセルはその XF、それ以外のセルは行・列のスタイルまたは既定（`0`）のスタイルに解決します。選択範囲がすべて書式付きセルで覆われていれば `0` は含まれず、全域で行スタイルに隠れる列スタイルも含まれません。属性だけを変更する場合は、まずこの一覧を読み、`wb.addFont()` / `wb.addCellXf()`（Python は `add_font()` / `add_cell_xf()`）で変更後の XF を作り、対応する組を `ws.remapRangeStyle(range, fromXfs, toXfs)` に渡します。Python の `remap_range_style(rect, mapping)` は `{変更前の xf: 変更後の xf}` の辞書を受け取ります。取り消しが必要な操作では先に `snapshotRangeStyle()` / `snapshot_range_style()` を取得し、そのバイト列を `restoreRangeStyle()` / `restore_range_style()` に渡して書式状態を戻します。
+`ws.ooxml.getRangeStyleBases(range)` / `get_range_style_bases(range)` は、選択範囲のいずれかのセルが実際に解決するセル XF を昇順で返します。独自の XF を持つセルはその XF、それ以外のセルは行・列のスタイルまたは既定（`0`）のスタイルに解決します。選択範囲がすべて書式付きセルで覆われていれば `0` は含まれず、全域で行スタイルに隠れる列スタイルも含まれません。属性だけを変更する場合は、まずこの一覧を読み、`wb.ooxml.addFont()` / `wb.ooxml.addCellXf()`（Python は `add_font()` / `add_cell_xf()`）で変更後の XF を作り、対応する組を `ws.ooxml.remapRangeStyle(range, fromXfs, toXfs)` に渡します。Python の `remap_range_style(range, mapping)` は `{変更前の xf: 変更後の xf}` の辞書を受け取ります。取り消しが必要な操作では先に `snapshotRangeStyle()` / `snapshot_range_style()` を取得し、そのバイト列を `restoreRangeStyle()` / `restore_range_style()` に渡して書式状態を戻します。
 
 再マッピングは対象となる行・列のスタイルと既存セルの XF を書き換えますが、値と数式は変更しません。通常の有限範囲ではすべてのセルが実体化され、行・列またはワークシート全体の選択では、行が列より優先される関係が変わるセルだけが実体化され、対象軸の空白セルは列挙されません。対応する配列の長さが違う場合、元の XF が重複する場合、変換先がセル XF 表の範囲外の場合、書き込みセル数が `1,048,576` を超える場合は、状態を変更せず失敗します。
 
@@ -234,7 +276,7 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 
 `ws.addValidation()` / `add_validation()` で `allowBlank` を省略すると、JavaScript も Python も `false` を使います。空セルを許可する場合は `allowBlank: true`（Python は `allow_blank=True`）を明示してください。`showDropDown`（Python は `show_dropdown`）だけは OOXML の意味が反転する真偽値オプションで、ホスト向けの値は正規化されています。
 
-入力候補は `ws.validateValue(row, col, value)` / `validate_value()` で保存せずに検証し、既存セルの違反は `ws.getInvalidCells(cursor, limit)` / `get_invalid_cells()` で調べられます（`getCellsInRange` と同じくページ単位で取得します）。編集を受け入れるかはホストが判断します。値を設定するメソッドは入力規則を強制しません。詳しくは [フィルターと入力規則](/ja/workbook/filters-validation) を参照してください。
+入力候補は `ws.validateValue(cell, value)` / `validate_value()` で保存せずに検証し、既存セルの違反は `ws.getInvalidCells(cursor, limit)` / `get_invalid_cells()` で調べられます（`getCellsInRange` と同じくページ単位で取得します）。編集を受け入れるかはホストが判断します。値を設定するメソッドは入力規則を強制しません。詳しくは [フィルターと入力規則](/ja/workbook/filters-validation) を参照してください。
 
 ### 条件付き書式
 
@@ -254,14 +296,27 @@ API で新しく作成したピボットテーブルは、保存前にキャッ�
 
 ::: code-group
 
-```ts [JavaScript]
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValues('A1', [['Region', 'Sales'], ['East', 10]])
+ws.setPrintArea('A1:B2')
 const result = ws.getPagination()
-console.log(result.pageCount, result.printArea, result.rowBreaks, result.columnBreaks)
+console.log(result.pageCount, result.printArea.length, result.rowBreaks, result.columnBreaks) // 1 1 [] []
 ```
 
 ```python [Python]
-result = ws.get_pagination()
-print(result.page_count, result.print_area, result.row_breaks, result.column_breaks)
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B2"] = [["Region", "Sales"], ["East", 10]]
+    ws.set_print_area("A1:B2")
+    result = ws.get_pagination()
+    print(result.page_count, len(result.print_area), result.row_breaks, result.column_breaks)  # 1 1 [] []
 ```
 
 ```sh [CLI]
@@ -278,23 +333,39 @@ formulon paginate --sheet 0 input.xlsx
 
 ::: code-group
 
-```ts [JavaScript]
-const result = ws.evaluateFormula('A1', '=A1+B1')
-if (result.kind === ValueKind.Number) console.log(result.number)
-const array = ws.evaluateFormulaArray('A1', '=SEQUENCE(2)')
-console.log(array.rows, array.cols, array.cells) // 2 1 [ [ { kind: 1, number: 1 } ], [ { kind: 1, number: 2 } ] ]
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValues('A1', [[1, 2]])
+console.log(ws.evaluateFormula('C1', '=A1+B1')) // 3
+console.log(ws.evaluateFormula('C1', '=SEQUENCE(2)')) // [ [ 1 ], [ 2 ] ]
+console.log(ws.evaluateFormulaArray('C1', '=A1+B1')) // [ [ 3 ] ]
+console.log(ws.evaluateTypedFormula('C1', '=A1+B1')) // { kind: 1, number: 3 }
+console.log(formulon.evaluateFormula('=SEQUENCE(1,2)')) // [ [ 1, 2 ] ]
 ```
 
 ```python [Python]
-rows = ws.evaluate_formula_array("A1", "=SEQUENCE(2)")  # list of rows of Value
-print([[v.to_python() for v in row] for row in rows])  # [[1.0], [2.0]]
+import formulon
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B1"] = [[1, 2]]
+    print(ws.evaluate_formula("C1", "=A1+B1"))  # 3.0
+    print(ws.evaluate_formula("C1", "=SEQUENCE(2)"))  # [[1.0], [2.0]]
+    print(ws.evaluate_formula_array("C1", "=A1+B1"))  # [[3.0]]
+    print(ws.evaluate_typed_formula("C1", "=A1+B1"))  # Value(NUMBER, 3.0)
+    print(formulon.evaluate_formula("=SEQUENCE(1,2)"))  # [[1.0, 2.0]]
 ```
 
 :::
 
-この呼び出しはワークブックを変更せず、依存関係グラフにも登録されません。そのため、評価した数式が後の編集で再計算待ちになることもありません。`ws.evaluateFormula(row, col, formula)` は配列の結果を左上の要素に縮約します。`=SEQUENCE(3)` は 3 行のスピルではなく `1` を返します。配列全体が必要なら `ws.evaluateFormulaArray()` / `evaluate_formula_array()` を使います。戻り値は JavaScript では `{ rows, cols, cells }`、Python では行のリストです。自己参照は `#REF!` にならず、対象セルのキャッシュ値を読みます。数式が依存関係グラフに入らないためです。同じ数式を実際のセルに書き込めば通常どおりスピルします。詳しくは [動的配列](/ja/workbook/dynamic-arrays) を参照してください。
+この呼び出しはワークブックを変更せず、依存関係グラフにも登録されません。そのため、評価した数式が後の編集で再計算待ちになることもありません。`ws.evaluateFormula(cell, formula)` はネイティブ値を返します。結果が 1 つの値（1x1 の配列を含む）ならスカラー、それ以外はネイティブ値の 2 次元配列なので、`=SEQUENCE(3)` は 3 行を返します。`ws.evaluateFormulaArray()` / `evaluate_formula_array()` は常に 2 次元配列を返し、`evaluateTypedFormula` / `evaluateTypedFormulaArray` は型付きの `Value` を返します。自己参照は `#REF!` にならず、対象セルのキャッシュ値を読みます。数式が依存関係グラフに入らないためです。解析できない数式は、`setFormula` と同じく `parseError` を持つ `FormulonError` を投げます。同じ数式を実際のセルに書き込めば通常どおりスピルします。詳しくは [動的配列](/ja/workbook/dynamic-arrays) を参照してください。
 
-Python にも同じスカラー評価の `ws.evaluate_formula(a1, formula)` が `evaluate_formula_array()` と並んであります。新しい 1 シートのワークブックに対して評価するのはモジュール関数の `formulon.evaluate_formula()` です。
+新しい 1 シートのワークブックに対して評価するのは、モジュール関数の `formulon.evaluateFormula(formula)`（Python は `formulon.evaluate_formula(formula)`）です。自分のシートに対しては評価しません。
 
 `ws.evaluateCfFormula(row, col, anchorRow, anchorCol, formula)`（Python は `evaluate_cf_formula()`）は、条件付き書式の判定式を同じく読み取り専用で評価します。さらにルールの起点から相対参照をずらし、Excel の判定規則（エラー、空白、文字列、数値ゼロは `false`、それ以外の数値は `true`）を適用するので、そのセルで実際のルールを評価した結果と一致します。JavaScript は真偽値の `Value` を、Python は `bool` を返します。
 
@@ -302,14 +373,13 @@ Python にも同じスカラー評価の `ws.evaluate_formula(a1, formula)` が 
 
 <DiagramFlow :steps="[
   { label: 'setFormula()', note: '数式をセルに書き込む' },
-  { label: 'recalc()', note: '再計算待ちのセルを再計算' },
-  { label: 'getValue()', note: 'キャッシュ済みの結果を読む' }
-]" label="通常の編集経路: setFormula、recalc、getValue" caption="通常の経路はあとで読み直せる値を確定させますが、アドホックな経路は確定させません。" />
+  { label: 'getValue()', note: '再計算待ちのセルを計算してから値を読む' }
+]" label="通常の編集経路: setFormula、getValue" caption="通常の経路はあとで読み直せる値を確定させますが、アドホックな経路は確定させません。" />
 
 <DiagramFlow :steps="[
   { label: 'ws.evaluateFormula()', note: '変更なし・依存関係グラフへの登録なし' },
-  { label: 'スカラー結果', note: '配列は左上の要素に縮約' }
-]" label="アドホック経路: evaluateFormula、読み取り専用、スカラーのみ" caption="アドホックな経路は使い捨ての仮計算で、評価した内容が後の編集で再計算待ちになることはありません。" />
+  { label: 'ネイティブ値の結果', note: 'スカラー、または 2 次元配列' }
+]" label="アドホック経路: evaluateFormula、読み取り専用、ネイティブ値" caption="アドホックな経路は使い捨ての仮計算で、評価した内容が後の編集で再計算待ちになることはありません。" />
 
 ::: tip 実装済み関数を実行時に確認する
 WASM / Native Node の `formulon.listFunctionNames()`、Python の `formulon.list_function_names()`、MCP の `formulon_function_lookup` は、実行時に登録されている関数を列挙できます。静的なドキュメントを読むより、対象 Excel バージョンに合わせて毎回確認するほうが確実です。関数選択 UI を作る場合は、`formulon.mergeFunctionMetadata()`（両方の npm パッケージの `Formulon` オブジェクトが公開）/ `formulon.merge_function_metadata()`（Python）で、ホストが用意したローカライズ済みの説明をエンジンのメタデータに重ねられます。優先順位は、ロケール別の上書き、エントリの既定値、エンジンの値の順です。

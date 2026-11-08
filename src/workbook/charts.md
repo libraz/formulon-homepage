@@ -69,7 +69,7 @@ Every edit throws `FormulonError` on failure and returns nothing, except `addSer
 | `addSeries(plot, patch)` | Appends a series; the patch must set `values` (`y` for a scatter plot). |
 | `removeSeries(plot, seriesIndex)` | Removes a series. |
 
-In a patch, an `undefined` field means keep and `null` means clear. In Python the patch fields are keyword-only arguments (`chart.set_plot(0, gap_width=80)`) that default to `UNCHANGED`, which means keep, and `None` means clear; a nested field such as `fill` is a `TypedDict` that follows the same rule. A field the plot type does not have is rejected, and `holeSize` (10 to 90) applies to doughnut plots only. On an axis, a `null` `logBase` makes the axis linear, `crosses: ChartAxisCrosses.At` reads `crossesAt`, and `tickLabelPosition` is `nextTo`, `low`, `high` or `none`, with `null` restoring the default. Colors are ARGB integers (`0xAARRGGBB`).
+In a patch, an `undefined` field means keep and `null` means clear. In Python the patch fields are keyword-only arguments (`chart.set_plot(0, gap_width=80)`) that default to `UNCHANGED`, which means keep, and `None` means clear; a nested field such as `fill` is a `TypedDict` that follows the same rule. A field the plot type does not have is rejected, and `holeSize` (10 to 90) applies to doughnut plots only. On an axis, a `null` `logBase` makes the axis linear, `crosses: ChartAxisCrosses.At` reads `crossesAt`, and `tickLabelPosition` is `nextTo`, `low`, `high` or `none`, with `null` restoring the default. Colours are `'#RRGGBB'` strings or `Color` objects on input; a chart read back returns `Color` objects (`rgb` is `0xAARRGGBB`), or `null` for no colour.
 
 `setTitle` accepts text, `null`, or `{ kind, text?, formula? }` (`ChartTitle` in Python). Use `ChartTitleKind.Auto` to return the chart to Excel's automatic title. The `title` patch on `setAxis` accepts the same title object. Marker symbols include `x`, `star`, `plus`, `dot` and `dash`; `picture` markers can be read but cannot be set with a marker patch.
 
@@ -106,7 +106,7 @@ const chart = ws.addChart({
 
 const props = chart.getProperties()
 const seriesIdx = props.plots[0].series[0].index
-chart.setSeries(0, seriesIdx, { fill: { color: 0xff2f6fed } })
+chart.setSeries(0, seriesIdx, { fill: { color: '#2F6FED' } })
 chart.setAxis(props.axes[1].id, { title: 'Units', min: 0 })
 chart.setPlot(0, { gapWidth: 80 })
 
@@ -129,7 +129,7 @@ with Workbook.create_default() as wb:
 
     props = chart.get_properties()
     series_idx = props.plots[0].series[0].index
-    chart.set_series(0, series_idx, fill={'color': 0xFF2F6FED})
+    chart.set_series(0, series_idx, fill={'color': '#2F6FED'})
     chart.set_axis(props.axes[1].id, title='Units', min=0)
     chart.set_plot(0, gap_width=80)
 

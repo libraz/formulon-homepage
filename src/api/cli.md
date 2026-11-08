@@ -15,17 +15,17 @@ formulon --version
 formulon --help
 ```
 
-`<command>` is `eval`, `recalc`, `dump`, `paginate`, or `profiles`. `eval`, `recalc`, `dump`, and `paginate` take exactly one positional argument (a formula for `eval`, an input path for the others) and accept these shared options; [`profiles`](#profiles) takes none:
+`<command>` is `eval`, `recalc`, `dump`, `paginate`, or `profiles`. `eval`, `recalc`, `dump`, and `paginate` take exactly one positional argument (a formula for `eval`, an input path for the others) and accept these shared options; [`profiles`](#profiles) takes none. `formulon --version` prints `formulon <version>`. A positional argument of `-` reads from stdin (the formula for `eval`, the workbook for the others) and is refused on a terminal; write `./-` for a file named `-`.
 
 | Option | Effect |
 | --- | --- |
-| `--profile <id>` | Excel profile. Default `win-365-en_US`; one of the 28 ids. An unknown id is a usage error that lists the supported ids |
+| `--profile <id>` | Excel profile for evaluation semantics. Default `win-365-en_US`; one of the 28 ids. Formula text stays en-US unless `eval` is given `--local`. An unknown id is a usage error that lists the supported ids |
 | `--now <date[Thh:mm:ss]>` | Pins `NOW()`, `TODAY()`, and relative date filters to local wall time: `YYYY-MM-DD` (midnight) or `YYYY-MM-DDThh:mm:ss`, from 1900-01-01 to 9999-12-31. The pin is not written into a saved workbook |
 | `-h`, `--help` | Print the command's usage to stdout and exit `0` |
 | `--version` | Print the engine version and exit `0` |
 | `--` | End option parsing; the next token is the positional argument even when it starts with `-` |
 
-Options may come before or after the positional argument, but not after `--`. Repeating a value option replaces the earlier value. Diagnostics go to stderr, prefixed with `formulon: <command>:`.
+Options may come before or after the positional argument, but not after `--`. A value option takes its value as `--opt value` or `--opt=value`, and repeating one replaces the earlier value. Diagnostics go to stderr, prefixed with `formulon: <command>:`.
 
 ## Exit codes
 
@@ -34,49 +34,57 @@ A cell-level Excel error is a successful result, not a failure: the command prin
 | Code | Meaning |
 | --- | --- |
 | `0` | Success, including formulas that evaluate to `#DIV/0!`, `#NAME?`, and other Excel errors |
-| `64` | Usage error: unknown flag, missing or extra positional argument, bad option value, missing `-o` |
-| `1` | Engine, file I/O, or stdout write failure |
+| `1` | Engine failure, including an empty or corrupt input workbook |
+| `64` | Usage error: unknown flag, missing formula or extra positional argument, bad option value, missing `-o`, an output extension that needs `--format` |
+| `65` | Malformed input: `eval` was given a formula that does not parse |
+| `66` | The input file is missing, unreadable, or a directory |
+| `73` | The output file cannot be created |
+| `74` | I/O error while reading or writing, including a closed stdout |
 
-<DiagramLayers label="Two-tier exit-code convention: a cell-level Excel error exits 0, while usage errors exit 64 and engine or I/O failures exit 1" :layers="[
+<DiagramLayers label="Exit-code convention: a cell-level Excel error exits 0, while a formula syntax error exits 65, usage errors exit 64 and engine or I/O failures exit 1 or higher" :layers="[
   { title: 'Outcome of eval · recalc · dump · paginate', nodes: [
       { label: 'Cell-level Excel error', note: 'printed to stdout · exit 0' },
-      { label: 'Usage error', note: 'bad flag or value · stderr · exit 64', tone: 'alt' },
-      { label: 'Engine or I/O failure', note: 'stderr · exit 1', tone: 'alt' }
+      { label: 'Usage error or syntax error', note: 'bad flag or value (64) · formula that does not parse (65) · stderr', tone: 'alt' },
+      { label: 'Engine or I/O failure', note: 'stderr · exit 1, 66, 73 or 74', tone: 'alt' }
     ]
   }
-]" caption="A cell-level Excel error is a result, not a failure: only usage and engine errors exit non-zero." />
+]" caption="A cell-level Excel error is a result, not a failure: usage, syntax and engine errors exit non-zero." />
 
 ## `eval`
 
 ```sh
-formulon eval [--json] [--repeat N] [shared options] [--] <formula>
+formulon eval [--json] [--local] [--repeat N] [--in FILE [--sheet S]] [shared options] [--] <formula | ->
 ```
 
-Evaluates one formula on a new workbook whose evaluation anchor is `Sheet1!A1`. The formula may be passed with or without a leading `=`.
+Evaluates one formula and prints the result. Without `--in`, the formula runs on a new workbook at `Sheet1!A1`. The formula may be passed with or without a leading `=`, or as `-` to read it from stdin.
 
 | Flag | Effect |
 | --- | --- |
-| `--json` | Emit JSON instead of plain text |
+| `--json` | Emit `{"format":1,"rows":[...]}` instead of plain text |
+| `--local` | The formula is spelled in the `--profile` locale (separators, function names) instead of en-US |
+| `--in FILE` | Evaluate at `A1` of a sheet of this `.xlsx` or `.xlsb` workbook (`-` reads it from stdin). The workbook is computed under Auto calculation and is not saved |
+| `--sheet S` | With `--in`: the sheet name or 0-based index. Default: the first sheet |
 | `--repeat N` | Evaluate the formula `N` times (a positive integer) and print `formulon: eval: N iterations in <t>us` to stderr |
 
 ```sh
 formulon eval '=SUM(1,2,3)'        # → 6
-formulon eval --json '=1/0'         # → {"kind":"error","value":"#DIV/0!"}
-formulon eval '=SUM('               # → #NAME?; stdout, exit 0
+formulon eval --json '=1/0'         # → {"format":1,"rows":[[{"kind":"error","value":"#DIV/0!"}]]}
 formulon eval '=SEQUENCE(2,2)'       # → two tab-separated rows: 1\t2 and 3\t4
-formulon eval --json '=SEQUENCE(2,2)' # → nested arrays of typed value objects
+echo '=1+1' | formulon eval -        # → 2
+formulon eval --in book.xlsx '=SUM(A1:B2)'
+formulon eval --profile mac-365-de_DE --local '=SUMME(1,2)'
 formulon eval --profile mac-365-de_DE --now 2026-10-09T09:30:00 '=NOW()'
 ```
 
-Plain output is one line per result row with TAB-separated cells; control characters inside a value use JSON-style backslash escapes (`\t`, `\n`), as in `dump`. With `--json`, a 1×1 result is a single `{"kind": ..., "value": ...}` object and anything larger is a row-major array of arrays of those objects. `kind` is `blank`, `number`, `bool`, `text`, `error`, `array`, `ref`, or `lambda`; `value` is `null` for blank, array, ref, and lambda.
+Plain output is one line per result row with TAB-separated cells; `\n`, `\r`, `\t` and `\\` inside a value are escaped, as in `dump`. With `--json`, `rows` is a row-major array of arrays of `{"kind": ..., "value": ...}` objects, so a 1×1 result is a single object inside one row. `kind` is `blank`, `number`, `bool`, `text`, `error`, `array`, `ref`, or `lambda`; `value` is `null` for blank, array, ref, and lambda.
 
-Malformed syntax is not a command failure: `eval` prints `#NAME?` and exits `0`, so a script that must reject a typo has to inspect the output. Host APIs differ here: `Sheet.setFormula()` (and `set_formula()` in Python) rejects malformed text with `StatusCode.ParserUnexpectedToken`.
+A cell-level Excel error is a result and exits `0`. A formula that does not parse is a failure: `eval` exits `65` and prints `formulon: eval: <message> at <line>:<column>` to stderr. `#NAME?` appears only for a well-formed formula that names something unknown. A missing formula exits `64`.
 
 ## `recalc`
 
 ```sh
-formulon recalc [--iterative] [--threads N] [--quiet] [shared options] <in.xlsx-or-xlsb> -o <out.xlsx-or-xlsb>
-formulon recalc [--iterative] [--threads N] [--quiet] [shared options] -o <out.xlsx-or-xlsb> -- <in.xlsx-or-xlsb>
+formulon recalc [--iterative] [--threads N] [--quiet] [--format xlsx|xlsb] [shared options] <in.xlsx-or-xlsb> -o <out>
+formulon recalc [--iterative] [--threads N] [--quiet] [--format xlsx|xlsb] [shared options] -o <out> -- <in.xlsx-or-xlsb>
 ```
 
 Loads a workbook, recalculates, and writes a new workbook.
@@ -84,11 +92,12 @@ Loads a workbook, recalculates, and writes a new workbook.
 | Flag | Effect |
 | --- | --- |
 | `-o`, `--output PATH` | Required, non-empty output path. Must come before `--` |
+| `--format xlsx\|xlsb` | Output container, for an output path whose extension is neither |
 | `--iterative` | Enable iterative calculation for intentional cycles; the workbook's maximum-iteration and convergence-threshold settings are kept |
 | `--threads N` | Opt into the parallel scheduler: `0` auto-detects up to 8 workers, `1` stays on the caller thread, and `2..8` sets the worker cap. Other values are a usage error. Without the flag, recalculation is serial |
 | `--quiet` | Suppress the success status line; loss warnings remain visible |
 
-The output container is chosen from `-o`'s extension: `.xlsb` writes MS-XLSB, any other extension (or none) writes OOXML `.xlsx`. The input format is detected from the bytes, not the extension.
+The output container is chosen from `-o`'s extension: `.xlsx` writes OOXML and `.xlsb` writes MS-XLSB. Any other extension needs `--format xlsx|xlsb` and exits `64` without it, and `--format` must agree with a `.xlsx` or `.xlsb` extension. `-o -` writes an `.xlsx` workbook to stdout (refused on a terminal) unless `--format` says otherwise. The input format is detected from the bytes, not the extension.
 
 The write is atomic: Formulon writes a temporary file and replaces the target only after recalculation and serialization succeed, so a failure never destroys the existing target.
 
@@ -97,37 +106,39 @@ On success, `recalc` prints `formulon: recalc: ok, wrote <n> bytes to '<out>'` t
 ## `dump`
 
 ```sh
-formulon dump [--formulas|--values|--sheets|--metadata] [shared options] [--] <in.xlsx-or-xlsb>
+formulon dump [--formulas|--values|--sheets|--metadata] [--sheet S] [--range A1:B2] [--json] [shared options] [--] <in | ->
 ```
 
-The four modes are mutually exclusive. Each line escapes control characters the same way as `eval`.
+The four modes are mutually exclusive. `dump` opens the workbook in Manual calculation mode, so the formulas and cached values are read as the file stores them; only `--values` recalculates first. Each plain line escapes `\n`, `\r`, `\t` and `\\`.
 
 | Mode | Output |
 | --- | --- |
-| `--formulas` (default) | `Sheet!A1 =formula` for every formula cell, sheet by sheet in `(row, col)` order. No recalculation |
+| `--formulas` (default) | `Sheet!A1 =formula` for every formula cell, sheet by sheet in `(row, col)` order |
 | `--values` | `Sheet!A1 <rendered value>` for every non-blank cell, after a recalculation |
 | `--sheets` | One sheet name per line in document order |
-| `--metadata` | `[defined_names]`, `[tables]`, and `[passthrough_parts]` sections; an empty section still prints its header. No recalculation |
+| `--metadata` | `[defined_names]`, `[tables]`, and `[passthrough_parts]` sections; an empty section still prints its header |
+
+`--sheet S` limits `--formulas` and `--values` to the sheet named `S` (or the 0-based index `S`), and `--range A1:B2` to the cells in that range (on the `--sheet` sheet when both are given). `--json` prints the selected view as one JSON object that starts with `{"format":1,...}`.
 
 In `--metadata`, a sheet-scoped name prints as `Sheet!Name formula`, and a table prints as `name display_name sheet_index ref`.
 
 ## `paginate`
 
 ```sh
-formulon paginate [--sheet INDEX] [shared options] [--] <in.xlsx-or-xlsb>
+formulon paginate [--sheet INDEX] [--json] [shared options] [--] <in | ->
 ```
 
-Resolves the selected worksheet's print area, automatic page breaks, and physical page count. `INDEX` defaults to `0`; both sheet indexes and output coordinates are zero-based. Print-area coordinates are inclusive. The output is line-oriented:
+Resolves the selected worksheet's print area, automatic page breaks, and physical page count, with the workbook opened in Manual calculation mode. `INDEX` defaults to `0` and is zero-based, as are the break positions; `print_area` lists A1 ranges. The output is line-oriented:
 
 ```text
 sheet=0
-pages=2
-print_area=0:0-49:7
-horizontal_breaks=25
-vertical_breaks=4
+pages=1
+print_area=B2:D5
+horizontal_breaks=
+vertical_breaks=
 ```
 
-Multiple print areas and multiple break positions are comma-separated; a sheet without breaks prints an empty value (`horizontal_breaks=`).
+Multiple print areas and multiple break positions are comma-separated; a sheet without breaks prints an empty value (`horizontal_breaks=`). With `--json` the output is `{"format":1,"sheets":[{"name":...,"pages":[{"range":"A1:B2"}]}]}`: the sheet name and one A1 range per physical page.
 
 ## `profiles`
 

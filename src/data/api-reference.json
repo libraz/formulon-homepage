@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.18.0",
-    "commit": "f92ae64e27c99af1f641fe0813413c503849cb76",
+    "commit": "ac8032ef454b0a2ede45713d208c7387715d196d",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -22,6 +22,13 @@
   },
   "surfaces": {
     "wasm": [
+      {
+        "name": "formulon.enumName",
+        "owner": "Formulon",
+        "signature": "enumName<T extends Readonly<Record<string, number>>>(enumType: T, value: number): (keyof T & string) | null",
+        "summary": "The key `value` has in the ordinal table `enumType` (`enumName(CfRuleType, 3)` is `'DataBar'`); `null` when no key has it.",
+        "family": "library"
+      },
       {
         "name": "createFormulon",
         "owner": "Formulon",
@@ -74,14 +81,14 @@
       {
         "name": "Workbook.createForProfile",
         "owner": "Workbook",
-        "signature": "createForProfile(profileId: ExcelProfileId): Workbook",
+        "signature": "createForProfile(profileId: ProfileId): Workbook",
         "summary": "Workbook with the new-workbook defaults of an Excel profile id such as `\"mac-365-ja_JP\"`: font 0 (name, charset, theme-minor scheme), the phonetic font (font 1, CJK locales), the Normal style name, the sheet name, `phoneticPr`, page margins and, on `mac-*`, the row height and base column width follow the locale.",
         "family": "lifecycle"
       },
       {
         "name": "Workbook.load",
         "owner": "Workbook",
-        "signature": "load(bytes: Uint8Array): Workbook",
+        "signature": "load(bytes: Uint8Array | ArrayBuffer | ArrayBufferView): Workbook",
         "summary": "Loads from an in-memory workbook byte buffer, auto-detecting `.xlsx` vs `.xlsb` from the package contents (there is no filename to route on).",
         "family": "lifecycle"
       },
@@ -135,17 +142,10 @@
         "family": "lifecycle"
       },
       {
-        "name": "wb.listPassthroughs",
+        "name": "wb.getMemoryUsage",
         "owner": "Workbook",
-        "signature": "listPassthroughs(): readonly string[]",
-        "summary": "Lists the paths of the OOXML parts the reader carried through unchanged.",
-        "family": "lifecycle"
-      },
-      {
-        "name": "wb.getPassthrough",
-        "owner": "Workbook",
-        "signature": "getPassthrough(path: string): string | null",
-        "summary": "Reports whether a passthrough part sits at `path` (no leading `/`); returns the path, or `null`.",
+        "signature": "getMemoryUsage(): number",
+        "summary": "Estimated heap bytes the workbook occupies: the cell store, shared strings, passthrough parts and workbook metadata.",
         "family": "lifecycle"
       },
       {
@@ -179,8 +179,8 @@
       {
         "name": "wb.copySheet",
         "owner": "Workbook",
-        "signature": "copySheet(source: SheetRef, insertBefore: number, newName?: string): Sheet",
-        "summary": "Copies the worksheet `source` into the workbook before the sheet now at `insertBefore` (`listSheets().length` appends) and returns the copy's handle.",
+        "signature": "copySheet(source: SheetRef, insertBefore?: number | null, newName?: string): Sheet",
+        "summary": "Copies the worksheet `source` into the workbook before the sheet now at `insertBefore` (omitted, `null` or `listSheets().length` appends, so `copySheet(src, null, 'Copy')` names the copy only) and returns the copy's handle.",
         "family": "sheets"
       },
       {
@@ -291,15 +291,71 @@
       {
         "name": "formulon.toNative",
         "owner": "Formulon",
-        "signature": "toNative(value: Value): number | string | boolean | null | ErrorValue | ArrayValue | RefValue | LambdaValue",
-        "summary": "Maps a `Value` to its native JS value: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`; an `ErrorValue`, `ArrayValue`, `RefValue` or `LambdaValue` is returned as it is.",
+        "signature": "toNative(value: BlankValue): null",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "family": "cells"
+      },
+      {
+        "name": "formulon.toNative",
+        "owner": "Formulon",
+        "signature": "toNative(value: NumberValue): number",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "family": "cells"
+      },
+      {
+        "name": "formulon.toNative",
+        "owner": "Formulon",
+        "signature": "toNative(value: BoolValue): boolean",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "family": "cells"
+      },
+      {
+        "name": "formulon.toNative",
+        "owner": "Formulon",
+        "signature": "toNative(value: TextValue): string",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "family": "cells"
+      },
+      {
+        "name": "formulon.toNative",
+        "owner": "Formulon",
+        "signature": "toNative(value: ErrorValue): ExcelError",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "family": "cells"
+      },
+      {
+        "name": "formulon.toNative",
+        "owner": "Formulon",
+        "signature": "toNative(value: ArrayValue): readonly (readonly NativeValue[])[]",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "family": "cells"
+      },
+      {
+        "name": "formulon.toNative",
+        "owner": "Formulon",
+        "signature": "toNative(value: Value): NativeValue",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "family": "cells"
+      },
+      {
+        "name": "formulon.convertCivilToSerial",
+        "owner": "Formulon",
+        "signature": "convertCivilToSerial(civil: CivilTimeInput, date1904?: boolean): number",
+        "summary": "Converts a civil date and time to a serial number, as `=DATE(y,m,d)+TIME(h,mi,s)` computes it; an omitted `hour`, `minute` or `second` is 0.",
+        "family": "cells"
+      },
+      {
+        "name": "formulon.convertSerialToCivil",
+        "owner": "Formulon",
+        "signature": "convertSerialToCivil(serial: number, date1904?: boolean): CivilTime",
+        "summary": "Converts a serial number to civil fields, as `YEAR` ...",
         "family": "cells"
       },
       {
         "name": "wb.parseReference",
         "owner": "Workbook",
-        "signature": "parseReference(text: string, options?: ParseReferenceOptions): ParsedReference | null",
-        "summary": "Parses `text` as `INDIRECT` reads a reference under the workbook's profile: A1, or R1C1 with the profile's letters when `options.r1c1` is set.",
+        "signature": "parseReference(text: string, options?: ParseReferenceOptions): ParsedReference",
+        "summary": "Parses `text` as `INDIRECT` reads a reference under the workbook's Excel profile: A1, or R1C1 with the Excel profile's letters when `options.r1c1` is set.",
         "family": "cells"
       },
       {
@@ -425,7 +481,7 @@
         "name": "ws.setFormula",
         "owner": "Sheet",
         "signature": "setFormula(row: number, col: number, formula: string): void",
-        "summary": "Stores a formula at `(row, col)`.",
+        "summary": "Stores a formula at `(row, col)`; the leading `=` is optional.",
         "family": "cells"
       },
       {
@@ -438,50 +494,92 @@
       {
         "name": "ws.setValue",
         "owner": "Sheet",
-        "signature": "setValue(row: number, col: number, value: number | string | boolean | null | Value): void",
-        "summary": "Stores `value` through the setter its type selects: a `number` through `setNumber` (`-0` included; NaN and infinity fail with `StatusCode.InvalidArgument`), a `string` through `setText` (a leading `=` stays text; use `setFormula` for formulas), a `boolean` through `setBool` and `null` through `setBlank`.",
+        "signature": "setValue(row: number, col: number, value: number | string | boolean | null | Date | ExcelError | Value): void",
+        "summary": "Stores `value` through the setter its type selects: a `number` through `setNumber` (`-0` included; NaN and infinity fail with `StatusCode.InvalidArgument`), a `string` that starts with `=` through `setFormula` (`'='` alone is a syntax error; `+`, `-`, `@` and the full-width `＝` do not start a formula), any other `string` through `setText`, a `boolean` through `setBool`, `null` through `setBlank` and an `ExcelError` through `setError`.",
         "family": "cells"
       },
       {
         "name": "ws.setValue",
         "owner": "Sheet",
-        "signature": "setValue(a1: string, value: number | string | boolean | null | Value): void",
+        "signature": "setValue(a1: string, value: number | string | boolean | null | Date | ExcelError | Value): void",
         "summary": "`setValue` at the A1 address `a1`.",
         "family": "cells"
       },
       {
         "name": "ws.setValues",
         "owner": "Sheet",
-        "signature": "setValues(row: number, col: number, values: readonly (readonly (number | string | boolean | null | Value)[])[]): void",
+        "signature": "setValues(row: number, col: number, values: readonly (readonly (number | string | boolean | null | Date | ExcelError | Value)[])[]): void",
         "summary": "Writes `values` (rows of `setValue` values, row-major) into the block whose top-left cell is `(row, col)`.",
         "family": "cells"
       },
       {
         "name": "ws.setValues",
         "owner": "Sheet",
-        "signature": "setValues(a1: string, values: readonly (readonly (number | string | boolean | null | Value)[])[]): void",
+        "signature": "setValues(a1: string, values: readonly (readonly (number | string | boolean | null | Date | ExcelError | Value)[])[]): void",
         "summary": "`setValues` at the A1 address `a1`.",
         "family": "cells"
       },
       {
         "name": "ws.getValue",
         "owner": "Sheet",
-        "signature": "getValue(row: number, col: number): Value",
-        "summary": "Reads the cell's cached value, as of the last full recalc.",
+        "signature": "getValue(row: number, col: number): NativeValue",
+        "summary": "Reads the cell's value as native data.",
         "family": "cells"
       },
       {
         "name": "ws.getValue",
         "owner": "Sheet",
-        "signature": "getValue(a1: string): Value",
+        "signature": "getValue(a1: string): NativeValue",
         "summary": "`getValue` at the A1 address `a1`.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.getTypedValue",
+        "owner": "Sheet",
+        "signature": "getTypedValue(row: number, col: number): Value",
+        "summary": "Reads the cell's value tagged with its kind.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.getTypedValue",
+        "owner": "Sheet",
+        "signature": "getTypedValue(a1: string): Value",
+        "summary": "`getTypedValue` at the A1 address `a1`.",
         "family": "cells"
       },
       {
         "name": "ws.getValues",
         "owner": "Sheet",
-        "signature": "getValues(range: CellRect | string): readonly (readonly Value[])[]",
-        "summary": "Reads the cached values of `range` as a dense row-major grid, as of the last full recalc: an empty cell is Blank and a spilled cell holds its spilled value.",
+        "signature": "getValues(range: CellRect | string): readonly (readonly NativeValue[])[]",
+        "summary": "Reads the values of `range` as a dense row-major grid of native data: an empty cell is `null` and a spilled cell holds its spilled value.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.getTypedValues",
+        "owner": "Sheet",
+        "signature": "getTypedValues(range: CellRect | string): readonly (readonly Value[])[]",
+        "summary": "`getValues` with each value tagged with its kind; `setValues` stores the grid back unchanged.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.getDate",
+        "owner": "Sheet",
+        "signature": "getDate(row: number, col: number): Date | null",
+        "summary": "Reads the cell as a date: the serial's calendar date under the workbook's date system, its fraction rounded to the millisecond, as a `Date` whose UTC fields carry it.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.getDate",
+        "owner": "Sheet",
+        "signature": "getDate(a1: string): Date | null",
+        "summary": "`getDate` at the A1 address `a1`.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.getUsedRange",
+        "owner": "Sheet",
+        "signature": "getUsedRange(): CellRect | null",
+        "summary": "The bounding rectangle of the cells holding a value or a formula (formatting alone does not count); `null` for a sheet with none.",
         "family": "cells"
       },
       {
@@ -516,7 +614,7 @@
         "name": "ws.getCellsInRange",
         "owner": "Sheet",
         "signature": "getCellsInRange(range: CellRect | string, cursor?: number | null, limit?: number | null): CellsInRange",
-        "summary": "One page of the populated cells (formula or non-blank value, spill phantoms included) inside `range`, row-major.",
+        "summary": "One page of the populated cells (formula or non-blank value, spill phantoms included) inside `range`, row-major, each a `RangeCell`.",
         "family": "cells"
       },
       {
@@ -607,13 +705,13 @@
         "name": "wb.recalc",
         "owner": "Workbook",
         "signature": "recalc(): void",
-        "summary": "Recalculates all dirty cells serially on the caller thread.",
+        "summary": "Computes every pending cell now, serially on the caller thread, whatever the calc mode.",
         "family": "calculation"
       },
       {
         "name": "wb.recalcParallel",
         "owner": "Workbook",
-        "signature": "recalcParallel(threadCount: number): ParallelRecalcStats",
+        "signature": "recalcParallel(threadCount?: number): ParallelRecalcStats",
         "summary": "Recalculates all dirty cells using the parallel SCC scheduler and returns per-call telemetry.",
         "family": "calculation"
       },
@@ -621,7 +719,7 @@
         "name": "wb.hasDirtyCells",
         "owner": "Workbook",
         "signature": "hasDirtyCells(): boolean",
-        "summary": "`true` when a change (a cell, a defined name, the profile, a row or column insert / delete, a sheet removal) is not yet reflected by a full recalc (`recalc` / `recalcParallel`).",
+        "summary": "`true` when a change (a cell, a defined name, the profile, a row or column insert / delete, a sheet removal) is not yet computed, by a read under `CalcMode.Auto` or by `recalc` / `recalcParallel`.",
         "family": "calculation"
       },
       {
@@ -649,14 +747,14 @@
         "name": "wb.getCalcMode",
         "owner": "Workbook",
         "signature": "getCalcMode(): CalcMode",
-        "summary": "Workbook-level calc mode (Excel `<calcPr calcMode>` policy).",
+        "summary": "Workbook-level calc mode (`<calcPr calcMode>`): when pending cells are computed (see `CalcMode`).",
         "family": "calculation"
       },
       {
         "name": "wb.setCalcMode",
         "owner": "Workbook",
         "signature": "setCalcMode(mode: CalcMode): void",
-        "summary": "Sets the calc mode; only `AutoNoTable` changes evaluation (`recalc()` skips the data tables).",
+        "summary": "Sets the calc mode.",
         "family": "calculation"
       },
       {
@@ -670,7 +768,7 @@
         "name": "wb.setFullPrecision",
         "owner": "Workbook",
         "signature": "setFullPrecision(fullPrecision: boolean): void",
-        "summary": "",
+        "summary": "`<calcPr fullPrecision>`; `false` is \"set precision as displayed\".",
         "family": "calculation"
       },
       {
@@ -684,7 +782,7 @@
         "name": "wb.setCalcOnSave",
         "owner": "Workbook",
         "signature": "setCalcOnSave(calcOnSave: boolean): void",
-        "summary": "",
+        "summary": "`<calcPr calcOnSave>` (default `true`).",
         "family": "calculation"
       },
       {
@@ -725,7 +823,7 @@
       {
         "name": "wb.setPinnedNow",
         "owner": "Workbook",
-        "signature": "setPinnedNow(time: CivilTime | null): void",
+        "signature": "setPinnedNow(time: CivilTime | Date | null): void",
         "summary": "Pins the workbook clock to a local civil instant (see `getPinnedNow` for the accepted ranges), or with `null` releases the pin so the clock follows the host again; releasing an unpinned workbook does nothing.",
         "family": "calculation"
       },
@@ -781,36 +879,71 @@
       {
         "name": "formulon.evaluateFormula",
         "owner": "Formulon",
-        "signature": "evaluateFormula(formula: string): Value",
-        "summary": "Convenience: evaluates `formula` read-only against a fresh single-sheet workbook, anchored at `Sheet1!A1`.",
+        "signature": "evaluateFormula(formula: string): NativeValue",
+        "summary": "Convenience: evaluates `formula` read-only against a fresh single-sheet workbook, anchored at `Sheet1!A1`, and returns the result as native data: a scalar for a 1x1 result, the rows of the array otherwise.",
+        "family": "evaluation"
+      },
+      {
+        "name": "formulon.evaluateTypedFormula",
+        "owner": "Formulon",
+        "signature": "evaluateTypedFormula(formula: string): Value",
+        "summary": "`evaluateFormula` with the result tagged: an array result is an `ArrayValue`.",
         "family": "evaluation"
       },
       {
         "name": "ws.evaluateFormula",
         "owner": "Sheet",
-        "signature": "evaluateFormula(row: number, col: number, formula: string): Value",
-        "summary": "Evaluates `formula` as if entered at `(row, col)` and returns a single scalar result, without mutating the workbook.",
+        "signature": "evaluateFormula(row: number, col: number, formula: string): NativeValue",
+        "summary": "Evaluates `formula` as if entered at `(row, col)`, without mutating the workbook, and returns the result as native data: a scalar for a 1x1 result, the rows of the array otherwise.",
         "family": "evaluation"
       },
       {
         "name": "ws.evaluateFormula",
         "owner": "Sheet",
-        "signature": "evaluateFormula(a1: string, formula: string): Value",
+        "signature": "evaluateFormula(a1: string, formula: string): NativeValue",
         "summary": "`evaluateFormula` at the A1 address `a1`.",
         "family": "evaluation"
       },
       {
-        "name": "ws.evaluateFormulaArray",
+        "name": "ws.evaluateTypedFormula",
         "owner": "Sheet",
-        "signature": "evaluateFormulaArray(row: number, col: number, formula: string): EvalArray",
-        "summary": "Evaluates `formula` as if entered at `(row, col)` and returns the whole multi-cell result without mutating the workbook.",
+        "signature": "evaluateTypedFormula(row: number, col: number, formula: string): Value",
+        "summary": "`evaluateFormula` with the result tagged: an array result is an `ArrayValue`.",
+        "family": "evaluation"
+      },
+      {
+        "name": "ws.evaluateTypedFormula",
+        "owner": "Sheet",
+        "signature": "evaluateTypedFormula(a1: string, formula: string): Value",
+        "summary": "`evaluateTypedFormula` at the A1 address `a1`.",
         "family": "evaluation"
       },
       {
         "name": "ws.evaluateFormulaArray",
         "owner": "Sheet",
-        "signature": "evaluateFormulaArray(a1: string, formula: string): EvalArray",
+        "signature": "evaluateFormulaArray(row: number, col: number, formula: string): readonly (readonly NativeValue[])[]",
+        "summary": "`evaluateFormula`, always as rows: a scalar result is one row of one value.",
+        "family": "evaluation"
+      },
+      {
+        "name": "ws.evaluateFormulaArray",
+        "owner": "Sheet",
+        "signature": "evaluateFormulaArray(a1: string, formula: string): readonly (readonly NativeValue[])[]",
         "summary": "`evaluateFormulaArray` at the A1 address `a1`.",
+        "family": "evaluation"
+      },
+      {
+        "name": "ws.evaluateTypedFormulaArray",
+        "owner": "Sheet",
+        "signature": "evaluateTypedFormulaArray(row: number, col: number, formula: string): readonly (readonly Value[])[]",
+        "summary": "`evaluateFormulaArray` with each value tagged with its kind.",
+        "family": "evaluation"
+      },
+      {
+        "name": "ws.evaluateTypedFormulaArray",
+        "owner": "Sheet",
+        "signature": "evaluateTypedFormulaArray(a1: string, formula: string): readonly (readonly Value[])[]",
+        "summary": "`evaluateTypedFormulaArray` at the A1 address `a1`.",
         "family": "evaluation"
       },
       {
@@ -851,71 +984,71 @@
       {
         "name": "formulon.localizeFunctionName",
         "owner": "Formulon",
-        "signature": "localizeFunctionName(canonicalName: string, profileId: ExcelProfileId): string",
+        "signature": "localizeFunctionName(canonicalName: string, profileId: ProfileId): string",
         "summary": "Returns the localized display name for the canonical function `canonicalName` under `profileId`.",
         "family": "profiles"
       },
       {
         "name": "formulon.canonicalizeFunctionName",
         "owner": "Formulon",
-        "signature": "canonicalizeFunctionName(localizedName: string, profileId: ExcelProfileId): string",
+        "signature": "canonicalizeFunctionName(localizedName: string, profileId: ProfileId): string",
         "summary": "Inverse of `localizeFunctionName`: returns the canonical English name for the localized function `localizedName` under `profileId`.",
         "family": "profiles"
       },
       {
         "name": "formulon.localizeFormula",
         "owner": "Formulon",
-        "signature": "localizeFormula(formula: string, profileId: ExcelProfileId): string",
+        "signature": "localizeFormula(formula: string, profileId: ProfileId): string",
         "summary": "Rewrites stored (en-invariant) formula text into `profileId`'s Excel spelling: function names, list / array separators, decimal points, booleans and error names.",
         "family": "profiles"
       },
       {
         "name": "formulon.canonicalizeFormula",
         "owner": "Formulon",
-        "signature": "canonicalizeFormula(formula: string, profileId: ExcelProfileId): string",
+        "signature": "canonicalizeFormula(formula: string, profileId: ProfileId): string",
         "summary": "Inverse of `localizeFormula`: rewrites `profileId`-spelled formula text into the en-invariant form.",
         "family": "profiles"
       },
       {
         "name": "formulon.getLocaleFacts",
         "owner": "Formulon",
-        "signature": "getLocaleFacts(profileId: ExcelProfileId): LocaleFacts",
+        "signature": "getLocaleFacts(profileId: ProfileId): LocaleFacts",
         "summary": "Returns the locale facts (separators, boolean names, date order, currency, error names) of `profileId`.",
         "family": "profiles"
       },
       {
         "name": "formulon.listLocaleErrorNames",
         "owner": "Formulon",
-        "signature": "listLocaleErrorNames(profileId: ExcelProfileId): readonly LocaleErrorName[]",
+        "signature": "listLocaleErrorNames(profileId: ProfileId): readonly LocaleErrorName[]",
         "summary": "Lists the error names of `profileId` in error-code order.",
         "family": "profiles"
       },
       {
         "name": "formulon.compareText",
         "owner": "Formulon",
-        "signature": "compareText(a: string, b: string, strength: CollationStrength, profileId: ExcelProfileId): number",
+        "signature": "compareText(a: string, b: string, strength: CollationStrength, profileId: ProfileId): number",
         "summary": "Compares two texts under `profileId` and returns the sign of the result (-1, 0 or 1).",
         "family": "profiles"
       },
       {
         "name": "formulon.getCollationClasses",
         "owner": "Formulon",
-        "signature": "getCollationClasses(values: Value[], strength: CollationStrength, profileId: ExcelProfileId): CollationClasses",
+        "signature": "getCollationClasses(values: readonly Value[], strength: CollationStrength, profileId: ProfileId): CollationClasses",
         "summary": "Classifies `values` into collation-ordered equivalence classes under `profileId`.",
         "family": "profiles"
       },
       {
-        "name": "wb.getExcelProfileId",
+        "name": "wb.getProfileId",
         "owner": "Workbook",
-        "signature": "getExcelProfileId(): ExcelProfileId",
-        "summary": "Full formula-behaviour profile id.",
+        "signature": "getProfileId(): ProfileId",
+        "summary": "The workbook's Excel profile id.",
         "family": "profiles"
       },
       {
-        "name": "wb.setExcelProfileId",
+        "name": "wb.setProfileId",
         "owner": "Workbook",
-        "signature": "setExcelProfileId(profileId: ExcelProfileId): void",
-        "summary": "Selects the formula-behaviour profile; `StatusCode.InvalidArgument` for an id that is not an `ExcelProfileId`.",
+        "signature": "setProfileId(profileId: ProfileId): void",
+        "summary": "Selects the Excel profile; `StatusCode.InvalidArgument` for an id that is not a `ProfileId`.",
         "family": "profiles"
       },
       {
@@ -1026,28 +1159,28 @@
       {
         "name": "ws.getPrecedents",
         "owner": "Sheet",
-        "signature": "getPrecedents(row: number, col: number, depth: number): readonly CellNode[]",
-        "summary": "Returns the cells that `(row, col)` directly reads (1-step precedents) when `depth <= 1`, or every cell reached within `depth` BFS steps otherwise.",
+        "signature": "getPrecedents(row: number, col: number, depth?: number): readonly CellNode[]",
+        "summary": "Returns the cells that `(row, col)` directly reads (1-step precedents) when `depth <= 1`, or every cell reached within `depth` BFS steps otherwise (default 1).",
         "family": "dependencies"
       },
       {
         "name": "ws.getPrecedents",
         "owner": "Sheet",
-        "signature": "getPrecedents(a1: string, depth: number): readonly CellNode[]",
+        "signature": "getPrecedents(a1: string, depth?: number): readonly CellNode[]",
         "summary": "`getPrecedents` at the A1 address `a1`.",
         "family": "dependencies"
       },
       {
         "name": "ws.getDependents",
         "owner": "Sheet",
-        "signature": "getDependents(row: number, col: number, depth: number): readonly CellNode[]",
+        "signature": "getDependents(row: number, col: number, depth?: number): readonly CellNode[]",
         "summary": "Returns the cells that read `(row, col)` directly (1-step dependents).",
         "family": "dependencies"
       },
       {
         "name": "ws.getDependents",
         "owner": "Sheet",
-        "signature": "getDependents(a1: string, depth: number): readonly CellNode[]",
+        "signature": "getDependents(a1: string, depth?: number): readonly CellNode[]",
         "summary": "`getDependents` at the A1 address `a1`.",
         "family": "dependencies"
       },
@@ -1122,6 +1255,20 @@
         "family": "view"
       },
       {
+        "name": "ws.getTabColor",
+        "owner": "Sheet",
+        "signature": "getTabColor(): Color | null",
+        "summary": "The sheet's tab colour (`<sheetPr><tabColor>`); `null` when the tab has none.",
+        "family": "view"
+      },
+      {
+        "name": "ws.setTabColor",
+        "owner": "Sheet",
+        "signature": "setTabColor(color: ColorInput | null): void",
+        "summary": "Sets the tab colour; `null` removes it.",
+        "family": "view"
+      },
+      {
         "name": "ws.getSelection",
         "owner": "Sheet",
         "signature": "getSelection(): SheetSelection",
@@ -1166,8 +1313,8 @@
       {
         "name": "ws.updateProtectedRange",
         "owner": "Sheet",
-        "signature": "updateProtectedRange(protectedRange: ProtectedRangeRef, range: ProtectedRange): void",
-        "summary": "Replaces the protected range `protectedRange`.",
+        "signature": "updateProtectedRange(protectedRange: ProtectedRangeRef, patch: ProtectedRangePatch): void",
+        "summary": "Updates the protected range `protectedRange` with the keys `patch` names; the others keep their value.",
         "family": "view"
       },
       {
@@ -1176,6 +1323,13 @@
         "signature": "removeProtectedRange(protectedRange: ProtectedRangeRef): void",
         "summary": "Removes the protected range `protectedRange`.",
         "family": "view"
+      },
+      {
+        "name": "ws.iterRows",
+        "owner": "Sheet",
+        "signature": "iterRows(range?: CellRect | string): IterableIterator<readonly NativeValue[]>",
+        "summary": "Iterates the rows of `range` (default: the used range) as arrays of native values, top to bottom.",
+        "family": "rows-columns"
       },
       {
         "name": "ws.listColumnOverrides",
@@ -1238,34 +1392,6 @@
         "owner": "Sheet",
         "signature": "setColumnCollapsed(span: string, collapsed: boolean): void",
         "summary": "`setColumnCollapsed` over the A1 column span `span` (`\"B\"`, `\"B:D\"`).",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.setColumnStyle",
-        "owner": "Sheet",
-        "signature": "setColumnStyle(first: number, last: number, xfIndex: number): void",
-        "summary": "Sets / replaces the cell-style XF on `[first, last]`; index 0 is the default XF.",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.setColumnStyle",
-        "owner": "Sheet",
-        "signature": "setColumnStyle(span: string, xfIndex: number): void",
-        "summary": "`setColumnStyle` over the A1 column span `span` (`\"B\"`, `\"B:D\"`).",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.clearColumnStyle",
-        "owner": "Sheet",
-        "signature": "clearColumnStyle(first: number, last: number): void",
-        "summary": "Removes the cell-style XF on `[first, last]`, retaining other column attributes.",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.clearColumnStyle",
-        "owner": "Sheet",
-        "signature": "clearColumnStyle(span: string): void",
-        "summary": "`clearColumnStyle` over the A1 column span `span` (`\"B\"`, `\"B:D\"`).",
         "family": "rows-columns"
       },
       {
@@ -1346,34 +1472,6 @@
         "family": "rows-columns"
       },
       {
-        "name": "ws.setRowStyle",
-        "owner": "Sheet",
-        "signature": "setRowStyle(first: number, last: number, xfIndex: number): void",
-        "summary": "Sets / replaces the cell-style XF of the inclusive row span `first..last`; index 0 is the default XF.",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.setRowStyle",
-        "owner": "Sheet",
-        "signature": "setRowStyle(span: string, xfIndex: number): void",
-        "summary": "`setRowStyle` over the A1 row span `span` (`\"3\"`, `\"3:5\"`).",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.clearRowStyle",
-        "owner": "Sheet",
-        "signature": "clearRowStyle(first: number, last: number): void",
-        "summary": "Removes the cell-style XF of the inclusive row span `first..last`, retaining other row attributes.",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.clearRowStyle",
-        "owner": "Sheet",
-        "signature": "clearRowStyle(span: string): void",
-        "summary": "`clearRowStyle` over the A1 row span `span` (`\"3\"`, `\"3:5\"`).",
-        "family": "rows-columns"
-      },
-      {
         "name": "ws.clearRowHeight",
         "owner": "Sheet",
         "signature": "clearRowHeight(first: number, last: number): void",
@@ -1418,7 +1516,7 @@
       {
         "name": "ws.getCellRectPt",
         "owner": "Sheet",
-        "signature": "getCellRectPt(range: CellRect | string, mode: GeometryMode): RectPt",
+        "signature": "getCellRectPt(range: CellRect | string, mode?: GeometryMode): RectPt",
         "summary": "Rectangle covering the inclusive cell range, in points from the top-left of A1.",
         "family": "rows-columns"
       },
@@ -1439,8 +1537,8 @@
       {
         "name": "ws.getWidthModel",
         "owner": "Sheet",
-        "signature": "getWidthModel(mode: GeometryMode): WidthModel",
-        "summary": "The character-unit to point conversion model for the workbook's Normal font.",
+        "signature": "getWidthModel(mode?: GeometryMode): WidthModel",
+        "summary": "The character-unit to point conversion model for the workbook's Normal font under `mode` (default `Display`).",
         "family": "rows-columns"
       },
       {
@@ -1468,7 +1566,7 @@
         "name": "ws.getDisplayText",
         "owner": "Sheet",
         "signature": "getDisplayText(row: number, col: number): DisplayText",
-        "summary": "The text Excel displays for the cell, from its value (as of the last full recalc) and number format under the workbook's date system.",
+        "summary": "The text Excel displays for the cell, from its value and number format under the workbook's date system.",
         "family": "display"
       },
       {
@@ -1479,206 +1577,10 @@
         "family": "display"
       },
       {
-        "name": "wb.getCellXf",
-        "owner": "Workbook",
-        "signature": "getCellXf(xfIndex: number): CellXf",
-        "summary": "Returns the resolved XF record at `xfIndex`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.getFont",
-        "owner": "Workbook",
-        "signature": "getFont(fontIndex: number): Font",
-        "summary": "Returns the font record at `fontIndex`, including its Color selector.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.getFill",
-        "owner": "Workbook",
-        "signature": "getFill(fillIndex: number): Fill",
-        "summary": "Returns the fill record at `fillIndex`, including its Color selectors.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.getBorder",
-        "owner": "Workbook",
-        "signature": "getBorder(borderIndex: number): Border",
-        "summary": "Returns the border record at `borderIndex`, including its Color selectors.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.getNumFmtString",
-        "owner": "Workbook",
-        "signature": "getNumFmtString(numFmtId: number): string | null",
-        "summary": "Returns the effective format string for `numFmtId`; `null` when no format maps to it.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.getDxf",
-        "owner": "Workbook",
-        "signature": "getDxf(dxfIndex: number): Dxf",
-        "summary": "Returns the differential-format record referenced by CF `dxfId`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.addFont",
-        "owner": "Workbook",
-        "signature": "addFont(record: Font): number",
-        "summary": "Adds a font (deduplicating against existing entries) and returns the resolved index.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.setFont",
-        "owner": "Workbook",
-        "signature": "setFont(fontIndex: number, record: Font): void",
-        "summary": "Overwrites the font at `fontIndex` in place.",
-        "family": "styles"
-      },
-      {
         "name": "wb.setDefaultFont",
         "owner": "Workbook",
         "signature": "setDefaultFont(record: Font): void",
         "summary": "Declares the workbook's default font: font 0, the record an unstyled cell resolves to.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.addFill",
-        "owner": "Workbook",
-        "signature": "addFill(record: Fill): number",
-        "summary": "Adds a fill (deduplicating against existing entries).",
-        "family": "styles"
-      },
-      {
-        "name": "wb.addBorder",
-        "owner": "Workbook",
-        "signature": "addBorder(record: Border): number",
-        "summary": "Adds a border (deduplicating against existing entries).",
-        "family": "styles"
-      },
-      {
-        "name": "wb.addNumFmt",
-        "owner": "Workbook",
-        "signature": "addNumFmt(formatCode: string): number",
-        "summary": "Adds a number-format code.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.addCellXf",
-        "owner": "Workbook",
-        "signature": "addCellXf(record: CellXfInput): number",
-        "summary": "Adds an `<xf>` record (deduplicating against existing entries).",
-        "family": "styles"
-      },
-      {
-        "name": "wb.addDxf",
-        "owner": "Workbook",
-        "signature": "addDxf(record: Dxf): number",
-        "summary": "Adds a `<dxf>` differential-format record for conditional formats.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.listFonts",
-        "owner": "Workbook",
-        "signature": "listFonts(): readonly Font[]",
-        "summary": "Lists the font records; a record's position is its font index.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.listFills",
-        "owner": "Workbook",
-        "signature": "listFills(): readonly Fill[]",
-        "summary": "Lists the fill records; a record's position is its fill index.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.listBorders",
-        "owner": "Workbook",
-        "signature": "listBorders(): readonly Border[]",
-        "summary": "Lists the border records; a record's position is its border index.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.listCellXfs",
-        "owner": "Workbook",
-        "signature": "listCellXfs(): readonly CellXf[]",
-        "summary": "Lists the resolved `<xf>` records; a record's position is its XF index.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.listDxfs",
-        "owner": "Workbook",
-        "signature": "listDxfs(): readonly Dxf[]",
-        "summary": "Lists the `<dxf>` records; a record's position is the CF `dxfId` naming it.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.listCellStyles",
-        "owner": "Workbook",
-        "signature": "listCellStyles(): readonly CellStyle[]",
-        "summary": "Lists the named cell styles (`<cellStyle>` entries) in file order.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.listCellStyleXfs",
-        "owner": "Workbook",
-        "signature": "listCellStyleXfs(): readonly CellXf[]",
-        "summary": "Lists the `<cellStyleXfs>` records — the named-style xf table referenced by `CellStyle.xfId`, independent of the per-cell `cellXfs` table; a record's position is its `cellStyleXfIndex`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.getCellStyle",
-        "owner": "Workbook",
-        "signature": "getCellStyle(name: string): CellStyle | null",
-        "summary": "Reads the named cell style `name` (matched exactly); `null` when there is none.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.getCellStyleXf",
-        "owner": "Workbook",
-        "signature": "getCellStyleXf(cellStyleXfIndex: number): CellXf",
-        "summary": "Returns the named-style xf record at `cellStyleXfIndex`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.addCellStyleXf",
-        "owner": "Workbook",
-        "signature": "addCellStyleXf(record: CellXfInput): number",
-        "summary": "Appends (deduplicating) a named-style xf and returns its `<cellStyleXfs>` index, which is what `setCellStyle` and `CellXf.xfId` reference.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.setCellStyle",
-        "owner": "Workbook",
-        "signature": "setCellStyle(record: CellStyle): void",
-        "summary": "Adds or replaces the `<cellStyle>` entry named `record.name`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.removeCellStyle",
-        "owner": "Workbook",
-        "signature": "removeCellStyle(name: string): void",
-        "summary": "Removes the `<cellStyle>` named `name`; cell formats that used it are repointed at the Normal style.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.getRangeStyleBases",
-        "owner": "Sheet",
-        "signature": "getRangeStyleBases(range: CellRect | string): readonly number[]",
-        "summary": "Lists, ascending, every cell-XF index some cell of the selection resolves to: the XFs of cells that carry their own, then the row, column or default (0) style of the rest.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.getRangeStyleBasesExcluding",
-        "owner": "Sheet",
-        "signature": "getRangeStyleBasesExcluding(range: CellRect | string, excludedRows: readonly number[], excludedCols: readonly number[]): readonly number[]",
-        "summary": "`getRangeStyleBases` over the selection less the cells `(excludedRows[i], excludedCols[i])`: an excluded cell contributes no XF, neither its own nor the row, column or default style beneath it.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.remapRangeStyle",
-        "owner": "Sheet",
-        "signature": "remapRangeStyle(range: CellRect | string, fromXfs: readonly number[], toXfs: readonly number[]): void",
-        "summary": "Second step of the attribute patch: every cell of the selection ends at `toXfs[i]` where it resolved to `fromXfs[i]` before; an XF not listed is kept.",
         "family": "styles"
       },
       {
@@ -1714,55 +1616,6 @@
         "owner": "Sheet",
         "signature": "setCellFormat(range: CellRect | string, patch: CellFormatPatch): void",
         "summary": "Merges `patch` into the format of every cell of `range` and keeps every key it omits; `null` clears a key the read record reports as nullable.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.getCellXfIndex",
-        "owner": "Sheet",
-        "signature": "getCellXfIndex(row: number, col: number): number",
-        "summary": "Returns the cell XF index of the cell at `(row, col)`.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.getCellXfIndex",
-        "owner": "Sheet",
-        "signature": "getCellXfIndex(a1: string): number",
-        "summary": "`getCellXfIndex` at the A1 address `a1`.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.setCellXfIndex",
-        "owner": "Sheet",
-        "signature": "setCellXfIndex(row: number, col: number, xfIndex: number): void",
-        "summary": "Persists `xfIndex` on the cell at `(row, col)`.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.setCellXfIndex",
-        "owner": "Sheet",
-        "signature": "setCellXfIndex(a1: string, xfIndex: number): void",
-        "summary": "`setCellXfIndex` at the A1 address `a1`.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.clearCellXfIndex",
-        "owner": "Sheet",
-        "signature": "clearCellXfIndex(row: number, col: number): void",
-        "summary": "Removes the direct style assignment from the cell at `(row, col)` so a blank cell inherits its row / column style again.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.clearCellXfIndex",
-        "owner": "Sheet",
-        "signature": "clearCellXfIndex(a1: string): void",
-        "summary": "`clearCellXfIndex` at the A1 address `a1`.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.setRangeXfIndex",
-        "owner": "Sheet",
-        "signature": "setRangeXfIndex(range: CellRect | string, xfIndex: number): void",
-        "summary": "Applies `xfIndex` across the cells of `range`, materialising blank cells so an empty ruled box renders.",
         "family": "styles"
       },
       {
@@ -2074,20 +1927,6 @@
         "family": "threaded-comments"
       },
       {
-        "name": "ws.getAutoFilterXml",
-        "owner": "Sheet",
-        "signature": "getAutoFilterXml(): string | null",
-        "summary": "OOXML fragment for round trips; normally use `getAutoFilter`.",
-        "family": "filters"
-      },
-      {
-        "name": "ws.setAutoFilterXml",
-        "owner": "Sheet",
-        "signature": "setAutoFilterXml(xml: string | null): void",
-        "summary": "OOXML fragment for round trips; normally use `setAutoFilter`.",
-        "family": "filters"
-      },
-      {
         "name": "ws.getAutoFilter",
         "owner": "Sheet",
         "signature": "getAutoFilter(): AutoFilter | null",
@@ -2097,7 +1936,7 @@
       {
         "name": "ws.setAutoFilter",
         "owner": "Sheet",
-        "signature": "setAutoFilter(filter: AutoFilter): void",
+        "signature": "setAutoFilter(filter: AutoFilterInput): void",
         "summary": "Replaces the sheet AutoFilter and its hidden `_xlnm._FilterDatabase` name.",
         "family": "filters"
       },
@@ -2181,7 +2020,7 @@
       {
         "name": "ws.evaluateCfRange",
         "owner": "Sheet",
-        "signature": "evaluateCfRange(range: CellRect | string, todaySerial: number): readonly CfCell[]",
+        "signature": "evaluateCfRange(range: CellRect | string, todaySerial?: number): readonly CfCell[]",
         "summary": "Evaluates every CF block on the sheet against the cells of `range` and returns only the cells that produced at least one match.",
         "family": "conditional-formats"
       },
@@ -2197,6 +2036,13 @@
         "owner": "Sheet",
         "signature": "addCfRule(rule: ConditionalFormatInput): number",
         "summary": "Appends a new single-rule `<conditionalFormatting>` block to the sheet, including visual rules when their payload object is supplied.",
+        "family": "conditional-formats"
+      },
+      {
+        "name": "ws.addCfRule",
+        "owner": "Sheet",
+        "signature": "addCfRule(rule: ConditionalFormat): number",
+        "summary": "Adds back a rule `listCfRules` returned, as it is.",
         "family": "conditional-formats"
       },
       {
@@ -2301,7 +2147,7 @@
         "name": "ws.restoreDrawing",
         "owner": "Sheet",
         "signature": "restoreDrawing(bytes: Uint8Array, opts?: RestoreDrawingOptions): Drawing",
-        "summary": "Puts a `snapshot` capture back and returns the object's handle: in place of an object with the same id at its recorded position, where a handle of that id addresses it again, or as a copy on top with `newId`.",
+        "summary": "Puts a `snapshot` capture of a picture, chart or shape back and returns the object's handle: in place of an object with the same id at its recorded position, where a handle of that id addresses it again, or as a copy on top with `newId`.",
         "family": "images"
       },
       {
@@ -2328,8 +2174,8 @@
       {
         "name": "ws.updateSparklineGroup",
         "owner": "Sheet",
-        "signature": "updateSparklineGroup(sparklineGroupIndex: number, spec: SparklineGroupInput): void",
-        "summary": "Rewrites the modelled attributes, colours and date range of group `sparklineGroupIndex`, and its sparklines when `spec.sparklines` is present; unmodelled XML is kept.",
+        "signature": "updateSparklineGroup(sparklineGroupIndex: number, patch: SparklineGroupPatch): void",
+        "summary": "Updates the attributes, colours and date range of group `sparklineGroupIndex` that `patch` names, and its sparklines when `patch.sparklines` is present; unmodelled XML is kept.",
         "family": "images"
       },
       {
@@ -2368,76 +2214,6 @@
         "family": "print"
       },
       {
-        "name": "ws.getPageSetupXml",
-        "owner": "Sheet",
-        "signature": "getPageSetupXml(): string | null",
-        "summary": "OOXML fragment for round trips; normally use `getPageSetup`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.setPageSetupXml",
-        "owner": "Sheet",
-        "signature": "setPageSetupXml(xml: string | null): void",
-        "summary": "OOXML fragment for round trips; normally use `setPageSetup`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.getPageMarginsXml",
-        "owner": "Sheet",
-        "signature": "getPageMarginsXml(): string | null",
-        "summary": "OOXML fragment for round trips; normally use `getPageMargins`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.setPageMarginsXml",
-        "owner": "Sheet",
-        "signature": "setPageMarginsXml(xml: string | null): void",
-        "summary": "OOXML fragment for round trips; normally use `setPageMargins`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.getPrintOptionsXml",
-        "owner": "Sheet",
-        "signature": "getPrintOptionsXml(): string | null",
-        "summary": "OOXML fragment for round trips; normally use `getPrintOptions`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.setPrintOptionsXml",
-        "owner": "Sheet",
-        "signature": "setPrintOptionsXml(xml: string | null): void",
-        "summary": "OOXML fragment for round trips; normally use `setPrintOptions`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.getHeaderFooterXml",
-        "owner": "Sheet",
-        "signature": "getHeaderFooterXml(): string | null",
-        "summary": "OOXML fragment for round trips; normally use `getHeaderFooter`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.setHeaderFooterXml",
-        "owner": "Sheet",
-        "signature": "setHeaderFooterXml(xml: string | null): void",
-        "summary": "OOXML fragment for round trips; normally use `setHeaderFooter`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.getSheetPrXml",
-        "owner": "Sheet",
-        "signature": "getSheetPrXml(): string | null",
-        "summary": "OOXML fragment for round trips; normally use `getPageSetup`, which reads its `fitToPage`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.setSheetPrXml",
-        "owner": "Sheet",
-        "signature": "setSheetPrXml(xml: string | null): void",
-        "summary": "OOXML fragment for round trips; normally use `setPageSetup`, which writes its `fitToPage`.",
-        "family": "print"
-      },
-      {
         "name": "ws.getPrintArea",
         "owner": "Sheet",
         "signature": "getPrintArea(): readonly CellRect[] | null",
@@ -2447,8 +2223,8 @@
       {
         "name": "ws.setPrintArea",
         "owner": "Sheet",
-        "signature": "setPrintArea(ranges: readonly (CellRect | string)[] | null): void",
-        "summary": "Writes `_xlnm.Print_Area` from one or more rectangles, printed in the given order; a rectangle spanning every row or column is stored as whole columns or rows.",
+        "signature": "setPrintArea(ranges: readonly (CellRect | string)[] | string | null): void",
+        "summary": "Writes `_xlnm.Print_Area` from one or more rectangles, printed in the given order; a rectangle spanning every row or column is stored as whole columns or rows; one A1 range string is one rectangle.",
         "family": "print"
       },
       {
@@ -2627,6 +2403,433 @@
         "family": "pivot-caches"
       },
       {
+        "name": "wb.ooxml",
+        "owner": "Workbook",
+        "signature": "readonly ooxml: WorkbookOoxml",
+        "summary": "The OOXML-level layer of the workbook: the style record tables addressed by index, the named styles and the passthrough parts.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml",
+        "owner": "Sheet",
+        "signature": "readonly ooxml: SheetOoxml",
+        "summary": "The OOXML-level layer of the sheet.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.getCellXf",
+        "owner": "WorkbookOoxml",
+        "signature": "getCellXf(xfIndex: number): CellXf",
+        "summary": "Returns the resolved XF record at `xfIndex`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.getFont",
+        "owner": "WorkbookOoxml",
+        "signature": "getFont(fontIndex: number): Font",
+        "summary": "Returns the font record at `fontIndex`, including its Color selector.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.getFill",
+        "owner": "WorkbookOoxml",
+        "signature": "getFill(fillIndex: number): Fill",
+        "summary": "Returns the fill record at `fillIndex`, including its Color selectors.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.getBorder",
+        "owner": "WorkbookOoxml",
+        "signature": "getBorder(borderIndex: number): Border",
+        "summary": "Returns the border record at `borderIndex`, including its Color selectors.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.getNumFmtString",
+        "owner": "WorkbookOoxml",
+        "signature": "getNumFmtString(numFmtId: number): string | null",
+        "summary": "Returns the effective format string for `numFmtId`; `null` when no format maps to it.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.getDxf",
+        "owner": "WorkbookOoxml",
+        "signature": "getDxf(dxfIndex: number): Dxf",
+        "summary": "Returns the differential-format record referenced by CF `dxfId`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.addFont",
+        "owner": "WorkbookOoxml",
+        "signature": "addFont(record: Font): number",
+        "summary": "Adds a font (deduplicating against existing entries) and returns the resolved index.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.setFont",
+        "owner": "WorkbookOoxml",
+        "signature": "setFont(fontIndex: number, record: Font): void",
+        "summary": "Overwrites the font at `fontIndex` in place.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.addFill",
+        "owner": "WorkbookOoxml",
+        "signature": "addFill(record: Fill): number",
+        "summary": "Adds a fill (deduplicating against existing entries).",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.addBorder",
+        "owner": "WorkbookOoxml",
+        "signature": "addBorder(record: Border): number",
+        "summary": "Adds a border (deduplicating against existing entries).",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.addNumFmt",
+        "owner": "WorkbookOoxml",
+        "signature": "addNumFmt(formatCode: string): number",
+        "summary": "Adds a number-format code.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.addCellXf",
+        "owner": "WorkbookOoxml",
+        "signature": "addCellXf(record: CellXfInput): number",
+        "summary": "Adds an `<xf>` record (deduplicating against existing entries).",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.addDxf",
+        "owner": "WorkbookOoxml",
+        "signature": "addDxf(record: Dxf): number",
+        "summary": "Adds a `<dxf>` differential-format record for conditional formats.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.listFonts",
+        "owner": "WorkbookOoxml",
+        "signature": "listFonts(): readonly Font[]",
+        "summary": "Lists the font records; a record's position is its font index.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.listFills",
+        "owner": "WorkbookOoxml",
+        "signature": "listFills(): readonly Fill[]",
+        "summary": "Lists the fill records; a record's position is its fill index.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.listBorders",
+        "owner": "WorkbookOoxml",
+        "signature": "listBorders(): readonly Border[]",
+        "summary": "Lists the border records; a record's position is its border index.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.listCellXfs",
+        "owner": "WorkbookOoxml",
+        "signature": "listCellXfs(): readonly CellXf[]",
+        "summary": "Lists the resolved `<xf>` records; a record's position is its XF index.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.listDxfs",
+        "owner": "WorkbookOoxml",
+        "signature": "listDxfs(): readonly Dxf[]",
+        "summary": "Lists the `<dxf>` records; a record's position is the CF `dxfId` naming it.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.listCellStyles",
+        "owner": "WorkbookOoxml",
+        "signature": "listCellStyles(): readonly CellStyle[]",
+        "summary": "Lists the named cell styles (`<cellStyle>` entries) in file order.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.listCellStyleXfs",
+        "owner": "WorkbookOoxml",
+        "signature": "listCellStyleXfs(): readonly CellXf[]",
+        "summary": "Lists the `<cellStyleXfs>` records — the named-style xf table referenced by `CellStyle.xfId`, independent of the per-cell `cellXfs` table; a record's position is its `cellStyleXfIndex`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.getCellStyle",
+        "owner": "WorkbookOoxml",
+        "signature": "getCellStyle(name: string): CellStyle | null",
+        "summary": "Reads the named cell style `name` (matched exactly); `null` when there is none.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.getCellStyleXf",
+        "owner": "WorkbookOoxml",
+        "signature": "getCellStyleXf(cellStyleXfIndex: number): CellXf",
+        "summary": "Returns the named-style xf record at `cellStyleXfIndex`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.addCellStyleXf",
+        "owner": "WorkbookOoxml",
+        "signature": "addCellStyleXf(record: CellXfInput): number",
+        "summary": "Appends (deduplicating) a named-style xf and returns its `<cellStyleXfs>` index, which is what `setCellStyle` and `CellXf.xfId` reference.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.setCellStyle",
+        "owner": "WorkbookOoxml",
+        "signature": "setCellStyle(record: CellStyle): void",
+        "summary": "Adds or replaces the `<cellStyle>` entry named `record.name`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.removeCellStyle",
+        "owner": "WorkbookOoxml",
+        "signature": "removeCellStyle(name: string): void",
+        "summary": "Removes the `<cellStyle>` named `name`; cell formats that used it are repointed at the Normal style.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.listPassthroughs",
+        "owner": "WorkbookOoxml",
+        "signature": "listPassthroughs(): readonly string[]",
+        "summary": "Lists the paths of the OOXML parts the reader carried through unchanged.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.getPassthrough",
+        "owner": "WorkbookOoxml",
+        "signature": "getPassthrough(path: string): string | null",
+        "summary": "Reports whether a passthrough part sits at `path` (no leading `/`); returns the path, or `null`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.getColumnStyle",
+        "owner": "SheetOoxml",
+        "signature": "getColumnStyle(col: number): number | null",
+        "summary": "The cell-style XF index the columns of `col` carry (`setColumnStyle`); `null` when the column has none.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.getRowStyle",
+        "owner": "SheetOoxml",
+        "signature": "getRowStyle(row: number): number | null",
+        "summary": "The cell-style XF index row `row` makes effective (OOXML `customFormat=\"1\"`, `setRowStyle`); `null` when the row has none.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.getAutoFilterXml",
+        "owner": "SheetOoxml",
+        "signature": "getAutoFilterXml(): string | null",
+        "summary": "OOXML fragment for round trips; normally use `getAutoFilter`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setAutoFilterXml",
+        "owner": "SheetOoxml",
+        "signature": "setAutoFilterXml(xml: string | null): void",
+        "summary": "OOXML fragment for round trips; normally use `setAutoFilter`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.getPageSetupXml",
+        "owner": "SheetOoxml",
+        "signature": "getPageSetupXml(): string | null",
+        "summary": "OOXML fragment for round trips; normally use `getPageSetup`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setPageSetupXml",
+        "owner": "SheetOoxml",
+        "signature": "setPageSetupXml(xml: string | null): void",
+        "summary": "OOXML fragment for round trips; normally use `setPageSetup`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.getPageMarginsXml",
+        "owner": "SheetOoxml",
+        "signature": "getPageMarginsXml(): string | null",
+        "summary": "OOXML fragment for round trips; normally use `getPageMargins`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setPageMarginsXml",
+        "owner": "SheetOoxml",
+        "signature": "setPageMarginsXml(xml: string | null): void",
+        "summary": "OOXML fragment for round trips; normally use `setPageMargins`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.getPrintOptionsXml",
+        "owner": "SheetOoxml",
+        "signature": "getPrintOptionsXml(): string | null",
+        "summary": "OOXML fragment for round trips; normally use `getPrintOptions`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setPrintOptionsXml",
+        "owner": "SheetOoxml",
+        "signature": "setPrintOptionsXml(xml: string | null): void",
+        "summary": "OOXML fragment for round trips; normally use `setPrintOptions`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.getHeaderFooterXml",
+        "owner": "SheetOoxml",
+        "signature": "getHeaderFooterXml(): string | null",
+        "summary": "OOXML fragment for round trips; normally use `getHeaderFooter`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setHeaderFooterXml",
+        "owner": "SheetOoxml",
+        "signature": "setHeaderFooterXml(xml: string | null): void",
+        "summary": "OOXML fragment for round trips; normally use `setHeaderFooter`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.getSheetPrXml",
+        "owner": "SheetOoxml",
+        "signature": "getSheetPrXml(): string | null",
+        "summary": "OOXML fragment for round trips; normally use `getPageSetup`, which reads its `fitToPage`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setSheetPrXml",
+        "owner": "SheetOoxml",
+        "signature": "setSheetPrXml(xml: string | null): void",
+        "summary": "OOXML fragment for round trips; normally use `setPageSetup`, which writes its `fitToPage`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setColumnStyle",
+        "owner": "SheetOoxml",
+        "signature": "setColumnStyle(first: number, last: number, xfIndex: number): void",
+        "summary": "Sets / replaces the cell-style XF on `[first, last]`; index 0 is the default XF.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setColumnStyle",
+        "owner": "SheetOoxml",
+        "signature": "setColumnStyle(span: string, xfIndex: number): void",
+        "summary": "`setColumnStyle` over the A1 column span `span` (`\"B\"`, `\"B:D\"`).",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.clearColumnStyle",
+        "owner": "SheetOoxml",
+        "signature": "clearColumnStyle(first: number, last: number): void",
+        "summary": "Removes the cell-style XF on `[first, last]`, retaining other column attributes.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.clearColumnStyle",
+        "owner": "SheetOoxml",
+        "signature": "clearColumnStyle(span: string): void",
+        "summary": "`clearColumnStyle` over the A1 column span `span` (`\"B\"`, `\"B:D\"`).",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setRowStyle",
+        "owner": "SheetOoxml",
+        "signature": "setRowStyle(first: number, last: number, xfIndex: number): void",
+        "summary": "Sets / replaces the cell-style XF of the inclusive row span `first..last`; index 0 is the default XF.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setRowStyle",
+        "owner": "SheetOoxml",
+        "signature": "setRowStyle(span: string, xfIndex: number): void",
+        "summary": "`setRowStyle` over the A1 row span `span` (`\"3\"`, `\"3:5\"`).",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.clearRowStyle",
+        "owner": "SheetOoxml",
+        "signature": "clearRowStyle(first: number, last: number): void",
+        "summary": "Removes the cell-style XF of the inclusive row span `first..last`, retaining other row attributes.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.clearRowStyle",
+        "owner": "SheetOoxml",
+        "signature": "clearRowStyle(span: string): void",
+        "summary": "`clearRowStyle` over the A1 row span `span` (`\"3\"`, `\"3:5\"`).",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.getRangeStyleBases",
+        "owner": "SheetOoxml",
+        "signature": "getRangeStyleBases(range: CellRect | string): readonly number[]",
+        "summary": "Lists, ascending, every cell-XF index some cell of the selection resolves to: the XFs of cells that carry their own, then the row, column or default (0) style of the rest.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.getRangeStyleBasesExcluding",
+        "owner": "SheetOoxml",
+        "signature": "getRangeStyleBasesExcluding(range: CellRect | string, excludedRows: readonly number[], excludedCols: readonly number[]): readonly number[]",
+        "summary": "`getRangeStyleBases` over the selection less the cells `(excludedRows[i], excludedCols[i])`: an excluded cell contributes no XF, neither its own nor the row, column or default style beneath it.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.remapRangeStyle",
+        "owner": "SheetOoxml",
+        "signature": "remapRangeStyle(range: CellRect | string, fromXfs: readonly number[], toXfs: readonly number[]): void",
+        "summary": "Second step of the attribute patch: every cell of the selection ends at `toXfs[i]` where it resolved to `fromXfs[i]` before; an XF not listed is kept.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.getCellXfIndex",
+        "owner": "SheetOoxml",
+        "signature": "getCellXfIndex(row: number, col: number): number",
+        "summary": "Returns the cell XF index of the cell at `(row, col)`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.getCellXfIndex",
+        "owner": "SheetOoxml",
+        "signature": "getCellXfIndex(a1: string): number",
+        "summary": "`getCellXfIndex` at the A1 address `a1`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setCellXfIndex",
+        "owner": "SheetOoxml",
+        "signature": "setCellXfIndex(row: number, col: number, xfIndex: number): void",
+        "summary": "Persists `xfIndex` on the cell at `(row, col)`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setCellXfIndex",
+        "owner": "SheetOoxml",
+        "signature": "setCellXfIndex(a1: string, xfIndex: number): void",
+        "summary": "`setCellXfIndex` at the A1 address `a1`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.clearCellXfIndex",
+        "owner": "SheetOoxml",
+        "signature": "clearCellXfIndex(row: number, col: number): void",
+        "summary": "Removes the direct style assignment from the cell at `(row, col)` so a blank cell inherits its row / column style again.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.clearCellXfIndex",
+        "owner": "SheetOoxml",
+        "signature": "clearCellXfIndex(a1: string): void",
+        "summary": "`clearCellXfIndex` at the A1 address `a1`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.setRangeXfIndex",
+        "owner": "SheetOoxml",
+        "signature": "setRangeXfIndex(range: CellRect | string, xfIndex: number): void",
+        "summary": "Applies `xfIndex` across the cells of `range`, materialising blank cells so an empty ruled box renders.",
+        "family": "ooxml"
+      },
+      {
         "name": "table.workbook",
         "owner": "Table",
         "signature": "readonly workbook: Workbook",
@@ -2664,7 +2867,7 @@
       {
         "name": "table.update",
         "owner": "Table",
-        "signature": "update(input: TableUpdateInput): void",
+        "signature": "update(patch: TablePatch): void",
         "summary": "Partially updates the table, its `name` / `displayName` included.",
         "family": "table"
       },
@@ -2692,7 +2895,7 @@
       {
         "name": "table.setAutoFilter",
         "owner": "Table",
-        "signature": "setAutoFilter(filter: AutoFilter): void",
+        "signature": "setAutoFilter(filter: AutoFilterInput): void",
         "summary": "Replaces the table's AutoFilter.",
         "family": "table"
       },
@@ -2776,7 +2979,7 @@
       {
         "name": "pivot.setAnchor",
         "owner": "Pivot",
-        "signature": "setAnchor(rect: CellRect | string): void",
+        "signature": "setAnchor(range: CellRect | string): void",
         "summary": "Sets the rectangle the pivot reserves (`<location ref>`); its top-left cell is the anchor.",
         "family": "pivot"
       },
@@ -2944,7 +3147,7 @@
       {
         "name": "pivot.addFieldSharedItem",
         "owner": "Pivot",
-        "signature": "addFieldSharedItem(fieldIndex: number, cacheIndex: number, visible: boolean): number",
+        "signature": "addFieldSharedItem(fieldIndex: number, cacheIndex: number, options?: { visible?: boolean }): number",
         "summary": "Appends a manual-filter item to pivot field `fieldIndex`, addressed by its position in the bound cache field's shared items -- the same index space as OOXML `<item x=\"N\">`.",
         "family": "pivot"
       },
@@ -3098,8 +3301,8 @@
       {
         "name": "cache.setWorksheetSource",
         "owner": "PivotCache",
-        "signature": "setWorksheetSource(source: PivotWorksheetSourceInput): void",
-        "summary": "Sets or clears the cache's worksheet source metadata.",
+        "signature": "setWorksheetSource(source: PivotWorksheetSourceInput | null): void",
+        "summary": "Sets the cache's worksheet source metadata, or removes the source with `null`.",
         "family": "pivot-cache"
       },
       {
@@ -3448,8 +3651,29 @@
       {
         "name": "shape.update",
         "owner": "Shape",
-        "signature": "update(spec: ShapeInput): void",
-        "summary": "Applies the fields `spec` names, the name and anchor included; every other part of its XML is kept.",
+        "signature": "update(patch: ShapePatch): void",
+        "summary": "Applies the fields `patch` names, the name and anchor included; every other part of its XML is kept.",
+        "family": "shape"
+      },
+      {
+        "name": "shape.rename",
+        "owner": "Shape",
+        "signature": "rename(name: string): void",
+        "summary": "Renames the shape; duplicate names are allowed.",
+        "family": "shape"
+      },
+      {
+        "name": "shape.setZOrder",
+        "owner": "Shape",
+        "signature": "setZOrder(zOrderIndex: number): void",
+        "summary": "Makes the shape item `zOrderIndex` of `Sheet.listDrawings()`, whose order is the stacking order (0 is the back).",
+        "family": "shape"
+      },
+      {
+        "name": "shape.snapshot",
+        "owner": "Shape",
+        "signature": "snapshot(): Uint8Array",
+        "summary": "Captures the shape with its list position and element as opaque bytes for `Sheet.restoreDrawing`.",
         "family": "shape"
       },
       {
@@ -3462,12 +3686,26 @@
       {
         "name": "slicer.update",
         "owner": "Slicer",
-        "signature": "update(spec: SlicerInput): void",
-        "summary": "Applies the fields `spec` names, the anchor included; every other part of its XML is kept.",
+        "signature": "update(patch: SlicerPatch): void",
+        "summary": "Applies the fields `patch` names, the anchor included; every other part of its XML is kept.",
+        "family": "slicer"
+      },
+      {
+        "name": "slicer.setZOrder",
+        "owner": "Slicer",
+        "signature": "setZOrder(zOrderIndex: number): void",
+        "summary": "Makes the slicer item `zOrderIndex` of `Sheet.listDrawings()`, whose order is the stacking order (0 is the back).",
         "family": "slicer"
       }
     ],
     "python": [
+      {
+        "name": "formulon.enum_name",
+        "owner": "Formulon",
+        "signature": "enum_name(enum_type: \"type[enum.Enum]\", value: int) -> Optional[str]",
+        "summary": "The member name `value` has in `enum_type`, or `None` when no member has it.",
+        "family": "library"
+      },
       {
         "name": "formulon.get_version",
         "owner": "Formulon",
@@ -3479,7 +3717,7 @@
         "name": "formulon.get_status_name",
         "owner": "Formulon",
         "signature": "get_status_name(status: StatusCode) -> str",
-        "summary": "Return the name of a status code without the `FM_STATUS_` prefix (`\"INVALID_ARGUMENT\"`).",
+        "summary": "Return the name of a status code (`\"INVALID_ARGUMENT\"`).",
         "family": "library"
       },
       {
@@ -3499,7 +3737,7 @@
       {
         "name": "Workbook.create_for_profile",
         "owner": "Workbook",
-        "signature": "create_for_profile(profile_id: ExcelProfileId) -> Workbook",
+        "signature": "create_for_profile(profile_id: ProfileId) -> Workbook",
         "summary": "Build a new workbook with the defaults of an Excel profile.",
         "family": "lifecycle"
       },
@@ -3567,20 +3805,6 @@
         "family": "lifecycle"
       },
       {
-        "name": "wb.list_passthroughs",
-        "owner": "Workbook",
-        "signature": "list_passthroughs() -> List[PassthroughPart]",
-        "summary": "Return the passthrough OOXML part paths.",
-        "family": "lifecycle"
-      },
-      {
-        "name": "wb.get_passthrough",
-        "owner": "Workbook",
-        "signature": "get_passthrough(path: str) -> Optional[str]",
-        "summary": "Return `path` when a passthrough part sits there (no leading `/`), else `None`.",
-        "family": "lifecycle"
-      },
-      {
         "name": "wb.get_file_name",
         "owner": "Workbook",
         "signature": "get_file_name() -> Optional[str]",
@@ -3632,7 +3856,7 @@
       {
         "name": "wb.copy_sheet",
         "owner": "Workbook",
-        "signature": "copy_sheet(source: SheetRef, insert_before: int, new_name: Optional[str] = None) -> Sheet",
+        "signature": "copy_sheet(source: SheetRef, insert_before: Optional[int] = None, new_name: Optional[str] = None) -> Sheet",
         "summary": "Copy the worksheet `source` and return the copy's handle.",
         "family": "sheets"
       },
@@ -3735,10 +3959,24 @@
         "family": "sheets"
       },
       {
+        "name": "formulon.convert_civil_to_serial",
+        "owner": "Formulon",
+        "signature": "convert_civil_to_serial(value: Union[datetime.date, datetime.datetime], *, date1904: bool = False) -> float",
+        "summary": "Convert a calendar date and time to an Excel serial number.",
+        "family": "cells"
+      },
+      {
+        "name": "formulon.convert_serial_to_civil",
+        "owner": "Formulon",
+        "signature": "convert_serial_to_civil(serial: float, *, date1904: bool = False) -> datetime.datetime",
+        "summary": "Convert an Excel serial number to a calendar date and time.",
+        "family": "cells"
+      },
+      {
         "name": "wb.parse_reference",
         "owner": "Workbook",
-        "signature": "parse_reference(text: str, *, r1c1: bool = False, base_row: Optional[int] = None, base_col: Optional[int] = None) -> Optional[ParsedReference]",
-        "summary": "Parse `text` as `INDIRECT` reads a reference; `None` when it is not one.",
+        "signature": "parse_reference(text: str, *, r1c1: bool = False, base_row: Optional[int] = None, base_col: Optional[int] = None) -> ParsedReference",
+        "summary": "Parse `text` as `INDIRECT` reads a reference.",
         "family": "cells"
       },
       {
@@ -3835,14 +4073,14 @@
       {
         "name": "ws.set_value",
         "owner": "Sheet",
-        "signature": "set_value(row: int, col: int, value: Union[None, bool, int, float, str, ExcelError, Value]) -> None",
+        "signature": "set_value(row: int, col: int, value: CellInput) -> None",
         "summary": "Store `value` at `(row, col)`, choosing the setter by its type.",
         "family": "cells"
       },
       {
         "name": "ws.set_value",
         "owner": "Sheet",
-        "signature": "set_value(a1: str, value: Union[None, bool, int, float, str, ExcelError, Value]) -> None",
+        "signature": "set_value(a1: str, value: CellInput) -> None",
         "summary": "Store `value` at `(row, col)`, choosing the setter by its type.",
         "family": "cells"
       },
@@ -3891,14 +4129,14 @@
       {
         "name": "ws.set_cell_phonetic_properties",
         "owner": "Sheet",
-        "signature": "set_cell_phonetic_properties(row: int, col: int, properties: PhoneticPropertiesInput) -> None",
+        "signature": "set_cell_phonetic_properties(row: int, col: int, *, font_id: int, type: int, alignment: int) -> None",
         "summary": "Set how the cell's phonetic guide renders.",
         "family": "cells"
       },
       {
         "name": "ws.set_cell_phonetic_properties",
         "owner": "Sheet",
-        "signature": "set_cell_phonetic_properties(a1: str, properties: PhoneticPropertiesInput) -> None",
+        "signature": "set_cell_phonetic_properties(a1: str, *, font_id: int, type: int, alignment: int) -> None",
         "summary": "Set how the cell's phonetic guide renders.",
         "family": "cells"
       },
@@ -3933,43 +4171,85 @@
       {
         "name": "ws.get_value",
         "owner": "Sheet",
-        "signature": "get_value(row: int, col: int) -> Value",
-        "summary": "Read the cached value at `(row, col)`.",
+        "signature": "get_value(row: int, col: int) -> NativeValue",
+        "summary": "Read the value at `(row, col)` as native data (`NativeValue`).",
         "family": "cells"
       },
       {
         "name": "ws.get_value",
         "owner": "Sheet",
-        "signature": "get_value(a1: str) -> Value",
-        "summary": "Read the cached value at `(row, col)`.",
+        "signature": "get_value(a1: str) -> NativeValue",
+        "summary": "Read the value at `(row, col)` as native data (`NativeValue`).",
+        "family": "cells"
+      },
+      {
+        "name": "ws.get_typed_value",
+        "owner": "Sheet",
+        "signature": "get_typed_value(row: int, col: int) -> Value",
+        "summary": "Read the value at `(row, col)` tagged with its kind.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.get_typed_value",
+        "owner": "Sheet",
+        "signature": "get_typed_value(a1: str) -> Value",
+        "summary": "Read the value at `(row, col)` tagged with its kind.",
         "family": "cells"
       },
       {
         "name": "ws.get_values",
         "owner": "Sheet",
-        "signature": "get_values(cell_range: Union[CellRect, str]) -> List[List[Value]]",
-        "summary": "Read the cached values of `cell_range` as a dense row-major grid.",
+        "signature": "get_values(range: Union[CellRect, str]) -> List[List[NativeValue]]",
+        "summary": "Read the values of `range` as a dense row-major grid of native data.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.get_typed_values",
+        "owner": "Sheet",
+        "signature": "get_typed_values(range: Union[CellRect, str]) -> List[List[Value]]",
+        "summary": "`get_values` with each value tagged with its kind; `set_values` stores the grid back unchanged.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.get_date",
+        "owner": "Sheet",
+        "signature": "get_date(row: int, col: int) -> Optional[datetime.datetime]",
+        "summary": "Read the cell as a date: the naive `datetime` its serial names under the workbook's date system.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.get_date",
+        "owner": "Sheet",
+        "signature": "get_date(a1: str) -> Optional[datetime.datetime]",
+        "summary": "Read the cell as a date: the naive `datetime` its serial names under the workbook's date system.",
+        "family": "cells"
+      },
+      {
+        "name": "ws.get_used_range",
+        "owner": "Sheet",
+        "signature": "get_used_range() -> Optional[CellRect]",
+        "summary": "The bounding rectangle of the cells holding a value or a formula; `None` for a sheet with none.",
         "family": "cells"
       },
       {
         "name": "ws.set_values",
         "owner": "Sheet",
-        "signature": "set_values(row: int, col: int, values: Sequence[Sequence[Union[None, bool, int, float, str, ExcelError, Value]]]) -> None",
+        "signature": "set_values(row: int, col: int, values: Sequence[Sequence[CellInput]]) -> None",
         "summary": "Store a row-major grid of values with `(row, col)` as its top-left cell.",
         "family": "cells"
       },
       {
         "name": "ws.set_values",
         "owner": "Sheet",
-        "signature": "set_values(a1: str, values: Sequence[Sequence[Union[None, bool, int, float, str, ExcelError, Value]]]) -> None",
+        "signature": "set_values(a1: str, values: Sequence[Sequence[CellInput]]) -> None",
         "summary": "Store a row-major grid of values with `(row, col)` as its top-left cell.",
         "family": "cells"
       },
       {
         "name": "ws.list_cells",
         "owner": "Sheet",
-        "signature": "list_cells(cell_range: Union[CellRect, str, None] = None) -> List[Cell]",
-        "summary": "Return every populated cell in `cell_range`, or on the whole sheet when it is `None`.",
+        "signature": "list_cells(range: Union[CellRect, str, None] = None) -> List[RangeCell]",
+        "summary": "Return every populated cell in `range`, or on the whole sheet when it is `None`.",
         "family": "cells"
       },
       {
@@ -4017,8 +4297,8 @@
       {
         "name": "ws.get_cells_in_range",
         "owner": "Sheet",
-        "signature": "get_cells_in_range(cell_range: Union[CellRect, str], cursor: Optional[int] = None, limit: Optional[int] = None) -> CellsInRange",
-        "summary": "Return one page of the populated cells in `cell_range` (row-major).",
+        "signature": "get_cells_in_range(range: Union[CellRect, str], cursor: Optional[int] = None, limit: Optional[int] = None) -> CellsInRange",
+        "summary": "Return one page of the populated cells in `range` (row-major), each a `RangeCell`.",
         "family": "cells"
       },
       {
@@ -4046,7 +4326,7 @@
         "name": "wb.recalc",
         "owner": "Workbook",
         "signature": "recalc() -> None",
-        "summary": "Drive a full incremental recalc.",
+        "summary": "Calculate every pending cell now.",
         "family": "calculation"
       },
       {
@@ -4059,7 +4339,7 @@
       {
         "name": "wb.set_iterative",
         "owner": "Workbook",
-        "signature": "set_iterative(*, enabled: bool = UNCHANGED, max_iterations: int = UNCHANGED, max_change: float = UNCHANGED) -> None",
+        "signature": "set_iterative(*, enabled: Union[bool, Unchanged] = UNCHANGED, max_iterations: Union[int, Unchanged] = UNCHANGED, max_change: Union[float, Unchanged] = UNCHANGED) -> None",
         "summary": "Update the iterative-calculation settings; an omitted argument keeps its setting.",
         "family": "calculation"
       },
@@ -4074,14 +4354,14 @@
         "name": "wb.get_calc_mode",
         "owner": "Workbook",
         "signature": "get_calc_mode() -> CalcMode",
-        "summary": "Return the workbook's calc mode (round-trip metadata).",
+        "summary": "Return the workbook's calc mode (see `CalcMode`).",
         "family": "calculation"
       },
       {
         "name": "wb.set_calc_mode",
         "owner": "Workbook",
         "signature": "set_calc_mode(mode: CalcMode) -> None",
-        "summary": "Set the workbook's calc mode.",
+        "summary": "Set the workbook's calc mode (see `CalcMode`).",
         "family": "calculation"
       },
       {
@@ -4164,14 +4444,14 @@
       {
         "name": "ws.recalc_viewport",
         "owner": "Sheet",
-        "signature": "recalc_viewport(rect: Union[CellRect, str]) -> int",
-        "summary": "Recalc the dependency closure for the viewport `rect`; return cell count.",
+        "signature": "recalc_viewport(viewport: Union[CellRect, str]) -> int",
+        "summary": "Recalc the dependency closure for the viewport `viewport`; return cell count.",
         "family": "calculation"
       },
       {
         "name": "ws.add_data_table",
         "owner": "Sheet",
-        "signature": "add_data_table(rect: CellRect, *, row_input: Optional[Tuple[int, int]] = None, col_input: Optional[Tuple[int, int]] = None) -> None",
+        "signature": "add_data_table(rect: Union[CellRect, str], *, row_input: Union[Tuple[int, int], DataTableInputCell, str, None] = None, col_input: Union[Tuple[int, int], DataTableInputCell, str, None] = None) -> None",
         "summary": "Create a data table whose result range is `rect`.",
         "family": "calculation"
       },
@@ -4206,8 +4486,15 @@
       {
         "name": "formulon.evaluate_formula",
         "owner": "Formulon",
-        "signature": "evaluate_formula(formula: str) -> Value",
-        "summary": "Evaluate a single formula against a fresh, default workbook.",
+        "signature": "evaluate_formula(formula: str) -> NativeValue",
+        "summary": "Evaluate a single formula against a fresh, default workbook and return its value as native data.",
+        "family": "evaluation"
+      },
+      {
+        "name": "formulon.evaluate_typed_formula",
+        "owner": "Formulon",
+        "signature": "evaluate_typed_formula(formula: str) -> Value",
+        "summary": "Evaluate as `evaluate_formula` does and return the tagged `Value`.",
         "family": "evaluation"
       },
       {
@@ -4227,29 +4514,57 @@
       {
         "name": "ws.evaluate_formula",
         "owner": "Sheet",
-        "signature": "evaluate_formula(row: int, col: int, formula: str) -> Value",
+        "signature": "evaluate_formula(row: int, col: int, formula: str) -> NativeValue",
         "summary": "Evaluate `formula` as if entered at `(row, col)`, without mutating the workbook.",
         "family": "evaluation"
       },
       {
         "name": "ws.evaluate_formula",
         "owner": "Sheet",
-        "signature": "evaluate_formula(a1: str, formula: str) -> Value",
+        "signature": "evaluate_formula(a1: str, formula: str) -> NativeValue",
         "summary": "Evaluate `formula` as if entered at `(row, col)`, without mutating the workbook.",
         "family": "evaluation"
       },
       {
-        "name": "ws.evaluate_formula_array",
+        "name": "ws.evaluate_typed_formula",
         "owner": "Sheet",
-        "signature": "evaluate_formula_array(row: int, col: int, formula: str) -> List[List[Value]]",
-        "summary": "Evaluate `formula` as if entered at `(row, col)` and",
+        "signature": "evaluate_typed_formula(row: int, col: int, formula: str) -> Value",
+        "summary": "`evaluate_formula` with the result tagged; a result larger than 1x1 is a `ValueKind.ARRAY` value.",
+        "family": "evaluation"
+      },
+      {
+        "name": "ws.evaluate_typed_formula",
+        "owner": "Sheet",
+        "signature": "evaluate_typed_formula(a1: str, formula: str) -> Value",
+        "summary": "`evaluate_formula` with the result tagged; a result larger than 1x1 is a `ValueKind.ARRAY` value.",
         "family": "evaluation"
       },
       {
         "name": "ws.evaluate_formula_array",
         "owner": "Sheet",
-        "signature": "evaluate_formula_array(a1: str, formula: str) -> List[List[Value]]",
-        "summary": "Evaluate `formula` as if entered at `(row, col)` and",
+        "signature": "evaluate_formula_array(row: int, col: int, formula: str) -> List[List[NativeValue]]",
+        "summary": "Evaluate `formula` as if entered at `(row, col)` and return the whole result as a grid of native values.",
+        "family": "evaluation"
+      },
+      {
+        "name": "ws.evaluate_formula_array",
+        "owner": "Sheet",
+        "signature": "evaluate_formula_array(a1: str, formula: str) -> List[List[NativeValue]]",
+        "summary": "Evaluate `formula` as if entered at `(row, col)` and return the whole result as a grid of native values.",
+        "family": "evaluation"
+      },
+      {
+        "name": "ws.evaluate_typed_formula_array",
+        "owner": "Sheet",
+        "signature": "evaluate_typed_formula_array(row: int, col: int, formula: str) -> List[List[Value]]",
+        "summary": "`evaluate_formula_array` with each value tagged with its kind.",
+        "family": "evaluation"
+      },
+      {
+        "name": "ws.evaluate_typed_formula_array",
+        "owner": "Sheet",
+        "signature": "evaluate_typed_formula_array(a1: str, formula: str) -> List[List[Value]]",
+        "summary": "`evaluate_formula_array` with each value tagged with its kind.",
         "family": "evaluation"
       },
       {
@@ -4269,56 +4584,56 @@
       {
         "name": "formulon.localize_function_name",
         "owner": "Formulon",
-        "signature": "localize_function_name(canonical_name: str, profile_id: ExcelProfileId) -> str",
+        "signature": "localize_function_name(canonical_name: str, profile_id: ProfileId) -> str",
         "summary": "Return the display name of `canonical_name` under `profile_id`.",
         "family": "profiles"
       },
       {
         "name": "formulon.canonicalize_function_name",
         "owner": "Formulon",
-        "signature": "canonicalize_function_name(localized_name: str, profile_id: ExcelProfileId) -> str",
+        "signature": "canonicalize_function_name(localized_name: str, profile_id: ProfileId) -> str",
         "summary": "Return the canonical English name for `localized_name` under `profile_id`.",
         "family": "profiles"
       },
       {
         "name": "formulon.localize_formula",
         "owner": "Formulon",
-        "signature": "localize_formula(formula: str, profile_id: ExcelProfileId) -> str",
+        "signature": "localize_formula(formula: str, profile_id: ProfileId) -> str",
         "summary": "Rewrite stored (en-invariant) formula text into `profile_id`'s spelling.",
         "family": "profiles"
       },
       {
         "name": "formulon.canonicalize_formula",
         "owner": "Formulon",
-        "signature": "canonicalize_formula(formula: str, profile_id: ExcelProfileId) -> str",
+        "signature": "canonicalize_formula(formula: str, profile_id: ProfileId) -> str",
         "summary": "Rewrite `profile_id`-spelled formula text into the en-invariant form.",
         "family": "profiles"
       },
       {
         "name": "formulon.list_locale_error_names",
         "owner": "Formulon",
-        "signature": "list_locale_error_names(profile_id: ExcelProfileId) -> List[ErrorName]",
+        "signature": "list_locale_error_names(profile_id: ProfileId) -> List[ErrorName]",
         "summary": "Return the error names of `profile_id` in error-code order.",
         "family": "profiles"
       },
       {
         "name": "formulon.get_locale_facts",
         "owner": "Formulon",
-        "signature": "get_locale_facts(profile_id: ExcelProfileId) -> LocaleFacts",
+        "signature": "get_locale_facts(profile_id: ProfileId) -> LocaleFacts",
         "summary": "Return the locale facts (separators, names, currency, error names) of `profile_id`.",
         "family": "profiles"
       },
       {
         "name": "formulon.compare_text",
         "owner": "Formulon",
-        "signature": "compare_text(a: str, b: str, strength: CollationStrength, profile_id: ExcelProfileId) -> int",
+        "signature": "compare_text(a: str, b: str, strength: CollationStrength, profile_id: ProfileId) -> int",
         "summary": "Compare two texts under the collation of `profile_id`.",
         "family": "profiles"
       },
       {
         "name": "formulon.get_collation_classes",
         "owner": "Formulon",
-        "signature": "get_collation_classes(values: Sequence[Value], strength: CollationStrength, profile_id: ExcelProfileId) -> CollationClasses",
+        "signature": "get_collation_classes(values: Sequence[Value], strength: CollationStrength, profile_id: ProfileId) -> CollationClasses",
         "summary": "Classify `values` into collation-ordered equivalence classes.",
         "family": "profiles"
       },
@@ -4330,17 +4645,17 @@
         "family": "profiles"
       },
       {
-        "name": "wb.get_excel_profile_id",
+        "name": "wb.get_profile_id",
         "owner": "Workbook",
-        "signature": "get_excel_profile_id() -> ExcelProfileId",
-        "summary": "Return the active Excel formula profile id.",
+        "signature": "get_profile_id() -> ProfileId",
+        "summary": "Return the id of the workbook's Excel profile.",
         "family": "profiles"
       },
       {
-        "name": "wb.set_excel_profile_id",
+        "name": "wb.set_profile_id",
         "owner": "Workbook",
-        "signature": "set_excel_profile_id(profile_id: ExcelProfileId) -> None",
-        "summary": "Set the workbook's Excel formula profile by id.",
+        "signature": "set_profile_id(profile_id: ProfileId) -> None",
+        "summary": "Set the workbook's Excel profile by id.",
         "family": "profiles"
       },
       {
@@ -4388,7 +4703,7 @@
       {
         "name": "wb.add_table",
         "owner": "Workbook",
-        "signature": "add_table(*, range: SheetRect, name: str, columns: Sequence[str], display_name: Optional[str] = None, style_name: Optional[str] = None, show_first_column: Optional[bool] = None, show_last_column: Optional[bool] = None, show_row_stripes: Optional[bool] = None, show_column_stripes: Optional[bool] = None, header_row: bool = True, totals_row: bool = False) -> Table",
+        "signature": "add_table(*, range: Union[SheetRect, str], name: str, columns: Optional[Sequence[str]] = None, display_name: Optional[str] = None, style_name: Optional[str] = None, show_first_column: Optional[bool] = None, show_last_column: Optional[bool] = None, show_row_stripes: Optional[bool] = None, show_column_stripes: Optional[bool] = None, header_row: bool = True, totals_row: bool = False) -> Table",
         "summary": "Create a worksheet table over `range` and return its handle.",
         "family": "tables"
       },
@@ -4437,7 +4752,7 @@
       {
         "name": "wb.set_table_style_defaults",
         "owner": "Workbook",
-        "signature": "set_table_style_defaults(*, table_style: Optional[str] = UNCHANGED, pivot_style: Optional[str] = UNCHANGED) -> None",
+        "signature": "set_table_style_defaults(*, table_style: Union[str, Unchanged, None] = UNCHANGED, pivot_style: Union[str, Unchanged, None] = UNCHANGED) -> None",
         "summary": "Set the default style names; an omitted argument keeps its name and `None` (or `\"\"`) removes it.",
         "family": "tables"
       },
@@ -4549,8 +4864,8 @@
       {
         "name": "ws.update_protected_range",
         "owner": "Sheet",
-        "signature": "update_protected_range(protected_range: Union[int, str], protected: ProtectedRange) -> None",
-        "summary": "Replace `protected_range`, an index or a protected range's name.",
+        "signature": "update_protected_range(protected_range: Union[int, str], *, name: Union[str, Unchanged] = UNCHANGED, ranges: Union[Sequence[CellRect], Unchanged] = UNCHANGED, password: Union[str, Unchanged] = UNCHANGED, algorithm_name: Union[str, Unchanged] = UNCHANGED, hash_value: Union[str, Unchanged] = UNCHANGED, salt_value: Union[str, Unchanged] = UNCHANGED, spin_count: Union[int, Unchanged] = UNCHANGED, security_descriptor: Union[str, Unchanged] = UNCHANGED) -> None",
+        "summary": "Update `protected_range`, an index or a protected range's name; an omitted argument keeps its value.",
         "family": "view"
       },
       {
@@ -4584,7 +4899,7 @@
       {
         "name": "ws.set_view",
         "owner": "Sheet",
-        "signature": "set_view(*, zoom_scale: int = UNCHANGED, freeze_rows: int = UNCHANGED, freeze_cols: int = UNCHANGED, split_x: float = UNCHANGED, split_y: float = UNCHANGED, top_left_row: int = UNCHANGED, top_left_col: int = UNCHANGED, pane_top_left_row: int = UNCHANGED, pane_top_left_col: int = UNCHANGED, visibility: SheetVisibility = UNCHANGED, show_grid_lines: bool = UNCHANGED, show_row_col_headers: bool = UNCHANGED, show_zeros: bool = UNCHANGED, show_formulas: bool = UNCHANGED, show_outline_symbols: bool = UNCHANGED, right_to_left: bool = UNCHANGED, tab_selected: bool = UNCHANGED, view_mode: SheetViewMode = UNCHANGED) -> None",
+        "signature": "set_view(*, zoom_scale: Union[int, Unchanged] = UNCHANGED, freeze_rows: Union[int, Unchanged] = UNCHANGED, freeze_cols: Union[int, Unchanged] = UNCHANGED, split_x: Union[float, Unchanged] = UNCHANGED, split_y: Union[float, Unchanged] = UNCHANGED, top_left_row: Union[int, Unchanged] = UNCHANGED, top_left_col: Union[int, Unchanged] = UNCHANGED, pane_top_left_row: Union[int, Unchanged] = UNCHANGED, pane_top_left_col: Union[int, Unchanged] = UNCHANGED, visibility: Union[SheetVisibility, Unchanged] = UNCHANGED, show_grid_lines: Union[bool, Unchanged] = UNCHANGED, show_row_col_headers: Union[bool, Unchanged] = UNCHANGED, show_zeros: Union[bool, Unchanged] = UNCHANGED, show_formulas: Union[bool, Unchanged] = UNCHANGED, show_outline_symbols: Union[bool, Unchanged] = UNCHANGED, right_to_left: Union[bool, Unchanged] = UNCHANGED, tab_selected: Union[bool, Unchanged] = UNCHANGED, view_mode: Union[SheetViewMode, Unchanged] = UNCHANGED) -> None",
         "summary": "Update the sheet view; an omitted argument keeps its value.",
         "family": "view"
       },
@@ -4598,9 +4913,30 @@
       {
         "name": "ws.set_selection",
         "owner": "Sheet",
-        "signature": "set_selection(selection: SheetSelection) -> None",
+        "signature": "set_selection(*, active_row: int, active_col: int, ranges: Union[Sequence[Union[CellRect, str]], str] = ()) -> None",
         "summary": "Replace the active pane's selection; empty `ranges` selects the active cell alone.",
         "family": "view"
+      },
+      {
+        "name": "ws.get_tab_color",
+        "owner": "Sheet",
+        "signature": "get_tab_color() -> Optional[Color]",
+        "summary": "The sheet's tab colour (`<sheetPr><tabColor>`); `None` when the tab has none.",
+        "family": "view"
+      },
+      {
+        "name": "ws.set_tab_color",
+        "owner": "Sheet",
+        "signature": "set_tab_color(color: Optional[ColorInput]) -> None",
+        "summary": "Set the tab colour, a `ColorInput`; `None` removes it.",
+        "family": "view"
+      },
+      {
+        "name": "ws.iter_rows",
+        "owner": "Sheet",
+        "signature": "iter_rows(range: Union[CellRect, str, None] = None) -> Iterator[List[NativeValue]]",
+        "summary": "Iterate the rows of `range` (default: `get_used_range`) as lists of native values, top to bottom.",
+        "family": "rows-columns"
       },
       {
         "name": "ws.clear_row_height",
@@ -4640,15 +4976,15 @@
       {
         "name": "ws.set_format_defaults",
         "owner": "Sheet",
-        "signature": "set_format_defaults(*, default_col_width: Optional[float] = UNCHANGED, default_row_height: Optional[float] = UNCHANGED, base_col_width: float = UNCHANGED, custom_height: bool = UNCHANGED, zero_height: bool = UNCHANGED) -> None",
+        "signature": "set_format_defaults(*, default_col_width: Union[float, None, Unchanged] = UNCHANGED, default_row_height: Union[float, None, Unchanged] = UNCHANGED, base_col_width: Union[float, Unchanged] = UNCHANGED, custom_height: Union[bool, Unchanged] = UNCHANGED, zero_height: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update the sheet's default column / row metrics; an omitted argument keeps its value.",
         "family": "rows-columns"
       },
       {
         "name": "ws.get_cell_rect_pt",
         "owner": "Sheet",
-        "signature": "get_cell_rect_pt(cell_range: Union[CellRect, str], mode: GeometryMode = GeometryMode.DISPLAY) -> RectPt",
-        "summary": "Return the rectangle covering `cell_range` in points from the top-left of A1.",
+        "signature": "get_cell_rect_pt(range: Union[CellRect, str], mode: GeometryMode = GeometryMode.DISPLAY) -> RectPt",
+        "summary": "Return the rectangle covering `range` in points from the top-left of A1.",
         "family": "rows-columns"
       },
       {
@@ -4750,34 +5086,6 @@
         "family": "rows-columns"
       },
       {
-        "name": "ws.set_column_style",
-        "owner": "Sheet",
-        "signature": "set_column_style(first: int, last: int, xf_index: int) -> None",
-        "summary": "Set the cell-style XF on `[first, last]`, keeping the other column attributes.",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.set_column_style",
-        "owner": "Sheet",
-        "signature": "set_column_style(span: str, xf_index: int) -> None",
-        "summary": "Set the cell-style XF on `[first, last]`, keeping the other column attributes.",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.clear_column_style",
-        "owner": "Sheet",
-        "signature": "clear_column_style(first: int, last: int) -> None",
-        "summary": "Remove the cell-style XF on `[first, last]`, keeping the other column attributes.",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.clear_column_style",
-        "owner": "Sheet",
-        "signature": "clear_column_style(span: str) -> None",
-        "summary": "Remove the cell-style XF on `[first, last]`, keeping the other column attributes.",
-        "family": "rows-columns"
-      },
-      {
         "name": "ws.list_row_overrides",
         "owner": "Sheet",
         "signature": "list_row_overrides() -> List[RowLayout]",
@@ -4855,34 +5163,6 @@
         "family": "rows-columns"
       },
       {
-        "name": "ws.set_row_style",
-        "owner": "Sheet",
-        "signature": "set_row_style(first: int, last: int, xf_index: int) -> None",
-        "summary": "Set the cell-style XF on the inclusive row span `first..last`, keeping the other row attributes.",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.set_row_style",
-        "owner": "Sheet",
-        "signature": "set_row_style(span: str, xf_index: int) -> None",
-        "summary": "Set the cell-style XF on the inclusive row span `first..last`, keeping the other row attributes.",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.clear_row_style",
-        "owner": "Sheet",
-        "signature": "clear_row_style(first: int, last: int) -> None",
-        "summary": "Remove the cell-style XF on the inclusive row span `first..last`, keeping the other row attributes.",
-        "family": "rows-columns"
-      },
-      {
-        "name": "ws.clear_row_style",
-        "owner": "Sheet",
-        "signature": "clear_row_style(span: str) -> None",
-        "summary": "Remove the cell-style XF on the inclusive row span `first..last`, keeping the other row attributes.",
-        "family": "rows-columns"
-      },
-      {
         "name": "wb.format_value",
         "owner": "Workbook",
         "signature": "format_value(value: Value, format_code: str = \"\") -> DisplayText",
@@ -4904,111 +5184,6 @@
         "family": "display"
       },
       {
-        "name": "wb.get_cell_xf",
-        "owner": "Workbook",
-        "signature": "get_cell_xf(xf_index: int) -> CellXf",
-        "summary": "Return the resolved `<xf>` record at `xf_index`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.get_font",
-        "owner": "Workbook",
-        "signature": "get_font(font_index: int) -> Font",
-        "summary": "Return the font record at `font_index`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.get_fill",
-        "owner": "Workbook",
-        "signature": "get_fill(fill_index: int) -> Fill",
-        "summary": "Return the fill record at `fill_index`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.get_border",
-        "owner": "Workbook",
-        "signature": "get_border(border_index: int) -> Border",
-        "summary": "Return the border record at `border_index`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.get_dxf",
-        "owner": "Workbook",
-        "signature": "get_dxf(dxf_index: int) -> DifferentialFormat",
-        "summary": "Read one differential format by its conditional-format `dxfId`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.get_num_fmt_string",
-        "owner": "Workbook",
-        "signature": "get_num_fmt_string(num_fmt_id: int) -> Optional[str]",
-        "summary": "Return the effective format code for `num_fmt_id`; `None` when no format maps to it.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.list_fonts",
-        "owner": "Workbook",
-        "signature": "list_fonts() -> List[Font]",
-        "summary": "Every font record, in index order.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.list_fills",
-        "owner": "Workbook",
-        "signature": "list_fills() -> List[Fill]",
-        "summary": "Every fill record, in index order.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.list_borders",
-        "owner": "Workbook",
-        "signature": "list_borders() -> List[Border]",
-        "summary": "Every border record, in index order.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.list_cell_xfs",
-        "owner": "Workbook",
-        "signature": "list_cell_xfs() -> List[CellXf]",
-        "summary": "Every `<xf>` record of `<cellXfs>`, in index order.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.list_cell_styles",
-        "owner": "Workbook",
-        "signature": "list_cell_styles() -> List[CellStyle]",
-        "summary": "Return the named cell styles in file order.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.list_cell_style_xfs",
-        "owner": "Workbook",
-        "signature": "list_cell_style_xfs() -> List[CellXf]",
-        "summary": "Every `<cellStyleXfs>` record, in index order.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.list_dxfs",
-        "owner": "Workbook",
-        "signature": "list_dxfs() -> List[DifferentialFormat]",
-        "summary": "Every differential format available to CF rules, in `dxfId` order.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.add_font",
-        "owner": "Workbook",
-        "signature": "add_font(record: Font) -> int",
-        "summary": "Add (dedup) a font record; return its index.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.set_font",
-        "owner": "Workbook",
-        "signature": "set_font(font_index: int, record: Font) -> None",
-        "summary": "Overwrite an existing font slot in place.",
-        "family": "styles"
-      },
-      {
         "name": "wb.set_default_font",
         "owner": "Workbook",
         "signature": "set_default_font(record: Font) -> None",
@@ -5016,100 +5191,9 @@
         "family": "styles"
       },
       {
-        "name": "wb.add_fill",
-        "owner": "Workbook",
-        "signature": "add_fill(record: Fill) -> int",
-        "summary": "Add (dedup) a fill record; return its index.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.add_border",
-        "owner": "Workbook",
-        "signature": "add_border(record: Border) -> int",
-        "summary": "Add (dedup) a border record; return its index.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.add_num_fmt",
-        "owner": "Workbook",
-        "signature": "add_num_fmt(format_code: str) -> int",
-        "summary": "Add (dedup) a number-format code; return its resolved id.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.add_cell_xf",
-        "owner": "Workbook",
-        "signature": "add_cell_xf(record: CellXfInput) -> int",
-        "summary": "Add (dedup) an `<xf>` record; return its index.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.add_cell_style_xf",
-        "owner": "Workbook",
-        "signature": "add_cell_style_xf(record: CellXfInput) -> int",
-        "summary": "Add (dedup) a named-style `<xf>`; return its `<cellStyleXfs>` id.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.add_dxf",
-        "owner": "Workbook",
-        "signature": "add_dxf(record: DifferentialFormat) -> int",
-        "summary": "Add (dedup) a differential format and return its `dxfId`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.set_cell_style",
-        "owner": "Workbook",
-        "signature": "set_cell_style(record: CellStyle) -> None",
-        "summary": "Add or replace the named `<cellStyle>` record `record.name`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.remove_cell_style",
-        "owner": "Workbook",
-        "signature": "remove_cell_style(name: str) -> None",
-        "summary": "Remove the named cell style `name`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.get_cell_style",
-        "owner": "Workbook",
-        "signature": "get_cell_style(name: str) -> Optional[CellStyle]",
-        "summary": "Return the named cell style `name` (matched exactly), or `None`.",
-        "family": "styles"
-      },
-      {
-        "name": "wb.get_cell_style_xf",
-        "owner": "Workbook",
-        "signature": "get_cell_style_xf(cell_style_xf_index: int) -> CellXf",
-        "summary": "Return the named-style xf record at `cell_style_xf_index`.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.get_range_style_bases",
-        "owner": "Sheet",
-        "signature": "get_range_style_bases(rect: Union[CellRect, str]) -> List[int]",
-        "summary": "List, ascending, every cell XF some cell of the selection resolves to.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.get_range_style_bases_excluding",
-        "owner": "Sheet",
-        "signature": "get_range_style_bases_excluding(rect: Union[CellRect, str], excluded: Sequence[Tuple[int, int]]) -> List[int]",
-        "summary": "`get_range_style_bases` over the selection less the `(row, col)` cells in `excluded`.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.remap_range_style",
-        "owner": "Sheet",
-        "signature": "remap_range_style(rect: Union[CellRect, str], mapping: Dict[int, int]) -> None",
-        "summary": "Remap the XFs of a selection: a cell resolving to key `k` ends at `mapping[k]`.",
-        "family": "styles"
-      },
-      {
         "name": "ws.snapshot_range_style",
         "owner": "Sheet",
-        "signature": "snapshot_range_style(rect: Union[CellRect, str]) -> bytes",
+        "signature": "snapshot_range_style(range: Union[CellRect, str]) -> bytes",
         "summary": "Capture the style state of a selection as opaque bytes for `restore_range_style`.",
         "family": "styles"
       },
@@ -5137,57 +5221,8 @@
       {
         "name": "ws.set_cell_format",
         "owner": "Sheet",
-        "signature": "set_cell_format(rect: Union[CellRect, str], *, number_format: str = UNCHANGED, font: Union[FontPatch, Font] = UNCHANGED, fill: Union[FillPatch, Fill] = UNCHANGED, border: Union[BorderPatch, Border] = UNCHANGED, alignment: Union[AlignmentPatch, Alignment] = UNCHANGED, protection: Union[CellProtectionPatch, CellProtection] = UNCHANGED) -> None",
-        "summary": "Merge the given groups into the format of every cell of `rect`; an omitted group or key is kept.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.get_cell_xf_index",
-        "owner": "Sheet",
-        "signature": "get_cell_xf_index(row: int, col: int) -> int",
-        "summary": "Return the xf (style record) index attached to a cell.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.get_cell_xf_index",
-        "owner": "Sheet",
-        "signature": "get_cell_xf_index(a1: str) -> int",
-        "summary": "Return the xf (style record) index attached to a cell.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.set_cell_xf_index",
-        "owner": "Sheet",
-        "signature": "set_cell_xf_index(row: int, col: int, xf_index: int) -> None",
-        "summary": "Store `xf_index` on the cell at `(row, col)`.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.set_cell_xf_index",
-        "owner": "Sheet",
-        "signature": "set_cell_xf_index(a1: str, xf_index: int) -> None",
-        "summary": "Store `xf_index` on the cell at `(row, col)`.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.clear_cell_xf_index",
-        "owner": "Sheet",
-        "signature": "clear_cell_xf_index(row: int, col: int) -> None",
-        "summary": "Remove the direct style assignment from the cell at `(row, col)`.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.clear_cell_xf_index",
-        "owner": "Sheet",
-        "signature": "clear_cell_xf_index(a1: str) -> None",
-        "summary": "Remove the direct style assignment from the cell at `(row, col)`.",
-        "family": "styles"
-      },
-      {
-        "name": "ws.set_range_xf_index",
-        "owner": "Sheet",
-        "signature": "set_range_xf_index(rect: Union[CellRect, str], xf_index: int) -> None",
-        "summary": "Store `xf_index` on every cell of `rect`.",
+        "signature": "set_cell_format(range: Union[CellRect, str], *, number_format: Union[str, Unchanged] = UNCHANGED, font: Union[FontPatch, Font, Unchanged] = UNCHANGED, fill: Union[FillPatch, Fill, Unchanged] = UNCHANGED, border: Union[BorderPatch, Border, Unchanged] = UNCHANGED, alignment: Union[AlignmentPatch, Alignment, Unchanged] = UNCHANGED, protection: Union[CellProtectionPatch, CellProtection, Unchanged] = UNCHANGED) -> None",
+        "summary": "Merge the given groups into the format of every cell of `range`; an omitted group or key is kept.",
         "family": "styles"
       },
       {
@@ -5221,7 +5256,7 @@
       {
         "name": "wb.set_theme_colors",
         "owner": "Workbook",
-        "signature": "set_theme_colors(colors: ThemeColorsInput) -> None",
+        "signature": "set_theme_colors(*, colors: Sequence[int]) -> None",
         "summary": "Replace the theme's 12 scheme colours (`a:clrScheme` order; alpha ignored).",
         "family": "themes"
       },
@@ -5242,7 +5277,7 @@
       {
         "name": "wb.set_theme_script_font",
         "owner": "Workbook",
-        "signature": "set_theme_script_font(font: ThemeScriptFontInput) -> None",
+        "signature": "set_theme_script_font(*, major: bool, script: str, typeface: str) -> None",
         "summary": "Set the typeface of one script in the major (heading) or minor (body) font set.",
         "family": "themes"
       },
@@ -5263,15 +5298,15 @@
       {
         "name": "ws.add_merge",
         "owner": "Sheet",
-        "signature": "add_merge(merge: Union[CellRect, str]) -> None",
+        "signature": "add_merge(range: Union[CellRect, str]) -> None",
         "summary": "Append a merge range to the sheet.",
         "family": "merges"
       },
       {
         "name": "ws.remove_merge",
         "owner": "Sheet",
-        "signature": "remove_merge(merge: Union[CellRect, str]) -> None",
-        "summary": "Remove every merge on the sheet overlapping `merge`.",
+        "signature": "remove_merge(range: Union[CellRect, str]) -> None",
+        "summary": "Remove every merge on the sheet overlapping `range`.",
         "family": "merges"
       },
       {
@@ -5291,8 +5326,8 @@
       {
         "name": "ws.get_merges_in_range",
         "owner": "Sheet",
-        "signature": "get_merges_in_range(cell_range: Union[CellRect, str]) -> List[CellRect]",
-        "summary": "Return every merge range on the sheet that intersects `cell_range`.",
+        "signature": "get_merges_in_range(range: Union[CellRect, str]) -> List[CellRect]",
+        "summary": "Return every merge range on the sheet that intersects `range`.",
         "family": "merges"
       },
       {
@@ -5312,8 +5347,8 @@
       {
         "name": "ws.add_hyperlink_range",
         "owner": "Sheet",
-        "signature": "add_hyperlink_range(rect: Union[CellRect, str], *, target: Optional[str], location: Optional[str] = None, display: Optional[str] = None, tooltip: Optional[str] = None) -> None",
-        "summary": "Append a hyperlink covering the cells of `rect`; the arguments read as in `add_hyperlink`.",
+        "signature": "add_hyperlink_range(range: Union[CellRect, str], *, target: Optional[str], location: Optional[str] = None, display: Optional[str] = None, tooltip: Optional[str] = None) -> None",
+        "summary": "Append a hyperlink covering the cells of `range`; the arguments read as in `add_hyperlink`.",
         "family": "comments-links"
       },
       {
@@ -5480,7 +5515,7 @@
       {
         "name": "ws.update_threaded_comment",
         "owner": "Sheet",
-        "signature": "update_threaded_comment(comment_id: str, *, text: str = UNCHANGED, mentions: Sequence[Mention] = UNCHANGED, done: bool = UNCHANGED) -> None",
+        "signature": "update_threaded_comment(comment_id: str, *, text: Union[str, Unchanged] = UNCHANGED, mentions: Union[Sequence[Mention], Unchanged] = UNCHANGED, done: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update the text, mentions and resolved state of the comment `comment_id`; an omitted argument is kept.",
         "family": "threaded-comments"
       },
@@ -5541,20 +5576,6 @@
         "family": "filters"
       },
       {
-        "name": "ws.get_auto_filter_xml",
-        "owner": "Sheet",
-        "signature": "get_auto_filter_xml() -> Optional[str]",
-        "summary": "OOXML fragment for round trips; normally use `get_auto_filter`.",
-        "family": "filters"
-      },
-      {
-        "name": "ws.set_auto_filter_xml",
-        "owner": "Sheet",
-        "signature": "set_auto_filter_xml(xml: Optional[str]) -> None",
-        "summary": "OOXML fragment for round trips; normally use `set_auto_filter`.",
-        "family": "filters"
-      },
-      {
         "name": "ws.list_validations",
         "owner": "Sheet",
         "signature": "list_validations() -> List[DataValidation]",
@@ -5606,8 +5627,8 @@
       {
         "name": "ws.evaluate_cf_range",
         "owner": "Sheet",
-        "signature": "evaluate_cf_range(rect: Union[CellRect, str], today_serial: float = float(\"nan\")) -> List[CfCell]",
-        "summary": "Evaluate every CF block on the sheet against the cells of `rect`.",
+        "signature": "evaluate_cf_range(range: Union[CellRect, str], today_serial: float = float(\"nan\")) -> List[CfCell]",
+        "summary": "Evaluate every CF block on the sheet against the cells of `range`.",
         "family": "conditional-formats"
       },
       {
@@ -5704,14 +5725,14 @@
       {
         "name": "ws.add_picture",
         "owner": "Sheet",
-        "signature": "add_picture(data: Union[bytes, bytearray, memoryview], *, name: str = \"\", description: str = \"\", anchor_kind: AnchorKind = AnchorKind.ONE_CELL, edit_as: AnchorEditAs = AnchorEditAs.TWO_CELL, row: int = 0, col: int = 0, row_offset_emu: int = 0, col_offset_emu: int = 0, width_emu: int = 0, height_emu: int = 0) -> Picture",
-        "summary": "Insert `data` as a picture anchored at `(row, col)` and return its handle.",
+        "signature": "add_picture(data: Union[bytes, bytearray, memoryview], *, name: str = \"\", description: str = \"\", anchor: Optional[DrawingAnchor] = None) -> Picture",
+        "summary": "Insert `data` as a picture placed by `anchor` and return its handle.",
         "family": "images"
       },
       {
         "name": "ws.add_shape",
         "owner": "Sheet",
-        "signature": "add_shape(*, anchor_kind: AnchorKind, edit_as: AnchorEditAs = AnchorEditAs.TWO_CELL, from_row: int = 0, from_col: int = 0, from_row_offset_emu: int = 0, from_col_offset_emu: int = 0, to_row: int = 0, to_col: int = 0, to_row_offset_emu: int = 0, to_col_offset_emu: int = 0, width_emu: int = 0, height_emu: int = 0, name: Optional[str] = None, preset_geometry: Optional[str] = None, text: Optional[str] = None, text_box: Optional[bool] = None, fill_kind: Optional[ShapePaint] = None, fill_rgb: int = 0, line_kind: Optional[ShapePaint] = None, line_rgb: int = 0, line_width_emu: Optional[int] = None, rotation: Optional[int] = None, hidden: Optional[bool] = None) -> Shape",
+        "signature": "add_shape(*, anchor_kind: AnchorKind, edit_as: AnchorEditAs = AnchorEditAs.TWO_CELL, from_row: int = 0, from_col: int = 0, from_row_offset_emu: int = 0, from_col_offset_emu: int = 0, to_row: int = 0, to_col: int = 0, to_row_offset_emu: int = 0, to_col_offset_emu: int = 0, width_emu: int = 0, height_emu: int = 0, name: Optional[str] = None, preset_geometry: Optional[str] = None, text: Optional[str] = None, text_box: Optional[bool] = None, fill_kind: Optional[ShapePaint] = None, fill_color: Optional[ColorInput] = None, line_kind: Optional[ShapePaint] = None, line_color: Optional[ColorInput] = None, line_width_emu: Optional[int] = None, rotation: Optional[int] = None, hidden: Optional[bool] = None) -> Shape",
         "summary": "Append a shape on top of the sheet's drawing and return its handle.",
         "family": "images"
       },
@@ -5753,8 +5774,8 @@
       {
         "name": "ws.update_sparkline_group",
         "owner": "Sheet",
-        "signature": "update_sparkline_group(group_index: int, group: SparklineGroup) -> None",
-        "summary": "Rewrite the modelled attributes, colours, date range and sparklines of group `group_index` from `group`.",
+        "signature": "update_sparkline_group(group_index: int, *, type: Union[SparklineType, Unchanged] = UNCHANGED, color_series: Union[ColorInput, Unchanged] = UNCHANGED, color_negative: Union[ColorInput, Unchanged] = UNCHANGED, color_axis: Union[ColorInput, Unchanged] = UNCHANGED, color_markers: Union[ColorInput, Unchanged] = UNCHANGED, color_first: Union[ColorInput, Unchanged] = UNCHANGED, color_last: Union[ColorInput, Unchanged] = UNCHANGED, color_high: Union[ColorInput, Unchanged] = UNCHANGED, color_low: Union[ColorInput, Unchanged] = UNCHANGED, markers: Union[bool, Unchanged] = UNCHANGED, high: Union[bool, Unchanged] = UNCHANGED, low: Union[bool, Unchanged] = UNCHANGED, first: Union[bool, Unchanged] = UNCHANGED, last: Union[bool, Unchanged] = UNCHANGED, negative: Union[bool, Unchanged] = UNCHANGED, display_x_axis: Union[bool, Unchanged] = UNCHANGED, display_hidden: Union[bool, Unchanged] = UNCHANGED, min_axis_type: Union[SparklineAxisType, Unchanged] = UNCHANGED, max_axis_type: Union[SparklineAxisType, Unchanged] = UNCHANGED, manual_min: Union[float, None, Unchanged] = UNCHANGED, manual_max: Union[float, None, Unchanged] = UNCHANGED, date_axis: Union[bool, Unchanged] = UNCHANGED, date_axis_ref: Union[str, None, Unchanged] = UNCHANGED, line_weight: Union[float, Unchanged] = UNCHANGED, empty_cells_as: Union[SparklineEmptyCells, Unchanged] = UNCHANGED, sparklines: Union[Sequence[Sparkline], Unchanged] = UNCHANGED) -> None",
+        "summary": "Update group `group_index`; an omitted argument keeps the group's value.",
         "family": "images"
       },
       {
@@ -5781,7 +5802,7 @@
       {
         "name": "ws.add_chart",
         "owner": "Sheet",
-        "signature": "add_chart(kind: ChartInsertKind, source: str, *, grouping: ChartGrouping = ChartGrouping.CLUSTERED, direction: ChartSeriesDirection = ChartSeriesDirection.AUTO, header_row: Optional[bool] = None, header_column: Optional[bool] = None, title: Optional[str] = None, legend: Optional[ChartLegendPosition] = ChartLegendPosition.BOTTOM, name: str = \"\", description: str = \"\", anchor_kind: AnchorKind = AnchorKind.TWO_CELL, edit_as: AnchorEditAs = AnchorEditAs.TWO_CELL, row: int = 0, col: int = 0, row_offset_emu: int = 0, col_offset_emu: int = 0, width_emu: int = 0, height_emu: int = 0) -> Chart",
+        "signature": "add_chart(kind: ChartInsertKind, source: str, *, grouping: ChartGrouping = ChartGrouping.CLUSTERED, direction: ChartSeriesDirection = ChartSeriesDirection.AUTO, header_row: Optional[bool] = None, header_column: Optional[bool] = None, title: Optional[str] = None, legend: Optional[ChartLegendPosition] = ChartLegendPosition.BOTTOM, name: str = \"\", description: str = \"\", anchor: Optional[DrawingAnchor] = None) -> Chart",
         "summary": "Create a chart over the A1 rectangle `source` and return its handle.",
         "family": "charts"
       },
@@ -5790,76 +5811,6 @@
         "owner": "Sheet",
         "signature": "get_pagination() -> Pagination",
         "summary": "Resolve the worksheet's print area, page breaks, and page count.",
-        "family": "print"
-      },
-      {
-        "name": "ws.get_page_setup_xml",
-        "owner": "Sheet",
-        "signature": "get_page_setup_xml() -> Optional[str]",
-        "summary": "OOXML fragment for round trips; normally use `get_page_setup`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.set_page_setup_xml",
-        "owner": "Sheet",
-        "signature": "set_page_setup_xml(xml: Optional[str]) -> None",
-        "summary": "OOXML fragment for round trips; normally use `set_page_setup`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.get_page_margins_xml",
-        "owner": "Sheet",
-        "signature": "get_page_margins_xml() -> Optional[str]",
-        "summary": "OOXML fragment for round trips; normally use `get_page_margins`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.set_page_margins_xml",
-        "owner": "Sheet",
-        "signature": "set_page_margins_xml(xml: Optional[str]) -> None",
-        "summary": "OOXML fragment for round trips; normally use `set_page_margins`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.get_print_options_xml",
-        "owner": "Sheet",
-        "signature": "get_print_options_xml() -> Optional[str]",
-        "summary": "OOXML fragment for round trips; normally use `get_print_options`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.set_print_options_xml",
-        "owner": "Sheet",
-        "signature": "set_print_options_xml(xml: Optional[str]) -> None",
-        "summary": "OOXML fragment for round trips; normally use `set_print_options`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.get_header_footer_xml",
-        "owner": "Sheet",
-        "signature": "get_header_footer_xml() -> Optional[str]",
-        "summary": "OOXML fragment for round trips; normally use `get_header_footer`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.set_header_footer_xml",
-        "owner": "Sheet",
-        "signature": "set_header_footer_xml(xml: Optional[str]) -> None",
-        "summary": "OOXML fragment for round trips; normally use `set_header_footer`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.get_sheet_pr_xml",
-        "owner": "Sheet",
-        "signature": "get_sheet_pr_xml() -> Optional[str]",
-        "summary": "OOXML fragment for round trips; normally use `get_page_setup`, which reads its `fitToPage`.",
-        "family": "print"
-      },
-      {
-        "name": "ws.set_sheet_pr_xml",
-        "owner": "Sheet",
-        "signature": "set_sheet_pr_xml(xml: Optional[str]) -> None",
-        "summary": "OOXML fragment for round trips; normally use `set_page_setup`, which writes its `fitToPage`.",
         "family": "print"
       },
       {
@@ -5872,7 +5823,7 @@
       {
         "name": "ws.set_print_area",
         "owner": "Sheet",
-        "signature": "set_print_area(ranges: Optional[Sequence[Union[CellRect, str]]]) -> None",
+        "signature": "set_print_area(ranges: Union[Sequence[Union[CellRect, str]], str, None]) -> None",
         "summary": "Write `_xlnm.Print_Area` from one or more rectangles, printed in order.",
         "family": "print"
       },
@@ -5942,28 +5893,28 @@
       {
         "name": "ws.set_page_setup",
         "owner": "Sheet",
-        "signature": "set_page_setup(*, orientation: Optional[PageOrientation] = UNCHANGED, paper_size: int = UNCHANGED, scale: int = UNCHANGED, fit_to_width: int = UNCHANGED, fit_to_height: int = UNCHANGED, fit_to_page: bool = UNCHANGED) -> None",
+        "signature": "set_page_setup(*, orientation: Union[PageOrientation, None, Unchanged] = UNCHANGED, paper_size: Union[int, Unchanged] = UNCHANGED, scale: Union[int, Unchanged] = UNCHANGED, fit_to_width: Union[int, Unchanged] = UNCHANGED, fit_to_height: Union[int, Unchanged] = UNCHANGED, fit_to_page: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update `<pageSetup>`; an omitted argument keeps its attribute.",
         "family": "print"
       },
       {
         "name": "ws.set_page_margins",
         "owner": "Sheet",
-        "signature": "set_page_margins(*, left: float = UNCHANGED, right: float = UNCHANGED, top: float = UNCHANGED, bottom: float = UNCHANGED, header: float = UNCHANGED, footer: float = UNCHANGED) -> None",
+        "signature": "set_page_margins(*, left: Union[float, Unchanged] = UNCHANGED, right: Union[float, Unchanged] = UNCHANGED, top: Union[float, Unchanged] = UNCHANGED, bottom: Union[float, Unchanged] = UNCHANGED, header: Union[float, Unchanged] = UNCHANGED, footer: Union[float, Unchanged] = UNCHANGED) -> None",
         "summary": "Update `<pageMargins>`, in inches; an omitted argument keeps its margin.",
         "family": "print"
       },
       {
         "name": "ws.set_print_options",
         "owner": "Sheet",
-        "signature": "set_print_options(*, grid_lines: bool = UNCHANGED, headings: bool = UNCHANGED, horizontal_centered: bool = UNCHANGED, vertical_centered: bool = UNCHANGED) -> None",
+        "signature": "set_print_options(*, grid_lines: Union[bool, Unchanged] = UNCHANGED, headings: Union[bool, Unchanged] = UNCHANGED, horizontal_centered: Union[bool, Unchanged] = UNCHANGED, vertical_centered: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update `<printOptions>`; an omitted argument keeps its attribute.",
         "family": "print"
       },
       {
         "name": "ws.set_header_footer",
         "owner": "Sheet",
-        "signature": "set_header_footer(*, odd_header: Optional[str] = UNCHANGED, odd_footer: Optional[str] = UNCHANGED, even_header: Optional[str] = UNCHANGED, even_footer: Optional[str] = UNCHANGED, first_header: Optional[str] = UNCHANGED, first_footer: Optional[str] = UNCHANGED, different_odd_even: bool = UNCHANGED, different_first: bool = UNCHANGED, scale_with_doc: bool = UNCHANGED, align_with_margins: bool = UNCHANGED) -> None",
+        "signature": "set_header_footer(*, odd_header: Union[str, None, Unchanged] = UNCHANGED, odd_footer: Union[str, None, Unchanged] = UNCHANGED, even_header: Union[str, None, Unchanged] = UNCHANGED, even_footer: Union[str, None, Unchanged] = UNCHANGED, first_header: Union[str, None, Unchanged] = UNCHANGED, first_footer: Union[str, None, Unchanged] = UNCHANGED, different_odd_even: Union[bool, Unchanged] = UNCHANGED, different_first: Union[bool, Unchanged] = UNCHANGED, scale_with_doc: Union[bool, Unchanged] = UNCHANGED, align_with_margins: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update `<headerFooter>`; an omitted argument keeps its value.",
         "family": "print"
       },
@@ -6012,8 +5963,8 @@
       {
         "name": "ws.add_pivot",
         "owner": "Sheet",
-        "signature": "add_pivot(*, name: str, cache_id: int, anchor_row: int, anchor_col: int) -> Pivot",
-        "summary": "Create an empty pivot table over cache `cache_id` with its top-left cell at",
+        "signature": "add_pivot(input: PivotInput) -> Pivot",
+        "summary": "Create the empty pivot table `input` describes and return its handle.",
         "family": "pivots"
       },
       {
@@ -6050,6 +6001,426 @@
         "signature": "remove_pivot_cache(cache_id: Union[int, PivotCache]) -> None",
         "summary": "Remove the pivot cache `cache_id`.",
         "family": "pivot-caches"
+      },
+      {
+        "name": "ws.ooxml",
+        "owner": "Sheet",
+        "signature": "ooxml: SheetOoxml",
+        "summary": "The OOXML-level layer of the sheet: XF indices and raw worksheet XML.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.list_passthroughs",
+        "owner": "WorkbookOoxml",
+        "signature": "list_passthroughs() -> List[PassthroughPart]",
+        "summary": "Return the passthrough OOXML part paths.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.get_passthrough",
+        "owner": "WorkbookOoxml",
+        "signature": "get_passthrough(path: str) -> Optional[str]",
+        "summary": "Return `path` when a passthrough part sits there (no leading `/`), else `None`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.get_cell_xf",
+        "owner": "WorkbookOoxml",
+        "signature": "get_cell_xf(xf_index: int) -> CellXf",
+        "summary": "Return the resolved `<xf>` record at `xf_index`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.get_font",
+        "owner": "WorkbookOoxml",
+        "signature": "get_font(font_index: int) -> Font",
+        "summary": "Return the font record at `font_index`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.get_fill",
+        "owner": "WorkbookOoxml",
+        "signature": "get_fill(fill_index: int) -> Fill",
+        "summary": "Return the fill record at `fill_index`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.get_border",
+        "owner": "WorkbookOoxml",
+        "signature": "get_border(border_index: int) -> Border",
+        "summary": "Return the border record at `border_index`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.get_dxf",
+        "owner": "WorkbookOoxml",
+        "signature": "get_dxf(dxf_index: int) -> DifferentialFormat",
+        "summary": "Read one differential format by its conditional-format `dxfId`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.get_num_fmt_string",
+        "owner": "WorkbookOoxml",
+        "signature": "get_num_fmt_string(num_fmt_id: int) -> Optional[str]",
+        "summary": "Return the effective format code for `num_fmt_id`; `None` when no format maps to it.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.list_fonts",
+        "owner": "WorkbookOoxml",
+        "signature": "list_fonts() -> List[Font]",
+        "summary": "Every font record, in index order.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.list_fills",
+        "owner": "WorkbookOoxml",
+        "signature": "list_fills() -> List[Fill]",
+        "summary": "Every fill record, in index order.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.list_borders",
+        "owner": "WorkbookOoxml",
+        "signature": "list_borders() -> List[Border]",
+        "summary": "Every border record, in index order.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.list_cell_xfs",
+        "owner": "WorkbookOoxml",
+        "signature": "list_cell_xfs() -> List[CellXf]",
+        "summary": "Every `<xf>` record of `<cellXfs>`, in index order.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.list_cell_styles",
+        "owner": "WorkbookOoxml",
+        "signature": "list_cell_styles() -> List[CellStyle]",
+        "summary": "Return the named cell styles in file order.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.list_cell_style_xfs",
+        "owner": "WorkbookOoxml",
+        "signature": "list_cell_style_xfs() -> List[CellXf]",
+        "summary": "Every `<cellStyleXfs>` record, in index order.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.list_dxfs",
+        "owner": "WorkbookOoxml",
+        "signature": "list_dxfs() -> List[DifferentialFormat]",
+        "summary": "Every differential format available to CF rules, in `dxfId` order.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.add_font",
+        "owner": "WorkbookOoxml",
+        "signature": "add_font(record: Font) -> int",
+        "summary": "Add (dedup) a font record; return its index.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.set_font",
+        "owner": "WorkbookOoxml",
+        "signature": "set_font(font_index: int, record: Font) -> None",
+        "summary": "Overwrite an existing font slot in place.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.add_fill",
+        "owner": "WorkbookOoxml",
+        "signature": "add_fill(record: Fill) -> int",
+        "summary": "Add (dedup) a fill record; return its index.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.add_border",
+        "owner": "WorkbookOoxml",
+        "signature": "add_border(record: Border) -> int",
+        "summary": "Add (dedup) a border record; return its index.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.add_num_fmt",
+        "owner": "WorkbookOoxml",
+        "signature": "add_num_fmt(format_code: str) -> int",
+        "summary": "Add (dedup) a number-format code; return its resolved id.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.add_cell_xf",
+        "owner": "WorkbookOoxml",
+        "signature": "add_cell_xf(record: CellXfInput) -> int",
+        "summary": "Add (dedup) an `<xf>` record; return its index.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.add_cell_style_xf",
+        "owner": "WorkbookOoxml",
+        "signature": "add_cell_style_xf(record: CellXfInput) -> int",
+        "summary": "Add (dedup) a named-style `<xf>`; return its `<cellStyleXfs>` id.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.add_dxf",
+        "owner": "WorkbookOoxml",
+        "signature": "add_dxf(record: DifferentialFormat) -> int",
+        "summary": "Add (dedup) a differential format and return its `dxfId`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.set_cell_style",
+        "owner": "WorkbookOoxml",
+        "signature": "set_cell_style(record: CellStyle) -> None",
+        "summary": "Add or replace the named `<cellStyle>` record `record.name`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.remove_cell_style",
+        "owner": "WorkbookOoxml",
+        "signature": "remove_cell_style(name: str) -> None",
+        "summary": "Remove the named cell style `name`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.get_cell_style",
+        "owner": "WorkbookOoxml",
+        "signature": "get_cell_style(name: str) -> Optional[CellStyle]",
+        "summary": "Return the named cell style `name` (matched exactly), or `None`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "wb.ooxml.get_cell_style_xf",
+        "owner": "WorkbookOoxml",
+        "signature": "get_cell_style_xf(cell_style_xf_index: int) -> CellXf",
+        "summary": "Return the named-style xf record at `cell_style_xf_index`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.get_column_style",
+        "owner": "SheetOoxml",
+        "signature": "get_column_style(col: int) -> Optional[int]",
+        "summary": "The cell-style XF index column `col` carries (`set_column_style`); `None` when it has none.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.get_row_style",
+        "owner": "SheetOoxml",
+        "signature": "get_row_style(row: int) -> Optional[int]",
+        "summary": "The cell-style XF index row `row` makes effective (`set_row_style`); `None` when it has none.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.get_auto_filter_xml",
+        "owner": "SheetOoxml",
+        "signature": "get_auto_filter_xml() -> Optional[str]",
+        "summary": "OOXML fragment for round trips; normally use `Sheet.get_auto_filter`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_auto_filter_xml",
+        "owner": "SheetOoxml",
+        "signature": "set_auto_filter_xml(xml: Optional[str]) -> None",
+        "summary": "OOXML fragment for round trips; normally use `Sheet.set_auto_filter`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.get_page_setup_xml",
+        "owner": "SheetOoxml",
+        "signature": "get_page_setup_xml() -> Optional[str]",
+        "summary": "OOXML fragment for round trips; normally use `Sheet.get_page_setup`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_page_setup_xml",
+        "owner": "SheetOoxml",
+        "signature": "set_page_setup_xml(xml: Optional[str]) -> None",
+        "summary": "OOXML fragment for round trips; normally use `Sheet.set_page_setup`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.get_page_margins_xml",
+        "owner": "SheetOoxml",
+        "signature": "get_page_margins_xml() -> Optional[str]",
+        "summary": "OOXML fragment for round trips; normally use `Sheet.get_page_margins`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_page_margins_xml",
+        "owner": "SheetOoxml",
+        "signature": "set_page_margins_xml(xml: Optional[str]) -> None",
+        "summary": "OOXML fragment for round trips; normally use `Sheet.set_page_margins`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.get_print_options_xml",
+        "owner": "SheetOoxml",
+        "signature": "get_print_options_xml() -> Optional[str]",
+        "summary": "OOXML fragment for round trips; normally use `Sheet.get_print_options`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_print_options_xml",
+        "owner": "SheetOoxml",
+        "signature": "set_print_options_xml(xml: Optional[str]) -> None",
+        "summary": "OOXML fragment for round trips; normally use `Sheet.set_print_options`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.get_header_footer_xml",
+        "owner": "SheetOoxml",
+        "signature": "get_header_footer_xml() -> Optional[str]",
+        "summary": "OOXML fragment for round trips; normally use `Sheet.get_header_footer`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_header_footer_xml",
+        "owner": "SheetOoxml",
+        "signature": "set_header_footer_xml(xml: Optional[str]) -> None",
+        "summary": "OOXML fragment for round trips; normally use `Sheet.set_header_footer`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.get_sheet_pr_xml",
+        "owner": "SheetOoxml",
+        "signature": "get_sheet_pr_xml() -> Optional[str]",
+        "summary": "OOXML fragment for round trips; normally use `Sheet.get_page_setup`, which reads its `fitToPage`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_sheet_pr_xml",
+        "owner": "SheetOoxml",
+        "signature": "set_sheet_pr_xml(xml: Optional[str]) -> None",
+        "summary": "OOXML fragment for round trips; normally use `Sheet.set_page_setup`, which writes its `fitToPage`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_column_style",
+        "owner": "SheetOoxml",
+        "signature": "set_column_style(first: int, last: int, xf_index: int) -> None",
+        "summary": "Set the cell-style XF on `[first, last]`, keeping the other column attributes.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_column_style",
+        "owner": "SheetOoxml",
+        "signature": "set_column_style(span: str, xf_index: int) -> None",
+        "summary": "Set the cell-style XF on `[first, last]`, keeping the other column attributes.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.clear_column_style",
+        "owner": "SheetOoxml",
+        "signature": "clear_column_style(first: int, last: int) -> None",
+        "summary": "Remove the cell-style XF on `[first, last]`, keeping the other column attributes.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.clear_column_style",
+        "owner": "SheetOoxml",
+        "signature": "clear_column_style(span: str) -> None",
+        "summary": "Remove the cell-style XF on `[first, last]`, keeping the other column attributes.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_row_style",
+        "owner": "SheetOoxml",
+        "signature": "set_row_style(first: int, last: int, xf_index: int) -> None",
+        "summary": "Set the cell-style XF on the inclusive row span `first..last`, keeping the other row attributes.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_row_style",
+        "owner": "SheetOoxml",
+        "signature": "set_row_style(span: str, xf_index: int) -> None",
+        "summary": "Set the cell-style XF on the inclusive row span `first..last`, keeping the other row attributes.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.clear_row_style",
+        "owner": "SheetOoxml",
+        "signature": "clear_row_style(first: int, last: int) -> None",
+        "summary": "Remove the cell-style XF on the inclusive row span `first..last`, keeping the other row attributes.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.clear_row_style",
+        "owner": "SheetOoxml",
+        "signature": "clear_row_style(span: str) -> None",
+        "summary": "Remove the cell-style XF on the inclusive row span `first..last`, keeping the other row attributes.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.get_range_style_bases",
+        "owner": "SheetOoxml",
+        "signature": "get_range_style_bases(range: Union[CellRect, str]) -> List[int]",
+        "summary": "List, ascending, every cell XF some cell of the selection resolves to.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.get_range_style_bases_excluding",
+        "owner": "SheetOoxml",
+        "signature": "get_range_style_bases_excluding(range: Union[CellRect, str], excluded: Sequence[Tuple[int, int]]) -> List[int]",
+        "summary": "`get_range_style_bases` over the selection less the `(row, col)` cells in `excluded`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.remap_range_style",
+        "owner": "SheetOoxml",
+        "signature": "remap_range_style(range: Union[CellRect, str], mapping: Dict[int, int]) -> None",
+        "summary": "Remap the XFs of a selection: a cell resolving to key `k` ends at `mapping[k]`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.get_cell_xf_index",
+        "owner": "SheetOoxml",
+        "signature": "get_cell_xf_index(row: int, col: int) -> int",
+        "summary": "Return the xf (style record) index attached to a cell.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.get_cell_xf_index",
+        "owner": "SheetOoxml",
+        "signature": "get_cell_xf_index(a1: str) -> int",
+        "summary": "Return the xf (style record) index attached to a cell.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_cell_xf_index",
+        "owner": "SheetOoxml",
+        "signature": "set_cell_xf_index(row: int, col: int, xf_index: int) -> None",
+        "summary": "Store `xf_index` on the cell at `(row, col)`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_cell_xf_index",
+        "owner": "SheetOoxml",
+        "signature": "set_cell_xf_index(a1: str, xf_index: int) -> None",
+        "summary": "Store `xf_index` on the cell at `(row, col)`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.clear_cell_xf_index",
+        "owner": "SheetOoxml",
+        "signature": "clear_cell_xf_index(row: int, col: int) -> None",
+        "summary": "Remove the direct style assignment from the cell at `(row, col)`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.clear_cell_xf_index",
+        "owner": "SheetOoxml",
+        "signature": "clear_cell_xf_index(a1: str) -> None",
+        "summary": "Remove the direct style assignment from the cell at `(row, col)`.",
+        "family": "ooxml"
+      },
+      {
+        "name": "ws.ooxml.set_range_xf_index",
+        "owner": "SheetOoxml",
+        "signature": "set_range_xf_index(range: Union[CellRect, str], xf_index: int) -> None",
+        "summary": "Store `xf_index` on every cell of `range`.",
+        "family": "ooxml"
       },
       {
         "name": "table.workbook",
@@ -6089,7 +6460,7 @@
       {
         "name": "table.update",
         "owner": "Table",
-        "signature": "update(*, rect: CellRect = UNCHANGED, style_name: Optional[str] = UNCHANGED, header_row: bool = UNCHANGED, totals_row: bool = UNCHANGED, name: str = UNCHANGED, display_name: str = UNCHANGED, show_first_column: bool = UNCHANGED, show_last_column: bool = UNCHANGED, show_row_stripes: bool = UNCHANGED, show_column_stripes: bool = UNCHANGED) -> None",
+        "signature": "update(*, range: Union[SheetRect, str, Unchanged] = UNCHANGED, name: Union[str, Unchanged] = UNCHANGED, display_name: Union[str, Unchanged] = UNCHANGED, style_name: Union[str, None, Unchanged] = UNCHANGED, show_first_column: Union[bool, Unchanged] = UNCHANGED, show_last_column: Union[bool, Unchanged] = UNCHANGED, show_row_stripes: Union[bool, Unchanged] = UNCHANGED, show_column_stripes: Union[bool, Unchanged] = UNCHANGED, header_row: Union[bool, Unchanged] = UNCHANGED, totals_row: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update the table's range, flags, names and style; an omitted argument keeps its setting.",
         "family": "table"
       },
@@ -6103,7 +6474,7 @@
       {
         "name": "table.set_column_totals",
         "owner": "Table",
-        "signature": "set_column_totals(column: int, *, function: Optional[str] = None, label: Optional[str] = None, formula: Optional[str] = None) -> None",
+        "signature": "set_column_totals(column: int, *, function: Optional[TableTotalsRowFunction] = None, label: Optional[str] = None, formula: Optional[str] = None) -> None",
         "summary": "Set column `column`'s totals-row function and label.",
         "family": "table"
       },
@@ -6201,7 +6572,7 @@
       {
         "name": "pivot.set_anchor",
         "owner": "Pivot",
-        "signature": "set_anchor(rect: Union[CellRect, str]) -> None",
+        "signature": "set_anchor(range: Union[CellRect, str]) -> None",
         "summary": "Set the rectangle the pivot reserves (`<location ref>`); its top-left cell is the anchor.",
         "family": "pivot"
       },
@@ -6215,7 +6586,7 @@
       {
         "name": "pivot.set_grand_totals",
         "owner": "Pivot",
-        "signature": "set_grand_totals(*, rows: bool = UNCHANGED, columns: bool = UNCHANGED) -> None",
+        "signature": "set_grand_totals(*, rows: Union[bool, Unchanged] = UNCHANGED, columns: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Toggle the row / column grand-total bands; an omitted argument keeps its band.",
         "family": "pivot"
       },
@@ -6229,7 +6600,7 @@
       {
         "name": "pivot.set_style_info",
         "owner": "Pivot",
-        "signature": "set_style_info(*, name: Optional[str] = UNCHANGED, show_row_headers: bool = UNCHANGED, show_col_headers: bool = UNCHANGED, show_row_stripes: bool = UNCHANGED, show_col_stripes: bool = UNCHANGED, show_last_column: bool = UNCHANGED) -> None",
+        "signature": "set_style_info(*, name: Union[str, None, Unchanged] = UNCHANGED, show_row_headers: Union[bool, Unchanged] = UNCHANGED, show_col_headers: Union[bool, Unchanged] = UNCHANGED, show_row_stripes: Union[bool, Unchanged] = UNCHANGED, show_col_stripes: Union[bool, Unchanged] = UNCHANGED, show_last_column: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update the pivot's table style, making the style element present; an omitted argument keeps its value.",
         "family": "pivot"
       },
@@ -6257,7 +6628,7 @@
       {
         "name": "pivot.set_options",
         "owner": "Pivot",
-        "signature": "set_options(*, show_error: bool = UNCHANGED, error_caption: Optional[str] = UNCHANGED, show_missing: bool = UNCHANGED, missing_caption: Optional[str] = UNCHANGED, show_headers: bool = UNCHANGED, show_drill: bool = UNCHANGED, show_data_tips: bool = UNCHANGED, grid_drop_zones: bool = UNCHANGED, show_empty_row: bool = UNCHANGED, show_empty_col: bool = UNCHANGED, show_data_drop_down: bool = UNCHANGED, print_drill: bool = UNCHANGED, field_print_titles: bool = UNCHANGED, item_print_titles: bool = UNCHANGED, merge_item: bool = UNCHANGED, indent: int = UNCHANGED, page_over_then_down: bool = UNCHANGED, page_wrap: int = UNCHANGED, multiple_field_filters: bool = UNCHANGED, preserve_formatting: bool = UNCHANGED, custom_list_sort: bool = UNCHANGED, alt_text: Optional[str] = UNCHANGED, alt_text_summary: Optional[str] = UNCHANGED, grand_total_caption: Optional[str] = UNCHANGED, auto_formatting: bool = UNCHANGED, enable_drill: bool = UNCHANGED) -> None",
+        "signature": "set_options(*, show_error: Union[bool, Unchanged] = UNCHANGED, error_caption: Union[str, None, Unchanged] = UNCHANGED, show_missing: Union[bool, Unchanged] = UNCHANGED, missing_caption: Union[str, None, Unchanged] = UNCHANGED, show_headers: Union[bool, Unchanged] = UNCHANGED, show_drill: Union[bool, Unchanged] = UNCHANGED, show_data_tips: Union[bool, Unchanged] = UNCHANGED, grid_drop_zones: Union[bool, Unchanged] = UNCHANGED, show_empty_row: Union[bool, Unchanged] = UNCHANGED, show_empty_col: Union[bool, Unchanged] = UNCHANGED, show_data_drop_down: Union[bool, Unchanged] = UNCHANGED, print_drill: Union[bool, Unchanged] = UNCHANGED, field_print_titles: Union[bool, Unchanged] = UNCHANGED, item_print_titles: Union[bool, Unchanged] = UNCHANGED, merge_item: Union[bool, Unchanged] = UNCHANGED, indent: Union[int, Unchanged] = UNCHANGED, page_over_then_down: Union[bool, Unchanged] = UNCHANGED, page_wrap: Union[int, Unchanged] = UNCHANGED, multiple_field_filters: Union[bool, Unchanged] = UNCHANGED, preserve_formatting: Union[bool, Unchanged] = UNCHANGED, custom_list_sort: Union[bool, Unchanged] = UNCHANGED, alt_text: Union[str, None, Unchanged] = UNCHANGED, alt_text_summary: Union[str, None, Unchanged] = UNCHANGED, grand_total_caption: Union[str, None, Unchanged] = UNCHANGED, auto_formatting: Union[bool, Unchanged] = UNCHANGED, enable_drill: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update the PivotTable Options; an omitted argument keeps its value.",
         "family": "pivot"
       },
@@ -6306,7 +6677,7 @@
       {
         "name": "pivot.update_field",
         "owner": "Pivot",
-        "signature": "update_field(field_index: int, *, custom_name: Optional[str] = UNCHANGED, number_format: Optional[str] = UNCHANGED, default_subtotal: bool = UNCHANGED, insert_blank_row: bool = UNCHANGED, fill_down_labels: bool = UNCHANGED, show_all: bool = UNCHANGED, subtotal_top: bool = UNCHANGED) -> None",
+        "signature": "update_field(field_index: int, *, custom_name: Union[str, None, Unchanged] = UNCHANGED, number_format: Union[str, None, Unchanged] = UNCHANGED, default_subtotal: Union[bool, Unchanged] = UNCHANGED, insert_blank_row: Union[bool, Unchanged] = UNCHANGED, fill_down_labels: Union[bool, Unchanged] = UNCHANGED, show_all: Union[bool, Unchanged] = UNCHANGED, subtotal_top: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update pivot field `field_index`; an omitted argument keeps its value.",
         "family": "pivot"
       },
@@ -6341,7 +6712,7 @@
       {
         "name": "pivot.set_field_date_group",
         "owner": "Pivot",
-        "signature": "set_field_date_group(field_index: int, periods: PivotDatePeriod, calendar: PivotCalendar = PivotCalendar.GREGORIAN, interval_days: int = 1, start: float = float(\"nan\"), end: float = float(\"nan\")) -> None",
+        "signature": "set_field_date_group(field_index: int, *, periods: PivotDatePeriod, calendar: PivotCalendar = PivotCalendar.GREGORIAN, interval_days: int = 1, start: float = float(\"nan\"), end: float = float(\"nan\")) -> None",
         "summary": "Group the date field `field_index` by the periods of `periods`.",
         "family": "pivot"
       },
@@ -6369,7 +6740,7 @@
       {
         "name": "pivot.update_item",
         "owner": "Pivot",
-        "signature": "update_item(field_index: int, item_index: int, *, visible: bool = UNCHANGED, show_detail: bool = UNCHANGED, caption: Optional[str] = UNCHANGED) -> None",
+        "signature": "update_item(field_index: int, item_index: int, *, visible: Union[bool, Unchanged] = UNCHANGED, show_detail: Union[bool, Unchanged] = UNCHANGED, caption: Union[str, None, Unchanged] = UNCHANGED) -> None",
         "summary": "Update item `item_index` of pivot field `field_index`; an omitted argument keeps its value.",
         "family": "pivot"
       },
@@ -6383,7 +6754,7 @@
       {
         "name": "pivot.add_field_shared_item",
         "owner": "Pivot",
-        "signature": "add_field_shared_item(field_index: int, cache_index: int, *, visible: bool) -> int",
+        "signature": "add_field_shared_item(field_index: int, cache_index: int, *, visible: bool = True) -> int",
         "summary": "Append a manual-filter item addressed by its cache shared-item index; return its index.",
         "family": "pivot"
       },
@@ -6523,8 +6894,8 @@
       {
         "name": "cache.set_worksheet_source",
         "owner": "PivotCache",
-        "signature": "set_worksheet_source(source: Optional[PivotWorksheetSource]) -> None",
-        "summary": "Set the cache's worksheet-source metadata; pass `None` to clear it.",
+        "signature": "set_worksheet_source(source: None = UNCHANGED, /, *, ref: Optional[str] = None, sheet: Optional[str] = None, name: Optional[str] = None) -> None",
+        "summary": "Set the cache's worksheet-source metadata, or clear it.",
         "family": "pivot-cache"
       },
       {
@@ -6537,7 +6908,7 @@
       {
         "name": "cache.set_options",
         "owner": "PivotCache",
-        "signature": "set_options(*, save_data: bool = UNCHANGED, missing_items_limit: int = UNCHANGED, refresh_on_load: bool = UNCHANGED) -> None",
+        "signature": "set_options(*, save_data: Union[bool, Unchanged] = UNCHANGED, missing_items_limit: Union[int, Unchanged] = UNCHANGED, refresh_on_load: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update the options of the cache; an omitted argument keeps its setting.",
         "family": "pivot-cache"
       },
@@ -6712,8 +7083,8 @@
       {
         "name": "picture.set_anchor",
         "owner": "Picture",
-        "signature": "set_anchor(*, anchor_kind: AnchorKind = AnchorKind.ONE_CELL, edit_as: AnchorEditAs = AnchorEditAs.TWO_CELL, row: int = 0, col: int = 0, row_offset_emu: int = 0, col_offset_emu: int = 0, width_emu: int = 0, height_emu: int = 0) -> None",
-        "summary": "Move and resize the picture, keeping its id and every other element.",
+        "signature": "set_anchor(anchor: DrawingAnchor) -> None",
+        "summary": "Move and resize the picture to `anchor`, keeping its id and every other element.",
         "family": "picture"
       },
       {
@@ -6747,8 +7118,8 @@
       {
         "name": "chart.set_anchor",
         "owner": "Chart",
-        "signature": "set_anchor(*, anchor_kind: AnchorKind = AnchorKind.ONE_CELL, edit_as: AnchorEditAs = AnchorEditAs.TWO_CELL, row: int = 0, col: int = 0, row_offset_emu: int = 0, col_offset_emu: int = 0, width_emu: int = 0, height_emu: int = 0) -> None",
-        "summary": "Move and resize the chart frame, keeping its id and every other element.",
+        "signature": "set_anchor(anchor: DrawingAnchor) -> None",
+        "summary": "Move and resize the chart frame to `anchor`, keeping its id and every other element.",
         "family": "chart"
       },
       {
@@ -6775,8 +7146,8 @@
       {
         "name": "chart.get_preview",
         "owner": "Chart",
-        "signature": "get_preview(overrides: Optional[ChartPreviewOverridesInput] = None) -> ChartData",
-        "summary": "Resolve the data of a copy of the chart with `overrides` applied; the workbook is unchanged.",
+        "signature": "get_preview(*, source: Union[str, Unchanged] = UNCHANGED, direction: Union[ChartSeriesDirection, Unchanged] = UNCHANGED, header_row: Union[bool, Unchanged] = UNCHANGED, header_column: Union[bool, Unchanged] = UNCHANGED, blanks_as: Union[ChartBlanksAs, Unchanged] = UNCHANGED, plot_visible_only: Union[bool, Unchanged] = UNCHANGED, na_as_blank: Union[bool, Unchanged] = UNCHANGED) -> ChartData",
+        "summary": "Resolve the data of a copy of the chart with the given overrides applied; the workbook is unchanged.",
         "family": "chart"
       },
       {
@@ -6796,42 +7167,42 @@
       {
         "name": "chart.set_legend",
         "owner": "Chart",
-        "signature": "set_legend(legend: None = UNCHANGED, /, *, position: ChartLegendPosition = UNCHANGED, overlay: bool = UNCHANGED, hidden_series: Sequence[int] = UNCHANGED) -> None",
+        "signature": "set_legend(legend: None = UNCHANGED, /, *, position: Union[ChartLegendPosition, Unchanged] = UNCHANGED, overlay: Union[bool, Unchanged] = UNCHANGED, hidden_series: Union[Sequence[int], Unchanged] = UNCHANGED) -> None",
         "summary": "Update the chart legend; an omitted argument keeps its value.",
         "family": "chart"
       },
       {
         "name": "chart.set_axis",
         "owner": "Chart",
-        "signature": "set_axis(axis_id: int, *, visible: Optional[bool] = UNCHANGED, title: Union[str, ChartTitle, None] = UNCHANGED, min: Optional[float] = UNCHANGED, max: Optional[float] = UNCHANGED, major_unit: Optional[float] = UNCHANGED, number_format: Optional[str] = UNCHANGED, major_gridlines: Optional[bool] = UNCHANGED, reversed: Optional[bool] = UNCHANGED, log_base: Optional[float] = UNCHANGED, crosses: Optional[ChartAxisCrosses] = UNCHANGED, crosses_at: Optional[float] = UNCHANGED, tick_label_position: Optional[Literal[\"nextTo\", \"low\", \"high\", \"none\"]] = UNCHANGED) -> None",
+        "signature": "set_axis(axis_id: int, *, visible: Union[bool, None, Unchanged] = UNCHANGED, title: Union[str, ChartTitle, None, Unchanged] = UNCHANGED, min: Union[float, None, Unchanged] = UNCHANGED, max: Union[float, None, Unchanged] = UNCHANGED, major_unit: Union[float, None, Unchanged] = UNCHANGED, number_format: Union[str, None, Unchanged] = UNCHANGED, major_gridlines: Union[bool, None, Unchanged] = UNCHANGED, reversed: Union[bool, None, Unchanged] = UNCHANGED, log_base: Union[float, None, Unchanged] = UNCHANGED, crosses: Union[ChartAxisCrosses, None, Unchanged] = UNCHANGED, crosses_at: Union[float, None, Unchanged] = UNCHANGED, tick_label_position: Union[Literal[\"nextTo\", \"low\", \"high\", \"none\"], None, Unchanged] = UNCHANGED) -> None",
         "summary": "Update axis `axis_id`; an omitted argument keeps its value, `None` removes the element.",
         "family": "chart"
       },
       {
         "name": "chart.set_display",
         "owner": "Chart",
-        "signature": "set_display(*, blanks_as: Optional[ChartBlanksAs] = UNCHANGED, plot_visible_only: Optional[bool] = UNCHANGED, na_as_blank: Optional[bool] = UNCHANGED) -> None",
+        "signature": "set_display(*, blanks_as: Union[ChartBlanksAs, None, Unchanged] = UNCHANGED, plot_visible_only: Union[bool, None, Unchanged] = UNCHANGED, na_as_blank: Union[bool, None, Unchanged] = UNCHANGED) -> None",
         "summary": "Update how blanks plot, whether hidden cells are skipped and whether `#N/A` plots as blank.",
         "family": "chart"
       },
       {
         "name": "chart.set_series",
         "owner": "Chart",
-        "signature": "set_series(plot: int, series_index: int, *, name: Optional[str] = UNCHANGED, categories: Optional[str] = UNCHANGED, values: Optional[str] = UNCHANGED, x: Optional[str] = UNCHANGED, y: Optional[str] = UNCHANGED, size: Optional[str] = UNCHANGED, fill: Optional[ChartFillPatch] = UNCHANGED, line: Optional[ChartLinePatch] = UNCHANGED, marker: Optional[ChartMarkerPatch] = UNCHANGED, smooth: Optional[bool] = UNCHANGED, labels: Optional[ChartLabelsPatch] = UNCHANGED) -> None",
+        "signature": "set_series(plot: int, series_index: int, *, name: Union[str, None, Unchanged] = UNCHANGED, categories: Union[str, None, Unchanged] = UNCHANGED, values: Union[str, None, Unchanged] = UNCHANGED, x: Union[str, None, Unchanged] = UNCHANGED, y: Union[str, None, Unchanged] = UNCHANGED, size: Union[str, None, Unchanged] = UNCHANGED, fill: Union[ChartFillPatch, None, Unchanged] = UNCHANGED, line: Union[ChartLinePatch, None, Unchanged] = UNCHANGED, marker: Union[ChartMarkerPatch, None, Unchanged] = UNCHANGED, smooth: Union[bool, None, Unchanged] = UNCHANGED, labels: Union[ChartLabelsPatch, None, Unchanged] = UNCHANGED) -> None",
         "summary": "Update the series with `c:idx` `series_index` of plot group `plot`; an omitted argument keeps its value.",
         "family": "chart"
       },
       {
         "name": "chart.set_point",
         "owner": "Chart",
-        "signature": "set_point(plot: int, series_index: int, point_index: int, *, fill: Optional[ChartFillPatch] = UNCHANGED, line: Optional[ChartLinePatch] = UNCHANGED, marker: Optional[ChartMarkerPatch] = UNCHANGED) -> None",
+        "signature": "set_point(plot: int, series_index: int, point_index: int, *, fill: Union[ChartFillPatch, None, Unchanged] = UNCHANGED, line: Union[ChartLinePatch, None, Unchanged] = UNCHANGED, marker: Union[ChartMarkerPatch, None, Unchanged] = UNCHANGED) -> None",
         "summary": "Update point `point_index` of a series; an omitted argument keeps its value.",
         "family": "chart"
       },
       {
         "name": "chart.set_plot",
         "owner": "Chart",
-        "signature": "set_plot(plot: int, *, gap_width: Optional[int] = UNCHANGED, overlap: Optional[int] = UNCHANGED, first_slice_angle: Optional[int] = UNCHANGED, vary_colors: Optional[bool] = UNCHANGED, hole_size: Optional[int] = UNCHANGED) -> None",
+        "signature": "set_plot(plot: int, *, gap_width: Union[int, None, Unchanged] = UNCHANGED, overlap: Union[int, None, Unchanged] = UNCHANGED, first_slice_angle: Union[int, None, Unchanged] = UNCHANGED, vary_colors: Union[bool, None, Unchanged] = UNCHANGED, hole_size: Union[int, None, Unchanged] = UNCHANGED) -> None",
         "summary": "Update plot group `plot`; an omitted argument keeps its value, `None` removes the element.",
         "family": "chart"
       },
@@ -6845,7 +7216,7 @@
       {
         "name": "chart.add_series",
         "owner": "Chart",
-        "signature": "add_series(plot: int, *, name: Optional[str] = UNCHANGED, categories: Optional[str] = UNCHANGED, values: Optional[str] = UNCHANGED, x: Optional[str] = UNCHANGED, y: Optional[str] = UNCHANGED, size: Optional[str] = UNCHANGED, fill: Optional[ChartFillPatch] = UNCHANGED, line: Optional[ChartLinePatch] = UNCHANGED, marker: Optional[ChartMarkerPatch] = UNCHANGED, smooth: Optional[bool] = UNCHANGED, labels: Optional[ChartLabelsPatch] = UNCHANGED) -> int",
+        "signature": "add_series(plot: int, *, name: Union[str, None, Unchanged] = UNCHANGED, categories: Union[str, None, Unchanged] = UNCHANGED, values: Union[str, None, Unchanged] = UNCHANGED, x: Union[str, None, Unchanged] = UNCHANGED, y: Union[str, None, Unchanged] = UNCHANGED, size: Union[str, None, Unchanged] = UNCHANGED, fill: Union[ChartFillPatch, None, Unchanged] = UNCHANGED, line: Union[ChartLinePatch, None, Unchanged] = UNCHANGED, marker: Union[ChartMarkerPatch, None, Unchanged] = UNCHANGED, smooth: Union[bool, None, Unchanged] = UNCHANGED, labels: Union[ChartLabelsPatch, None, Unchanged] = UNCHANGED) -> int",
         "summary": "Append a series to plot group `plot` and return its `c:idx`.",
         "family": "chart"
       },
@@ -6873,8 +7244,29 @@
       {
         "name": "shape.update",
         "owner": "Shape",
-        "signature": "update(*, anchor_kind: Optional[AnchorKind] = None, edit_as: AnchorEditAs = AnchorEditAs.TWO_CELL, from_row: int = 0, from_col: int = 0, from_row_offset_emu: int = 0, from_col_offset_emu: int = 0, to_row: int = 0, to_col: int = 0, to_row_offset_emu: int = 0, to_col_offset_emu: int = 0, width_emu: int = 0, height_emu: int = 0, name: Optional[str] = None, preset_geometry: Optional[str] = None, text: Optional[str] = None, text_box: Optional[bool] = None, fill_kind: Optional[ShapePaint] = None, fill_rgb: int = 0, line_kind: Optional[ShapePaint] = None, line_rgb: int = 0, line_width_emu: Optional[int] = None, rotation: Optional[int] = None, hidden: Optional[bool] = None) -> None",
-        "summary": "Apply the arguments that are not `None` to the shape, the name and anchor included; the rest of its XML is kept.",
+        "signature": "update(*, anchor_kind: Union[AnchorKind, Unchanged] = UNCHANGED, edit_as: Union[AnchorEditAs, Unchanged] = UNCHANGED, from_row: Union[int, Unchanged] = UNCHANGED, from_col: Union[int, Unchanged] = UNCHANGED, from_row_offset_emu: Union[int, Unchanged] = UNCHANGED, from_col_offset_emu: Union[int, Unchanged] = UNCHANGED, to_row: Union[int, Unchanged] = UNCHANGED, to_col: Union[int, Unchanged] = UNCHANGED, to_row_offset_emu: Union[int, Unchanged] = UNCHANGED, to_col_offset_emu: Union[int, Unchanged] = UNCHANGED, width_emu: Union[int, Unchanged] = UNCHANGED, height_emu: Union[int, Unchanged] = UNCHANGED, name: Union[str, Unchanged] = UNCHANGED, preset_geometry: Union[str, Unchanged] = UNCHANGED, text: Union[str, Unchanged] = UNCHANGED, text_box: Union[bool, Unchanged] = UNCHANGED, fill_kind: Union[ShapePaint, None, Unchanged] = UNCHANGED, fill_color: Union[ColorInput, None, Unchanged] = UNCHANGED, line_kind: Union[ShapePaint, None, Unchanged] = UNCHANGED, line_color: Union[ColorInput, None, Unchanged] = UNCHANGED, line_width_emu: Union[int, Unchanged] = UNCHANGED, rotation: Union[int, Unchanged] = UNCHANGED, hidden: Union[bool, Unchanged] = UNCHANGED) -> None",
+        "summary": "Apply the arguments that are given to the shape, the name and anchor included; the rest of its XML is kept.",
+        "family": "shape"
+      },
+      {
+        "name": "shape.rename",
+        "owner": "Shape",
+        "signature": "rename(name: str) -> None",
+        "summary": "Rename the shape.",
+        "family": "shape"
+      },
+      {
+        "name": "shape.set_z_order",
+        "owner": "Shape",
+        "signature": "set_z_order(z_order_index: int) -> None",
+        "summary": "Make the shape item `z_order_index` of `Sheet.list_drawings`.",
+        "family": "shape"
+      },
+      {
+        "name": "shape.snapshot",
+        "owner": "Shape",
+        "signature": "snapshot() -> bytes",
+        "summary": "Capture the shape as opaque bytes for `Sheet.restore_drawing`.",
         "family": "shape"
       },
       {
@@ -6887,8 +7279,15 @@
       {
         "name": "slicer.update",
         "owner": "Slicer",
-        "signature": "update(*, from_row: Optional[int] = None, from_col: Optional[int] = None, to_row: Optional[int] = None, to_col: Optional[int] = None, from_row_offset_emu: int = 0, from_col_offset_emu: int = 0, to_row_offset_emu: int = 0, to_col_offset_emu: int = 0, caption: Optional[str] = None, style: Optional[str] = None, column_count: Optional[int] = None, row_height_emu: Optional[int] = None, sort_order: Optional[SlicerSortOrder] = None, cross_filter: Optional[SlicerCrossFilter] = None) -> None",
-        "summary": "Apply the arguments that are not `None` to the slicer, the anchor included; the rest of its XML is kept.",
+        "signature": "update(*, from_row: Union[int, Unchanged] = UNCHANGED, from_col: Union[int, Unchanged] = UNCHANGED, to_row: Union[int, Unchanged] = UNCHANGED, to_col: Union[int, Unchanged] = UNCHANGED, from_row_offset_emu: Union[int, Unchanged] = UNCHANGED, from_col_offset_emu: Union[int, Unchanged] = UNCHANGED, to_row_offset_emu: Union[int, Unchanged] = UNCHANGED, to_col_offset_emu: Union[int, Unchanged] = UNCHANGED, caption: Union[str, Unchanged] = UNCHANGED, style: Union[str, None, Unchanged] = UNCHANGED, column_count: Union[int, Unchanged] = UNCHANGED, row_height_emu: Union[int, Unchanged] = UNCHANGED, sort_order: Union[SlicerSortOrder, Unchanged] = UNCHANGED, cross_filter: Union[SlicerCrossFilter, Unchanged] = UNCHANGED) -> None",
+        "summary": "Apply the arguments that are given to the slicer, the anchor included; the rest of its XML is kept.",
+        "family": "slicer"
+      },
+      {
+        "name": "slicer.set_z_order",
+        "owner": "Slicer",
+        "signature": "set_z_order(z_order_index: int) -> None",
+        "summary": "Make the slicer item `z_order_index` of `Sheet.list_drawings`.",
         "family": "slicer"
       }
     ],
@@ -6909,6 +7308,12 @@
         "name": "fm_get_last_error_context",
         "signature": "const char* fm_get_last_error_context(void)",
         "summary": "Returns the optional context string associated with the most recent error on the current thread.",
+        "family": "library"
+      },
+      {
+        "name": "fm_get_last_parse_error",
+        "signature": "fm_status_t fm_get_last_parse_error(fm_parse_error_t* out)",
+        "summary": "Reads the position of the most recent formula syntax failure on the calling thread.",
         "family": "library"
       },
       {
@@ -7308,6 +7713,18 @@
         "family": "cells"
       },
       {
+        "name": "fm_convert_civil_to_serial",
+        "signature": "fm_status_t fm_convert_civil_to_serial(const fm_civil_time_t* civil, int32_t date1904, double* out_serial)",
+        "summary": "Converts a civil date and time to an Excel date serial.",
+        "family": "cells"
+      },
+      {
+        "name": "fm_convert_serial_to_civil",
+        "signature": "fm_status_t fm_convert_serial_to_civil(double serial, int32_t date1904, fm_civil_time_t* out_civil)",
+        "summary": "Converts an Excel date serial to a civil date and time.",
+        "family": "cells"
+      },
+      {
         "name": "fm_sheet_get_array_formula",
         "signature": "fm_status_t fm_sheet_get_array_formula(const fm_workbook_t* wb, size_t sheet_index, uint32_t row, uint32_t col, fm_array_formula_t* out)",
         "summary": "Returns the legacy array formula covering `(sheet, row, col)`.",
@@ -7482,14 +7899,14 @@
         "family": "evaluation"
       },
       {
-        "name": "fm_workbook_get_excel_profile_id",
-        "signature": "fm_status_t fm_workbook_get_excel_profile_id(const fm_workbook_t* wb, const char** out_profile_id)",
+        "name": "fm_workbook_get_profile_id",
+        "signature": "fm_status_t fm_workbook_get_profile_id(const fm_workbook_t* wb, const char** out_profile_id)",
         "summary": "Returns the workbook's active Excel formula profile id.",
         "family": "profiles"
       },
       {
-        "name": "fm_workbook_set_excel_profile_id",
-        "signature": "fm_status_t fm_workbook_set_excel_profile_id(fm_workbook_t* wb, const char* profile_id)",
+        "name": "fm_workbook_set_profile_id",
+        "signature": "fm_status_t fm_workbook_set_profile_id(fm_workbook_t* wb, const char* profile_id)",
         "summary": "Sets the workbook's Excel formula profile by id.",
         "family": "profiles"
       },
@@ -7543,13 +7960,13 @@
       },
       {
         "name": "fm_compare_text",
-        "signature": "fm_status_t fm_compare_text(const char* a, const char* b, const char* profile_id, int32_t strength, int32_t* out_order)",
+        "signature": "fm_status_t fm_compare_text(const char* a, const char* b, int32_t strength, const char* profile_id, int32_t* out_order)",
         "summary": "Compares two texts under `profile_id`'s collation.",
         "family": "profiles"
       },
       {
         "name": "fm_get_collation_classes",
-        "signature": "fm_status_t fm_get_collation_classes(const fm_value_t* values, size_t count, const char* profile_id, int32_t strength, uint32_t* out_class_ids, uint32_t* out_class_count)",
+        "signature": "fm_status_t fm_get_collation_classes(const fm_value_t* values, size_t count, int32_t strength, const char* profile_id, uint32_t* out_class_ids, uint32_t* out_class_count)",
         "summary": "Classifies `count` values into equivalence classes.",
         "family": "profiles"
       },
@@ -7917,6 +8334,18 @@
         "name": "fm_sheet_set_view_mode",
         "signature": "fm_status_t fm_sheet_set_view_mode(fm_workbook_t* wb, size_t sheet_index, int32_t mode)",
         "summary": "Sets the sheet's view mode (`<sheetView view=\"...\">`); `mode` is an `fm_sheet_view_mode_t`, and `FM_SHEET_VIEW_MODE_NORMAL` removes the attribute.",
+        "family": "view"
+      },
+      {
+        "name": "fm_sheet_get_tab_color",
+        "signature": "fm_status_t fm_sheet_get_tab_color(const fm_workbook_t* wb, size_t sheet_index, fm_color_spec_t* out)",
+        "summary": "Reads the sheet's tab colour (`<sheetPr><tabColor>`).",
+        "family": "view"
+      },
+      {
+        "name": "fm_sheet_set_tab_color",
+        "signature": "fm_status_t fm_sheet_set_tab_color(fm_workbook_t* wb, size_t sheet_index, const fm_color_spec_t* color)",
+        "summary": "Sets or clears the sheet's tab colour (`<sheetPr><tabColor>`).",
         "family": "view"
       },
       {
@@ -8822,19 +9251,19 @@
       {
         "name": "fm_sheet_set_drawing_name",
         "signature": "fm_status_t fm_sheet_set_drawing_name(fm_workbook_t* wb, size_t sheet_index, uint32_t object_id, const char* name)",
-        "summary": "Renames the picture or chart `object_id` (the first one when ids repeat).",
+        "summary": "Renames the picture, chart or shape `object_id` (the first one when ids repeat).",
         "family": "images"
       },
       {
         "name": "fm_sheet_set_drawing_z_order",
         "signature": "fm_status_t fm_sheet_set_drawing_z_order(fm_workbook_t* wb, size_t sheet_index, uint32_t object_id, size_t z_order_index)",
-        "summary": "Moves the picture or chart `object_id` so it becomes item `z_order_index` of the drawing's object list (0 is the back).",
+        "summary": "Moves the picture, chart, shape or slicer `object_id` so it becomes item `z_order_index` of the drawing's object list (0 is the back).",
         "family": "images"
       },
       {
         "name": "fm_sheet_snapshot_drawing",
         "signature": "fm_status_t fm_sheet_snapshot_drawing(const fm_workbook_t* wb, size_t sheet_index, uint32_t object_id, uint8_t** out_bytes, size_t* out_len)",
-        "summary": "Captures the picture or chart `object_id` as an opaque, versioned byte string: its list position, its element, the relationships it names with their parts, and every part reachable from those parts' relationships (a chart's style, colors, user shapes, embeddings).",
+        "summary": "Captures the picture, chart or shape `object_id` as an opaque, versioned byte string: its list position, its element, the relationships it names with their parts, and every part reachable from those parts' relationships (a chart's style, colors, user shapes, embeddings).",
         "family": "images"
       },
       {

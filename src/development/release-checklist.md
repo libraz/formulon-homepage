@@ -23,8 +23,9 @@ A core release whose WASM, Native Node, Python wheel, and CLI binaries are built
 - [ ] Refresh the homepage demo snapshots with `yarn demos:prepare` after staging the current core WASM and cell packages from their sibling checkouts; review `vendor/manifest.json` source commits, source-diff SHA-256 values, and archive SHA-256 values, then run `yarn check:demos` and a normal homepage build without sibling checkouts.
 - [ ] Run `RegistryCatalog.CoverageReport` (`ctest -R RegistryCatalog.CoverageReport -V` from the build directory — diagnostic-only, always passes, reads the coverage percentage from stdout) and update [Formula coverage](/compatibility/formula-coverage) if it changed.
 - [ ] Check [Compatibility](/compatibility/) for stale status claims.
-- [ ] Update changelog and docs version.
+- [ ] Update the changelog and `docsVersion` in `src/data/facts.json`. The documented version is written once, as the `{{ DOCS_VERSION }}` placeholder that the site expands from `docsVersion`, and function counts come from the same file; no page carries either as a literal.
 - [ ] After updating `docsVersion`, regenerate API tables from that core commit with `yarn gen:api --ref <core-commit>` and run `yarn check:api`. Keep package dependencies on published versions during preparation.
+- [ ] Run `make docs-snippets FORMULON_DOCS_DIR=<homepage>/src` against the staged packages, then `yarn check:docs` after a build.
 
 ## Why each step
 
@@ -40,6 +41,7 @@ A core release whose WASM, Native Node, Python wheel, and CLI binaries are built
 | `RegistryCatalog.CoverageReport` | Stale function-count claims in docs |
 | Compatibility audit | "Excel-compatible" claims that no longer hold |
 | Changelog and docs | User-facing surprises after upgrade |
+| `make docs-snippets` | Documentation examples that no longer run against the packages |
 
 ::: warning Package builds do not prove cross-surface agreement
 Run the parity check and binding smoke tests before release. They cover agreement between the available channels and host-side translation and lifetime behavior.
@@ -50,6 +52,7 @@ Run the parity check and binding smoke tests before release. They cover agreemen
 - [ ] After develop CI passes, fast-forward main and wait for main CI to pass. Create an annotated tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`), then push it with `git push origin vX.Y.Z`. The tag triggers `release.yml`, which publishes npm and PyPI through trusted publishing and creates the GitHub Release and CLI assets with GitHub workflow credentials.
 - [ ] Check the separate `prebuild.yml` workflow on the same tag. Its `release-bundle` job collects the prebuilt addons into a `formulon-native-bundle` artifact; publishing `@libraz/formulon-native` to npm is a manual step.
 - [ ] Once the tag exists, rebase the released C ABI baseline onto it (`python3 tools/dev/gen_c_abi_baseline.py vX.Y.Z`). Later ABI changes are then checked against this release.
+- [ ] Once the tag exists, run `node scripts/gen-api-reference.mjs --check --release` in the homepage. It fails when the API snapshot is not the tagged commit.
 - [ ] Update the homepage's `docsVersion` to the documented source version. Verify unreleased features with the ignored local snapshots (`yarn test:local` and `yarn build:local`). After the core, `formulon-cell`, and `formulon-cell-vue` packages are published, update the registry dependency pins, regenerate the lockfile, and rerun tests and the build without local aliases. Confirm the displayed runtime versions and the language-switching demo against the published packages before deploying.
 - [ ] Watch for incoming compatibility issues and route them to the right oracle / profile.
 

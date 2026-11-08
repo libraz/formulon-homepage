@@ -13,7 +13,9 @@
 //
 // It also sweeps the sources for a bare count written next to "tools" or
 // "ツール", which is how the landing diagram kept saying 33 after every page
-// had moved to 37.
+// had moved to 37, and for the function counts, which pages write as
+// `{{ FUNCTION_COUNT }}` and friends.
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -85,11 +87,51 @@ if (fs.existsSync(CORE_SCRIPT)) {
   notes.push(`Core repo not checked out beside this one — WASM budget comparison skipped.`)
 }
 
+// --- 2b. Function counts vs. the core repo's catalog -------------------------
+
+const CORE_STATUS = path.resolve(root, '../formulon/tools/catalog/status.py')
+
+if (fs.existsSync(CORE_STATUS)) {
+  try {
+    const report = execFileSync('python3', [CORE_STATUS], { encoding: 'utf-8', maxBuffer: 64 << 20 })
+    const recognized = report.match(/function recognition: (\d+) \/ (\d+) catalogued/)
+    const availability = report.match(
+      /Availability: (\d+)\/(\d+) real implementations.*?(\d+) environment-bound/
+    )
+    if (!recognized || !availability) {
+      problems.push(
+        `Could not read the function counts from ${CORE_STATUS}. The report changed shape; ` +
+          'update this check rather than dropping it.'
+      )
+    } else {
+      const expected = {
+        functionCount: Number(availability[2]),
+        functionImplemented: Number(availability[1]),
+        functionEnvironmentBound: Number(availability[3])
+      }
+      for (const [field, theirs] of Object.entries(expected)) {
+        if (facts[field] !== theirs)
+          problems.push(
+            `facts.json ${field} = ${facts[field]} but the core catalog reports ${theirs}. ` +
+              'The core owns this number; follow it.'
+          )
+      }
+    }
+  } catch (error) {
+    notes.push(`Core catalog report could not run (${error.message.split('\n')[0]}) — function count comparison skipped.`)
+  }
+} else {
+  notes.push('Core repo not checked out beside this one — function count comparison skipped.')
+}
+
 // --- 3. No bare tool counts left in the sources ------------------------------
 
 const SWEEP_DIRS = ['src', '.vitepress']
 const SKIP = new Set(['node_modules', 'dist', 'cache', '.git'])
 const BARE_COUNT = /\b(\d{2})\s*(tools|ツール)\b/
+const BARE_FUNCTION_COUNT = new RegExp(
+  `\\b(${facts.functionCount}|${facts.functionImplemented}|${facts.functionCount - facts.functionImplemented})\\b`
+)
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -111,11 +153,21 @@ for (const dir of SWEEP_DIRS) {
       .split('\n')
       .forEach((line, i) => {
         const match = line.match(BARE_COUNT)
-        if (!match) return
-        problems.push(
-          `${rel}:${i + 1} writes "${match[0].trim()}" as a literal. ` +
-            'Import MCP_TOOL_COUNT from @/data/facts instead.'
-        )
+        if (match)
+          problems.push(
+            `${rel}:${i + 1} writes "${match[0].trim()}" as a literal. ` +
+              'Import MCP_TOOL_COUNT from @/data/facts instead.'
+          )
+        // The 15-stub figure is also a plain count elsewhere, so only the two large totals and
+        // the stub count next to "function" are swept.
+        if (rel.endsWith('.md')) {
+          const count = line.match(BARE_FUNCTION_COUNT)
+          if (count && (count[1] !== String(facts.functionCount - facts.functionImplemented) || /function|関数|stub|スタブ/i.test(line)))
+            problems.push(
+              `${rel}:${i + 1} writes the function count "${count[1]}" as a literal. ` +
+                'Use {{ FUNCTION_COUNT }}, {{ FUNCTION_IMPLEMENTED }} or {{ FUNCTION_STUBS }}.'
+            )
+        }
       })
   }
 }

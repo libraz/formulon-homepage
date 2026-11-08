@@ -22,7 +22,7 @@ Excel を使うのは、開発・検証時に *Oracle データ*（実 Excel が
 
 ### Excel 関数は何件使えますか？
 
-Formulon は **526** 件の Excel 関数名を認識します。そのうち **511** 件が実装済みで、この中には環境に依存する `CELL` / `INFO` の 2 件も含まれます。残る 15 件は、関数名と引数を認識して利用不可のエラーを返す外部サービススタブです。
+Formulon は **{{ FUNCTION_COUNT }}** 件の Excel 関数名を認識します。そのうち **{{ FUNCTION_IMPLEMENTED }}** 件が実装済みで、この中には環境に依存する `CELL` / `INFO` の 2 件も含まれます。残る {{ FUNCTION_STUBS }} 件は、関数名と引数を認識して利用不可のエラーを返す外部サービススタブです。
 
 外部サービススタブには `COPILOT`、`PY`、`IMAGE`、`RTD`、`STOCKHISTORY`、`WEBSERVICE`、`TRANSLATE`、`DETECTLANGUAGE`、CUBE 関数群があります。名前と引数の形は認識しますが、ローカルでは実行しません。詳しくは [数式カバレッジ](/ja/compatibility/formula-coverage)。
 
@@ -78,7 +78,7 @@ Excel の全機能に対する互換性は保証していません。Formulon �
 
 ### 読み書きできるファイル形式は？
 
-WASM、Python、Native Node、CLI、MCP は `.xlsx` と `.xlsb` を読み込めます。入力形式はファイルの内容から判定します。出力形式を明示するには `WorkbookFormat` を `save(format)`（Python では `save(format=...)`）に渡します。省略時は XLSX です。CLI は出力拡張子が `.xlsb` なら XLSB、それ以外は XLSX を選びます。MCP の出力先は `.xlsx` または `.xlsb` に限られ、それぞれの拡張子に対応する形式を選びます。
+WASM、Python、Native Node、CLI、MCP は `.xlsx` と `.xlsb` を読み込めます。入力形式はファイルの内容から判定します。出力形式を明示するには `WorkbookFormat` を `save(format)`（Python では `save(format=...)`）に渡します。バイト列として保存するときの既定は XLSX です。Python の `save(path)` と CLI の `recalc -o` は `.xlsx` / `.xlsb` の拡張子から形式を決め、それ以外の拡張子は形式を指定しない限り拒否します（Python は `format=`、CLI は `--format xlsx|xlsb`）。MCP の出力先は `.xlsx` または `.xlsb` に限られ、それぞれの拡張子に対応する形式を選びます。
 
 `.xlsb`（MS-XLSB）の対応範囲は機能によって異なります。モデル化して書き出す要素、内容を解釈せず保持する要素、保存を保留または省略する要素があります。非対応数式は保存済みの計算結果に置き換わる場合があります。最新の詳細は [ファイル形式の比較表](/ja/compatibility/file-format-support) を参照してください。`saveWithDiagnostics` / `save_with_diagnostics` では `deferredFeatureCount` などのカウンターから、保存を保留または省略したデータを確認できます。
 
@@ -159,13 +159,13 @@ Rust のメモリ安全性には利点があります。Formulon では、OOXML 
 
 ### Python wheel に Cython / NumPy / pybind11 は必要ですか？
 
-不要です。`formulon` の wheel は `py3-none-any` で、`formulon_capi.wasm` と純 Python ラッパーを同梱します。実行時依存は `wasmtime` です。Python 3.9 以上が対象です。
+不要です。`formulon` の wheel は `py3-none-any` で、`formulon_capi.wasm` と純 Python ラッパーを同梱します。実行時依存は `wasmtime` です。Python 3.10 以上が対象です。
 
 ### Native Node は WASM と同じ機能を全部使えますか？
 
 はい。ソースツリーの `packages/npm-native` は、WASM と同じ `Workbook` と `Sheet` のメソッドを、同じ引数・戻り値・`FormulonError` の失敗で提供します。`createDefault` / `createEmpty` / `createForProfile` / `load` の 4 つの静的ファクトリー、テーブルの作成、AutoFilter XML、セルスタイルなども含みます。型宣言は WASM パッケージのものから生成されるので、共通のレコードやメソッドに差はありません。
 
-Native Node だけが持つメソッドは `getMemoryUsage()` の 1 つです。セル、共有文字列、保持する未解析データ、ワークブックのメタデータを含むメモリ使用量の推定値を返し、呼び出すと V8 への外部メモリ使用量の報告も更新されます。どちらのパッケージも、ワークブックは `dispose()`（または `using` 宣言）で解放します。Native Node では、解放し忘れた場合にガベージコレクションが処理します。同じワークブックのメソッドが実行中（たとえばコールバックの中）に `dispose()` を呼ぶと `TypeError` を送出し、ハンドルはそのまま残ります。
+どちらのパッケージにも `getMemoryUsage()` があります。セル、共有文字列、保持する未解析データ、ワークブックのメタデータを含むメモリ使用量の推定値を返し、Native Node では呼び出すと V8 への外部メモリ使用量の報告も更新されます。どちらのパッケージも、ワークブックは `dispose()`（または `using` 宣言）で解放します。Native Node では、解放し忘れた場合にガベージコレクションが処理します。同じワークブックのメソッドが実行中（たとえばコールバックの中）に `dispose()` を呼ぶと `TypeError` を送出し、ハンドルはそのまま残ります。
 
 ソースツリー内のパッケージをビルドし、実行環境に合う `.node` バイナリを配置できるなら Native Node を選べます。ネイティブスレッドの利用や、`Workbook.load` / `save` でのメモリコピー削減を重視する用途向けです。ブラウザやネイティブアドオンを配置できない Node.js 環境では WASM を使います。
 
@@ -173,7 +173,7 @@ Native Node だけが持つメソッドは `getMemoryUsage()` の 1 つです。
 
 どちらのパッケージも、エンジン呼び出しの前にすべての位置引数を検査します。必須引数の欠落、プリミティブ型またはネストしたフィールドの型の誤り、関数でないコールバック、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError`、有限でない値・小数・範囲外の整数は `RangeError` になります。欠落した引数を既定値で補うことはありません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。形式は正しくてもエンジンが拒否する引数は `FormulonError` を送出し、たとえば `StatusCode.InvalidArgument`（2）になります。位置引数の 64 bit カーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。
 
-`Workbook.load` や画像 API などのバイト入力には `Uint8Array` が必要です。Node の `Buffer` は `Uint8Array` なので使えますが、文字列は使えません。ネストした文字列項目は JavaScript の文字列または 1 バイトバッファーを受け取り、Native Node では `Buffer` も該当します。任意のオブジェクトを暗黙に文字列化することはありません。これらのバインディング入力エラーは、`FormulonError` や Excel のセルエラー値とは別のものです。詳しくは [エラーモデル](/ja/compatibility/errors) を参照してください。
+`Workbook.load` は `Uint8Array`、そのほかの型付き配列、`ArrayBufferView`、`ArrayBuffer` を受け取ります。画像 API には `Uint8Array` が必要です。Node の `Buffer` は `Uint8Array` なので使えますが、文字列と `Blob` は使えません（`Blob` は `await blob.arrayBuffer()` で読み取ります）。ネストした文字列項目は JavaScript の文字列または 1 バイトバッファーを受け取り、Native Node では `Buffer` も該当します。任意のオブジェクトを暗黙に文字列化することはありません。これらのバインディング入力エラーは、`FormulonError` や Excel のセルエラー値とは別のものです。詳しくは [エラーモデル](/ja/compatibility/errors) を参照してください。
 
 ### オフラインで動きますか？
 
@@ -189,14 +189,7 @@ Native Node だけが持つメソッドは `getMemoryUsage()` の 1 つです。
 
 ### ブラウザでは COOP / COEP ヘッダーが必要ですか？
 
-このヘッダーが必要なのは pthread 版の WASM だけです。既定の `@libraz/formulon` は共有メモリを使わず、ブラウザのクロスオリジン分離を必要としません。ワーカーによる並列実行には `@libraz/formulon/threads` を読み込んでください。ブラウザでは `SharedArrayBuffer` が必要なので、通常はページを次のヘッダー付きで配信します。
-
-```http
-Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Embedder-Policy: require-corp
-```
-
-これらのヘッダーがない場合、`@libraz/formulon/threads` は pthread プールを初期化できず、初期化関数が失敗します。既定の `@libraz/formulon` にヘッダーは必要ありません。UI キットの設定は [formulon-cell のバンドラ設定](/ja/cell/bundler) を参照し、エンジン初期化の失敗は `onError` または `try` / `catch` で処理してください。
+必要なのは pthread 版の WASM だけです。既定の `@libraz/formulon` は共有メモリを使わず、ブラウザのクロスオリジン分離を必要としません。`@libraz/formulon/threads` は `SharedArrayBuffer` が必要で、ない環境では初期化関数が失敗します。ヘッダーと、分離が必要なものの一覧は[クロスオリジン分離](/ja/runtimes/wasm#cross-origin-isolation)にまとめています。UI キットの設定は [formulon-cell のバンドラ設定](/ja/cell/bundler) を参照し、エンジン初期化の失敗は `onError` または `try` / `catch` で処理してください。
 
 ### Vite のビルド警告は問題ですか？
 
@@ -216,7 +209,7 @@ Excel ワークブックをアプリや業務フローの一部として扱う�
 
 処理速度はワークブックごとに変わります。ワークブックの構造、数式の種類、動的配列、共有数式、ファイルサイズに加えて、読み込み・再計算・保存のどこを測るか、呼び出し元の言語の処理時間を含めるかにも左右されます。
 
-WASM、Python、CLI、Native Node は同じ C++ コアを使います。応答時間や運用コストを見積もるには、実際に扱う代表的なワークブックで測定してください。
+WASM、Python、CLI、Native Node は同じ C++ コアを使います。応答時間や運用コストを見積もるには、実際に扱う代表的なワークブックで測定してください。メモリにも上限があります。WASM の実行環境は 32 ビットのアドレス空間で、Python のプロセスはメモリを返却しないエンジンインスタンスを 1 つ共有します。[メモリの上限](/ja/runtimes/wasm#memory-limits) と [スレッドとメモリ](/ja/runtimes/python#threads-and-memory) を参照してください。
 
 ### 本番投入できますか？
 
@@ -230,9 +223,21 @@ WASM、Python、CLI、Native Node は同じ C++ コアを使います。応答�
 
 まず代表的なワークブックを少数用意し、数式をダンプし、対象 Excel プロファイルと出力を比較し、そのファイルを CI に入れてください。
 
-### セルを編集したのに、読み取りが古い値を返すのはなぜですか？
+### 値を読む前に `recalc()` を呼ぶ必要はありますか？
 
-再計算は明示的です。`getValue`、`getValues`、`getDisplayText`（Python は `get_value`、`get_values`、`get_display_text`）が返すのは最後の全体 `recalc()` の時点の値で、編集しても更新されません。編集のあとに `wb.recalc()` を呼んでください。編集が再計算を待っているかどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で確認できます。編集のあとは `true` で、数式を持つワークブックを読み込んだ直後も `true` です。`recalcViewport` は指定したセルだけを計算し、ほかの依存セルが残る間はフラグを下げません。[再計算](/ja/workbook/recalculation) を参照してください。
+ありません。既定の `CalcMode.Auto` では、`getValue`、`getValues`、`getDisplayText`（Python は `get_value`、`get_values`、`get_display_text`）と `save()` が、編集で未計算になったセルを先に計算してから答えます。そのため、書き込みの後に読めば新しい値が見えます。`recalc()` は「未計算のセルを今すぐ計算する」ための呼び出しとして残ります。再計算の失敗を決まった位置で表面化させたいとき、`recalcParallel` を実行するとき、`CalcMode.Manual` に切り替えて編集をまとめるときに使います。`CalcMode.Manual` では読み取りがキャッシュ値を返し、キャッシュがなければ `null`（Python は `None`）です。編集が再計算を待っているかどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で確認できます。[再計算](/ja/workbook/recalculation) を参照してください。
+
+### ファイルに保存されている値を、再計算せずに読むには？
+
+ファイルを読み込むと数式は未計算の扱いになり、最初の読み取りか `save()` で再計算されます。ファイルが持つキャッシュ値を読むには、読み込んだ直後に `wb.setCalcMode(CalcMode.Manual)`（Python は `set_calc_mode(CalcMode.MANUAL)`）を呼びます。そのまま保存したいときは `wb.setCalcOnSave(false)` も加えます。`NOW` や `RAND` のような揮発性関数は、変更があったときか `recalc()` のときに再計算され、読み取りのたびには再計算されません。
+
+### 読み取りが `Value` ではなく数値を返すのはなぜですか？
+
+読み取りはネイティブ値を返します。`null`、数値、真偽値、文字列、`#DIV/0!` のような Excel エラーを表す `ExcelError`、または 2 次元配列です（Python は `None`、`float`、`bool`、`str`、`ExcelError`、行のリスト）。Excel の数値はすべて double なので、Python の数値は `float` になります。空セルと空文字列の区別のように Excel の型が必要なときは、タグ付きの読み取りを使います。`getTypedValue`、`getTypedValues`、`evaluateTypedFormula`（Python は `get_typed_value` など同じ系列）です。`toNative(value)` は、すでに手元にある `Value` を変換します。
+
+### 信頼できないテキストをセルに入れるには？
+
+必ずテキストとして保存する `ws.setText(cell, text)`（Python は `ws.set_text(cell, text)`）を使います。`setValue`、`setValues`、`ws[...] = ...` に `=` で始まる文字列を渡すと、`setFormula` と同じ経路で数式として入力されます。フォームの入力欄や CSV から取った値が `=` で始まると、数式になりうるということです。構文として解釈できない数式は `FormulonError`（Python は `FormulaSyntaxError`）を送出し、位置は `parseError` に入ります。先頭が `+`、`-`、`@` の文字列と、全角の `＝` で始まる文字列は数式になりません。
 
 ### Microsoft Excel と法的に結びついていますか？
 

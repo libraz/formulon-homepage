@@ -17,32 +17,29 @@ The addon is not published to npm. Build and stage it from a source checkout (a 
 ```sh
 git clone https://github.com/libraz/formulon.git
 cd formulon
-git checkout v0.18.0
+git checkout v{{ DOCS_VERSION }}
 make NODE_NATIVE_BUILD_DIR=build-node-native node-package
 ```
 
-`node-package` builds `formulon.node` and stages it with the JavaScript entry under `packages/npm-native/dist/`; `make node-test` does the same and then runs the addon's tests. Import the staged entry by its path (`./packages/npm-native/dist/index.mjs`), or publish it through your own package flow under the name `@libraz/formulon-native`; the example below uses that package name.
+`node-package` builds `formulon.node` (the `node-native` step) and stages it with the JavaScript entry under `packages/npm-native/dist/`; `make node-test` does the same and then runs the addon's tests. A checkout carries no prebuilt `.node` binary: the `prebuild` CI workflow stages one per OS and architecture as a workflow artifact only, and `createFormulon()` rejects when no native build matches the platform. Import the staged entry by its path (`./packages/npm-native/dist/index.mjs`), or link the `packages/npm-native` directory into your project with `npm install /path/to/formulon/packages/npm-native`, which gives the package name used below.
 
-```js
+```js run
 import createFormulon from '@libraz/formulon-native'
 
 const formulon = await createFormulon()
-console.log(formulon.toNative(formulon.evaluateFormula('=SUM(1,2,3)'))) // 6
+console.log(formulon.evaluateFormula('=SUM(1,2,3)')) // 6
 
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   ws.setFormula('A1', '=1+2')
-  wb.recalc()
-
-  const result = ws.getValue('A1')
-  if (result.kind === formulon.ValueKind.Number) {
-    console.log(result.number) // 3
-  }
+  console.log(ws.getValue('A1')) // 3
 } finally {
   wb.dispose()
 }
 ```
+
+Reads return native values (`null`, number, boolean, string, `ExcelError`, or a 2-D array), and in the default `CalcMode.Auto` a read computes the cells a write left pending, so no `recalc()` call sits between `setFormula` and `getValue`. `recalc()` stays as the explicit "compute now".
 
 Call `dispose()` when the workbook leaves scope. JavaScript garbage collection also finalizes a handle the caller missed, but only as a best-effort fallback.
 
@@ -61,12 +58,12 @@ Native Node has the same `Workbook` and `Sheet` methods and enums as the WASM pa
 | Difference | WASM | Native Node |
 | --- | --- | --- |
 | `createFormulon(options)` | Loads `formulon.wasm`; `locateFile`, `print`, and `printErr` apply | Resolves at once; the options are accepted and unused; rejects when no prebuild matches the platform |
-| Memory estimate | — | `getMemoryUsage()` |
+| `getMemoryUsage()` | Returns the estimate | Returns the estimate and refreshes the external-memory figure reported to V8 |
 | `recalcParallel()` workers | Only the `/threads` entry starts workers | The parallel scheduler is always available |
 | Log sink delivery | Synchronous | A record raised on an engine thread reaches the sink after the native call returns |
 | `FormulonError` identity | Class of `@libraz/formulon` | A separate class; test `e.name === 'FormulonError'` when both packages are loaded |
 
-`getMemoryUsage()` estimates the bytes held by cells, shared strings, passthrough parts, and workbook metadata; it is not an allocation ledger. Each call also refreshes the external-memory figure reported to V8, so the garbage collector sees large native workbooks; after `dispose()` it returns `0`.
+`getMemoryUsage()` estimates the bytes held by cells, shared strings, passthrough parts, and workbook metadata; it is not an allocation ledger. On Native Node each call also refreshes the external-memory figure reported to V8, so the garbage collector sees large native workbooks; the figure is a hint and goes stale between the points where the addon updates it. After `dispose()` it returns `0`.
 
 ## Read next
 

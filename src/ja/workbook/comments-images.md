@@ -83,25 +83,52 @@ with Workbook.create_default() as wb:
 
 ## 描画の図形
 
-`ws.listShapes()` は、シートの描画に含まれる `xdr:sp` の図形とテキストボックス、`xdr:cxnSp` の線とコネクタ、`xdr:grpSp` のグループを、背面から順に、ハンドルとして列挙します。グループの子は列挙されません。`shape.getProperties()` は `ShapeProperties` を返し、`objectId`、`kind`（`DrawingObjectKind`）、`getDrawingProperties` と同じ形式で読むアンカーのフィールド、`name`、`presetGeometry`（プリセット図形。カスタム図形やグループでは空）、`text`（段落を `\n` で連結）、`textBox`、`fillKind` と `lineKind`（`ShapePaint`）、`fillRgb` と `lineRgb`（種別が `Solid` のとき 0xRRGGBB）、`lineWidthEmu`（幅がなければ 0）、60000 分の 1 度単位の `rotation`、`hidden` を持ちます。
+`ws.listShapes()` は、シートの描画に含まれる `xdr:sp` の図形とテキストボックス、`xdr:cxnSp` の線とコネクタ、`xdr:grpSp` のグループを、背面から順に、ハンドルとして列挙します。グループの子は列挙されません。`shape.getProperties()` は `ShapeProperties` を返し、`objectId`、`kind`（`DrawingObjectKind`）、`getDrawingProperties` と同じ形式で読むアンカーのフィールド、`name`、`presetGeometry`（プリセット図形。カスタム図形やグループでは空）、`text`（段落を `\n` で連結）、`textBox`、`fillKind` と `lineKind`（`ShapePaint`）、`fillColor` と `lineColor`（種別が `Solid` のとき `Color`、それ以外は `null`）、`lineWidthEmu`（幅がなければ 0）、60000 分の 1 度単位の `rotation`、`hidden` を持ちます。
 
 `ws.addShape(spec)` は図形を最前面に追加し、その `Shape` ハンドルを返します。描画のないシートには描画が作られ、既存の描画の内容は保持されます。`shape.update(patch)` は `patch` に指定したキーだけを適用し、図形の XML の残りはそのまま保ちます。`ws.removeDrawing(shape)` は図形、コネクタ、グループを子ごと削除します。更新で省略したキーは適用されません。`fillKind` と `lineKind` は `null`（変更なし）も受け付けるので、`getProperties()` で読んだ値をそのまま渡し直せます。それ以外のキーの `null`、未知のキー、`anchorKind` を伴わないアンカーのキー（`editAs`、`from*`、`to*`、`widthEmu`、`heightEmu`）は `TypeError` です。`objectId` と `kind` は無視されます。挿入には `anchorKind` が必要で、`presetGeometry` の既定は `rect`、`name` の既定は `Shape <id>` です。線やコネクタのジオメトリを `presetGeometry` に指定するとコネクタになり、テキストは持てません。`anchorKind` を指定するとアンカー全体（`editAs`、`from*`、`to*`、`widthEmu`、`heightEmu`）が適用され、更新ではアンカー種別を変更できません。入力の `fillKind` と `lineKind` は `Solid` か `None` にする必要があります。レコードで表現できない図形は `ShapePaint.Other` または空のフィールドで列挙され、保存してもそのまま通過します。図形は画像と同様に行・列の編集に追随します。
 
-```ts
-import { AnchorKind, ShapePaint } from '@libraz/formulon'
+::: code-group
 
-// ws は Sheet ハンドルです（const ws = wb.sheet(0)）。
+```js [JavaScript]
+import createFormulon, { AnchorKind, ShapePaint } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 const shape = ws.addShape({
   anchorKind: AnchorKind.TwoCell,
   fromRow: 1, fromCol: 1, toRow: 4, toCol: 4,
   presetGeometry: 'roundRect',
   text: 'Review',
-  fillKind: ShapePaint.Solid, fillRgb: 0xfff2cc,
+  fillKind: ShapePaint.Solid, fillColor: '#FFF2CC',
 })
 shape.update({ text: 'Approved', rotation: 0 })
+const props = shape.getProperties()
+console.log(props.text, props.fillColor.rgb.toString(16)) // Approved fffff2cc
 ```
 
-Python では `add_shape()` と `shape.update()` に同じフィールドをキーワード引数（`anchor_kind`、`from_row`、`preset_geometry`、`fill_kind` など。`update()` の引数の既定値は `UNCHANGED` で、`fill_kind` と `line_kind` 以外の `None` は `TypeError` です）で渡し、`list_shapes()` は `Shape` ハンドルのリストを返します。`shape.get_properties()` は `ShapeProperties` を返します。C の呼び出しは `fm_sheet_get_shape_count`、`fm_sheet_get_shape_at`、`fm_sheet_add_shape`、`fm_sheet_update_shape`、`fm_sheet_remove_shape` で、レコードは `fm_shape_t` です。
+```python [Python]
+from formulon import AnchorKind, ShapePaint, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    shape = ws.add_shape(
+        anchor_kind=AnchorKind.TWO_CELL,
+        from_row=1, from_col=1, to_row=4, to_col=4,
+        preset_geometry="roundRect",
+        text="Review",
+        fill_kind=ShapePaint.SOLID, fill_color="#FFF2CC",
+    )
+    shape.update(text="Approved", rotation=0)
+    props = shape.get_properties()
+    print(props.text, hex(props.fill_color.rgb))  # Approved 0xfffff2cc
+```
+
+:::
+
+図形の色は入力では `'#RRGGBB'` 文字列か `Color`、読み出しでは `Color` です。更新で `fillColor` や `lineColor` を `null` にすると、`fillKind` と同じく変更なしを意味します。
+
+Python では `add_shape()` と `shape.update()` に同じフィールドをキーワード引数（`anchor_kind`、`from_row`、`preset_geometry`、`fill_kind`、`fill_color` など。`update()` の引数の既定値は `UNCHANGED` で、`fill_kind` と `line_kind` 以外の `None` は `TypeError` です）で渡し、`list_shapes()` は `Shape` ハンドルのリストを返します。`shape.get_properties()` は `ShapeProperties` を返します。C の呼び出しは `fm_sheet_get_shape_count`、`fm_sheet_get_shape_at`、`fm_sheet_add_shape`、`fm_sheet_update_shape`、`fm_sheet_remove_shape` で、レコードは `fm_shape_t` です。
 
 ## テーブルスライサー
 
@@ -113,6 +140,6 @@ Python では `list_slicers()`、`add_slicer()`（アンカーには `from_row`�
 
 ## スパークライングループ
 
-`ws.listSparklineGroups()` は、シートのワークシート拡張リストにある `x14:sparklineGroups` を、文書内の順序で列挙します。`SparklineGroup` は、`type`（`SparklineType`: `Line`、`Column`、`Stacked`）、系列・負の値・軸・マーカー・先頭・末尾・最高・最低の各色、対応する `markers`、`high`、`low`、`first`、`last`、`negative` の切り替え、`displayXAxis`、`displayHidden`、軸のスケール（`minAxisType`、`maxAxisType`、`manualMin`、`manualMax`）、日付軸（`dateAxis`、`dateAxisRef`）、`lineWeight`、`emptyCellsAs`、`sparklines` を持ちます。各 `Sparkline` は、データの `formula`（`=` なしのシート修飾付き範囲）と、それを表示する 1 つの A1 形式の `location` セルです。`kind` が 0 の色は未設定で、境界値が設定されていない `manualMin` / `manualMax` は `null` です。
+`ws.listSparklineGroups()` は、シートのワークシート拡張リストにある `x14:sparklineGroups` を、文書内の順序で列挙します。`SparklineGroup` は、`type`（`SparklineType`: `Line`、`Column`、`Stacked`）、系列・負の値・軸・マーカー・先頭・末尾・最高・最低の各色、対応する `markers`、`high`、`low`、`first`、`last`、`negative` の切り替え、`displayXAxis`、`displayHidden`、軸のスケール（`minAxisType`、`maxAxisType`、`manualMin`、`manualMax`）、日付軸（`dateAxis`、`dateAxisRef`）、`lineWeight`、`emptyCellsAs`、`sparklines` を持ちます。各 `Sparkline` は、データの `formula`（`=` なしのシート修飾付き範囲）と、それを表示する 1 つの A1 形式の `location` セルです。`kind` が `ColorKind.None` の色は未設定で、境界値が設定されていない `manualMin` / `manualMax` は `null` です。
 
 `ws.addSparklineGroup(spec)` はグループを末尾に追加してそのインデックスを返します。`spec.sparklines` には 1 つ以上のスパークラインが必要で、省略した他のフィールドは新規の折れ線グループの既定値になります。`ws.updateSparklineGroup(index, patch)` は部分更新です。省略したキーは値が保たれ、`null` で消去できるのは `manualMin`、`manualMax`、`dateAxisRef` だけで、`listSparklineGroups()` のレコードをそのまま渡し直せます。モデル化された属性、色、日付範囲を書き換え、グループのスパークラインと、モデル化されていない属性や子要素（`rightToLeft`、`uid`、未知の拡張）を保持します。`spec.sparklines` を指定するとグループのスパークラインを置き換えます（空にはできず、省略すると保持されます）。`ws.removeSparklineGroup(index)` はグループを削除します。グループは位置で指定し、追加や削除をすると後ろの番号がずれます。Python では `list_sparkline_groups()`、`add_sparkline_group()`、`update_sparkline_group()`（キーワード専用で既定値は `UNCHANGED`）、`remove_sparkline_group()` を使います。C の呼び出しは `fm_sheet_get_sparkline_group_count`、`fm_sheet_get_sparkline_group`、`fm_sheet_get_sparkline`、`fm_sheet_add_sparkline_group`、`fm_sheet_update_sparkline_group`（`items` 引数がスパークラインを置き換え、`NULL` なら保持します）、`fm_sheet_remove_sparkline_group` です。スパークライングループは `.xlsb` にも書き出されますが、参照をエンコードできないグループは書き出されず、`deferredFeatureCount` に計上されます。

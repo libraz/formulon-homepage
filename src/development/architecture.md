@@ -7,7 +7,7 @@ description: 'How Formulon is built around one C++17 calculation core that WASM,
 Formulon is organized around a single calculation core with thin packaging layers. Every host surface — WASM, Native Node, Python, CLI, MCP, `formulon-cell` — uses the same C++17 core through the C ABI.
 
 ::: info Glossary: C ABI layer
-A flat C function interface that exposes the workbook model, evaluator, and IO to non-C++ hosts. It is the compatibility boundary; bindings call into it, but only the core implements it. See [Bindings](/development/bindings).
+A flat C function interface that exposes the workbook model, evaluator, and IO to non-C++ hosts. It is the compatibility boundary; bindings call into it, but only the core implements it. Records passed across it start with a `struct_size` field so they can grow without breaking callers. See [Bindings](/development/bindings).
 :::
 
 ::: info Glossary: workbook model

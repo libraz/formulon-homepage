@@ -13,7 +13,7 @@ description: Formulon が Excel の数式を評価する仕組みです。関数
 :::
 
 ::: info 用語: value kind（値の種類）
-セル値・数式結果に付く弁別子です。`Blank` / `Number` / `Bool` / `Text` / `Error` / `Array` / `Ref` / `Lambda` の 8 種類があります。各バインディングは enum として公開します（例: WASM `ValueKind.Number`、Python `ValueKind.NUMBER`）。
+型付きのセル値・数式結果に付く弁別子です。`Blank` / `Number` / `Bool` / `Text` / `Error` / `Array` / `Ref` / `Lambda` の 8 種類があります。各バインディングは enum として公開します（例: WASM `ValueKind.Number`、Python `ValueKind.NUMBER`）。通常の読み出しはネイティブ値（`null`、数値、真偽値、文字列、`ExcelError`、2 次元配列）を返します。空白と空文字列の区別や、参照・ラムダの読み出しが必要なコードには、型付きの `getTypedValue` / `get_typed_value` を使います。
 :::
 
 <DiagramFlow :steps="[
@@ -26,9 +26,9 @@ description: Formulon が Excel の数式を評価する仕組みです。関数
 
 ## 認識対象の関数
 
-Formulon は、数学、統計、論理、テキスト、日付 / 時刻、検索、財務、エンジニアリング、情報、データベース、Web、キューブ、`LET` / `LAMBDA` / 動的配列系など、合計 526 件の Excel 関数名を認識します。これは認識カタログであり、Microsoft 365 の外部サービスに依存する関数まですべてローカル実装済みという意味ではありません。
+Formulon は、数学、統計、論理、テキスト、日付 / 時刻、検索、財務、エンジニアリング、情報、データベース、Web、キューブ、`LET` / `LAMBDA` / 動的配列系など、合計 {{ FUNCTION_COUNT }} 件の Excel 関数名を認識します。これは認識カタログであり、Microsoft 365 の外部サービスに依存する関数まですべてローカル実装済みという意味ではありません。
 
-**511 件の実装（環境依存の `CELL`、`INFO` を含む）と、15 件の未提供スタブで、認識対象は合計 526 件**です。カテゴリ別、状態別の内訳は [数式カバレッジ](/ja/compatibility/formula-coverage) を参照してください。
+**{{ FUNCTION_IMPLEMENTED }} 件の実装（環境依存の `CELL`、`INFO` を含む）と、{{ FUNCTION_STUBS }} 件の未提供スタブで、認識対象は合計 {{ FUNCTION_COUNT }} 件**です。カテゴリ別、状態別の内訳は [数式カバレッジ](/ja/compatibility/formula-coverage) を参照してください。
 
 ## 参照と配列
 
@@ -78,11 +78,11 @@ Formulon は、数学、統計、論理、テキスト、日付 / 時刻、検�
 
 ### ネストの上限
 
-数式テキストは Excel の入力上限に従います。グループ化の括弧は 256 段まで（関数呼び出し自身の括弧は数えません）、`---1` のような単項符号の連続は 1024 個まで、関数呼び出しは 65 段まで（最も外側の呼び出しと、その内側の 64 段）で、間に演算子や括弧があっても同じです。いずれかの上限を超えた数式は、Excel が入力を拒否するのと同様に、切り詰められずに `StatusCode.ParserUnexpectedToken` で丸ごと拒否されます。
+数式テキストは Excel の入力上限に従います。グループ化の括弧は 256 段まで（関数呼び出し自身の括弧は数えません）、`---1` のような単項符号の連続は 1024 個まで、関数呼び出しは 65 段まで（最も外側の呼び出しと、その内側の 64 段）で、間に演算子や括弧があっても同じです。いずれかの上限を超えた数式は、Excel が入力を拒否するのと同様に、切り詰められずに `StatusCode.ParserExcessiveNesting`（`ParseErrorCode.NestedFormulaTooDeep`）で丸ごと拒否されます。
 
 ### 修飾付き組み込み関数の呼び出し
 
-`Sheet1!SUM(...)` や `[0]!LET(...)` のようにシートまたはワークブックで修飾した組み込み関数の呼び出しは、数式の入口で拒否されます。この判定はセル、条件付き書式、定義名、入力規則を含むすべての入口に適用されます。ユーザー定義関数の修飾付き呼び出しは許可されます。
+`Sheet1!SUM(...)` や `[0]!LET(...)` のようにシートまたはワークブックで修飾した組み込み関数の呼び出しは、数式の入口で拒否されます。拒否は `ParseErrorCode.EntryQualifiedBuiltin` で報告され、セル、条件付き書式、定義名、入力規則を含むすべての入口に適用されます。ユーザー定義関数の修飾付き呼び出しは許可されます。
 
 ## エラーの扱い
 
@@ -102,7 +102,49 @@ Excel エラーはホスト言語の例外ではなく **値** として扱い�
 | `#GETTING_DATA` | Excel の非同期検索用プレースホルダー。Formulon は外部データを取得しません |
 
 ::: tip セルエラーとホスト失敗は別物
-`#DIV/0!` を返す数式は API として **失敗していません**。呼び出しは成功しており、結果がエラー値なのです。`ws.getValue(row, col)`（`ws.getValue('B4')` も可）で読み、`value.kind === ValueKind.Error` で判定してください。`value.errorCode` がエラーの種類を表します。不正なバイト列、無効なハンドル、IO 失敗などのホスト側の失敗は、`FormulonError` が投げられる（CLI では非ゼロの終了コードになる）という別の経路で報告されます。
+`#DIV/0!` を返す数式は API として **失敗していません**。呼び出しは成功しており、結果がエラー値なのです。`ws.getValue('B4')` は `ExcelError` を返し、`code` は `ErrorCode`、`toString()` は `'#DIV/0!'` です（Python も同じ形の `ExcelError` で、`str()` がリテラルを返します）。`getTypedValue` は `{ kind: ValueKind.Error, errorCode }` を返します。不正なバイト列、無効なハンドル、IO 失敗などのホスト側の失敗は、`FormulonError` が投げられる（CLI では非ゼロの終了コードになる）という別の経路で報告されます。
+:::
+
+解析できない数式はエラー値ではなくホスト側の失敗です。`setFormula`、および `=` で始まる文字列を渡した `setValue` は、`FormulonError` を投げます。`code` はパーサーのステータス（1000〜1014）、`parseError` は `{ code, start, end, line, column }` です。`code` は `ParseErrorCode`、`start` と `end` は渡したテキストへの UTF-16 オフセットです。Python は `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`）を送出し、`parse_error`、`parse_error_code`、`start`、`end`、`line`、`column` を持ちます。`#NAME?` になるのは、構文は正しく未知の名前を参照している数式だけです。コマンドラインは構文エラーで終了コード 65 を返します。
+
+::: code-group
+
+```js [JavaScript]
+import createFormulon, { ErrorCode, ExcelError, ParseErrorCode } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValues('A1', [[1], [0]])
+
+ws.setFormula('B1', '=A1/A2')
+const value = ws.getValue('B1')
+console.log(value instanceof ExcelError, value.code === ErrorCode.Div0, String(value)) // true true #DIV/0!
+
+try {
+  ws.setFormula('B2', '=SUM(')
+} catch (e) {
+  console.log(e.name, e.parseError.code === ParseErrorCode.UnexpectedEof, e.parseError.column) // FormulonError true 6
+}
+```
+
+```python [Python]
+from formulon import ErrorCode, ExcelError, FormulaSyntaxError, ParseErrorCode, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:A2"] = [[1], [0]]
+
+    ws["B1"] = "=A1/A2"
+    value = ws["B1"]
+    print(isinstance(value, ExcelError), value.code == ErrorCode.DIV0, str(value))  # True True #DIV/0!
+
+    try:
+        ws["B2"] = "=SUM("
+    except FormulaSyntaxError as e:
+        print(e.parse_error_code == ParseErrorCode.UNEXPECTED_EOF, e.column)  # True 6
+```
+
 :::
 
 ## 座標

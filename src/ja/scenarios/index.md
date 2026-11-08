@@ -20,7 +20,7 @@ Formulon を具体的な処理の流れに組み込む例です。シナリオ�
       { label: 'AI エージェント', note: 'formulon-mcp のツール', tone: 'alt' },
       { label: 'Web アプリの表計算 UI', note: 'formulon-cell（ベータ）', tone: 'alt' }
     ] },
-    { title: '共通エンジン', nodes: [{ label: '1 つの C++17 コア', note: 'load → mutate → recalc → save' }] }
+    { title: '共通エンジン', nodes: [{ label: '1 つの C++17 コア', note: 'load → mutate → read → save' }] }
   ]"
   label="ワークブックが Formulon に届く 6 つの経路。ブラウザでのアップロードは WASM、アップロード API や社内サービスは Native Node か WASM、定期ジョブやノートブックは Python、プルリクエストは CI の CLI スナップショット、AI エージェントは formulon-mcp、表計算 UI は formulon-cell を通る。6 つとも同じ C++17 コアで計算する"
   caption="シナリオごとに違うのはバイト列の出所と行き先で、計算するのは同じコアです。"
@@ -38,7 +38,7 @@ Formulon を具体的な処理の流れに組み込む例です。シナリオ�
 
 ## シナリオ共通の構造
 
-どのシナリオも [ワークブックの流れ](/ja/workbook/lifecycle) で説明している `load → mutate → recalc → save` を踏みます。異なるのは次の点です。
+どのシナリオも [ワークブックの流れ](/ja/workbook/lifecycle) で説明している `load → mutate → read → save` を踏みます。値の読み取りと保存は、未計算のセルを先に再計算します。異なるのは次の点です。
 
 - バイト列の出所（`File`、ファイルシステム、入出力ストリーム、MCP ツール入力）
 - バイト列の行き先（`save()` の戻り値、ファイル書き込み、返却 `bytes` フィールド）
@@ -47,6 +47,6 @@ Formulon を具体的な処理の流れに組み込む例です。シナリオ�
 
 ## 互換性ゲート
 
-どのシナリオでも、導入前にワークブック内の数式を確認し、外部サービスに依存する関数をどう扱うか決めてください。Formulon は認識対象 526 件のうち **511 件を実装**しています（環境依存の `CELL`・`INFO` を含む）。残る 15 件は `COPILOT`、`PY`、`IMAGE`、`WEBSERVICE`、`STOCKHISTORY`、`RTD`、CUBE 接続関数など、外部サービスに依存するため利用不可を示す固定の Excel エラーを返します。これらを含むワークブックは、拒否する、互換性警告を表示する、Excel 連携の別経路に回す、といったプロダクト上の判断が必要です。
+どのシナリオでも、導入前にワークブック内の数式を確認し、外部サービスに依存する関数をどう扱うか決めてください。Formulon は認識対象 {{ FUNCTION_COUNT }} 件のうち **{{ FUNCTION_IMPLEMENTED }} 件を実装**しています（環境依存の `CELL`・`INFO` を含む）。残る {{ FUNCTION_STUBS }} 件は `COPILOT`、`PY`、`IMAGE`、`WEBSERVICE`、`STOCKHISTORY`、`RTD`、CUBE 接続関数など、外部サービスに依存するため利用不可を示す固定の Excel エラーを返します。これらを含むワークブックは、拒否する、互換性警告を表示する、Excel 連携の別経路に回す、といったプロダクト上の判断が必要です。
 
 実行入口ごとの設定は [実行環境](/ja/runtimes/)、エンジン側のフローは [ワークブックの流れ](/ja/workbook/lifecycle) を参照してください。

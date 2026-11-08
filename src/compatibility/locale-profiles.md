@@ -101,28 +101,44 @@ A workbook recalculated under a different profile can produce different results 
 
 ## Selecting and persisting a profile
 
-Through the JavaScript bindings:
+`getProfileId()` / `setProfileId(profileId)` (Python: `get_profile_id()` / `set_profile_id(profile_id)`) read and select the profile; the argument has the type `ProfileId`, and an unknown id throws `FormulonError` with `StatusCode.InvalidArgument`.
 
-::: code-group
+```js run
+import createFormulon from '@libraz/formulon';
 
-```ts [WASM / Native Node]
-// wb is an initialized Workbook.
-const selected = 'mac-365-de_DE'
-wb.setExcelProfileId(selected) // throws FormulonError for an unknown id
-console.log(wb.getExcelProfileId()) // mac-365-de_DE
-wb.recalc()
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  const ws = wb.sheet(0);
+  console.log(wb.getProfileId()); // win-365-en_US
+  wb.setProfileId('mac-365-de_DE');
+  console.log(wb.getProfileId()); // mac-365-de_DE
+  // The formula text stays en-US; the results follow the profile.
+  ws.setFormula('A1', '=SUM(1.5,2)');
+  console.log(ws.getFormula('A1')); // =SUM(1.5,2)
+  console.log(ws.getValue('A1')); // 3.5
+  console.log(ws.getDisplayText('A1').text); // 3,5
+} finally {
+  wb.dispose();
+}
 ```
 
-```python [Python]
-selected = "mac-365-de_DE"
-wb.set_excel_profile_id(selected)
-print(wb.get_excel_profile_id())  # mac-365-de_DE
-wb.recalc()
+```python run
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    print(wb.get_profile_id())  # win-365-en_US
+    wb.set_profile_id("mac-365-de_DE")
+    print(wb.get_profile_id())  # mac-365-de_DE
+    # The formula text stays en-US; the results follow the profile.
+    ws["A1"] = "=SUM(1.5,2)"
+    print(ws.get_formula("A1"))  # =SUM(1.5,2)
+    print(ws["A1"])  # 3.5
+    print(ws.get_display_text("A1").text)  # 3,5
 ```
 
-:::
-
-The profile belongs to the workbook instance, not to a process-wide flag, so different workbooks in one process can target different profiles. The profile is not serialized into an XLSX or XLSB file. Persist the selected ID in application state and apply it again after loading. Changing the profile marks formulas dirty; call `recalc()` before reading values.
+The profile belongs to the workbook instance, not to a process-wide flag, so different workbooks in one process can target different profiles. Selecting a profile does not rewrite formula text: formulas are entered and read back in en-US, and the profile changes how they evaluate and how values display. The saved file does not carry the profile. Persist the selected ID in application state and apply it again after loading. Changing the profile marks formulas pending, so the next read recomputes under the new profile.
 
 ## Read next
 

@@ -14,12 +14,18 @@ Formulon は同じ C++ コアを、ホストごとのパッケージとして提
 | --- | --- | --- |
 | WebAssembly | ブラウザ、ワーカー、Node サービス | `@libraz/formulon` |
 | Native Node | `.node` アドオンをビルドして配置できる Node サービス | `@libraz/formulon-native`（ソースからビルド、npm 未公開） |
-| Python | ノートブック、バッチ、データ処理 | `formulon` |
-| CLI | シェル、CI、ワークブック検査 | GitHub Releases |
+| Python | ノートブック、バッチ、データ処理 | `formulon`（Python 3.10 以降） |
+| CLI | シェル、CI、ワークブック検査 | GitHub Releases（`formulon --version` でビルドを確認できます） |
 | MCP | ワークブックを開いて編集・保存する AI エージェント | `@libraz/formulon-mcp` |
 | C ABI | 独自ホストや追加バインディング | ソースからビルド |
 
 まずは最も高レベルな実行入口を選び、既存のパッケージにないバインディングが必要な場合だけ C ABI を使います。
+
+JavaScript（WASM と Native Node）と Python は同じ API を共有します。呼び出しは同じで、Python は snake_case になり、読み取りはネイティブな値を返します。実行入口ごとに違うのは、その周りの条件です。
+
+- **WASM** は既定でシリアルに動作します。`@libraz/formulon/threads` は、オリジン間分離されたページで並列再計算を加えます。
+- **Python** は、プロセスごとに WASM インスタンスを 1 つ動かします。呼び出しは直列化され、メモリはプロセスが生きている間は返却されません。並列処理には `multiprocessing` を使い、プロセスごとに自分のワークブックを持たせます。
+- **CLI** は、数式の評価（`eval`。`--in` でファイルに対しても評価できます）、ファイルの再計算（`recalc`）、スナップショットの出力（`dump`、`paginate`）を行います。セルは編集できません。`eval` の構文エラーは終了コード 65 です。
 
 ## 選び方
 

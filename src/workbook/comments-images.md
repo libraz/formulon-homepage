@@ -83,25 +83,52 @@ Pictures, charts, and shapes are written to XLSB as a sheet drawing. A drawing t
 
 ## Drawing shapes
 
-`ws.listShapes()` lists the handles of the `xdr:sp` shapes and text boxes, `xdr:cxnSp` lines and connectors, and `xdr:grpSp` groups of a sheet's drawing in z-order, back first; the children of a group are not listed. `shape.getProperties()` returns `ShapeProperties`: `objectId`, `kind` (`DrawingObjectKind`), the anchor fields read as in `getDrawingProperties`, `name`, `presetGeometry` (empty for custom geometry or a group), `text` (paragraphs joined with `\n`), `textBox`, `fillKind` and `lineKind` (`ShapePaint`), `fillRgb` and `lineRgb` (0xRRGGBB when the kind is `Solid`), `lineWidthEmu` (0 without a width), `rotation` in 60000ths of a degree, and `hidden`.
+`ws.listShapes()` lists the handles of the `xdr:sp` shapes and text boxes, `xdr:cxnSp` lines and connectors, and `xdr:grpSp` groups of a sheet's drawing in z-order, back first; the children of a group are not listed. `shape.getProperties()` returns `ShapeProperties`: `objectId`, `kind` (`DrawingObjectKind`), the anchor fields read as in `getDrawingProperties`, `name`, `presetGeometry` (empty for custom geometry or a group), `text` (paragraphs joined with `\n`), `textBox`, `fillKind` and `lineKind` (`ShapePaint`), `fillColor` and `lineColor` (a `Color` when the kind is `Solid`, else `null`), `lineWidthEmu` (0 without a width), `rotation` in 60000ths of a degree, and `hidden`.
 
 `ws.addShape(spec)` appends a shape on top and returns its `Shape` handle; a sheet without a drawing gets one, and existing drawing content is kept. `shape.update(patch)` applies only the keys `patch` names and keeps the rest of the shape's XML. `ws.removeDrawing(shape)` removes a shape, connector, or group with its children. A key left out of an update is not applied. `fillKind` and `lineKind` also accept `null`, meaning unchanged, so a value read from `getProperties()` can be passed straight back; `null` for any other key, an unknown key, or an anchor key (`editAs`, `from*`, `to*`, `widthEmu`, `heightEmu`) without `anchorKind` throws `TypeError`. `objectId` and `kind` are ignored. An insert needs `anchorKind` and defaults `presetGeometry` to `rect` and `name` to `Shape <id>`; a `presetGeometry` that names a line or connector geometry makes a connector, which holds no text. Giving `anchorKind` applies the whole anchor (`editAs`, `from*`, `to*`, `widthEmu`, `heightEmu`), and an update cannot change the anchor kind. `fillKind` and `lineKind` must be `Solid` or `None` on input. Shapes the record cannot express are listed with `ShapePaint.Other` or empty fields and pass through a save unchanged. Shapes follow row and column edits as pictures do.
 
-```ts
-import { AnchorKind, ShapePaint } from '@libraz/formulon'
+::: code-group
 
-// ws is a Sheet handle: const ws = wb.sheet(0).
+```js [JavaScript]
+import createFormulon, { AnchorKind, ShapePaint } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 const shape = ws.addShape({
   anchorKind: AnchorKind.TwoCell,
   fromRow: 1, fromCol: 1, toRow: 4, toCol: 4,
   presetGeometry: 'roundRect',
   text: 'Review',
-  fillKind: ShapePaint.Solid, fillRgb: 0xfff2cc,
+  fillKind: ShapePaint.Solid, fillColor: '#FFF2CC',
 })
 shape.update({ text: 'Approved', rotation: 0 })
+const props = shape.getProperties()
+console.log(props.text, props.fillColor.rgb.toString(16)) // Approved fffff2cc
 ```
 
-Python takes the same fields as keyword arguments to `add_shape()` and `shape.update()` (`anchor_kind`, `from_row`, `preset_geometry`, `fill_kind`, and so on; those of `update()` default to `UNCHANGED`, and `None` is a `TypeError` except for `fill_kind` and `line_kind`) and returns `list_shapes()` as a list of `Shape` handles; `shape.get_properties()` returns `ShapeProperties`. The C calls are `fm_sheet_get_shape_count`, `fm_sheet_get_shape_at`, `fm_sheet_add_shape`, `fm_sheet_update_shape`, and `fm_sheet_remove_shape`, with the `fm_shape_t` record.
+```python [Python]
+from formulon import AnchorKind, ShapePaint, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    shape = ws.add_shape(
+        anchor_kind=AnchorKind.TWO_CELL,
+        from_row=1, from_col=1, to_row=4, to_col=4,
+        preset_geometry="roundRect",
+        text="Review",
+        fill_kind=ShapePaint.SOLID, fill_color="#FFF2CC",
+    )
+    shape.update(text="Approved", rotation=0)
+    props = shape.get_properties()
+    print(props.text, hex(props.fill_color.rgb))  # Approved 0xfffff2cc
+```
+
+:::
+
+A shape colour is a `'#RRGGBB'` string or a `Color` on input and a `Color` on read; a `null` `fillColor` or `lineColor` in an update means unchanged, like `fillKind`.
+
+Python takes the same fields as keyword arguments to `add_shape()` and `shape.update()` (`anchor_kind`, `from_row`, `preset_geometry`, `fill_kind`, `fill_color`, and so on; those of `update()` default to `UNCHANGED`, and `None` is a `TypeError` except for `fill_kind` and `line_kind`) and returns `list_shapes()` as a list of `Shape` handles; `shape.get_properties()` returns `ShapeProperties`. The C calls are `fm_sheet_get_shape_count`, `fm_sheet_get_shape_at`, `fm_sheet_add_shape`, `fm_sheet_update_shape`, and `fm_sheet_remove_shape`, with the `fm_shape_t` record.
 
 ## Table slicers
 
@@ -113,6 +140,6 @@ Table slicers loaded from an `.xlsx` source are not written to `.xlsb` and are c
 
 ## Sparkline groups
 
-`ws.listSparklineGroups()` lists the `x14:sparklineGroups` of a sheet's worksheet extension list in document order. A `SparklineGroup` carries its `type` (`SparklineType`: `Line`, `Column`, `Stacked`), the series, negative, axis, marker, first, last, high, and low colours, the matching `markers`, `high`, `low`, `first`, `last`, and `negative` toggles, `displayXAxis`, `displayHidden`, the axis scaling (`minAxisType`, `maxAxisType`, `manualMin`, `manualMax`), the date axis (`dateAxis`, `dateAxisRef`), `lineWeight`, `emptyCellsAs`, and its `sparklines`. Each `Sparkline` is a data `formula` (a sheet-qualified range without `=`) and the single A1 `location` cell that shows it. A colour whose `kind` is 0 is absent, and `manualMin` / `manualMax` are `null` when the bound is not set.
+`ws.listSparklineGroups()` lists the `x14:sparklineGroups` of a sheet's worksheet extension list in document order. A `SparklineGroup` carries its `type` (`SparklineType`: `Line`, `Column`, `Stacked`), the series, negative, axis, marker, first, last, high, and low colours, the matching `markers`, `high`, `low`, `first`, `last`, and `negative` toggles, `displayXAxis`, `displayHidden`, the axis scaling (`minAxisType`, `maxAxisType`, `manualMin`, `manualMax`), the date axis (`dateAxis`, `dateAxisRef`), `lineWeight`, `emptyCellsAs`, and its `sparklines`. Each `Sparkline` is a data `formula` (a sheet-qualified range without `=`) and the single A1 `location` cell that shows it. A colour whose `kind` is `ColorKind.None` is absent, and `manualMin` / `manualMax` are `null` when the bound is not set.
 
 `ws.addSparklineGroup(spec)` appends a group and returns its index; `spec.sparklines` must hold at least one sparkline, and any other field left out takes the default of a new line group. `ws.updateSparklineGroup(index, patch)` is a partial update: a key left out keeps its value, `null` clears `manualMin`, `manualMax` and `dateAxisRef` (no other key accepts it), and a record from `listSparklineGroups()` can be passed back. It rewrites the modelled attributes, colours, and date range, and keeps the group's unmodelled attributes and children (`rightToLeft`, `uid`, unknown extensions). A `spec.sparklines` replaces the group's sparklines and must not be empty; leaving it out keeps them. `ws.removeSparklineGroup(index)` removes a group. Groups are addressed by position, and adding or removing one shifts later indices. Python uses `list_sparkline_groups()`, `add_sparkline_group()`, `update_sparkline_group()` (keyword-only, defaulting to `UNCHANGED`), and `remove_sparkline_group()`; the C calls are `fm_sheet_get_sparkline_group_count`, `fm_sheet_get_sparkline_group`, `fm_sheet_get_sparkline`, `fm_sheet_add_sparkline_group`, `fm_sheet_update_sparkline_group` (its `items` argument replaces the sparklines, and `NULL` keeps them), and `fm_sheet_remove_sparkline_group`. Sparkline groups are written to `.xlsb`, except groups whose references cannot be encoded, which `deferredFeatureCount` counts.

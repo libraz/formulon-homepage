@@ -18,6 +18,8 @@ description: 再計算待ちのセル、参照元・参照先、スピル、ラ�
 | UI ロケール | Cell の操作画面の言語。マウント後の言語変更はワークブックの Excel プロファイルも連動して変更します | [言語切り替え](/ja/cell/language-switching) |
 | UI プロファイル | `embedded`、`full` など、Cell の操作部品や機能を選ぶ設定 | [設定オプション](/ja/cell/options) |
 | 数式の共通表記（invariant formula） | 表示言語に依存しない、英語の関数名と共通の区切り文字を使う保存用の数式 | [数式の言語](/ja/workbook/language) |
+| ネイティブ値 | 読み取りが返す素の JavaScript / Python の値。`null` / `None`、数値、真偽値、文字列、`ExcelError`、2 次元配列のいずれかです。別の形式がタグ付きの `Value` です | [API の規約](/ja/guides/api-conventions) |
+| `struct_size` | C ABI のレコードの先頭フィールド。レコードのサイズを設定し、呼び出し側がどのレイアウトでコンパイルされたかをライブラリが判別できるようにします | [C ABI](/ja/api/c) |
 
 ## セルと計算
 
@@ -34,6 +36,9 @@ description: 再計算待ちのセル、参照元・参照先、スピル、ラ�
 | 揮発性関数 | `NOW`、`RAND` など、入力を編集していなくても再計算時に評価される関数 | [再計算](/ja/workbook/recalculation) |
 | スピル／アンカー | 配列数式の出力範囲／その数式が入っているセル | [動的配列](/ja/workbook/dynamic-arrays) |
 | 部分再計算 | 指定した出力セルとその計算に必要な数式を更新する処理。それ以外は再計算待ちのまま残ることがあります | [再計算](/ja/workbook/recalculation) |
+| 計算モード | `CalcMode.Auto`（既定）は読み取りと保存の前に未計算のセルを計算します。`CalcMode.Manual` は `recalc()` までキャッシュ値を返します | [再計算](/ja/workbook/recalculation) |
+| `ExcelError` | `#DIV/0!` のような Excel のセルエラーを表すネイティブ値。`code` とテキスト表現を持ちます。ホスト側の失敗を表す `FormulonError` とは別のものです | [エラーモデル](/ja/compatibility/errors) |
+| 構文エラーの位置 | 構文として解釈できない数式の `parseError`。エラーコードと、問題箇所の `start`・`end`・`line`・`column` を持ち、オフセットは渡したテキストの UTF-16 単位で数えます | [エラーモデル](/ja/compatibility/errors) |
 
 ## ファイルとツール
 
@@ -41,6 +46,8 @@ description: 再計算待ちのセル、参照元・参照先、スピル、ラ�
 | --- | --- | --- |
 | ラウンドトリップ | ファイルを読み込んで再び保存すること。機能の保持と、その描画・計算への対応は別です | [ファイル形式](/ja/workbook/file-formats) |
 | パススルー | モデルで解釈せず、ファイルの一部をバイト列として保持すること | [ファイル形式](/ja/workbook/file-formats) |
+| OOXML 層 | ワークブックやシートの `ooxml` メンバー。フォント・塗りつぶし・罫線・表示形式のテーブル、セルとスタイルの XF レコード、ページ設定などの XML 断片といった、パート単位のデータを持ちます。日常の書式設定は代わりに `setCellFormat` を使います | [WASM API](/ja/api/wasm) |
+| XF インデックス | ワークブックの書式テーブルにおける、セル書式レコードの位置。セル、行、列がそれぞれ 1 つを指します | [WASM API](/ja/api/wasm) |
 | 損失診断 | 読み込みや書き込みで、未解釈・保留・破棄となった機能の報告 | [ファイル形式サポート](/ja/compatibility/file-format-support) |
 | ピボットキャッシュ | ピボットテーブルが集計する保存済みの元レコードや項目。再計算だけでは元データから更新されません | [ピボットテーブル](/ja/workbook/pivots) |
 | Oracle データ | 互換性を確認するために、実際の Excel から取得した正解データ | [Oracle テスト](/ja/compatibility/oracle-testing) |

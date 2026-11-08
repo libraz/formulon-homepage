@@ -25,12 +25,6 @@ Formulon is a headless spreadsheet calculation engine. Choose where it will run,
   caption="Prove the install with one formula, then prove the fit with a real workbook, before building a use case on it."
 />
 
-1. [Choose a surface](/start/choose-runtime) and install its package.
-2. Run one formula through Formulon.
-3. Recalculate one workbook.
-4. If the result differs from Excel, check [Formula coverage](/compatibility/formula-coverage), [File format support](/compatibility/file-format-support), and [Error model](/compatibility/errors).
-5. Move to a concrete [Use case](/scenarios/).
-
 ## First tasks
 
 | Task | Page |
@@ -40,15 +34,10 @@ Formulon is a headless spreadsheet calculation engine. Choose where it will run,
 | Install packages | [Install](/start/install) |
 | Evaluate a single formula | [Evaluate a formula](/start/evaluate) |
 | Recalculate a workbook | [Recalculate a workbook](/start/recalculate) |
-| Read values, format cells, edit pivots and charts | [Common tasks](/start/tasks) |
+| Read sheets, write dates, build pivots and charts, save XLSB | [Common tasks](/start/tasks) |
 | Fix common integration failures | [Troubleshooting](/start/troubleshooting) |
+| Compare a result with Excel | [Formula coverage](/compatibility/formula-coverage), [File format support](/compatibility/file-format-support), [Error model](/compatibility/errors) |
+| Integrate a runtime | [WASM](/runtimes/wasm), [Python](/runtimes/python), [Native Node](/runtimes/node-native), [CLI](/runtimes/cli) |
+| Understand workbook behavior | [Lifecycle](/workbook/lifecycle), [Formula engine](/workbook/formula-engine), [Recalculation](/workbook/recalculation) |
+| Look up an API | [Surface matrix](/api/surfaces), [WASM API](/api/wasm), [Python API](/api/python), [CLI reference](/api/cli) |
 | Start from a concrete workflow | [Scenarios](/scenarios/) |
-
-## Product-specific reading order
-
-After the first run, read by concern:
-
-- Runtime integration: [WASM](/runtimes/wasm), [Python](/runtimes/python), [Native Node](/runtimes/node-native), [CLI](/runtimes/cli)
-- Workbook behavior: [Lifecycle](/workbook/lifecycle), [Formula engine](/workbook/formula-engine), [Recalculation](/workbook/recalculation)
-- Compatibility: [Formula coverage](/compatibility/formula-coverage), [File format support](/compatibility/file-format-support), [Error model](/compatibility/errors)
-- API details: [Surface matrix](/api/surfaces), [WASM API](/api/wasm), [Python API](/api/python), [CLI reference](/api/cli)

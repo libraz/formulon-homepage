@@ -24,7 +24,7 @@ Formulon is for products that need to calculate Excel workbooks without running 
 
 ## What you get
 
-- Excel results without Excel: no desktop application, Microsoft runtime, or COM automation. Of the 526 function names Formulon recognizes, 511 run locally; the other 15 depend on Microsoft 365 services and return a fixed error.
+- Excel results without Excel: no desktop application, Microsoft runtime, or COM automation. Of the {{ FUNCTION_COUNT }} function names Formulon recognizes, {{ FUNCTION_IMPLEMENTED }} run locally; the other {{ FUNCTION_STUBS }} depend on Microsoft 365 services and return a fixed error.
 - Compatibility you can check. Results are compared with values captured from real Excel 365, and each known difference is listed in `tests/divergence.yaml` with its reason and the Excel build it was last verified on. [How far compatibility goes](/compatibility/edge-cases) runs concrete cases live, from floating-point residue to Japanese era dates.
 - The answer Excel gives in your locale. 28 profiles cover fourteen locales on Mac and Windows hosts, including text comparison and localized formula names. All Mac profiles and `win-365-ja_JP` are measured against captured Excel values; the other Windows profiles are estimates for now. New workbooks use `win-365-en_US` unless you select another. See [Locale profiles](/compatibility/locale-profiles).
 - Workbook data stays with you. Calculation runs in your process and no Formulon-hosted service sees the file; in a browser, an uploaded workbook never has to leave the device.
@@ -51,5 +51,5 @@ Formulon is pre-1.0, and APIs and package layout may still change before the fir
 ## Read next
 
 - [Use cases](/scenarios/) — browser upload, Node service, Python batch, CI regression, and agents.
-- [Formula coverage](/compatibility/formula-coverage) — which functions run, and why 15 do not.
+- [Formula coverage](/compatibility/formula-coverage) — which functions run, and why {{ FUNCTION_STUBS }} do not.
 - [FAQ](/faq) — licensing, runtimes, and safety questions.

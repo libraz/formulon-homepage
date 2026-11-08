@@ -7,26 +7,26 @@ description: 'Find out which Excel function names Formulon recognizes, which run
 This page explains which Excel function names Formulon recognizes and which of them execute locally. Internally, it reflects the runtime registry report from `RegistryCatalog.CoverageReport` and the availability annotations in `tools/catalog/function_status.tsv`.
 
 ::: warning Recognized does not mean locally executable
-The 526-function number is the count of Excel function names Formulon recognizes. It includes names that Excel routes to external services or host-specific state, such as `COPILOT`, `PY`, `IMAGE`, `RTD`, `STOCKHISTORY`, `WEBSERVICE`, translation functions, and CUBE connection functions. Those are recognized deliberately, but they are not local implementations.
+The {{ FUNCTION_COUNT }}-function number is the count of Excel function names Formulon recognizes. It includes names that Excel routes to external services or host-specific state, such as `COPILOT`, `PY`, `IMAGE`, `RTD`, `STOCKHISTORY`, `WEBSERVICE`, translation functions, and CUBE connection functions. Those are recognized deliberately, but they are not local implementations.
 :::
 
 ## Summary
 
-Formulon recognizes **526** Excel function names: **511 real implementations, including 2 environment-bound (`CELL`, `INFO`), plus 15 unavailable stubs**.
+Formulon recognizes **{{ FUNCTION_COUNT }}** Excel function names: **{{ FUNCTION_IMPLEMENTED }} real implementations, including 2 environment-bound (`CELL`, `INFO`), plus {{ FUNCTION_STUBS }} unavailable stubs**.
 
 | Status | Count | Meaning |
 | --- | ---: | --- |
-| Real implementation | 511 | Evaluated locally; 2 (`CELL`, `INFO`) depend on workbook or host state |
-| Unavailable service stub | 15 | Recognized by name and arity, but returns a deterministic Excel error because the required external service is outside Formulon |
-| **Total recognized** | **526** | |
+| Real implementation | {{ FUNCTION_IMPLEMENTED }} | Evaluated locally; 2 (`CELL`, `INFO`) depend on workbook or host state |
+| Unavailable service stub | {{ FUNCTION_STUBS }} | Recognized by name and arity, but returns a deterministic Excel error because the required external service is outside Formulon |
+| **Total recognized** | **{{ FUNCTION_COUNT }}** | |
 
 <DiagramLayers
-  label="Of the 526 recognized function names, 511 are implemented locally and 15 are stubs for external services that return a deterministic Excel error."
-  caption="Recognizing a function name does not mean Formulon runs it locally: 15 names need an external service."
+  label="Of the {{ FUNCTION_COUNT }} recognized function names, {{ FUNCTION_IMPLEMENTED }} are implemented locally and {{ FUNCTION_STUBS }} are stubs for external services that return a deterministic Excel error."
+  caption="Recognizing a function name does not mean Formulon runs it locally: {{ FUNCTION_STUBS }} names need an external service."
   :layers="[
-  { title: '526 recognized function names', nodes: [
-    { label: '511 local implementations', note: 'Includes CELL, INFO (host state)' },
-    { label: '15 unavailable stubs', note: 'Return a deterministic Excel error', tone: 'alt' }
+  { title: '{{ FUNCTION_COUNT }} recognized function names', nodes: [
+    { label: '{{ FUNCTION_IMPLEMENTED }} local implementations', note: 'Includes CELL, INFO (host state)' },
+    { label: '{{ FUNCTION_STUBS }} unavailable stubs', note: 'Return a deterministic Excel error', tone: 'alt' }
   ] }
 ]" />
 

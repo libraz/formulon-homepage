@@ -15,10 +15,10 @@ description: 'make で Formulon をソースからビルドする手順です。
 ```sh
 git clone https://github.com/libraz/formulon.git
 cd formulon
-git checkout v0.18.0
+git checkout v{{ DOCS_VERSION }}
 ```
 
-リリースタグ `v0.18.0` は、公開済みの npm・Python パッケージと、ここで説明するワークブック API に対応します。What-If データテーブル、図形、スパークライン グループ、テーブルのスライサー、ブックと範囲の保護、カスタム テーブル スタイル、ウィンドウ分割が含まれます。
+このリリースタグは、公開済みの npm・Python パッケージと、ここで説明するワークブック API に対応します。
 
 ネイティブビルドには CMake 3.20 以降と C++17 のコンパイラが必要です。WASM ビルドには `tools/wasm/emsdk-version.txt` で固定している Emscripten SDK が必要です。npm パッケージには Node 22 以降が必要です。サイズ検査を完全に実行するには `brotli` もインストールしてください。
 
@@ -77,7 +77,7 @@ make size-check
 
 ## Python パッケージ
 
-CMake、Python 3.9 以降、setuptools、wheel、固定した [Emscripten](https://emscripten.org/) SDK、そして `wasmtime` ランタイムが必要です。`make python-package` は組み込み用 `formulon_capi.wasm` を `emcmake` でビルドする `wasm-capi` ターゲットに依存します。
+CMake、Python 3.10 以降、setuptools、wheel、固定した [Emscripten](https://emscripten.org/) SDK、そして `wasmtime` ランタイムが必要です。`make python-package` は組み込み用 `formulon_capi.wasm` を `emcmake` でビルドする `wasm-capi` ターゲットに依存します。
 
 ```sh
 python3 -m venv .venv-python
@@ -95,6 +95,20 @@ make NODE_NATIVE_BUILD_DIR=build-node-native node-test
 ```
 
 アドオンをリリースモードでビルドしてパッケージレイアウトへ配置し、`node --test` で N-API テストスイートを実行します。ビルドディレクトリは別に指定してください。`NODE_NATIVE_BUILD_DIR` の既定は `build/` で、そのままだとアドオンのビルドが `build/` をデバッグからリリースの構成に変えてしまいます。ビルド済みアドオンは CI が `darwin-arm64`、`linux-x64`、`linux-arm64` 向けに作成します。ローカルのターゲットは主に開発用です。
+
+## コマンドラインのバイナリ
+
+CLI は CMake のターゲット `formulon_cli`（`FM_BUILD_CLI`、既定で有効）です。`make build` と `make release` は、それぞれのビルドディレクトリの `bin/formulon_cli` に出力します。`formulon --help` でコマンド（`eval`、`recalc`、`dump`、`paginate`、`profiles`）と終了コードを確認できます。
+
+## ドキュメントのスニペット
+
+ドキュメントサイトの `run`、`run:node-server`、`no-run` のコードフェンスは、ステージ済みのパッケージに対して実行されます。
+
+```sh
+make docs-snippets FORMULON_DOCS_DIR=../formulon-homepage/src
+```
+
+このターゲットは npm、Native Node、Python のパッケージをビルドし、ディレクトリ配下のすべての Markdown に対して npm、native、Python のスニペットランナーを実行します。[テストマトリクス](/ja/development/test-matrix#documentation-snippets)も参照してください。
 
 ## Oracle ツール群
 

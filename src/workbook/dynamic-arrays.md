@@ -11,7 +11,7 @@ The rectangle of cells produced when a dynamic-array formula returns more than o
 :::
 
 ::: info Glossary: anchor cell
-The cell that owns the dynamic-array formula. Editing or clearing the anchor changes the whole spill. A host API can write to a non-anchor cell: the existing spill projection is invalidated and the anchor becomes dirty. After recalculation, a blank non-anchor cell lets the spill regenerate; a non-blank cell blocks it with `#SPILL!`.
+The cell that owns the dynamic-array formula. Editing or clearing the anchor changes the whole spill. A host API can write to a non-anchor cell: the existing spill projection is invalidated and the anchor becomes dirty. After the next calculation, a blank non-anchor cell lets the spill regenerate; a non-blank cell blocks it with `#SPILL!`.
 :::
 
 ## Legacy CSE array formulas

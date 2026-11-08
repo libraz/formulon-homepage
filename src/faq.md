@@ -22,7 +22,7 @@ The default profile is `win-365-en_US`, modelled on Excel 365 for Windows with t
 
 ### How many Excel functions can it run?
 
-Formulon recognizes **526** Excel function names. **511** are real implementations, including 2 environment-bound functions (`CELL`, `INFO`), and 15 are unavailable service stubs.
+Formulon recognizes **{{ FUNCTION_COUNT }}** Excel function names. **{{ FUNCTION_IMPLEMENTED }}** are real implementations, including 2 environment-bound functions (`CELL`, `INFO`), and {{ FUNCTION_STUBS }} are unavailable service stubs.
 
 The unavailable stubs include `COPILOT`, `PY`, `IMAGE`, `RTD`, `STOCKHISTORY`, `WEBSERVICE`, `TRANSLATE`, `DETECTLANGUAGE`, and the CUBE functions. These names are recognized so failures are deterministic. See [Formula coverage](/compatibility/formula-coverage).
 
@@ -78,7 +78,7 @@ The formula oracle is captured on Mac Excel 365 in all 14 supported locales, eac
 
 ### Which file formats are supported?
 
-WASM, Python, Native Node, CLI, and MCP can load `.xlsx` and `.xlsb`. Loaders detect the format from the file contents. Pass a `WorkbookFormat` to `save(format)` (Python: `save(format=...)`) to select the output format explicitly; the default is XLSX. CLI selects XLSB for a `.xlsb` output extension and XLSX otherwise. MCP accepts only `.xlsx` or `.xlsb` output paths and selects the corresponding format.
+WASM, Python, Native Node, CLI, and MCP can load `.xlsx` and `.xlsb`. Loaders detect the format from the file contents. Pass a `WorkbookFormat` to `save(format)` (Python: `save(format=...)`) to select the output format explicitly; the default for bytes is XLSX. Python `save(path)` and CLI `recalc -o` take the format from a `.xlsx` or `.xlsb` extension and refuse any other extension unless a format is given (`format=` in Python, `--format xlsx|xlsb` in the CLI). MCP accepts only `.xlsx` or `.xlsb` output paths and selects the corresponding format.
 
 For `.xlsb` (MS-XLSB), support varies by feature: some parts are modeled and written, some are preserved without interpretation, and some are deferred or omitted. Unsupported formulas may be downgraded to cached literals. Check the [file format matrix](/compatibility/file-format-support) for the current details; `wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` reports deferred or dropped data through `deferredFeatureCount` and related counters.
 
@@ -159,13 +159,13 @@ See [Choose a surface](/start/choose-runtime).
 
 ### Does the Python wheel require Cython, NumPy, or pybind11?
 
-No. The `formulon` wheel is `py3-none-any` and ships `formulon_capi.wasm` plus a pure-Python wrapper. `wasmtime` is the runtime dependency. Python 3.9 or newer is required.
+No. The `formulon` wheel is `py3-none-any` and ships `formulon_capi.wasm` plus a pure-Python wrapper. `wasmtime` is the runtime dependency. Python 3.10 or newer is required.
 
 ### Does Native Node expose the full WASM API?
 
 Yes. The source-tree Native Node package under `packages/npm-native` exposes the same `Workbook` and `Sheet` methods as WASM, with the same arguments, return values, and `FormulonError` failures: the four static factories (`createDefault` / `createEmpty` / `createForProfile` / `load`), table authoring, AutoFilter XML, cell styles, and the rest. Its declarations are generated from the WASM package's, so a shared record or method cannot differ.
 
-Native Node adds one method, `getMemoryUsage()`, an estimated footprint covering cells, shared strings, passthrough parts, and workbook metadata; calling it refreshes V8 external-memory reporting. Both packages release a workbook with `dispose()` (or a `using` declaration); garbage collection remains a fallback on Native Node. Calling `dispose()` while a method of the same workbook is running, for example from a callback, throws `TypeError` and leaves the handle intact.
+Both packages have `getMemoryUsage()`, an estimated footprint covering cells, shared strings, passthrough parts, and workbook metadata; on Native Node, calling it also refreshes V8 external-memory reporting. Both packages release a workbook with `dispose()` (or a `using` declaration); garbage collection remains a fallback on Native Node. Calling `dispose()` while a method of the same workbook is running, for example from a callback, throws `TypeError` and leaves the handle intact.
 
 Choose Native Node when you build or stage the source-tree package and can deploy a platform-specific `.node` binary. It is useful for native threads and fewer heap copies on `Workbook.load` / `save`. Choose WASM for browsers or Node deployments that cannot ship native addons.
 
@@ -173,7 +173,7 @@ Choose Native Node when you build or stage the source-tree package and can deplo
 
 Both packages check every positional argument before any engine call. A missing required argument, a wrong primitive type or nested field type, a callback that is not a function, and a primitive or `null` where an object is declared raise `TypeError`; a non-finite, fractional, or out-of-range integer raises `RangeError`. Neither package substitutes defaults for a missing argument. The checks cover nested records and run before the workbook mutation. A well-formed argument that the engine rejects throws `FormulonError`, for example with `StatusCode.InvalidArgument` (2). Positional 64-bit cursor and offset arguments are limited to `Number.MAX_SAFE_INTEGER`; omitted or nullish optional fields keep their declared defaults.
 
-Byte inputs such as `Workbook.load` and image APIs require a `Uint8Array`. A Node `Buffer` qualifies because it is a `Uint8Array`; a string does not. Nested string fields accept a JavaScript string or a one-byte buffer, including a `Buffer` on Native Node, but arbitrary coercible objects are not accepted. These binding-input failures are separate from `FormulonError` and from Excel cell-error values. See the [error model](/compatibility/errors).
+`Workbook.load` accepts a `Uint8Array`, another typed array, an `ArrayBufferView` or an `ArrayBuffer`; the image APIs require a `Uint8Array`. A Node `Buffer` qualifies because it is a `Uint8Array`; a string or a `Blob` does not (read a `Blob` with `await blob.arrayBuffer()`). Nested string fields accept a JavaScript string or a one-byte buffer, including a `Buffer` on Native Node, but arbitrary coercible objects are not accepted. These binding-input failures are separate from `FormulonError` and from Excel cell-error values. See the [error model](/compatibility/errors).
 
 ### Does it work offline?
 
@@ -189,14 +189,7 @@ Your host application can still send files elsewhere if you build it that way. M
 
 ### Do browser deployments need COOP / COEP?
 
-Only the pthread-backed WASM path needs these headers. The default `@libraz/formulon` entry uses ordinary memory and runs in a browser without cross-origin isolation. Import `@libraz/formulon/threads` for parallel worker execution; browsers require `SharedArrayBuffer`, which normally means serving that entry with:
-
-```http
-Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Embedder-Policy: require-corp
-```
-
-Without those headers, `@libraz/formulon/threads` cannot initialize its pthread pool and its factory rejects. The default `@libraz/formulon` factory does not need the headers. For the UI kit, follow the [formulon-cell bundler guide](/cell/bundler); engine initialization failures should be handled with `onError` or `try`/`catch`.
+Only the pthread-backed WASM path does. The default `@libraz/formulon` entry uses ordinary memory and runs in a browser without cross-origin isolation; `@libraz/formulon/threads` needs `SharedArrayBuffer`, and its factory rejects without it. The headers and the full list of what needs them are in [Cross-origin isolation](/runtimes/wasm#cross-origin-isolation). For the UI kit, follow the [formulon-cell bundler guide](/cell/bundler); engine initialization failures should be handled with `onError` or `try`/`catch`.
 
 ### Are Vite warnings about `node:module` or `node:worker_threads` a problem?
 
@@ -216,7 +209,7 @@ It is not a desktop Excel replacement, a VBA runtime, a Power Query / DAX engine
 
 There is no single honest benchmark number for spreadsheets. Runtime depends on workbook shape, formula mix, dynamic arrays, shared formulas, file size, and whether you are measuring parse time, recalculation, save time, or host-language overhead.
 
-The practical claim is architectural: the runtimes share one native C++ core, and WASM / Python / CLI / Native Node are packaging surfaces around that core. Benchmark your representative workbooks before making latency or cost commitments.
+The practical claim is architectural: the runtimes share one native C++ core, and WASM / Python / CLI / Native Node are packaging surfaces around that core. Benchmark your representative workbooks before making latency or cost commitments. Memory is the other limit: the WASM runtimes have a 32-bit address space, and a Python process shares one engine instance that does not return memory. See [Memory limits](/runtimes/wasm#memory-limits) and [Threads and memory](/runtimes/python#threads-and-memory).
 
 ### Is Formulon production-ready?
 
@@ -230,9 +223,21 @@ The common failures are not usually simple arithmetic. They are unsupported exte
 
 Start with a small set of representative workbooks, dump the formulas, compare outputs against the target Excel profile, and keep those files in CI.
 
-### Why does a read return the old value after I edited a cell?
+### Do I need to call `recalc()` before reading a value?
 
-Recalculation is explicit. `getValue`, `getValues` and `getDisplayText` (Python `get_value`, `get_values`, `get_display_text`) return the value as of the last full `recalc()`, and an edit does not refresh it. Call `wb.recalc()` after the edits, and use `wb.hasDirtyCells()` (Python `has_dirty_cells()`) to check whether edits are still waiting: it is `true` after any edit, and also right after loading a workbook that has formulas. `recalcViewport` computes only the cells you ask for and leaves the flag set while other dependents are pending. See [Recalculation](/workbook/recalculation).
+No. Under the default `CalcMode.Auto`, `getValue`, `getValues`, `getDisplayText` (Python `get_value`, `get_values`, `get_display_text`) and `save()` compute the cells an edit left pending before they answer, so a read after a write sees the new value. `recalc()` remains the call for "compute pending cells now": to surface a recalculation failure at a known point, to run `recalcParallel`, or after switching to `CalcMode.Manual` to batch edits. Under `CalcMode.Manual` a read returns the cached value, and `null` (Python `None`) when there is none. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) tells whether edits are still waiting. See [Recalculation](/workbook/recalculation).
+
+### How do I read the values stored in the file without recomputing?
+
+Loading a file marks its formulas pending, so the first read or `save()` recomputes them. To read the cached values the file carries, call `wb.setCalcMode(CalcMode.Manual)` (Python `set_calc_mode(CalcMode.MANUAL)`) right after loading, and add `wb.setCalcOnSave(false)` to save them unchanged. Volatile functions such as `NOW` and `RAND` recompute when something changes or `recalc()` runs, not on every read.
+
+### Why does a read return a number and not a `Value`?
+
+Reads return native values: `null`, a number, a boolean, a string, an `ExcelError` for an Excel error such as `#DIV/0!`, or a 2-D array (Python: `None`, `float`, `bool`, `str`, `ExcelError`, list of rows). Python numbers are `float` because every Excel number is a double. When the exact Excel type matters, for example to tell a blank cell from an empty string, use the tagged reads: `getTypedValue`, `getTypedValues`, `evaluateTypedFormula` (Python `get_typed_value` and the same family). `toNative(value)` converts a `Value` you already hold.
+
+### How do I enter untrusted text into a cell?
+
+Use `ws.setText(cell, text)` (Python `ws.set_text(cell, text)`), which always stores text. A string that starts with `=` passed to `setValue`, `setValues` or `ws[...] = ...` is a formula, entered through the same path as `setFormula`, so a cell value taken from a form field or a CSV can become a formula if it starts with `=`. A formula that does not parse throws `FormulonError` (Python `FormulaSyntaxError`) with the position in `parseError`; a leading `+`, `-` or `@`, and a fullwidth `＝`, are not formulas.
 
 ### Is this legally tied to Microsoft Excel?
 

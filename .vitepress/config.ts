@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 import { loadDemoPackageAliases } from '../scripts/demo-package-aliases.mjs'
+import { docsPlaceholders, expandPlaceholders } from '../scripts/docs-placeholders.mjs'
 import facts from '../src/data/facts.json'
 import { generateLlmsTxt, type LlmsLocale, llmsDevPlugin } from './llms'
 
@@ -124,10 +125,10 @@ const startSidebar = [
       { text: 'Install', link: '/start/install' },
       { text: 'Evaluate a formula', link: '/start/evaluate' },
       { text: 'Common tasks', link: '/start/tasks' },
-      { text: 'API conventions', link: '/start/api-rules' },
+      { text: 'API conventions', link: '/guides/api-conventions' },
       { text: 'Recalculate a workbook', link: '/start/recalculate' },
       { text: 'Troubleshooting', link: '/start/troubleshooting' },
-      { text: 'Upgrading', link: '/start/upgrading' }
+      { text: 'Upgrading', link: '/guides/upgrading' }
     ]
   },
   {
@@ -174,7 +175,8 @@ const runtimesSidebar = [
       { text: 'C API', link: '/api/c' },
       { text: 'WASM API', link: '/api/wasm' },
       { text: 'Python API', link: '/api/python' },
-      { text: 'CLI reference', link: '/api/cli' }
+      { text: 'CLI reference', link: '/api/cli' },
+      { text: 'Symbol index', link: '/api/index-symbols' }
     ]
   }
 ]
@@ -335,10 +337,10 @@ const jaStartSidebar = [
       { text: 'インストール', link: '/ja/start/install' },
       { text: '数式を評価する', link: '/ja/start/evaluate' },
       { text: 'よくある作業', link: '/ja/start/tasks' },
-      { text: 'API の規約', link: '/ja/start/api-rules' },
+      { text: 'API の規約', link: '/ja/guides/api-conventions' },
       { text: 'ワークブックを再計算する', link: '/ja/start/recalculate' },
       { text: 'トラブルシュート', link: '/ja/start/troubleshooting' },
-      { text: 'アップグレード', link: '/ja/start/upgrading' }
+      { text: 'アップグレード', link: '/ja/guides/upgrading' }
     ]
   },
   {
@@ -385,7 +387,8 @@ const jaRuntimesSidebar = [
       { text: 'C API', link: '/ja/api/c' },
       { text: 'WASM API', link: '/ja/api/wasm' },
       { text: 'Python API', link: '/ja/api/python' },
-      { text: 'CLI リファレンス', link: '/ja/api/cli' }
+      { text: 'CLI リファレンス', link: '/ja/api/cli' },
+      { text: 'シンボル索引', link: '/ja/api/index-symbols' }
     ]
   }
 ]
@@ -592,7 +595,14 @@ export default defineConfig({
 
   markdown: {
     theme: { light: 'github-light', dark: 'github-dark' },
-    html: true
+    html: true,
+    config(md) {
+      // `{{ DOCS_VERSION }}` and the function counts come from facts.json, code fences included.
+      const values = docsPlaceholders(facts)
+      md.core.ruler.before('normalize', 'docs-placeholders', (state) => {
+        state.src = expandPlaceholders(state.src, values)
+      })
+    }
   },
 
   sitemap: { hostname: siteUrl },
@@ -788,6 +798,7 @@ export default defineConfig({
         ],
         sidebar: {
           '/start/': startSidebar,
+          '/guides/': startSidebar,
           '/demos': startSidebar,
           '/scenarios/': useCasesSidebar,
           '/runtimes/': runtimesSidebar,
@@ -862,6 +873,7 @@ export default defineConfig({
         ],
         sidebar: {
           '/ja/start/': jaStartSidebar,
+          '/ja/guides/': jaStartSidebar,
           '/ja/demos': jaStartSidebar,
           '/ja/scenarios/': jaUseCasesSidebar,
           '/ja/runtimes/': jaRuntimesSidebar,

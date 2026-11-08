@@ -7,21 +7,21 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 スプレッドシートのエラーは **値** です。`#DIV/0!` を返した数式はクラッシュしておらず、エラー値を生成しただけです。それを取得したホスト API 呼び出しは成功しています。この区別はすべてのバインディングで保たれます。
 
 ::: info 用語: セルエラーとホスト失敗
-*セルエラー* は `kind = Error` の値であり、バインディングを通じてデータとして流れます。*ホスト失敗* はホスト操作自体の失敗（バイト列の不正・ハンドル失効・入出力エラー・エンジン内部失敗）であり、別の経路（送出された `FormulonError`、非ゼロの終了コード、非ゼロの `fm_status_t`）で報告されます。
+*セルエラー* は `ExcelError` の値（タグ付きの形式では `kind = Error` の値）であり、バインディングを通じてデータとして流れます。*ホスト失敗* はホスト操作自体の失敗（バイト列の不正・ハンドル失効・入出力エラー・エンジン内部失敗）であり、別の経路（送出された `FormulonError`、非ゼロの終了コード、非ゼロの `fm_status_t`）で報告されます。
 :::
 
 <DiagramLayers
-  label="ホスト呼び出しはまず成功か失敗かに分かれます。失敗した呼び出しはホスト失敗の経路で扱い、成功した呼び出しは値を返します。値の種類が Error ならセルエラー値としてインラインに表示し、それ以外はそのまま使います。"
+  label="ホスト呼び出しはまず成功か失敗かに分かれます。失敗した呼び出しはホスト失敗の経路で扱い、成功した呼び出しは値を返します。値が ExcelError ならセルエラー値としてインラインに表示し、それ以外はそのまま使います。"
   caption="セルエラーは成功した呼び出しが返すデータであり、ホスト失敗になるのは呼び出し自体が失敗したときだけです。"
   :layers="[
   { title: 'ホスト API の呼び出し', nodes: [{ label: 'ws.getValue / wb.recalc / wb.save', note: '結果を返すか例外を送出する' }] },
   { title: '呼び出しは失敗したか', nodes: [
     { label: 'はい: ホスト失敗', note: 'FormulonError・終了コード・fm_status_t', tone: 'alt' },
-    { label: 'いいえ: value.kind を確認', note: '呼び出し自体は成功' }
+    { label: 'いいえ: 値を確認', note: '呼び出し自体は成功' }
   ] },
-  { title: 'value.kind', nodes: [
-    { label: 'Error', note: '#DIV/0! · #VALUE! · #REF! · … をそのまま表示' },
-    { label: 'Number / Text / Bool / …', note: '値をそのまま使う' }
+  { title: '返された値', nodes: [
+    { label: 'ExcelError', note: '#DIV/0! · #VALUE! · #REF! · … をそのまま表示' },
+    { label: 'null / number / boolean / string / 配列', note: '値をそのまま使う' }
   ] }
 ]" />
 
@@ -60,7 +60,7 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 | 実行入口 | ホスト側の失敗経路 |
 | --- | --- |
 | WASM、Native Node | 呼び出しが `FormulonError` を送出します。`code` は `StatusCode` で、`message` と `context` が内容を説明します |
-| Python | 呼び出しが `FormulonError` を送出します。`code` は `StatusCode` で、`message` と `context` が内容を説明します |
+| Python | 呼び出しが `FormulonError`（またはそのサブクラス）を送出します。`code` は `StatusCode` で、`message` と `context` が内容を説明します |
 | CLI | 非ゼロ終了コード + stderr 診断 |
 | C ABI | 非ゼロ `fm_status_t` + `fm_last_error_message()` / `fm_last_error_context()` |
 | MCP | 構造化データを含む MCP エラー応答 |
@@ -75,8 +75,10 @@ Python の例外はすべて `FormulonError` のサブクラスで、`code` に�
 | `NotFoundError` | `NOT_FOUND`、`EVAL_LAMBDA_NOT_FOUND`、`PIVOT_FIELD_NOT_FOUND` | `KeyError` |
 | `IndexOutOfRangeError` | `SHEET_INDEX_OUT_OF_RANGE`、`INDEX_OUT_OF_RANGE` | `IndexError` |
 | `WorkbookClosedError` | `BINDING_INVALID_HANDLE`、`close()` 後の操作すべて | `ValueError` |
+| `FormulaSyntaxError` | 1000 から 1014 のパーサーステータス（`PARSER_UNEXPECTED_TOKEN` など）。`InvalidArgumentError` のサブクラス | `ValueError` |
+| `InvalidFileError` | バイト列をワークブックのパッケージとして開けない場合。`IO_ZIP_CORRUPT`、`IO_ZIP_BOMB`、`IO_ZIP_SLIP`、`IO_XML_*`、`IO_RELATIONSHIP_BROKEN`、`IO_CONTENT_TYPE_INVALID`、`IO_SHEET_CORRUPT`、`IO_XLSB_*` のレコードやパートの破損 | なし |
 
-上記以外のステータスは `FormulonError` 自体が送出されます。たとえば `set_formula` の `PARSER_UNEXPECTED_TOKEN` や `Workbook.load` の `IO_ZIP_CORRUPT` です。`str(e)` はメッセージで、コンテキストが空でなければ後ろに `[context]` が付きます。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.getStatusName(code)` で取得します。
+上記以外のステータスは `FormulonError` 自体が送出されます。`ws["A1"] = "=SUM("` や `set_formula` が失敗すると `FormulaSyntaxError` が、壊れたアーカイブを `Workbook.load` に渡すと `InvalidFileError` が送出されます。`str(e)` はメッセージで、コンテキストが空でなければ後ろに `[context]` が付きます。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.getStatusName(code)` で取得します。
 
 ## バインディング引数の検証
 
@@ -84,7 +86,7 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 
 `setIterativeProgress` に渡すような、関数でないコールバックは `TypeError` になります。型は正しくてもエンジンが拒否する引数（たとえば 7 を超えるアウトラインレベル）は、どちらの JavaScript パッケージでも `StatusCode.InvalidArgument`（2）の `FormulonError` を送出します。Python は、小数または範囲外の整数に `ValueError` を送出し、`Value` はペイロードが種類に合わないとき `ValueError` または `TypeError` を送出します。
 
-`Workbook.load` や画像 API などのバイト入力には `Uint8Array` が必要です。Node の `Buffer` は `Uint8Array` なので使えますが、文字列は使えません。ネストした文字列項目は JavaScript の文字列または 1 バイトバッファーを受け取り、Native Node では `Buffer` も該当します。バインディングが拒否した入力（`TypeError`、`RangeError`）は、`FormulonError` とも Excel のセルエラー値とも別のものです。
+`Workbook.load` や画像 API などのバイト入力は `ArrayBuffer` と任意の型付き配列を受け取ります（Node の `Buffer` は `Uint8Array` です）。文字列は使えず、`Blob` は先に `await blob.arrayBuffer()` で読みます。ネストした文字列項目は JavaScript の文字列または 1 バイトバッファーを受け取り、Native Node では `Buffer` も該当します。バインディングが拒否した入力（`TypeError`、`RangeError`）は、`FormulonError` とも Excel のセルエラー値とも別のものです。
 
 ## 引数と構造の検査が返すステータス {#statuses-returned-by-argument-and-structure-checks}
 
@@ -103,21 +105,36 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 | `GraphRecalcReentrant`（4005） | `Workbook` のメソッドを、そのワークブック自身の反復計算の進捗コールバックから呼んだ。JS パッケージでは `FormulonError` として送出し、何も変更しない。 |
 | `BindingUtf8EncodingError`（7002） | C ABI のテキスト引数が整形式の UTF-8 でない。 |
 
-## 数式テキストの入力経路 {#formula-text-entry-paths}
+## 数式の構文エラー {#formula-syntax-errors}
 
-不正な数式テキストは、エンジンへ入る経路によって結果が異なります。エラーを報告するときは、次の経路を分けて扱ってください。
+解析できない数式は、セルの値ではなくホスト失敗です。呼び出しは例外を送出し、何も変更しません。数式がどこから入っても同じです。対象は `setFormula`、`=` で始まる文字列を渡した `setValue` / `setValues` / `ws[...] =`、`evaluateFormula`、定義名、条件付き書式や入力規則の数式、テーブル列の数式、ピボットの計算フィールドや計算アイテム、不正なテキストを渡した `parseReference` です。
+
+| 実行入口 | 送出されるもの | 項目 |
+| --- | --- | --- |
+| JavaScript | `FormulonError` | `code` は 1000 から 1014 のパーサーステータス。`parseError` は `{ code, start, end, line, column }` |
+| Python | `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`） | `code` と、`parse_error`、`parse_error_code`、`start`、`end`、`line`、`column` |
+| CLI | 終了コード 65 | stderr に `formulon: eval: <message> at <line>:<column>` |
+| C ABI | パーサーステータス | `fm_get_last_parse_error(fm_parse_error_t*)` が位置を返します |
+
+`parseError.code` は `ParseErrorCode`（`UnexpectedEof`、`ExpectedCloseParen`、`NestedFormulaTooDeep` など）で、`enumName(ParseErrorCode, code)`（Python は `enum_name`）で名前を取得できます。`start` と `end` は渡したテキストに対する UTF-16 のオフセットで、`end` は含みません。`line` と `column` は 1 始まりです。位置を特定できない失敗は、テキスト全体を指します。レコード引数では `context` が項目名を示します（`field=formula2`）。Python の位置属性は、エンジンが位置を記録しなかった場合 `None` です。
+
+`#NAME?` になるのは、未知の名前を含む整形式の数式（`=NOSUCH(1)` など）だけです。`=` だけの文字列は構文エラーで、`+`、`-`、`@`、全角の `＝` で始まる文字列は数式になりません。信頼できないテキストは `ws.setText(cell, text)`（Python は `set_text`）で入力してください。常にテキストとして保存されます。
 
 | 入力経路 | 結果 | ワークブックの変更 |
 | --- | --- | --- |
-| `ws.setFormula()` / `ws.set_formula()` | `StatusCode.ParserUnexpectedToken`（1000）の `FormulonError` が送出されます | 既存セルの数式とキャッシュ値は変わりません。 |
-| 不正な保存済み数式を含むインポート済みワークブック | 保存テキストは保持され、`recalc()` 後にセルは `#NAME?` になります | ワークブック記録を保持するため、内容を確認して書き換えられます。 |
-| `ws.evaluateFormula()` / `formulon.evaluateFormula()` / `formulon.evaluate_formula()` | 種類が `Error` で `#NAME?` を持つ `Value` が返ります。呼び出しは例外を送出しません | 読み取り専用で、セルや依存グラフは変わりません。 |
+| `ws.setFormula()` / `ws.set_formula()`、および値の setter に渡した `=` 文字列 | 構文エラーが送出されます | 既存セルの数式とキャッシュ値は変わりません。 |
+| `formulon.evaluateFormula()` / `ws.evaluateFormula()` | 不正なテキストは構文エラーが送出されます。未知の関数を含む整形式の数式は、`ExcelError` の `#NAME?` を返します | 読み取り専用で、セルや依存グラフは変わりません。 |
+| 不正な保存済み数式を含むインポート済みワークブック | 保存テキストは保持され、セルは `#NAME?` になります | ワークブック記録を保持するため、内容を確認して書き換えられます。 |
 
-関数呼び出しが 65 段を超えてネストした数式は、Excel と同じく解析診断 `NestedFormulaTooDeep` で拒否されます。setter は `ParserUnexpectedToken` を送出し、セルは以前の数式を保ちます。丸括弧 256 段、単項符号 1024 個までは解析と評価ができます。
+関数呼び出しが 65 段を超えてネストした数式は、Excel と同じく解析エラーコード `NestedFormulaTooDeep` で拒否され、セルは以前の数式を保ちます。丸括弧 256 段、単項符号 1024 個までは解析と評価ができます。
 
-たとえば `=SUM(` は、厳密な数式 setter では拒否され、`StatusCode.ParserUnexpectedToken` の `FormulonError` が送出されます。同じ不正テキストがインポートファイルから入ると保持され、アドホック評価ではセルエラー `#NAME?` が返ります。どちらも一般的なホスト例外へまとめないでください。setter の失敗は要求した変更が起きなかったためホスト側の失敗であり、`#NAME?` はインポートまたはアドホック評価経路が返すセル値です。
+たとえば `=SUM(` は `parseError.code` が `UnexpectedEof`、オフセット 5 で送出されます。同じテキストがインポートファイルに含まれていれば保持され、`#NAME?` に評価されます。ファイル由来の構文エラーは読み込み時に例外になりません。送出されるのは、要求した変更が起きなかったホスト失敗です。
 
-setter、インポート済み数式、アドホック評価のケースは、Formulon ソースツリーの `tests/c_api/formulon_c_formula_entry_test.cpp` と `src/eval/adhoc_eval.cpp` で検証しています。
+入力経路ごとのケースは、Formulon ソースツリーの `tests/c_api/formulon_c_formula_entry_test.cpp` と `src/eval/adhoc_eval.cpp` で検証しています。
+
+## Excel エラーの読み取り
+
+ネイティブな読み取りは、Excel エラーを `ExcelError` として返します（JavaScript は `formulon` オブジェクトのメンバー、Python は `from formulon import ExcelError`）。`code`（`ErrorCode`）と、`#DIV/0!` のような文字列表現（`toString()`、Python は `str()`）を持ちます。`ws.setValue` に `ExcelError` を渡すと、セルエラーとして保存されます。タグ付きの形式（`getTypedValue`、`evaluateTypedFormula`）では、同じエラーが `kind = Error` の `Value` になります。
 
 ## C ABI の値種別
 
@@ -134,76 +151,48 @@ setter、インポート済み数式、アドホック評価のケースは、Fo
 
 ## 処理パターン
 
-ホスト失敗は例外として送出されるので、呼び出しを `try` で囲みます。セルエラーは値として返るので、`kind` の分岐で扱います。
+ホスト失敗は例外として送出されるので、呼び出しを `try` で囲みます。セルエラーは `ExcelError` として返るので、型の判定で扱います。
 
-::: code-group
-
-```ts [WASM]
-import createFormulon, { FormulonError } from '@libraz/formulon'
-
-const formulon = await createFormulon()
-const wb = formulon.Workbook.createDefault()
+```js run
+import createFormulon from '@libraz/formulon';
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
 try {
-  const ws = wb.sheet(0)
-  ws.setFormula('A1', '=1/0')
-  wb.recalc()
-
-  const value = ws.getValue('A1')
-  if (value.kind === formulon.ValueKind.Error) {
-    // cell error: surface it to the user, do not throw.
-    console.log(formulon.ErrorDisplayName[value.errorCode]) // #DIV/0!
-  } else if (value.kind === formulon.ValueKind.Number) {
-    console.log(value.number)
+  const ws = wb.sheet(0);
+  ws.setFormula('A1', '=1/0');
+  const value = ws.getValue('A1');
+  if (value instanceof formulon.ExcelError) {
+    // セルエラーはデータなので、表示して処理を続けます。
+    console.log(`error value ${value}`); // error value #DIV/0!
   }
-} catch (e) {
-  // host failure: the call itself did not complete.
-  if (!(e instanceof FormulonError)) throw e
-  console.error(formulon.getStatusName(e.code), e.message)
+  try {
+    ws.setFormula('A2', '=SUM(');
+  } catch (e) {
+    // ホスト失敗は例外になり、構文エラーは位置を持ちます。
+    if (e.name !== 'FormulonError') throw e;
+    console.log(formulon.getStatusName(e.code), e.parseError.start); // PARSER_UNEXPECTED_TOKEN 5
+  }
 } finally {
-  wb.dispose()
+  wb.dispose();
 }
 ```
 
-```ts [Native Node]
-import createFormulon from './packages/npm-native/dist/index.mjs'
-
-const formulon = await createFormulon()
-const wb = formulon.Workbook.createDefault()
-try {
-  const ws = wb.sheet(0)
-  ws.setFormula('A1', '=1/0')
-  wb.recalc()
-
-  const value = ws.getValue('A1')
-  if (value.kind === formulon.ValueKind.Error) {
-    console.log(formulon.ErrorDisplayName[value.errorCode]) // #DIV/0!
-  }
-} finally {
-  wb.dispose()
-}
-```
-
-```python [Python]
-from formulon import FormulonError, ValueKind, Workbook
+```python run
+from formulon import ExcelError, FormulaSyntaxError, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
+    ws["A1"] = "=1/0"
+    value = ws["A1"]
+    if isinstance(value, ExcelError):
+        # セルエラーはデータなので、表示して処理を続けます。
+        print(f"error value {value}")  # error value #DIV/0!
     try:
-        ws.set_formula("A1", "=1/0")
-        wb.recalc()
-        v = ws.get_value("A1")
-    except FormulonError as e:
-        # host failure: the call itself did not complete.
-        print(e.code.name, e.message)
-    else:
-        if v.kind is ValueKind.ERROR:
-            # cell error: surface it to the user, do not raise.
-            print(v.error_code.display_name)  # #DIV/0!
-        elif v.kind is ValueKind.NUMBER:
-            print(v.number)
+        ws["A2"] = "=SUM("
+    except FormulaSyntaxError as e:
+        # ホスト失敗は例外になり、構文エラーは位置を持ちます。
+        print(e.code.name, e.start)  # PARSER_UNEXPECTED_TOKEN 5
 ```
-
-:::
 
 ## 次に読むもの
 

@@ -1,6 +1,6 @@
 ---
 title: Recalculate .xlsx Files in Python
-description: 'Recalculate Excel reports and models in Python scheduled jobs and notebooks: load a template, set inputs, recalc, validate, and save the .xlsx.'
+description: 'Recalculate Excel reports and models in Python scheduled jobs and notebooks: load a template, set inputs, read results, validate, and save the .xlsx.'
 ---
 
 # Recalculate .xlsx Files in Python
@@ -8,21 +8,21 @@ description: 'Recalculate Excel reports and models in Python scheduled jobs and 
 Use Python when spreadsheet recalculation is part of a scheduled job, notebook, or data pipeline. The same engine that runs in the browser runs here — only the host language changes.
 
 ::: tip Keep workbook IO at the edges
-Load bytes at the start, mutate and recalculate explicitly, and write bytes at the end. Keeping unrelated data-loading code out of that block makes failures easier to attribute and the job easier to test.
+Load the workbook at the start, set inputs, read and validate the results, and write the file at the end. Keeping unrelated data-loading code out of that block makes failures easier to attribute and the job easier to test.
 :::
 
 ## Flow
 
 <DiagramFlow
   :steps="[
-    { label: 'Read template', note: 'Bytes from the file system' },
-    { label: 'Workbook.load(bytes)', note: 'Used in a with block' },
-    { label: 'Set inputs', note: 'ws.set_number / ws.set_formula' },
-    { label: 'recalc()', note: 'Evaluates dependent formulas' },
-    { label: 'Validate', note: 'ws.get_value on the checked cells' },
-    { label: 'save() or raise', note: 'Pass: write bytes. Fail: log, raise' }
+    { label: 'Load the template', note: 'Workbook.load(path or bytes), in a with block' },
+    { label: 'Pin profile and clock', note: 'set_profile_id / set_pinned_now' },
+    { label: 'Set inputs', note: 'ws[B4] = 125000.0, or set_values' },
+    { label: 'Read results', note: 'ws[B9] recalculates first (Auto mode)' },
+    { label: 'Validate', note: 'Check numbers and ExcelError values' },
+    { label: 'save() or raise', note: 'Pass: write the file. Fail: log, raise' }
   ]"
-  label="Batch job flow: read template bytes, Workbook.load, ws.set_number/ws.set_formula for inputs, recalc, ws.get_value to validate, then either save and write output on success or log and raise on failure"
+  label="Batch job flow: load the template, pin the profile and the clock, set inputs, read results (which recalculates), validate, then either save the output or log and raise"
   caption="The with block releases the engine handle on every path, including the one that raises."
 />
 
@@ -30,51 +30,52 @@ The `with` block around the `Workbook` releases the engine handle on exit, inclu
 
 ## Example job
 
-```python
+```python run
 import datetime
 from pathlib import Path
 from formulon import Workbook
 
-def recalc_report(input_path: Path, output_path: Path, revenue: float) -> None:
-    with Workbook.load(input_path.read_bytes()) as wb:
-        wb.set_excel_profile_id("win-365-en_US")
+def recalc_report(input_path: Path, output_path: Path, a1: float) -> float:
+    with Workbook.load(input_path) as wb:
+        wb.set_profile_id("win-365-en_US")
         wb.set_pinned_now(datetime.datetime(2026, 10, 9, 9, 30, 0))
-        wb[0].set_number("B4", revenue)  # B4 on Sheet1
-        wb.recalc()
-        output_path.write_bytes(wb.save())
+        ws = wb[0]
+        # A1 is an input; C1 holds =A1+B1.
+        ws["A1"] = a1
+        total = ws["C1"]
+        wb.save(output_path)
+    return total
 
-recalc_report(Path("template.xlsx"), Path("report.xlsx"), 125_000.0)
+print(recalc_report(Path("input.xlsx"), Path("report.xlsx"), 125_000.0))  # 125020.0
 ```
 
 The job sets the profile and the clock on every run because neither is saved in the file. Without them, locale-sensitive and date-dependent results can differ between runs. See [Locale profiles](/compatibility/locale-profiles).
 
+`ws["C1"]` returns a plain `float` (every Excel number is a double), and the workbook is in the default Auto calculation mode, so the read computes whatever the write left pending. No `recalc()` call is needed before it. `wb.recalc()` remains the verb for "compute pending cells now", for example under `CalcMode.MANUAL` after a batch of edits. `save(path)` takes the container from the extension (`.xlsx` or `.xlsb`) and refuses any other extension unless `format=` is given, so `wb.save("report.dat")` raises `ValueError` and `wb.save("report.dat", format=WorkbookFormat.XLSX)` writes an `.xlsx`.
+
 ## Mutating many cells
 
-```python
-import datetime
-from formulon import Workbook, ValueKind
+```python run
+from formulon import ExcelError, Workbook
 
 INPUTS = [
-    ("Sheet1", "B4", 125_000.0),   # revenue
-    ("Sheet1", "B5",  80_000.0),   # COGS
-    ("Sheet1", "B6",  12_000.0),   # marketing
+    ("Sheet1", "A1", 125_000.0),
+    ("Sheet1", "B1", 80_000.0),
 ]
 
-with Workbook.load(template_bytes) as wb:
-    wb.set_excel_profile_id("win-365-en_US")
-    wb.set_pinned_now(datetime.datetime(2026, 10, 9, 9, 30, 0))
+with Workbook.load("input.xlsx") as wb:
     for sheet, cell, value in INPUTS:
-        wb[sheet].set_number(cell, value)
-    wb.recalc()
+        wb[sheet][cell] = value
 
-    margin = wb[0].get_value("B9")  # gross margin
-    if margin.kind is ValueKind.NUMBER and margin.number < 0:
-        raise RuntimeError(f"Negative margin: {margin.number}")
+    total = wb[0]["C1"]
+    if isinstance(total, ExcelError) or total < 0:
+        raise RuntimeError(f"Unexpected total: {total}")
 
-    output_path.write_bytes(wb.save())
+    wb.save("report.xlsx")
+    print(total)  # 205000.0
 ```
 
-`set_number` / `set_text` / `set_formula` are the canonical mutators on a `Sheet` (`wb[0]` by index, `wb["Sheet1"]` by name); a cell is an A1 string or a zero-based `(row, col)` pair. For a block, `ws.set_values("B4", [[125_000.0], [80_000.0], [12_000.0]])` writes the three inputs at once. See [Workbook operations](/workbook/operations).
+`ws["A1"] = value` writes a native value, and `wb[0]` / `wb["Sheet1"]` pick the sheet by index or name. For a block, `ws["A1:B1"] = [[125_000.0, 80_000.0]]` or `ws.set_values("A1", [[125_000.0, 80_000.0]])` writes several inputs at once, and `ws["A1:B1"]` reads a block back as a list of rows. A string that starts with `=` is entered as a formula; text that comes from outside the job goes through `ws.set_text(cell, text)`, which always stores text. See [Workbook operations](/workbook/operations).
 
 ## Validation pattern
 
@@ -94,21 +95,27 @@ Running the job and then snapshotting its output with `dump --values` catches ch
 
 ## Error handling
 
-```python
-from formulon import Workbook, FormulonError, ValueKind
+```python run
+from formulon import ExcelError, FormulaSyntaxError, FormulonError, Workbook
 
-try:
-    with Workbook.load(blob) as wb:
-        wb.recalc()
-        value = wb[0].get_value("A1")
-        if value.kind is ValueKind.ERROR:
-            # Cell-level Excel error — surface as data, not as exception
-            log.warning("cell error: %s", value.error_code.display_name)
-except FormulonError as e:
-    # Host failure — unreadable workbook bytes or another engine status error
-    log.error("formulon host failure: %s", e)
-    raise
+with Workbook.load("input.xlsx") as wb:
+    ws = wb[0]
+    try:
+        ws["D1"] = "=SUM(A1:"
+    except FormulaSyntaxError as e:
+        # Host failure with a position: the formula text did not parse.
+        print(e.line, e.column)  # 1 9
+    except FormulonError:
+        # Any other host failure, such as unreadable workbook bytes.
+        raise
+
+    ws["D2"] = "=1/0"
+    value = ws["D2"]
+    # A cell-level Excel error is data, not an exception.
+    print(isinstance(value, ExcelError), value)  # True #DIV/0!
 ```
+
+A formula that does not parse raises `FormulaSyntaxError`, which is both a `FormulonError` and an `InvalidArgumentError`; `parse_error_code`, `start`, `end`, `line` and `column` locate the problem in the text you passed. `#NAME?` is reserved for a well-formed formula that names something unknown.
 
 ## Fit check
 

@@ -1,0 +1,345 @@
+---
+description: 'The rules JavaScript and Python share: reads and values, formula input, ranges, partial updates, lookups, errors, enums, layers and object lifetime.'
+---
+
+# API conventions
+
+The JavaScript and Python APIs follow the same rules, so what you learn from one method carries over to the rest of its family and to the other language. Python names are the snake_case forms of the JavaScript ones (`setCellFormat` is `set_cell_format`), and a Python keyword argument has the name of the JavaScript object key. This page states each rule once. The [WASM API](/api/wasm) and [Python API](/api/python) pages list the methods that follow them.
+
+## Reading values
+
+### A read returns a calculated value
+
+With the default calculation mode, `CalcMode.Auto`, a read first computes every pending cell, so `getValue` after `setFormula` needs no `recalc()` call. The same holds for `save`, which computes pending cells before it writes. Under `CalcMode.Manual` nothing is computed until `recalc()`: a read returns the value from the last calculation, and `null` (Python `None`) for a cell that was never calculated. `AutoNoTable` behaves like `Auto` but skips data tables.
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  const ws = wb.sheet(0);
+  ws.setValue('A1', 2);
+  ws.setFormula('A2', '=A1*10');
+  console.log(ws.getValue('A2')); // 20
+  wb.setCalcMode(formulon.CalcMode.Manual);
+  ws.setValue('A1', 5);
+  console.log(ws.getValue('A2')); // 20
+  wb.recalc();
+  console.log(ws.getValue('A2')); // 50
+} finally {
+  wb.dispose();
+}
+```
+
+`recalc()` is the verb for "compute the pending cells now"; `wb.hasDirtyCells()` reports whether any are waiting. A volatile function such as `NOW()` or `RAND()` is evaluated again when a change or `recalc()` marks it pending, not on every read. A loaded file starts with its formulas pending, so under `Auto` the first read or save recomputes the workbook. To read the values the file carries instead, call `setCalcMode(CalcMode.Manual)` right after loading, and `setCalcOnSave(false)` as well to save them unchanged.
+
+Because a read can compute, it can fail with the recalculation statuses (`StatusCode.Graph*`), and a read made from inside an iterative-calculation progress callback throws `StatusCode.GraphRecalcReentrant`.
+
+### Native values and typed values
+
+`getValue`, `getValues`, `listCells`, `getCellsInRange`, `iterRows` and `evaluateFormula` return native values:
+
+| Cell content | JavaScript | Python |
+| --- | --- | --- |
+| Empty | `null` | `None` |
+| Number | `number` | `float` |
+| Boolean | `boolean` | `bool` |
+| Text | `string` | `str` |
+| Excel error | `ExcelError` | `ExcelError` |
+| Array result | `NativeValue[][]` | `list` of rows |
+
+An `ExcelError` has a `code` (`ErrorCode`) and prints as `#DIV/0!`. An Excel error is a value you read, never an exception. Python returns numbers as `float` because every Excel number is a double.
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  const ws = wb.sheet(0);
+  ws.setValue('A1', '=1/0');
+  const value = ws.getValue('A1');
+  console.log(value instanceof formulon.ExcelError); // true
+  console.log(String(value)); // #DIV/0!
+  console.log(value.code === formulon.ErrorCode.Div0); // true
+  console.log(ws.getTypedValue('A1').kind === formulon.ValueKind.Error); // true
+} finally {
+  wb.dispose();
+}
+```
+
+The tagged `Value`, which names its `kind`, comes from `getTypedValue`, `getTypedValues`, `evaluateTypedFormula` and `evaluateTypedFormulaArray` (Python `get_typed_value`, `get_typed_values`, `evaluate_typed_formula`, `evaluate_typed_formula_array`). Use it when the tag matters, for example to tell a text cell holding `"1"` from a number, or to write a grid back without losing types: `setValues` accepts the result of `getTypedValues`, and a `TextValue` is always stored as text. `formulon.toNative(value)` (Python `value.to_python()`) converts a `Value` you already hold.
+
+In Python, `ws["A1"]`, `ws[row, col]` and `ws["A1:B2"]` read and write native values, and the range form is a list of rows. `get_value` and `get_values` give the same results.
+
+### Evaluating a formula
+
+`formulon.evaluateFormula(formula)` and `ws.evaluateFormula(formula)` (Python `formulon.evaluate_formula`, `ws.evaluate_formula`) return the whole result: a scalar for a 1x1 result and a two-dimensional array otherwise. `evaluateFormulaArray` always returns a two-dimensional array, and the `evaluateTyped…` forms return tagged values.
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+console.log(formulon.evaluateFormula('=SUM(1,2,3)')); // 6
+console.log(formulon.evaluateFormula('=SEQUENCE(1,1)')); // 1
+console.log(formulon.evaluateFormula('=SEQUENCE(2,2)')); // [ [ 1, 2 ], [ 3, 4 ] ]
+```
+
+## Writing values
+
+### Formulas and text
+
+A string that starts with `=` passed to `setValue`, `setValues`, `set_value`, `set_values` or `ws["A1"] = …` is entered as a formula, through the same path and with the same failures as `setFormula`. A lone `=` is a syntax error. A string that starts with `+`, `-`, `@` or the fullwidth `＝` is text. `setText` (Python `set_text`) always stores text, and a tagged `TextValue` does too.
+
+Enter text you did not write yourself with `setText`. A cell value that arrives from a user or a file and starts with `=` would otherwise become a formula.
+
+When `setValues` fails part-way on a syntax error, the cells before the failing one stay written, and the error context names the `row=` and `col=` of the failure.
+
+### Syntax errors
+
+A formula that does not parse fails the call that entered it. The error is a `FormulonError` (Python `FormulaSyntaxError`, which is also an `InvalidArgumentError`) whose `code` is a parser status from 1000 to 1014 and whose `parseError` (Python attributes `parse_error_code`, `start`, `end`, `line`, `column`) says where. `start` and `end` are UTF-16 offsets into the text you passed, and `line` and `column` are 1-based. `parseReference` and the A1 arguments fail the same way, with status 1004 and a span over the whole text.
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  const ws = wb.sheet(0);
+  ws.setValue('A1', '=SUM(1,2)');
+  console.log(ws.getValue('A1')); // 3
+  ws.setText('A2', '=SUM(1,2)');
+  console.log(ws.getValue('A2')); // =SUM(1,2)
+  try {
+    ws.setValue('A3', '=SUM(1,');
+  } catch (e) {
+    console.log(e.code, e.parseError.start, e.parseError.end, e.parseError.column); // 1000 7 7 8
+  }
+} finally {
+  wb.dispose();
+}
+```
+
+```python run
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws["A1"] = "=SUM(1,2)"
+    print(ws["A1"])  # 3.0
+    ws.set_text("A2", "=SUM(1,2)")
+    print(ws["A2"])  # =SUM(1,2)
+    try:
+        ws["A3"] = "=SUM(1,"
+    except formulon.FormulaSyntaxError as e:
+        print(e.start, e.end, e.line, e.column)  # 7 7 1 8
+```
+
+`#NAME?` is the result of a well-formed formula that names something unknown. A formula read from a file that does not parse still evaluates to `#NAME?`, because the file is not a call you made.
+
+### Dates
+
+`setValue`, `setValues` and `ws[...] =` accept a JavaScript `Date` (read by its UTC components) and a Python `date`, `datetime` or `time`. The value is stored as a serial number in the workbook's date system. When the cell's effective format is General, the cell also gets a date format: `m/d/yyyy` for a date, `m/d/yyyy h:mm` for a date with a time (a JavaScript `Date` at UTC midnight counts as a date), `h:mm:ss` for a time. A Python `datetime` with a time zone raises `ValueError`, and a `timedelta` raises `TypeError`.
+
+`getDate` (Python `get_date`) reads a date cell back as a `Date` (Python `datetime`). It returns `null` for an empty cell and fails with `InvalidArgument` for a cell that is not a number. A plain `getValue` of a date cell stays a number, because a date is a number with a format.
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  const ws = wb.sheet(0);
+  ws.setValue('A1', new Date(Date.UTC(2026, 10, 8)));
+  console.log(ws.getValue('A1')); // 46334
+  console.log(ws.getDisplayText('A1').text); // 11/8/26
+  console.log(ws.getDate('A1').toISOString()); // 2026-11-08T00:00:00.000Z
+} finally {
+  wb.dispose();
+}
+```
+
+```python run
+import datetime
+
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws["A1"] = datetime.date(2026, 11, 8)
+    print(ws["A1"])  # 46334.0
+    print(ws.get_date("A1"))  # 2026-11-08 00:00:00
+```
+
+### Colours
+
+A colour you pass is a `ColorInput`: a `'#RRGGBB'` or `'#AARRGGBB'` string, or a `Color` object. A colour you read is a `Color` with `kind` (`ColorKind`), `rgb` (a number, AARRGGBB), `theme`, `tint` and `indexed`; only the fields that match `kind` are meaningful. The same two types apply to fonts, fills, borders, conditional formats, sparklines, shapes, the chart parts and the tab colour (`ws.getTabColor()`, `ws.setTabColor(color | null)`). A theme or indexed colour is not resolved to RGB by a read; `wb.resolveColor` renders it.
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  const ws = wb.sheet(0);
+  ws.setCellFormat('A1', { font: { color: '#C00000' } });
+  const color = ws.getCellFormat('A1').font.color;
+  console.log(color.kind === formulon.ColorKind.Rgb); // true
+  console.log(color.rgb.toString(16)); // ffc00000
+} finally {
+  wb.dispose();
+}
+```
+
+## Rows, columns and ranges
+
+A method that **inserts or deletes** rows or columns takes `(start, count)`. Every other row or column span is a closed interval `(first, last)`. The parameter names say which form a method uses: `insertRows(row, count)` against `setRowHeight(first, last, height)`. Both forms also accept a span string, `'3:5'` for rows and `'C:E'` for columns.
+
+A rectangle argument takes a `CellRect` or an A1 string such as `'A1:B2'`. Wherever a record has a field that holds a cell or a range, that field takes an A1 string too: `PivotInput.anchor: 'E1'`, the `ranges` of a validation or a conditional format, a print area. A field that holds an array of ranges takes a single string. A `SheetRect` field takes `'Sheet1!A1:B2'`; without a sheet prefix the string resolves on the record's own sheet. A string with several space-separated areas is not accepted. The exceptions that stay numeric are the anchors with EMU offsets (`ShapeInput`, `SlicerInput`) and the base cell of `ParseReferenceOptions`.
+
+```js
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.insertRows(2, 3) // start, count: three rows from row index 2
+  ws.setRowHeight('3:5', 30) // first, last: rows 3 to 5, as a span string
+  ws.setColumnWidth('C:E', 14)
+} finally {
+  wb.dispose()
+}
+```
+
+Four readers cover a block of cells. `getValues(range)` returns a dense grid with a slot for every position, `listCells(range?)` lists only the cells that hold a value or a formula, `getCellsInRange(range, cursor, limit)` pages through a large range, and `iterRows(range?)` (Python `iter_rows`) walks rows of native values, over the used range when you pass none. `getUsedRange()` returns the bounding rectangle of the cells that hold a value or a formula, formatting not included, or `null`. [Workbook operations](/workbook/operations) compares them.
+
+A call with more positional arguments than a method declares throws `TypeError` (`Sheet.getValue takes at most 1 argument`).
+
+`Workbook.load` takes a `Uint8Array`, an `ArrayBuffer` or any typed-array view. Read a `Blob` with `await blob.arrayBuffer()` first.
+
+A `Workbook` is iterable: `for (const ws of wb)` yields its sheets in order.
+
+## Optional trailing arguments
+
+A trailing argument with an obvious default can be left out. `getPrecedents(cell)` and `getDependents(cell)` follow one level (`depth` 1), `recalcParallel()` uses every hardware thread (`threadCount` 0), `copySheet(index)` appends the copy, and `evaluateCfRange(range)` evaluates time-period rules against today: the pinned date when the workbook has one, otherwise the host's date. Python takes the same defaults (`get_precedents`, `get_dependents`, `copy_sheet`, `evaluate_cf_range`). An argument beyond the ones a method declares throws `TypeError` naming the method and how many arguments it takes.
+
+## Set, update and patch
+
+`update` and `update<X>` always change only the keys you pass. The argument is a patch (`TablePatch`, `ShapePatch`, and so on), and a key you leave out keeps its value. `set<X>` follows the type of its argument: a record replaces the whole value, a patch changes part of it, and an input record fills in defaults for what it leaves out.
+
+- A patch accepts `null` (Python `None`) only for a key that can be cleared, meaning a key whose read-back type includes `null`. It clears that key. `null` for any other key throws `TypeError`.
+- A key that a getter reports as `null` but that cannot be written back as "absent" (a shape's `fillKind` and `lineKind`) accepts `null` as "leave unchanged", so a record you read can be passed straight back.
+- An unknown key throws `TypeError` at any depth, so a misspelled `{ font: { bogus: 1 } }` fails instead of being ignored. The keys of a record a getter returns are known: a key that exists on the record but not on the patch (`objectId`, `kind`, `columns`) is ignored.
+
+```js
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setCellFormat('A1:B1', { font: { bold: true } }) // other format keys keep their values
+  ws.setCellFormat('A1:B1', { font: { bold: null } }) // null clears a clearable key
+  console.log(ws.getCellFormat('A1').font.bold) // null
+} finally {
+  wb.dispose()
+}
+```
+
+In Python a partial update takes keyword-only arguments that default to `formulon.UNCHANGED`. Pass a value to set it, leave the argument out to keep it, and pass `None` to clear a key that can be cleared. `None` anywhere else is a `TypeError`. Do not use `None` to mean "unchanged".
+
+```python
+ws.set_view(zoom_scale=125)  # other view fields keep their values
+table.update(style_name=None)  # None clears the table style
+```
+
+## Lookups: null or NotFound
+
+A getter that finds a record by its own key returns `null` (Python `None`) when nothing matches, as `wb.getDefinedName('Rate')` does. A call that hands you a handle or a result, such as `wb.sheet('Missing')`, `wb.table('Missing')`, `ws.pivot('Missing')`, a drawing handle, or `chart.getData()`, throws `FormulonError` with `StatusCode.NotFound` instead. A position past the end of a collection throws `StatusCode.IndexOutOfRange`.
+
+Python does not accept negative indexes: `wb[-1]` raises `ValueError` rather than returning the last sheet.
+
+## Errors: a wrong call and a refused value
+
+A value the API cannot represent is a programming error. It throws before the engine runs: `TypeError` for a wrong type, and `RangeError` in JavaScript (`ValueError` in Python) for a non-integer or an integer outside its range. A value that is representable but that the engine refuses throws `FormulonError` with `StatusCode.InvalidArgument`. `recalcParallel()` shows the three cases:
+
+- no argument is a `TypeError`;
+- `1.5` or a negative count is a `RangeError`;
+- `9` is a `FormulonError` with `InvalidArgument`, because the engine accepts at most 8 threads.
+
+An Excel error such as `#DIV/0!` is neither: it is a value you read, as [Evaluate a formula](/start/evaluate) shows. A formula that does not parse is a refused value with a position; see [Syntax errors](#syntax-errors).
+
+## Enums
+
+An enum is a table of numbers wherever the C library defines a set of values: a const object with a matching union type in JavaScript (`FillPattern.Solid`), an `IntEnum` in Python (`FillPattern.SOLID`). A table is a set of strings only when the C library also uses strings, as for table totals functions.
+
+Some tables look alike and stay separate on purpose:
+
+- `ReadingOrder` (cell alignment) and `CfDataBarDirection` (data bars) hold the same three directions, because both name a reading direction. Each keeps its own name so a call reads in the terms of its feature.
+- `AnchorKind` says what kind of anchor an object has, and `AnchorEditAs` says how a two-cell anchor follows row and column edits. `ChartBlanksAs` and `SparklineEmptyCells` say how blank cells are drawn. Each pair holds the same numbers and is kept as two names for two concepts.
+- `DynamicFilterType.Today` and `PivotFilterType.DateToday` keep the names of their OOXML filter types.
+- `Col` is the short form in coordinates and axes (`firstCol`, `PivotAxis.Col`). `Column` appears where a name mirrors an OOXML attribute: a table's `showColumnStripes` and a PivotTable style's `showColStripes` differ because the two attributes do.
+- `ChartDataSource.kind` is a `ChartSourceKind` number (`None`, `Ref`, `Literal`), not a string.
+
+The rule, operator, time-period and value-object numbers of conditional formats, the validation types and operators, the icon sets (`IconSetName`) and the parser codes (`ParseErrorCode`) are tables too. `formulon.enumName(table, value)` (Python `enum_name`) gives the member name of a number, as in `enumName(CfRuleType, 1)`.
+
+## Part-level members
+
+`wb.ooxml` and `ws.ooxml` (Python `wb.ooxml`, `ws.ooxml`) hold the members that work on the parts of the file, with index numbers and XML fragments as arguments:
+
+- Workbook: the cell XF, font, fill, border, number format, DXF and cell-style-XF tables (`getCellXf`, `addCellXf`, `listFonts`, `addNumFmt` and the others in each family), the named cell styles, and the passthrough parts.
+- Sheet: the stored XML fragments (`getPageSetupXml` and its setters, and the same for auto-filter, margins, print options, header and footer, and sheet properties), the XF index of a cell, row or column, and the column and row styles.
+
+Everything an everyday task needs sits directly on `wb` and `ws`: `setCellFormat` and `getCellFormat` change and read a format by name, `setCellFormat('B:B', …)` formats a whole column, `getEffectiveStyle` reads the result the engine draws, and `setDefaultFont` and the theme members stay where they are. Reach for `ooxml` when the task is about the file's own tables. The `ooxml` property always returns the same object, and the members are not repeated on `wb` or `ws`.
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  console.log(wb.ooxml.getFont(0).name); // Calibri
+} finally {
+  wb.dispose();
+}
+```
+
+## Sheet references and handles
+
+The key is a `SheetRef`, and every workbook method that targets a sheet accepts the same three forms:
+
+| Form | Example | Notes |
+| --- | --- | --- |
+| Index | `wb.sheet(0)` | 0-based position. An index past the last sheet fails with `StatusCode.SheetIndexOutOfRange` (Python `IndexOutOfRangeError`) |
+| Name | `wb.sheet('Data')` | Compared case-insensitively. An unknown name fails with `StatusCode.NotFound` (Python `NotFoundError`) |
+| Handle | `wb.setActiveSheet(ws)` | A `Sheet` of the same workbook. A handle of another workbook is a `TypeError` |
+
+A handle identifies a sheet, not a position or a name:
+
+- The workbook keeps one handle per sheet, so `wb.sheet(0) === wb.sheet('Sheet1')` for the sheet at index 0 named `Sheet1` (Python `is`).
+- A handle follows its sheet across add, copy, move, and rename. `ws.index` and `ws.name` report the current position and name.
+- After `removeSheet`, every use of that handle throws `StatusCode.NotFound`. After the workbook is disposed (Python: closed), every use throws `StatusCode.BindingInvalidHandle` (Python `WorkbookClosedError`).
+
+Objects other than sheets work the same way. A table, a PivotTable, a pivot cache, a chart, a picture, a shape and a slicer are handles too: `wb.table(name)`, `ws.pivot(name)`, `wb.pivotCache(id)`, `ws.chart(id)`, `ws.picture(id)`, `ws.shape(id)` and `ws.slicer(id)`. The parent keeps `add*`, `remove*`, `list*` and the lookup, and every `add*` returns the handle; an operation on the object is a method of the handle (`ws.pivot('Sales').addField(spec)`, `ws.chart(1).setTitle('Revenue')`). Chart, picture, shape and slicer share the members of `Drawing` (`ws.drawing(id)`). A handle follows its object while others are added or removed and throws `StatusCode.NotFound` once the object is gone. Python has the same classes: `formulon.Table`, `Pivot`, `PivotCache`, `Drawing`, `Picture`, `Chart`, `Shape` and `Slicer`.
+
+## Lifetime
+
+`wb.dispose()` (Python `wb.close()`, or the `with` block) releases the workbook at that call. After it, every call on the workbook or its `Sheet` handles throws `StatusCode.BindingInvalidHandle` (Python `WorkbookClosedError`). A workbook you forget to dispose may be released when the garbage collector reclaims it, in both npm packages. That is best-effort: the collector can run late or never, so release a workbook with `dispose()` when you need the memory back at a known point.
+
+## Rules kept on purpose
+
+- **`add*` returns one of three forms.** It returns a handle when the new thing is an object you go on to use (`addSheet`, `addTable`, `addPivot`, `addChart`, `addShape`, `addSlicer`, `addPicture`, `addPivotCache`). It returns the index or id of the new record when later calls address the record by that number (`addValidation`, `addCfRule`, `addProtectedRange`, `addSparklineGroup`, `addFont`, `addCellXf`). It returns nothing when the record has no identity apart from its position or key (`addMerge`, `addHyperlink`, `addPerson`, `addDataTable`, `addRowBreak`).
+- **Python keeps `get_` and `set_` methods.** Each name is the snake_case form of the JavaScript one, and most getters take a cell, a range or a key, which a property cannot. A Python argument that shares a name with a built-in keeps it.
+- **`addHyperlink` appends and `setComment` replaces.** A cell can carry several hyperlinks, so `addHyperlink` adds one; a cell has at most one comment, so `setComment` sets or replaces it.
+- **Tables belong to the workbook and pivots to the sheet.** A table name is unique in the workbook, so `wb.table(name)` finds it from anywhere. A PivotTable lives on one sheet and is found with `ws.pivot(name)`.
+- **`TableTotalsRowFunction` is a set of strings.** The C library spells the totals functions as strings, so the binding does too; the enum rule applies where the C library defines numbers.
+- **A negative index is an error.** `wb[-1]` raises `ValueError`; a position past the end is `StatusCode.IndexOutOfRange`.
+- **One error class in JavaScript.** `FormulonError` carries `code`, `message`, `context` and, for a syntax error, `parseError`; Python has subclasses for the same statuses.
+- **A cell argument can name its sheet only through the sheet handle.** `wb.sheet('Sheet1').getValue('A1')` reads a cell of another sheet; `ws.getValue('Sheet1!A1')` is refused with that advice.
+
+## Where to go next
+
+- [Common tasks](/start/tasks) uses these rules in short recipes.
+- [Upgrading](/guides/upgrading) lists what changed in the current release.

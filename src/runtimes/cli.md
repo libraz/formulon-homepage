@@ -9,9 +9,9 @@ The `formulon` command runs the engine from shell scripts, CI jobs, and issue re
 ## Install and first run
 
 ```sh
-curl -LO https://github.com/libraz/formulon/releases/download/v0.18.0/formulon-0.18.0-linux-x64.tar.gz
-tar -xzf formulon-0.18.0-linux-x64.tar.gz
-./formulon-0.18.0-linux-x64/formulon eval '=SUM(1,2,3)'   # 6
+curl -LO https://github.com/libraz/formulon/releases/download/v{{ DOCS_VERSION }}/formulon-{{ DOCS_VERSION }}-linux-x64.tar.gz
+tar -xzf formulon-{{ DOCS_VERSION }}-linux-x64.tar.gz
+./formulon-{{ DOCS_VERSION }}-linux-x64/formulon eval '=SUM(1,2,3)'   # 6
 ```
 
 Archives exist for `linux-x64`, `linux-arm64`, and `darwin-arm64`, each with a `.sha256` file beside it. Move the `formulon` binary onto your `PATH` to use the commands below as written.
@@ -22,25 +22,28 @@ One executable with the engine and its libraries linked in. It needs no Node, Py
 
 The five commands:
 
-- `eval`: evaluate one formula on a fresh, empty workbook.
+- `eval`: evaluate one formula on a fresh, empty workbook, or at A1 of a sheet of an existing one (`--in`).
 - `recalc`: recalculate a workbook and write the result to a new file.
 - `dump`: print formulas, values, sheet names, or metadata in a diff-friendly form.
 - `paginate`: resolve one worksheet's print area and page breaks.
 - `profiles`: list the supported Excel profile ids, one per line.
 
-`eval`, `recalc`, `dump`, and `paginate` accept `--profile ID` (default `win-365-en_US`) and `--now DATE`, which pins `NOW()`, `TODAY()`, and relative date filters for the invocation. Neither is saved into the file. Pass both in CI so results do not depend on the runner's locale or clock.
+`eval`, `recalc`, `dump`, and `paginate` accept `--profile ID` (default `win-365-en_US`) and `--now DATE`, which pins `NOW()`, `TODAY()`, and relative date filters for the invocation. Neither is saved into the file. Pass both in CI so results do not depend on the runner's locale or clock. `--profile` selects the Excel profile whose semantics apply; formula text passed to `eval` stays en-US (comma separators, English function names) unless `--local` says it is spelled in the profile's locale.
 
-`eval` treats a formula typo as a cell-level result: it prints `#NAME?` and exits `0`. A script that must reject typos has to check the output, because the exit code only reports usage and host failures. [CLI reference](/api/cli) lists every flag, output format, and exit code.
+`eval` separates three outcomes. A well-formed formula that names something unknown, such as `=SUMM(1)`, is a cell-level result: it prints `#NAME?` and exits `0`. A formula that does not parse exits `65` and prints `formulon: eval: <message> at <line>:<column>` on stderr, so a script can reject syntax errors by exit code alone. A call with no formula exits `64`. The remaining codes are `1` (engine failure, including an empty or corrupt input workbook), `66` (input file missing or unreadable), `73` (output file cannot be created) and `74` (I/O error). [CLI reference](/api/cli) lists every flag, output format, and exit code.
 
 ## Examples
 
 ```sh
-formulon --version
+formulon --version                          # formulon <version>
 formulon eval --json '=1/0'                 # {"format":1,"rows":[[{"kind":"error","value":"#DIV/0!"}]]}
+echo '=SUM(1,2)' | formulon eval -          # 3
+formulon eval --in input.xlsx --sheet Sheet1 '=SUM(A1:C1)'   # evaluated at A1; the workbook is not saved
 formulon recalc --profile win-365-en_US --now 2026-10-09T09:30:00 input.xlsx -o output.xlsx
 formulon recalc --threads 4 input.xlsx -o output.xlsx
 formulon dump --formulas input.xlsx
 formulon dump --values output.xlsx
+formulon dump --values --sheet Sheet1 --range A1:B2 output.xlsx
 formulon dump --sheets input.xlsx
 formulon dump --metadata input.xlsx
 formulon paginate --sheet 0 input.xlsx
@@ -51,7 +54,7 @@ formulon recalc - -o - < input.xlsx > output.xlsx   # stdin to stdout
 `dump`, `paginate`, and `profiles` also accept `--json`, which prints one JSON object that starts with `{"format":1,`. An input path of `-` reads the workbook from stdin, and `recalc -o -` writes the `.xlsx` to stdout (refused when stdout is a terminal).
 
 ::: tip --values recalculates; --formulas does not
-`dump --values` recalculates the workbook before printing values, so it sees up-to-date results. `dump --formulas` and `dump --metadata` skip recalculation to stay cheap and side-effect-free.
+`dump --values` recalculates the workbook before printing values, so it sees up-to-date results. `dump --formulas` and `dump --metadata` skip recalculation to stay cheap and side-effect-free: `dump` and `paginate` open the file with calculation set to manual and show values as stored. `--sheet` and `--range` limit `--formulas` and `--values` to one sheet or A1 range. `eval --in` is the opposite case: it calculates in Auto mode, so the result reflects the workbook's current inputs.
 :::
 
 ## End option parsing with `--`
@@ -65,10 +68,11 @@ formulon recalc --quiet -o output.xlsx -- -input.xlsx
 
 ## Output format follows the -o extension
 
-`recalc` picks the saved container format from `-o`'s extension, not from the input file: `.xlsb` writes MS-XLSB, anything else writes OOXML `.xlsx`.
+`recalc` picks the saved container format from `-o`'s extension, not from the input file: `.xlsx` writes OOXML and `.xlsb` writes MS-XLSB. Any other extension needs `--format xlsx|xlsb` and otherwise exits `64`; `--format` must agree with a `.xlsx` or `.xlsb` extension. `-o -` writes `.xlsx` to stdout unless `--format` says otherwise.
 
 ```sh
 formulon recalc model.xlsx -o model.xlsb
+formulon recalc model.xlsx -o model.out --format xlsx
 ```
 
 Writing XLSB can drop or defer features that XLSX keeps; `recalc` reports each loss on stderr (see [Loss warnings](/api/cli#loss-warnings)), and [File format support](/compatibility/file-format-support) lists the boundaries. The write is atomic, so a failed load, recalc, or save leaves an existing target unchanged.

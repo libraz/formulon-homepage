@@ -10,22 +10,23 @@ description: 'Run the Formulon engine as WebAssembly in browsers, workers, and N
 ## Install and first call
 
 ```sh
-yarn add @libraz/formulon@0.18.0
+yarn add @libraz/formulon@{{ DOCS_VERSION }}
 ```
 
-```ts
+```js run
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
-const result = formulon.evaluateFormula('=SUM(1,2,3)')
-console.log(formulon.toNative(result)) // 6
+console.log(formulon.evaluateFormula('=SUM(1,2,3)')) // 6
 ```
+
+`evaluateFormula` returns a plain JavaScript value (`null`, a number, a boolean, a string, an `ExcelError`, or a 2-D array); `evaluateTypedFormula` returns the tagged `Value` instead.
 
 The package is ESM-only and needs Node 22 or newer outside the browser. `createFormulon()` is async and loads `formulon.wasm`; call it once per worker or process and keep the returned `Formulon` object, which is frozen and holds `Workbook`, `evaluateFormula`, the function-catalog and locale helpers, and the value tables.
 
 ## Choose an entry point
 
-The package ships two entry points with the same API. `@libraz/formulon` is the default single-threaded build. It uses ordinary memory and loads in a browser without cross-origin isolation. `@libraz/formulon/threads` is the optional pthread build for parallel recalculation; it loads `formulon_threads.wasm`, starts a worker pool, and in a browser needs `SharedArrayBuffer` and cross-origin isolation. The default `formulon-cell` loader uses the serial entry.
+The package ships two entry points with the same API. `@libraz/formulon` is the default single-threaded build. It uses ordinary memory and loads in a browser without cross-origin isolation. `@libraz/formulon/threads` is the optional pthread build for parallel recalculation; it loads `formulon_threads.wasm`, starts a worker pool, and in a browser needs `SharedArrayBuffer`, which requires [cross-origin isolation](#cross-origin-isolation). The default `formulon-cell` loader uses the serial entry.
 
 ```ts
 import createFormulon from '@libraz/formulon/threads'
@@ -41,27 +42,29 @@ Browser success depends on server headers, worker format, and bundler behavior. 
 Only the `@libraz/formulon/threads` entry is built with `-pthread`. Its recalc scheduler spawns Web Workers via Emscripten, and each worker uses `SharedArrayBuffer` to share the WASM heap. The default `@libraz/formulon` entry is single-threaded.
 :::
 
-::: info Glossary: COOP / COEP (Cross-Origin Isolation)
-These HTTP response headers are needed before browsers expose `SharedArrayBuffer`. Set both when loading `@libraz/formulon/threads` or another pthread-backed integration:
-
-```
-Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Embedder-Policy: require-corp
-```
-
-Without them, the `@libraz/formulon/threads` factory fails to instantiate because its pthread pool cannot create the required `SharedArrayBuffer`. The default `@libraz/formulon` factory does not need these headers. The raw WASM loader has no fallback; code calling a pthread-backed factory directly must handle the rejected promise. `formulon-cell` can opt into a stub engine with `preferStub: true` for tests and demos; that behavior belongs to `formulon-cell`. See [formulon-cell](/cell/) for its setup.
-:::
-
 <DiagramFlow
   :steps="[
-    { label: 'Page load', note: 'COOP / COEP come from this response' },
+    { label: 'Page load', note: 'Isolation headers come from this response' },
     { label: 'Choose an entry', note: '@libraz/formulon or its /threads entry' },
     { label: 'Create the module', note: 'Default: serial. /threads: worker pool' },
     { label: 'Workbook.load()', note: 'Bytes in; call dispose() when done' }
   ]"
   label="Browser startup: the page load supplies the headers, you choose the default or threads entry, the module starts serially or with a worker pool, and Workbook.load() takes the workbook bytes"
-  caption="Only the /threads entry needs cross-origin isolation; the default entry runs without COOP / COEP."
+  caption="Only the /threads entry needs cross-origin isolation; the default entry runs without cross-origin isolation."
 />
+
+## Cross-origin isolation {#cross-origin-isolation}
+
+Browsers expose `SharedArrayBuffer` only to a cross-origin isolated page, which is a page whose response carries both of these headers:
+
+```http
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
+
+Two things need the isolation: the `@libraz/formulon/threads` entry, whose pthread pool shares the WASM heap through `SharedArrayBuffer`, and any other pthread-backed integration. The default `@libraz/formulon` entry, Node, and Python do not. Without the headers, the `/threads` factory cannot create its pool and its promise rejects. The raw WASM loader has no fallback, so code that calls a pthread-backed factory directly must handle the rejection. `formulon-cell` can opt into a stub engine with `preferStub: true` for tests and demos; that behavior belongs to `formulon-cell`, see [formulon-cell](/cell/) for its setup.
+
+Every sub-resource the page loads must also be allowed under `require-corp` (same origin, or served with a `Cross-Origin-Resource-Policy` header). Check `crossOriginIsolated` in the page console to confirm the headers took effect.
 
 ## Parallel recalculation
 
@@ -72,25 +75,29 @@ const stats = wb.recalcParallel(0)
 console.log(stats.workerThreadsStarted, stats.cellsEvaluated)
 ```
 
-In a browser the threads entry needs ES module workers and the COOP / COEP headers described above. The scheduler may use fewer workers than requested; `workerThreadsStarted` and `workerThreadsUsed` report how many it started and used.
+In a browser the threads entry needs ES module workers and [cross-origin isolation](#cross-origin-isolation). The scheduler may use fewer workers than requested; `workerThreadsStarted` and `workerThreadsUsed` report how many it started and used.
 
 ## Keep bytes explicit
 
-Pass workbook bytes in and receive workbook bytes out. That keeps the UI layer, upload layer, and persistence layer separate from calculation.
+Pass workbook bytes in and receive workbook bytes out. That keeps the UI layer, upload layer, and persistence layer separate from calculation. `Workbook.load` accepts a `Uint8Array`, any other typed array or `ArrayBufferView`, and an `ArrayBuffer`. A `Blob` or `File` is not bytes yet and throws `TypeError`; read it first with `await blob.arrayBuffer()` and pass the result.
 
 Always call `wb.dispose()` when done. WASM `Workbook` handles wrap native memory; garbage collection reclaims them only as a best-effort fallback. After `dispose()`, `wb.disposed` is `true` and every other call, including calls on the workbook's `Sheet` handles, throws `FormulonError` with `StatusCode.BindingInvalidHandle`.
 
-```ts
-const wb = formulon.Workbook.load(bytes)
+```js run
+import { readFile } from 'node:fs/promises'
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.load(await readFile('input.xlsx'))
 try {
-  wb.recalc()
-  const output = wb.save() // Uint8Array
+  const output = wb.save()
+  console.log(output instanceof Uint8Array) // true
 } finally {
   wb.dispose()
 }
 ```
 
-`Workbook.load` throws `FormulonError` on bad input, and `recalc()` and `save()` throw on failure, so no status check follows a call. Where the runtime supports explicit resource management, `using wb = formulon.Workbook.load(bytes)` replaces the try / finally.
+`Workbook.load` throws `FormulonError` on bad input, and `save()` and `recalc()` throw on failure, so no status check follows a call. In the default `CalcMode.Auto`, a read and `save()` compute pending cells first; `recalc()` is the explicit "compute now". Where the runtime supports explicit resource management, `using wb = formulon.Workbook.load(bytes)` replaces the try / finally.
 
 ::: tip Lifetime patterns
 Wrap the try / finally in a helper (`withWorkbook(bytes, fn)`) so every call site is consistent. Forgetting `dispose()` leaves the memory inside the WASM heap until the garbage collector happens to reclaim the handle, which is best-effort and may never happen before the page reloads.
@@ -98,7 +105,7 @@ Wrap the try / finally in a helper (`withWorkbook(bytes, fn)`) so every call sit
 
 ## Memory limits
 
-The WASM build parses worksheet XML with a DOM parser, one worksheet at a time, so peak parse memory follows the largest worksheet XML part rather than the whole package, and the working set must fit in the 32-bit WASM address space. The Python wheel also runs the engine as WebAssembly and has the same limit. The native CLI switches to a streaming parser above 256 KiB of worksheet XML. Every surface first inflates each worksheet part into memory whole (the zip reader caps this at 100 MiB per entry and 256 MiB per load), so streaming saves the DOM tree but not that buffer.
+The WASM build parses worksheet XML with a DOM parser, one worksheet at a time, so peak parse memory follows the largest worksheet XML part rather than the whole package, and the working set must fit in the 32-bit WASM address space. `wb.getMemoryUsage()` returns an estimate of the bytes the workbook holds, which is the figure to watch against that ceiling. The Python wheel also runs the engine as WebAssembly and has the same limit; see [Threads and memory](/runtimes/python#threads-and-memory) for what that means for a long-running process. The native CLI switches to a streaming parser above 256 KiB of worksheet XML. Every surface first inflates each worksheet part into memory whole (the zip reader caps this at 100 MiB per entry and 256 MiB per load), so streaming saves the DOM tree but not that buffer.
 
 ## Watch the size budget
 
@@ -108,20 +115,19 @@ The WASM build has a strict size budget. Avoid adding dependencies to browser-fa
 
 For Vite, configure ES module workers when importing `@libraz/formulon/threads`:
 
-```ts
-import { defineConfig } from 'vite'
-
-export default defineConfig({
+```js no-run
+// vite.config.js
+export default {
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['@libraz/formulon'] },
   build: {
     target: 'es2022',
     rollupOptions: { external: [/^node:/] }
   }
-})
+}
 ```
 
-The default `@libraz/formulon` entry does not require ES module workers or COOP / COEP headers. For browsers, serve with the headers shown above when the threads entry is enabled. The default `formulon-cell` loader is serial; see [Bundler setup](/cell/bundler) and [Troubleshooting](/start/troubleshooting) when an integration explicitly uses pthread workers.
+The default `@libraz/formulon` entry does not require ES module workers or cross-origin isolation. When the threads entry is enabled, serve the page with the headers in [Cross-origin isolation](#cross-origin-isolation). The default `formulon-cell` loader is serial; see [Bundler setup](/cell/bundler) and [Troubleshooting](/start/troubleshooting) when an integration explicitly uses pthread workers.
 
 ## Read next
 

@@ -1,282 +1,591 @@
 ---
-description: 値の読み取り、書式、日付、ピボット、グラフ、生 XML など、よくある作業の短いレシピ集（JavaScript と Python）。
+description: 値の読み取り、シート全体の取得、日付、ピボット、グラフ、XLSB 保存、キャッシュ値、pandas への受け渡しなど、よくある作業のレシピ集（JavaScript と Python）。
 ---
 
 # よくある作業
 
-よく使う作業を 8 つのレシピにまとめています。どれも JavaScript と Python の両方のコードがあります。各レシピは単独で読めて、そのレシピで書いた内容だけを読み戻します。ピボットのレシピだけは、既存のピボットから始めます。準備は共通です。`formulon` は `createFormulon()` が返すオブジェクト、`wb` はワークブック、`ws` はその最初のシートです。行と列は 0 始まりで、セルは A1 形式の文字列でも指定できます。
+よく使う作業のレシピ集です。どれも JavaScript と Python の両方のコードがあります。コードはすべて、そのまま実行できる完全なプログラムです。JavaScript は ES モジュールで `@libraz/formulon` を、Python は `formulon` を使います（[インストール](/ja/start/install) を参照してください）。行と列は 0 始まりで、セルは A1 形式の文字列でも指定できます。
 
-::: code-group
+計算モードが既定の `Auto` のとき、読み取りの前に保留中のセルが計算されます。書き込みと読み取りの間に `recalc()` を呼ぶ必要はありません。計算モードについては [ワークブックを再計算する](/ja/start/recalculate) を参照してください。
 
-```ts [JavaScript]
+## セルをネイティブ値として読む
+
+`getValue` は、空白なら `null`、それ以外は数値、真偽値、文字列を返します。Excel のエラー（`#DIV/0!` など）は `ExcelError` で返ります。Python では `ws["B2"]` または `ws.get_value("B2")` で読み、数値は `float` です。種別まで区別したいときは、タグ付きの `Value` を返す `getTypedValue` を使います。
+
+JavaScript:
+
+```js run
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  // 以下のレシピのコードはここに置く
+  ws.setValues('A1', [['Item', 'Qty'], ['Widget', 3]])
+  ws.setFormula('C2', '=B2*2')
+  ws.setFormula('D2', '=B2/0')
+
+  console.log(ws.getValue('B2')) // 3
+  console.log(ws.getValue('C2')) // 6
+  console.log(ws.getValue('E9')) // null
+  console.log(String(ws.getValue('D2'))) // #DIV/0!
 } finally {
   wb.dispose()
 }
 ```
 
-```python [Python]
-import formulon
+Python:
+
+```python run
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
+    ws.set_values("A1", [["Item", "Qty"], ["Widget", 3]])
+    ws.set_formula("C2", "=B2*2")
+    ws.set_formula("D2", "=B2/0")
+
+    print(ws["B2"])  # 3.0
+    print(ws["C2"])  # 6.0
+    print(ws["E9"])  # None
+    print(ws["D2"])  # #DIV/0!
 ```
 
-:::
+## ブロックを読み書きする
 
-JavaScript のコードは、この `try` ブロックの中に置きます（`import` の行はファイルの先頭へ移します）。Python のコードは `with` ブロックの中に置きます。ファイルに保存される計算方法の設定（`CalcMode`）があっても、エンジンは自動では計算しません。`Auto` でも、再計算は `recalc()` を呼んだときだけです。
+`setValues` は、数値、文字列、真偽値、`null` の矩形配列をセルから書き込み、`getValues` は範囲を行の配列として読み戻します。`=` で始まる文字列は数式として入力されます。詳しくは [文字列をそのまま文字として入力する](#enter-text-that-must-stay-text) を参照してください。
 
-## 1. セルをネイティブ値として読む
+JavaScript:
 
-`getValue` は `kind` 付きの `Value` を返します。`formulon.toNative(value)` を通すと、`null`、数値、真偽値、文字列のいずれかになります。エラー、配列、参照、ラムダの値はそのまま返るので、数式が失敗しうる場合は `kind` を確認してください。Python では `ws["B2"]` か `value.to_python()` でネイティブ値を読めます。
+```js run
+import createFormulon from '@libraz/formulon'
 
-::: code-group
-
-```ts [JavaScript]
-ws.setValues('A1', [['Item', 'Qty'], ['Widget', 3]])
-ws.setFormula('C2', '=B2*2')
-wb.recalc()
-
-console.log(formulon.toNative(ws.getValue('B2'))) // 3
-console.log(formulon.toNative(ws.getValue('C2'))) // 6
-console.log(formulon.toNative(ws.getValue('E9'))) // null (blank)
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [
+    ['Region', 'Sales'],
+    ['East', 120],
+    ['West', 90],
+  ])
+  console.log(JSON.stringify(ws.getValues('A1:B3'))) // [["Region","Sales"],["East",120],["West",90]]
+} finally {
+  wb.dispose()
+}
 ```
 
-```python [Python]
-ws.set_values("A1", [["Item", "Qty"], ["Widget", 3]])
-ws.set_formula("C2", "=B2*2")
-wb.recalc()
+Python:
 
-print(ws["B2"])  # 3.0
-print(ws.get_value("C2").to_python())  # 6.0
-print(ws["E9"])  # None (blank)
+```python run
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_values("A1", [
+        ["Region", "Sales"],
+        ["East", 120],
+        ["West", 90],
+    ])
+    print(ws["A1:B3"])  # [['Region', 'Sales'], ['East', 120.0], ['West', 90.0]]
 ```
 
-:::
+## シート全体を読む
 
-## 2. ブロックを読み書きする
+`getUsedRange()` は、値か数式を持つセルをすべて含む矩形を返します。空のシートでは `null` です。`iterRows(range?)` は、ネイティブ値の行を 1 行ずつ返します。引数なしなら使用範囲全体を対象にするので、大きさが分からないシートに向いています。
 
-`setValues` は、数値、文字列、真偽値、`null` の矩形配列を、指定したセルから書き込みます。`getValues` は範囲を `Value` の行として読み戻します。`=` で始まる文字列は文字列のままです。数式には `setFormula` を使います。
+JavaScript:
 
-::: code-group
+```js run
+import createFormulon from '@libraz/formulon'
 
-```ts [JavaScript]
-ws.setValues('A1', [
-  ['Region', 'Sales'],
-  ['East', 120],
-  ['West', 90],
-])
-const rows = ws.getValues('A1:B3').map((row) => row.map((v) => formulon.toNative(v)))
-console.log(rows) // [ [ 'Region', 'Sales' ], [ 'East', 120 ], [ 'West', 90 ] ]
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
+
+  const used = ws.getUsedRange()
+  console.log(`${used.lastRow} ${used.lastCol}`) // 2 1
+
+  const rows = [...ws.iterRows()]
+  console.log(JSON.stringify(rows)) // [["Region","Sales"],["East",120],["West",90]]
+} finally {
+  wb.dispose()
+}
 ```
 
-```python [Python]
-ws.set_values("A1", [
-    ["Region", "Sales"],
-    ["East", 120],
-    ["West", 90],
-])
-rows = [[v.to_python() for v in row] for row in ws.get_values("A1:B3")]
-print(rows)  # [['Region', 'Sales'], ['East', 120.0], ['West', 90.0]]
+Python:
+
+```python run
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_values("A1", [["Region", "Sales"], ["East", 120], ["West", 90]])
+
+    used = ws.get_used_range()
+    print(used.last_row, used.last_col)  # 2 1
+
+    rows = list(ws.iter_rows())
+    print(rows)  # [['Region', 'Sales'], ['East', 120.0], ['West', 90.0]]
 ```
 
-:::
+## pandas に行を渡す
 
-## 3. セルの書式を設定する
+pandas は Formulon の依存パッケージではありません。Formulon 側で行を作り、それを渡します。`ws.iter_rows()` はネイティブ値のリストを返し、これは `pandas.DataFrame` が受け取る形です。
 
-`setCellFormat(range, patch)` は、範囲内のすべてのセルについて、数値書式、フォント、塗り、罫線、配置、保護を変更します。省略したキーは現在の値のままで、`null`（Python では `None`）を渡すと、クリアできるキーが消えます。色は `"#RRGGBB"` 形式の文字列です。`getCellFormat(cell)` で書式を読み戻せます。
+```python run
+from formulon import Workbook
 
-::: code-group
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_values("A1", [["Region", "Sales"], ["East", 120], ["West", 90]])
+    header, *body = ws.iter_rows()
 
-```ts [JavaScript]
-import { BorderStyle, HorizontalAlign } from '@libraz/formulon'
-
-ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
-ws.setCellFormat('A1:B1', {
-  font: { bold: true, color: '#FFFFFF' },
-  fill: { fg: '#2F6FED' },
-  alignment: { horizontal: HorizontalAlign.Center },
-  border: { bottom: { style: BorderStyle.Thin, color: '#000000' } },
-})
-ws.setCellFormat('B2:B3', { numberFormat: '#,##0.00' })
-
-console.log(ws.getCellFormat('A1').font.bold) // true
-console.log(ws.getDisplayText('B2').text) // 120.00
+    print(header)  # ['Region', 'Sales']
+    print(body)  # [['East', 120.0], ['West', 90.0]]
 ```
 
-```python [Python]
-from formulon import BorderStyle, HorizontalAlign
+`pandas.DataFrame(body, columns=header)` で、この 2 つの値からデータフレームを作れます。
 
-ws.set_values("A1", [["Region", "Sales"], ["East", 120], ["West", 90]])
-ws.set_cell_format(
-    "A1:B1",
-    font={"bold": True, "color": "#FFFFFF"},
-    fill={"fg": "#2F6FED"},
-    alignment={"horizontal": HorizontalAlign.CENTER},
-    border={"bottom": {"style": BorderStyle.THIN, "color": "#000000"}},
+## 文字列をそのまま文字として入力する {#enter-text-that-must-stay-text}
+
+`setValue`、`setValues`、`ws[...] =` に渡した、`=` で始まる文字列は数式です。`setFormula` と同じ扱いになります。ユーザー入力、CSV、データベースから来た文字列は `setText`（Python は `set_text`）に渡します。`setText` は常に文字列として保存し、数式としては解釈しません。先頭の `+`、`-`、`@` は、どの経路でも文字列です。
+
+JavaScript:
+
+```js run
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setText('A1', '=SUM(1,2)')
+  ws.setValue('A2', '=SUM(1,2)')
+
+  console.log(ws.getValue('A1')) // =SUM(1,2)
+  console.log(ws.getValue('A2')) // 3
+} finally {
+  wb.dispose()
+}
+```
+
+Python:
+
+```python run
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_text("A1", "=SUM(1,2)")
+    ws["A2"] = "=SUM(1,2)"
+
+    print(ws["A1"])  # =SUM(1,2)
+    print(ws["A2"])  # 3.0
+```
+
+## 構文エラーの数式を報告する
+
+構文として読めない数式を渡すと、`FormulonError`（Python は `FormulaSyntaxError`）が投げられ、ワークブックは変わりません。`parseError` が失敗の位置を示します。`start` と `end` は渡したテキストの UTF-16 オフセット、`line` と `column` は 1 始まりです。`#NAME?` は、構文は正しいが未知の名前を参照している数式に使われます。構文エラーを表す値ではありません。
+
+JavaScript:
+
+```js run
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  try {
+    ws.setFormula('A1', '=SUM(')
+  } catch (e) {
+    if (!(e instanceof formulon.FormulonError) || !e.parseError) throw e
+    console.log(`${e.parseError.line}:${e.parseError.column}`) // 1:6
+  }
+} finally {
+  wb.dispose()
+}
+```
+
+Python:
+
+```python run
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb[0]
+    try:
+        ws.set_formula("A1", "=SUM(")
+    except formulon.FormulaSyntaxError as e:
+        print(f"{e.line}:{e.column}")  # 1:6
+```
+
+## セルの書式を設定する
+
+`setCellFormat(range, patch)` は、範囲内のすべてのセルの表示形式、フォント、塗りつぶし、罫線、配置、保護を変更します。省略したキーは現在の値を保ち、`null`（Python は `None`）は消去できるキーを消去します。色は `"#RRGGBB"` 形式の文字列で、`getCellFormat(cell)` で書式を読み戻せます。
+
+JavaScript:
+
+```js run
+import createFormulon, { BorderStyle, HorizontalAlign } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
+  ws.setCellFormat('A1:B1', {
+    font: { bold: true, color: '#FFFFFF' },
+    fill: { fg: '#2F6FED' },
+    alignment: { horizontal: HorizontalAlign.Center },
+    border: { bottom: { style: BorderStyle.Thin, color: '#000000' } },
+  })
+  ws.setCellFormat('B2:B3', { numberFormat: '#,##0.00' })
+
+  console.log(ws.getCellFormat('A1').font.bold) // true
+  console.log(ws.getDisplayText('B2').text) // 120.00
+} finally {
+  wb.dispose()
+}
+```
+
+Python:
+
+```python run
+from formulon import BorderStyle, HorizontalAlign, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_values("A1", [["Region", "Sales"], ["East", 120], ["West", 90]])
+    ws.set_cell_format(
+        "A1:B1",
+        font={"bold": True, "color": "#FFFFFF"},
+        fill={"fg": "#2F6FED"},
+        alignment={"horizontal": HorizontalAlign.CENTER},
+        border={"bottom": {"style": BorderStyle.THIN, "color": "#000000"}},
+    )
+    ws.set_cell_format("B2:B3", number_format="#,##0.00")
+
+    print(ws.get_cell_format("A1").font.bold)  # True
+    print(ws.get_display_text("B2").text)  # 120.00
+```
+
+## 列全体と行全体の書式を設定する
+
+`"B:B"`、`"B:D"`、`"3:5"` のようなスパン文字列で、列全体や行全体を指定できます。範囲が列全体のとき、`setCellFormat` は列そのものに書式を設定するので、あとからそこに入力したセルにも書式が付きます。サイズを変更する呼び出しも同じ文字列を受け取ります。
+
+JavaScript:
+
+```js run
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setColumnWidth('B:D', 12)
+  ws.setCellFormat('D:D', { numberFormat: '0.0%' })
+  ws.setRowHeight('1', 24)
+
+  console.log(ws.getCellFormat('D5').numberFormat) // 0.0%
+} finally {
+  wb.dispose()
+}
+```
+
+Python:
+
+```python run
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_column_width("B:D", 12)
+    ws.set_cell_format("D:D", number_format="0.0%")
+    ws.set_row_height("1", 24)
+
+    print(ws.get_cell_format("D5").number_format)  # 0.0%
+```
+
+## 日付を読み書きする
+
+JavaScript の `Date`（UTC の各成分を使います）と Python の `date`、`datetime`、`time` は、ワークブックの日付システムに従ったシリアル値として保存されます。標準書式のセルには日付の表示形式も付くので、日付として表示されます。`getDate`（Python は `get_date`）はセルを `Date`（`datetime`）として読み戻し、空のセルでは `null`（`None`）を返します。`getValue` が返すのはシリアル値のままです。`wb.formatValue(value, code)` は、セルに触れずに、タグ付きの値を任意の書式コードで整形します。
+
+JavaScript:
+
+```js run
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValue('A1', new Date(Date.UTC(2026, 10, 7, 13, 30)))
+  ws.setCellFormat('A1', { numberFormat: 'yyyy-mm-dd' })
+
+  console.log(ws.getDate('A1').toISOString()) // 2026-11-07T13:30:00.000Z
+  console.log(ws.getValue('A1')) // 46333.5625
+  console.log(ws.getDisplayText('A1').text) // 2026-11-07
+  console.log(wb.formatValue(ws.getTypedValue('A1'), 'd mmm yyyy').text) // 7 Nov 2026
+} finally {
+  wb.dispose()
+}
+```
+
+Python:
+
+```python run
+from datetime import datetime
+
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1"] = datetime(2026, 11, 7, 13, 30)
+    ws.set_cell_format("A1", number_format="yyyy-mm-dd")
+
+    print(ws.get_date("A1"))  # 2026-11-07 13:30:00
+    print(ws["A1"])  # 46333.5625
+    print(ws.get_display_text("A1").text)  # 2026-11-07
+    print(wb.format_value(ws.get_typed_value("A1"), "d mmm yyyy").text)  # 7 Nov 2026
+```
+
+1904 年日付システム（`getDate1904()`）では、すべてのシリアル値が 1,462 日ずれます。`Date` と `datetime` の値は、ワークブックが使うほうの日付システムに従います。
+
+## ピボットテーブルを作って読む
+
+ピボットには、ピボットキャッシュと、シート上のピボットが必要です。キャッシュは元データのフィールドとレコードを持ち、`addPivot` は `anchor` の位置にレポートを配置します。シートのセルには投影されたレポートが入るので、`getValues` で読めます。編集にはピボットのハンドルを使います。すべてのオプションは [ピボットテーブル](/ja/workbook/pivots) を参照してください。
+
+JavaScript:
+
+```js run
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  const data = [['East', 10], ['West', 30], ['East', 5]]
+  ws.setValues('A1', [['Region', 'Amount'], ...data])
+
+  const cache = wb.addPivotCache()
+  cache.setWorksheetSource({ ref: 'A1:B4', sheet: 'Sheet1' })
+  cache.addField('Region')
+  cache.addField('Amount')
+  for (const [region, amount] of data) {
+    const record = cache.addRecord()
+    cache.setRecordValue(record, 0, region)
+    cache.setRecordValue(record, 1, amount)
+  }
+
+  const pivot = ws.addPivot({ name: 'ByRegion', cacheId: cache.cacheId, anchor: 'E1' })
+  const regionField = pivot.addField({ sourceName: 'Region', axis: formulon.PivotAxis.Row })
+  const amountField = pivot.addField({ sourceName: 'Amount', axis: formulon.PivotAxis.Value })
+  pivot.addDataField({
+    name: 'Sum of Amount',
+    fieldIndex: amountField,
+    aggregation: formulon.PivotAggregation.Sum,
+  })
+  console.log(JSON.stringify(ws.getValues('E1:F4'))) // [["Row Labels","Sum of Amount"],["East",15],["West",30],["Grand Total",45]]
+
+  pivot.setFieldSort(regionField, formulon.PivotSortOrder.Descending)
+  pivot.rename('Sales by region')
+  console.log(JSON.stringify(ws.getValues('E2:F3'))) // [["West",30],["East",15]]
+  console.log(ws.listPivots().map((p) => p.name).join()) // Sales by region
+} finally {
+  wb.dispose()
+}
+```
+
+Python:
+
+```python run
+from formulon import (
+    PivotAggregation,
+    PivotAxis,
+    PivotDataFieldInput,
+    PivotFieldInput,
+    PivotInput,
+    PivotSortOrder,
+    Workbook,
 )
-ws.set_cell_format("B2:B3", number_format="#,##0.00")
 
-print(ws.get_cell_format("A1").font.bold)  # True
-print(ws.get_display_text("B2").text)  # 120.00
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    data = [["East", 10], ["West", 30], ["East", 5]]
+    ws.set_values("A1", [["Region", "Amount"], *data])
+
+    cache = wb.add_pivot_cache()
+    cache.set_worksheet_source(ref="A1:B4", sheet="Sheet1")
+    cache.add_field("Region")
+    cache.add_field("Amount")
+    for region, amount in data:
+        record = cache.add_record()
+        cache.set_record_value(record, 0, region)
+        cache.set_record_value(record, 1, amount)
+
+    pivot = ws.add_pivot(PivotInput(name="ByRegion", cache_id=cache.cache_id, anchor="E1"))
+    region_field = pivot.add_field(PivotFieldInput(source_name="Region", axis=PivotAxis.ROW))
+    amount_field = pivot.add_field(PivotFieldInput(source_name="Amount", axis=PivotAxis.VALUE))
+    pivot.add_data_field(
+        PivotDataFieldInput(name="Sum of Amount", field_index=amount_field, aggregation=PivotAggregation.SUM)
+    )
+    print(ws["E1:F4"])  # [['Row Labels', 'Sum of Amount'], ['East', 15.0], ['West', 30.0], ['Grand Total', 45.0]]
+
+    pivot.set_field_sort(region_field, PivotSortOrder.DESCENDING)
+    pivot.rename("Sales by region")
+    print(ws["E2:F3"])  # [['West', 30.0], ['East', 15.0]]
+    print(",".join(p.name for p in ws.list_pivots()))  # Sales by region
 ```
 
-:::
+## グラフを追加して編集する
 
-## 4. 列全体の書式を設定する
+`ws.addChart(...)` は `Chart` ハンドルを返します。既存のグラフは `ws.chart(id)` で取得し、`ws.listCharts()` で一覧できます。編集はハンドルのメソッドで行い、`getData()` は系列を現在のセルの値で解決します。すべてのオプションは [グラフ](/ja/workbook/charts) を参照してください。
 
-スパン文字列で列や行をまとめて指定できます。`"B"`、`"B:D"`、`"3:5"` の形です。最初と最後の添字を取る行・列の呼び出しはスパン文字列も受け付けます。`setCellFormat` は範囲が列全体のとき列そのものに書式を設定するので、あとからそこに入力したセルにも書式が付きます。
+JavaScript:
 
-::: code-group
+```js run
+import createFormulon, { ChartInsertKind, ChartLegendPosition } from '@libraz/formulon'
 
-```ts [JavaScript]
-ws.setColumnWidth('B:D', 12)
-ws.setCellFormat('D:D', { numberFormat: '0.0%' })
-ws.setRowHeight('1', 24)
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A10', [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150]])
+  const chart = ws.addChart({
+    kind: ChartInsertKind.Column,
+    source: 'A10:B12',
+    title: 'Sales',
+    placement: { anchor: { row: 14, col: 0 } },
+  })
+  chart.setTitle('Sales by quarter')
+  chart.setLegend({ position: ChartLegendPosition.Right })
+  chart.setPlot(0, { gapWidth: 80 })
 
-console.log(ws.getCellFormat('D5').numberFormat) // 0.0%
+  console.log(JSON.stringify(Array.from(chart.getData().series[0].values))) // [120,150]
+  console.log(ws.chart(chart.objectId) === chart) // true
+} finally {
+  wb.dispose()
+}
 ```
 
-```python [Python]
-ws.set_column_width("B:D", 12)
-ws.set_cell_format("D:D", number_format="0.0%")
-ws.set_row_height("1", 24)
+Python:
 
-print(ws.get_cell_format("D5").number_format)  # 0.0%
+```python run
+from formulon import ChartInsertKind, ChartLegendPosition, DrawingAnchor, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_values("A10", [["Quarter", "Sales"], ["Q1", 120], ["Q2", 150]])
+    chart = ws.add_chart(
+        ChartInsertKind.COLUMN, "A10:B12", title="Sales", anchor=DrawingAnchor(row=14, col=0),
+    )
+    chart.set_title("Sales by quarter")
+    chart.set_legend(position=ChartLegendPosition.RIGHT)
+    chart.set_plot(0, gap_width=80)
+
+    print(chart.get_data().series[0].values)  # [120.0, 150.0]
+    print(ws.chart(chart.object_id) is chart)  # True
 ```
 
-:::
+## XLSB で保存する
 
-## 5. 日付: シリアル値と表示テキスト
+JavaScript では `save(WorkbookFormat.Xlsb)` が XLSB のバイト列を返します。Python ではパスの拡張子で形式が決まります。`.xlsx` と `.xlsb` を受け付け、それ以外の拡張子は `format=` を指定しない限りエラーになります。
 
-日付は数値です。シリアル値は 1899-12-30 からの日数を数えます。`setNumber` でシリアル値を書き込み、セルに日付書式を設定すると、表示されるテキストを `getDisplayText` で読めます。`wb.formatValue(value, code)` は、セルに触れずに任意の値を書式コードで整形します。シリアル値は、`evaluateFormula` で `DATE(...)` を評価すると簡単に得られます。
+JavaScript:
 
-::: code-group
+```js run
+import { readFile, writeFile } from 'node:fs/promises'
+import createFormulon, { WorkbookFormat } from '@libraz/formulon'
 
-```ts [JavaScript]
-const serial = formulon.toNative(formulon.evaluateFormula('=DATE(2026,11,7)')) // 46333
-ws.setNumber('C2', serial)
-ws.setCellFormat('C2', { numberFormat: 'yyyy-mm-dd' })
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  wb.sheet(0).setValue('A1', 42)
+  await writeFile('book.xlsb', wb.save(WorkbookFormat.Xlsb))
+} finally {
+  wb.dispose()
+}
 
-console.log(ws.getDisplayText('C2').text) // 2026-11-07
-console.log(wb.formatValue(ws.getValue('C2'), 'd mmm yyyy').text) // 7 Nov 2026
+const back = formulon.Workbook.load(await readFile('book.xlsb'))
+try {
+  console.log(back.sheet(0).getValue('A1')) // 42
+} finally {
+  back.dispose()
+}
 ```
 
-```python [Python]
-serial = formulon.evaluate_formula("=DATE(2026,11,7)").to_python()  # 46333.0
-ws.set_number("C2", serial)
-ws.set_cell_format("C2", number_format="yyyy-mm-dd")
+Python:
 
-print(ws.get_display_text("C2").text)  # 2026-11-07
-print(wb.format_value(ws.get_value("C2"), "d mmm yyyy").text)  # 7 Nov 2026
+```python run
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    wb[0]["A1"] = 42
+    wb.save("book.xlsb")
+
+with Workbook.load("book.xlsb") as back:
+    print(back[0]["A1"])  # 42.0
 ```
 
-:::
+## ファイルが持つ値を再計算せずに読む {#read-the-values-a-file-carries-without-recalculating}
 
-シリアル値はワークブックの日付システム（`getDate1904()`）で決まります。1904 年システムでは、すべての日付が 1,462 日ずれます。
+ファイルを読み込むと数式は保留中になり、最初の読み取りか `save` で再計算されます。ファイルに保存されている値をそのまま読むには、読み込み直後に手動計算へ切り替えます。すると読み取りはキャッシュ値を返し、ファイルに値がなければ `null` を返します。`setCalcOnSave(false)` を併用すると、`save` はキャッシュ値を変えずに書き出します。最後に Excel が計算したファイルを、そのまま保つ用途に向いています。
 
-## 6. ピボットテーブルをハンドルで編集する
+JavaScript:
 
-`ws.pivot(ref)` は、名前またはインデックスで指定したピボットの `Pivot` ハンドルを返し、編集はすべてそのメソッドで行います。フィールドは、`addField` が返したインデックスで指定します。シートのセルには投影されたレポートが入っているので、編集後の結果は `getLayout()` で読めます。ピボットとキャッシュの作成は [PivotTable](/workbook/pivots) にあります。
+```js run
+import { readFile, writeFile } from 'node:fs/promises'
+import createFormulon, { CalcMode } from '@libraz/formulon'
 
-::: code-group
+const formulon = await createFormulon()
+const seed = formulon.Workbook.createDefault()
+try {
+  const ws = seed.sheet(0)
+  ws.setValue('A1', 2)
+  ws.setFormula('B1', '=A1*10')
+  await writeFile('cached.xlsx', seed.save())
+} finally {
+  seed.dispose()
+}
 
-```ts [JavaScript]
-import { PivotReportLayout, PivotSortOrder } from '@libraz/formulon'
+const wb = formulon.Workbook.load(await readFile('cached.xlsx'))
+try {
+  wb.setCalcMode(CalcMode.Manual)
+  wb.setCalcOnSave(false)
+  const ws = wb.sheet(0)
+  ws.setValue('A1', 3)
 
-const pivot = ws.pivot('SalesSummary')
-pivot.setFieldSort(0, PivotSortOrder.Descending) // field 0 is Region
-pivot.setGrandTotals({ rows: false })
-pivot.setReportLayout(PivotReportLayout.Tabular)
-pivot.rename('Sales by region')
-
-console.log(ws.listPivots().map((p) => p.name)) // [ 'Sales by region' ]
-console.log(pivot.getGrandTotals()) // { rows: false, columns: true }
+  console.log(ws.getValue('B1')) // 20
+  await writeFile('unchanged.xlsx', wb.save())
+} finally {
+  wb.dispose()
+}
 ```
 
-```python [Python]
-from formulon import PivotReportLayout, PivotSortOrder
+Python:
 
-pivot = ws.pivot("SalesSummary")
-pivot.set_field_sort(0, PivotSortOrder.DESCENDING)  # field 0 is Region
-pivot.set_grand_totals(rows=False)
-pivot.set_report_layout(PivotReportLayout.TABULAR)
-pivot.rename("Sales by region")
+```python run
+from formulon import CalcMode, Workbook
 
-print([p.name for p in ws.list_pivots()])  # ['Sales by region']
-print(pivot.get_grand_totals())  # PivotGrandTotals(rows=False, columns=True)
+with Workbook.create_default() as seed:
+    seed[0]["A1"] = 2
+    seed[0].set_formula("B1", "=A1*10")
+    seed.save("cached.xlsx")
+
+with Workbook.load("cached.xlsx") as wb:
+    wb.set_calc_mode(CalcMode.MANUAL)
+    wb.set_calc_on_save(False)
+    ws = wb[0]
+    ws["A1"] = 3
+
+    print(ws["B1"])  # 20.0
+    wb.save("unchanged.xlsx")
 ```
 
-:::
+`recalc()` は、どちらのモードでも、保留中のセルを好きなタイミングで計算します。
 
-## 7. グラフをハンドルで編集する
-
-`ws.addChart(...)` は `Chart` を返します。既存のグラフは `ws.chart(id)` で取得し、`ws.listCharts()` で一覧できます。編集はハンドルのメソッドで行い、`getData()` は系列を現在のセルの値に対して解決します。オプションの全体は [グラフ](/workbook/charts) を参照してください。
-
-::: code-group
-
-```ts [JavaScript]
-import { ChartInsertKind, ChartLegendPosition } from '@libraz/formulon'
-
-ws.setValues('A10', [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150]])
-const chart = ws.addChart({
-  kind: ChartInsertKind.Column,
-  source: 'A10:B12',
-  title: 'Sales',
-  placement: { anchor: { row: 14, col: 0 } },
-})
-chart.setTitle('Sales by quarter')
-chart.setLegend({ position: ChartLegendPosition.Right })
-chart.setPlot(0, { gapWidth: 80 })
-
-console.log(Array.from(chart.getData().series[0].values)) // [ 120, 150 ]
-console.log(ws.chart(chart.objectId) === chart) // true
-```
-
-```python [Python]
-from formulon import ChartInsertKind, ChartLegendPosition, DrawingAnchor
-
-ws.set_values("A10", [["Quarter", "Sales"], ["Q1", 120], ["Q2", 150]])
-chart = ws.add_chart(
-    ChartInsertKind.COLUMN, "A10:B12", title="Sales", anchor=DrawingAnchor(row=14, col=0),
-)
-chart.set_title("Sales by quarter")
-chart.set_legend(position=ChartLegendPosition.RIGHT)
-chart.set_plot(0, gap_width=80)
-
-print(chart.get_data().series[0].values)  # [120.0, 150.0]
-print(ws.chart(chart.object_id) is chart)  # True
-```
-
-:::
-
-## 8. 型付き API で足りないときは生 XML を使う
-
-`<sheetPr>` のタブの色のように、型付きのアクセサがないワークシート要素があります。`*Xml` メソッドは、要素 1 つ分を丸ごと読み書きします。`getSheetPrXml`、`getPageSetupXml`、`getAutoFilterXml` などは要素がなければ `null` を返し、`null` を渡すと要素を削除します。`<sheetPr>` の置き換えは全体の置き換えです。すでに `<sheetPr>` があるシートでは、`getSheetPrXml` が返した内容から始めてください。
-
-::: code-group
-
-```ts [JavaScript]
-console.log(ws.getSheetPrXml()) // null
-ws.setSheetPrXml('<sheetPr><tabColor rgb="FF2F6FED"/></sheetPr>')
-console.log(ws.getSheetPrXml()) // <sheetPr><tabColor rgb="FF2F6FED"/></sheetPr>
-```
-
-```python [Python]
-print(ws.get_sheet_pr_xml())  # None
-ws.set_sheet_pr_xml('<sheetPr><tabColor rgb="FF2F6FED"/></sheetPr>')
-print(ws.get_sheet_pr_xml())  # <sheetPr><tabColor rgb="FF2F6FED"/></sheetPr>
-```
-
-:::
-
-まず型付きの呼び出しを探してください。たとえば `setPageSetup` は `fitToPage` を書き込むので、`<sheetPr>` の断片は要りません。断片は、名前の正しい整形式の要素でなければならず、エンジンは保存時にそのまま保持します。
-
-各呼び出しの載っている場所は、[WASM API](/api/wasm)、[Python API](/api/python)、[ワークブック操作](/workbook/operations)、[グラフ](/workbook/charts)、[PivotTable](/workbook/pivots) を参照してください。
+各呼び出しの解説先は、[WASM API](/ja/api/wasm)、[Python API](/ja/api/python)、[ワークブック操作](/ja/workbook/operations)、[グラフ](/ja/workbook/charts)、[ピボットテーブル](/ja/workbook/pivots) です。

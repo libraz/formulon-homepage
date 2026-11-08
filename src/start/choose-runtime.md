@@ -14,12 +14,18 @@ The surface decides packaging, memory lifetime, deployment, and how host errors 
 | --- | --- | --- |
 | WebAssembly | Browser apps, workers, Node services | `@libraz/formulon` |
 | Native Node | Node services that can build or stage a `.node` addon | `@libraz/formulon-native` (built from a source checkout, not on npm) |
-| Python | Notebooks, batch jobs, data pipelines | `formulon` |
-| CLI | Shell scripts, CI checks, workbook inspection | GitHub Releases |
+| Python | Notebooks, batch jobs, data pipelines | `formulon` (Python 3.10 or later) |
+| CLI | Shell scripts, CI checks, workbook inspection | GitHub Releases (`formulon --version` reports the build) |
 | MCP | AI agents that open, edit and save workbooks | `@libraz/formulon-mcp` |
 | C ABI | Host applications and custom bindings | repository build |
 
 Pick the highest-level surface that fits your deployment. Drop to the C ABI only when you need a binding that is not already packaged.
+
+JavaScript (WASM and Native Node) and Python share one API: the same calls, snake_case in Python, with reads returning native values. The surfaces differ in what surrounds it:
+
+- **WASM** runs serially by default; `@libraz/formulon/threads` adds parallel recalculation on a cross-origin isolated page.
+- **Python** runs one WASM instance per process. Calls are serialized and memory is not returned while the process lives, so use `multiprocessing` for parallel work, with each process holding its own workbooks.
+- **CLI** evaluates a formula (`eval`, optionally against a file with `--in`), recalculates a file (`recalc`), and prints snapshots (`dump`, `paginate`). It cannot edit a cell; a syntax error in `eval` exits 65.
 
 ## Decision guide
 

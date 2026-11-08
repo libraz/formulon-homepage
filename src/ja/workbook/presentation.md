@@ -10,7 +10,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 | 層 | 例 | Formulon の API |
 | --- | --- | --- |
-| 保存値 | `0.25` | `ws.getValue()` |
+| 保存値 | `0.25` | `ws.getValue()`（ネイティブ値。型付きは `getTypedValue()`） |
 | 表示形式 | `0%` | `ws.getCellFormat()` が書式コードを読み、`ws.setCellFormat()` が変更する |
 | 表示用テキスト | `25%` | `ws.getDisplayText()` または `wb.formatValue()` |
 | セルの描画 | UI 上の文字列、塗りつぶし、枠線、選択状態 | [formulon-cell](/ja/cell/) のようなホスト側のレンダラー |
@@ -54,6 +54,8 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 ## テーマと有効なスタイル
 
 `wb.getThemeColors()` は 12 色のテーマカラーと、テーマパーツ、既定テーマ、解析不能なテーマのどれを使ったかを示す `ThemeSource` を返し、`wb.getThemeFonts()` は主要フォントと本文フォントを返します。テーマパーツがない場合の現在の Office 既定値は、アクセント 1 が `#156082`、主要 Latin フォントが `Aptos Display`、本文 Latin フォントが `Aptos Narrow`、主要 East Asian フォントが `游ゴシック Light`、本文 East Asian フォントが `游ゴシック` です。`wb.setThemeColors` と `wb.setThemeFonts` でワークブックのテーマを更新でき、`wb.clearTheme()` はカスタムテーマパーツとそのリレーションシップを削除して、次回の読み取りで既定テーマへ戻します。Excel が保存時に独自のテーマパーツを追加する場合があります。`wb.resolveColor(spec, context)` は RGB、テーマ、インデックス、自動色を ARGB に解決します。`ColorContext` によって、フォント、塗りつぶし、枠線での自動色の意味が決まります。
+
+レコード内の色は `Color`（`kind`、`rgb`、`theme`、`tint`、`indexed`）で、`rgb` は `0xAARRGGBB` の数値です。テーマ色やインデックス色は `resolveColor` が描画色にするまで参照のまま保たれます。色を入力として受け取る箇所では、`'#RRGGBB'` または `'#AARRGGBB'` の文字列も使えます。タブの色には専用の組があり、`ws.getTabColor()` は `Color` か `null` を返し、`ws.setTabColor(color)` は `null` で色を外します。Python では `get_tab_color()` と `set_tab_color()` です。
 
 テーマはスクリプトごとのフォールバックフォントも主要・本文のフォントセットごとに持ちます。`wb.getThemeScriptFont({ major, script })` は 1 項目を読み取り（セットにそのスクリプトがなければ `null`）、`wb.setThemeScriptFont({ major, script, typeface })`（Python は `get_theme_script_font(major=..., script=...)` / `set_theme_script_font(major=..., script=..., typeface=...)`）は他の項目を保持したまま 1 項目を更新し、未知の 4 文字スクリプトは末尾に追加します。East Asian フォントが明示されていない場合だけ、報告されるフォントは `Jpan` へフォールバックします。明示的な設定がある場合はそちらが優先されます。テーマパーツがないワークブックで最初に呼ぶと、既定の全リストを持つテーマを作成します。スクリプトは 4 文字の ASCII 英字、書体名は空でない文字列で指定し、満たさない場合は `StatusCode.InvalidArgument` が投げられます。
 

@@ -23,8 +23,9 @@ WASM、Native Node、Python wheel、CLI バイナリを、コアの同じ Git �
 - [ ] 兄弟チェックアウトからコア WASM と cell パッケージをステージングした後、`yarn demos:prepare` でホームページのデモ用スナップショットを更新し、`vendor/manifest.json` のソースコミット、ソース差分 SHA-256、アーカイブ SHA-256 を確認する。その後 `yarn check:demos` と、兄弟チェックアウトなしの通常のホームページビルドを実行する
 - [ ] ビルドディレクトリで `ctest -R RegistryCatalog.CoverageReport -V` を実行し、変化があれば [数式カバレッジ](/ja/compatibility/formula-coverage) を更新（診断専用で常に成功し、カバレッジ比率は標準出力に出ます）
 - [ ] [互換性](/ja/compatibility/) のステータス表現を確認
-- [ ] 変更履歴とドキュメントバージョンの更新
+- [ ] 変更履歴と `src/data/facts.json` の `docsVersion` を更新します。ドキュメントのバージョンは、サイトが `docsVersion` から展開するプレースホルダー `{{ DOCS_VERSION }}` として 1 か所だけに書き、関数の個数も同じファイルから取得します。どのページにもリテラルでは書きません
 - [ ] `docsVersion` を更新後、`yarn gen:api --ref <core-commit>` で同じコアコミットから API 一覧を再生成し、`yarn check:api` を実行します。公開前もパッケージ依存は公開済みバージョンに保ちます
+- [ ] ステージ済みのパッケージに対して `make docs-snippets FORMULON_DOCS_DIR=<homepage>/src` を実行し、ビルド後に `yarn check:docs` を実行します
 
 ## 各ステップで防げること
 
@@ -40,6 +41,7 @@ WASM、Native Node、Python wheel、CLI バイナリを、コアの同じ Git �
 | `RegistryCatalog.CoverageReport` | ドキュメントの関数数が古いまま |
 | 互換性監査 | 成り立たなくなった「Excel 互換」という表現 |
 | 変更履歴 / ドキュメント | アップグレード後にユーザーが驚く差分 |
+| `make docs-snippets` | パッケージに対して動かなくなったドキュメントの例 |
 
 ::: warning パッケージビルドだけでは実行環境間の一致を確認できません
 リリース前にパリティ検証とバインディングのスモークテストを実行してください。利用可能な実行環境間の一致と、ホスト側の型変換・リソース管理を確認できます。
@@ -50,6 +52,7 @@ WASM、Native Node、Python wheel、CLI バイナリを、コアの同じ Git �
 - [ ] develop の CI 成功後に main を fast-forward し、main の CI 成功後に注釈付きタグを付けて push します（`git tag -a vX.Y.Z -m "Release vX.Y.Z"` の後に `git push origin vX.Y.Z`）。タグで `release.yml` が起動し、Trusted Publishing で npm と PyPI を公開し、GitHub Actions のワークフロー認証情報で GitHub Release と CLI アセットを作成します。
 - [ ] 同じタグで別に起動する `prebuild.yml` を確認します。`release-bundle` ジョブがビルド済みアドオンを `formulon-native-bundle` アーティファクトにまとめます。`@libraz/formulon-native` の npm 公開は手動で行います。
 - [ ] タグを作成したら、公開済み C ABI のベースラインをそのタグに合わせて更新します（`python3 tools/dev/gen_c_abi_baseline.py vX.Y.Z`）。以降の ABI 変更はこのリリースを基準に検査されます。
+- [ ] タグを作成したら、ホームページで `node scripts/gen-api-reference.mjs --check --release` を実行します。API のスナップショットがタグ付きのコミットでなければ失敗します
 - [ ] ホームページの `docsVersion` をドキュメントが対象とするソースのバージョンに合わせます。未公開の機能は Git 管理外のローカルスナップショットで確認します（`yarn test:local` と `yarn build:local`）。コア、`formulon-cell`、`formulon-cell-vue` の公開後にレジストリ依存を更新し、ロックファイルを再生成して、ローカルのエイリアスを使わずにテストとビルドを実行します。デプロイ前に、画面に表示される実行バージョンと言語切り替えデモを公開パッケージで確認してください。
 - [ ] 互換性報告を監視し、適切な Oracle データ / プロファイルに振り分けます
 

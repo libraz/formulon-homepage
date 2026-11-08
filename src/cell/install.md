@@ -5,7 +5,7 @@ description: Install and mount the formulon-cell spreadsheet UI kit.
 
 # Install
 
-The current cell packages use `@libraz/formulon@0.18.0` and require Node.js 22 or later.
+The cell packages depend on `@libraz/formulon` and require Node.js 22 or later.
 
 Install the core package and its `zustand` peer dependency:
 

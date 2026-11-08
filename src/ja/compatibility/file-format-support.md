@@ -35,7 +35,7 @@ description: '.xlsx と .xlsb の機能ごとに、Formulon が読み込み、�
   ] }
 ]" />
 
-CLI は `-o` のファイル拡張子で出力コンテナを選びます。バインディングは `save(format)`（Python では `save(format=...)`）に渡す `WorkbookFormat` で選びます。省略時は XLSX です。Python の `save(path)` は `format` がないとき、`.xlsb` の拡張子でも XLSB を選びます。読み込みはパッケージの内容を調べるため、入力ファイルの拡張子では形式を決めません。
+`formulon recalc` は `-o` の拡張子で出力コンテナを選びます。拡張子は `.xlsx` か `.xlsb` で、それ以外の名前には `--format xlsx|xlsb` が必要です（指定がなければ終了コード 64）。バインディングは `save(format)`（Python では `save(format=...)`）に渡す `WorkbookFormat` で選びます。省略時は XLSX です。Python の `save(path)` は `.xlsx` か `.xlsb` の拡張子から形式を選び、それ以外の拡張子は `format=` を指定しない限り拒否します。JavaScript では `save('xlsb')` で XLSB を書き出します。読み込みはパッケージの内容を調べるため、入力ファイルの拡張子では形式を決めません。
 
 ## 読み込みの上限
 

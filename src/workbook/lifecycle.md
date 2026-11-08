@@ -4,16 +4,16 @@ description: 'Follow a workbook from open to save: load .xlsx or .xlsb bytes, ed
 
 # Workbook Lifecycle
 
-Most Formulon integrations follow the same lifecycle: open bytes, mutate, recalculate, read or save. Knowing where each step happens helps separate calculation responsibilities from IO, UI, and persistence.
+Most Formulon integrations follow the same lifecycle: open bytes, mutate, read or save, with the recalculation in between. Knowing where each step happens helps separate calculation responsibilities from IO, UI, and persistence.
 
 <DiagramFlow :steps="[
   { label: 'Open workbook bytes', note: 'XLSX or XLSB, sniffed from content' },
   { label: 'Parse workbook model', note: 'sheets · cells · styles · names' },
   { label: 'Apply edits', note: 'values, formulas, structure' },
   { label: 'Update dependency graph', note: 'forward and reverse edges' },
-  { label: 'Recalculate', note: 'evaluates the dirty cells' },
-  { label: 'Read or save', note: 'cached values, or bytes' }
-]" label="Workbook lifecycle: open bytes, parse the model, apply edits, update the dependency graph, recalculate, then read values or save bytes" caption="Edits only mark cells dirty; values are current again only after the host recalculates." />
+  { label: 'Recalculate', note: 'before a read or save, or on recalc()' },
+  { label: 'Read or save', note: 'values, or bytes' }
+]" label="Workbook lifecycle: open bytes, parse the model, apply edits, update the dependency graph, recalculate, then read values or save bytes" caption="Edits only mark cells dirty; values are current again once the engine calculates, on the next read or save in Auto mode or on recalc()." />
 
 ::: info Glossary: workbook model
 The in-memory representation of a workbook after parsing — sheets, cells, styles, defined names, tables, and the engine state that drives recalculation. Host APIs operate on this model rather than on raw file bytes.
@@ -30,40 +30,66 @@ import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createForProfile('mac-365-ja_JP')
-console.log(wb.getExcelProfileId(), wb.getFont(0).name) // mac-365-ja_JP 游ゴシック
+console.log(wb.getProfileId(), wb.ooxml.getFont(0).name) // mac-365-ja_JP 游ゴシック
 ```
 
 ```python [Python]
 from formulon import Workbook
 
 with Workbook.create_for_profile("mac-365-ja_JP") as wb:
-    print(wb.get_excel_profile_id(), wb.get_font(0).name)  # mac-365-ja_JP 游ゴシック
+    print(wb.get_profile_id(), wb.ooxml.get_font(0).name)  # mac-365-ja_JP 游ゴシック
 ```
 
 :::
 
 Native Node exposes the same `Workbook` through the `createFormulon()` of its staged entry; see [Native Node](/runtimes/node-native).
 
-`wb.setExcelProfileId()` / `wb.set_excel_profile_id()` on a loaded workbook changes the runtime Excel profile and dirties dependent state. It does not apply the new-workbook fonts, sheet names, margins, or other template defaults.
+`wb.setProfileId()` / `wb.set_profile_id()` on a loaded workbook changes the runtime Excel profile and dirties dependent state. It does not apply the new-workbook fonts, sheet names, margins, or other template defaults.
 
 ## Open
 
-Load `.xlsx` or `.xlsb` bytes with `Workbook.load`. The format is detected from the package contents, not from a file name. A load that fails throws `FormulonError`: empty input is `StatusCode.InvalidArgument`, and bytes that are not a ZIP package throw a `StatusCode.Io*` code. Python's `Workbook.load` also accepts a path or a binary file object, and raises `FormulonError` (an `InvalidArgumentError` for empty input):
+Load `.xlsx` or `.xlsb` bytes with `Workbook.load`, which takes a `Uint8Array`, a Node `Buffer` or an `ArrayBuffer` (read a `Blob` with `await blob.arrayBuffer()`). The format is detected from the package contents, not from a file name. A load that fails throws `FormulonError`: empty input is `StatusCode.InvalidArgument`, and bytes that are not a ZIP package throw a `StatusCode.Io*` code. Python's `Workbook.load` also accepts a path or a binary file object, and raises `FormulonError` (an `InvalidArgumentError` for empty input):
 
 ::: code-group
 
-```ts [JavaScript]
-using wb = formulon.Workbook.load(bytes) // throws FormulonError on failure
+```js [JavaScript]
+import createFormulon, { StatusCode } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+let bytes
+{
+  using source = formulon.Workbook.createDefault()
+  bytes = source.save()
+}
+
+using wb = formulon.Workbook.load(bytes)
+console.log(wb.listSheets().length) // 1
+
+try {
+  formulon.Workbook.load(new Uint8Array(0))
+} catch (e) {
+  console.log(e.name, e.code === StatusCode.InvalidArgument) // FormulonError true
+}
 ```
 
 ```python [Python]
-with Workbook.load(blob) as wb:  # raises FormulonError on failure
-    ...
+from formulon import FormulonError, InvalidArgumentError, Workbook
+
+with Workbook.create_default() as source:
+    blob = source.save()
+
+with Workbook.load(blob) as wb:
+    print(len(wb))  # 1
+
+try:
+    Workbook.load(b"")
+except InvalidArgumentError as e:
+    print(isinstance(e, FormulonError))  # True
 ```
 
 :::
 
-The reader builds the model from cells, formulas, styles, defined names, tables, comments, hyperlinks, merges, validations, conditional formats, pivot caches, and external-link tables. Parts it does not model are kept as passthrough bytes so the file round-trips. Loading computes nothing: a pivot cache is not rebuilt from its source range, and an external reference such as `[1]Sheet1!A1` reads the values cached in the file. Formulon never opens the source workbook or fetches a network target. See [File formats](/workbook/file-formats) for what each format preserves.
+The reader builds the model from cells, formulas, styles, defined names, tables, comments, hyperlinks, merges, validations, conditional formats, pivot caches, and external-link tables. Parts it does not model are kept as passthrough bytes so the file round-trips; `wb.ooxml.listPassthroughs()` / `wb.ooxml.list_passthroughs()` lists their paths. Loading computes nothing yet: formulas are marked pending, and a pivot cache is not rebuilt from its source range, and an external reference such as `[1]Sheet1!A1` reads the values cached in the file. Formulon never opens the source workbook or fetches a network target. See [File formats](/workbook/file-formats) for what each format preserves.
 
 ::: warning WASM workbook handles wrap native memory
 WASM `Workbook` instances own C++ memory allocated inside the WASM heap and must be released with `wb.dispose()`, or a `using wb = ...` declaration, once you are done. `dispose()` is idempotent; after it, `wb.disposed` is `true` and every call on the workbook or on one of its `Sheet` handles throws `FormulonError` with `StatusCode.BindingInvalidHandle`. Both npm packages may also release a workbook the caller forgot when the garbage collector reclaims it, but that is best-effort: the collector can run late or never, so call `dispose()` when memory must come back at a known point. Python's `with Workbook.load(...)` block calls `close()` for you, and a closed workbook raises `WorkbookClosedError`. CLI processes need no cleanup.
@@ -75,36 +101,44 @@ Cells, formulas, sheet structure, defined names, tables, styles, and many other 
 
 ## Recalculate
 
-When edits have been applied, calling `wb.recalc()` brings all dirty cached values back in sync with formulas. `ws.recalcViewport(rect)` updates only the dirty formula cells needed for the requested output rectangle of one sheet and leaves unrelated dirty cells pending. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) reports whether edits have been made since the last full recalculation; a workbook with formulas reports `true` right after `load`, and `recalcViewport` does not clear it. See [Recalculation](/workbook/recalculation) for the dependency closure, volatile functions, and iterative calculation.
+In the default Auto calc mode the engine computes pending cells itself: before a value read and before `save()`. `wb.recalc()` computes them at a chosen moment and is what Manual mode relies on. `ws.recalcViewport(range)` updates only the pending formula cells needed for the requested output range of one sheet and leaves unrelated pending cells for later. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) reports whether edits have been made since the last full calculation; a workbook with formulas reports `true` right after `load`, and `recalcViewport` does not clear it. See [Recalculation](/workbook/recalculation) for the calc modes, volatile functions, dependency closure, and iterative calculation.
 
 ## Read or save
 
-When every formula cache must be current, run a successful full `recalc()` before reading or saving. `save()` writes the current workbook state; it does not recalculate on its own, and a partial recalculation can leave unrelated formula caches stale. After a successful full recalculation, the host can read calculated values directly:
+A read returns a current value without a preceding `recalc()`. `save()` computes pending cells first, so the saved bytes hold formula and cached-value pairs for downstream consumers that do not run a calculation engine:
 
 ::: code-group
 
-```ts [JavaScript]
+```js [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-wb.recalc()
-const value = ws.getValue('A1') // { kind: ValueKind.Number, number: ... }
+ws.setNumber('A1', 4)
+ws.setFormula('B1', '=A1*A1')
+console.log(ws.getValue('B1')) // 16
+const saved = wb.save() // Uint8Array
+console.log(saved.length > 0) // true
 ```
 
 ```python [Python]
-with Workbook.load(blob) as wb:
-    wb.recalc()
-    value = wb[0].get_value("A1")
-    saved = wb.save()
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1"] = 4
+    ws["B1"] = "=A1*A1"
+    print(ws["B1"])  # 16.0
+    saved = wb.save()  # bytes
+    print(len(saved) > 0)  # True
 ```
 
 :::
 
-…or save the entire workbook back to bytes:
+`wb.save(formulon.WorkbookFormat.Xlsb)` writes XLSB in JavaScript. Python's `wb.save("out.xlsx")` writes a file and picks the format from the `.xlsx` or `.xlsb` extension; any other extension needs `format=`, and `save()` without a path returns bytes. To read the values a file stores instead of recomputing them, or to save stored values unchanged, set Manual mode and turn off `calcOnSave`; see [Reading the values stored in a file](/workbook/recalculation#reading-the-values-stored-in-a-file).
 
-```ts
-const saved = wb.save() // Uint8Array; wb.save(formulon.WorkbookFormat.Xlsb) writes XLSB; Python wb.save("out.xlsb") picks XLSB from the extension
-```
-
-After a successful full recalculation, the saved bytes contain formula / cached-value pairs for downstream consumers that do not run a calculation engine.
+Iterating a workbook yields its sheets (`for (const ws of wb)` in JavaScript, `for ws in wb` in Python), and `ws.getUsedRange()` / `get_used_range()` returns the rectangle of populated cells, or `null` (`None`) for an empty sheet.
 
 ## Threading and reuse
 
@@ -112,7 +146,7 @@ After a successful full recalculation, the saved bytes contain formula / cached-
 
 - The default `@libraz/formulon` WASM package is single-threaded and needs no cross-origin isolation. `recalcParallel()` still works there and returns stats with `workerThreadsStarted: 0`. Import `@libraz/formulon/threads` for pthread workers; a browser deployment then needs COOP/COEP headers.
 - `@libraz/formulon-native` is built with pthreads.
-- Python recalculates serially.
+- Python recalculates serially. The process runs one WASM instance: calls from different threads are serialized, memory the instance grew is not returned, the address space is 32-bit, and a trap makes every open workbook unusable. Use `multiprocessing`, with each process owning its workbooks, for parallel work.
 - The CLI is serial unless `recalc` is given `--threads`.
 
 A `Workbook` handle is **not safe to share across threads or workers**. If a host needs concurrent recalculation, give each worker its own `Workbook` instance:

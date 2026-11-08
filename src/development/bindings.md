@@ -35,12 +35,12 @@ A thin per-host layer that translates host types (`Uint8Array`, `bytes`, `bytear
 
 - Convert host buffers to workbook bytes accepted by the C ABI.
 - Manage workbook handles and lifetimes (`dispose()` in WASM, context manager in Python, `dispose()` plus GC fallback in Native Node, CLI process lifetime, MCP session lifetime).
-- Convert spreadsheet values to host values, preserving `ValueKind` so cell errors remain values rather than exceptions.
+- Convert spreadsheet values to host values (native numbers, strings, `ExcelError`, dates, colours), keeping the tagged `Value` available so cell errors remain values rather than exceptions.
 - Surface calculation and IO errors without losing spreadsheet error values.
 - Accept an A1 string or `(row, col)` for every cell argument and `'A1:B2'` for every rectangle, read every collection with one `list*` method, and resolve a table, pivot, rule or protected-range name to its index. These conveniences live in the binding facade; the C ABI keeps numeric indexes.
 - Expose the function and structural API documented under [API](/api/) per host.
 
-Locale behavior stays in the core. The C ABI and the JS/Python bindings pass full Excel profile ids for profile selection, function-name translation, formula localization, and locale facts. Human-readable function metadata remains a host concern and is locale-invariant in the engine catalog.
+Locale behavior stays in the core. The C ABI and the JS/Python bindings pass full Excel profile ids (`ProfileId`) for profile selection, function-name translation, formula localization, and locale facts. Human-readable function metadata remains a host concern and is locale-invariant in the engine catalog.
 
 ## Non-responsibilities
 
@@ -61,11 +61,31 @@ The npm WASM binding publishes a single-threaded `@libraz/formulon` entry and a 
 
 | Binding | Host idioms it handles | What it never touches |
 | --- | --- | --- |
-| WASM | `Uint8Array`, status-bearing return values, `ValueKind` enum, async module factory, serial or pthread entry selection | Function semantics, file parsing, calculation graph |
-| Native Node | N-API `Buffer`, sync API shape, `dispose()` and `getMemoryUsage()` | Function semantics, file parsing, calculation graph |
-| Python | `bytes`, context manager, `FormulonError`, `Value.to_python()` | Function semantics, file parsing, calculation graph |
+| WASM | `ArrayBuffer` and typed arrays, native value reads, `ExcelError`, status-bearing return values, async module factory, serial or pthread entry selection | Function semantics, file parsing, calculation graph |
+| Native Node | N-API `Buffer`, native value reads, sync API shape, `dispose()` and `getMemoryUsage()` | Function semantics, file parsing, calculation graph |
+| Python | `bytes`, context manager, `FormulonError`, native value reads, `ExcelError`, `FormulaSyntaxError` | Function semantics, file parsing, calculation graph |
 | CLI | `argv`, stdin / stdout / stderr, exit codes | Function semantics, file parsing, calculation graph |
 | MCP | JSON inputs / outputs, session map, allowlist dispatch | Function semantics, file parsing, calculation graph |
+
+## Value contract
+
+Every binding follows the same contract at the value boundary. The JavaScript packages and Python share one shape; the C ABI is the tagged form underneath.
+
+| Topic | JavaScript (WASM, Native Node) | Python | C ABI |
+| --- | --- | --- | --- |
+| Reads | `getValue`, `getValues`, `evaluateFormula` return `null`, number, boolean, string, `ExcelError` or a 2-D array | `ws["A1"]`, `get_value`, `evaluate_formula` return the same shapes; numbers are `float` | `fm_value_t` with a `kind` |
+| Tagged reads | `getTypedValue`, `evaluateTypedFormula` return a `Value` | `get_typed_value`, `evaluate_typed_formula` | the `fm_value_t` itself |
+| Excel error | `ExcelError` with `code` and `toString()` | `ExcelError` with `code` and `str()` | `FM_VAL_ERROR` with the code ordinal |
+| Dates | `setValue(cell, new Date(...))` stores a serial (UTC components, date1904 honored); `getDate(cell)` reads a `Date` back | `date`, `datetime` and `time` store serials; `get_date` reads a `datetime` back | serial numbers only |
+| Colours | input `ColorInput` (`'#RRGGBB'`, `'#AARRGGBB'` or `Color`); output `Color { kind, rgb, theme, tint, indexed }` with `rgb` as an AARRGGBB number | same shape | `fm_color_spec_t` |
+| Part-level members | `wb.ooxml.*`, `ws.ooxml.*` (fonts, fills, borders, number formats, XF indexes, XML fragments) | `wb.ooxml.*`, `ws.ooxml.*` | the part-level functions with numeric indexes |
+| Formula that does not parse | `FormulonError` with a parser status and `parseError` | `FormulaSyntaxError` with `parse_error` and position attributes | a parser status; `fm_get_last_parse_error` |
+| Input bytes | `ArrayBuffer` or a typed array | `bytes`-like | byte pointer + length |
+| Records | plain objects; extra positional arguments throw `TypeError` | keyword and positional arguments | a record starting with `uint32_t struct_size`, set with `FM_STRUCT_INIT(T)` |
+
+A read recalculates pending cells first when the calc mode is Auto, so a binding does not call `recalc()` before reading. Under manual calc mode a read returns the cached value. The C ABI read functions therefore can return `FM_STATUS_GRAPH_*` statuses.
+
+`struct_size` lets a record grow without breaking a caller: a size below the first layout returns `FM_STATUS_INVALID_ARGUMENT`, and a larger size is read as far as the library knows the fields. Value types (rectangles, values, colours, style records, chart parts) are frozen. `FM_CHECK_VERSION()` compares the header a program was built against with the library it loaded. Every function that returns a pointer documents its lifetime as `static`, `transient`, or `owned (until <destroy function>)`. The JavaScript and Python bindings fill `struct_size` themselves.
 
 ## Read next
 

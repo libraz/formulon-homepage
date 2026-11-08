@@ -13,7 +13,7 @@ The evaluator walks the parsed formula's syntax tree (AST) directly instead of c
 :::
 
 ::: info Glossary: value kind
-The discriminator on every cell or formula result. The kinds are `Blank`, `Number`, `Bool`, `Text`, `Error`, `Array`, `Ref`, and `Lambda`. Each binding exposes them as an enum (e.g. WASM `ValueKind.Number`, Python `ValueKind.NUMBER`).
+The discriminator on a tagged cell or formula result. The kinds are `Blank`, `Number`, `Bool`, `Text`, `Error`, `Array`, `Ref`, and `Lambda`. Each binding exposes them as an enum (e.g. WASM `ValueKind.Number`, Python `ValueKind.NUMBER`). Ordinary reads return native values (`null`, number, boolean, string, `ExcelError` or a 2-D array); `getTypedValue` / `get_typed_value` returns the tagged form for code that must tell a blank from an empty string or read a reference or lambda.
 :::
 
 <DiagramFlow :steps="[
@@ -26,9 +26,9 @@ The discriminator on every cell or formula result. The kinds are `Blank`, `Numbe
 
 ## Function catalog
 
-The catalog tracks 526 Excel function names across math, statistical, logical, text, date/time, lookup, financial, engineering, information, database, web, cube, and recent (LET / LAMBDA / dynamic array) families. That is the recognition catalog, not a claim that every Microsoft 365 service-backed function is locally implemented.
+The catalog tracks {{ FUNCTION_COUNT }} Excel function names across math, statistical, logical, text, date/time, lookup, financial, engineering, information, database, web, cube, and recent (LET / LAMBDA / dynamic array) families. That is the recognition catalog, not a claim that every Microsoft 365 service-backed function is locally implemented.
 
-The catalog contains **511 real implementations, including 2 environment-bound functions (`CELL`, `INFO`), plus 15 unavailable stubs = 526 recognized names**. See [Formula coverage](/compatibility/formula-coverage) for the category and availability breakdown.
+The catalog contains **{{ FUNCTION_IMPLEMENTED }} real implementations, including 2 environment-bound functions (`CELL`, `INFO`), plus {{ FUNCTION_STUBS }} unavailable stubs = {{ FUNCTION_COUNT }} recognized names**. See [Formula coverage](/compatibility/formula-coverage) for the category and availability breakdown.
 
 ## References and arrays
 
@@ -78,11 +78,11 @@ After truncation, `TIME` limits each hour, minute, and second component to 32767
 
 ### Nesting limits
 
-Formula text follows Excel's entry limits: grouping parentheses nest up to 256 deep (a call's own parentheses do not count), a run of unary signs such as `---1` up to 1024, and function calls up to 65 deep, the outermost call plus 64 nested ones, whatever operators or parentheses sit between them. A formula past any limit is refused whole with `StatusCode.ParserUnexpectedToken`, as Excel refuses it, rather than being truncated.
+Formula text follows Excel's entry limits: grouping parentheses nest up to 256 deep (a call's own parentheses do not count), a run of unary signs such as `---1` up to 1024, and function calls up to 65 deep, the outermost call plus 64 nested ones, whatever operators or parentheses sit between them. A formula past any limit is refused whole with `StatusCode.ParserExcessiveNesting` (`ParseErrorCode.NestedFormulaTooDeep`), as Excel refuses it, rather than being truncated.
 
 ### Qualified built-in calls
 
-Formula entry rejects sheet- or workbook-qualified calls to built-in functions, such as `Sheet1!SUM(...)` or `[0]!LET(...)`. The rejection applies at every entry point, including cells, conditional formats, defined names, and validation formulas. Qualified calls to user-defined functions remain allowed.
+Formula entry rejects sheet- or workbook-qualified calls to built-in functions, such as `Sheet1!SUM(...)` or `[0]!LET(...)`, with `ParseErrorCode.EntryQualifiedBuiltin`. The rejection applies at every entry point, including cells, conditional formats, defined names, and validation formulas. Qualified calls to user-defined functions remain allowed.
 
 ## Error behavior
 
@@ -102,7 +102,49 @@ Excel errors are values, not host-language exceptions. The table below lists com
 | `#GETTING_DATA` | Excel's asynchronous lookup placeholder; Formulon does not fetch external data |
 
 ::: tip Cell error vs host error
-A formula returning `#DIV/0!` is not an API failure. The host call succeeded; it produced an error *value*. Read it with `ws.getValue(row, col)` (or `ws.getValue('B4')`) and test `value.kind === ValueKind.Error`; `value.errorCode` identifies the error. Host-side failures (bad bytes, missing handle, IO error) throw `FormulonError` (or exit non-zero in the CLI) instead.
+A formula returning `#DIV/0!` is not an API failure. The host call succeeded; it produced an error *value*. `ws.getValue('B4')` returns an `ExcelError` whose `code` is an `ErrorCode` and whose `toString()` is `'#DIV/0!'` (Python: an `ExcelError` with the same shape, `str()` gives the literal); `getTypedValue` returns `{ kind: ValueKind.Error, errorCode }`. Host-side failures (bad bytes, missing handle, IO error) throw `FormulonError` (or exit non-zero in the CLI) instead.
+:::
+
+A formula that does not parse is a host failure, not an error value. `setFormula`, and `setValue` with a string that starts with `=`, throw `FormulonError` whose `code` is a parser status (1000–1014) and whose `parseError` is `{ code, start, end, line, column }`: `code` is a `ParseErrorCode`, and `start` and `end` are UTF-16 offsets into the text passed in. Python raises `FormulaSyntaxError`, a `FormulonError` and `InvalidArgumentError`, with `parse_error`, `parse_error_code`, `start`, `end`, `line` and `column`. `#NAME?` is only for a well-formed formula that names something unknown. The command line exits with status 65 on a syntax error.
+
+::: code-group
+
+```js [JavaScript]
+import createFormulon, { ErrorCode, ExcelError, ParseErrorCode } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValues('A1', [[1], [0]])
+
+ws.setFormula('B1', '=A1/A2')
+const value = ws.getValue('B1')
+console.log(value instanceof ExcelError, value.code === ErrorCode.Div0, String(value)) // true true #DIV/0!
+
+try {
+  ws.setFormula('B2', '=SUM(')
+} catch (e) {
+  console.log(e.name, e.parseError.code === ParseErrorCode.UnexpectedEof, e.parseError.column) // FormulonError true 6
+}
+```
+
+```python [Python]
+from formulon import ErrorCode, ExcelError, FormulaSyntaxError, ParseErrorCode, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:A2"] = [[1], [0]]
+
+    ws["B1"] = "=A1/A2"
+    value = ws["B1"]
+    print(isinstance(value, ExcelError), value.code == ErrorCode.DIV0, str(value))  # True True #DIV/0!
+
+    try:
+        ws["B2"] = "=SUM("
+    except FormulaSyntaxError as e:
+        print(e.parse_error_code == ParseErrorCode.UNEXPECTED_EOF, e.column)  # True 6
+```
+
 :::
 
 ## Coordinates

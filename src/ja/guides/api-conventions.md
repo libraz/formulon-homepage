@@ -1,0 +1,345 @@
+---
+description: JavaScript と Python が共有する規則を説明します。値の読み取り、数式の入力、範囲、部分更新、検索、エラー、列挙型、層、オブジェクトの寿命を扱います。
+---
+
+# API の規約
+
+JavaScript と Python の API は同じ規則に従っています。1 つのメソッドで覚えたことは、同じ族のほかのメソッドにも、もう一方の言語にも当てはまります。Python の名前は JavaScript の名前を snake_case にしたものです（`setCellFormat` は `set_cell_format`）。Python のキーワード引数の名前は、JavaScript のオブジェクトのキーと同じです。このページでは各規則を 1 回だけ説明します。規則に従うメソッドの一覧は [WASM API](/ja/api/wasm) と [Python API](/ja/api/python) のページにあります。
+
+## 値の読み取り
+
+### 読み取りは計算済みの値を返す
+
+既定の計算モード `CalcMode.Auto` では、読み取りの前に保留中のセルがすべて計算されます。そのため `setFormula` の直後に `getValue` を呼んでも `recalc()` は要りません。`save` も同じで、書き出す前に保留中のセルを計算します。`CalcMode.Manual` では `recalc()` を呼ぶまで計算されません。読み取りは直前の計算の値を返し、一度も計算されていないセルでは `null`（Python は `None`）を返します。`AutoNoTable` は `Auto` と同じで、データテーブルだけを飛ばします。
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  const ws = wb.sheet(0);
+  ws.setValue('A1', 2);
+  ws.setFormula('A2', '=A1*10');
+  console.log(ws.getValue('A2')); // 20
+  wb.setCalcMode(formulon.CalcMode.Manual);
+  ws.setValue('A1', 5);
+  console.log(ws.getValue('A2')); // 20
+  wb.recalc();
+  console.log(ws.getValue('A2')); // 50
+} finally {
+  wb.dispose();
+}
+```
+
+`recalc()` は「保留中のセルを今すぐ計算する」ための呼び出しです。`wb.hasDirtyCells()` で、計算待ちのセルがあるかどうかを確認できます。`NOW()` や `RAND()` のような揮発性の関数は、変更か `recalc()` で保留になったときに再評価され、読み取りのたびには再評価されません。読み込んだファイルは数式が保留の状態で始まるので、`Auto` では最初の読み取りか保存でブック全体が再計算されます。ファイルに保存されている値をそのまま読むには、読み込み直後に `setCalcMode(CalcMode.Manual)` を呼びます。保存でも保つには、さらに `setCalcOnSave(false)` を呼びます。
+
+読み取りが計算を伴うことがあるので、再計算のステータス（`StatusCode.Graph*`）で失敗する場合があります。反復計算の進捗コールバックの中から読み取ると、`StatusCode.GraphRecalcReentrant` を投げます。
+
+### ネイティブ値とタグ付きの値
+
+`getValue`、`getValues`、`listCells`、`getCellsInRange`、`iterRows`、`evaluateFormula` はネイティブ値を返します。
+
+| セルの内容 | JavaScript | Python |
+| --- | --- | --- |
+| 空 | `null` | `None` |
+| 数値 | `number` | `float` |
+| 真偽値 | `boolean` | `bool` |
+| テキスト | `string` | `str` |
+| Excel エラー | `ExcelError` | `ExcelError` |
+| 配列の結果 | `NativeValue[][]` | 行の `list` |
+
+`ExcelError` は `code`（`ErrorCode`）を持ち、`#DIV/0!` のように表示されます。Excel エラーは読み取る値であり、例外にはなりません。Excel の数値はすべて double なので、Python は数値を `float` で返します。
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  const ws = wb.sheet(0);
+  ws.setValue('A1', '=1/0');
+  const value = ws.getValue('A1');
+  console.log(value instanceof formulon.ExcelError); // true
+  console.log(String(value)); // #DIV/0!
+  console.log(value.code === formulon.ErrorCode.Div0); // true
+  console.log(ws.getTypedValue('A1').kind === formulon.ValueKind.Error); // true
+} finally {
+  wb.dispose();
+}
+```
+
+`kind` を持つタグ付きの `Value` は、`getTypedValue`、`getTypedValues`、`evaluateTypedFormula`、`evaluateTypedFormulaArray`（Python は `get_typed_value`、`get_typed_values`、`evaluate_typed_formula`、`evaluate_typed_formula_array`）で得ます。タグが必要な場面で使います。たとえば `"1"` というテキストのセルと数値のセルを区別するとき、型を失わずに格子を書き戻すときです。`setValues` は `getTypedValues` の結果を受け付け、`TextValue` は常にテキストとして書きます。すでに手元にある `Value` は `formulon.toNative(value)`（Python は `value.to_python()`）でネイティブ値にできます。
+
+Python では `ws["A1"]`、`ws[row, col]`、`ws["A1:B2"]` がネイティブ値を読み書きします。範囲の形は行のリストです。`get_value` と `get_values` も同じ結果を返します。
+
+### 数式を評価する
+
+`formulon.evaluateFormula(formula)` と `ws.evaluateFormula(formula)`（Python は `formulon.evaluate_formula`、`ws.evaluate_formula`）は結果の全体を返します。1×1 の結果ならスカラー、それ以外は 2 次元配列です。`evaluateFormulaArray` は常に 2 次元配列を返し、`evaluateTyped…` の各形はタグ付きの値を返します。
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+console.log(formulon.evaluateFormula('=SUM(1,2,3)')); // 6
+console.log(formulon.evaluateFormula('=SEQUENCE(1,1)')); // 1
+console.log(formulon.evaluateFormula('=SEQUENCE(2,2)')); // [ [ 1, 2 ], [ 3, 4 ] ]
+```
+
+## 値の書き込み
+
+### 数式とテキスト
+
+`setValue`、`setValues`、`set_value`、`set_values`、`ws["A1"] = …` に渡した文字列が `=` で始まるときは、数式として入力されます。経路も失敗の仕方も `setFormula` と同じです。`=` だけの文字列は構文エラーです。`+`、`-`、`@`、全角の `＝` で始まる文字列はテキストです。`setText`（Python は `set_text`）と、タグ付きの `TextValue` は、常にテキストとして保存します。
+
+自分で書いていない文字列は `setText` で入力してください。ユーザーやファイルから届いた値が `=` で始まっていると、数式になってしまいます。
+
+`setValues` が途中で構文エラーになったときは、失敗したセルより前のセルは書き込まれたままです。エラーの context に、失敗した位置が `row=` と `col=` で入ります。
+
+### 構文エラー {#syntax-errors}
+
+構文を解析できない数式は、入力した呼び出しを失敗させます。エラーは `FormulonError`（Python は `FormulaSyntaxError`。`InvalidArgumentError` でもあります）で、`code` は 1000 から 1014 のパーサーのステータス、`parseError`（Python は属性 `parse_error_code`、`start`、`end`、`line`、`column`）が位置を示します。`start` と `end` は、渡した文字列に対する UTF-16 のオフセットで、`line` と `column` は 1 始まりです。`parseReference` と A1 の引数も同じ形で失敗し、ステータスは 1004、範囲は文字列全体です。
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  const ws = wb.sheet(0);
+  ws.setValue('A1', '=SUM(1,2)');
+  console.log(ws.getValue('A1')); // 3
+  ws.setText('A2', '=SUM(1,2)');
+  console.log(ws.getValue('A2')); // =SUM(1,2)
+  try {
+    ws.setValue('A3', '=SUM(1,');
+  } catch (e) {
+    console.log(e.code, e.parseError.start, e.parseError.end, e.parseError.column); // 1000 7 7 8
+  }
+} finally {
+  wb.dispose();
+}
+```
+
+```python run
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws["A1"] = "=SUM(1,2)"
+    print(ws["A1"])  # 3.0
+    ws.set_text("A2", "=SUM(1,2)")
+    print(ws["A2"])  # =SUM(1,2)
+    try:
+        ws["A3"] = "=SUM(1,"
+    except formulon.FormulaSyntaxError as e:
+        print(e.start, e.end, e.line, e.column)  # 7 7 1 8
+```
+
+`#NAME?` になるのは、構文が正しく、未知の名前を使っている数式です。ファイルから読み込んだ数式が構文エラーのときは、呼び出しではないので、従来どおり評価時に `#NAME?` になります。
+
+### 日付
+
+`setValue`、`setValues`、`ws[...] =` は、JavaScript の `Date`（UTC の成分を使います）と、Python の `date`、`datetime`、`time` を受け付けます。値はブックの日付システムに従うシリアル値で保存されます。セルの実効の書式が General のときは、日付の書式も付きます。日付は `m/d/yyyy`、時刻つきの日付は `m/d/yyyy h:mm`（UTC の 0 時の JavaScript `Date` は日付として扱います）、時刻だけなら `h:mm:ss` です。タイムゾーンつきの Python の `datetime` は `ValueError`、`timedelta` は `TypeError` です。
+
+`getDate`（Python は `get_date`）は、日付のセルを `Date`（Python は `datetime`）として読み戻します。空のセルは `null`、数値でないセルは `InvalidArgument` で失敗します。日付のセルを `getValue` で読むと数値のままです。日付は書式を持つ数値だからです。
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  const ws = wb.sheet(0);
+  ws.setValue('A1', new Date(Date.UTC(2026, 10, 8)));
+  console.log(ws.getValue('A1')); // 46334
+  console.log(ws.getDisplayText('A1').text); // 11/8/26
+  console.log(ws.getDate('A1').toISOString()); // 2026-11-08T00:00:00.000Z
+} finally {
+  wb.dispose();
+}
+```
+
+```python run
+import datetime
+
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws["A1"] = datetime.date(2026, 11, 8)
+    print(ws["A1"])  # 46334.0
+    print(ws.get_date("A1"))  # 2026-11-08 00:00:00
+```
+
+### 色
+
+渡す色は `ColorInput` で、`'#RRGGBB'` か `'#AARRGGBB'` の文字列、または `Color` オブジェクトです。読み取る色は `Color` で、`kind`（`ColorKind`）、`rgb`（AARRGGBB の数値）、`theme`、`tint`、`indexed` を持ちます。意味を持つのは `kind` に対応するフィールドだけです。フォント、塗り、罫線、条件付き書式、スパークライン、図形、グラフの部品、タブの色（`ws.getTabColor()`、`ws.setTabColor(color | null)`）で、同じ 2 つの型を使います。テーマ色やインデックス色は、読み取りでは RGB に解決されません。解決した色は `wb.resolveColor` で得ます。
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  const ws = wb.sheet(0);
+  ws.setCellFormat('A1', { font: { color: '#C00000' } });
+  const color = ws.getCellFormat('A1').font.color;
+  console.log(color.kind === formulon.ColorKind.Rgb); // true
+  console.log(color.rgb.toString(16)); // ffc00000
+} finally {
+  wb.dispose();
+}
+```
+
+## 行・列・範囲
+
+行や列を**挿入・削除**するメソッドは `(start, count)` を取ります。それ以外の行・列のスパンは、両端を含む閉区間 `(first, last)` です。どちらの形かは引数の名前でわかります。`insertRows(row, count)` と `setRowHeight(first, last, height)` を比べてください。どちらの形も、行なら `'3:5'`、列なら `'C:E'` のスパン文字列を受け付けます。
+
+矩形の引数は `CellRect` か `'A1:B2'` のような A1 文字列を取ります。レコードのフィールドがセルや範囲を持つ場合も、A1 文字列を受け付けます。`PivotInput.anchor: 'E1'`、検証や条件付き書式の `ranges`、印刷範囲が該当します。範囲の配列を取るフィールドは、文字列 1 つも受け付けます。`SheetRect` のフィールドは `'Sheet1!A1:B2'` を取り、シート名がなければレコード自身のシートで解決します。空白で区切った複数の領域の文字列は受け付けません。数値のままなのは、EMU のオフセットを伴うアンカー（`ShapeInput`、`SlicerInput`）と、`ParseReferenceOptions` の基準セルです。
+
+```js
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.insertRows(2, 3) // start, count: 行インデックス 2 から 3 行
+  ws.setRowHeight('3:5', 30) // first, last: スパン文字列で 3 行目から 5 行目
+  ws.setColumnWidth('C:E', 14)
+} finally {
+  wb.dispose()
+}
+```
+
+セルのブロックを読む方法は 4 つあります。`getValues(range)` はすべての位置に枠のある密な格子を返し、`listCells(range?)` は値か数式を持つセルだけを列挙し、`getCellsInRange(range, cursor, limit)` は大きな範囲をページングして読み、`iterRows(range?)`（Python は `iter_rows`）はネイティブ値の行を順に返します。範囲を省略すると使用範囲を走査します。`getUsedRange()` は、値か数式を持つセルの外接矩形（書式は含みません）か `null` を返します。違いは [ワークブック操作](/ja/workbook/operations) で比べています。
+
+宣言より多くの位置引数を渡すと `TypeError`（`Sheet.getValue takes at most 1 argument`）を投げます。
+
+`Workbook.load` は `Uint8Array`、`ArrayBuffer`、型付き配列のビューを受け付けます。`Blob` は先に `await blob.arrayBuffer()` で読みます。
+
+`Workbook` は反復可能で、`for (const ws of wb)` でシートを順に得られます。
+
+## 末尾の引数の省略
+
+既定値が自明な末尾の引数は省略できます。`getPrecedents(cell)` と `getDependents(cell)` は 1 段だけたどり（`depth` は 1）、`recalcParallel()` はハードウェアのスレッドをすべて使い（`threadCount` は 0）、`copySheet(index)` は複製を末尾に追加し、`evaluateCfRange(range)` は期間指定のルールを今日の日付で評価します。今日の日付は、ワークブックに固定した日時があればその日付、なければホストの日付です。Python も同じ既定値を取ります（`get_precedents`、`get_dependents`、`copy_sheet`、`evaluate_cf_range`）。メソッドが宣言するより多い引数を渡すと、メソッド名と引数の上限を含む `TypeError` が投げられます。
+
+## set・update・パッチ
+
+`update` と `update<X>` は、渡したキーだけを変更します。引数はパッチ（`TablePatch`、`ShapePatch` など）で、省略したキーは値が保たれます。`set<X>` は引数の型で意味が決まります。レコードを渡すと全体を置き換え、パッチを渡すと一部を変更し、入力レコードを渡すと省略した部分に既定値が入ります。
+
+- パッチで `null`（Python は `None`）を受け付けるのは、消去できるキーだけです。読み戻したときの型に `null` が含まれるキーがそれにあたり、`null` でそのキーを消去します。ほかのキーに `null` を渡すと `TypeError` です。
+- ゲッターは `null` を返しても、「ない」状態を書き戻せないキー（図形の `fillKind` と `lineKind`）は、`null` を「変更しない」として受け付けます。読み取ったレコードをそのまま渡し直せるようにするためです。
+- 未知のキーは、どの深さでも `TypeError` です。`{ font: { bogus: 1 } }` のような綴りの誤りは、無視されずに失敗します。ゲッターが返すレコードのキーは既知です。レコードにあってパッチにないキー（`objectId`、`kind`、`columns`）は無視されます。
+
+```js
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setCellFormat('A1:B1', { font: { bold: true } }) // 書式のほかのキーは値が保たれる
+  ws.setCellFormat('A1:B1', { font: { bold: null } }) // null で消去できるキーを消す
+  console.log(ws.getCellFormat('A1').font.bold) // null
+} finally {
+  wb.dispose()
+}
+```
+
+Python の部分更新は、既定値が `formulon.UNCHANGED` のキーワード専用引数を取ります。値を渡すと設定され、引数を省略すると保たれ、消去できるキーに `None` を渡すと消去されます。ほかの場所の `None` は `TypeError` です。`None` を「変更しない」の意味では使いません。
+
+```python
+ws.set_view(zoom_scale=125)  # 表示のほかのフィールドは値が保たれる
+table.update(style_name=None)  # None でテーブルのスタイルを消去する
+```
+
+## 検索: null か NotFound か
+
+自分のキーでレコードを探すゲッターは、一致するものがなければ `null`（Python は `None`）を返します。`wb.getDefinedName('Rate')` がそうです。ハンドルや結果を返す呼び出し（`wb.sheet('Missing')`、`wb.table('Missing')`、`ws.pivot('Missing')`、描画のハンドル、`chart.getData()`）は、代わりに `StatusCode.NotFound` の `FormulonError` を投げます。コレクションの末尾を超える位置は `StatusCode.IndexOutOfRange` です。
+
+Python は負のインデックスを受け付けません。`wb[-1]` は最後のシートを返さず、`ValueError` を送出します。
+
+## エラー: 誤った呼び出しと拒否された値
+
+API が表現できない値はプログラミングの誤りで、エンジンが動く前に投げられます。型が違えば `TypeError`、整数でない値や範囲外の整数は JavaScript では `RangeError`（Python は `ValueError`）です。表現はできてもエンジンが受け付けない値は、`StatusCode.InvalidArgument` の `FormulonError` です。`recalcParallel()` で 3 つの場合がわかります。
+
+- 引数なしは `TypeError`
+- `1.5` や負の数は `RangeError`
+- `9` は `InvalidArgument` の `FormulonError`。エンジンが受け付けるスレッド数は最大 8 だからです
+
+`#DIV/0!` のような Excel エラーはどちらでもなく、読み取る値です。[数式を評価する](/ja/start/evaluate) で例を示しています。構文を解析できない数式は、位置つきで拒否される値です。[構文エラー](#syntax-errors)を参照してください。
+
+## 列挙型
+
+C ライブラリが値の集合を定義しているものは、数値の表です。JavaScript では対応する union 型を持つ const オブジェクト（`FillPattern.Solid`）、Python では `IntEnum`（`FillPattern.SOLID`）になります。文字列の表になるのは、テーブルの集計関数のように、C ライブラリも文字列を使うものだけです。
+
+似て見えても、意図して別にしてある表があります。
+
+- `ReadingOrder`（セルの配置）と `CfDataBarDirection`（データバー）は、どちらも読み方向を表すので、同じ 3 つの方向を持ちます。機能ごとの用語で読めるように、名前は別です。
+- `AnchorKind` は、オブジェクトのアンカーの種類を表します。`AnchorEditAs` は、2 セルアンカーが行・列の編集にどう追随するかを表します。`ChartBlanksAs` と `SparklineEmptyCells` は、空白セルの描き方を表します。どの組も同じ数値を持ち、2 つの概念に 2 つの名前を付けて残しています。
+- `DynamicFilterType.Today` と `PivotFilterType.DateToday` は、OOXML のフィルター型の名前をそのまま使っています。
+- `Col` は座標と軸の短い形です（`firstCol`、`PivotAxis.Col`）。`Column` は OOXML の属性名に合わせた名前に現れます。テーブルの `showColumnStripes` とピボットテーブルスタイルの `showColStripes` が違うのは、2 つの属性名が違うからです。
+- `ChartDataSource.kind` は文字列ではなく、`ChartSourceKind` の数値（`None`、`Ref`、`Literal`）です。
+
+条件付き書式のルール・演算子・期間・値オブジェクトの数値、検証の種類と演算子、アイコンセット（`IconSetName`）、パーサーのコード（`ParseErrorCode`）も表になっています。`formulon.enumName(table, value)`（Python は `enum_name`）は、数値からメンバー名を返します（`enumName(CfRuleType, 1)` など）。
+
+## パーツ単位のメンバー
+
+`wb.ooxml` と `ws.ooxml`（Python も `wb.ooxml`、`ws.ooxml`）には、ファイルのパーツを扱うメンバーを置いています。引数はインデックス番号や XML 断片です。
+
+- ワークブック: セル XF、フォント、塗り、罫線、表示形式、DXF、セルスタイル XF の各テーブル（`getCellXf`、`addCellXf`、`listFonts`、`addNumFmt` など、各族のメソッド）、名前付きセルスタイル、パススルーのパーツ。
+- シート: 保存されている XML 断片（`getPageSetupXml` とその setter。オートフィルタ、余白、印刷オプション、ヘッダーとフッター、シートのプロパティも同様）、セル・行・列の XF インデックス、列と行のスタイル。
+
+日常の作業に必要なものは、`wb` と `ws` に直接あります。`setCellFormat` と `getCellFormat` は書式を名前で変更・読み取りし、`setCellFormat('B:B', …)` は列全体を整えます。`getEffectiveStyle` はエンジンが描画に使う結果を返し、`setDefaultFont` とテーマのメンバーはこれまでの場所にあります。ファイル自身のテーブルを扱う作業のときに `ooxml` を使ってください。`ooxml` プロパティは常に同じオブジェクトを返し、メンバーは `wb` や `ws` には重ねて置いていません。
+
+```js run
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
+try {
+  console.log(wb.ooxml.getFont(0).name); // Calibri
+} finally {
+  wb.dispose();
+}
+```
+
+## シートの指定とハンドル
+
+key は `SheetRef` で、シートを対象にするワークブックのメソッドはすべて、次の 3 つの形式を受け付けます。
+
+| 形式 | 例 | 備考 |
+| --- | --- | --- |
+| 番号 | `wb.sheet(0)` | 0 始まりの位置。最後のシートを超える番号は `StatusCode.SheetIndexOutOfRange`（Python は `IndexOutOfRangeError`）で失敗します |
+| 名前 | `wb.sheet('Data')` | 大文字小文字を区別せずに比較します。存在しない名前は `StatusCode.NotFound`（Python は `NotFoundError`）で失敗します |
+| ハンドル | `wb.setActiveSheet(ws)` | 同じワークブックの `Sheet` です。別のワークブックのハンドルは `TypeError` になります |
+
+ハンドルが指すのは位置でも名前でもなく、シートそのものです。
+
+- ワークブックはシートごとに 1 つのハンドルを保持します。そのため、番号 0 の `Sheet1` では `wb.sheet(0) === wb.sheet('Sheet1')` が成り立ちます（Python は `is`）。
+- ハンドルは、シートの追加、コピー、移動、名前変更のあとも同じシートを指します。現在の位置と名前は `ws.index` と `ws.name` で読めます。
+- `removeSheet` のあとは、そのハンドルのあらゆる呼び出しが `StatusCode.NotFound` で失敗します。ワークブックを破棄（Python では close）したあとは、`StatusCode.BindingInvalidHandle`（Python は `WorkbookClosedError`）で失敗します。
+
+シート以外のオブジェクトも同じ形で扱います。テーブル、ピボットテーブル、ピボットキャッシュ、グラフ、画像、図形、スライサーもハンドルで、`wb.table(name)`、`ws.pivot(name)`、`wb.pivotCache(id)`、`ws.chart(id)`、`ws.picture(id)`、`ws.shape(id)`、`ws.slicer(id)` で取得します。親のオブジェクトには `add*`、`remove*`、`list*` と取得用のメソッドがあり、`add*` はどれもハンドルを返します。オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addField(spec)`、`ws.chart(1).setTitle('Revenue')`）。グラフ、画像、図形、スライサーは `Drawing` のメンバーを共有します（`ws.drawing(id)`）。ハンドルは、ほかのオブジェクトが追加・削除されても対象に追随し、対象が削除されると `StatusCode.NotFound` を投げます。Python にも同じクラスがあります。`formulon.Table`、`Pivot`、`PivotCache`、`Drawing`、`Picture`、`Chart`、`Shape`、`Slicer` です。
+
+## 寿命 {#lifetime}
+
+`wb.dispose()`（Python は `wb.close()` か `with` ブロック）は、呼んだ時点でワークブックを解放します。その後は、ワークブックや `Sheet` ハンドルのどの呼び出しも `StatusCode.BindingInvalidHandle`（Python は `WorkbookClosedError`）で失敗します。`dispose()` を忘れたワークブックは、どちらの npm パッケージでも、ガベージコレクターが回収したときに解放されることがあります。これはベストエフォートです。回収が遅れることも、起きないこともあるので、メモリを決まった時点で戻したいときは `dispose()` で解放してください。
+
+## 意図して残している規則
+
+- **`add*` の戻り値は 3 通りです。** 追加したものを続けて操作するオブジェクトなら、ハンドルを返します（`addSheet`、`addTable`、`addPivot`、`addChart`、`addShape`、`addSlicer`、`addPicture`、`addPivotCache`）。以降の呼び出しがその番号でレコードを指すなら、新しいレコードのインデックスか ID を返します（`addValidation`、`addCfRule`、`addProtectedRange`、`addSparklineGroup`、`addFont`、`addCellXf`）。位置やキーのほかに識別するものがないレコードなら、何も返しません（`addMerge`、`addHyperlink`、`addPerson`、`addDataTable`、`addRowBreak`）。
+- **Python は `get_` と `set_` のメソッドを保ちます。** 名前は JavaScript の名前の snake_case 形で、多くのゲッターがセル・範囲・キーを引数に取るためです。プロパティでは引数を渡せません。組み込み名と同じ名前の引数は、その名前のままです。
+- **`addHyperlink` は追加し、`setComment` は置き換えます。** セルには複数のハイパーリンクを付けられるので `addHyperlink` は 1 つ追加します。コメントはセルに 1 つなので、`setComment` は設定するか置き換えます。
+- **テーブルはワークブックに、ピボットはシートに属します。** テーブル名はワークブック内で一意なので、`wb.table(name)` でどこからでも見つかります。ピボットテーブルは 1 つのシートにあり、`ws.pivot(name)` で見つけます。
+- **`TableTotalsRowFunction` は文字列の集合です。** C ライブラリが集計関数を文字列で表すので、バインディングも文字列にしています。列挙型の規則は、C ライブラリが数値を定義している場合に適用されます。
+- **負のインデックスはエラーです。** `wb[-1]` は `ValueError` です。末尾より後の位置は `StatusCode.IndexOutOfRange` です。
+- **JavaScript のエラークラスは 1 つです。** `FormulonError` が `code`、`message`、`context`、構文エラーでは `parseError` を持ちます。Python は同じステータスにサブクラスを用意しています。
+- **別のシートのセルを指すには、シートのハンドルを使います。** `wb.sheet('Sheet1').getValue('A1')` で別のシートのセルを読めます。`ws.getValue('Sheet1!A1')` はこの書き方を案内して拒否されます。
+
+## 次に読むもの
+
+- [よくある作業](/ja/start/tasks)では、これらの規則を短いレシピで使っています。
+- [アップグレード](/ja/guides/upgrading)には、現在のリリースでの変更点をまとめています。

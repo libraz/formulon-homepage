@@ -83,7 +83,7 @@ Do not replace these rules with `Intl.Collator` defaults or a single Unicode nor
 
 ## Compare text outside a formula
 
-Use `formulon.compareText(a, b, strength, profileId)` (Python: `formulon.compare_text(a, b, strength, profile_id)`) when a host UI needs the same comparison as the engine. It returns `-1`, `0`, or `1`. `formulon.getCollationClasses(values, strength, profileId)` (Python: `formulon.get_collation_classes(...)`) groups typed values and returns `{ classIds, classCount }`. Class IDs start at 0 in ascending `SORT` order: numbers, text, booleans, errors by code, then blanks. A number and its text spelling stay in different classes. IDs belong to one call; retain typed values rather than storing IDs across calls.
+Use `formulon.compareText(a, b, strength, profileId)` (Python: `formulon.compare_text(a, b, strength, profile_id)`) when a host UI needs the same comparison as the engine. It returns `-1`, `0`, or `1`. `formulon.getCollationClasses(values, strength, profileId)` (Python: `formulon.get_collation_classes(...)`) groups tagged values (read them with `ws.getTypedValues(...)`, not the native read, so blanks and zeros stay distinct) and returns `{ classIds, classCount }`. Class IDs start at 0 in ascending `SORT` order: numbers, text, booleans, errors by code, then blanks. A number and its text spelling stay in different classes. IDs belong to one call; retain the tagged values rather than storing IDs across calls.
 
 ::: code-group
 
@@ -119,7 +119,7 @@ const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
-    wb.setExcelProfileId(profile)
+    wb.setProfileId(profile)
     ws.setFormula('A1', '=SORT({"coop";"co-op"})')
     wb.recalc()
     console.log(profile, [0, 1].map(row => ws.getDisplayText(row, 0).text))
@@ -137,7 +137,7 @@ const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
-    wb.setExcelProfileId(profile)
+    wb.setProfileId(profile)
     ws.setFormula('A1', '=SORT({"coop";"co-op"})')
     wb.recalc()
     console.log(profile, [0, 1].map(row => ws.getDisplayText(row, 0).text))
@@ -153,7 +153,7 @@ from formulon import Workbook
 with Workbook.create_default() as wb:
     ws = wb[0]
     for profile in ("mac-365-ja_JP", "win-365-ja_JP"):
-        wb.set_excel_profile_id(profile)
+        wb.set_profile_id(profile)
         ws.set_formula("A1", '=SORT({"coop";"co-op"})')
         wb.recalc()
         print(profile, [ws.get_display_text(row, 0).text for row in (0, 1)])

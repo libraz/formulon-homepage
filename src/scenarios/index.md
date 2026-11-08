@@ -20,7 +20,7 @@ After the one-formula quick start, test one representative workbook as early as 
       { label: 'AI agent', note: 'formulon-mcp tools', tone: 'alt' },
       { label: 'Spreadsheet UI in a web app', note: 'formulon-cell (beta)', tone: 'alt' }
     ] },
-    { title: 'Shared engine', nodes: [{ label: 'One C++17 core', note: 'load → mutate → recalc → save' }] }
+    { title: 'Shared engine', nodes: [{ label: 'One C++17 core', note: 'load → mutate → read → save' }] }
   ]"
   label="Six ways a workbook reaches Formulon: browser upload on WASM, an upload API or service on Native Node or WASM, a scheduled job or notebook on Python, a pull request through CLI snapshots, an AI agent through formulon-mcp, and a spreadsheet UI through formulon-cell. All six run the same C++17 core."
   caption="Each scenario differs in where the bytes come from and go; the calculation is the same core."
@@ -38,7 +38,7 @@ After the one-formula quick start, test one representative workbook as early as 
 
 ## What the scenarios share
 
-Every scenario follows the same `load → mutate → recalc → save` lifecycle described in [Workbook lifecycle](/workbook/lifecycle). What changes between them is:
+Every scenario follows the same `load → mutate → read → save` lifecycle described in [Workbook lifecycle](/workbook/lifecycle). A read or a save recalculates pending cells first. What changes between them is:
 
 - where the bytes come from (`File`, file system, IO stream, MCP tool input),
 - where the bytes go (`save()` result, written file, returned `bytes` field),
@@ -47,6 +47,6 @@ Every scenario follows the same `load → mutate → recalc → save` lifecycle 
 
 ## Compatibility gate
 
-Before adopting any scenario, inspect the workbook's formulas and decide how to handle external-service functions. Formulon has **511 real implementations among 526 recognized names**, including the environment-bound `CELL` and `INFO`; the remaining 15 are deliberate unavailable service stubs such as `COPILOT`, `PY`, `IMAGE`, `WEBSERVICE`, `STOCKHISTORY`, `RTD`, and CUBE connection functions. Treat those as product decisions: reject the workbook, show a compatibility warning, or route it to an Excel-backed workflow.
+Before adopting any scenario, inspect the workbook's formulas and decide how to handle external-service functions. Formulon has **{{ FUNCTION_IMPLEMENTED }} real implementations among {{ FUNCTION_COUNT }} recognized names**, including the environment-bound `CELL` and `INFO`; the remaining {{ FUNCTION_STUBS }} are deliberate unavailable service stubs such as `COPILOT`, `PY`, `IMAGE`, `WEBSERVICE`, `STOCKHISTORY`, `RTD`, and CUBE connection functions. Treat those as product decisions: reject the workbook, show a compatibility warning, or route it to an Excel-backed workflow.
 
 For runtime-specific setup, see [Runtimes](/runtimes/). For the engine-side flow, see [Workbook lifecycle](/workbook/lifecycle).

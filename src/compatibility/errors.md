@@ -7,7 +7,7 @@ description: 'How Formulon separates spreadsheet error values such as #DIV/0! fr
 Spreadsheet errors are **first-class values**. A formula returning `#DIV/0!` did not crash — it produced an error value, and the host API call that retrieved it succeeded. This separation is preserved across every binding.
 
 ::: info Glossary: cell error vs host failure
-A *cell error* is a value with `kind = Error`. It travels through the binding as data. A *host failure* means the host operation itself failed (bad bytes, missing handle, IO error, internal engine failure) and is reported through a separate channel — a thrown `FormulonError`, a non-zero exit code, or a non-zero `fm_status_t`.
+A *cell error* is an `ExcelError` value (a value with `kind = Error` in the tagged form). It travels through the binding as data. A *host failure* means the host operation itself failed (bad bytes, missing handle, IO error, internal engine failure) and is reported through a separate channel — a thrown `FormulonError`, a non-zero exit code, or a non-zero `fm_status_t`.
 :::
 
 <DiagramLayers
@@ -17,11 +17,11 @@ A *cell error* is a value with `kind = Error`. It travels through the binding as
   { title: 'Host API call', nodes: [{ label: 'ws.getValue / wb.recalc / wb.save', note: 'Returns a result or throws' }] },
   { title: 'Did the call fail?', nodes: [
     { label: 'Yes: host failure', note: 'FormulonError · exit code · fm_status_t', tone: 'alt' },
-    { label: 'No: read value.kind', note: 'The call itself succeeded' }
+    { label: 'No: check the value', note: 'The call itself succeeded' }
   ] },
-  { title: 'value.kind', nodes: [
-    { label: 'Error', note: '#DIV/0! · #VALUE! · #REF! · … Show inline' },
-    { label: 'Number / Text / Bool / …', note: 'Use the value directly' }
+  { title: 'The returned value', nodes: [
+    { label: 'ExcelError', note: '#DIV/0! · #VALUE! · #REF! · … Show inline' },
+    { label: 'null / number / boolean / string / array', note: 'Use the value directly' }
   ] }
 ]" />
 
@@ -60,7 +60,7 @@ The panel below reads that set out of the running engine and runs both channels 
 | Surface | Host failure path |
 | --- | --- |
 | WASM, Native Node | `FormulonError` thrown by the call; `code` is a `StatusCode`, `message` and `context` describe it |
-| Python | `FormulonError` raised by the call; `code` is a `StatusCode`, `message` and `context` describe it |
+| Python | `FormulonError` (or one of its subclasses) raised by the call; `code` is a `StatusCode`, `message` and `context` describe it |
 | CLI | non-zero exit code and diagnostic on stderr |
 | C ABI | non-zero `fm_status_t` plus `fm_last_error_message()` / `fm_last_error_context()` |
 | MCP | MCP error response with structured payload |
@@ -75,8 +75,10 @@ The Python exceptions are subclasses of `FormulonError`, chosen by `code`. Each 
 | `NotFoundError` | `NOT_FOUND`, `EVAL_LAMBDA_NOT_FOUND`, `PIVOT_FIELD_NOT_FOUND` | `KeyError` |
 | `IndexOutOfRangeError` | `SHEET_INDEX_OUT_OF_RANGE`, `INDEX_OUT_OF_RANGE` | `IndexError` |
 | `WorkbookClosedError` | `BINDING_INVALID_HANDLE`, any use after `close()` | `ValueError` |
+| `FormulaSyntaxError` | a parser status, 1000 to 1014 (`PARSER_UNEXPECTED_TOKEN` and the rest); a subclass of `InvalidArgumentError` | `ValueError` |
+| `InvalidFileError` | the bytes cannot be opened as a workbook package: `IO_ZIP_CORRUPT`, `IO_ZIP_BOMB`, `IO_ZIP_SLIP`, `IO_XML_*`, `IO_RELATIONSHIP_BROKEN`, `IO_CONTENT_TYPE_INVALID`, `IO_SHEET_CORRUPT`, `IO_XLSB_*` record and part corruption | none |
 
-Every other status raises `FormulonError` itself, for example `PARSER_UNEXPECTED_TOKEN` from `set_formula` or `IO_ZIP_CORRUPT` from `Workbook.load`. `str(e)` is the message followed by `[context]` when the context is not empty. In JavaScript, `FormulonError` is a single class: compare `e.code` with `StatusCode.*`, and use `formulon.getStatusName(code)` for the name.
+Every other status raises `FormulonError` itself. `FormulaSyntaxError` is the exception a failed `ws["A1"] = "=SUM("` or `set_formula` raises, and `Workbook.load` raises `InvalidFileError` for a corrupt archive. `str(e)` is the message followed by `[context]` when the context is not empty. In JavaScript, `FormulonError` is a single class: compare `e.code` with `StatusCode.*`, and use `formulon.getStatusName(code)` for the name.
 
 ## Binding argument validation
 
@@ -84,7 +86,7 @@ The WASM and Native Node JavaScript bindings check every positional argument bef
 
 A callback argument that is not a function, such as the one given to `setIterativeProgress`, raises `TypeError`. An argument of the right type that the engine rejects, such as an outline level above 7, throws `FormulonError` with `StatusCode.InvalidArgument` (2) on both JavaScript packages. Python raises `ValueError` for an integer that is fractional or out of range, and `Value` raises `ValueError` or `TypeError` when its payload does not match its kind.
 
-Byte inputs such as `Workbook.load` and image APIs require a `Uint8Array`. A Node `Buffer` qualifies because it is a `Uint8Array`; a string does not. Nested string fields accept a JavaScript string or a one-byte buffer, including a `Buffer` on Native Node. A rejected binding input (`TypeError`, `RangeError`) is separate from a `FormulonError` and from Excel cell-error values.
+Byte inputs such as `Workbook.load` and image APIs accept an `ArrayBuffer` or any typed array (a Node `Buffer` is a `Uint8Array`); a string does not, and a `Blob` is read first with `await blob.arrayBuffer()`. Nested string fields accept a JavaScript string or a one-byte buffer, including a `Buffer` on Native Node. A rejected binding input (`TypeError`, `RangeError`) is separate from a `FormulonError` and from Excel cell-error values.
 
 ## Statuses returned by argument and structure checks
 
@@ -103,21 +105,36 @@ These are the `code` of the thrown `FormulonError`, written as `StatusCode` memb
 | `GraphRecalcReentrant` (4005) | A `Workbook` method is called from its own iterative progress callback; the JS packages throw it as a `FormulonError` and change nothing. |
 | `BindingUtf8EncodingError` (7002) | A C ABI text argument is not well-formed UTF-8. |
 
-## Formula text entry paths
+## Formula syntax errors
 
-Malformed formula text has different outcomes depending on where it enters the engine. Keep these paths separate when reporting an error:
+A formula that does not parse is a host failure, not a cell value: the call throws and changes nothing. This holds wherever the formula enters: `setFormula`, a `setValue` / `setValues` / `ws[...] =` string that starts with `=`, `evaluateFormula`, a defined name, a conditional-format or validation formula, a table column formula, a pivot calculated field or item, and `parseReference` on bad text.
+
+| Surface | Thrown | Fields |
+| --- | --- | --- |
+| JavaScript | `FormulonError` | `code` is a parser status, 1000 to 1014; `parseError` is `{ code, start, end, line, column }` |
+| Python | `FormulaSyntaxError` (a `FormulonError` and an `InvalidArgumentError`) | `code`, and `parse_error`, `parse_error_code`, `start`, `end`, `line`, `column` |
+| CLI | exit 65 | `formulon: eval: <message> at <line>:<column>` on stderr |
+| C ABI | a parser status | `fm_get_last_parse_error(fm_parse_error_t*)` fills the position |
+
+`parseError.code` is a `ParseErrorCode` (`UnexpectedEof`, `ExpectedCloseParen`, `NestedFormulaTooDeep`, and the rest); `enumName(ParseErrorCode, code)` (Python `enum_name`) gives the name. `start` and `end` are UTF-16 offsets into the text you passed, `end` exclusive; `line` and `column` are 1-based. A failure that cannot be placed covers the whole text. For a record argument, `context` names the field (`field=formula2`). In Python the position attributes are `None` when the engine recorded none.
+
+`#NAME?` is only for a well-formed formula that names something unknown, such as `=NOSUCH(1)`. A string that is only `=` is a syntax error, and `+`, `-`, `@` and the fullwidth `＝` do not start a formula. Enter untrusted text with `ws.setText(cell, text)` (Python `set_text`), which always stores text.
 
 | Entry path | Result | Workbook mutation |
 | --- | --- | --- |
-| `ws.setFormula()` / `ws.set_formula()` | Thrown `FormulonError` with `StatusCode.ParserUnexpectedToken` (1000) | The existing cell formula and cached value remain unchanged. |
-| Imported workbook containing malformed stored formula text | The stored text is retained; after `recalc()`, the cell evaluates to `#NAME?` | Loading preserves the workbook record so it can be inspected or rewritten. |
-| `ws.evaluateFormula()` / `formulon.evaluateFormula()` / `formulon.evaluate_formula()` | A returned `Value` of kind `Error` holding `#NAME?`; the call does not throw | Read-only; no cell or dependency graph is changed. |
+| `ws.setFormula()` / `ws.set_formula()` and a `=` string passed to a value setter | Thrown syntax error | The existing cell formula and cached value remain unchanged. |
+| `formulon.evaluateFormula()` / `ws.evaluateFormula()` | Thrown syntax error for malformed text; a well-formed formula naming an unknown function returns `#NAME?` as an `ExcelError` | Read-only; no cell or dependency graph is changed. |
+| Imported workbook containing malformed stored formula text | The stored text is retained; the cell evaluates to `#NAME?` | Loading preserves the workbook record so it can be inspected or rewritten. |
 
-A formula that nests more than 65 function calls is refused as Excel refuses it, with the parse diagnostic `NestedFormulaTooDeep`; the setter throws `ParserUnexpectedToken` and the cell keeps its previous formula. Up to 256 grouping parentheses and 1024 unary signs parse and evaluate.
+A formula that nests more than 65 function calls is refused as Excel refuses it, with the parse error code `NestedFormulaTooDeep`; the cell keeps its previous formula. Up to 256 grouping parentheses and 1024 unary signs parse and evaluate.
 
-For example, `=SUM(` is rejected by a strict formula setter, which throws `FormulonError` with `StatusCode.ParserUnexpectedToken`. The same malformed text can be retained when it arrives in an imported file, and an ad-hoc evaluation reports the cell error `#NAME?`; neither case should be converted into a generic host exception. The setter failure is a host-side failure because the requested mutation did not happen, while `#NAME?` is a cell value returned by the imported or ad-hoc evaluation path.
+For example, `=SUM(` throws with `parseError.code` `UnexpectedEof` at offset 5, while the same text inside an imported file is kept and evaluates to `#NAME?`. A syntax error derived from a file does not throw on load. The thrown case is a host failure because the requested mutation did not happen.
 
-The setter, imported-formula, and ad-hoc cases are covered by `tests/c_api/formulon_c_formula_entry_test.cpp` and the evaluator in `src/eval/adhoc_eval.cpp` in the Formulon source tree.
+The entry cases are covered by `tests/c_api/formulon_c_formula_entry_test.cpp` and the evaluator in `src/eval/adhoc_eval.cpp` in the Formulon source tree.
+
+## Reading an Excel error
+
+A native read returns an Excel error as an `ExcelError` (JavaScript: a member of the `formulon` object; Python: `from formulon import ExcelError`). It has `code` (an `ErrorCode`) and a string form such as `#DIV/0!` (`toString()`, Python `str()`). `ws.setValue` stores an `ExcelError` back as a cell error. The tagged form (`getTypedValue`, `evaluateTypedFormula`) reports the same error as a `Value` with `kind = Error`.
 
 ## C ABI value kinds
 
@@ -134,76 +151,48 @@ The setter, imported-formula, and ad-hoc cases are covered by `tests/c_api/formu
 
 ## Handling pattern
 
-A host failure throws, so the `try` covers the call; a cell error comes back as a value, so the branch on `kind` handles it.
+A host failure throws, so the `try` covers the call; a cell error comes back as an `ExcelError`, so a type check handles it.
 
-::: code-group
-
-```ts [WASM]
-import createFormulon, { FormulonError } from '@libraz/formulon'
-
-const formulon = await createFormulon()
-const wb = formulon.Workbook.createDefault()
+```js run
+import createFormulon from '@libraz/formulon';
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
 try {
-  const ws = wb.sheet(0)
-  ws.setFormula('A1', '=1/0')
-  wb.recalc()
-
-  const value = ws.getValue('A1')
-  if (value.kind === formulon.ValueKind.Error) {
-    // cell error: surface it to the user, do not throw.
-    console.log(formulon.ErrorDisplayName[value.errorCode]) // #DIV/0!
-  } else if (value.kind === formulon.ValueKind.Number) {
-    console.log(value.number)
+  const ws = wb.sheet(0);
+  ws.setFormula('A1', '=1/0');
+  const value = ws.getValue('A1');
+  if (value instanceof formulon.ExcelError) {
+    // A cell error is data: show it and keep going.
+    console.log(`error value ${value}`); // error value #DIV/0!
   }
-} catch (e) {
-  // host failure: the call itself did not complete.
-  if (!(e instanceof FormulonError)) throw e
-  console.error(formulon.getStatusName(e.code), e.message)
+  try {
+    ws.setFormula('A2', '=SUM(');
+  } catch (e) {
+    // A host failure throws; a syntax error carries its position.
+    if (e.name !== 'FormulonError') throw e;
+    console.log(formulon.getStatusName(e.code), e.parseError.start); // PARSER_UNEXPECTED_TOKEN 5
+  }
 } finally {
-  wb.dispose()
+  wb.dispose();
 }
 ```
 
-```ts [Native Node]
-import createFormulon from './packages/npm-native/dist/index.mjs'
-
-const formulon = await createFormulon()
-const wb = formulon.Workbook.createDefault()
-try {
-  const ws = wb.sheet(0)
-  ws.setFormula('A1', '=1/0')
-  wb.recalc()
-
-  const value = ws.getValue('A1')
-  if (value.kind === formulon.ValueKind.Error) {
-    console.log(formulon.ErrorDisplayName[value.errorCode]) // #DIV/0!
-  }
-} finally {
-  wb.dispose()
-}
-```
-
-```python [Python]
-from formulon import FormulonError, ValueKind, Workbook
+```python run
+from formulon import ExcelError, FormulaSyntaxError, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
+    ws["A1"] = "=1/0"
+    value = ws["A1"]
+    if isinstance(value, ExcelError):
+        # A cell error is data: show it and keep going.
+        print(f"error value {value}")  # error value #DIV/0!
     try:
-        ws.set_formula("A1", "=1/0")
-        wb.recalc()
-        v = ws.get_value("A1")
-    except FormulonError as e:
-        # host failure: the call itself did not complete.
-        print(e.code.name, e.message)
-    else:
-        if v.kind is ValueKind.ERROR:
-            # cell error: surface it to the user, do not raise.
-            print(v.error_code.display_name)  # #DIV/0!
-        elif v.kind is ValueKind.NUMBER:
-            print(v.number)
+        ws["A2"] = "=SUM("
+    except FormulaSyntaxError as e:
+        # A host failure raises; a syntax error carries its position.
+        print(e.code.name, e.start)  # PARSER_UNEXPECTED_TOKEN 5
 ```
-
-:::
 
 ## Read next
 

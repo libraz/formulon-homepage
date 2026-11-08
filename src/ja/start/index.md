@@ -25,12 +25,6 @@ Formulon は、Excel の操作画面を使わずに動くスプレッドシー�
   caption="まず数式 1 つで導入を確かめ、次に実際のワークブックで用途に合うかを確かめてから、利用例を組み立てます。"
 />
 
-1. [実行入口を選び](/ja/start/choose-runtime)、対応するパッケージをインストールする。
-2. 1 つの数式を Formulon で動かす。
-3. 1 つのワークブックを再計算する。
-4. Excel と結果が違う場合は [数式カバレッジ](/ja/compatibility/formula-coverage)、[ファイル形式サポート](/ja/compatibility/file-format-support)、[エラーモデル](/ja/compatibility/errors) を確認する。
-5. 具体的な [利用例](/ja/scenarios/) に進む。
-
 ## 最初のタスク
 
 | タスク | ページ |
@@ -40,15 +34,10 @@ Formulon は、Excel の操作画面を使わずに動くスプレッドシー�
 | パッケージを入れる | [インストール](/ja/start/install) |
 | 1 つの数式を評価する | [数式を評価する](/ja/start/evaluate) |
 | ワークブックを再計算する | [ワークブックを再計算する](/ja/start/recalculate) |
-| よくある組み込みエラーを直す | [トラブルシュート](/ja/start/troubleshooting) |
-| 値の読み取り、セルの書式、ピボットやグラフの編集 | [よくある作業](/ja/start/tasks) |
+| シートの読み取り、日付の書き込み、ピボットとグラフの作成、XLSB の保存 | [よくある作業](/ja/start/tasks) |
+| 組み込み時のよくある失敗を直す | [トラブルシュート](/ja/start/troubleshooting) |
+| 結果を Excel と比べる | [数式カバレッジ](/ja/compatibility/formula-coverage)、[ファイル形式サポート](/ja/compatibility/file-format-support)、[エラーモデル](/ja/compatibility/errors) |
+| 実行環境に組み込む | [WASM](/ja/runtimes/wasm)、[Python](/ja/runtimes/python)、[Native Node](/ja/runtimes/node-native)、[CLI](/ja/runtimes/cli) |
+| ワークブックの挙動を知る | [ライフサイクル](/ja/workbook/lifecycle)、[数式エンジン](/ja/workbook/formula-engine)、[再計算](/ja/workbook/recalculation) |
+| API を調べる | [API 一覧](/ja/api/surfaces)、[WASM API](/ja/api/wasm)、[Python API](/ja/api/python)、[CLI リファレンス](/ja/api/cli) |
 | 具体的な流れから始める | [利用例](/ja/scenarios/) |
-
-## 関心事別の読み進め方
-
-最初の実行が済んだら、関心事ごとに読み進めます。
-
-- 実行環境への組み込み: [WASM](/ja/runtimes/wasm), [Python](/ja/runtimes/python), [Native Node](/ja/runtimes/node-native), [CLI](/ja/runtimes/cli)
-- ワークブックの挙動: [ライフサイクル](/ja/workbook/lifecycle), [数式エンジン](/ja/workbook/formula-engine), [再計算](/ja/workbook/recalculation)
-- 互換性: [数式カバレッジ](/ja/compatibility/formula-coverage), [ファイル形式サポート](/ja/compatibility/file-format-support), [エラーモデル](/ja/compatibility/errors)
-- API 詳細: [API 一覧](/ja/api/surfaces), [WASM API](/ja/api/wasm), [Python API](/ja/api/python), [CLI リファレンス](/ja/api/cli)

@@ -43,7 +43,7 @@ description: Formulon の JavaScript/WASM、Native Node、Python、CLI、C の�
 | 実行入口 | 成熟度 | 補足 |
 | --- | --- | --- |
 | WASM | 最も広い JS API | 生成された `formulon.d.ts`。ブラウザ、ワーカー、Node 対応 |
-| Python | 広いワークブック API | `wasmtime` で動くラッパー。`with` ブロックを抜けるとワークブックを解放 |
+| Python | 広いワークブック API | `wasmtime` で動くラッパー。Python 3.10 以降。`with` ブロックを抜けるとワークブックを解放 |
 | CLI | 用途を絞ったツール | `eval` / `recalc` / `dump` / `paginate` |
 | Native Node | WASM と同じメソッド構成のネイティブバイナリ | API、エラー、値の意味は WASM と同じ。違いは下表のとおり |
 | C ABI | 低レベル API 境界 | 他の実行入口が包んでいるすべての関数 |
@@ -57,21 +57,32 @@ description: Formulon の JavaScript/WASM、Native Node、Python、CLI、C の�
 | 機能 | WASM | Native Node | Python |
 | --- | --- | --- | --- |
 | ワークブックの解放 | `wb.dispose()` または `using` 宣言。メソッド実行中は `TypeError` | `wb.dispose()` または `using` 宣言。メソッド実行中は `TypeError` | `wb.close()` または `with` ブロック |
-| メモリ使用量の推定 | — | `wb.getMemoryUsage()` | `wb.get_memory_usage()` |
+| メモリ使用量の推定 | `wb.getMemoryUsage()` | `wb.getMemoryUsage()` | `wb.get_memory_usage()` |
 | 並列再計算 | `wb.recalcParallel()`。ワーカーを使うのは `@libraz/formulon/threads` だけ | `wb.recalcParallel()` | — |
-| スカラーの読み取り専用評価 | `ws.evaluateFormula()` | `ws.evaluateFormula()` | `ws.evaluate_formula()` |
+| 読み取りが返すネイティブ値 | `getValue`、`getValues`、`listCells`、`iterRows`、`evaluateFormula`: `null`、`number`、`boolean`、`string`、`ExcelError`、2 次元配列 | WASM と同じ | `ws[...]`、`get_value`、`get_values`、`list_cells`、`iter_rows`、`evaluate_formula`: `None`、`float`、`bool`、`str`、`ExcelError`、行のリスト |
+| タグ付きの値 | `getTypedValue`、`getTypedValues`、`evaluateTypedFormula`、`evaluateTypedFormulaArray` | WASM と同じ | `get_typed_value`、`get_typed_values`、`evaluate_typed_formula`、`evaluate_typed_formula_array` |
+| 読み取り専用評価 | `ws.evaluateFormula()`（1×1 ならスカラー、それ以外は 2 次元配列）、`ws.evaluateFormulaArray()`（常に 2 次元） | WASM と同じ | `ws.evaluate_formula()`、`ws.evaluate_formula_array()` |
+| パーツ単位のメンバー | `wb.ooxml.*`、`ws.ooxml.*` | WASM と同じ | `wb.ooxml.*`、`ws.ooxml.*`（snake_case） |
+| 日付 | `ws.setValue(cell, Date)`（UTC のフィールド）、`ws.getDate(cell)`、`wb.setPinnedNow(Date)` | WASM と同じ | `set_value` が `date`・`datetime`・`time` を受け取る。`ws.get_date(cell)`。`wb.set_pinned_now(datetime)` |
+| 色 | 入力は `ColorInput`（`'#RRGGBB'`、`'#AARRGGBB'`、`Color`）、出力は `Color`。`ws.getTabColor()` / `setTabColor()` | WASM と同じ | 同じ。`ws.get_tab_color()` / `set_tab_color()` |
 | 反復計算の進捗コールバック | `wb.setIterativeProgress()` | `wb.setIterativeProgress()` | — |
 | ログの受け取り先 | `formulon.setLogSink()` | `formulon.setLogSink()` | —（`formulon.set_log_min_level()` のみ） |
 | プロファイル、関数カタログ、画像のヘルパー | `formulon` のメンバー: `localizeFormula()`、`getLocaleFacts()`、`compareText()`、`getFunctionMetadata()`、`getImageInfo()` など | WASM と同じ | モジュール関数: `formulon.localize_formula()`、`formulon.get_locale_facts()`、`formulon.compare_text()`、`formulon.get_function_metadata()`、`formulon.get_image_info()` など |
 | 失敗の型とコード | `FormulonError`。`code` は `StatusCode.InvalidArgument` | WASM と同じ | サブクラスを持つ `FormulonError`。`code` は `StatusCode.INVALID_ARGUMENT` |
+| 数式の構文エラー | `code` が 1000〜1014 で `parseError`（`{ code, start, end, line, column }`）を持つ `FormulonError` | WASM と同じ | `parse_error`、`parse_error_code`、`start`、`end`、`line`、`column` を持つ `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`） |
+| 読めないファイル | `Io*` の `StatusCode` を持つ `FormulonError` | WASM と同じ | `InvalidFileError` |
 | エラーの表示名 | `ErrorDisplayName[code]` | `ErrorDisplayName[code]` | `ErrorCode.display_name` |
-| セルへの添字アクセス | —（`ws.getValue('A1')`） | — | `ws['A1']`、`ws[row, col]`、および同じ形の代入 |
-| `Value` のネイティブな値 | `formulon.toNative(value)` | `formulon.toNative(value)` | `value.to_python()`、`ws['A1']` |
-| シートの取得 | `wb.sheet(key)`、`wb.listSheets()` | WASM と同じ | `wb[key]`、`len(wb)`、反復、`in`、および `wb.sheet(key)` |
+| セルへの添字アクセス | —（`ws.getValue('A1')`） | — | `ws['A1']`、`ws[row, col]`、`ws['A1:B2']`（行のリスト）、および同じ形の代入 |
+| 手元の `Value` をネイティブ値にする | `formulon.toNative(value)` | `formulon.toNative(value)` | `value.to_python()` |
+| シートの取得 | `wb.sheet(key)`、`wb.listSheets()`、`for (const ws of wb)` | WASM と同じ | `wb[key]`、`len(wb)`、反復、`in`、および `wb.sheet(key)` |
+| 読み込み | `Workbook.load(bytes)`: `Uint8Array`、`ArrayBuffer`、型付き配列 | WASM と同じ | `Workbook.load(source)`: bytes、パス、バイナリストリーム |
+| XLSB の保存 | `wb.save(WorkbookFormat.Xlsb)` | WASM と同じ | `wb.save('out.xlsb')`。ほかの拡張子では `format=` |
+| enum の名前 | `formulon.enumName(table, value)` | WASM と同じ | `formulon.enum_name(table, value)` |
+| 実行モデル | `createFormulon()` ごとに別のモジュールインスタンス | プロセス内のネイティブアドオン | プロセスに WebAssembly インスタンスが 1 つ。呼び出しは直列化、メモリは返却されず、アドレス空間は 32 ビット、トラップで全ワークブックが使用不能。並列処理は `multiprocessing` |
 
-セルの引数は 3 つのバインディングすべてで `(row, col)` と A1 文字列のどちらでも受け取り、矩形は `'A1:B2'` を受け取ります。コレクションは `list*` で読み、テーブル、ピボット、条件付き書式のルール、保護範囲は番号でも名前でも指定できます。引数の契約はバインディング間で共通です。2 つの JS パッケージは、エンジン呼び出しの前にすべての位置引数を検査します。引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError` で、どちらのパッケージも既定値で補いません。型が正しい呼び出しをエンジンが拒否した場合は `FormulonError` を送出し、不正な値には `StatusCode.InvalidArgument`（2）を使います。`@libraz/formulon-native` の TypeScript 宣言は `@libraz/formulon` と同じ列挙型（`PivotAxis`、`PivotAggregation`、`PivotSortOrder` など）を使うため、一方のパッケージの型で書いたコードは他方でもコンパイルできます。Python は `Value` のペイロードを検証し（`ValueError` または `TypeError`）、整数引数の範囲を検査します（`ValueError`）。`FormulonError` のサブクラスは `ValueError`、`KeyError`、`IndexError` も兼ねます。C ABI は不正な UTF-8 を `FM_STATUS_BINDING_UTF8ENCODING_ERROR`（7002）で拒否し、インデックス、個数、アウトラインレベルの引数の範囲を検査します。どのバインディングもこれらのステータスを返します。C の公開レコードは固定レイアウトなので、ネイティブのクライアントはリンクするヘッダーに合わせて再コンパイルする必要があります。
+セルの引数は 3 つのバインディングすべてで `(row, col)` と A1 文字列のどちらでも受け取り、矩形は `'A1:B2'` を受け取ります。コレクションは `list*` で読み、テーブル、ピボット、条件付き書式のルール、保護範囲は番号でも名前でも指定できます。引数の契約はバインディング間で共通です。2 つの JS パッケージは、エンジン呼び出しの前にすべての位置引数を検査します。引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError` で、どちらのパッケージも既定値で補いません。型が正しい呼び出しをエンジンが拒否した場合は `FormulonError` を送出し、不正な値には `StatusCode.InvalidArgument`（2）を使います。`@libraz/formulon-native` の TypeScript 宣言は `@libraz/formulon` と同じ列挙型（`PivotAxis`、`PivotAggregation`、`PivotSortOrder` など）を使うため、一方のパッケージの型で書いたコードは他方でもコンパイルできます。Python は `Value` のペイロードを検証し（`ValueError` または `TypeError`）、整数引数の範囲を検査します（`ValueError`）。`FormulonError` のサブクラスは `ValueError`、`KeyError`、`IndexError` も兼ねます。C ABI は不正な UTF-8 を `FM_STATUS_BINDING_UTF8ENCODING_ERROR`（7002）で拒否し、インデックス、個数、アウトラインレベルの引数の範囲を検査します。どのバインディングもこれらのステータスを返します。C のレコードは先頭の `uint32_t struct_size`（`FM_STRUCT_INIT` で設定）によって末尾にフィールドを増やせ、値型は固定されているため、古いヘッダーでビルドしたネイティブのクライアントもそのまま動きます。`FM_CHECK_VERSION()` はヘッダーとリンクしたライブラリを比較します。C ABI には、数式の構文エラーの位置を返す `fm_get_last_parse_error` もあり、ポインタを返す関数は `Lifetime: static`、`transient`、`owned (until <destroy fn>)` のいずれかを明記します。
 
-CLI が公開するのは一部だけです。並列再計算の `--threads`、`--iterative`、4 つのサブコマンドがあります。
+CLI が公開するのは一部だけです。並列再計算の `--threads`、`--iterative`、ワークブックに対する `eval`（`--in`）、`dump --range`、[CLI リファレンス](/ja/api/cli) のサブコマンドがあります。解析できない数式は終了コード `65` です。
 
 ## 実行入口ごとの結果が食い違ったとき
 
@@ -83,3 +94,4 @@ CLI が公開するのは一部だけです。並列再計算の `--threads`、`
 - [Python API](/ja/api/python) ─ トップレベルラッパー
 - [CLI リファレンス](/ja/api/cli) ─ コマンド API
 - [実行入口を選ぶ](/ja/start/choose-runtime) ─ 判断ガイド
+- [シンボル索引](/ja/api/index-symbols) ─ 各実行入口のシンボル一覧

@@ -11,7 +11,7 @@ This page covers common integration failures.
     {
       title: 'Browser and bundler',
       nodes: [
-        { label: 'SharedArrayBuffer missing', note: 'Add COOP / COEP headers for /threads' },
+        { label: 'SharedArrayBuffer missing', note: 'Isolate the page for /threads' },
         { label: 'Bundler warns about node:*', note: 'Mark node: external, skip optimizeDeps' }
       ]
     },
@@ -36,12 +36,7 @@ This page covers common integration failures.
 
 ## Browser says SharedArrayBuffer is unavailable
 
-The default `@libraz/formulon` entry is single-threaded and does not need `SharedArrayBuffer`. This error applies when the application explicitly loads `@libraz/formulon/threads` or another pthread-backed integration. Serve that page with cross-origin isolation headers:
-
-```http
-Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Embedder-Policy: require-corp
-```
+The default `@libraz/formulon` entry is single-threaded and does not need `SharedArrayBuffer`. This error applies when the application explicitly loads `@libraz/formulon/threads` or another pthread-backed integration. Serve that page cross-origin isolated; [Cross-origin isolation](/runtimes/wasm#cross-origin-isolation) lists the headers.
 
 ::: tip Vite preview is not your production host
 Check the headers in the actual deployed environment. A local dev server passing does not prove the CDN or app server is configured correctly.
@@ -49,46 +44,46 @@ Check the headers in the actual deployed environment. A local dev server passing
 
 ## Vite warns about `node:` imports
 
-The WASM package contains a Node branch for Node runtime support, and the threads entry also contains a `node:worker_threads` branch. Browser bundlers may warn about `node:module` or `node:worker_threads`. In Vite, exclude the package from optimizeDeps and mark `node:` imports external.
-
-```ts
-import { defineConfig } from 'vite'
-
-export default defineConfig({
-  optimizeDeps: { exclude: ['@libraz/formulon'] },
-  build: {
-    target: 'es2022',
-    rollupOptions: { external: [/^node:/] }
-  }
-})
-```
+The WASM package contains a Node branch for Node runtime support, and the threads entry also contains a `node:worker_threads` branch. Browser bundlers may warn about `node:module` or `node:worker_threads`. In Vite, add `@libraz/formulon` to `optimizeDeps.exclude` and mark `node:` imports external with `build.rollupOptions.external: [/^node:/]`. The complete configuration for Vite, webpack and esbuild is in [Bundler requirements](/runtimes/wasm#bundler-requirements).
 
 ## Workbook load throws
 
 `Workbook.load(bytes)` throws `FormulonError` on bad input. Empty input fails with `StatusCode.InvalidArgument`; a file that is not a ZIP archive fails with `StatusCode.IoZipCorrupt`, and the message comes from the ZIP reader. `context` carries structured `key=value` detail.
 
-```ts
-import createFormulon, { FormulonError } from '@libraz/formulon'
+```js run
+import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 try {
-  const wb = formulon.Workbook.load(bytes)
-  wb.dispose()
+  formulon.Workbook.load(new Uint8Array([1, 2, 3]))
 } catch (e) {
-  if (!(e instanceof FormulonError)) throw e
-  console.error(e.code, e.message, e.context)
+  if (!(e instanceof formulon.FormulonError)) throw e
+  console.log(e.code === formulon.StatusCode.IoZipCorrupt) // true
 }
 ```
 
 Python's `Workbook.load(data)` raises `FormulonError` the same way (`InvalidArgumentError` for empty input), and also accepts a path or a binary stream.
 
+```python run
+import formulon
+
+try:
+    formulon.Workbook.load(b"\x01\x02\x03")
+except formulon.FormulonError as e:
+    print(e.code.name)  # IO_ZIP_CORRUPT
+```
+
 ## Formula returns an Excel error
 
-Excel errors are values. `#DIV/0!`, `#VALUE!`, and `#NAME?` do not mean the host API failed. Check `value.kind` for `ValueKind.Error` and read `value.errorCode` (`error_code` in Python); `ErrorDisplayName[code]` (Python `error_code.display_name`) turns the code into text such as `#DIV/0!`, with no workbook needed.
+Excel errors are values. `#DIV/0!`, `#VALUE!`, and `#NAME?` do not mean the host API failed. A read gives an `ExcelError` (check with `instanceof`, or `getTypedValue` and `ValueKind.Error`); `String(value)` (Python `str(value)`) is the text such as `#DIV/0!`, and `ErrorDisplayName[code]` (Python `error_code.display_name`) converts a bare code with no workbook.
 
-The CLI follows the same rule for malformed `eval` syntax: `formulon eval '=SUM('` prints `#NAME?` to stdout and exits `0`. Check stdout when a script must reject malformed formula text; a non-zero exit is reserved for usage, IO, or engine failures.
+Formula text that does not parse is a host failure, not a `#NAME?`. `setFormula()` and a string starting with `=` given to `setValue()` throw `FormulonError` (Python `FormulaSyntaxError`) with a parser status from 1000 to 1014, leave the existing formula and cached value unchanged, and report the position in `parseError` (`start`, `end`, `line`, `column`). `#NAME?` is for a well-formed formula that names something unknown. The CLI follows the same rule: `formulon eval '=SUM('` exits `65` and prints `formulon: eval: <message> at <line>:<column>` on stderr, while `formulon eval '=1/0'` prints `#DIV/0!` and exits `0`. Exit `64` is a usage error such as a missing formula.
 
-Workbook mutation has a separate parse boundary. `setFormula()` rejects malformed text by throwing `FormulonError` with `StatusCode.ParserUnexpectedToken` (Python `PARSER_UNEXPECTED_TOKEN`) and leaves the existing formula and cached value unchanged. A malformed formula already stored in an XLSX or XLSB file can still be loaded; after `recalc()` its cell value is `#NAME?`. This lets a file round-trip while exposing the bad formula to a compatibility check.
+A malformed formula already stored in an XLSX or XLSB file can still be loaded; its cell value is `#NAME?` once it is read. This lets a file round-trip while exposing the bad formula to a compatibility check.
+
+## A read returns `null` or an old value
+
+In the default `Auto` mode a read computes pending cells first, so a formula cell is never stale. Under `CalcMode.Manual` a read returns the cached value, which is `null` for a formula written since the last calculation and the old result for a cell whose precedent changed. Call `recalc()` or switch back with `setCalcMode(CalcMode.Auto)`. [Recalculate a workbook](/start/recalculate#when-a-calculation-happens) lists the three behaviors.
 
 ## A validation unexpectedly rejects blank cells
 
@@ -102,7 +97,9 @@ Install the published wheel so pip can resolve a compatible `wasmtime` wheel, or
 make python-package
 ```
 
-The source-tree import expects the staged C-ABI WASM module at `packages/python/formulon/_wasm/formulon_capi.wasm`. To use a module built elsewhere, set `FORMULON_WASM_PATH` to its path; the bundled location is checked first.
+Python 3.10 or later is required. The source-tree import expects the staged C-ABI WASM module at `packages/python/formulon/_wasm/formulon_capi.wasm`. To use a module built elsewhere, set `FORMULON_WASM_PATH` to its path; the bundled location is checked first.
+
+The process runs one WASM instance: calls are serialized, memory the instance grew is not returned, and the address space is 32-bit. A trap makes every open workbook unusable, so start a new process. For parallel work, give each `multiprocessing` worker its own workbooks.
 
 ## CLI result differs from Excel
 
@@ -112,6 +109,7 @@ Check these first:
 - whether the workbook depends on locale behavior outside the selected profile (the default is `win-365-en_US`),
 - whether the CLI or host applied the intended full profile id (locale translation uses the profile id, not a numeric locale code),
 - whether volatile functions are involved,
+- whether the values you compare are the ones stored in the file or the recalculated ones: `dump` shows stored values unless `--values` is given, and `recalc` always recomputes,
 - whether the workbook structure is preserved but not evaluated.
 
 Create a minimal formula case and compare it with [Formula coverage](/compatibility/formula-coverage) and [Oracle testing](/compatibility/oracle-testing).

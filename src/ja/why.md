@@ -24,7 +24,7 @@ Formulon は、Excel を動かさずに Excel ワークブックを計算した�
 
 ## できること
 
-- Excel なしで Excel の結果を得られます。デスクトップアプリ、Microsoft のランタイム、COM 自動化は要りません。Formulon が認識する 526 個の関数名のうち 511 個をローカルで実行します。残る 15 個は Microsoft 365 のサービスに依存するため、固定のエラーを返します。
+- Excel なしで Excel の結果を得られます。デスクトップアプリ、Microsoft のランタイム、COM 自動化は要りません。Formulon が認識する {{ FUNCTION_COUNT }} 個の関数名のうち {{ FUNCTION_IMPLEMENTED }} 個をローカルで実行します。残る {{ FUNCTION_STUBS }} 個は Microsoft 365 のサービスに依存するため、固定のエラーを返します。
 - 互換性を自分で確かめられます。計算結果は実際の Excel 365 から取得した値と照合しています。既知の差分は、理由と最後に確認した Excel ビルドとともに `tests/divergence.yaml` に記録しています。浮動小数点の誤差から和暦まで、具体的なケースを[互換性をどこまで詰めているか](/ja/compatibility/edge-cases)でその場で照合できます。
 - ロケールごとの Excel の答えに合わせられます。28 個のプロファイルが Mac と Windows の 14 ロケールをカバーし、文字列の比較や数式名のローカライズも含みます。Mac の全プロファイルと `win-365-ja_JP` は Excel の取得値で実測しています。ほかの Windows プロファイルは現時点では推定値です。新しいワークブックは、別のプロファイルを選ばない限り `win-365-en_US` で計算します。詳しくは[ロケールプロファイル](/ja/compatibility/locale-profiles)を参照してください。
 - ワークブックのデータは手元に残ります。計算は自分のプロセスの中で行い、Formulon がホストするサービスにファイルが渡ることはありません。ブラウザなら、アップロードしたワークブックを端末の外に出す必要もありません。
@@ -51,5 +51,5 @@ Formulon は 1.0 前で、最初の安定版までに API やパッケージ構�
 ## 次に読むもの
 
 - [利用例](/ja/scenarios/) ─ ブラウザでのアップロード、Node サービス、Python の一括処理、CI の回帰検査、エージェント
-- [数式カバレッジ](/ja/compatibility/formula-coverage) ─ 実行できる関数と、15 個が実行できない理由
+- [数式カバレッジ](/ja/compatibility/formula-coverage) ─ 実行できる関数と、{{ FUNCTION_STUBS }} 個が実行できない理由
 - [FAQ](/ja/faq) ─ ライセンス、実行環境、安全性についての質問

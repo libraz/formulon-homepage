@@ -8,7 +8,7 @@ The npm package `@libraz/formulon-mcp` runs as a stdio MCP server. Use a Node.js
 
 ## Interactive setup
 
-The current published server is `0.11.0`, with `@libraz/formulon` declared as `^0.18.0`. The command below selects this release's initializer. Omit `@0.11.0` to run the latest published initializer.
+The current published server is `0.11.0`, which declares a dependency range on `@libraz/formulon`. The command below selects this release's initializer. Omit `@0.11.0` to run the latest published initializer.
 
 Run the bundled installer in a terminal:
 

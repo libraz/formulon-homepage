@@ -83,7 +83,7 @@ Windows プロファイルは、同じロケール表から、Windows Excel 365 
 
 ## 数式の外で文字列を比較する
 
-ホストの UI でエンジンと同じ比較が必要な場合は、`formulon.compareText(a, b, strength, profileId)`（Python では `formulon.compare_text(a, b, strength, profile_id)`）を使います。戻り値は `-1`、`0`、`1` のいずれかです。`formulon.getCollationClasses(values, strength, profileId)`（Python では `formulon.get_collation_classes(...)`）は型付きの値を分類し、`{ classIds, classCount }` を返します。クラス ID は `SORT` の昇順で 0 から始まります。順序は数値、文字列、真偽値、コード順のエラー、空白です。数値とその文字列表現は別のクラスになります。ID は 1 回の呼び出しの中でだけ有効なので、呼び出しをまたぐ場合は ID ではなく型付きの値を保持してください。
+ホストの UI でエンジンと同じ比較が必要な場合は、`formulon.compareText(a, b, strength, profileId)`（Python では `formulon.compare_text(a, b, strength, profile_id)`）を使います。戻り値は `-1`、`0`、`1` のいずれかです。`formulon.getCollationClasses(values, strength, profileId)`（Python では `formulon.get_collation_classes(...)`）はタグ付きの値（空白と 0 を区別するため、ネイティブな読み取りではなく `ws.getTypedValues(...)` で取得したもの）を分類し、`{ classIds, classCount }` を返します。クラス ID は `SORT` の昇順で 0 から始まります。順序は数値、文字列、真偽値、コード順のエラー、空白です。数値とその文字列表現は別のクラスになります。ID は 1 回の呼び出しの中でだけ有効なので、呼び出しをまたぐ場合は ID ではなくタグ付きの値を保持してください。
 
 ::: code-group
 
@@ -119,7 +119,7 @@ const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
-    wb.setExcelProfileId(profile)
+    wb.setProfileId(profile)
     ws.setFormula('A1', '=SORT({"coop";"co-op"})')
     wb.recalc()
     console.log(profile, [0, 1].map(row => ws.getDisplayText(row, 0).text))
@@ -137,7 +137,7 @@ const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
-    wb.setExcelProfileId(profile)
+    wb.setProfileId(profile)
     ws.setFormula('A1', '=SORT({"coop";"co-op"})')
     wb.recalc()
     console.log(profile, [0, 1].map(row => ws.getDisplayText(row, 0).text))
@@ -153,7 +153,7 @@ from formulon import Workbook
 with Workbook.create_default() as wb:
     ws = wb[0]
     for profile in ("mac-365-ja_JP", "win-365-ja_JP"):
-        wb.set_excel_profile_id(profile)
+        wb.set_profile_id(profile)
         ws.set_formula("A1", '=SORT({"coop";"co-op"})')
         wb.recalc()
         print(profile, [ws.get_display_text(row, 0).text for row in (0, 1)])

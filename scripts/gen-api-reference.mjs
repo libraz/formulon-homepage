@@ -60,7 +60,9 @@ const OWNERS = {
   Picture: 'picture',
   Chart: 'chart',
   Shape: 'shape',
-  Slicer: 'slicer'
+  Slicer: 'slicer',
+  WorkbookOoxml: 'wb.ooxml',
+  SheetOoxml: 'ws.ooxml'
 }
 // Handle classes: the family of a member is its owner class, and the Python class lives in `file`.
 const HANDLES = {
@@ -71,7 +73,9 @@ const HANDLES = {
   Picture: { family: 'picture', file: 'drawing.py' },
   Chart: { family: 'chart', file: 'drawing.py' },
   Shape: { family: 'shape', file: 'drawing.py' },
-  Slicer: { family: 'slicer', file: 'drawing.py' }
+  Slicer: { family: 'slicer', file: 'drawing.py' },
+  WorkbookOoxml: { family: 'ooxml', file: 'workbook.py' },
+  SheetOoxml: { family: 'ooxml', file: 'sheet.py' }
 }
 const OWNED_SURFACES = ['wasm', 'python']
 const docsVersion = JSON.parse(fs.readFileSync(FACTS, 'utf-8')).docsVersion
@@ -87,7 +91,7 @@ const FAMILIES = [
   {
     id: 'library',
     match:
-      /^(create_formulon|version|version_string|library_version|status_string|error_display_name|(get_)?last_error_\w+|set_log_\w+|buffer_free|buffer_destroy|get_(version|version_number|status_name|error_display_name))$/
+      /^(create_formulon|enum_name|version|version_string|library_version|status_string|error_display_name|(get_)?last_(parse_)?error(_\w+)?|set_log_\w+|buffer_free|buffer_destroy|get_(version|version_number|status_name|error_display_name))$/
   },
   {
     id: 'lifecycle',
@@ -102,7 +106,7 @@ const FAMILIES = [
   {
     id: 'cells',
     match:
-      /^to_native$|^(set|get)_(number|bool|error|text|blank|formula|value)|formula_r1_?c1|^get_formula$|cell_count|cell_at|^(iter|list)_cells$|lambda_text|phonetic|cells_in_range|^cell_range_|^(get|set)$|array_formula|value_array_|^(parse|format)_reference$/
+      /^to_native$|^convert_(civil_to_serial|serial_to_civil)$|^(get_|list_|iter_)?(typed_value|date|used_range|rows)s?$|^(set|get)_(number|bool|error|text|blank|formula|value)|formula_r1_?c1|^get_formula$|cell_count|cell_at|^(iter|list)_cells$|lambda_text|phonetic|cells_in_range|^cell_range_|^(get|set)$|array_formula|value_array_|^(parse|format)_reference$/
   },
   {
     id: 'calculation',
@@ -110,12 +114,12 @@ const FAMILIES = [
   },
   {
     id: 'evaluation',
-    match: /^eval_formula$|^evaluate_(formula|conditional_formula|cf_formula)/
+    match: /^eval_formula$|^evaluate_(typed_)?(formula|conditional_formula|cf_formula)/
   },
   {
     id: 'profiles',
     match:
-      /excel_profile_id|locali[sz]e|canonicali[sz]e|locale_|compare_text|text_compare|collation|^function_|function_metadata|function_names|function_(count|name_at)$/
+      /profile_id|locali[sz]e|canonicali[sz]e|locale_|compare_text|text_compare|collation|^function_|function_metadata|function_names|function_(count|name_at)$/
   },
   { id: 'names', match: /defined_name/ },
   { id: 'tables', match: /^(iter_|list_|get_)?tables?(_|$)|_table$|table_style|table_runtime_id/ },
@@ -126,7 +130,7 @@ const FAMILIES = [
   {
     id: 'view',
     match:
-      /view|zoom|freeze|tab_hidden|tab_selected|visibility|show_|right_to_left|protection|protected_range|top_left|_split$|_selection$/
+      /view|zoom|freeze|tab_color|tab_hidden|tab_selected|visibility|show_|right_to_left|protection|protected_range|top_left|_split$|_selection$/
   },
   {
     id: 'rows-columns',
@@ -160,6 +164,7 @@ const FAMILIES = [
   },
   { id: 'pivots', match: /pivot/ },
   { id: 'pivot-caches', match: /pivot_cache/ },
+  { id: 'ooxml', match: /^ooxml$/ },
   { id: 'misc', match: /.*/ }
 ]
 
@@ -191,13 +196,16 @@ const MATCH_ORDER = [
   'rows-columns',
   'cells',
   'lifecycle',
+  'ooxml',
   'misc'
 ].map((id) => FAMILIES.find((f) => f.id === id))
 if (MATCH_ORDER.includes(undefined) || new Set(MATCH_ORDER).size !== FAMILIES.length) {
   throw new Error('MATCH_ORDER must list every family exactly once')
 }
 // Every family id in page order: the matched families, then one per handle class.
-const FAMILY_IDS = [...FAMILIES.map((f) => f.id), ...Object.values(HANDLES).map((h) => h.family)]
+const FAMILY_IDS = [
+  ...new Set([...FAMILIES.map((f) => f.id), ...Object.values(HANDLES).map((h) => h.family)])
+]
 
 // --- shared text helpers -----------------------------------------------------
 
@@ -323,7 +331,7 @@ function parseWasm(commit) {
   // `Formulon.mergeFunctionMetadata` re-exposes.
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(
-      /^(?:export (?:default )?|declare )function ((?:createFormulon|mergeFunctionMetadata|toNative))\b/
+      /^(?:export (?:default )?|declare )function ((?:createFormulon|mergeFunctionMetadata|toNative|enumName))\b/
     )
     if (!m) continue
     const decl = readDeclaration(lines, i)
@@ -386,7 +394,7 @@ function pyDefs(commit, file, className) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     if (className !== null && /^\S/.test(line) && !/^[)\]}#]/.test(line))
-      inScope = line.startsWith(`class ${className}`)
+      inScope = new RegExp(`^class ${className}[(:]`).test(line)
     if (!inScope) continue
     const deco = line.match(new RegExp(`^${pad}@(\\w+)`))
     if (deco) {
@@ -503,12 +511,33 @@ function parseC(commit) {
 
 // --- assemble ----------------------------------------------------------------
 
+/**
+ * An overload without a doc comment reads as the first overload of its name, and a setter without
+ * one reads as the getter written directly above it.
+ */
+function inheritSummaries(symbols) {
+  const own = symbols.map((s) => s.summary ?? summarize(s.doc ?? ''))
+  return symbols.map((s, i) => {
+    if (own[i]) return own[i]
+    const prefix = s.name.replace(/[^.]*$/, '')
+    const base = s.name.slice(prefix.length)
+    const sameName = symbols.findIndex((t, j) => j < i && t.name === s.name && own[j])
+    if (sameName >= 0) return own[sameName]
+    const getter = base.replace(/^set/, 'get')
+    const pair = symbols.findIndex(
+      (t, j) => j < i && t.owner === s.owner && t.name === prefix + getter && own[j]
+    )
+    return pair >= 0 && base.startsWith('set') ? own[pair] : ''
+  })
+}
+
 function finish(symbols) {
+  const summaries = inheritSummaries(symbols)
   const entries = symbols.map((s, order) => ({
     name: s.name,
     ...(s.owner ? { owner: s.owner } : {}),
     signature: s.signature,
-    summary: s.summary ?? summarize(s.doc ?? ''),
+    summary: summaries[order],
     family: s.family ?? familyOf(s.key),
     order
   }))
@@ -541,6 +570,34 @@ function commitExists(ref) {
   } catch {
     return false
   }
+}
+
+/**
+ * Compares the snapshot commit with the commit of the `v<docsVersion>` tag in the source checkout.
+ * Returns a problem string, a warning to print, or null. Before a release the tag does not exist
+ * yet, or the snapshot is ahead of the last tag; `release` turns both into failures.
+ */
+function tagStatus(commit, release) {
+  const tag = `v${docsVersion}`
+  const git = (...args) =>
+    execFileSync('git', ['-C', SRC, ...args], { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  let tagCommit
+  try {
+    tagCommit = git('rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`)
+  } catch {
+    const text = `tag ${tag} does not exist in ${SRC}; the snapshot ${commit.slice(0, 12)} is unreleased.`
+    return release ? { problem: text } : { warning: text }
+  }
+  if (tagCommit === commit) return null
+  let ahead = false
+  try {
+    execFileSync('git', ['-C', SRC, 'merge-base', '--is-ancestor', tagCommit, commit], { stdio: 'ignore' })
+    ahead = true
+  } catch {
+    // not a descendant
+  }
+  const text = `the snapshot ${commit.slice(0, 12)} is not the commit of tag ${tag} (${tagCommit.slice(0, 12)})${ahead ? '; it is ahead of the tag' : ''}.`
+  return release || !ahead ? { problem: text } : { warning: text }
 }
 
 function sourceVersion(commit) {
@@ -690,25 +747,138 @@ function checkPages(doc, surfaces) {
   return problems
 }
 
+// --- symbol index ------------------------------------------------------------
+
+const INDEX_PAGES = { en: 'src/api/index-symbols.md', ja: 'src/ja/api/index-symbols.md' }
+const INDEX_TEXT = {
+  en: {
+    description:
+      'Every WASM, Python and C symbol of the Formulon API in one alphabetical table, with its counterparts on the other surfaces and a link to its reference section.',
+    title: 'Symbol index',
+    lead: 'Every symbol of the three generated references in one alphabetical table. A row lists the JavaScript name, the Python name and the C function that do the same job, each linking to its section in the reference. A blank cell means the surface has no counterpart. The table is generated with the references from the same source revision.',
+    columns: ['Symbol', 'JavaScript', 'Python', 'C', 'Description'],
+    prefix: '/api'
+  },
+  ja: {
+    description:
+      'Formulon API の WASM・Python・C のシンボルを英字順の 1 つの表に並べ、他のサーフェスでの対応名と、リファレンスの該当の節へのリンクを載せた索引です。',
+    title: 'シンボル索引',
+    lead: '生成される 3 つのリファレンスのシンボルを、英字順の 1 つの表にまとめています。1 行に、同じ働きをする JavaScript の名前、Python の名前、C の関数を並べ、それぞれリファレンスの該当の節にリンクしています。空欄は、そのサーフェスに対応するシンボルがないことを表します。表はリファレンスと同じソースのリビジョンから生成します。',
+    columns: ['シンボル', 'JavaScript', 'Python', 'C', '説明'],
+    prefix: '/ja/api'
+  }
+}
+
+/** Section anchor of each generated family on the page of a surface, read from the headings above its table. */
+function familyAnchors(surface, locale) {
+  const page = PAGES[surface][locale === 'en' ? 0 : 1]
+  const anchors = new Map()
+  let heading = null
+  for (const line of fs.readFileSync(path.join(root, page), 'utf-8').split('\n')) {
+    const id = line.match(/^#{2,6} .*\{#([\w-]+)\}\s*$/)
+    if (id) heading = id[1]
+    const table = line.match(/<ApiReferenceTable\s+surface="\w+"\s+family="([\w-]+)"/)
+    if (table) anchors.set(table[1], heading)
+  }
+  return anchors
+}
+
+const bare = (name) => name.slice(name.lastIndexOf('.') + 1)
+const cell = (text) => text.replace(/\|/g, '\\|')
+
+function renderIndex(doc, locale) {
+  const t = INDEX_TEXT[locale]
+  const link = (surface, entry) => {
+    const anchor = anchors[surface].get(entry.family)
+    return `[\`${cell(entry.name)}\`](${t.prefix}/${surface}${anchor ? `#${anchor}` : ''})`
+  }
+  const anchors = Object.fromEntries(
+    ['wasm', 'python', 'c'].map((surface) => [surface, familyAnchors(surface, locale)])
+  )
+  const c = new Map(doc.surfaces.c.map((e) => [e.name, e]))
+  const python = new Map()
+  for (const e of doc.surfaces.python) if (!python.has(e.name)) python.set(e.name, e)
+  const cPrefix = { Formulon: 'fm_', Workbook: 'fm_workbook_', Sheet: 'fm_sheet_' }
+  const rows = new Map()
+  const rowOf = (key) => {
+    if (!rows.has(key)) rows.set(key, { sort: key.toLowerCase() })
+    return rows.get(key)
+  }
+  for (const e of doc.surfaces.wasm) {
+    const row = rowOf(`${e.owner}:${e.name}`)
+    row.label = bare(e.name)
+    row.wasm ??= e
+    row.summary ||= e.summary
+    const py = python.get(e.name.slice(0, e.name.length - bare(e.name).length) + snake(bare(e.name)))
+    if (py) {
+      row.python = py
+      row.pyKey = `${e.owner}:${py.name}`
+    }
+    const cName = cPrefix[e.owner] && `${cPrefix[e.owner]}${snake(bare(e.name))}`
+    if (cName && c.has(cName)) row.c = c.get(cName)
+  }
+  const claimed = new Set([...rows.values()].map((r) => r.pyKey))
+  for (const e of doc.surfaces.python) {
+    if (claimed.has(`${e.owner}:${e.name}`)) continue
+    const row = rowOf(`py:${e.owner}:${e.name}`)
+    row.label = bare(e.name)
+    row.python = e
+    row.summary ||= e.summary
+    claimed.add(`${e.owner}:${e.name}`)
+  }
+  const claimedC = new Set([...rows.values()].map((r) => r.c?.name))
+  for (const e of doc.surfaces.c) {
+    if (claimedC.has(e.name)) continue
+    const row = rowOf(`c:${e.name}`)
+    row.label = e.name
+    row.c = e
+    row.summary ||= e.summary
+  }
+  const lines = [
+    '---',
+    `description: ${JSON.stringify(t.description)}`,
+    '---',
+    '',
+    `# ${t.title}`,
+    '',
+    t.lead,
+    '',
+    `| ${t.columns.join(' | ')} |`,
+    `| ${t.columns.map(() => '---').join(' | ')} |`
+  ]
+  const sorted = [...rows.values()].sort(
+    (a, b) => a.label.toLowerCase().localeCompare(b.label.toLowerCase()) || a.sort.localeCompare(b.sort)
+  )
+  for (const r of sorted) {
+    lines.push(
+      `| \`${cell(r.label)}\` | ${r.wasm ? link('wasm', r.wasm) : ''} | ${r.python ? link('python', r.python) : ''} | ${r.c ? link('c', r.c) : ''} | ${cell(r.summary ?? '')} |`
+    )
+  }
+  return `${lines.join('\n')}\n`
+}
+
 const json = (doc) =>
   `${JSON.stringify(doc, null, 2).replace(/\[\n\s+("(?:[^"\\]|\\.)*")\n\s+\]/g, '[$1]')}\n`
 
 function parseArgs() {
   const args = process.argv.slice(2)
   let check = false
+  let release = false
   let ref
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--check' && !check) check = true
+    else if (args[i] === '--release' && !release) release = true
     else if (args[i] === '--ref' && ref === undefined && args[i + 1]) ref = args[++i]
     else throw new Error(`Unknown or repeated argument: ${args[i]}`)
   }
   if (check && ref) throw new Error('Use --ref when generating a snapshot, not with --check.')
+  if (release && !check) throw new Error('--release only applies to --check.')
   if (ref !== undefined && !isCommit(ref))
     throw new Error('--ref requires a full 40-character lowercase commit hash.')
-  return { check, ref }
+  return { check, release, ref }
 }
 
-function runCheck() {
+function runCheck(release) {
   if (!fs.existsSync(OUT)) {
     console.error(`${path.relative(root, OUT)} is missing. Run \`yarn gen:api\`.`)
     process.exit(1)
@@ -731,6 +901,9 @@ function runCheck() {
       }
       if (JSON.stringify(fresh.source) !== JSON.stringify(committed.source))
         problems.push('source provenance differs from the recorded source commit.')
+      const tag = tagStatus(sourceCommit, release)
+      if (tag?.problem) problems.push(tag.problem)
+      if (tag?.warning) console.warn(`warning: ${tag.warning}`)
     } catch (error) {
       problems.push(`could not regenerate from ${sourceCommit}: ${error.message}`)
     }
@@ -745,6 +918,11 @@ function runCheck() {
       REQUIRED_SURFACES.filter((surface) => Array.isArray(committed.surfaces?.[surface]))
     )
   )
+  for (const locale of Object.keys(INDEX_PAGES)) {
+    const file = path.join(root, INDEX_PAGES[locale])
+    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf-8') !== renderIndex(committed, locale))
+      problems.push(`${INDEX_PAGES[locale]} is missing or differs from the snapshot.`)
+  }
   if (problems.length) {
     const shown = problems.slice(0, 40)
     console.error(`\nAPI reference check failed (${problems.length} problem(s)):\n`)
@@ -786,13 +964,15 @@ function runGenerate(ref) {
   }
   const doc = generate(commit)
   fs.writeFileSync(OUT, json(doc))
+  for (const locale of Object.keys(INDEX_PAGES))
+    fs.writeFileSync(path.join(root, INDEX_PAGES[locale]), renderIndex(doc, locale))
   const counts = Object.entries(doc.surfaces).map(([s, e]) => `${s} ${e.length}`)
   console.log(`Wrote ${path.relative(root, OUT)} (v${doc.version}: ${counts.join(', ')}).`)
 }
 
 try {
-  const { check, ref } = parseArgs()
-  if (check) runCheck()
+  const { check, release, ref } = parseArgs()
+  if (check) runCheck(release)
   else runGenerate(ref)
 } catch (error) {
   console.error(error.message)

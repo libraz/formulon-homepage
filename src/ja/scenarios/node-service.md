@@ -18,7 +18,7 @@ Native Node はワークブックのバイト列を WASM ヒープへコピー�
     { label: '検証', note: '読み込み前にバイト数の上限を確認' },
     { label: 'バイト列を読み込む', note: '読み込み後にセル数の上限を確認' },
     { label: '入力値とプロファイルを設定', note: 'win-365-en_US などを指定' },
-    { label: 'wb.recalc()', note: '失敗すると FormulonError を送出' },
+    { label: '再計算', note: 'Auto では読み取りが行う。recalc() は今すぐ計算' },
     { label: '検査値と結果を読む', note: '値と診断情報' },
     { label: '応答を返す', note: 'JSON、または保存したワークブック' }
   ]"
@@ -49,7 +49,64 @@ Native Node はワークブックのバイト列を WASM ヒープへコピー�
   caption="Native Node を選ぶのはバイナリを用意できる環境だけで、数式の結果はどちらでも同じになるはずです。"
 />
 
-Native Node と WASM は、同じ `Workbook` と `Sheet` のメソッド、同じ `FormulonError` による失敗、同じ値の意味を持ちます。ネイティブだけのメソッドは `wb.getMemoryUsage()` の 1 つです。JavaScript の 2 つのバインディングと Python の違いは [パッケージと実行入口](/ja/api/surfaces) にまとめています。エラー処理と明示的な解放を含むサービス向けの例は [Native Node 連携](/ja/runtimes/node-native) にあります。
+Native Node と WASM は、同じ `Workbook` と `Sheet` のメソッド、同じ `FormulonError` による失敗、同じ値の意味を持ちます。JavaScript の 2 つのバインディングと Python の違いは [パッケージと実行入口](/ja/api/surfaces) にまとめています。エラー処理と明示的な解放を含むサービス向けの例は [Native Node 連携](/ja/runtimes/node-native) にあります。
+
+## HTTP ハンドラの完全な例
+
+次のハンドラは `node:http` だけで書いています。アップロードされた `.xlsx` をリクエストボディとして受け取り、入力値と数式を設定して、再計算した値を JSON で返します。ワークブックはどの経路でも `finally` で解放します。
+
+```js run:node-server
+import { createServer } from 'node:http'
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const MAX_BYTES = 10 * 1024 * 1024
+
+async function readBody(req) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > MAX_BYTES) throw new RangeError('upload too large')
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
+function reply(res, status, body) {
+  res.writeHead(status, { 'content-type': 'application/json' })
+  res.end(JSON.stringify(body))
+}
+
+const server = createServer(async (req, res) => {
+  try {
+    const bytes = await readBody(req)
+    const wb = formulon.Workbook.load(bytes)
+    try {
+      const ws = wb.sheet(0)
+      ws.setValue('A1', 100)
+      ws.setValue('D1', '=SUM(A1:C1)')
+      // 今すぐ計算し、再計算の失敗をレスポンス組み立て前に表面化させる。
+      wb.recalc()
+      reply(res, 200, { total: ws.getValue('D1') })
+    } finally {
+      wb.dispose()
+    }
+  } catch (e) {
+    if (e instanceof formulon.FormulonError) reply(res, 422, { error: e.message })
+    else if (e instanceof RangeError) reply(res, 413, { error: e.message })
+    else reply(res, 500, { error: 'internal error' })
+  }
+})
+
+server.listen(Number(process.env.PORT))
+
+// {"total":240}
+```
+
+既定の `CalcMode.Auto` では、`getValue` と `save()` が未計算のセルを先に計算するため、ここでは `recalc()` の呼び出しは省略できます。`recalc()` は「今すぐ計算する」ための動詞として残ります。再計算の失敗を決まった位置で捕まえたいときや、`CalcMode.Manual` に切り替えて編集をまとめるときに使います。セルのエラーは例外ではなく値です。`ExcelError` を `JSON.stringify` すると `{"code":1}` になるので、クライアントが Excel の表記を必要とするなら `String(value)`（`'#DIV/0!'`）を返します。再計算したワークブック自体を返すなら、`Uint8Array` を返す `wb.save()` をレスポンスにします。
+
+構文として解釈できない数式を `setValue` に渡すと `FormulonError` が送出され、位置が `e.parseError` に入ります。4xx のレスポンスに対応づけます。ユーザーが入力した文字列を数式にしたくないときは `ws.setText(cell, text)` を使います。
 
 ## サービス境界
 
@@ -64,7 +121,7 @@ API 境界では、再計算の結果を再現するための条件を明示し�
 
 ## 互換性ゲート
 
-Microsoft 365 の関数のうち、Node サービス内で実行できるのはローカルで計算できるものだけです。Formulon は認識対象 526 件のうち **511 件を実装**しています（状態に依存する `CELL`・`INFO` を含む）。`COPILOT`、`PY`、`IMAGE`、`WEBSERVICE`、`STOCKHISTORY`、`RTD`、CUBE 関数のように外部サービスやライブ接続を必要とする関数は、名前を認識しますが、利用不可を示す固定の Excel エラーを返します。
+Microsoft 365 の関数のうち、Node サービス内で実行できるのはローカルで計算できるものだけです。Formulon は認識対象 {{ FUNCTION_COUNT }} 件のうち **{{ FUNCTION_IMPLEMENTED }} 件を実装**しています（状態に依存する `CELL`・`INFO` を含む）。`COPILOT`、`PY`、`IMAGE`、`WEBSERVICE`、`STOCKHISTORY`、`RTD`、CUBE 関数のように外部サービスやライブ接続を必要とする関数は、名前を認識しますが、利用不可を示す固定の Excel エラーを返します。
 
 ユーザーアップロードでは、これはアップロード失敗ではなくワークブック互換性の問題として表示します。社内テンプレートでは、明示的な例外がない限り、これらの関数が数式スナップショットに現れた時点で CI を失敗させるのが安全です。
 
@@ -79,5 +136,5 @@ Microsoft 365 の関数のうち、Node サービス内で実行できるのは�
 
 - [Native Node 連携](/ja/runtimes/node-native) ─ ネイティブサービス配置
 - [WASM 連携](/ja/runtimes/wasm) ─ 移植性の高い Node / ブラウザ互換配置
-- [数式カバレッジ](/ja/compatibility/formula-coverage) ─ 511 / 526 の実装と外部サービススタブ
+- [数式カバレッジ](/ja/compatibility/formula-coverage) ─ {{ FUNCTION_IMPLEMENTED }} / {{ FUNCTION_COUNT }} の実装と外部サービススタブ
 - [CI でワークブックの回帰を検出](/ja/scenarios/ci-regression) ─ デプロイ前にアップグレード差分を捕える

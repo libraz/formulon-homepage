@@ -11,7 +11,7 @@ This section explains how Formulon models, edits, recalculates, and saves workbo
   { label: 'Workbook model', note: 'sheets · cells · styles · names' },
   { label: 'Edit', note: 'cells or structure' },
   { label: 'Dependency graph', note: 'reference edges between cells' },
-  { label: 'Recalculate', note: 'evaluates the dirty cells' },
+  { label: 'Recalculate', note: 'on a read, a save, or recalc()' },
   { label: 'Read or save', note: 'cached values, or bytes' }
 ]" label="Workbook flow: open bytes, build the model, edit, update the dependency graph, recalculate, then read values or save bytes" caption="The flow is the same on every host; only packaging, memory ownership and error reporting differ." />
 

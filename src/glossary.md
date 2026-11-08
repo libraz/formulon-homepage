@@ -18,6 +18,8 @@ These terms describe workbook data, calculation, and the layers that expose the 
 | UI locale | The language of Cell's controls; a mounted locale change also coordinates its workbook profile | [Language switching](/cell/language-switching) |
 | UI profile | A Cell configuration such as `embedded` or `full` that chooses controls and features | [Options](/cell/options) |
 | Invariant formula | Stored formula text using common English function names and separators, independent of displayed locale | [Formula language](/workbook/language) |
+| Native value | A plain JavaScript or Python value as a read returns it: `null` / `None`, a number, a boolean, a string, an `ExcelError`, or a 2-D array. The tagged `Value` is the alternative form | [API conventions](/guides/api-conventions) |
+| `struct_size` | The first field of a C ABI record, set to the record's size so the library can tell which layout the caller was compiled against | [C ABI](/api/c) |
 
 ## Cells and calculation
 
@@ -34,6 +36,9 @@ These terms describe workbook data, calculation, and the layers that expose the 
 | Volatile function | A function reevaluated on recalculation even without an input edit, such as `NOW` or `RAND` | [Recalculation](/workbook/recalculation) |
 | Spill / anchor | An array formula's output area / the cell containing that formula | [Dynamic arrays](/workbook/dynamic-arrays) |
 | Partial recalculation | Refreshes requested output cells and the formulas they need; other dirty cells may remain pending | [Recalculation](/workbook/recalculation) |
+| Calc mode | `CalcMode.Auto` (the default) computes pending cells before a read or a save; `CalcMode.Manual` returns cached values until `recalc()` | [Recalculation](/workbook/recalculation) |
+| `ExcelError` | The native value of an Excel cell error such as `#DIV/0!`, with a `code` and a text form; distinct from `FormulonError`, which reports a host failure | [Error model](/compatibility/errors) |
+| Parse error position | The `parseError` of a formula that does not parse: a code and the `start`, `end`, `line` and `column` of the problem, with offsets counted in UTF-16 units of the text you passed | [Error model](/compatibility/errors) |
 
 ## Files and tools
 
@@ -41,6 +46,8 @@ These terms describe workbook data, calculation, and the layers that expose the 
 | --- | --- | --- |
 | Round trip | Load a workbook and save it again; preservation does not imply rendering or evaluation of every feature | [File formats](/workbook/file-formats) |
 | Passthrough | File parts retained as bytes rather than interpreted by the workbook model | [File formats](/workbook/file-formats) |
+| OOXML layer | The `ooxml` member of a workbook or sheet, which holds the part-level data: font, fill, border and number-format tables, cell and style XF records, XML fragments such as page setup. Everyday formatting uses `setCellFormat` instead | [WASM API](/api/wasm) |
+| XF index | The position of a cell-format record in the workbook's format table; cells, rows and columns point to one | [WASM API](/api/wasm) |
 | Loss diagnostics | Reports of file features skipped, deferred, or dropped during reading or writing | [File format support](/compatibility/file-format-support) |
 | Pivot cache | The stored source records and items a PivotTable summarizes; recalculation does not refresh the cache from its source | [PivotTables](/workbook/pivots) |
 | Oracle data | Reference results captured from real Excel for compatibility checks | [Oracle testing](/compatibility/oracle-testing) |

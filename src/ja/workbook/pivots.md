@@ -41,7 +41,7 @@ for (const [region, product, sales] of [['East', 'Widget', 10], ['West', 'Gadget
   cache.setRecordValue(record, 2, sales)
 }
 
-const pivot = ws.addPivot({ name: 'SalesSummary', cacheId: cache.cacheId, anchorRow: 0, anchorCol: 4 })
+const pivot = ws.addPivot({ name: 'SalesSummary', cacheId: cache.cacheId, anchor: 'E1' })
 const regionField = pivot.addField({ sourceName: 'Region', axis: PivotAxis.Row })
 const productField = pivot.addField({ sourceName: 'Product', axis: PivotAxis.Row })
 const salesField = pivot.addField({ sourceName: 'Sales', axis: PivotAxis.Value })
@@ -54,12 +54,12 @@ pivot.addDataField({
 const layout = pivot.getLayout()
 const labels = layout.cells.map((cell) => cell.value.text).filter(Boolean)
 if (!labels.includes('East') || !labels.includes('West')) throw new Error('Pivot row labels are missing')
-console.log(labels, ws.getValue('E1').text) // E1 holds the projected header
+console.log(labels, ws.getValue('E1')) // E1 holds the projected header
 ```
 
 ```python [Python]
 from formulon import (
-    PivotAggregation, PivotAxis, PivotDataFieldInput, PivotFieldInput,
+    PivotAggregation, PivotAxis, PivotDataFieldInput, PivotFieldInput, PivotInput,
     Workbook,
 )
 
@@ -81,7 +81,7 @@ with Workbook.create_default() as wb:
         cache.set_record_value(record, 1, product)
         cache.set_record_value(record, 2, sales)
 
-    pivot = ws.add_pivot(name='SalesSummary', cache_id=cache.cache_id, anchor_row=0, anchor_col=4)
+    pivot = ws.add_pivot(PivotInput(name='SalesSummary', cache_id=cache.cache_id, anchor='E1'))
     region_field = pivot.add_field(PivotFieldInput(source_name='Region', axis=PivotAxis.ROW))
     product_field = pivot.add_field(PivotFieldInput(source_name='Product', axis=PivotAxis.ROW))
     sales_field = pivot.add_field(PivotFieldInput(source_name='Sales', axis=PivotAxis.VALUE))
@@ -95,12 +95,12 @@ with Workbook.create_default() as wb:
     labels = [cell.value.text for cell in layout.cells if cell.value.text]
     if 'East' not in labels or 'West' not in labels:
         raise RuntimeError('Pivot row labels are missing')
-    print(labels, ws.get_value('E1').text)
+    print(labels, ws['E1'])
 ```
 
 :::
 
-ワークブックの座標はすべて 0 始まりです。キャッシュの値は、セルごとに 1 回の `cache.setRecordValue`（Python は `set_record_value`）で書きます。`value` の型（`number`、`string`、`boolean`、`null`、`ErrorValue`）から型別の書き込みを選び、`{ date: true }` は数値を日付のシリアル値として扱います（ほかの型では `TypeError`）。共有アイテムの `cache.addFieldSharedItem(field, value, { date })` も同じ形です。そのためピボットの起点 `anchorRow: 0, anchorCol: 4` は `E1` です。新規ピボットを保存するにはキャッシュソースの設定が必要です。設定なしでは Excel が修復を提案するパッケージになるため、`save()` は失敗します。起点は投影したレポートの位置を示し、エンジンはそのレポートを `E1` とその周辺のセルへ書き込みます。保存するとピボットテーブルの定義とキャッシュが保持され、Excel が表示と更新を行えます。
+キャッシュの値は、セルごとに 1 回の `cache.setRecordValue`（Python は `set_record_value`）で書きます。`value` の型（`number`、`string`、`boolean`、`null`、`ErrorValue`）から型別の書き込みを選び、`{ date: true }` は数値を日付のシリアル値として扱います（ほかの型では `TypeError`）。共有アイテムの `cache.addFieldSharedItem(field, value, { date })` も同じ形です。ピボットの `anchor` はレポート左上のセルで、`'E1'` のような A1 形式のセル、または 0 始まりの `{ row: 0, col: 4 }`（Python は `CellAddress`）で指定します。新規ピボットを保存するにはキャッシュソースの設定が必要です。設定なしでは Excel が修復を提案するパッケージになるため、`save()` は失敗します。起点は投影したレポートの位置を示し、エンジンはそのレポートを `E1` とその周辺のセルへ書き込みます。保存するとピボットテーブルの定義とキャッシュが保持され、Excel が表示と更新を行えます。
 
 以下の短いコードは続きとして実行する例です。上の完全な例のセットアップの後、ワークブックを開いたまま挿入するか、新しいワークブックでセットアップを繰り返してください。
 
@@ -115,7 +115,7 @@ pivot.addFieldSharedItem(/*fieldIndex*/ 0, /*cacheIndex*/ 2, { visible: false })
 ```
 
 ```python [Python]
-pivot.add_field_shared_item(0, 2, visible=False)  # field_index=0、cache_index=2
+pivot.add_field_shared_item(0, 2, visible=False)  # field_index=0, cache_index=2
 ```
 
 :::
@@ -231,7 +231,7 @@ pivot.set_field_date_group(
 
 ピボットの起点と描画範囲はワークシートのグリッド内に収める必要があるため、新しい範囲外の起点は拒否されます。行または列の挿入によってピボットテーブル全体がグリッド外へ押し出された場合、エンジンはそのピボットを削除します。削除されたピボットを読む `GETPIVOTDATA` は、再計算後に `#REF!` を返します。
 
-キャッシュレコード、フィールド、レイアウト、フィルター、データフィールドの変更、ピボットの追加・削除などの作成操作は、ピボット結果に依存する数式セルを再計算待ちにし、派生レイアウトを無効化します。`recalc()` の後は `GETPIVOTDATA` が変更後の結果を読み取ります。削除したピボットを同じ起点に作り直すと、依存する数式が再計算待ちに戻り、次の再計算で値を回復できます。
+キャッシュレコード、フィールド、レイアウト、フィルター、データフィールドの変更、ピボットの追加・削除などの作成操作は、ピボット結果に依存する数式セルを再計算待ちにし、派生レイアウトを無効化します。次の計算、つまり Auto モードの次の読み出しか `recalc()` の後に、`GETPIVOTDATA` が変更後の結果を読み取ります。削除したピボットを同じ起点に作り直すと、依存する数式が再計算待ちに戻り、次の計算で値を回復できます。
 
 ## 境界
 

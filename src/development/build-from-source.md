@@ -15,10 +15,10 @@ Clone the repository:
 ```sh
 git clone https://github.com/libraz/formulon.git
 cd formulon
-git checkout v0.18.0
+git checkout v{{ DOCS_VERSION }}
 ```
 
-The `v0.18.0` release tag matches the published npm and Python packages and the workbook APIs described here. It includes What-If data tables, drawing shapes, sparkline groups, table slicers, workbook and range protection, custom table styles, and split panes.
+This release tag matches the published npm and Python packages and the workbook APIs described here.
 
 Native builds require CMake 3.20 or newer and a C++17 toolchain. WASM builds require the Emscripten SDK pinned in `tools/wasm/emsdk-version.txt`. The npm package requires Node 22 or newer. Install `brotli` to run the complete size check.
 
@@ -77,7 +77,7 @@ make size-check
 
 ## Python package
 
-Requires CMake, Python 3.9+, setuptools, wheel, the pinned [Emscripten](https://emscripten.org/) SDK, and the `wasmtime` runtime. `make python-package` depends on the `wasm-capi` target, which builds the embedded `formulon_capi.wasm` via `emcmake`:
+Requires CMake, Python 3.10+, setuptools, wheel, the pinned [Emscripten](https://emscripten.org/) SDK, and the `wasmtime` runtime. `make python-package` depends on the `wasm-capi` target, which builds the embedded `formulon_capi.wasm` via `emcmake`:
 
 ```sh
 python3 -m venv .venv-python
@@ -95,6 +95,20 @@ make NODE_NATIVE_BUILD_DIR=build-node-native node-test
 ```
 
 This builds the addon in Release mode, stages it into the package layout, and runs its N-API test suite via `node --test`. Pass a separate directory: the default `NODE_NATIVE_BUILD_DIR` is `build/`, and the addon build would reconfigure it from Debug to Release. CI builds the prebuilt addons for `darwin-arm64`, `linux-x64`, and `linux-arm64`; the local target is mostly for development.
+
+## Command-line binary
+
+The CLI is the `formulon_cli` CMake target (`FM_BUILD_CLI`, on by default). `make build` and `make release` write it to `bin/formulon_cli` under their build directory. `formulon --help` lists the commands (`eval`, `recalc`, `dump`, `paginate`, `profiles`) and the exit codes.
+
+## Documentation snippets
+
+The fenced `run`, `run:node-server` and `no-run` examples in the documentation site run against the staged packages:
+
+```sh
+make docs-snippets FORMULON_DOCS_DIR=../formulon-homepage/src
+```
+
+The target builds the npm, Native Node and Python packages, then runs the npm, native and Python snippet runners over every Markdown file under the directory. See [Test matrix](/development/test-matrix#documentation-snippets).
 
 ## Oracle tooling
 
