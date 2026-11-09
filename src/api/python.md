@@ -158,7 +158,7 @@ with Workbook.create_default() as wb:
 
 ### Partial updates, lists and names {#patches}
 
-A partial update takes keyword-only arguments that default to `formulon.UNCHANGED`: an omitted argument keeps its value, and `None` clears one that can be cleared. These methods work that way: `ws.update_view`, `ws.update_cell_format`, `ws.update_page_setup`, `ws.update_page_margins`, `ws.update_print_options`, `ws.update_header_footer`, `ws.update_format_defaults`, `wb.update_iterative`, `wb.update_table_style_defaults`, `pivot.update_field`, `pivot.update_field_item`, `pivot.update_options`, `pivot.update_style_options`, `cache.update_options`, `chart.update_legend`, `chart.update_display`, `table.update`, `ws.update_sparkline_group`, `ws.update_protected_range`, `shape.update`, and `slicer.update`. A group argument such as `font` or `fill` is a patch mapping or the record the matching getter returns; an unknown key raises `TypeError`. The rules behind this are on [API conventions](/guides/api-conventions).
+A partial update takes keyword-only arguments that default to `UNCHANGED`: an omitted argument keeps its value, and `None` clears one that can be cleared. These methods work that way: `ws.update_view`, `ws.update_cell_format`, `ws.update_page_setup`, `ws.update_page_margins`, `ws.update_print_options`, `ws.update_header_footer`, `ws.update_format_defaults`, `wb.update_iterative`, `wb.update_table_style_defaults`, `pivot.update_field`, `pivot.update_field_item`, `pivot.update_options`, `pivot.update_style_options`, `cache.update_options`, `chart.update_legend`, `chart.update_display`, `table.update`, `ws.update_sparkline_group`, `ws.update_protected_range`, `shape.update`, and `slicer.update`. A group argument such as `font` or `fill` is a patch mapping or the record the matching getter returns; an unknown key raises `TypeError`. The rules behind this are on [API conventions](/guides/api-conventions).
 
 ```python
 ws.update_view(zoom_pct=125, show_grid_lines=False)  # other view fields keep their values
@@ -534,9 +534,9 @@ try:
     with Workbook.load(blob) as wb:
         v = wb[0]["A1"]
         if isinstance(v, ExcelError):
-            handle_cell_error(v)
+            print("cell error", v)
 except FormulonError as e:
-    handle_host_failure(e)
+    print("host failure", e)
 ```
 
 ## Read next

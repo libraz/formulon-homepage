@@ -158,7 +158,7 @@ with Workbook.create_default() as wb:
 
 ### 部分更新、列挙、名前による指定 {#patches}
 
-部分更新は、既定値が `formulon.UNCHANGED` のキーワード専用引数で行います。省略した引数は値を保ち、`None` は消去できるものを消去します。この形のメソッドは `ws.update_view`、`ws.update_cell_format`、`ws.update_page_setup`、`ws.update_page_margins`、`ws.update_print_options`、`ws.update_header_footer`、`ws.update_format_defaults`、`wb.update_iterative`、`wb.update_table_style_defaults`、`pivot.update_field`、`pivot.update_field_item`、`pivot.update_options`、`pivot.update_style_options`、`cache.update_options`、`chart.update_legend`、`chart.update_display`、`table.update`、`ws.update_sparkline_group`、`ws.update_protected_range`、`shape.update`、`slicer.update` です。`font` や `fill` のようなグループ引数は、パッチのマッピングか、対応する getter が返すレコードです。未知のキーは `TypeError` になります。背景の規則は [API の規約](/ja/guides/api-conventions) にあります。
+部分更新は、既定値が `UNCHANGED` のキーワード専用引数で行います。省略した引数は値を保ち、`None` は消去できるものを消去します。この形のメソッドは `ws.update_view`、`ws.update_cell_format`、`ws.update_page_setup`、`ws.update_page_margins`、`ws.update_print_options`、`ws.update_header_footer`、`ws.update_format_defaults`、`wb.update_iterative`、`wb.update_table_style_defaults`、`pivot.update_field`、`pivot.update_field_item`、`pivot.update_options`、`pivot.update_style_options`、`cache.update_options`、`chart.update_legend`、`chart.update_display`、`table.update`、`ws.update_sparkline_group`、`ws.update_protected_range`、`shape.update`、`slicer.update` です。`font` や `fill` のようなグループ引数は、パッチのマッピングか、対応する getter が返すレコードです。未知のキーは `TypeError` になります。背景の規則は [API の規約](/ja/guides/api-conventions) にあります。
 
 ```python
 ws.update_view(zoom_pct=125, show_grid_lines=False)  # ほかのビューのフィールドは値を保ちます
@@ -534,9 +534,9 @@ try:
     with Workbook.load(blob) as wb:
         v = wb[0]["A1"]
         if isinstance(v, ExcelError):
-            handle_cell_error(v)
+            print("cell error", v)
 except FormulonError as e:
-    handle_host_failure(e)
+    print("host failure", e)
 ```
 
 ## 次に読むもの

@@ -4,8 +4,8 @@
 // Inputs, each parsed by a focused reader for the file's known shape:
 //   wasm    src/wasm/formulon.d.ts (the Formulon surface, the Workbook static
 //           factories, and the Workbook and Sheet interfaces)
-//   python  $FORMULON_SRC/packages/python/formulon/{__init__,workbook,sheet,
-//           table,pivot,pivot_cache,drawing,metadata}.py: signatures and
+//   python  $FORMULON_SRC/packages/python/formulon/{__init__,_workbook,_sheet,
+//           _table,_pivot,_pivot_cache,_drawing,_metadata}.py: signatures and
 //           docstrings of the public module functions and of the Workbook,
 //           Sheet and handle classes
 //   c       $FORMULON_SRC/src/c_api/formulon_c.h (every FM_API declaration)
@@ -37,13 +37,13 @@ const SOURCE_FILES = {
   wasm: [WASM_DTS],
   python: [
     `${PY_DIR}/__init__.py`,
-    `${PY_DIR}/workbook.py`,
-    `${PY_DIR}/sheet.py`,
-    `${PY_DIR}/table.py`,
-    `${PY_DIR}/pivot.py`,
-    `${PY_DIR}/pivot_cache.py`,
-    `${PY_DIR}/drawing.py`,
-    `${PY_DIR}/metadata.py`
+    `${PY_DIR}/_workbook.py`,
+    `${PY_DIR}/_sheet.py`,
+    `${PY_DIR}/_table.py`,
+    `${PY_DIR}/_pivot.py`,
+    `${PY_DIR}/_pivot_cache.py`,
+    `${PY_DIR}/_drawing.py`,
+    `${PY_DIR}/_metadata.py`
   ],
   c: [C_HEADER]
 }
@@ -66,16 +66,16 @@ const OWNERS = {
 }
 // Handle classes: the family of a member is its owner class, and the Python class lives in `file`.
 const HANDLES = {
-  Table: { family: 'table', file: 'table.py' },
-  Pivot: { family: 'pivot', file: 'pivot.py' },
-  PivotCache: { family: 'pivot-cache', file: 'pivot_cache.py' },
-  Drawing: { family: 'drawing', file: 'drawing.py' },
-  Picture: { family: 'picture', file: 'drawing.py' },
-  Chart: { family: 'chart', file: 'drawing.py' },
-  Shape: { family: 'shape', file: 'drawing.py' },
-  Slicer: { family: 'slicer', file: 'drawing.py' },
-  WorkbookOoxml: { family: 'ooxml', file: 'workbook.py' },
-  SheetOoxml: { family: 'ooxml', file: 'sheet.py' }
+  Table: { family: 'table', file: '_table.py' },
+  Pivot: { family: 'pivot', file: '_pivot.py' },
+  PivotCache: { family: 'pivot-cache', file: '_pivot_cache.py' },
+  Drawing: { family: 'drawing', file: '_drawing.py' },
+  Picture: { family: 'picture', file: '_drawing.py' },
+  Chart: { family: 'chart', file: '_drawing.py' },
+  Shape: { family: 'shape', file: '_drawing.py' },
+  Slicer: { family: 'slicer', file: '_drawing.py' },
+  WorkbookOoxml: { family: 'ooxml', file: '_workbook.py' },
+  SheetOoxml: { family: 'ooxml', file: '_sheet.py' }
 }
 const OWNED_SURFACES = ['wasm', 'python']
 const docsVersion = JSON.parse(fs.readFileSync(FACTS, 'utf-8')).docsVersion
@@ -96,12 +96,12 @@ const FAMILIES = [
   {
     id: 'lifecycle',
     match:
-      /^(create|create_default|create_empty|create_for_profile|load|load_bytes|destroy|delete|close|is_valid|memory_usage|get_memory_usage|save|save_as|save_with_diagnostics|read_diagnostics|get_diagnostics|(get_|list_|iter_)?passthroughs?(_\w+)?|dispose|disposed|closed|(get|set)_file_name)$/
+      /^(create|create_default|create_empty|create_for_profile|load|load_bytes|destroy|delete|close|is_valid|memory_usage|get_memory_usage|save|save_as|save_with_diagnostics|read_diagnostics|get_diagnostics|(get_|list_|iter_|has_)?passthroughs?(_\w+)?|dispose|disposed|closed|(get|set)_file_name)$/
   },
   {
     id: 'sheets',
     match:
-      /^(add|remove|rename|move|copy)_sheet$|^list_sheets$|^sheet$|^(get_)?sheet_(count|name|index)$|^(insert|delete)_(rows|cols|columns)$|active_sheet$|^(name|index|workbook|rename|move)$/
+      /^(add|remove|rename|move|copy)_sheet$|^list_sheets$|^has_sheet$|^sheet$|^(get_)?sheet_(count|name|index)$|^(insert|delete)_(rows|cols|columns)$|active_sheet$|^(name|index|workbook|rename|move)$/
   },
   {
     id: 'cells',
@@ -125,7 +125,7 @@ const FAMILIES = [
   { id: 'tables', match: /^(iter_|list_|get_)?tables?(_|$)|_table$|table_style|table_runtime_id/ },
   {
     id: 'dependencies',
-    match: /precedents|dependents|cell_nodes|spill_info|external_link/
+    match: /precedents|dependents|cell_nodes|spill_info|^get_spill$|external_link/
   },
   {
     id: 'view',
@@ -140,7 +140,7 @@ const FAMILIES = [
   {
     id: 'styles',
     match:
-      /^styles_|cell_format|xf|font|fill|border|num_fmt|dxf|cell_style|range_style|effective_style|add_batch|range_xf_index/
+      /^styles_|cell_format|xf|font|fill|border|num_fmt|number_format|dxf|cell_style|range_style|effective_style|add_batch|range_xf_index/
   },
   { id: 'themes', match: /theme|resolve_color/ },
   { id: 'merges', match: /merge/ },
@@ -454,18 +454,18 @@ function parsePython(commit) {
       family: HANDLES[owner]?.family
     })
   const seen = new Set()
-  for (const f of ['__init__.py', 'workbook.py', 'metadata.py']) {
+  for (const f of ['__init__.py', '_workbook.py', '_metadata.py']) {
     for (const d of pyDefs(commit, `${PY_DIR}/${f}`, null)) {
       if (!exported.has(d.name) || seen.has(d.name)) continue
       seen.add(d.name)
       add('Formulon', `${OWNERS.Formulon}.`, d)
     }
   }
-  for (const d of pyDefs(commit, `${PY_DIR}/workbook.py`, 'Workbook')) {
+  for (const d of pyDefs(commit, `${PY_DIR}/_workbook.py`, 'Workbook')) {
     const isFactory = d.kinds.some((k) => k === 'classmethod' || k === 'staticmethod')
     add('Workbook', isFactory ? 'Workbook.' : `${OWNERS.Workbook}.`, d)
   }
-  for (const d of pyDefs(commit, `${PY_DIR}/sheet.py`, 'Sheet')) {
+  for (const d of pyDefs(commit, `${PY_DIR}/_sheet.py`, 'Sheet')) {
     if (d.kinds.some((k) => k === 'classmethod' || k === 'staticmethod'))
       throw new Error(`Sheet.${d.name} is static; the generator assumes instance members only.`)
     add('Sheet', `${OWNERS.Sheet}.`, d)

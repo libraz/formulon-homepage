@@ -150,7 +150,7 @@ try {
 | 変更前 | 現在 |
 | --- | --- |
 | `Sheet(...)`、`Table(...)`、`Pivot(...)` など、ハンドルクラスを直接構築できた | ハンドルはワークブックからだけ取得します（`wb.sheet(...)`、`ws.table(...)` など）。コンストラクターを直接呼ぶと `TypeError` になります |
-| `shape.update(...)` と `slicer.update(...)` は `None` を「変更なし」に使っていた | 引数の既定値は `formulon.UNCHANGED`。`None` は `Slicer.update(style=None)` では消去、それ以外では `TypeError` |
+| `shape.update(...)` と `slicer.update(...)` は `None` を「変更なし」に使っていた | 引数の既定値は `UNCHANGED`。`None` は `Slicer.update(style=None)` では消去、それ以外では `TypeError` |
 | `picture.set_anchor(row=2, col=0)`、`rename(name)`、`add_picture(..., row=0, col=0)`、`add_chart(..., row=14, col=0)`、`add_shape` と `add_slicer` の平らな `anchor_kind=`、`from_row=` | `DrawingPlacementInput`、`ShapeInput`、`SlicerInput` の `anchor`（`DrawingAnchorInput`）1 つ。既存のオブジェクトは `drawing.update(name=, description=, hidden=, anchor=)` で変更し、アンカーはフィールドごとにマージされる: `picture.update(anchor=DrawingAnchorInput(from_row=2, from_col=0))`、`add_picture(data, DrawingPlacementInput(anchor=DrawingAnchorInput(from_row=0, from_col=0)))` |
 | `set_cell_phonetic_properties(row, col, font_index=..., type=..., alignment=...)` | `set_cell_phonetic_properties(row, col, PhoneticProperties(...))` と `(a1, properties)`。入力では `present` は無視される |
 | `ChartInsertKind` を使う `ws.add_chart(kind, source, grouping=..., anchor=...)` | `ws.add_chart(ChartInsertInput(type=ChartPlotType.BAR, range=..., bar_direction=..., placement=DrawingPlacementInput(anchor=...)))`。`ChartInsertKind` は削除され、序数は上の表にある |

@@ -35,7 +35,7 @@ import datetime
 from pathlib import Path
 from formulon import Workbook
 
-def recalc_report(input_path: Path, output_path: Path, a1: float) -> float:
+def report(input_path: Path, output_path: Path, a1: float) -> float:
     with Workbook.load(input_path) as wb:
         wb.set_profile_id("win-365-en_US")
         wb.set_pinned_now(datetime.datetime(2026, 10, 9, 9, 30, 0))
@@ -46,7 +46,7 @@ def recalc_report(input_path: Path, output_path: Path, a1: float) -> float:
         wb.save(output_path)
     return total
 
-print(recalc_report(Path("input.xlsx"), Path("report.xlsx"), 125_000.0))  # 125020.0
+print(report(Path("input.xlsx"), Path("report.xlsx"), 125_000.0))  # 125020.0
 ```
 
 プロファイルと時刻はファイルに保存されないため、このジョブは実行のたびに両方を設定します。設定しないと、ロケールや日付に依存する結果が実行ごとに変わる可能性があります。詳しくは [ロケールプロファイル](/ja/compatibility/locale-profiles) を参照してください。

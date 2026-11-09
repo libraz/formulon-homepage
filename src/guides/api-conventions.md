@@ -257,7 +257,7 @@ try {
 }
 ```
 
-In Python a partial update takes keyword-only arguments that default to `formulon.UNCHANGED`. Pass a value to set it, leave the argument out to keep it, and pass `None` to clear a key that can be cleared. `None` anywhere else is a `TypeError`. Do not use `None` to mean "unchanged".
+In Python a partial update takes keyword-only arguments that default to `UNCHANGED`. Pass a value to set it, leave the argument out to keep it, and pass `None` to clear a key that can be cleared. `None` anywhere else is a `TypeError`. Do not use `None` to mean "unchanged".
 
 ```python
 ws.update_view(zoom_pct=125)  # other view fields keep their values
