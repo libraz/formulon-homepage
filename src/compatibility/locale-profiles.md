@@ -42,7 +42,7 @@ The following values are the current `getLocaleFacts()` data. The `array` column
 | `it_IT` | `,` | `.` | `;` | `\ .` | `VERO` / `FALSO` | `dmy` | `€`, suffix, space, 2 decimals |
 | `nl_NL` | `,` | `.` | `;` | `\ ;` | `WAAR` / `ONWAAR` | `dmy` | `€`, prefix, space, 2 decimals |
 
-`getLocaleFacts()` also exposes localized error names in `errorNames`, and `formulon.listLocaleErrorNames(profileId)` (Python: `formulon.list_locale_error_names()`) returns the same list. The profile controls R1C1 letters, date and time names, and `TEXT()` format rules internally, but those fields are not part of the public `LocaleFacts` result. Do not infer any of them from the currency or separator table.
+`getLocaleFacts()` also exposes localized error names in `errorNames`. The profile controls R1C1 letters, date and time names, and `TEXT()` format rules internally, but those fields are not part of the public `LocaleFacts` result. Do not infer any of them from the currency or separator table.
 
 ## Code pages and width rules
 

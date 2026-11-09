@@ -76,10 +76,12 @@ Python の例外はすべて `FormulonError` のサブクラスで、`code` に�
 | `NotFoundError` | `StatusCode.NOT_FOUND` | `KeyError` |
 | `IndexOutOfRangeError` | `SHEET_INDEX_OUT_OF_RANGE`、`INDEX_OUT_OF_RANGE` | `IndexError` |
 | `WorkbookClosedError` | `BINDING_INVALID_HANDLE`、`close()` 後の操作すべて | `ValueError` |
-| `FormulaSyntaxError` | 1000 から 1014 のパーサーステータス（`PARSER_UNEXPECTED_TOKEN` など）。`InvalidArgumentError` のサブクラス | `ValueError` |
-| `InvalidFileError` | バイト列をワークブックのパッケージとして開けない場合。`IO_ZIP_CORRUPT`、`IO_ZIP_BOMB`、`IO_ZIP_SLIP`、`IO_XML_*`、`IO_RELATIONSHIP_BROKEN`、`IO_CONTENT_TYPE_INVALID`、`IO_SHEET_CORRUPT`、`IO_XLSB_*` のレコードやパートの破損 | なし |
+| `FormulaSyntaxError` | 1000 から 1014 のパーサーステータス（`PARSER_UNEXPECTED_TOKEN` など）。`InvalidArgumentError` ではない | `ValueError` |
+| `InvalidFileError` | バイト列をワークブックのパッケージとして開けない場合。`IO_ZIP_CORRUPT`、`IO_ZIP_BOMB`、`IO_ZIP_SLIP`、`IO_XML_*`、`IO_RELATIONSHIP_BROKEN`、`IO_CONTENT_TYPE_INVALID`、`IO_SHEET_CORRUPT`、`IO_XLSB_*` のレコードやパートの破損。`IoError` の一種 | `ValueError` |
+| `IoError` | それ以外の I/O ステータス（5000 から 5999）。`IO_IMAGE_UNSUPPORTED` など | なし |
+| `EvaluationError`、`FunctionError`、`RecalcError`、`SecurityError`、`BindingError`、`PivotError`、`PrintError` | その名前の範囲のステータスのうち、より狭いクラスがないもの | なし |
 
-上記以外のステータスは `FormulonError` 自体が送出されます。`ws["A1"] = "=SUM("` や `set_formula` が失敗すると `FormulaSyntaxError` が、壊れたアーカイブを `Workbook.load` に渡すと `InvalidFileError` が送出されます。`str(e)` は `[CODE_NAME] message` の形（例: `[INVALID_ARGUMENT] unknown function`）で、構造化された詳細は `e.context` にあります。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.getStatusName(code)` で取得します。
+より狭いクラスがないステータスは、その範囲のクラスが送出されます。どの範囲にも属さないステータスは `FormulonError` 自体が送出されます。`ws["A1"] = "=SUM("` や `set_formula` が失敗すると `FormulaSyntaxError` が、壊れたアーカイブを `Workbook.load` に渡すと `InvalidFileError` が送出されます。`str(e)` は `[CODE_NAME] message` の形（例: `[INVALID_ARGUMENT] unknown function`）で、構造化された詳細は `e.context` にあります。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.getStatusName(code)` で取得します。
 
 ## バインディング引数の検証
 
@@ -113,7 +115,7 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 | 実行入口 | 送出されるもの | 項目 |
 | --- | --- | --- |
 | JavaScript | `FormulonError` | `code` は 1000 から 1014 のパーサーステータス。`parseError` は `{ code, start, end, line, column }` |
-| Python | `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`） | `code` と、`parse_error`（`code`、`start`、`end`、`line`、`column` を持つ `ParseError`） |
+| Python | `FormulaSyntaxError`（`FormulonError` かつ `ValueError`） | `code` と、`parse_error`（`code`、`start`、`end`、`line`、`column` を持つ `ParseError`） |
 | CLI | 終了コード 65 | stderr に `formulon: eval: <message> at <line>:<column>` |
 | C ABI | パーサーステータス | `fm_get_last_parse_error(int32_t* out_present, fm_parse_error_info_t*)` が位置を返します |
 

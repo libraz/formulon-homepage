@@ -16,8 +16,8 @@ A checked-in expected-output file that a test compares against the current outpu
   :layers="[
     { nodes: [{ label: 'Pull request', note: 'workbook or engine change' }] },
     { nodes: [
-      { label: 'formulon dump --formulas', note: 'formula snapshot, no recalc' },
-      { label: 'formulon dump --values', note: 'recalculates, then value snapshot' }
+      { label: 'formulon dump --view formulas', note: 'formula snapshot, no recalc' },
+      { label: 'formulon dump --view values', note: 'recalculates, then value snapshot' }
     ] },
     { nodes: [{ label: 'git diff --exit-code', note: 'against committed testdata/*.txt' }] },
     { nodes: [
@@ -34,7 +34,7 @@ Create the expected files and commit them before enabling the job. `git diff` ig
 ## Snapshot formulas
 
 ```sh
-formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --formulas model.xlsx > testdata/model.formulas.txt
+formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view formulas model.xlsx > testdata/model.formulas.txt
 git diff --exit-code testdata/model.formulas.txt
 ```
 
@@ -43,18 +43,18 @@ This catches formula edits without depending on cached calculated values. The du
 ## Snapshot recalculated values
 
 ```sh
-formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values model.xlsx > testdata/model.values.txt
+formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view values model.xlsx > testdata/model.values.txt
 git diff --exit-code testdata/model.values.txt
 ```
 
-`dump --values` recalculates first, then prints every non-blank cell in stable sheet/cell order. Pair it with the formula snapshot when both authoring drift and value drift matter.
+`dump --view values` recalculates first, then prints every non-blank cell in stable sheet/cell order. Pair it with the formula snapshot when both authoring drift and value drift matter.
 
 ## Narrow a snapshot to one range
 
-`dump --sheet` and `--range` limit `--formulas` and `--values` to part of a workbook, which keeps a snapshot readable when only an output block matters:
+`dump --sheet` and `--range` limit `--view formulas` and `--view values` to part of a workbook, which keeps a snapshot readable when only an output block matters:
 
 ```sh
-formulon dump --values --sheet Summary --range A1:D20 model.xlsx > testdata/summary.values.txt
+formulon dump --view values --sheet Summary --range A1:D20 model.xlsx > testdata/summary.values.txt
 ```
 
 ## Check one value or one formula
@@ -95,16 +95,16 @@ jobs:
           echo "$RUNNER_TEMP/formulon-{{ DOCS_VERSION }}-linux-x64" >> "$GITHUB_PATH"
       - name: Snapshot formulas
         run: |
-          formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --formulas model.xlsx > testdata/model.formulas.txt
+          formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view formulas model.xlsx > testdata/model.formulas.txt
       - name: Snapshot values
         run: |
-          formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values model.xlsx > testdata/model.values.txt
+          formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view values model.xlsx > testdata/model.values.txt
       - name: Fail on diff
         run: |
           git diff --exit-code testdata/
 ```
 
-`dump --values` recalculates before printing, so no separate `recalc` step is needed. The `--profile` and `--now` flags are explicit because neither is stored in the workbook. With volatile inputs controlled and the profile, clock and CLI version fixed, a changed snapshot points to a workbook or engine change.
+`dump --view values` recalculates before printing, so no separate `recalc` step is needed. The `--profile` and `--now` flags are explicit because neither is stored in the workbook. With volatile inputs controlled and the profile, clock and CLI version fixed, a changed snapshot points to a workbook or engine change.
 
 ::: tip Pin the Formulon version in CI
 Pin the release tag explicitly, as the example does. An engine upgrade can change formula or file-format behavior intentionally, so do not treat patch releases as output-compatible by default. Bump the tag in a separate pull request, so the snapshot diff it causes gets its own review.
@@ -126,7 +126,7 @@ This keeps workbook regression tests from becoming opaque golden files. The revi
 
 Value snapshots are a poor fit for uncontrolled `NOW`, `TODAY`, `RAND`, and `RANDBETWEEN`. Either control them in the fixture, document them, or leave those workbooks out of value snapshots. External-service functions such as `WEBSERVICE`, CUBE functions, and `STOCKHISTORY` do not perform network I/O in this engine; they return a fixed unavailable Excel error. See [formula coverage](/compatibility/formula-coverage) for the list. Snapshot those errors as intentional compatibility behavior or exclude the cells.
 
-For volatile-heavy workbooks, snapshot the formulas only (`dump --formulas`) and verify representative cells through a script that asserts ranges or shapes rather than exact values. The fixed `--profile` and `--now` flags still make the command's locale and clock inputs explicit; the clock does not affect formula-only output.
+For volatile-heavy workbooks, snapshot the formulas only (`dump --view formulas`) and verify representative cells through a script that asserts ranges or shapes rather than exact values. The fixed `--profile` and `--now` flags still make the command's locale and clock inputs explicit; the clock does not affect formula-only output.
 
 ## Compare package surfaces {#compare-package-surfaces}
 

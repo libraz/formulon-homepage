@@ -83,8 +83,8 @@ A cell-level Excel error is a result and exits `0`. A formula that does not pars
 ## `recalc`
 
 ```sh
-formulon recalc [--iterative] [--threads N] [--quiet] [--format xlsx|xlsb] [shared options] <in.xlsx-or-xlsb> -o <out>
-formulon recalc [--iterative] [--threads N] [--quiet] [--format xlsx|xlsb] [shared options] -o <out> -- <in.xlsx-or-xlsb>
+formulon recalc [--iterative] [--threads N] [--quiet] [--json] [--format xlsx|xlsb] [shared options] <in.xlsx-or-xlsb> -o <out>
+formulon recalc [--iterative] [--threads N] [--quiet] [--json] [--format xlsx|xlsb] [shared options] -o <out> -- <in.xlsx-or-xlsb>
 ```
 
 Loads a workbook, recalculates, and writes a new workbook.
@@ -96,6 +96,7 @@ Loads a workbook, recalculates, and writes a new workbook.
 | `--iterative` | Enable iterative calculation for intentional cycles; the workbook's maximum-iteration and convergence-threshold settings are kept |
 | `--threads N` | Opt into the parallel scheduler: `0` auto-detects up to 8 workers, `1` stays on the caller thread, and `2..8` sets the worker cap. Other values are a usage error. Without the flag, recalculation is serial |
 | `--quiet` | Suppress the success status line; loss warnings remain visible |
+| `--json` | Print `{"format":1,"status":"ok","output":PATH,"bytes":N,"warnings":[{"kind":...,"count":N}]}` on stdout and report loss warnings in `warnings` instead of stderr. Refused (exit `64`) with `-o -` |
 
 The output container is chosen from `-o`'s extension: `.xlsx` writes OOXML and `.xlsb` writes MS-XLSB. Any other extension needs `--format xlsx|xlsb` and exits `64` without it, and `--format` must agree with a `.xlsx` or `.xlsb` extension. `-o -` writes an `.xlsx` workbook to stdout (refused on a terminal) unless `--format` says otherwise. The input format is detected from the bytes, not the extension.
 
@@ -106,29 +107,29 @@ On success, `recalc` prints `formulon: recalc: ok, wrote <n> bytes to '<out>'` t
 ## `dump`
 
 ```sh
-formulon dump [--formulas|--values|--sheets|--metadata] [--sheet S] [--range A1:B2] [--json] [shared options] [--] <in | ->
+formulon dump [--view formulas|values|sheets|metadata] [--sheet <name | index>] [--range A1:B2] [--json] [shared options] [--] <in | ->
 ```
 
-The four modes are mutually exclusive. `dump` opens the workbook in Manual calculation mode, so the formulas and cached values are read as the file stores them; only `--values` recalculates first. Each plain line escapes `\n`, `\r`, `\t` and `\\`.
+`--view` picks one of four views. The `--formulas`, `--values`, `--sheets` and `--metadata` flags are not accepted (exit `64`). `dump` opens the workbook in Manual calculation mode, so the formulas and cached values are read as the file stores them; only `--view values` recalculates first. Each plain line escapes `\n`, `\r`, `\t` and `\\`.
 
-| Mode | Output |
+| View | Output |
 | --- | --- |
-| `--formulas` (default) | `Sheet!A1 =formula` for every formula cell, sheet by sheet in `(row, col)` order |
-| `--values` | `Sheet!A1 <rendered value>` for every non-blank cell, after a recalculation |
-| `--sheets` | One sheet name per line in document order |
-| `--metadata` | `[defined_names]`, `[tables]`, and `[passthrough_parts]` sections; an empty section still prints its header |
+| `--view formulas` (default) | `Sheet!A1 =formula` for every formula cell, sheet by sheet in `(row, col)` order |
+| `--view values` | `Sheet!A1 <rendered value>` for every non-blank cell, after a recalculation |
+| `--view sheets` | One sheet name per line in document order |
+| `--view metadata` | `[defined_names]`, `[tables]`, and `[passthrough_parts]` sections; an empty section still prints its header |
 
-`--sheet S` limits `--formulas` and `--values` to the sheet named `S` (or the 0-based index `S`), and `--range A1:B2` to the cells in that range (on the `--sheet` sheet when both are given). `--json` prints the selected view as one JSON object that starts with `{"format":1,...}`.
+`--sheet S` limits `--view formulas` and `--view values` to the sheet named `S` (or the 0-based index `S`), and `--range A1:B2` to the cells in that range (on the `--sheet` sheet when both are given). `--json` prints the selected view as one JSON object that starts with `{"format":1,...}`.
 
-In `--metadata`, a sheet-scoped name prints as `Sheet!Name formula`, and a table prints as `name display_name sheet_index ref`.
+In `--view metadata`, a sheet-scoped name prints as `Sheet!Name formula`, and a table prints as `name display_name sheet_index ref`.
 
 ## `paginate`
 
 ```sh
-formulon paginate [--sheet INDEX] [--json] [shared options] [--] <in | ->
+formulon paginate [--sheet <name | index>] [--json] [shared options] [--] <in | ->
 ```
 
-Resolves the selected worksheet's print area, automatic page breaks, and physical page count, with the workbook opened in Manual calculation mode. `INDEX` defaults to `0` and is zero-based, as are the break positions; `print_area` lists A1 ranges. The output is line-oriented:
+Resolves the selected worksheet's print area, automatic page breaks, and physical page count, with the workbook opened in Manual calculation mode. `--sheet` takes a sheet name or a 0-based index, defaults to the first sheet and fails for an unknown sheet as `dump --sheet` does; the break positions are zero-based; `print_area` lists A1 ranges. The output is line-oriented:
 
 ```text
 sheet=0

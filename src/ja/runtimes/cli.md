@@ -41,20 +41,21 @@ echo '=SUM(1,2)' | formulon eval -          # 3
 formulon eval --in input.xlsx --sheet Sheet1 '=SUM(A1:C1)'   # A1 を基点に評価し、ワークブックは保存しない
 formulon recalc --profile win-365-en_US --now 2026-10-09T09:30:00 input.xlsx -o output.xlsx
 formulon recalc --threads 4 input.xlsx -o output.xlsx
-formulon dump --formulas input.xlsx
-formulon dump --values output.xlsx
-formulon dump --values --sheet Sheet1 --range A1:B2 output.xlsx
-formulon dump --sheets input.xlsx
-formulon dump --metadata input.xlsx
-formulon paginate --sheet 0 input.xlsx
+formulon dump --view formulas input.xlsx
+formulon dump --view values output.xlsx
+formulon dump --view values --sheet Sheet1 --range A1:B2 output.xlsx
+formulon dump --view sheets input.xlsx
+formulon dump --view metadata input.xlsx
+formulon paginate --sheet Sheet1 input.xlsx   # シート名か 0 始まりの番号
 formulon profiles
 formulon recalc - -o - < input.xlsx > output.xlsx   # 標準入力から標準出力へ
+formulon recalc --json input.xlsx -o output.xlsx    # {"format":1,"status":"ok","output":...,"bytes":N,"warnings":[...]}
 ```
 
-`dump`、`paginate`、`profiles` は `--json` も受け付け、`{"format":1,` で始まる JSON オブジェクトを 1 つ出力します。入力パスに `-` を指定すると標準入力からワークブックを読み、`recalc -o -` は `.xlsx` を標準出力に書き出します（標準出力が端末の場合は拒否されます）。
+`dump` は `--view formulas|values|sheets|metadata`（既定は `formulas`）で出力内容を選びます。`recalc`、`dump`、`paginate`、`profiles` は `--json` も受け付け、`{"format":1,` で始まる JSON オブジェクトを 1 つ出力します。`recalc --json` はその中に結果と損失警告を入れ、`-o -` との併用は終了ステータス 64 で拒否されます。入力パスに `-` を指定すると標準入力からワークブックを読み、`recalc -o -` は `.xlsx` を標準出力に書き出します（標準出力が端末の場合は拒否されます）。
 
-::: tip --values は再計算する。--formulas は再計算しない
-`dump --values` は表示前に再計算するため、最新結果を見られます。`dump --formulas` と `dump --metadata` は再計算をスキップするため、安価で副作用がありません。`dump` と `paginate` は計算モードを手動にしてファイルを開き、保存されている値をそのまま表示します。`--sheet` と `--range` は `--formulas` と `--values` の対象を 1 枚のシートや A1 範囲に絞ります。`eval --in` は逆に Auto モードで計算するので、結果はワークブックの現在の入力値を反映します。
+::: tip --view values は再計算する。--view formulas は再計算しない
+`dump --view values` は表示前に再計算するため、最新結果を見られます。`dump --view formulas` と `dump --view metadata` は再計算をスキップするため、安価で副作用がありません。`dump` と `paginate` は計算モードを手動にしてファイルを開き、保存されている値をそのまま表示します。`--sheet` と `--range` は `--view formulas` と `--view values` の対象を 1 枚のシートや A1 範囲に絞ります。`eval --in` は逆に Auto モードで計算するので、結果はワークブックの現在の入力値を反映します。
 :::
 
 ## `--` でオプション解析を終える
@@ -62,7 +63,7 @@ formulon recalc - -o - < input.xlsx > output.xlsx   # 標準入力から標準�
 どのコマンドも、`--` でオプション解析を終えられます。コマンドのオプションを `--` より前に置き、その後に位置引数を 1 つだけ渡します。`eval` では数式、`recalc`・`dump`・`paginate` では入力パスを渡します。`-` で始まる相対パスも扱えます。
 
 ```sh
-formulon dump --sheets -- -input.xlsx
+formulon dump --view sheets -- -input.xlsx
 formulon recalc --quiet -o output.xlsx -- -input.xlsx
 ```
 
@@ -93,7 +94,7 @@ formulon recalc circular.xlsx -o circular.xlsx --iterative
 
 ## CI での使い方
 
-`dump --values` と `dump --formulas` は安定したテキストを出力するため、コミット済みの期待値ファイルと差分を取れます。スナップショットの準備と、揮発性関数や外部サービス依存の関数の扱いは [CI でワークブックの回帰を検出](/ja/scenarios/ci-regression) を参照してください。
+`dump --view values` と `dump --view formulas` は安定したテキストを出力するため、コミット済みの期待値ファイルと差分を取れます。スナップショットの準備と、揮発性関数や外部サービス依存の関数の扱いは [CI でワークブックの回帰を検出](/ja/scenarios/ci-regression) を参照してください。
 
 ## 次に読むもの
 

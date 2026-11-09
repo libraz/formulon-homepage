@@ -83,8 +83,8 @@ formulon eval --profile mac-365-de_DE --now 2026-10-09T09:30:00 '=NOW()'
 ## `recalc`
 
 ```sh
-formulon recalc [--iterative] [--threads N] [--quiet] [--format xlsx|xlsb] [共通オプション] <in.xlsx-or-xlsb> -o <out>
-formulon recalc [--iterative] [--threads N] [--quiet] [--format xlsx|xlsb] [共通オプション] -o <out> -- <in.xlsx-or-xlsb>
+formulon recalc [--iterative] [--threads N] [--quiet] [--json] [--format xlsx|xlsb] [共通オプション] <in.xlsx-or-xlsb> -o <out>
+formulon recalc [--iterative] [--threads N] [--quiet] [--json] [--format xlsx|xlsb] [共通オプション] -o <out> -- <in.xlsx-or-xlsb>
 ```
 
 ワークブックを読み込んで再計算し、新しいワークブックを書き出します。
@@ -96,6 +96,7 @@ formulon recalc [--iterative] [--threads N] [--quiet] [--format xlsx|xlsb] [共�
 | `--iterative` | 意図的な循環参照のために反復計算を有効にする。ワークブックの最大反復回数と収束しきい値はそのまま使う |
 | `--threads N` | 並列スケジューラを使う。`0` は最大 8 ワーカーの自動検出、`1` は呼び出し元スレッドだけで実行、`2..8` はワーカー数の上限。それ以外の値は使い方エラー。指定しなければ直列に再計算する |
 | `--quiet` | 成功時のステータス行を出さない。損失の警告は表示する |
+| `--json` | `{"format":1,"status":"ok","output":PATH,"bytes":N,"warnings":[{"kind":...,"count":N}]}` を stdout に出力し、損失の警告は stderr ではなく `warnings` に入れる。`-o -` との併用は拒否される（終了ステータス `64`） |
 
 出力コンテナは `-o` の拡張子で決まります。`.xlsx` なら OOXML、`.xlsb` なら MS-XLSB を書き出します。それ以外の拡張子では `--format xlsx|xlsb` が必要で、指定がなければ `64` で終了します。`--format` は `.xlsx` または `.xlsb` の拡張子と食い違ってはいけません。`-o -` は、`--format` がなければ `.xlsx` のワークブックを stdout に書き出します（端末では拒否します）。入力形式は拡張子ではなくバイト列から判別します。
 
@@ -106,29 +107,29 @@ formulon recalc [--iterative] [--threads N] [--quiet] [--format xlsx|xlsb] [共�
 ## `dump`
 
 ```sh
-formulon dump [--formulas|--values|--sheets|--metadata] [--sheet S] [--range A1:B2] [--json] [共通オプション] [--] <in | ->
+formulon dump [--view formulas|values|sheets|metadata] [--sheet <name | index>] [--range A1:B2] [--json] [共通オプション] [--] <in | ->
 ```
 
-4 つのモードは同時に指定できません。`dump` はワークブックを Manual 計算モードで開くため、数式とキャッシュ値はファイルに保存されたとおりに読みます。先に再計算するのは `--values` だけです。プレーンテキストの各行では `\n`、`\r`、`\t`、`\\` をエスケープします。
+`--view` で 4 つのビューから 1 つを選びます。`--formulas`、`--values`、`--sheets`、`--metadata` は受け付けません（終了ステータス 64）。`dump` はワークブックを Manual 計算モードで開くため、数式とキャッシュ値はファイルに保存されたとおりに読みます。先に再計算するのは `--view values` だけです。プレーンテキストの各行では `\n`、`\r`、`\t`、`\\` をエスケープします。
 
-| モード | 出力 |
+| ビュー | 出力 |
 | --- | --- |
-| `--formulas`（既定） | すべての数式セルを `Sheet!A1 =formula` の形で、シートごとに `(row, col)` 順に出力 |
-| `--values` | 再計算したうえで、空でないすべてのセルを `Sheet!A1 <表示値>` の形で出力 |
-| `--sheets` | シート名を文書順に 1 行ずつ出力 |
-| `--metadata` | `[defined_names]`、`[tables]`、`[passthrough_parts]` の 3 セクション。空のセクションも見出しは出力する |
+| `--view formulas`（既定） | すべての数式セルを `Sheet!A1 =formula` の形で、シートごとに `(row, col)` 順に出力 |
+| `--view values` | 再計算したうえで、空でないすべてのセルを `Sheet!A1 <表示値>` の形で出力 |
+| `--view sheets` | シート名を文書順に 1 行ずつ出力 |
+| `--view metadata` | `[defined_names]`、`[tables]`、`[passthrough_parts]` の 3 セクション。空のセクションも見出しは出力する |
 
-`--sheet S` は `--formulas` と `--values` を名前が `S` のシート（または 0 始まりの番号 `S`）に、`--range A1:B2` はその範囲のセルに絞ります（両方を指定すると `--sheet` のシート上の範囲です）。`--json` は、選んだビューを `{"format":1,...}` で始まる 1 つの JSON オブジェクトとして出力します。
+`--sheet S` は `--view formulas` と `--view values` を名前が `S` のシート（または 0 始まりの番号 `S`）に、`--range A1:B2` はその範囲のセルに絞ります（両方を指定すると `--sheet` のシート上の範囲です）。`--json` は、選んだビューを `{"format":1,...}` で始まる 1 つの JSON オブジェクトとして出力します。
 
-`--metadata` では、シートに属する名前を `Sheet!Name formula`、テーブルを `name display_name sheet_index ref` の形で出力します。
+`--view metadata` では、シートに属する名前を `Sheet!Name formula`、テーブルを `name display_name sheet_index ref` の形で出力します。
 
 ## `paginate`
 
 ```sh
-formulon paginate [--sheet INDEX] [--json] [共通オプション] [--] <in | ->
+formulon paginate [--sheet <name | index>] [--json] [共通オプション] [--] <in | ->
 ```
 
-指定したシートの印刷範囲、自動改ページ、物理ページ数を、ワークブックを Manual 計算モードで開いて解決します。`INDEX` の既定値は `0` で、シート番号と改ページ位置は 0 始まりです。`print_area` は A1 形式の範囲を列挙します。出力は行単位です。
+指定したシートの印刷範囲、自動改ページ、物理ページ数を、ワークブックを Manual 計算モードで開いて解決します。`--sheet` にはシート名か 0 始まりの番号を指定します。既定は先頭のシートで、存在しないシートは `dump --sheet` と同じように失敗します。改ページ位置は 0 始まりです。`print_area` は A1 形式の範囲を列挙します。出力は行単位です。
 
 ```text
 sheet=0

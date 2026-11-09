@@ -84,7 +84,7 @@ Formulon は認識する関数のほとんどをローカルで評価します�
 ワークブックが使う数式は CLI で書き出せます。
 
 ```sh
-formulon dump --formulas workbook.xlsx > formulas.txt
+formulon dump --view formulas workbook.xlsx > formulas.txt
 ```
 
 Oracle の現在の検証とレポート用コマンドは、[検証の種類](/ja/compatibility/oracle-testing#verification-tracks)を参照してください。

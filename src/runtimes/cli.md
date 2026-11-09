@@ -41,20 +41,21 @@ echo '=SUM(1,2)' | formulon eval -          # 3
 formulon eval --in input.xlsx --sheet Sheet1 '=SUM(A1:C1)'   # evaluated at A1; the workbook is not saved
 formulon recalc --profile win-365-en_US --now 2026-10-09T09:30:00 input.xlsx -o output.xlsx
 formulon recalc --threads 4 input.xlsx -o output.xlsx
-formulon dump --formulas input.xlsx
-formulon dump --values output.xlsx
-formulon dump --values --sheet Sheet1 --range A1:B2 output.xlsx
-formulon dump --sheets input.xlsx
-formulon dump --metadata input.xlsx
-formulon paginate --sheet 0 input.xlsx
+formulon dump --view formulas input.xlsx
+formulon dump --view values output.xlsx
+formulon dump --view values --sheet Sheet1 --range A1:B2 output.xlsx
+formulon dump --view sheets input.xlsx
+formulon dump --view metadata input.xlsx
+formulon paginate --sheet Sheet1 input.xlsx   # a sheet name or a 0-based index
 formulon profiles
 formulon recalc - -o - < input.xlsx > output.xlsx   # stdin to stdout
+formulon recalc --json input.xlsx -o output.xlsx    # {"format":1,"status":"ok","output":...,"bytes":N,"warnings":[...]}
 ```
 
-`dump`, `paginate`, and `profiles` also accept `--json`, which prints one JSON object that starts with `{"format":1,`. An input path of `-` reads the workbook from stdin, and `recalc -o -` writes the `.xlsx` to stdout (refused when stdout is a terminal).
+`dump` selects what it prints with `--view formulas|values|sheets|metadata` (default `formulas`). `recalc`, `dump`, `paginate`, and `profiles` also accept `--json`, which prints one JSON object that starts with `{"format":1,`; `recalc --json` reports the outcome and the loss warnings in that object and is refused (exit `64`) together with `-o -`. An input path of `-` reads the workbook from stdin, and `recalc -o -` writes the `.xlsx` to stdout (refused when stdout is a terminal).
 
-::: tip --values recalculates; --formulas does not
-`dump --values` recalculates the workbook before printing values, so it sees up-to-date results. `dump --formulas` and `dump --metadata` skip recalculation to stay cheap and side-effect-free: `dump` and `paginate` open the file with calculation set to manual and show values as stored. `--sheet` and `--range` limit `--formulas` and `--values` to one sheet or A1 range. `eval --in` is the opposite case: it calculates in Auto mode, so the result reflects the workbook's current inputs.
+::: tip --view values recalculates; --view formulas does not
+`dump --view values` recalculates the workbook before printing values, so it sees up-to-date results. `dump --view formulas` and `dump --view metadata` skip recalculation to stay cheap and side-effect-free: `dump` and `paginate` open the file with calculation set to manual and show values as stored. `--sheet` and `--range` limit `--view formulas` and `--view values` to one sheet or A1 range. `eval --in` is the opposite case: it calculates in Auto mode, so the result reflects the workbook's current inputs.
 :::
 
 ## End option parsing with `--`
@@ -62,7 +63,7 @@ formulon recalc - -o - < input.xlsx > output.xlsx   # stdin to stdout
 Every command accepts `--` to end option parsing. Put command options before it, then pass exactly one positional formula (`eval`) or input path (`recalc`, `dump`, `paginate`). This also permits a relative path beginning with `-`:
 
 ```sh
-formulon dump --sheets -- -input.xlsx
+formulon dump --view sheets -- -input.xlsx
 formulon recalc --quiet -o output.xlsx -- -input.xlsx
 ```
 
@@ -93,7 +94,7 @@ formulon recalc circular.xlsx -o circular.xlsx --iterative
 
 ## CI usage
 
-`dump --values` and `dump --formulas` write stable text that a checked-in golden file can be diffed against. [CI workbook regression](/scenarios/ci-regression) covers the snapshot setup and how to handle volatile and external-service functions.
+`dump --view values` and `dump --view formulas` write stable text that a checked-in golden file can be diffed against. [CI workbook regression](/scenarios/ci-regression) covers the snapshot setup and how to handle volatile and external-service functions.
 
 ## Read next
 

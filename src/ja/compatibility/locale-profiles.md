@@ -42,7 +42,7 @@ Formulon は 28 個のプロファイル ID を提供します。形式は `{mac
 | `it_IT` | `,` | `.` | `;` | `\ .` | `VERO` / `FALSO` | `dmy` | `€`、suffix、空白、2 桁 |
 | `nl_NL` | `,` | `.` | `;` | `\ ;` | `WAAR` / `ONWAAR` | `dmy` | `€`、prefix、空白、2 桁 |
 
-`getLocaleFacts()` は、ローカライズされたエラー名も `errorNames` で返します。同じ一覧は `formulon.listLocaleErrorNames(profileId)`（Python では `formulon.list_locale_error_names()`）でも取得できます。R1C1 の文字、日付・時刻名、`TEXT()` の書式規則はプロファイルが内部で制御しますが、公開されている `LocaleFacts` の結果には含まれません。これらを通貨や区切り文字の表から推測しないでください。
+`getLocaleFacts()` は、ローカライズされたエラー名も `errorNames` で返します。R1C1 の文字、日付・時刻名、`TEXT()` の書式規則はプロファイルが内部で制御しますが、公開されている `LocaleFacts` の結果には含まれません。これらを通貨や区切り文字の表から推測しないでください。
 
 ## コードページと文字幅
 

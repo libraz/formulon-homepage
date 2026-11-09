@@ -84,7 +84,7 @@ For an existing workbook, treat formula coverage as the first gate, not the fina
 Use the CLI to inspect a workbook:
 
 ```sh
-formulon dump --formulas workbook.xlsx > formulas.txt
+formulon dump --view formulas workbook.xlsx > formulas.txt
 ```
 
 For the current oracle checks and their report commands, see [Verification tracks](/compatibility/oracle-testing#verification-tracks).

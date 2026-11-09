@@ -92,7 +92,7 @@ with Workbook.load("input.xlsx") as wb:
 
 ```sh
 formulon recalc --profile win-365-en_US --now 2026-10-09T09:30:00 input.xlsx -o output.xlsx
-formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values --sheet Sheet1 --range B4:B6 output.xlsx
+formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view values --sheet Sheet1 --range B4:B6 output.xlsx
 ```
 
 CLI では入力セルを変更できません。`recalc` は保存されているままのファイルを再計算して書き出します。セルの編集は、上で書き出した `input.xlsx` のように JavaScript か Python の API で先に行い、そのファイルを CLI に渡してください。`-o` には `.xlsx` か `.xlsb` の拡張子が必要です。別の名前にするときは `--format xlsx|xlsb` を指定します。

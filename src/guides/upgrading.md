@@ -25,6 +25,12 @@ The 0.19 release carries three sets of breaking changes. The first is the new na
 | `TableProperties.headerRowCount`, `totalsRowCount` (numbers) | `headerRow`, `totalsRow` (booleans), the names `TableInput` already uses |
 | `updateSparklineGroup(index, spec)` and `updateProtectedRange(ref, spec)` reset omitted fields to defaults | Partial updates: an omitted key keeps its value, and `ranges` or `sparklines` left out keep the stored ones. An empty array is `InvalidArgument` |
 | An unknown key in a patch or an input record was ignored | An unknown key throws `TypeError` at any depth |
+| A misspelt key in an option bag (`Pivot.addFieldItem` options), a `CivilTime` object (`setPinnedNow`, `convertCivilToSerial`) or a `Color` object (`setTabColor`) was ignored | `TypeError`, as for any other record |
+| `PivotAxis.Col`, `ChartBarDirection.Col`, `PivotShowValuesAs.PercentOfCol`, `RunningTotalInCol`, `PercentOfParentCol` | `PivotAxis.Column`, `ChartBarDirection.Column`, `PercentOfColumn`, `RunningTotalInColumn`, `PercentOfParentColumn`. `Col` stays only in coordinate names such as `firstCol` |
+| `table.update({ totalsRow: true })` overwrote the last data row with the totals | The range grows by one row and the totals go in the new row below it; `totalsRow: false` shrinks it by one. `PreconditionFailed` when that row is occupied or the table ends on the last grid row; nothing changes |
+| `ws.addMerge('B2:C3')` over an existing `A1:B2` stored both | `AlreadyExists`. `addMerge` returns the stored `CellRect` |
+| `listLocaleErrorNames()` | Removed. `getLocaleFacts` carries the error names |
+| `addCfRule` returned nothing and `updateCfRule`, `removeCfRule` took a position; `addProtectedRange` returned nothing | `addCfRule` returns the `CfRuleId` and `addProtectedRange` the name; both collections are addressed by that key (a position still works for rules) |
 | `null` for a key that cannot be cleared (`Shape.update` ignored it) | `TypeError`. `null` is accepted only for clearable keys, and a shape patch has none |
 | Flat `anchorKind`, `fromRow`, `toRow`, offset and size keys on `ShapeInput`, `SlicerInput` and their patches, and `anchor` on `addPicture` with `row` and `col` | One nested `anchor`: `{ kind?, editAs?, fromRow, fromCol, toRow, toCol, ... }`. A flat key is `TypeError`; an omitted `kind` is the operation's default (one-cell picture, two-cell chart, shape and slicer) |
 | `picture.rename(name)`, `chart.rename(name)`, `shape.rename(name)`, `picture.setAnchor(anchor)` and `chart.setAnchor(anchor)` | `drawing.update({ name, description, hidden, anchor })` on any drawing. The anchor merges per key: an omitted key and an omitted `kind` keep the current values. `Shape.update` and `Slicer.update` take the same keys as well as their own. `slicer.update({ name })` is `PreconditionFailed` |
@@ -208,8 +214,12 @@ Every named collection compares names by Unicode simple case folding, as sheet n
 | `ws.get_value(cell)` returned a `Value` and `.to_python()` unwrapped it | `get_value`, `get_values`, `list_cells` and `ws[...]` return native values; `get_typed_value` and `get_typed_values` return `Value`. `ws["A1:B2"]` returns a list of rows |
 | `formulon.evaluate_formula` returned the top-left value | It returns the whole result, and `evaluate_typed_formula` returns the `Value` |
 | A string starting with `=` assigned with `ws[...] =` was text | It is a formula. Use `set_text` for text |
-| An unparsable formula raised an invalid-argument error, or evaluated to `#NAME?` | `FormulaSyntaxError` (a `FormulonError` and an `InvalidArgumentError`) with `parse_error`, a `ParseError` carrying `code`, `start`, `end`, `line`, `column` |
+| An unparsable formula raised an invalid-argument error, or evaluated to `#NAME?` | `FormulaSyntaxError` (a `FormulonError` and a `ValueError`, no longer an `InvalidArgumentError`) with `parse_error`, a `ParseError` carrying `code`, `start`, `end`, `line`, `column`. Change `except InvalidArgumentError` around a parse to `except FormulaSyntaxError` (or `ValueError`) |
 | `parse_reference` returned `None` for bad text | It raises `FormulaSyntaxError` |
+| `PivotAxis.COL`, `ChartBarDirection.COL`, `PivotShowValuesAs.PERCENT_OF_COL`, `RUNNING_TOTAL_IN_COL`, `PERCENT_OF_PARENT_COL` | `PivotAxis.COLUMN`, `ChartBarDirection.COLUMN`, `PERCENT_OF_COLUMN`, `RUNNING_TOTAL_IN_COLUMN`, `PERCENT_OF_PARENT_COLUMN` |
+| `table.update(totals_row=True)` overwrote the last data row | The range grows by one row and the totals go below it; `totals_row=False` shrinks it. `PreconditionFailed` when that row is occupied |
+| `ws.add_merge` over an existing merge stored both; `list_locale_error_names()` | `AlreadyExistsError`; the list is removed (`get_locale_facts` carries the names) |
+| Statuses outside the general ranges raised bare `FormulonError` | One class per range: `IoError`, `EvaluationError`, `FunctionError`, `RecalcError`, `SecurityError`, `BindingError`, `PivotError`, `PrintError`. `InvalidFileError` is an `IoError` and a `ValueError` |
 | Font, fill, border, DXF, XF and passthrough methods on `Workbook`; XML-fragment and XF-index methods on `Sheet` | The same names on `wb.ooxml` and `ws.ooxml` |
 | `fg_argb`, `bg_argb`, `color_argb`, `CfColor`, `fill_rgb`, `line_rgb` | `fg`, `bg`, `color` as `Color` or `"#RRGGBB"` text; shapes use `fill_color` and `line_color` |
 | `Cell`, `ExcelProfileId`, `get_excel_profile_id`, `set_excel_profile_id` | `RangeCell`, `ProfileId`, `get_profile_id`, `set_profile_id` |
@@ -241,6 +251,12 @@ Every named collection compares names by Unicode simple case folding, as sheet n
 | `formulon --version` printed the number alone | It prints `formulon <version>` |
 | `formulon eval` with a syntax error printed `#NAME?` | Exit status 65, with the position on standard error |
 | `recalc -o out.dat` wrote XLSX | `.xlsx` or `.xlsb`, otherwise `--format xlsx\|xlsb` (exit 64) |
+| `formulon dump --formulas`, `--values`, `--sheets`, `--metadata` | `formulon dump --view formulas\|values\|sheets\|metadata` (default `formulas`). The four flags are unknown options (exit 64) |
+| `formulon paginate --sheet` took an index only | A sheet name or an index, like `dump --sheet` |
+| `formulon recalc` reported its outcome as prose on stderr | `recalc --json` prints `{"format":1,"status":"ok","output":...,"bytes":N,"warnings":[...]}` on stdout; with `-o -` it exits 64 |
+| `fm_sheet_update_cf_rule`, `fm_sheet_remove_cf_rule`, `fm_sheet_update_protected_range`, `fm_sheet_remove_protected_range` took a position; `fm_sheet_add_cf_rule` wrote `size_t* out_cf_rule_index` | They take the rule's id or the range's name; `fm_sheet_add_cf_rule` writes `const char** out_cf_rule_id`. `fm_sheet_get_cf_rule` is new, and `fm_sheet_get_protected_range` reads by name (`_at` is the positional read) |
+| `FM_PIVOT_AXIS_COL`, `FM_PIVOT_SHOW_VALUES_AS_*_COL` | `FM_PIVOT_AXIS_COLUMN`, `FM_PIVOT_SHOW_VALUES_AS_*_COLUMN` (same numbers) |
+| `fm_chart_insert_spec_t.title` as a string | `has_title` and an `fm_chart_title_t`; recompile |
 | `fm_defined_name_input_t`; `fm_workbook_set_defined_name` took it | Removed. `fm_workbook_set_defined_name(wb, const fm_defined_name_t*)`, and `fm_workbook_get_defined_name(wb, name, local_sheet_id, out_present, out)` reports whether the name exists |
 | `fm_sheet_add_table` and `fm_sheet_add_pivot` with separate scalar arguments, and `fm_workbook_parse_reference` with option arguments | One struct each: `fm_table_spec_t`, `fm_pivot_spec_t` and `fm_parse_reference_spec_t`. A table is added with its style toggles in one call |
 | `fm_pagination_is_row_break_manual` and `fm_pagination_is_column_break_manual` | Removed. `fm_pagination_get_row_break_at(p, i, fm_row_break_t*)` and `fm_pagination_get_column_break_at(p, i, fm_column_break_t*)` fill a record that carries `manual` |

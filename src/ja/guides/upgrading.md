@@ -25,6 +25,12 @@ Formulon は 1.0 より前の段階です。マイナーリリース（0.18 か�
 | `TableProperties.headerRowCount`、`totalsRowCount`（数値） | `headerRow`、`totalsRow`（真偽値）。`TableInput` と同じ名前 |
 | `updateSparklineGroup(index, spec)` と `updateProtectedRange(ref, spec)` は、省略したフィールドを既定値に戻していた | 部分更新。省略したキーは値が保たれ、`ranges` や `sparklines` を省略すると保存済みのものが残る。空の配列は `InvalidArgument` |
 | パッチや入力レコードの未知のキーは無視されていた | 未知のキーは、どの深さでも `TypeError` |
+| オプション（`Pivot.addFieldItem` の options）、`CivilTime` オブジェクト（`setPinnedNow`、`convertCivilToSerial`）、`Color` オブジェクト（`setTabColor`）の綴り違いのキーは無視されていた | 他のレコードと同じく `TypeError` |
+| `PivotAxis.Col`、`ChartBarDirection.Col`、`PivotShowValuesAs.PercentOfCol`・`RunningTotalInCol`・`PercentOfParentCol` | `PivotAxis.Column`、`ChartBarDirection.Column`、`PercentOfColumn`・`RunningTotalInColumn`・`PercentOfParentColumn`。`Col` が残るのは `firstCol` のような座標の名前だけ |
+| `table.update({ totalsRow: true })` は最後のデータ行を集計で上書きしていた | 範囲が 1 行広がり、集計はその下の新しい行に入る。`totalsRow: false` で 1 行縮む。その行が埋まっている場合やテーブルがグリッドの最終行で終わる場合は `PreconditionFailed` で、何も変わらない |
+| 既存の `A1:B2` に重なる `ws.addMerge('B2:C3')` は両方を保存していた | `AlreadyExists`。`addMerge` は保存した `CellRect` を返す |
+| `listLocaleErrorNames()` | 削除。エラー名は `getLocaleFacts` が持つ |
+| `addCfRule` は何も返さず、`updateCfRule` と `removeCfRule` は位置を取った。`addProtectedRange` も何も返さなかった | `addCfRule` は `CfRuleId`、`addProtectedRange` は名前を返し、どちらのコレクションもそのキーで指定する（ルールは位置も引き続き使える） |
 | 消去できないキーへの `null`（`Shape.update` は無視していた） | `TypeError`。`null` を受け付けるのは消去できるキーだけで、図形のパッチには消去できるキーがない |
 | `ShapeInput`、`SlicerInput` とそのパッチの、平らな `anchorKind`、`fromRow`、`toRow`、オフセット、サイズのキーと、`row` / `col` を持つ `addPicture` の `anchor` | ネストした 1 つの `anchor`: `{ kind?, editAs?, fromRow, fromCol, toRow, toCol, ... }`。平らなキーは `TypeError` で、`kind` を省略すると操作の既定（画像は 1 セル、グラフ・図形・スライサーは 2 セル）になる |
 | `picture.rename(name)`、`chart.rename(name)`、`shape.rename(name)`、`picture.setAnchor(anchor)`、`chart.setAnchor(anchor)` | どの描画でも `drawing.update({ name, description, hidden, anchor })`。アンカーはキーごとにマージされ、省略したキーと省略した `kind` は現在の値を保つ。`Shape.update` と `Slicer.update` は固有のキーに加えて同じキーを受け取る。`slicer.update({ name })` は `PreconditionFailed` |
@@ -208,8 +214,12 @@ try {
 | `ws.get_value(cell)` は `Value` を返し、`.to_python()` で変換していた | `get_value`、`get_values`、`list_cells`、`ws[...]` はネイティブ値を返す。`get_typed_value` と `get_typed_values` は `Value` を返す。`ws["A1:B2"]` は行のリストを返す |
 | `formulon.evaluate_formula` は左上の値を返していた | 結果の全体を返す。`evaluate_typed_formula` は `Value` を返す |
 | `ws[...] =` に代入した `=` で始まる文字列はテキストだった | 数式になる。テキストは `set_text` で入れる |
-| 構文を解析できない数式は invalid-argument のエラーになるか、`#NAME?` に評価されていた | `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`）。`code`、`start`、`end`、`line`、`column` を持つ `ParseError` の `parse_error` を持つ |
+| 構文を解析できない数式は invalid-argument のエラーになるか、`#NAME?` に評価されていた | `FormulaSyntaxError`（`FormulonError` かつ `ValueError`。`InvalidArgumentError` ではなくなった）。`code`、`start`、`end`、`line`、`column` を持つ `ParseError` の `parse_error` を持つ。解析を囲む `except InvalidArgumentError` は `except FormulaSyntaxError`（または `ValueError`）に直す |
 | `parse_reference` は不正な文字列に `None` を返していた | `FormulaSyntaxError` を送出する |
+| `PivotAxis.COL`、`ChartBarDirection.COL`、`PivotShowValuesAs.PERCENT_OF_COL`・`RUNNING_TOTAL_IN_COL`・`PERCENT_OF_PARENT_COL` | `PivotAxis.COLUMN`、`ChartBarDirection.COLUMN`、`PERCENT_OF_COLUMN`・`RUNNING_TOTAL_IN_COLUMN`・`PERCENT_OF_PARENT_COLUMN` |
+| `table.update(totals_row=True)` は最後のデータ行を上書きしていた | 範囲が 1 行広がり、集計はその下に入る。`totals_row=False` で縮む。その行が埋まっている場合は `PreconditionFailed` |
+| 既存のマージに重なる `ws.add_merge` は両方を保存していた。`list_locale_error_names()` | `AlreadyExistsError`。リストは削除（名前は `get_locale_facts` が持つ） |
+| 一般範囲以外のステータスは素の `FormulonError` を送出していた | 範囲ごとに 1 クラス：`IoError`、`EvaluationError`、`FunctionError`、`RecalcError`、`SecurityError`、`BindingError`、`PivotError`、`PrintError`。`InvalidFileError` は `IoError` かつ `ValueError` |
 | `Workbook` のフォント・塗り・罫線・DXF・XF・パススルーのメソッドと、`Sheet` の XML 断片・XF インデックスのメソッド | 同じ名前を `wb.ooxml` と `ws.ooxml` に置く |
 | `fg_argb`、`bg_argb`、`color_argb`、`CfColor`、`fill_rgb`、`line_rgb` | `fg`、`bg`、`color` は `Color` か `"#RRGGBB"` の文字列。図形は `fill_color` と `line_color` |
 | `Cell`、`ExcelProfileId`、`get_excel_profile_id`、`set_excel_profile_id` | `RangeCell`、`ProfileId`、`get_profile_id`、`set_profile_id` |
@@ -241,6 +251,12 @@ try {
 | `formulon --version` は番号だけを出力していた | `formulon <version>` を出力する |
 | `formulon eval` は構文エラーに `#NAME?` を出力していた | 終了ステータス 65。位置は標準エラーに出る |
 | `recalc -o out.dat` は XLSX を書いていた | `.xlsx` か `.xlsb`。それ以外は `--format xlsx\|xlsb` が必要（終了ステータス 64） |
+| `formulon dump --formulas`、`--values`、`--sheets`、`--metadata` | `formulon dump --view formulas\|values\|sheets\|metadata`（既定は `formulas`）。4 つのフラグは未知のオプション（終了ステータス 64） |
+| `formulon paginate --sheet` は番号だけを取っていた | シート名か番号。`dump --sheet` と同じ |
+| `formulon recalc` は結果を stderr の文章で報告していた | `recalc --json` は `{"format":1,"status":"ok","output":...,"bytes":N,"warnings":[...]}` を stdout に出力する。`-o -` との併用は終了ステータス 64 |
+| `fm_sheet_update_cf_rule`、`fm_sheet_remove_cf_rule`、`fm_sheet_update_protected_range`、`fm_sheet_remove_protected_range` は位置を取り、`fm_sheet_add_cf_rule` は `size_t* out_cf_rule_index` を書いていた | ルールの id か範囲の名前を取り、`fm_sheet_add_cf_rule` は `const char** out_cf_rule_id` を書く。`fm_sheet_get_cf_rule` は新規で、`fm_sheet_get_protected_range` は名前で読む（位置で読むのは `_at`） |
+| `FM_PIVOT_AXIS_COL`、`FM_PIVOT_SHOW_VALUES_AS_*_COL` | `FM_PIVOT_AXIS_COLUMN`、`FM_PIVOT_SHOW_VALUES_AS_*_COLUMN`（番号は同じ） |
+| 文字列だった `fm_chart_insert_spec_t.title` | `has_title` と `fm_chart_title_t`。再コンパイルが必要 |
 | `fm_defined_name_input_t` と、それを受け取っていた `fm_workbook_set_defined_name` | 削除。`fm_workbook_set_defined_name(wb, const fm_defined_name_t*)`。`fm_workbook_get_defined_name(wb, name, local_sheet_id, out_present, out)` は名前の有無を報告する |
 | 個別のスカラー引数を取る `fm_sheet_add_table` と `fm_sheet_add_pivot`、オプション引数を取る `fm_workbook_parse_reference` | それぞれ 1 つの構造体。`fm_table_spec_t`、`fm_pivot_spec_t`、`fm_parse_reference_spec_t`。テーブルはスタイルのトグルを含めて 1 回の呼び出しで追加される |
 | `fm_pagination_is_row_break_manual` と `fm_pagination_is_column_break_manual` | 削除。`fm_pagination_get_row_break_at(p, i, fm_row_break_t*)` と `fm_pagination_get_column_break_at(p, i, fm_column_break_t*)` が、`manual` を持つレコードを埋める |

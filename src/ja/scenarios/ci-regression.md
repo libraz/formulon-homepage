@@ -16,8 +16,8 @@ CLI を使い、ワークブックの変更をコードレビューで確認す�
   :layers="[
     { nodes: [{ label: 'プルリクエスト', note: 'ワークブックかエンジンの変更' }] },
     { nodes: [
-      { label: 'formulon dump --formulas', note: '数式スナップショット（再計算なし）' },
-      { label: 'formulon dump --values', note: '再計算してから値スナップショット' }
+      { label: 'formulon dump --view formulas', note: '数式スナップショット（再計算なし）' },
+      { label: 'formulon dump --view values', note: '再計算してから値スナップショット' }
     ] },
     { nodes: [{ label: 'git diff --exit-code', note: 'コミット済みの testdata/*.txt と比較' }] },
     { nodes: [
@@ -34,7 +34,7 @@ CLI を使い、ワークブックの変更をコードレビューで確認す�
 ## 数式スナップショット
 
 ```sh
-formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --formulas model.xlsx > testdata/model.formulas.txt
+formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view formulas model.xlsx > testdata/model.formulas.txt
 git diff --exit-code testdata/model.formulas.txt
 ```
 
@@ -43,18 +43,18 @@ git diff --exit-code testdata/model.formulas.txt
 ## 計算値スナップショット
 
 ```sh
-formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values model.xlsx > testdata/model.values.txt
+formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view values model.xlsx > testdata/model.values.txt
 git diff --exit-code testdata/model.values.txt
 ```
 
-`dump --values` は先に再計算し、空でないセルをすべて、シートとセルの安定した順序で出力します。数式の変更と計算値の変化の両方を見たいときは、数式スナップショットと組にして使います。
+`dump --view values` は先に再計算し、空でないセルをすべて、シートとセルの安定した順序で出力します。数式の変更と計算値の変化の両方を見たいときは、数式スナップショットと組にして使います。
 
 ## スナップショットを範囲で絞る
 
-`dump --sheet` と `--range` で `--formulas` / `--values` の対象を一部に絞れます。出力ブロックだけが重要なときに、スナップショットを読みやすく保てます。
+`dump --sheet` と `--range` で `--view formulas` / `--view values` の対象を一部に絞れます。出力ブロックだけが重要なときに、スナップショットを読みやすく保てます。
 
 ```sh
-formulon dump --values --sheet Summary --range A1:D20 model.xlsx > testdata/summary.values.txt
+formulon dump --view values --sheet Summary --range A1:D20 model.xlsx > testdata/summary.values.txt
 ```
 
 ## 値や数式を 1 つだけ確認する
@@ -95,16 +95,16 @@ jobs:
           echo "$RUNNER_TEMP/formulon-{{ DOCS_VERSION }}-linux-x64" >> "$GITHUB_PATH"
       - name: Snapshot formulas
         run: |
-          formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --formulas model.xlsx > testdata/model.formulas.txt
+          formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view formulas model.xlsx > testdata/model.formulas.txt
       - name: Snapshot values
         run: |
-          formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values model.xlsx > testdata/model.values.txt
+          formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view values model.xlsx > testdata/model.values.txt
       - name: Fail on diff
         run: |
           git diff --exit-code testdata/
 ```
 
-`dump --values` は出力の前に再計算するため、別途 `recalc` を実行する必要はありません。`--profile` と `--now` を明示するのは、どちらもワークブックに保存されないためです。揮発性の入力を固定し、プロファイル、時刻、CLI のバージョンをそろえると、スナップショットの差分はワークブックかエンジンの変更を示します。
+`dump --view values` は出力の前に再計算するため、別途 `recalc` を実行する必要はありません。`--profile` と `--now` を明示するのは、どちらもワークブックに保存されないためです。揮発性の入力を固定し、プロファイル、時刻、CLI のバージョンをそろえると、スナップショットの差分はワークブックかエンジンの変更を示します。
 
 ::: tip CI では Formulon のバージョンを固定する
 例のように、リリースタグを明示的に固定してください。エンジンを更新すると数式やファイル形式の挙動が意図的に変わる場合があるため、パッチリリースでも出力互換を前提にしません。タグの更新は単独のプルリクエストにすると、それによるスナップショットの差分だけをレビューできます。
@@ -126,7 +126,7 @@ jobs:
 
 `NOW` / `TODAY` / `RAND` / `RANDBETWEEN` を制御せずに含むワークブックは、値スナップショットに向きません。検証データ側で値を固定するか、揺らぎを明記するか、値の比較対象から外してください。`WEBSERVICE`、CUBE 関数、`STOCKHISTORY` など外部サービス依存の関数は、このエンジンではネットワークへアクセスせず、利用不可を表す固定の Excel エラーを返します。[数式カバレッジ](/ja/compatibility/formula-coverage) の一覧を確認し、そのエラーを互換性上の仕様として記録するか、対象セルを除外してください。
 
-揮発性関数の多いワークブックでは数式だけをスナップショットし（`dump --formulas`）、代表セルの値は、正確な値ではなく範囲や形を検証するスクリプトで確かめると安定します。`--profile` と `--now` を固定すれば、ロケールと時計の入力もコマンド上で明示できます。時計の指定は数式だけの出力には影響しません。
+揮発性関数の多いワークブックでは数式だけをスナップショットし（`dump --view formulas`）、代表セルの値は、正確な値ではなく範囲や形を検証するスクリプトで確かめると安定します。`--profile` と `--now` を固定すれば、ロケールと時計の入力もコマンド上で明示できます。時計の指定は数式だけの出力には影響しません。
 
 ## パッケージ間の整合性検査 {#compare-package-surfaces}
 

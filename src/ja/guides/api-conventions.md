@@ -98,7 +98,7 @@ console.log(formulon.evaluateFormula('=SEQUENCE(2,2)')); // [ [ 1, 2 ], [ 3, 4 ]
 
 ### 構文エラー {#syntax-errors}
 
-構文を解析できない数式は、入力した呼び出しを失敗させます。エラーは `FormulonError`（Python は `FormulaSyntaxError`。`InvalidArgumentError` でもあります）で、`code` は 1000 から 1014 のパーサーのステータス、`parseError`（Python は同じ 5 項目を持つ `parse_error`）が位置を示します。`start` と `end` は、渡した文字列に対する UTF-16 のオフセットで、`line` と `column` は 1 始まりです。`parseReference` と A1 の引数も同じ形で失敗し、ステータスは 1004、範囲は文字列全体です。
+構文を解析できない数式は、入力した呼び出しを失敗させます。エラーは `FormulonError`（Python は `FormulaSyntaxError`。`ValueError` でもありますが、`InvalidArgumentError` ではありません）で、`code` は 1000 から 1014 のパーサーのステータス、`parseError`（Python は同じ 5 項目を持つ `parse_error`）が位置を示します。`start` と `end` は、渡した文字列に対する UTF-16 のオフセットで、`line` と `column` は 1 始まりです。`parseReference` と A1 の引数も同じ形で失敗し、ステータスは 1004、範囲は文字列全体です。
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -292,7 +292,7 @@ C ライブラリが値の集合を定義しているものは、数値の表で
 - `ReadingOrder`（セルの配置）と `CfDataBarDirection`（データバー）は、どちらも読み方向を表すので、同じ 3 つの方向を持ちます。機能ごとの用語で読めるように、名前は別です。
 - `AnchorKind` は、オブジェクトのアンカーの種類を表します。`AnchorEditAs` は、2 セルアンカーが行・列の編集にどう追随するかを表します。
 - `DatePeriod`（条件付き書式の期間）、`DynamicFilterType`（オートフィルター）、`PivotFilterKind`（ピボットのフィルター）は、含むメンバーが違うので別の表です。3 つが共有する期間は、どの表でも同じ綴り（`Today`、`ThisMonth`、`NextQuarter`）です。
-- `Col` は座標と軸の短い形です（`firstCol`、`PivotAxis.Col`）。`Column` は OOXML の属性名に合わせた名前に現れます。テーブルの `showColumnStripes` とピボットテーブルスタイルの `showColStripes` が違うのは、2 つの属性名が違うからです。
+- `Col` は座標の名前（`firstCol`、`lastCol`）にだけ現れます。列挙のメンバーは省略せずに書きます（`PivotAxis.Column`、`ChartBarDirection.Column`、`PivotShowValuesAs.PercentOfColumn`）。OOXML の属性名に合わせた名前は、属性の綴りのままです。テーブルの `showColumnStripes` とピボットテーブルスタイルの `showColStripes` が違うのは、2 つの属性名が違うからです。
 - `ChartDataSource.kind` は文字列ではなく、`ChartSourceKind` の数値（`None`、`Ref`、`Literal`）です。
 
 条件付き書式のルール・期間・値オブジェクトの数値、検証の種類、比較演算子（条件付き書式・検証・オートフィルターで共通の `ComparisonOperator`）、アイコンセット（`IconSetName`）、パーサーのコード（`ParseErrorCode`）も表になっています。`formulon.enumName(table, value)`（Python は `enum_name`）は、数値からメンバー名を返します（`enumName(CfRuleType, 1)` など）。

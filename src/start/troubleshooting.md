@@ -109,7 +109,7 @@ Check these first:
 - whether the workbook depends on locale behavior outside the selected profile (the default is `win-365-en_US`),
 - whether the CLI or host applied the intended full profile id (locale translation uses the profile id, not a numeric locale code),
 - whether volatile functions are involved,
-- whether the values you compare are the ones stored in the file or the recalculated ones: `dump` shows stored values unless `--values` is given, and `recalc` always recomputes,
+- whether the values you compare are the ones stored in the file or the recalculated ones: `dump` shows stored values unless `--view values` is given, and `recalc` always recomputes,
 - whether the workbook structure is preserved but not evaluated.
 
 Create a minimal formula case and compare it with [Formula coverage](/compatibility/formula-coverage) and [Oracle testing](/compatibility/oracle-testing).

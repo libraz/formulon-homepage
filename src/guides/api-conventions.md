@@ -98,7 +98,7 @@ When `setValues` fails part-way on a syntax error, the cells before the failing 
 
 ### Syntax errors
 
-A formula that does not parse fails the call that entered it. The error is a `FormulonError` (Python `FormulaSyntaxError`, which is also an `InvalidArgumentError`) whose `code` is a parser status from 1000 to 1014 and whose `parseError` (Python `parse_error`, with the same five fields) says where. `start` and `end` are UTF-16 offsets into the text you passed, and `line` and `column` are 1-based. `parseReference` and the A1 arguments fail the same way, with status 1004 and a span over the whole text.
+A formula that does not parse fails the call that entered it. The error is a `FormulonError` (Python `FormulaSyntaxError`, which is also a `ValueError` but not an `InvalidArgumentError`) whose `code` is a parser status from 1000 to 1014 and whose `parseError` (Python `parse_error`, with the same five fields) says where. `start` and `end` are UTF-16 offsets into the text you passed, and `line` and `column` are 1-based. `parseReference` and the A1 arguments fail the same way, with status 1004 and a span over the whole text.
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -292,7 +292,7 @@ Some tables look alike and stay separate on purpose:
 - `ReadingOrder` (cell alignment) and `CfDataBarDirection` (data bars) hold the same three directions, because both name a reading direction. Each keeps its own name so a call reads in the terms of its feature.
 - `AnchorKind` says what kind of anchor an object has, and `AnchorEditAs` says how a two-cell anchor follows row and column edits.
 - `DatePeriod` (conditional-format time periods), `DynamicFilterType` (AutoFilter) and `PivotFilterKind` (pivot filters) are separate tables because their sets differ, but a period they share is spelled the same way in all three (`Today`, `ThisMonth`, `NextQuarter`).
-- `Col` is the short form in coordinates and axes (`firstCol`, `PivotAxis.Col`). `Column` appears where a name mirrors an OOXML attribute: a table's `showColumnStripes` and a PivotTable style's `showColStripes` differ because the two attributes do.
+- `Col` appears only in coordinate names (`firstCol`, `lastCol`). An enum member spells it out (`PivotAxis.Column`, `ChartBarDirection.Column`, `PivotShowValuesAs.PercentOfColumn`). A name that mirrors an OOXML attribute keeps the attribute's spelling: a table's `showColumnStripes` and a PivotTable style's `showColStripes` differ because the two attributes do.
 - `ChartDataSource.kind` is a `ChartSourceKind` number (`None`, `Ref`, `Literal`), not a string.
 
 The rule, date-period and value-object numbers of conditional formats, the validation types, the comparison operators (`ComparisonOperator`, shared by conditional formats, validation and AutoFilter), the icon sets (`IconSetName`) and the parser codes (`ParseErrorCode`) are tables too. `formulon.enumName(table, value)` (Python `enum_name`) gives the member name of a number, as in `enumName(CfRuleType, 1)`.

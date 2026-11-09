@@ -92,7 +92,7 @@ with Workbook.load("input.xlsx") as wb:
 
 ```sh
 formulon recalc --profile win-365-en_US --now 2026-10-09T09:30:00 input.xlsx -o output.xlsx
-formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values --sheet Sheet1 --range B4:B6 output.xlsx
+formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view values --sheet Sheet1 --range B4:B6 output.xlsx
 ```
 
 The CLI cannot change an input cell: `recalc` recalculates the file as stored and writes the result. Edit cells with the JavaScript or Python API first, as the `input.xlsx` written above shows, then hand the file to the CLI. `-o` needs an `.xlsx` or `.xlsb` extension; for another name, pass `--format xlsx|xlsb`.

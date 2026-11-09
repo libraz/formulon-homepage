@@ -83,11 +83,11 @@ Keep a small set of fixture workbooks in your repository:
 
 ```sh
 python jobs/recalc_reports.py
-formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values report.xlsx > report.values.txt
+formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view values report.xlsx > report.values.txt
 git diff --exit-code report.values.txt
 ```
 
-Running the job and then snapshotting its output with `dump --values` catches changes in both the job code and the workbook.
+Running the job and then snapshotting its output with `dump --view values` catches changes in both the job code and the workbook.
 
 ::: warning Volatile inputs need handling
 `NOW`, `TODAY`, `RAND`, and `RANDBETWEEN` are volatile. External-service functions such as `WEBSERVICE`, CUBE functions, and `STOCKHISTORY` do not perform network I/O; they return a fixed unavailable Excel error. For golden snapshots, replace volatile inputs with fixed values or move them out of the snapshotted range, and record or exclude unavailable-service cells according to [formula coverage](/compatibility/formula-coverage).

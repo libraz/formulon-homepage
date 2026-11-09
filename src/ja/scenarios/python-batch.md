@@ -83,11 +83,11 @@ with Workbook.load("input.xlsx") as wb:
 
 ```sh
 python jobs/recalc_reports.py
-formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --values report.xlsx > report.values.txt
+formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view values report.xlsx > report.values.txt
 git diff --exit-code report.values.txt
 ```
 
-ジョブを実行し、その出力を `dump --values` でスナップショットすると、ジョブのコードとワークブックのどちらの変更も検知できます。
+ジョブを実行し、その出力を `dump --view values` でスナップショットすると、ジョブのコードとワークブックのどちらの変更も検知できます。
 
 ::: warning 揮発性の入力は要対処
 `NOW` / `TODAY` / `RAND` / `RANDBETWEEN` は揮発性関数です。`WEBSERVICE`、CUBE 関数、`STOCKHISTORY` など外部サービス依存の関数はネットワークへアクセスせず、利用不可を表す固定の Excel エラーを返します。期待値スナップショットでは、揮発性の入力をテンプレート側で固定値に置き換えるか対象範囲から外し、外部サービス依存のセルは [数式カバレッジ](/ja/compatibility/formula-coverage) に従って記録するか除外してください。
