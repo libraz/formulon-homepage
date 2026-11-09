@@ -192,7 +192,7 @@ const start = async () => {
   failure.value = ''
   try {
     const engine = await getEngine()
-    version.value = engine.module.versionString()
+    version.value = engine.formulon.getVersion()
     state.value = 'ready'
   } catch (error) {
     failure.value = String(error)

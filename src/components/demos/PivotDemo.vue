@@ -5,15 +5,15 @@
  * The source table is shown in a read-only formulon-cell grid; the same rows
  * are loaded into a pivot cache on a private engine workbook. Each control
  * change replaces the pivot with a freshly configured one on that cache, and
- * `pivotLayout()` returns the cells, which are rendered here as an HTML table.
+ * `getLayout()` returns the cells, which are rendered here as an HTML table.
  * The layout is a projection for the host: nothing is written to a sheet.
  */
 import {
+  type Pivot,
   PivotAggregation,
   PivotAxis,
   type PivotCell,
   PivotCellKind,
-  type Status,
   type Workbook
 } from '@libraz/formulon'
 import type { WorkbookHandle } from '@libraz/formulon-cell'
@@ -21,7 +21,7 @@ import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import DemoFrame from './DemoFrame.vue'
 import DemoSheet from './DemoSheet.vue'
-import { type Engine, formatValue, getEngine, isErrorValue, statusText } from './engine'
+import { type Engine, formatValue, getEngine, isErrorValue } from './engine'
 
 const { lang } = useData()
 const isJa = computed(() => lang.value === 'ja')
@@ -71,7 +71,7 @@ const table = ref<RenderedCell[][]>([])
 let engine: Engine | null = null
 let wb: Workbook | null = null
 let cacheId = 0
-let pivotIndex = -1
+let pivot: Pivot | null = null
 
 const columnChoices = computed(() => FIELDS.filter((field) => field !== rowField.value))
 
@@ -80,7 +80,7 @@ const copy = computed(() =>
     ? {
         title: 'ピボットテーブル',
         description:
-          '元の表と同じ行をピボットキャッシュに入れ、行・列フィールドと集計方法を切り替えるたびにピボットを組み直して pivotLayout() の結果を表示します。',
+          '元の表と同じ行をピボットキャッシュに入れ、行・列フィールドと集計方法を切り替えるたびにピボットを組み直して getLayout() の結果を表示します。',
         sourceTitle: '元データ',
         resultTitle: '投影結果',
         rowLabel: '行フィールド',
@@ -88,13 +88,13 @@ const copy = computed(() =>
         aggLabel: '集計',
         none: 'なし',
         caption:
-          'pivotLayout() はホストが描画するためのセルを返すだけで、シートには書き込みません。下の表はその戻り値から描いています。',
+          'getLayout() はホストが描画するためのセルを返すだけで、シートには書き込みません。下の表はその戻り値から描いています。',
         fields: { Region: '地域', Product: '製品', Quarter: '四半期' } as Record<string, string>
       }
     : {
         title: 'PivotTable projection',
         description:
-          'The same rows as the source table go into a pivot cache. Each change of row field, column field or aggregation rebuilds the pivot and renders the result of pivotLayout().',
+          'The same rows as the source table go into a pivot cache. Each change of row field, column field or aggregation rebuilds the pivot and renders the result of getLayout().',
         sourceTitle: 'Source data',
         resultTitle: 'Projected layout',
         rowLabel: 'Row field',
@@ -102,7 +102,7 @@ const copy = computed(() =>
         aggLabel: 'Aggregation',
         none: 'None',
         caption:
-          'pivotLayout() only returns cells for the host to render; it does not write them into the sheet. The table below is drawn from that return value. Captions such as 行ラベル and 総計 come from the ja-JP Excel profile of the workbook.',
+          'getLayout() only returns cells for the host to render; it does not write them into the sheet. The table below is drawn from that return value.',
         fields: { Region: 'Region', Product: 'Product', Quarter: 'Quarter' } as Record<
           string,
           string
@@ -124,36 +124,22 @@ const seed = (handle: WorkbookHandle) => {
   handle.recalc()
 }
 
-const check = <T extends Status | { status: Status }>(result: T): T => {
-  const status = 'ok' in result ? result : result.status
-  if (!status.ok) throw new Error(engine ? statusText(engine, status) : status.message)
-  return result
-}
-
 /** Declares the cache fields and loads the source rows into it. */
 const buildCache = (book: Workbook) => {
-  cacheId = check(book.pivotCacheCreate(0)).index
-  check(
-    book.pivotCacheSetWorksheetSource(cacheId, {
-      present: true,
-      ref: `A1:D${ROWS.length + 1}`,
-      sheet: 'Sheet1'
-    })
-  )
+  const sheet = book.sheet(0)
+  const cache = book.addPivotCache()
+  cacheId = cache.cacheId
+  cache.setWorksheetSource({ range: `A1:D${ROWS.length + 1}`, sheet: 'Sheet1' })
   ALL_FIELDS.forEach((name, col) => {
-    check(book.setText(0, 0, col, name))
-    check(book.pivotCacheFieldAdd(cacheId, name))
+    sheet.setText(0, col, name)
+    cache.addField(name)
   })
   ROWS.forEach((row, r) => {
-    const record = check(book.pivotCacheRecordAdd(cacheId)).index
+    const record = cache.addRecord()
     row.forEach((cell, col) => {
-      if (typeof cell === 'number') {
-        check(book.setNumber(0, r + 1, col, cell))
-        check(book.pivotCacheRecordSetNumber(cacheId, record, col, cell))
-      } else {
-        check(book.setText(0, r + 1, col, cell))
-        check(book.pivotCacheRecordSetText(cacheId, record, col, cell))
-      }
+      if (typeof cell === 'number') sheet.setNumber(r + 1, col, cell)
+      else sheet.setText(r + 1, col, cell)
+      cache.setRecordValue(record, col, cell)
     })
   })
 }
@@ -164,7 +150,7 @@ const toRendered = (cell: PivotCell): RenderedCell => {
     text: formatValue(eng, cell.value),
     kind: cell.kind,
     isError: isErrorValue(eng, cell.value),
-    isNumber: cell.value.kind === eng.ValueKind.Number
+    isNumber: typeof cell.value === 'number'
   }
 }
 
@@ -172,37 +158,27 @@ const toRendered = (cell: PivotCell): RenderedCell => {
 const rebuild = () => {
   if (!wb || !engine) return
   try {
-    if (pivotIndex >= 0) check(wb.pivotRemove(0, pivotIndex))
-    pivotIndex = -1
-    const created = check(wb.pivotCreate(0, 'SalesPivot', cacheId, ANCHOR.row, ANCHOR.col)).index
-    pivotIndex = created
-    // Pivot fields match cache fields by position, so every cache field is
-    // added in cache order; only the chosen ones are placed on an axis order.
-    const index = new Map<string, number>()
-    for (const name of ALL_FIELDS) {
-      const axis =
-        name === VALUE_FIELD
-          ? PivotAxis.Value
-          : name === colField.value
-            ? PivotAxis.Col
-            : PivotAxis.Row
-      index.set(name, check(wb.pivotFieldAdd(0, created, { sourceName: name, axis })).index)
-    }
-    check(wb.pivotSetRowFieldOrder(0, created, [index.get(rowField.value) as number]))
-    if (colField.value) {
-      check(wb.pivotSetColFieldOrder(0, created, [index.get(colField.value) as number]))
-    }
+    const sheet = wb.sheet(0)
+    if (pivot) sheet.removePivot(pivot)
+    pivot = null
+    const created = sheet.addPivot({ name: 'SalesPivot', cacheId, anchor: ANCHOR })
+    pivot = created
+    // The pivot takes one field per cache field; only the chosen ones go on an axis.
+    created.setRowFieldOrder([rowField.value])
+    if (colField.value) created.setColumnFieldOrder([colField.value])
+    created.setFieldAxis(VALUE_FIELD, PivotAxis.Value)
     const spec = AGGREGATIONS.find((a) => a.value === aggregation.value) ?? AGGREGATIONS[0]
-    check(
-      wb.pivotDataFieldAdd(0, created, {
-        name: `${spec.en} of ${VALUE_FIELD}`,
-        fieldIndex: index.get(VALUE_FIELD) as number,
-        aggregation: spec.value
-      })
-    )
-    const layout = check(wb.pivotLayout(0, created))
-    const grid: RenderedCell[][] = Array.from({ length: layout.rows }, () =>
-      Array.from({ length: layout.cols }, () => ({
+    created.addDataField({
+      name: `${spec.en} of ${VALUE_FIELD}`,
+      fieldIndex: VALUE_FIELD,
+      aggregation: spec.value
+    })
+    const layout = created.getLayout()
+    const range = layout.range
+    const rows = range ? range.lastRow - range.firstRow + 1 : 0
+    const cols = range ? range.lastCol - range.firstCol + 1 : 0
+    const grid: RenderedCell[][] = Array.from({ length: rows }, () =>
+      Array.from({ length: cols }, () => ({
         text: '',
         kind: PivotCellKind.Blank,
         isError: false,
@@ -210,8 +186,8 @@ const rebuild = () => {
       }))
     )
     for (const cell of layout.cells) {
-      const r = cell.row - layout.top
-      const c = cell.col - layout.left
+      const r = cell.row - (range?.firstRow ?? 0)
+      const c = cell.col - (range?.firstCol ?? 0)
       if (grid[r]?.[c]) grid[r][c] = toRendered(cell)
     }
     table.value = grid
@@ -228,18 +204,18 @@ watch(rowField, (field) => {
 watch([rowField, colField, aggregation], rebuild, { flush: 'sync' })
 
 const kindClass = (kind: PivotCellKind) => ({
-  'is-header': kind === PivotCellKind.Header || kind === PivotCellKind.ColLabel,
+  'is-header': kind === PivotCellKind.Header || kind === PivotCellKind.ColumnLabel,
   'is-label': kind === PivotCellKind.RowLabel,
   'is-total':
     kind === PivotCellKind.GrandTotal ||
     kind === PivotCellKind.RowSubtotal ||
-    kind === PivotCellKind.ColSubtotal
+    kind === PivotCellKind.ColumnSubtotal
 })
 
 const disposeWorkbook = () => {
-  wb?.delete()
+  wb?.dispose()
   wb = null
-  pivotIndex = -1
+  pivot = null
 }
 
 const start = async () => {
@@ -247,8 +223,8 @@ const start = async () => {
   failure.value = ''
   try {
     engine = await getEngine()
-    version.value = engine.module.versionString()
-    wb = engine.module.Workbook.createDefault()
+    version.value = engine.formulon.getVersion()
+    wb = engine.formulon.Workbook.createDefault()
     buildCache(wb)
     state.value = 'ready'
     rebuild()

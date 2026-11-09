@@ -8,7 +8,7 @@
  * The demo and its test both run each case through the real engine, so a
  * dependency bump that drifts from Excel fails the test.
  */
-import type { ExcelProfileId, Value } from '@libraz/formulon'
+import type { ProfileId, Value } from '@libraz/formulon'
 import type { Engine } from './engine'
 
 /** A seed cell: A1 address and its input. A string starting with `=` is a
@@ -20,7 +20,7 @@ export interface CompatCase {
   /** Display form: numbers bare, text in double quotes, TRUE/FALSE, `#ERR!`. */
   excel: string
   plausible?: string
-  profile: ExcelProfileId
+  profile: ProfileId
   cells?: SeedCell[]
 }
 
@@ -29,8 +29,8 @@ export type CompatGroup = 'float' | 'dates' | 'coercion' | 'text' | 'spill'
 /** The formula under test always sits in Z1, where the goldens put it. */
 const ANCHOR = { row: 0, col: 25 } as const
 
-const MAC_JA: ExcelProfileId = 'mac-365-ja_JP'
-const WIN_JA: ExcelProfileId = 'win-365-ja_JP'
+const MAC_JA: ProfileId = 'mac-365-ja_JP'
+const WIN_JA: ProfileId = 'win-365-ja_JP'
 
 const KANA_COLUMN: SeedCell[] = [
   ['A1', 'ア'],
@@ -220,7 +220,7 @@ export function displayValue(engine: Engine, value: Value): string {
     case ValueKind.Text:
       return `"${value.text}"`
     case ValueKind.Error:
-      return engine.module.errorDisplayName(value.errorCode)
+      return engine.formulon.ErrorDisplayName[value.errorCode]
     case ValueKind.Blank:
       return '(blank)'
     default:
@@ -239,21 +239,24 @@ export function matchesExcel(shown: string, excel: string): boolean {
 
 /** Runs one case in a fresh workbook pinned to the case's profile. */
 export function runCase(engine: Engine, probe: CompatCase): string {
-  const workbook = engine.module.Workbook.createDefault()
+  const { formulon } = engine
+  const workbook = formulon.Workbook.createDefault()
   try {
-    workbook.setExcelProfileId(probe.profile)
+    workbook.setProfileId(probe.profile)
+    const sheet = workbook.sheet(0)
     for (const [address, input] of probe.cells ?? []) {
       const { row, col } = parseAddress(address)
-      if (typeof input === 'number') workbook.setNumber(0, row, col, input)
-      else if (input.startsWith('=')) workbook.setFormula(0, row, col, input)
-      else workbook.setText(0, row, col, input)
+      if (typeof input === 'number') sheet.setNumber(row, col, input)
+      else if (input.startsWith('=')) sheet.setFormula(row, col, input)
+      else sheet.setText(row, col, input)
     }
-    workbook.setFormula(0, ANCHOR.row, ANCHOR.col, probe.formula)
+    sheet.setFormula(ANCHOR.row, ANCHOR.col, probe.formula)
     workbook.recalc()
-    const result = workbook.getValue(0, ANCHOR.row, ANCHOR.col)
-    if (!result.status.ok) return engine.module.statusString(result.status.status)
-    return displayValue(engine, result.value)
+    return displayValue(engine, sheet.getTypedValue(ANCHOR.row, ANCHOR.col))
+  } catch (error) {
+    if (!(error instanceof formulon.FormulonError)) throw error
+    return formulon.enumName(formulon.StatusCode, error.code) ?? String(error.code)
   } finally {
-    workbook.delete()
+    workbook.dispose()
   }
 }

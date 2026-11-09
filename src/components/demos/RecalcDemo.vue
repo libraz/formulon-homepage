@@ -2,7 +2,7 @@
 /**
  * RecalcDemo — an xlsx round trip that never leaves the browser.
  *
- * Bytes in (`Workbook.loadBytes`), recalculate, and bytes out (`save`). The
+ * Bytes in (`Workbook.load`), recalculate, and bytes out (`save`). The
  * sample workbook is generated in-memory by the same engine (`createDefault()`
  * + `save()`), so the demo works with no file at hand and no binary fixture
  * shipped with the site.
@@ -18,7 +18,7 @@ import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import DemoFrame from './DemoFrame.vue'
 import DemoSheet from './DemoSheet.vue'
-import { type Engine, getEngine, numberResult } from './engine'
+import { type Engine, errorText, getEngine } from './engine'
 
 const { lang } = useData()
 const isJa = computed(() => lang.value === 'ja')
@@ -88,9 +88,10 @@ const copy = computed(() =>
 /** Sample sheet content: literals plus the formulas that make recalculation
  *  observable after a round trip. */
 const seedSample = (wb: Workbook) => {
+  const ws = wb.sheet(0)
   const header = ['Item', 'Q1', 'Q2', 'Total']
   header.forEach((label, col) => {
-    wb.setText(0, 0, col, label)
+    ws.setText(0, col, label)
   })
   const data: Array<[string, number, number]> = [
     ['Licenses', 1200, 1450],
@@ -99,17 +100,17 @@ const seedSample = (wb: Workbook) => {
   ]
   data.forEach(([item, q1, q2], i) => {
     const row = i + 1
-    wb.setText(0, row, 0, item)
-    wb.setNumber(0, row, 1, q1)
-    wb.setNumber(0, row, 2, q2)
-    wb.setFormula(0, row, 3, `=SUM(B${row + 1}:C${row + 1})`)
+    ws.setText(row, 0, item)
+    ws.setNumber(row, 1, q1)
+    ws.setNumber(row, 2, q2)
+    ws.setFormula(row, 3, `=SUM(B${row + 1}:C${row + 1})`)
   })
-  wb.setText(0, 4, 0, 'Total')
-  wb.setFormula(0, 4, 1, '=SUM(B2:B4)')
-  wb.setFormula(0, 4, 2, '=SUM(C2:C4)')
-  wb.setFormula(0, 4, 3, '=SUM(D2:D4)')
-  wb.setText(0, 5, 0, 'Growth')
-  wb.setFormula(0, 5, 1, '=TEXT(C5/B5-1,"0.0%")')
+  ws.setText(4, 0, 'Total')
+  ws.setFormula(4, 1, '=SUM(B2:B4)')
+  ws.setFormula(4, 2, '=SUM(C2:C4)')
+  ws.setFormula(4, 3, '=SUM(D2:D4)')
+  ws.setText(5, 0, 'Growth')
+  ws.setFormula(5, 1, '=TEXT(C5/B5-1,"0.0%")')
   wb.recalc()
 }
 
@@ -142,7 +143,7 @@ const onSheetReady = (mounted: SpreadsheetInstance) => {
  *  handle opened here is released again. */
 const processBytes = (bytes: Uint8Array, label: string) => {
   if (!engine) return
-  const { module } = engine
+  const { formulon } = engine
   busy.value = true
   loadError.value = ''
   revokeDownload()
@@ -153,30 +154,21 @@ const processBytes = (bytes: Uint8Array, label: string) => {
   try {
     sourceName.value = label
     inputSize.value = bytes.byteLength
-    wb = module.Workbook.loadBytes(bytes)
-    if (!wb.isValid()) {
-      loadError.value = module.lastErrorMessage() || copy.value.invalid
-      return
-    }
+    wb = formulon.Workbook.load(bytes)
     wb.recalc()
 
-    const name = wb.sheetName(0)
-    sheetName.value = name.status.ok ? name.value : ''
-    cellTotal.value = numberResult(wb.cellCount(0))
+    const ws = wb.sheet(0)
+    sheetName.value = ws.name
+    cellTotal.value = ws.listCells().length
 
-    const saved = wb.save()
-    if (!saved.status.ok || !saved.bytes) {
-      loadError.value = module.lastErrorMessage() || copy.value.invalid
-      return
-    }
     // Copy off the wasm heap: its buffer is shared, and Blob rejects those.
-    const out = new Uint8Array(saved.bytes)
+    const out = new Uint8Array(wb.save())
     outputBytes.value = out
     publishDownload(out)
   } catch (error) {
-    loadError.value = String(error)
+    loadError.value = errorText(engine, error) || copy.value.invalid
   } finally {
-    wb?.delete()
+    wb?.dispose()
     busy.value = false
   }
 }
@@ -184,17 +176,15 @@ const processBytes = (bytes: Uint8Array, label: string) => {
 const loadSample = () => {
   if (!engine) return
   if (!sampleBytes) {
-    const wb = engine.module.Workbook.createDefault()
+    const wb = engine.formulon.Workbook.createDefault()
     try {
       seedSample(wb)
-      const saved = wb.save()
-      if (!saved.status.ok || !saved.bytes) {
-        loadError.value = engine.module.lastErrorMessage() || copy.value.invalid
-        return
-      }
-      sampleBytes = new Uint8Array(saved.bytes)
+      sampleBytes = new Uint8Array(wb.save())
+    } catch (error) {
+      loadError.value = errorText(engine, error) || copy.value.invalid
+      return
     } finally {
-      wb.delete()
+      wb.dispose()
     }
   }
   processBytes(sampleBytes, 'sample.xlsx')
@@ -214,7 +204,7 @@ const start = async () => {
   failure.value = ''
   try {
     engine = await getEngine()
-    version.value = engine.module.versionString()
+    version.value = engine.formulon.getVersion()
     state.value = 'ready'
     loadSample()
   } catch (error) {

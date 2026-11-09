@@ -2,24 +2,24 @@
 /**
  * ErrorsDemo — the two failure channels, side by side.
  *
- * Left: a formula whose result is an error. The call succeeded
- * (`status.ok === true`) and the error arrived as a value, with a `kind` and
- * an `errorCode` ordinal like any other value.
+ * Left: a formula whose result is an error. The call succeeded (nothing was
+ * thrown) and the error arrived as a value, with a `kind` and an `errorCode`
+ * ordinal like any other value.
  *
- * Right: a host failure. Sixteen bytes of noise are handed to `loadBytes()`,
- * which cannot produce a workbook at all — no value, no error code, just a
- * failed status and `lastErrorMessage()`.
+ * Right: a host failure. Sixteen bytes of noise are handed to `load()`, which
+ * cannot produce a workbook at all — no value, no error code, just a thrown
+ * `FormulonError` with its `message` and `context`.
  *
  * The code table above them is generated from the engine's own `ErrorCode`
- * ordinals and `errorDisplayName()`, so it lists exactly the codes this build
+ * ordinals and `ErrorDisplayName`, so it lists exactly the codes this build
  * carries rather than the classic ten a host-side lookup table usually stops
  * at.
  */
-import type { Workbook } from '@libraz/formulon'
+import type { ErrorCode, Value, Workbook } from '@libraz/formulon'
 import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import DemoFrame from './DemoFrame.vue'
-import { type Engine, formatValue, getEngine, isErrorValue, kindLabel, statusText } from './engine'
+import { type Engine, errorText, formatValue, getEngine, isErrorValue, kindLabel } from './engine'
 import FormulaInput from './FormulaInput.vue'
 
 const { lang } = useData()
@@ -34,7 +34,7 @@ const SEED: Array<[number, number, number]> = [
   [1, 1, 25]
 ]
 
-/** Anchor for `evaluateFormulaText`, clear of the seeded block. */
+/** Anchor for `evaluateTypedFormula`, clear of the seeded block. */
 const ANCHOR = { row: 6, col: 6 }
 
 /** One formula per failure shape worth showing. What each returns is read
@@ -68,7 +68,7 @@ const version = ref('')
 const codes = ref<CodeEntry[]>([])
 const formula = ref(PROBES[0])
 const cell = ref<{
-  statusOk: boolean
+  threw: boolean
   status: string
   kind: string
   text: string
@@ -85,9 +85,9 @@ const copy = computed(() =>
     ? {
         title: 'セルのエラーとホストの失敗',
         description:
-          '数式が返すエラーは値です。呼び出し自体は成功し、kind = Error として値の側に届きます。ホストの失敗はまったく別の経路で、値も返らずステータスが失敗になります。両方をその場で実行して見比べられます。',
+          '数式が返すエラーは値です。呼び出し自体は成功し、kind = Error として値の側に届きます。ホストの失敗はまったく別の経路で、値は返らず FormulonError が投げられます。両方をその場で実行して見比べられます。',
         codesTitle: 'このビルドが持つ ErrorCode',
-        codesHint: 'errorDisplayName() が返した表示名です。ページ側に対応表は持っていません。',
+        codesHint: 'ErrorDisplayName から読んだ表示名です。ページ側に対応表は持っていません。',
         cellTitle: 'セルのエラー (値として返る)',
         hostTitle: 'ホストの失敗 (別経路)',
         formulaLabel: '数式',
@@ -95,25 +95,25 @@ const copy = computed(() =>
           'A1:B2 には 4・9・16・25 が入っています。=1/0 や =SQRT(-1) でエラーを、IFERROR でその処理を試せます。',
         evaluate: '評価',
         probes: 'サンプル',
-        statusLabel: 'status.ok',
+        statusLabel: 'threw',
         kindLabel: 'value.kind',
         valueLabel: '表示値',
         codeLabel: 'errorCode',
         notError: 'この数式はエラーを返していません。値としてそのまま扱えます。',
         hostAction: '16 バイトのノイズを読み込む',
-        hostHint: 'ワークブックではないバイト列を loadBytes() に渡します。',
-        hostFailed: 'loadBytes() は失敗しました。',
+        hostHint: 'ワークブックではないバイト列を load() に渡します。',
+        hostFailed: 'load() は失敗しました。',
         hostOk: 'このバイト列は読み込めてしまいました。',
-        messageLabel: 'lastErrorMessage()',
-        contextLabel: 'lastErrorContext()',
+        messageLabel: 'FormulonError.message',
+        contextLabel: 'FormulonError.context',
         contrast: 'エラー値は表示して処理を続けるもの、ホストの失敗は連携そのものを直すものです。'
       }
     : {
         title: 'Cell errors and host failures',
         description:
-          'An error returned by a formula is a value: the call itself succeeded and the error arrived with kind = Error. A host failure travels a different channel entirely — no value comes back and the status reports the failure. Both run here, next to each other.',
+          'An error returned by a formula is a value: the call itself succeeded and the error arrived with kind = Error. A host failure travels a different channel entirely — no value comes back and a FormulonError is thrown. Both run here, next to each other.',
         codesTitle: 'ErrorCode ordinals in this build',
-        codesHint: 'Display names come from errorDisplayName(); this page carries no lookup table.',
+        codesHint: 'Display names come from ErrorDisplayName; this page carries no lookup table.',
         cellTitle: 'Cell error (arrives as a value)',
         hostTitle: 'Host failure (separate channel)',
         formulaLabel: 'Formula',
@@ -121,24 +121,25 @@ const copy = computed(() =>
           'A1:B2 contains 4, 9, 16 and 25. Try =1/0 or =SQRT(-1), then wrap the expression in IFERROR.',
         evaluate: 'Evaluate',
         probes: 'Probes',
-        statusLabel: 'status.ok',
+        statusLabel: 'threw',
         kindLabel: 'value.kind',
         valueLabel: 'Display value',
         codeLabel: 'errorCode',
         notError: 'This formula did not produce an error — the value is usable as it stands.',
         hostAction: 'Load 16 bytes of noise',
-        hostHint: 'Hands loadBytes() a byte string that is not a workbook.',
-        hostFailed: 'loadBytes() failed.',
+        hostHint: 'Hands load() a byte string that is not a workbook.',
+        hostFailed: 'load() failed.',
         hostOk: 'These bytes loaded after all.',
-        messageLabel: 'lastErrorMessage()',
-        contextLabel: 'lastErrorContext()',
+        messageLabel: 'FormulonError.message',
+        contextLabel: 'FormulonError.context',
         contrast:
           'An error value is something to show and carry on with; a host failure is something to fix in the integration.'
       }
 )
 
 const seedWorkbook = (wb: Workbook) => {
-  for (const [row, col, value] of SEED) wb.setNumber(0, row, col, value)
+  const ws = wb.sheet(0)
+  for (const [row, col, value] of SEED) ws.setNumber(row, col, value)
   wb.recalc()
 }
 
@@ -146,14 +147,20 @@ const evaluate = () => {
   if (!engine || !workbook) return
   const text = formula.value.trim()
   if (!text) return
-  const result = workbook.evaluateFormulaText(0, ANCHOR.row, ANCHOR.col, text)
-  const isError = isErrorValue(engine, result.value)
+  let value: Value | undefined
+  let status = ''
+  try {
+    value = workbook.sheet(0).evaluateTypedFormula(ANCHOR.row, ANCHOR.col, text)
+  } catch (error) {
+    status = errorText(engine, error)
+  }
+  const isError = isErrorValue(engine, value)
   cell.value = {
-    statusOk: result.status.ok,
-    status: statusText(engine, result.status),
-    kind: kindLabel(engine, result.value.kind),
-    text: formatValue(engine, result.value) || '(blank)',
-    code: isError ? (result.value.errorCode ?? null) : null,
+    threw: value === undefined,
+    status,
+    kind: value ? kindLabel(engine, value.kind) : '',
+    text: formatValue(engine, value) || '(blank)',
+    code: value?.kind === engine.ValueKind.Error ? value.errorCode : null,
     isError
   }
 }
@@ -163,20 +170,17 @@ const useProbe = (probe: string) => {
   evaluate()
 }
 
-/** Runs the host-failure path for real: a handle that never became valid, and
- *  the engine's own message for why. */
+/** Runs the host-failure path for real: no workbook comes back, and the
+ *  thrown error carries the engine's own message for why. */
 const loadNoise = () => {
   if (!engine) return
-  const { module } = engine
-  const wb = module.Workbook.loadBytes(NOISE)
+  const { formulon } = engine
   try {
-    host.value = {
-      ok: wb.isValid(),
-      message: module.lastErrorMessage(),
-      context: module.lastErrorContext()
-    }
-  } finally {
-    wb.delete()
+    formulon.Workbook.load(NOISE).dispose()
+    host.value = { ok: true, message: '', context: '' }
+  } catch (error) {
+    if (!(error instanceof formulon.FormulonError)) throw error
+    host.value = { ok: false, message: error.message, context: error.context }
   }
 }
 
@@ -189,17 +193,17 @@ const start = async () => {
   failure.value = ''
   try {
     engine = await getEngine()
-    version.value = engine.module.versionString()
+    version.value = engine.formulon.getVersion()
     codes.value = Object.entries(engine.ErrorCode)
       .filter(([, ordinal]) => typeof ordinal === 'number')
       .map(([name, ordinal]) => ({
         ordinal: ordinal as number,
         name,
-        display: engine?.module.errorDisplayName(ordinal as number) ?? ''
+        display: engine?.formulon.ErrorDisplayName[ordinal as ErrorCode] ?? ''
       }))
       .sort((a, b) => a.ordinal - b.ordinal)
-    workbook?.delete()
-    workbook = engine.module.Workbook.createDefault()
+    workbook?.dispose()
+    workbook = engine.formulon.Workbook.createDefault()
     seedWorkbook(workbook)
     state.value = 'ready'
     evaluate()
@@ -211,7 +215,7 @@ const start = async () => {
 }
 
 const reset = () => {
-  workbook?.delete()
+  workbook?.dispose()
   workbook = null
   engine = null
   codes.value = []
@@ -222,7 +226,7 @@ const reset = () => {
 }
 
 onBeforeUnmount(() => {
-  workbook?.delete()
+  workbook?.dispose()
   workbook = null
 })
 </script>
@@ -284,7 +288,7 @@ onBeforeUnmount(() => {
         <dl v-if="cell" class="demo-result">
           <div>
             <dt>{{ copy.statusLabel }}</dt>
-            <dd>{{ cell.statusOk ? 'true' : 'false' }}</dd>
+            <dd>{{ cell.threw ? 'true' : 'false' }}</dd>
           </div>
           <div>
             <dt>{{ copy.kindLabel }}</dt>

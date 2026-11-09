@@ -4,7 +4,7 @@
  * stream plotted as it was reported.
  *
  * The two cells reference each other, so a normal recalculation would be a
- * cycle error. With `setIterative()` the engine runs Gauss-Seidel sweeps until
+ * cycle error. With `updateIterative()` the engine runs Gauss-Seidel sweeps until
  * the largest change falls under `maxChange` or the iteration cap is hit, and
  * `setIterativeProgress()` reports the residual after every sweep — that is
  * the series drawn below. Changing the tolerance visibly changes the curve.
@@ -16,10 +16,10 @@ import DemoFrame from './DemoFrame.vue'
 import {
   acquireIterativeLock,
   type Engine,
+  errorText,
   formatValue,
   getEngine,
-  releaseIterativeLock,
-  statusText
+  releaseIterativeLock
 } from './engine'
 
 const { lang } = useData()
@@ -157,9 +157,10 @@ const chart = computed(() => {
 
 const buildWorkbook = () => {
   if (!engine) return
-  workbook?.delete()
-  workbook = engine.module.Workbook.createDefault()
-  for (const [row, col, formula] of SEED) workbook.setFormula(0, row, col, formula)
+  workbook?.dispose()
+  workbook = engine.formulon.Workbook.createDefault()
+  const ws = workbook.sheet(0)
+  for (const [row, col, formula] of SEED) ws.setFormula(row, col, formula)
 }
 
 const solve = () => {
@@ -175,18 +176,28 @@ const solve = () => {
     buildWorkbook()
     const wb = workbook
     if (!wb) return
-    const enabled = wb.setIterative(true, maxIterations.value, maxChange.value)
-    wb.setIterativeProgress((iteration, residual) => {
-      collected.push({ iteration, residual })
-      return true
-    })
-    const status = wb.recalc()
-    wb.setIterativeProgress(null)
-    solveStatus.value = statusText(engine, enabled) || statusText(engine, status)
+    try {
+      wb.updateIterative({
+        enabled: true,
+        maxIterations: maxIterations.value,
+        maxChange: maxChange.value
+      })
+      wb.setIterativeProgress((iteration, residual) => {
+        collected.push({ iteration, residual })
+        return true
+      })
+      wb.recalc()
+      solveStatus.value = ''
+    } catch (error) {
+      solveStatus.value = errorText(engine, error)
+    } finally {
+      wb.setIterativeProgress(null)
+    }
     samples.value = collected
+    const ws = wb.sheet(0)
     results.value = SEED.map(([row, col]) => ({
       addr: `${String.fromCharCode(65 + col)}${row + 1}`,
-      value: formatValue(engine as Engine, wb.getValue(0, row, col).value)
+      value: formatValue(engine as Engine, ws.getValue(row, col))
     }))
   } finally {
     releaseIterativeLock(lockKey)
@@ -198,7 +209,7 @@ const start = async () => {
   failure.value = ''
   try {
     engine = await getEngine()
-    version.value = engine.module.versionString()
+    version.value = engine.formulon.getVersion()
     state.value = 'ready'
     solve()
   } catch (error) {
@@ -208,7 +219,7 @@ const start = async () => {
 }
 
 const reset = () => {
-  workbook?.delete()
+  workbook?.dispose()
   workbook = null
   engine = null
   samples.value = []
@@ -223,7 +234,7 @@ const reset = () => {
 onBeforeUnmount(() => {
   workbook?.setIterativeProgress(null)
   releaseIterativeLock(lockKey)
-  workbook?.delete()
+  workbook?.dispose()
   workbook = null
 })
 </script>

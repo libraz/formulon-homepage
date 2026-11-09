@@ -3,16 +3,16 @@
  * FunctionLookupDemo — the function catalog, read out of the running engine.
  *
  * Nothing here is a copy of the catalog: the index comes from
- * `functionNames()` and every badge, arity and count comes from
- * `functionMetadata(name)` at runtime, so the page cannot drift from
+ * `listFunctionNames()` and every badge, arity and count comes from
+ * `getFunctionMetadata(name)` at runtime, so the page cannot drift from
  * the engine it ships with. Signature and description fall back to the
  * display tables in formulon-cell because the engine metadata is structural.
  */
-import type { FunctionMetadataResult } from '@libraz/formulon'
+import type { FunctionMetadata, NativeValue } from '@libraz/formulon'
 import { useData } from 'vitepress'
 import { computed, ref, useId, watch } from 'vue'
 import DemoFrame from './DemoFrame.vue'
-import { type Engine, formatValue, getEngine, isErrorValue, statusText } from './engine'
+import { type Engine, errorText, formatValue, getEngine, isErrorValue } from './engine'
 import FormulaInput from './FormulaInput.vue'
 import { loadFormulaCatalog } from './formulaCatalog'
 
@@ -20,7 +20,7 @@ const { lang } = useData()
 const searchHelpId = useId()
 const isJa = computed(() => lang.value === 'ja')
 
-/** Availability classes reported by `functionMetadata().availability`. */
+/** Availability classes reported by `getFunctionMetadata().availability`. */
 const AVAILABILITY = {
   implemented: 0,
   implementedUnverified: 1,
@@ -96,14 +96,14 @@ const searchIndex = ref<Record<string, string>>({})
 const availability = ref<number[]>([])
 const query = ref('')
 const selected = ref('')
-const meta = ref<FunctionMetadataResult | null>(null)
+const meta = ref<FunctionMetadata | null>(null)
 const fallbackSignature = ref('')
 const fallbackDescription = ref('')
 const tryFormula = ref('')
 const tryResult = ref<{ text: string; isError: boolean; status: string } | null>(null)
 
 let engine: Engine | null = null
-let metadata: Readonly<Record<string, FunctionMetadataResult>> = {}
+let metadata: Readonly<Record<string, FunctionMetadata>> = {}
 let signatures: Readonly<Record<string, readonly string[]>> = {}
 let descriptions: Readonly<Record<string, { en: string; ja: string }>> = {}
 
@@ -112,7 +112,7 @@ const copy = computed(() =>
     ? {
         title: '関数カタログを引く',
         description:
-          '一覧も件数も、実行中のエンジンの functionNames() / functionMetadata() から取得しています。ページ側に関数表は持っていません。',
+          '一覧も件数も、実行中のエンジンの listFunctionNames() / getFunctionMetadata() から取得しています。ページ側に関数表は持っていません。',
         search: '関数名・説明で検索',
         searchPlaceholder: '例: ROUND、四捨五入、検索、文字列',
         searchHint:
@@ -140,7 +140,7 @@ const copy = computed(() =>
     : {
         title: 'Look up the function catalog',
         description:
-          'The index and every count come from the running engine’s functionNames() / functionMetadata(); this page carries no function table of its own.',
+          'The index and every count come from the running engine’s listFunctionNames() / getFunctionMetadata(); this page carries no function table of its own.',
         search: 'Search names and descriptions',
         searchPlaceholder: 'Try ROUND, precision, lookup or text',
         searchHint:
@@ -184,8 +184,8 @@ const counts = computed(() => {
 
 const arityText = computed(() => {
   const current = meta.value
-  if (!current?.ok) return ''
-  const min = current.minArity ?? 0
+  if (!current) return ''
+  const min = current.minArity
   const max = current.maxArity
   if (max === null || max === undefined) return `${min}+ (${copy.value.variadic})`
   return min === max ? String(min) : `${min}–${max}`
@@ -211,11 +211,17 @@ const evaluate = () => {
   if (!engine) return
   const text = tryFormula.value.trim()
   if (!text) return
-  const result = engine.module.evalFormula(text)
+  let value: NativeValue | undefined
+  let status = ''
+  try {
+    value = engine.formulon.evaluateFormula(text)
+  } catch (error) {
+    status = errorText(engine, error)
+  }
   tryResult.value = {
-    text: formatValue(engine, result.value) || '(blank)',
-    isError: isErrorValue(engine, result.value),
-    status: statusText(engine, result.status)
+    text: formatValue(engine, value) || '(blank)',
+    isError: isErrorValue(engine, value),
+    status
   }
 }
 
@@ -224,7 +230,7 @@ const start = async () => {
   failure.value = ''
   try {
     engine = await getEngine()
-    version.value = engine.module.versionString()
+    version.value = engine.formulon.getVersion()
     const catalog = await loadFormulaCatalog()
     signatures = catalog.signatures
     descriptions = catalog.descriptions
@@ -313,7 +319,7 @@ watch(isJa, () => {
       </span>
     </div>
 
-    <div v-if="meta?.ok" class="demo-subpanel">
+    <div v-if="meta" class="demo-subpanel">
       <div class="demo-row">
         <strong class="demo-fnname">{{ meta.name }}</strong>
         <span class="demo-badge" :data-level="meta.availability">
@@ -324,7 +330,7 @@ watch(isJa, () => {
       <dl class="demo-result">
         <div>
           <dt>{{ copy.signature }}</dt>
-          <dd class="is-formula">{{ meta.signatureTemplate || fallbackSignature || '—' }}</dd>
+          <dd class="is-formula">{{ meta.signature || fallbackSignature || '—' }}</dd>
         </div>
         <div>
           <dt>{{ copy.summary }}</dt>

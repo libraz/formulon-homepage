@@ -11,23 +11,21 @@
  * The stub engine is never used here — a doc demo that silently computed with
  * a JS fake would be a lie about the product.
  */
-import type { FormulonModule, Status, Value, Workbook } from '@libraz/formulon'
+import type { Formulon, NativeValue, Value } from '@libraz/formulon'
 import enginePackage from '@libraz/formulon/package.json'
 import type { SpreadsheetInstance } from '@libraz/formulon-cell'
 
-type FormulonNamespace = typeof import('@libraz/formulon')
 type CellNamespace = typeof import('@libraz/formulon-cell')
 
 /** Why the current browser context cannot run the engine. */
 export type EngineBlocker = 'wasm' | 'shared-memory' | 'isolation'
 
-/** Resolved engine plus the value constants that live on the package's ESM
- *  surface rather than on the WASM module object. */
+/** Resolved engine plus the value tables the demos read most. */
 export interface Engine {
-  module: FormulonModule
-  ValueKind: FormulonNamespace['ValueKind']
-  WorkbookFormat: FormulonNamespace['WorkbookFormat']
-  ErrorCode: FormulonNamespace['ErrorCode']
+  formulon: Formulon
+  ValueKind: Formulon['ValueKind']
+  WorkbookFormat: Formulon['WorkbookFormat']
+  ErrorCode: Formulon['ErrorCode']
 }
 
 export type DemoLocale = 'en' | 'ja'
@@ -54,7 +52,6 @@ export const MAX_TRACE_DEPTH = 32
 
 let enginePromise: Promise<Engine> | null = null
 let cellPromise: Promise<CellNamespace> | null = null
-let catalogPromise: Promise<Workbook> | null = null
 
 /**
  * Reports the first hard blocker for running the engine, or `null` when the
@@ -72,53 +69,23 @@ export function engineBlocker(requiresIsolation = defaultRequiresIsolation): Eng
 const [engineMajor, engineMinor] = enginePackage.version.split('.').map(Number)
 const defaultRequiresIsolation = engineMajor === 0 && engineMinor < 12
 
-/** Reads numeric accessors from either the published or prepared API. */
-export function numberResult(result: number | { status: Status; value: number }): number {
-  if (typeof result === 'number') return result
-  if (!result.status.ok) throw new Error(result.status.message)
-  return result.value
-}
-
-/** Lists retain their array shape; the prepared API adds a call status. */
-export function checkedList<T>(result: readonly T[] & { status?: Status }): readonly T[] {
-  if (result.status && !result.status.ok) throw new Error(result.status.message)
-  return result
-}
-
 /** Loads (once per page) and returns the real WASM engine. */
 export function getEngine(): Promise<Engine> {
   if (enginePromise) return enginePromise
-  const pending = import('@libraz/formulon').then(async (ns) => ({
-    module: await ns.default(),
-    ValueKind: ns.ValueKind,
-    WorkbookFormat: ns.WorkbookFormat,
-    ErrorCode: ns.ErrorCode
-  }))
+  const pending = import('@libraz/formulon').then(async (ns) => {
+    const formulon = await ns.default()
+    return {
+      formulon,
+      ValueKind: formulon.ValueKind,
+      WorkbookFormat: formulon.WorkbookFormat,
+      ErrorCode: formulon.ErrorCode
+    }
+  })
   // A failed boot must not poison later attempts, so drop the memo on reject.
   pending.catch(() => {
     if (enginePromise === pending) enginePromise = null
   })
   enginePromise = pending
-  return pending
-}
-
-/**
- * Returns the workbook used to query the function catalog.
- *
- * `functionNames()` / `functionMetadata()` describe the engine's global
- * function registry, but they hang off the workbook surface rather than the
- * module, so one throwaway workbook can answer every lookup. It is memoized
- * and deliberately never deleted: it holds no user data, a lookup can happen
- * at any time while the page lives, and one shared handle is cheaper than a
- * per-demo workbook that each demo would have to release.
- */
-export function getFunctionCatalog(): Promise<Workbook> {
-  if (catalogPromise) return catalogPromise
-  const pending = getEngine().then((engine) => engine.module.Workbook.createDefault())
-  pending.catch(() => {
-    if (catalogPromise === pending) catalogPromise = null
-  })
-  catalogPromise = pending
   return pending
 }
 
@@ -148,11 +115,16 @@ export function formatNumber(value: number): string {
   return String(Number(value.toPrecision(12)))
 }
 
-/** Renders a `Value` as display text. Excel errors are values, not throws, so
- *  they format to their display literal (`#DIV/0!`) like any other result. */
-export function formatValue(engine: Engine, value: Value | undefined): string {
-  if (!value) return ''
+/** Renders a tagged `Value` or a native read as display text. Excel errors are
+ *  values, not throws, so they format to their display literal (`#DIV/0!`). */
+export function formatValue(engine: Engine, value: Value | NativeValue | undefined): string {
+  if (value === undefined || value === null) return ''
+  if (typeof value === 'number') return formatNumber(value)
+  if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE'
+  if (typeof value === 'string') return value
+  if ('code' in value) return engine.formulon.ErrorDisplayName[value.code]
   const { ValueKind } = engine
+  if (!('kind' in value)) return kindLabel(engine, ValueKind.Array)
   switch (value.kind) {
     case ValueKind.Number:
       return formatNumber(value.number)
@@ -161,7 +133,7 @@ export function formatValue(engine: Engine, value: Value | undefined): string {
     case ValueKind.Text:
       return value.text
     case ValueKind.Error:
-      return engine.module.errorDisplayName(value.errorCode)
+      return engine.formulon.ErrorDisplayName[value.errorCode]
     case ValueKind.Blank:
       return ''
     default:
@@ -170,16 +142,20 @@ export function formatValue(engine: Engine, value: Value | undefined): string {
 }
 
 /** `true` when the value carries an Excel error literal. */
-export function isErrorValue(engine: Engine, value: Value | undefined): boolean {
-  return value?.kind === engine.ValueKind.Error
+export function isErrorValue(engine: Engine, value: Value | NativeValue | undefined): boolean {
+  if (value === undefined || value === null || typeof value !== 'object') return false
+  if ('code' in value) return true
+  return 'kind' in value && value.kind === engine.ValueKind.Error
 }
 
-/** One-line diagnostic for a failed call: `kInvalidArgument: <message>`. */
-export function statusText(engine: Engine, status: Status | undefined): string {
-  if (!status || status.ok) return ''
-  const name = engine.module.statusString(status.status)
-  const detail = status.message || engine.module.lastErrorMessage()
-  return detail ? `${name}: ${detail}` : name
+/** One-line diagnostic for a thrown failure: `InvalidArgument: <message>`. */
+export function errorText(engine: Engine, error: unknown): string {
+  const { formulon } = engine
+  if (error instanceof formulon.FormulonError) {
+    const name = formulon.enumName(formulon.StatusCode, error.code) ?? String(error.code)
+    return error.message ? `${name}: ${error.message}` : name
+  }
+  return error instanceof Error ? error.message : String(error)
 }
 
 /** 0-based column index to its spreadsheet letter (0 → `A`, 27 → `AB`). */

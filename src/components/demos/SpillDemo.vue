@@ -24,8 +24,7 @@ import {
   formatValue,
   getCellApi,
   getEngine,
-  isErrorValue,
-  statusText
+  isErrorValue
 } from './engine'
 import FormulaInput from './FormulaInput.vue'
 
@@ -143,7 +142,8 @@ const runPreview = () => {
     rows: result.rows,
     cols: result.cols,
     cells: result.cells.map((row) => row.map(toPreviewCell)),
-    status: statusText(engine, result.status)
+    // formulon-cell's evaluation result still reports a status record.
+    status: result.status.ok ? '' : result.status.message
   }
 }
 
@@ -235,7 +235,7 @@ const start = async () => {
   failure.value = ''
   try {
     engine = await getEngine()
-    version.value = engine.module.versionString()
+    version.value = engine.formulon.getVersion()
     state.value = 'ready'
   } catch (error) {
     failure.value = String(error)

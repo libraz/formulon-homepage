@@ -67,7 +67,7 @@ const start = async () => {
   failure.value = ''
   try {
     const engine = await getEngine()
-    version.value = engine.module.versionString()
+    version.value = engine.formulon.getVersion()
     results.value = cases.value.map((probe) => runCase(engine, probe))
     state.value = 'ready'
   } catch (error) {

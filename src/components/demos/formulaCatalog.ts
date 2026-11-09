@@ -1,12 +1,12 @@
-import type { FunctionMetadataResult } from '@libraz/formulon'
-import { checkedList, getCellApi, getFunctionCatalog } from './engine'
+import type { FunctionMetadata } from '@libraz/formulon'
+import { getCellApi, getEngine } from './engine'
 import type { FormulaDescription } from './formulaHelp'
 
 export interface FormulaCatalog {
   names: readonly string[]
   signatures: Readonly<Record<string, readonly string[]>>
   descriptions: Readonly<Record<string, FormulaDescription>>
-  metadata: Readonly<Record<string, FunctionMetadataResult>>
+  metadata: Readonly<Record<string, FunctionMetadata>>
   warning?: string
 }
 
@@ -35,9 +35,9 @@ let cellSuggestFunctions: CellApi['suggestFunctions'] | null = null
 let cellFindActiveSignature: CellApi['findActiveSignature'] | null = null
 let catalogPromise: Promise<FormulaCatalog> | null = null
 
-const fallbackArguments = (metadata: FunctionMetadataResult | undefined): readonly string[] => {
-  if (!metadata?.ok) return ['arg1', '...']
-  const min = Math.max(0, metadata.minArity ?? 0)
+const fallbackArguments = (metadata: FunctionMetadata | undefined): readonly string[] => {
+  if (!metadata) return ['arg1', '...']
+  const min = Math.max(0, metadata.minArity)
   const max = metadata.maxArity
   if (max === 0) return []
   if (max === null || max === undefined) {
@@ -65,7 +65,7 @@ const descriptionMap = (input: unknown): Readonly<Record<string, FormulaDescript
 const signatureMap = (
   input: unknown,
   names: readonly string[],
-  metadata: Readonly<Record<string, FunctionMetadataResult>>
+  metadata: Readonly<Record<string, FunctionMetadata>>
 ): Readonly<Record<string, readonly string[]>> => {
   const output: Record<string, readonly string[]> = {}
   if (input && typeof input === 'object') {
@@ -125,16 +125,19 @@ const identifier = (value: string | undefined): boolean =>
  */
 export function loadFormulaCatalog(): Promise<FormulaCatalog> {
   if (catalogPromise) return catalogPromise
-  const pending = Promise.allSettled([getFunctionCatalog(), getCellApi()]).then((results) => {
+  const pending = Promise.allSettled([getEngine(), getCellApi()]).then((results) => {
     const engineResult = results[0]
     const cellResult = results[1]
     if (engineResult.status === 'rejected') throw engineResult.reason
-    const workbook = engineResult.value
-    const names = Array.from(checkedList(workbook.functionNames()))
+    const { formulon } = engineResult.value
+    const names = Array.from(formulon.listFunctionNames())
       .map(String)
       .sort((a, b) => a.localeCompare(b))
-    const metadata: Record<string, FunctionMetadataResult> = {}
-    for (const name of names) metadata[name] = workbook.functionMetadata(name)
+    const metadata: Record<string, FunctionMetadata> = {}
+    for (const name of names) {
+      const entry = formulon.getFunctionMetadata(name)
+      if (entry) metadata[name] = entry
+    }
 
     let signatures: Readonly<Record<string, readonly string[]>>
     let descriptions: Readonly<Record<string, FormulaDescription>>

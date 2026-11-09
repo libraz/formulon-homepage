@@ -2,25 +2,25 @@
 /**
  * FormulaEvalDemo — type a formula, get the engine's real answer.
  *
- * Two evaluation surfaces are exposed side by side: `evalFormula()`, which
- * evaluates a standalone formula in a throwaway workbook, and
- * `evaluateFormulaText()`, which evaluates against a seeded workbook so cell
- * references resolve. Both report the raw `ValueKind` alongside the formatted
+ * Two evaluation surfaces are exposed side by side: `evaluateTypedFormula()`
+ * on the engine, which evaluates a standalone formula in a throwaway workbook,
+ * and `Sheet.evaluateTypedFormula()`, which evaluates against a seeded
+ * workbook so cell references resolve. Both report the raw `ValueKind` alongside the formatted
  * result, because the point of the demo is that `#DIV/0!` comes back as an
  * error *value*, not as a thrown exception.
  */
-import type { Workbook } from '@libraz/formulon'
+import type { Value, Workbook } from '@libraz/formulon'
 import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import DemoFrame from './DemoFrame.vue'
 import {
   cellAddress,
   type Engine,
+  errorText,
   formatValue,
   getEngine,
   isErrorValue,
-  kindLabel,
-  statusText
+  kindLabel
 } from './engine'
 import FormulaInput from './FormulaInput.vue'
 
@@ -37,7 +37,7 @@ const SEED_ROWS = [
   ['Nagoya', 7860, 4920]
 ] as const
 
-/** Anchor cell for `evaluateFormulaText`, clear of the seeded range. */
+/** Anchor cell for `evaluateTypedFormula`, clear of the seeded range. */
 const ANCHOR = { row: 5, col: 4 }
 
 const PRESETS: Record<Mode, string[]> = {
@@ -81,9 +81,9 @@ const copy = computed(() =>
     ? {
         title: '数式を評価する',
         description:
-          '入力した数式をブラウザ内の WASM エンジンがそのまま評価します。単体評価は evalFormula()、ワークブック評価は evaluateFormulaText() を呼び出しています。',
-        modeStandalone: '単体 (evalFormula)',
-        modeWorkbook: 'ワークブック参照 (evaluateFormulaText)',
+          '入力した数式をブラウザ内の WASM エンジンがそのまま評価します。単体評価は evaluateTypedFormula()、ワークブック評価は Sheet.evaluateTypedFormula() を呼び出しています。',
+        modeStandalone: '単体 (evaluateTypedFormula)',
+        modeWorkbook: 'ワークブック参照 (Sheet.evaluateTypedFormula)',
         formulaLabel: '数式',
         standaloneHint:
           '単体評価ではセル参照を解決できません。数値・文字列・配列定数を使ってください。',
@@ -100,9 +100,9 @@ const copy = computed(() =>
     : {
         title: 'Evaluate a formula',
         description:
-          'The WASM engine in this page evaluates whatever you type. Standalone evaluation calls evalFormula(); workbook evaluation calls evaluateFormulaText() so references resolve.',
-        modeStandalone: 'Standalone (evalFormula)',
-        modeWorkbook: 'With references (evaluateFormulaText)',
+          'The WASM engine in this page evaluates whatever you type. Standalone evaluation calls evaluateTypedFormula(); workbook evaluation calls Sheet.evaluateTypedFormula() so references resolve.',
+        modeStandalone: 'Standalone (evaluateTypedFormula)',
+        modeWorkbook: 'With references (Sheet.evaluateTypedFormula)',
         formulaLabel: 'Formula',
         standaloneHint:
           'Use numbers, text or array constants; cell references are unavailable in standalone mode.',
@@ -120,13 +120,14 @@ const copy = computed(() =>
 )
 
 const seedWorkbook = (wb: Workbook) => {
+  const ws = wb.sheet(0)
   SEED_HEADER.forEach((label, col) => {
-    wb.setText(0, 0, col, label)
+    ws.setText(0, col, label)
   })
   SEED_ROWS.forEach(([city, revenue, cost], i) => {
-    wb.setText(0, i + 1, 0, city as string)
-    wb.setNumber(0, i + 1, 1, revenue as number)
-    wb.setNumber(0, i + 1, 2, cost as number)
+    ws.setText(i + 1, 0, city as string)
+    ws.setNumber(i + 1, 1, revenue as number)
+    ws.setNumber(i + 1, 2, cost as number)
   })
   wb.recalc()
 }
@@ -136,9 +137,9 @@ const start = async () => {
   failure.value = ''
   try {
     engine = await getEngine()
-    version.value = engine.module.versionString()
-    workbook?.delete()
-    workbook = engine.module.Workbook.createDefault()
+    version.value = engine.formulon.getVersion()
+    workbook?.dispose()
+    workbook = engine.formulon.Workbook.createDefault()
     seedWorkbook(workbook)
     state.value = 'ready'
     evaluate()
@@ -152,16 +153,22 @@ const evaluate = () => {
   if (!engine || !workbook) return
   const text = formula.value.trim()
   if (!text) return
-  const result =
-    mode.value === 'standalone'
-      ? engine.module.evalFormula(text)
-      : workbook.evaluateFormulaText(0, ANCHOR.row, ANCHOR.col, text)
+  let value: Value | undefined
+  let status = ''
+  try {
+    value =
+      mode.value === 'standalone'
+        ? engine.formulon.evaluateTypedFormula(text)
+        : workbook.sheet(0).evaluateTypedFormula(ANCHOR.row, ANCHOR.col, text)
+  } catch (error) {
+    status = errorText(engine, error)
+  }
   output.value = {
     formula: text,
-    kind: kindLabel(engine, result.value.kind),
-    text: formatValue(engine, result.value) || '(blank)',
-    isError: isErrorValue(engine, result.value),
-    status: statusText(engine, result.status)
+    kind: value ? kindLabel(engine, value.kind) : '',
+    text: formatValue(engine, value) || '(blank)',
+    isError: isErrorValue(engine, value),
+    status
   }
 }
 
@@ -177,7 +184,7 @@ const switchMode = (next: Mode) => {
 }
 
 const reset = () => {
-  workbook?.delete()
+  workbook?.dispose()
   workbook = null
   engine = null
   output.value = null
@@ -187,7 +194,7 @@ const reset = () => {
 }
 
 onBeforeUnmount(() => {
-  workbook?.delete()
+  workbook?.dispose()
   workbook = null
 })
 </script>

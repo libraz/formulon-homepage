@@ -8,7 +8,7 @@ import type { Workbook } from '@libraz/formulon'
 import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import DemoFrame from './DemoFrame.vue'
-import { type Engine, formatValue, getEngine, statusText } from './engine'
+import { type Engine, errorText, formatValue, getEngine } from './engine'
 
 const { lang } = useData()
 const isJa = computed(() => lang.value === 'ja')
@@ -82,13 +82,7 @@ const parsedCandidate = computed<number | null>(() => {
 
 const readStoredValue = () => {
   if (!engine || !workbook) return ''
-  const result = workbook.getValue(0, 0, 0)
-  if (!result.status.ok) {
-    throw new Error(
-      statusText(engine, result.status) || `getValue failed: ${JSON.stringify(result.status)}`
-    )
-  }
-  return formatValue(engine, result.value) || '0'
+  return formatValue(engine, workbook.sheet(0).getValue(0, 0)) || '0'
 }
 
 const inspectCandidate = () => {
@@ -103,22 +97,10 @@ const inspectCandidate = () => {
       return
     }
 
-    const result = workbook.validateValue(0, 0, 0, {
-      kind: engine.ValueKind.Number,
-      number: value,
-      boolean: 0,
-      text: '',
-      errorCode: 0
-    })
-    if (!result.status.ok) {
-      throw new Error(
-        statusText(engine, result.status) ||
-          `validateValue failed: ${JSON.stringify(result.status)}`
-      )
-    }
+    const result = workbook.sheet(0).validateValue(0, 0, value)
     validation.value = {
-      callOk: result.status.ok,
-      hasRule: result.hasRule,
+      callOk: true,
+      hasRule: result.ruleId !== null,
       valid: result.valid
     }
   } catch (error) {
@@ -132,14 +114,11 @@ watch(candidate, inspectCandidate)
 const writeCandidate = () => {
   if (!engine || !workbook || parsedCandidate.value === null) return
   try {
-    const status = workbook.setNumber(0, 0, 0, parsedCandidate.value)
-    writeOutcome.value = {
-      ok: status.ok,
-      message: statusText(engine, status)
-    }
+    workbook.sheet(0).setNumber(0, 0, parsedCandidate.value)
+    writeOutcome.value = { ok: true, message: '' }
     storedValue.value = readStoredValue()
   } catch (error) {
-    writeOutcome.value = { ok: false, message: String(error) }
+    writeOutcome.value = { ok: false, message: errorText(engine, error) }
   }
 }
 
@@ -149,24 +128,19 @@ const start = async () => {
   try {
     engine = await getEngine()
     if (disposed) return
-    version.value = engine.module.versionString()
-    workbook?.delete()
-    workbook = engine.module.Workbook.createDefault()
+    version.value = engine.formulon.getVersion()
+    workbook?.dispose()
+    workbook = engine.formulon.Workbook.createDefault()
 
-    const seeded = workbook.setNumber(0, 0, 0, 50)
-    if (!seeded.ok) {
-      throw new Error(statusText(engine, seeded) || `setNumber failed: ${JSON.stringify(seeded)}`)
-    }
-    const rule = workbook.addValidation(0, {
+    const ws = workbook.sheet(0)
+    ws.setNumber(0, 0, 50)
+    ws.addValidation({
       ranges: [{ firstRow: 0, firstCol: 0, lastRow: 0, lastCol: 0 }],
-      type: 2,
-      op: 0,
+      type: engine.formulon.ValidationType.Decimal,
+      operator: engine.formulon.ComparisonOperator.Between,
       formula1: '0',
       formula2: '100'
     })
-    if (!rule.ok) {
-      throw new Error(statusText(engine, rule) || `addValidation failed: ${JSON.stringify(rule)}`)
-    }
 
     state.value = 'ready'
     inspectCandidate()
@@ -177,7 +151,7 @@ const start = async () => {
 }
 
 const reset = () => {
-  workbook?.delete()
+  workbook?.dispose()
   workbook = null
   engine = null
   candidate.value = '150'
@@ -189,7 +163,7 @@ const reset = () => {
 
 onBeforeUnmount(() => {
   disposed = true
-  workbook?.delete()
+  workbook?.dispose()
   workbook = null
 })
 </script>
