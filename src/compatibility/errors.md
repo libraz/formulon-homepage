@@ -81,7 +81,7 @@ The Python exceptions are subclasses of `FormulonError`, chosen by `code`. Each 
 | `IoError` | any other I/O status (5000 to 5999), such as `IO_IMAGE_UNSUPPORTED` | none |
 | `EvaluationError`, `FunctionError`, `RecalcError`, `SecurityError`, `BindingError`, `PivotError`, `PrintError` | a status in the range of that name that has no narrower class | none |
 
-A status without a narrower class raises the class of its range. A status outside every range raises `FormulonError` itself. `FormulaSyntaxError` is the exception a failed `ws["A1"] = "=SUM("` or `set_formula` raises, and `Workbook.load` raises `InvalidFileError` for a corrupt archive. `str(e)` is `[CODE_NAME] message` (for example `[INVALID_ARGUMENT] unknown function`); the structured details are in `e.context`. In JavaScript, `FormulonError` is a single class: compare `e.code` with `StatusCode.*`, and use `formulon.getStatusName(code)` for the name.
+A status without a narrower class raises the class of its range. A status outside every range raises `FormulonError` itself. `FormulaSyntaxError` is the exception a failed `ws["A1"] = "=SUM("` or `set_formula` raises, and `Workbook.load` raises `InvalidFileError` for a corrupt archive. `str(e)` is `[CODE_NAME] message` (for example `[INVALID_ARGUMENT] unknown function`); the structured details are in `e.context`. In JavaScript, `FormulonError` is a single class: compare `e.code` with `StatusCode.*`, and use `formulon.enumName(formulon.StatusCode, code)` for the name (`'InvalidArgument'`).
 
 ## Binding argument validation
 
@@ -143,14 +143,14 @@ A native read returns an Excel error as an `ExcelError` (JavaScript: a member of
 
 | Kind | Meaning |
 | --- | --- |
-| `FM_VAL_BLANK` | Blank cell |
-| `FM_VAL_NUMBER` | IEEE-754 double |
-| `FM_VAL_BOOL` | Boolean |
-| `FM_VAL_TEXT` | UTF-8 workbook-owned text view |
-| `FM_VAL_ERROR` | Excel error code ordinal |
-| `FM_VAL_ARRAY` | Reserved payload |
-| `FM_VAL_REF` | Reserved payload |
-| `FM_VAL_LAMBDA` | Reserved payload |
+| `FM_VALUE_KIND_BLANK` | Blank cell |
+| `FM_VALUE_KIND_NUMBER` | IEEE-754 double |
+| `FM_VALUE_KIND_BOOL` | Boolean |
+| `FM_VALUE_KIND_TEXT` | UTF-8 workbook-owned text view |
+| `FM_VALUE_KIND_ERROR` | Excel error code ordinal |
+| `FM_VALUE_KIND_ARRAY` | Reserved payload |
+| `FM_VALUE_KIND_REF` | Reserved payload |
+| `FM_VALUE_KIND_LAMBDA` | Reserved payload |
 
 ## Handling pattern
 
@@ -173,7 +173,7 @@ try {
   } catch (e) {
     // A host failure throws; a syntax error carries its position.
     if (e.name !== 'FormulonError') throw e;
-    console.log(formulon.getStatusName(e.code), e.parseError.start); // PARSER_UNEXPECTED_TOKEN 5
+    console.log(formulon.enumName(formulon.StatusCode, e.code), e.parseError.start); // ParserUnexpectedToken 5
   }
 } finally {
   wb.dispose();

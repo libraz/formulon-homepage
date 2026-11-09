@@ -8,9 +8,9 @@ description: セルのメモ、スレッド形式のコメント、画像、図�
 
 ## スレッド形式のコメントと人物
 
-`ws.listThreadedComments()` はファイル内の順序で平坦化したリストを返します（`ws.listThreadedComments('B2')` や `(row, col)` はそのセルのスレッドだけを返し、なければ `[]` です。Python は `list_threaded_comments(cell=None)`）。各スレッドの開始コメントの直後に返信が並びます。`ThreadedComment` は `id`（波括弧付きの GUID 文字列）、アンカー `cell`（0 始まりの `CellAddress`）、`personId`、`created` の時刻（`CivilTime`。Python は `datetime`。ファイルに値がない場合と解析できない場合は `null` で、100 分の 1 秒は切り捨てられます）、`text`、`parentId`（開始コメントでは空）、`done` の解決状態、UTF-16 単位の `mentions` の範囲を持ちます。`wb.listPeople()` はワークブックの人物リストを読み取り、`wb.addPerson(person)` で人物を追加します（`id` と `displayName` が必須で、`userId` と `providerId` の既定は `""` です）。`ws.addThreadedComment(comment)` は、`created` に `CivilTime`、`Date`（ローカルの年月日時分秒として読みます）、`null` を、`cell` に `CellAddress` か A1 形式のセル（省略すると A1）を渡せます。`parentId` が空か省略なら `cell` にスレッドを開始し、それ以外なら `cell` を無視して返信を追加します。`ws.updateThreadedComment(id, patch)` は `text`、`mentions`、解決状態（`done`。スレッドの開始コメントにだけ指定できます）を変更し、`ws.removeThreadedComment(id)` はコメントを削除します。開始コメントを削除するとスレッド全体を削除します。コメントやメンションが参照している人物を `wb.removePerson(id)` で削除すると `StatusCode.InvalidArgument` が、存在しない ID では `StatusCode.NotFound` が投げられます。
+`ws.listThreadedComments()` はファイル内の順序で平坦化したリストを返します（`ws.listThreadedComments('B2')` や `(row, col)` はそのセルのスレッドだけを返し、なければ `[]` です。Python は `list_threaded_comments(cell=None)`）。各スレッドの開始コメントの直後に返信が並びます。`ThreadedComment` は `id`（波括弧付きの GUID 文字列）、アンカー `cell`（0 始まりの `CellAddress`）、`personId`、`created` の時刻（`CivilTime`。Python は `datetime`。ファイルに値がない場合と解析できない場合は `null` で、100 分の 1 秒は切り捨てられます）、`text`、`parentId`（開始コメントでは空）、`done` の解決状態、UTF-16 単位の `mentions` の範囲を持ちます。`wb.listPeople()` はワークブックの人物リストを読み取り、`wb.addPerson(person)` で人物を追加します（`id` と `displayName` が必須で、`userId` と `providerId` の既定は `""` です）。`ws.addThreadedComment(comment)` は、`created` に `CivilTime`（UTC として読みます）、`Date`（UTC の年月日時分秒として読みます）、`null`（固定した時計、なければ現在時刻）を、`cell` に `CellAddress` か A1 形式のセル（省略すると A1）を渡せます。Python は aware な `datetime` を UTC に変換し、naive な `datetime` と `date` は UTC として読みます。`parentId` が空か省略なら `cell` にスレッドを開始し、それ以外なら `cell` を無視して返信を追加します。`ws.updateThreadedComment(id, patch)` は `text`、`mentions`、解決状態（`done`。スレッドの開始コメントにだけ指定できます）を変更し、`ws.removeThreadedComment(id)` はコメントを削除します。開始コメントを削除するとスレッド全体を削除します。コメントやメンションが参照している人物を `wb.removePerson(id)` で削除すると `StatusCode.InvalidArgument` が、存在しない ID では `StatusCode.NotFound` が投げられます。
 
-各スレッドは Excel の従来型ノートのスタブと同期します。行や列を挿入または削除すると、コメントのアンカーもセルと同じ規則で移動または削除されます。従来型ノートには `ws.getComment(row, col)`、`ws.listComments()`、`ws.setComment(row, col, comment)` を使います。`comment` は `{ text, author? }` で、`author` を省略すると `''` です（Python は `Comment(text, author="")`）。ノートの削除は `ws.removeComment(row, col)` で行い、`setComment` に空の `text` を渡すと、削除ではなく空のノートが書き込まれます。`ws.listComments()` は値のないセルに付いたノートも返し、`getComment()` はそのセルにノートがなければ `null`（Python は `None`）を返します。
+各スレッドは Excel の従来型ノートのスタブと同期します。行や列を挿入または削除すると、コメントのアンカーもセルと同じ規則で移動または削除されます。従来型ノートには `ws.getComment(row, col)`、`ws.listComments()`、`ws.setComment(row, col, comment)` を使います。`comment` は `{ text, author? }` で、`author` を省略すると `''` です（Python は `Comment(text, author="")`）。ノートの削除は `ws.setComment(row, col, null)` で行い（ノートがなければ何もしません）、`setComment` に空の `text` を渡すと、削除ではなく空のノートが書き込まれます。`ws.listComments()` は値のないセルに付いたノートも返し、`getComment()` はそのセルにノートがなければ `null`（Python は `None`）を返します。
 
 `ws.getCommentVisible(row, col)` は、ノートがホバーなしで表示されているかを真偽値で返し（そのセルにノートがなければ `null`）、`ws.setCommentVisible(row, col, visible)` はノートのボックスの位置情報を保ったまま表示・非表示を切り替えます。`setCommentVisible` は、そのセルにノートがない場合は `StatusCode.NotFound` で失敗します。Python では、`get_comment_visible()` はブール値を返し、ノートがなければ `None` を返します。`set_comment_visible()` は `NotFoundError` を送出します。再保存では、各ノートのボックス（`x:Anchor`）、表示状態、コメントパーツの作成者テーブルが保持され、どのノートからも参照されていない作成者も残ります。ノートの追加、削除、表示を行うと、他のノートのボックスや表示状態をリセットせずに描画を再生成し、ボックスは行・列の編集でノートに追随します。残る各ノートは、元の `<v:shape>`（塗り、線、影、テキストボックスのスタイル、フォント、サイズ）をそのまま出力し、アンカー、表示状態、セルだけを書き換えます。新しいノートには既定の図形が付きます。
 
@@ -31,7 +31,7 @@ C の呼び出しは `fm_sheet_get_threaded_comment_count`、`fm_sheet_get_threa
 
 `ws.addPicture(bytes, { name, description, hidden, anchor })` は 1 セルまたは 2 セルの `anchor`（`kind`、`editAs`、`fromRow`、`fromCol`、オフセット、`toRow`、`toCol`、`widthEmu`、`heightEmu`。`kind` を省略すると 1 セルの画像）を受け取り、`Picture` を返します。`bytes` は `load` が受け付けるもの（`Uint8Array`、`ArrayBuffer`、その他のビュー）です。既存の絶対位置アンカーは `getDrawingProperties` で読み取れますが、この API から絶対位置アンカーを挿入することはできません。2 セル画像が編集に追随する方法は `editAs`（`AnchorEditAs`。省略するとアンカー自身の種類）で指定します。幅または高さが 0 の場合は、判定したピクセル寸法を EMU に変換して使います。`ws.removeDrawing(objectOrId)` は他の描画オブジェクトを残して画像、グラフ、図形、スライサーのフレームを削除し、存在しない ID では `StatusCode.NotFound` を投げます。メディアを参照するオブジェクトがなくなれば、未使用のメディアも削除されます。1 セルおよび 2 セルの画像アンカーは、行や列の挿入・削除に追随します。オブジェクトを削除すると、そのハンドルのメンバーのうち `sheet`、`objectId`、`kind` 以外はすべて `StatusCode.NotFound` を投げます。
 
-`update(patch)` はすべての描画ハンドル（`Picture`、`Chart`、`Shape`、`Slicer`）に共通のメンバーです。キーは `name`、`description`（`null` か空文字列で削除）、`hidden`、`anchor` で、省略したキーは変更されず、他のキーは `null` を受け付けません。アンカーはキーごとにマージされます。省略したキーは現在の値を保ち、`kind` を省略するとオブジェクトの種類を保ち、`kind` を指定するとアンカーを変換します。1 セルのアンカーへの `to*` キー、または 2 セルのアンカーへのサイズは `StatusCode.InvalidArgument` を投げます。`getDrawingProperties()` が読んだアンカーはそのまま渡し直せます。2 セルのアンカーは範囲を採用してサイズを無視し、1 セルのアンカーはサイズを採用します。スライサーの名前は描画フレームとスライサーのパーツを結ぶキーなので、`slicer.update({ name })` は `StatusCode.PreconditionFailed` を投げます。`Shape.update` と `Slicer.update` はそれぞれ固有のキーも受け取り、共通のキーを先に適用します。`setZOrder(index)` と `snapshot()` は `Picture`、`Chart`、`Shape` のメンバーで、`Slicer` には `setZOrder` があり、`snapshot` はありません。Python の `update(name=, description=, hidden=, anchor=)` はアンカーを `DrawingAnchorInput` で受け取ります（`picture.update(anchor=DrawingAnchorInput(from_row=2, from_col=0))`）。`setZOrder(index)` はオブジェクトを `ws.listDrawings()` 内の位置へ移動します。`0` が背面、最後の位置が前面です。`snapshot()` は、オブジェクトのリスト位置、要素、リレーションシップ、メディアまたはグラフのパーツを含む不透明なバージョン付きバイト列を取得します。`ws.restoreDrawing(bytes)` は同じ ID のオブジェクトを記録位置へ戻してそのハンドルを返し、`{ newId: true }` を指定すると新しい ID のコピーを前面へ追加します。スナップショットは別のシートへ復元することもできます。解析済みの描画が必要です。XLSB から読み込んだ描画も対象で、リーダーが取り込めずに保持された XLSB 描画では `StatusCode.IoDrawingUnparseable` になります。
+`update(patch)` はすべての描画ハンドル（`Picture`、`Chart`、`Shape`、`Slicer`）に共通のメンバーです。キーは `name`、`description`（`null` か空文字列で削除）、`hidden`、`anchor` で、省略したキーは変更されず、他のキーは `null` を受け付けません。アンカーはキーごとにマージされます。省略したキーは現在の値を保ち、`kind` を省略するとオブジェクトの種類を保ち、`kind` を指定するとアンカーを変換します。1 セルのアンカーへの `to*` キー、または 2 セルのアンカーへのサイズは `StatusCode.InvalidArgument` を投げます。`getDrawingProperties()` が読んだアンカーはそのまま渡し直せます。2 セルのアンカーは範囲を採用してサイズを無視し、1 セルのアンカーはサイズを採用します。スライサーの名前は描画フレームとスライサーのパーツを結ぶキーなので、`slicer.update({ name })` は `StatusCode.PreconditionFailed` を投げます。`Shape.update` と `Slicer.update` はそれぞれ固有のキーも受け取り、共通のキーを先に適用します。`setZOrder(index)` と `snapshot()` は `Picture`、`Chart`、`Shape` のメンバーで、`Slicer` には `setZOrder` があり、`snapshot` はありません。Python の `update(name=, description=, hidden=, anchor=)` はアンカーを `DrawingAnchorInput` で受け取ります（`picture.update(anchor=DrawingAnchorInput(from_row=2, from_col=0))`）。`setZOrder(index)` はオブジェクトを `ws.listDrawings()` 内の位置へ移動します。`0` が背面、最後の位置が前面です。`snapshot()` は、オブジェクトのリスト位置、要素、リレーションシップ、メディアまたはグラフのパーツを含む不透明なバージョン付きバイト列を取得します。`ws.restoreDrawing(bytes)` は同じ ID のオブジェクトを記録位置へ戻してそのハンドルを返し、`{ assignNewId: true }`（Python は `assign_new_id=True`）を指定すると新しい ID のコピーを前面へ追加します。スナップショットは別のシートへ復元することもできます。解析済みの描画が必要です。XLSB から読み込んだ描画も対象で、リーダーが取り込めずに保持された XLSB 描画では `StatusCode.IoDrawingUnparseable` になります。
 
 C の呼び出しは `fm_get_image_info`、`fm_sheet_get_drawing_object_count`、`fm_sheet_get_drawing_object_at`、`fm_sheet_get_picture`、`fm_sheet_add_picture`、`fm_sheet_remove_drawing`、`fm_sheet_update_drawing`、`fm_sheet_set_drawing_z_order`、`fm_sheet_snapshot_drawing`、`fm_sheet_restore_drawing` です。引数にはハンドルが持つシートのインデックスとオブジェクト ID を渡します。レンダリングとヒットテストはこの API の対象外です。
 
@@ -55,6 +55,8 @@ picture.setZOrder(0)
 ws.removeDrawing(picture)
 const restored = ws.restoreDrawing(snapshot) // same id, same position
 ws.removeDrawing(restored)
+const copy = ws.restoreDrawing(snapshot, { assignNewId: true }) // a new object on top
+ws.removeDrawing(copy)
 console.log(ws.listThreadedComments().length, wb.listPeople().length) // 0 0
 ```
 
@@ -75,6 +77,8 @@ with Workbook.create_default() as wb:
     ws.remove_drawing(picture)
     restored = ws.restore_drawing(snapshot)
     ws.remove_drawing(restored)
+    copy = ws.restore_drawing(snapshot, assign_new_id=True)
+    ws.remove_drawing(copy)
     print(len(ws.list_threaded_comments()), len(wb.list_people()))
 ```
 
@@ -104,7 +108,7 @@ const shape = ws.addShape({
 })
 shape.update({ text: 'Approved', rotationDeg: 0 })
 const props = shape.getProperties()
-console.log(props.text, props.fillColor.rgb.toString(16)) // Approved fffff2cc
+console.log(props.text, props.fillColor.argb.toString(16)) // Approved fffff2cc
 ```
 
 ```python [Python]
@@ -120,7 +124,7 @@ with Workbook.create_default() as wb:
     ))
     shape.update(text="Approved", rotation_deg=0)
     props = shape.get_properties()
-    print(props.text, hex(props.fill_color.rgb))  # Approved 0xfffff2cc
+    print(props.text, hex(props.fill_color.argb))  # Approved 0xfffff2cc
 ```
 
 :::

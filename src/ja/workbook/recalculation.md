@@ -272,14 +272,14 @@ with Workbook.create_default() as wb:
     ws["B1"] = 10
     ws["B2"] = "=B1*2"  # 数式の行
     ws["A3:A5"] = [[1], [2], [3]]
-    ws.add_data_table(DataTableInput("B3:B5", column_input="B1"))
+    ws.add_data_table(DataTableInput(range="B3:B5", column_input="B1"))
     print(ws["B4"])  # 4.0
     print(ws.get_data_table("B4").two_dimensional)  # False
 ```
 
 :::
 
-- `ws.addDataTable({ range, rowInput, columnInput })` / `ws.add_data_table(DataTableInput(range, row_input=..., column_input=...))` は結果範囲にテーブルを作ります（`range` と入力セルは A1 形式の文字列でもレコード形式でも渡せ、読み取りが返す `DataTable` もそのまま渡せます）。範囲の上に行、左に列が必要で、入力セルは範囲の外になければなりません。満たさない場合や、別のテーブルと重なる場合は `FormulonError`（`StatusCode.DataTableInvalid`、8005）を投げます。結果セルは次の計算で埋まります。
+- `ws.addDataTable({ range, rowInput, columnInput })` / `ws.add_data_table(DataTableInput(range=range, row_input=..., column_input=...))` は結果範囲にテーブルを作ります（`range` と入力セルは A1 形式の文字列でもレコード形式でも渡せ、読み取りが返す `DataTable` もそのまま渡せます）。範囲の上に行、左に列が必要で、入力セルは範囲の外になければなりません。満たさない場合や、別のテーブルと重なる場合は `FormulonError`（`StatusCode.DataTableInvalid`、8005）を投げます。結果セルは次の計算で埋まります。
 - `ws.getDataTable(row, col)` / `get_data_table(row, col)` は、結果範囲にそのセルを含むテーブルを返します（該当がなければ `null`、Python は `None`）。`ws.removeDataTable(row, col)` はテーブルを削除し、結果セルを空にします。
 - 結果範囲へのセル書き込みは `StatusCode.PreconditionFailed`（「cannot change part of a data table」）で拒否されます。結果範囲、または見出しの行・列に食い込む行・列の挿入と削除も同じ `StatusCode` で拒否されます。ブロック全体を削除するとテーブルも削除されます。外側の編集では範囲と入力セルが移動します。
 - 入力セルを削除すると、その入力は `deleted` になり、テーブルは `#REF!` に評価されます。
@@ -340,9 +340,9 @@ with Workbook.create_default() as wb:
 
 `wb.setIterativeProgress(callback)` は、循環しているセルを 1 回走査するたびに `(iteration, maxResidual, maxIterations)` で呼ばれるコールバックを登録します。`null` を渡すと解除します。上限そのものは `updateIterative()` のパッチのフィールドで指定し、省略したフィールドは保存済みの値のままなので、`wb.updateIterative({ enabled: false })` は上限を保ったまま反復計算だけを切り替えます。このコールバックは JavaScript でのみ使えます。コールバックはソルバーがワークブックを走査途中で保持している間に実行されるため、そのワークブックのメソッドを呼んではいけません。読み取りを含め、呼び出すと `code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` が投げられ、何も変更されません。Python の `update_iterative()` は同じ 3 つのフィールドをキーワード専用引数として受け取ります。
 
-`wb.getIterative()` は `{ enabled, maxIterations, maxChange }` を返します。Python の `get_iterative()` は `enabled`、`max_iterations`、`max_change` を持つ `IterativeSettings` レコードを返します。`maxIterations` を設定すると値は `32767` までに制限され、getter は制限後の値を返します。読み込んだワークブックの `iterateCount` がそれを超えている場合も同じ上限が適用されます。ホスト UI に実際に使われる値を表示するときは、設定後に読み戻してください。
+`wb.getIterative()` は `{ enabled, maxIterations, maxChange }` を返します。Python の `get_iterative()` は `enabled`、`max_iterations`、`max_change` を持つ `IterativeSettings` レコードを返します。`maxIterations` は `1..32767` でなければならず、0 や上限を超える値は `InvalidArgument` を投げて保存されません。読み込んだワークブックの `iterateCount` がそれを超えている場合は、`32767` として読み戻されます。
 
-`maxChange` が有限でない値だと、`FormulonError`（`StatusCode.InvalidArgument`）を投げます。負の `maxChange` も同じ失敗になり、保存済みの値は変わりません。`maxIterations` は、JavaScript では整数の `Number` でない値（小数、`NaN`、数値文字列）に `TypeError` を、`[0, 2147483647]` の範囲外に `RangeError` を投げます。受け付けた値はその後 `[1, 32767]` に制限されます。Python は `max_iterations` の小数、`NaN`、数値以外の値に `TypeError` を、範囲外の値に `ValueError` を送出します。
+`maxChange` が有限でない値だと、`FormulonError`（`StatusCode.InvalidArgument`）を投げます。負の `maxChange` も同じ失敗になり、保存済みの値は変わりません。`maxIterations` は、JavaScript では `Number` でない値に `TypeError` を、小数、有限でない値、32 ビットを超える値に `RangeError` を、0、負数、32767 を超える値に `StatusCode.InvalidArgument` を投げます（`Workbook.updateIterative maxIterations must be in 1..32767`）。Python は `float` と `bool` に `TypeError` を、32 ビットを超える整数に `ValueError` を、0、負数、32767 を超える値に `InvalidArgumentError` を送出します。
 
 ::: warning 反復計算を無効にした循環は要確認
 反復計算が無効な場合、数式セルが 1 つだけの循環（例: `A1` に `=A1+1`）は `0` を保持し、複数セルを含む循環は `#REF!` になります。`OFFSET` や `INDIRECT` などの動的参照を通る循環では、直前のキャッシュ値が残る場合があります。これらはホスト側の例外ではなく、`recalc()` は例外を投げずに戻ります。循環参照を意図する場合は反復計算を明示的に有効にしてください。

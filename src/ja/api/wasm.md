@@ -32,7 +32,7 @@ console.log(String(formulon.evaluateFormula('=1/0'))) // #DIV/0!
 
 `createFormulon(options?)` は `locateFile(path, prefix)`、`print(msg)`、`printErr(msg)` を受け取り、それ以外のキーは無視します。バンドラが `.wasm` ファイルを別の URL から配信する場合は `locateFile` を指定します。
 
-解決された `Formulon` オブジェクトは凍結されています。`Workbook` クラス（静的ファクトリがワークブックを作ります）、`FormulonError` クラスと `ExcelError` クラス、すべての enum テーブル、`ErrorDisplayName` テーブル、ライブラリ関数（`evaluateFormula`、`evaluateTypedFormula`、`getVersion`、`getStatusName`、`setLogMinLevel`、`setLogSink`、`enumName`、`toNative`、`convertCivilToSerial`、`convertSerialToCivil`、`mergeFunctionMetadata`）を持ちます。ワークブックの状態を読まない関数もここにあり、`Workbook` なしで呼べます（`getFunctionMetadata`、`listFunctionNames`、`localizeFunctionName`、`canonicalizeFunctionName`、`localizeFormula`、`canonicalizeFormula`、`getLocaleFacts`、`listLocaleErrorNames`、`compareText`、`getCollationClasses`、`getImageInfo`）。enum テーブル、`ErrorDisplayName`、`FormulonError`、`ExcelError`、`enumName` はパッケージの名前付きエクスポートでもあります。`createFormulon()` を呼ぶたびに `Workbook` と `Sheet` のクラスが別々に作られるため、`instanceof` が成り立つのは同じ結果の中だけです。別の結果をまたぐ場合は `constructor.name`（エラーなら `e.name === 'FormulonError'`）で比較します。
+解決された `Formulon` オブジェクトは凍結されています。`Workbook` クラス（静的ファクトリがワークブックを作ります）、`FormulonError` クラスと `ExcelError` クラス、すべての enum テーブル、`ErrorDisplayName` テーブル、ライブラリ関数（`evaluateFormula`、`evaluateTypedFormula`、`getVersion`、`setLogMinLevel`、`setLogSink`、`enumName`、`toNative`、`convertCivilToSerial`、`convertSerialToCivil`、`mergeFunctionMetadata`）を持ちます。ワークブックの状態を読まない関数もここにあり、`Workbook` なしで呼べます（`getFunctionMetadata`、`listFunctionNames`、`localizeFunctionName`、`canonicalizeFunctionName`、`localizeFormula`、`canonicalizeFormula`、`getLocaleFacts`、`listProfileIds`、`compareText`、`getCollationClasses`、`getImageInfo`）。enum テーブル、`ErrorDisplayName`、`PIVOT_VALUES_FIELD`、`FormulonError`、`ExcelError`、`enumName`、`toNative`、`mergeFunctionMetadata` はパッケージの名前付きエクスポートでもあります。`createFormulon()` を呼ぶたびに `Workbook` と `Sheet` のクラスが別々に作られるため、`instanceof` が成り立つのは同じ結果の中だけです。別の結果をまたぐ場合は `constructor.name`（エラーなら `e.name === 'FormulonError'`）で比較します。
 
 `formulon.evaluateFormula(formula)` は新規ワークブックの `Sheet1!A1` を基準に読み取り専用で評価し、ネイティブ値を返します。1×1 の結果ならスカラー、それ以外の形なら行の配列です。`formulon.evaluateTypedFormula(formula)` は代わりにタグ付きの `Value` を返し、配列の結果は `ArrayValue` になります。解析できない数式は [`parseError` を持つ `FormulonError`](#parse-errors) を送出します。`setLogMinLevel(level)` と `setLogSink(sink)` はプロセス全体の状態を変更します。既定値の `LogLevel.Off` では何も出力しません。`sink(record: Uint8Array)` は JSON レコードを 1 件ずつ受け取り、その配列は呼び出し中だけ有効です。`null` を渡すと stderr への出力に戻ります。
 
@@ -63,7 +63,7 @@ console.log(ws.getValue(2, 0), ws.name, ws.index) // 同じセルを行と列で
 
 `wb.sheet(key)` は `SheetRef` を受け取ります。`Sheet`、0 始まりのインデックス、名前（大文字小文字を区別しない）のいずれかです。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb.sheet(0) === wb.sheet('Sheet1')` が成り立ち、`for (const ws of wb)` はハンドルをシート順に返します。ハンドルは `addSheet`、`copySheet`、`ws.move`、`ws.rename`、`removeSheet` の後も同じシートを指し続けます。`removeSheet` の後は、そのハンドルの `workbook` を除くすべてのメンバーが `StatusCode.NotFound` の `FormulonError` を送出します。`wb.dispose()` の後は、すべてのハンドルが `StatusCode.BindingInvalidHandle` を送出します。`Workbook` のシート管理メソッド（`removeSheet`、`setActiveSheet`）は任意の `SheetRef` を受け取ります。シートの名前変更と移動は `Sheet` ハンドルのメソッドです（`wb.sheet('Data').rename('Model')`、`wb.sheet(1).move(0)`）。
 
-テーブル、ピボットテーブル、ピボットキャッシュ、描画オブジェクトも同じ規則に従います。`wb.table(ref)`、`ws.pivot(ref)`、`wb.pivotCache(id)`、`ws.chart(id)` などの取得はハンドルを返し、親の `add*` もハンドルを返し、オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addField(spec)`、`ws.chart(1).setTitle('Revenue')`）。`add*`、`remove*`、`list*` は親に残ります。親はオブジェクトごとにハンドルを 1 つだけ渡すので、何度取得しても同じオブジェクトが返り、ほかのオブジェクトが追加・削除されてもハンドルは対象に追随します。オブジェクトを削除すると、ハンドルのメンバーのうち、識別用のメンバー（`workbook` または `sheet`。クラスによっては `objectId`、`kind`、`cacheId`）以外はすべて `StatusCode.NotFound` を投げます。`list*` の結果はハンドルの配列です。シリアライズするには、各要素を先に `getProperties()`（`Drawing` では `getDrawingProperties()`）に通します。
+テーブル、ピボットテーブル、ピボットキャッシュ、描画オブジェクトも同じ規則に従います。`wb.table(ref)`、`ws.pivot(ref)`、`wb.pivotCache(id)`、`ws.chart(id)` などの取得はハンドルを返し、親の `add*` もハンドルを返し、オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addField(spec)`、`ws.chart(1).setTitle('Revenue')`）。`add*`、`remove*`、`list*` は親に残ります。親はオブジェクトごとにハンドルを 1 つだけ渡すので、何度取得しても同じオブジェクトが返り、ほかのオブジェクトが追加・削除されてもハンドルは対象に追随します。オブジェクトを削除すると、ハンドルのメンバーのうち、識別用のメンバー（`workbook` または `sheet`。クラスによっては `objectId`、`kind`、`cacheId`）以外はすべて `StatusCode.NotFound` を投げます。`list*` の結果はハンドルの配列です。シリアライズするには、各要素を先に `getProperties()`（`Drawing` では `getDrawingProperties()`）に通します。 名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID です。`Budget` と `BUDGET` は衝突し（`StatusCode.AlreadyExists`）、`=ä` は名前 `Ä` に解決され、構造化参照とテーブルの列名も同じ規則で比較されます。GUID の ID は大文字小文字のどちらでも受け付け、大文字で保存します。
 
 ### A1 アドレスとブロックの読み書き {#a1}
 
@@ -102,7 +102,7 @@ console.log(ws.getDate('A1').getHours()) // 12
 
 ### 色 {#colors}
 
-色の入力は `ColorInput` で、`'#RRGGBB'` または `'#AARRGGBB'` の文字列か `Color` レコードです。読み取りは `kind`（`ColorKind`）、`rgb`（AARRGGBB の数値）、`theme`、`tint`、`indexed` を持つ `Color` を返し、テーマ色やインデックス色は `wb.resolveColor` で実色にします。フォント、塗り、罫線、条件付き書式、データバー、スパークライン、図形（`fillColor`、`lineColor`）、グラフで同じ型を使います。
+色の入力は `ColorInput` で、`'#RRGGBB'` または `'#AARRGGBB'` の文字列か `Color` レコードです。読み取りは `kind`（`ColorKind`）、`argb`（AARRGGBB の数値）、`theme`、`tint`、`indexed` を持つ `Color` を返し、テーマ色やインデックス色は `wb.resolveColor` で実色にします。フォント、塗り、罫線、条件付き書式、データバー、スパークライン、図形（`fillColor`、`lineColor`）、グラフで同じ型を使います。
 
 ```ts
 ws.updateCellFormat('A1', { fill: { foreground: '#FFF2CC' }, font: { color: '#C00000' } })
@@ -143,7 +143,7 @@ ws.updateView({ freezeRows: 1 }) // freezeCols は現在の値のままです
 
 ## エラー
 
-完了できなかったメソッドは `FormulonError` を送出します。`StatusCode` である `code` で分岐してください。`formulon.getStatusName(code)` で名前を取得できます。サブクラスはありません。
+完了できなかったメソッドは `FormulonError` を送出します。`StatusCode` である `code` で分岐してください。`formulon.enumName(formulon.StatusCode, code)` で名前を取得できます。サブクラスはありません。
 
 ```ts
 import createFormulon, { FormulonError } from '@libraz/formulon'
@@ -154,7 +154,7 @@ try {
 } catch (e) {
   if (e instanceof FormulonError) {
     console.log(e.code === formulon.StatusCode.InvalidArgument) // true
-    console.log(formulon.getStatusName(e.code), e.message)
+    console.log(formulon.enumName(formulon.StatusCode, e.code), e.message)
   }
 }
 ```
@@ -453,8 +453,8 @@ try {
 
 `wb.ooxml` と `ws.ooxml` には、ファイルのパーツを直接読み書きするメンバーを置いています。日常の書式設定には要りません。`ws.updateCellFormat(range, patch)` と `ws.getCellFormat(cell)` を使い、列や行全体には `updateCellFormat('B:B', ...)` を使います。
 
-- `wb.ooxml` は、インデックスで指すスタイルレコードの表（`listFonts`、`listFills`、`listBorders`、`listCellXfs`、`listDxfs`、`getFont`、`addFont`、`addNumFmt`、`addCellXf`、`getNumFmtString`）、名前付きスタイル（`listCellStyles`、`listCellStyleXfs`、`getCellStyle`、`setCellStyle`、`removeCellStyle`）、パススルーパーツ（`listPassthroughs`、`getPassthrough`）を持ちます。
-- `ws.ooxml` は、セル・行・列の XF インデックス（`getCellXfIndex`、`setCellXfIndex`、`setRangeXfIndex`、`getRowStyle`、`setRowStyle`、`getColumnStyle`、`setColumnStyle`、`getRangeStyleBases`、`remapRangeStyle`）と、保存されているワークシートの XML 断片（`getAutoFilterXml`、`getPageSetupXml`、`getPageMarginsXml`、`getPrintOptionsXml`、`getHeaderFooterXml`、`getSheetPrXml`。いずれも setter 付き）を持ちます。
+- `wb.ooxml` は、インデックスで指すスタイルレコードの表（`listFonts`、`listFills`、`listBorders`、`listCellXfs`、`listDxfs`、`getFont`、`addFont`、`addNumberFormat`、`getNumberFormat`、`listCellStyleXfs`、`addCellStyleXf`、`addCellXf`）とパススルーパーツ（`listPassthroughs`、`hasPassthrough`）を持ちます。名前付きスタイルは `wb` 自身にあります（`listCellStyles`、`getCellStyle`、`setCellStyle`、`removeCellStyle`）。
+- `ws.ooxml` は、セル・行・列の XF インデックス（`getCellXfIndex`、`setCellXfIndex`、`getRowXfIndex`、`setRowXfIndex`、`getColumnXfIndex`、`setColumnXfIndex`、`setRangeXfIndex`、`getRangeXfBases`、`remapRangeXfs`）、セルの解決済みの書式（`getEffectiveStyle(row, col)`）、保存されているワークシートの XML 断片（`getAutoFilterXml`、`getPageSetupXml`、`getPageMarginsXml`、`getPrintOptionsXml`、`getHeaderFooterXml`、`getSheetPrXml`。いずれも setter 付き）を持ちます。
 
 <ApiReferenceTable surface="wasm" family="ooxml" />
 
@@ -510,9 +510,9 @@ try {
 
 `wb.recalcParallel(threadCount)` は同期呼び出しで、`ParallelRecalcStats` を返します。既定の `@libraz/formulon` の入口ではこの呼び出しを直列に評価し、`workerThreadsStarted === 0` を報告します。`@libraz/formulon/threads` の入口ではワーカーを起動します。`0` は自動検出（最大 8 ワーカー）、`1` は呼び出しスレッドのまま、`2..8` はワーカー数の上限です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数や 8 を超える数は `InvalidArgument` です。
 
-`wb.updateIterative({ enabled, maxIterations, maxChange })` は反復計算の設定を保存し、省略したキーは現在の値を保ちます。`wb.getIterative()` は設定を `IterativeSettings` オブジェクトで返します。`maxIterations` は `[1, 32767]` に丸められ、getter は丸めた値を報告します。
+`wb.updateIterative({ enabled, maxIterations, maxChange })` は反復計算の設定を保存し、省略したキーは現在の値を保ちます。`wb.getIterative()` は設定を `IterativeSettings` オブジェクトで返します。`maxIterations` は `1..32767` でなければならず、それ以外は `InvalidArgument` を投げます。
 
-`wb.setIterativeProgress(callback)` と `formulon.setLogSink(sink)` は関数か `null` を受け取ります。それ以外の値は `TypeError` を送出し、登録済みのコールバックはそのまま残ります。反復計算の進捗コールバックの中から `Workbook` のメソッドを呼ぶと、`code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` を送出し、何も変更しません。
+`wb.setIterativeProgress(callback)` と `formulon.setLogSink(sink)` は関数か `null` を受け取ります。それ以外の値は `TypeError` を送出し、登録済みのコールバックはそのまま残ります。`setLogSink` はプロセス全体の状態です。シンクはイベントごとに `{ level, event, ...fields }` の形の `LogEvent` を 1 つ受け取ります。`level` は `LogLevel` の序数で、ほかのキーはそのイベント固有のフィールドです。オブジェクトは毎回新しく作られ、シンクが所有します。シンクが送出した例外は破棄されます。WASM パッケージでは同期的に配信され、Native Node ではエンジンのスレッドで発生した記録が、それを生んだネイティブ呼び出しが戻った後にシンクへ届きます。反復計算の進捗コールバックの中から `Workbook` のメソッドを呼ぶと、`code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` を送出し、何も変更しません。
 
 `wb.setCalcMode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` を呼んだときだけ計算します。`AutoNoTable` は `Auto` と同じですが、`wb.recalcDataTables()` を呼ぶまでデータテーブルの結果を飛ばします。`getFullPrecision()`、`getCalcOnSave()`、`getRefMode()`、`getDate1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ setter があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
@@ -520,7 +520,7 @@ try {
 
 `ws.setRowCollapsed()` と `ws.setColumnCollapsed()` は、`listRowOverrides()` と `listColumnOverrides()` が報告するアウトラインの `collapsed` フラグを設定します。アウトラインレベルが 7 を超えると `StatusCode.InvalidArgument` で失敗します。
 
-`ws.addDataTable(spec)`、`ws.getDataTable(row, col)`、`ws.removeDataTable(row, col)`（A1 文字列も受け付けます）は What-If のデータテーブル（`<f t="dataTable">`）を管理します。`recalc()` は、1 変数（列入力または行入力）と 2 変数のテーブルを、各値を入力セルに代入し、それを読むセルを再計算して、入力を元に戻す方法で埋めます。結果セルへの書き込みは失敗し、テーブルやそのヘッダー行・列を横切る行・列の挿入と削除も `StatusCode.PreconditionFailed` で失敗します。`addDataTable` は、入力セルが指定されていない場合、入力セルが結果範囲の内側にある場合、範囲がほかのテーブルと重なる場合に、`StatusCode.DataTableInvalid`（8005）で失敗します。
+`ws.addDataTable(input)`、`ws.getDataTable(row, col)`、`ws.removeDataTable(row, col)`（A1 文字列も受け付けます）は What-If のデータテーブル（`<f t="dataTable">`）を管理します。`recalc()` は、1 変数（列入力または行入力）と 2 変数のテーブルを、各値を入力セルに代入し、それを読むセルを再計算して、入力を元に戻す方法で埋めます。結果セルへの書き込みは失敗し、テーブルやそのヘッダー行・列を横切る行・列の挿入と削除も `StatusCode.PreconditionFailed` で失敗します。`addDataTable` は、入力セルが指定されていない場合、入力セルが結果範囲の内側にある場合、範囲がほかのテーブルと重なる場合に、`StatusCode.DataTableInvalid`（8005）で失敗します。
 
 `ws.listShapes()`、`ws.addShape()`、`shape.update()`、`ws.removeDrawing()` は、シートの描画にある図形、テキストボックス、コネクタ、グループを扱います。更新は指定したフィールドだけを書き換え、図形の XML の残りは保ちます。レコードで表現できない図形は `ShapePaint.Other` または空のフィールドで列挙され、保存してもそのまま通過します。
 
@@ -540,17 +540,17 @@ try {
 
 ワークシートの印刷設定は `ws.updatePageSetup()`、`ws.updatePageMargins()`、`ws.updatePrintOptions()`、`ws.updateHeaderFooter()`、`ws.setPrintArea()`、`ws.setPrintTitles()`、`ws.setRowBreak()`、`ws.setColumnBreak()` で組み立てます。`setPrintTitles({ rows, columns })` は軸ごとに `Span` か `'1:2'` のような A1 文字列を受け取り、`null` で印刷タイトルを削除します。`setRowBreak(row, input)` と `setColumnBreak(col, input)` はその位置の改ページを置き換え、`null` で削除します。`*Xml` の getter と setter は、モデル化されていない断片を読み書きし、`null` を渡すとその断片を削除します。ヘッダー／フッターの入力はデコード済みの Excel のセクション文字列を使うため、アンパサンドそのものは `&&` と書きます。
 
-`ws.setRangeXfIndex(range, xfIndex)` は、両端を含む矩形に 1 つのセルスタイル XF インデックスを適用し、存在しないセルを書式だけの空白セルとして作ります。
+`ws.ooxml.setRangeXfIndex(range, xfIndex)` は、両端を含む矩形に 1 つのセルスタイル XF インデックスを適用し、存在しないセルを書式だけの空白セルとして作ります。
 
-行と列のスタイル、`ws.resetCellXfIndex()` と `ws.setCellXfIndex(..., 0)` の違い、`ws.getRangeXfBases()` / `ws.getRangeXfBasesExcluding(range, excluded)` → `ws.remapRangeXfs(range, mapping)` による属性だけの編集と、`ws.snapshotRangeXfs()` / `ws.restoreRangeXfs()` による元に戻す用の記録は [ワークブック操作](/ja/workbook/operations) に記載があります。`ws.getEffectiveStyle().source` は、スタイルが `Cell`、`Row`、`Column`、`Default` のどれ由来かを報告します。
+行と列のスタイル、`ws.ooxml.resetCellXfIndex()` と `ws.ooxml.setCellXfIndex(..., 0)` の違い、`ws.ooxml.getRangeXfBases()` / `ws.ooxml.getRangeXfBasesExcluding(range, excluded)` → `ws.ooxml.remapRangeXfs(range, mapping)` による属性だけの編集と、`ws.ooxml.snapshotRangeXfs()` / `ws.ooxml.restoreRangeXfs()` による元に戻す用の記録は [ワークブック操作](/ja/workbook/operations) に記載があります。`ws.ooxml.getEffectiveStyle().source` は、スタイルが `Cell`、`Row`、`Column`、`Default` のどれ由来かを報告します。
 
 `ws.setFormula()` は、セルを変更する前に数式全体を検証します。不正な数式は、パーサーの `code` と `parseError` を持つ `FormulonError`（[数式の構文エラー](#parse-errors) を参照）を送出し、既存の数式、キャッシュ値、依存エッジはそのまま残ります。XLSX や XLSB ファイルにすでに保存されている不正な数式はファイル上のテキストとして保たれ、再計算後のセルは `#NAME?` エラー値になります。アドホックな `formulon.evaluateFormula()` の経路も、解析できないテキストには同じエラーを送出します。
 
-`ws.getCellsInRange(range, cursor?, limit?)` は、行優先の順序で `{ cells, nextCursor }` を返します。各 `RangeCell` は `row`、`col`、`formula`、`value`（ネイティブ値）、`kind` を持ちます。最初のページは `cursor` を省略し、`nextCursor` が `null` になるまで返された値を渡します。`limit` を省略するか `0` にすると、上限の 65,536 セルになります。数式セル、空白でない値、スピル先のセルは含まれ、書式だけの空白セルは含まれません。`ws.getInvalidCells()` も同じカーソルと上限の規則です。
+`ws.getCellsInRange(range, { cursor, limit })` は、行優先の順序で `{ cells, nextCursor }` を返します。各 `RangeCell` は `row`、`col`、`formula`、`value`（ネイティブ値）、`kind` を持ちます。最初のページは `cursor` を省略し、`nextCursor` が `null` になるまで返された値を渡します。`limit` を省略するか `0` にすると、上限の 65,536 セルになります。第 2 引数は `PageOptions` オブジェクトで、`cursor` や `limit` を位置引数で渡すと `TypeError` を送出します。数式セル、空白でない値、スピル先のセルは含まれ、書式だけの空白セルは含まれません。`ws.getInvalidCells({ cursor, limit })` も同じオプションを取ります。
 
 寸法のメソッドは、96 DPI の画面モデルに `GeometryMode.Display` を、DPI に依存しないページ分割モデルに `GeometryMode.Print` を使います。表示系のメソッドは、無効な日付シリアルのように値が書式で表現できる範囲を超える場合に `########` とともに `DisplayStatus.Overflow` を、書式コードが不正な場合に `DisplayStatus.InvalidFormat` を返します。後者は標準の表示にフォールバックします。
 
-`wb.setCellStyle(record)` は名前付きセルスタイルを追加または置換します。JavaScript のレコードは `{ name, xfId?, builtinId?, iLevel?, hidden?, customBuiltin? }` で、省略したフィールドは `xfId: 0`、カスタムの `builtinId`、レベル `0`、2 つのフラグは `false` になります。`xfId` が指すのはセルごとの `cellXfs` ではなく、名前付きスタイルの `cellStyleXfs` テーブルです。
+`wb.setCellStyle(record)` は名前付きセルスタイルを追加または置換します。JavaScript のレコードは `{ name, styleXfIndex?, builtinId?, outlineLevel?, hidden?, customBuiltin? }` で、省略したフィールドは `styleXfIndex: 0`、`null` の `builtinId`（カスタムスタイル）、`outlineLevel: 0`、2 つのフラグは `false` になります。`styleXfIndex` が指すのはセルごとの `cellXfs` ではなく、名前付きスタイルの `cellStyleXfs` テーブルです。
 
 `wb.getThemeFonts()` はテーマの 4 つの書体を返します。`wb.getThemeScriptFont({ major, script })` は 1 つのスクリプトのエントリを読み、`wb.setThemeScriptFont({ major, script, typeface })` は 1 つを変更または追加します。既定値と `Jpan` のフォールバック規則は [表示とレイアウト](/ja/workbook/presentation) に記載があります。
 

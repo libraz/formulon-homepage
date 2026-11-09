@@ -155,7 +155,7 @@ Each structural setting is its own call on the `Pivot` handle; properties of a f
 | --- | --- |
 | Compact, tabular, or outline form | `setReportLayout`, `getReportLayout` (Python: `set_report_layout`) |
 | Grand totals, name, anchor | `updateGrandTotals`, `rename`, `setAnchor` |
-| Field placement and order | `setFieldAxis`, `setRowFieldOrder`, `setColumnFieldOrder` |
+| Field placement and order | `setFieldAxis`, `setRowFieldOrder`, `setColumnFieldOrder`, `setPageFieldOrder` |
 | Sort and expansion | `updateField(field, { sortOrder, sortByField, showDetail })` |
 | Subtotals | `setFieldSubtotalFunctions`, `updateField(field, { subtotalTop })` |
 | Field properties | `updateField(field, { customName, numberFormat, defaultSubtotal, insertBlankRow, fillDownLabels, showAll, subtotalTop, sortOrder, sortByField, showDetail })` (Python: `update_field(field, custom_name=…)`) |
@@ -175,11 +175,13 @@ A pivot's definition can be read back whether it was built in the session or loa
 | The definition as a record | `pivot.getProperties()` (`PivotProperties`: `name`, `cacheId`, `reportLayout`, `grandTotals`, `styleOptions`) | `pivot.get_properties()` |
 | Grand totals | `getGrandTotals` (`rows`, `columns`) | `get_grand_totals` |
 | Table style | `getStyleOptions` | `get_style_options` |
-| Axis order | `getRowFieldOrder`, `getColumnFieldOrder` | `get_row_field_order`, `get_column_field_order` |
+| Axis order | `getRowFieldOrder`, `getColumnFieldOrder`, `getPageFieldOrder` | `get_row_field_order`, `get_column_field_order`, `get_page_field_order` |
 | Fields and items | `listFields`, `getField`, `listFieldItems`, `getFieldItem` | `list_fields`, `get_field`, `list_field_items`, `get_field_item` |
 | Data fields | `listDataFields`, `getDataField` | `list_data_fields`, `get_data_field` |
 | Filters | `listFilters`, `getFilter` | `list_filters`, `get_filter` |
 | A cache cell | `cache.getRecordValue(recordIndex, fieldIndex)` | `cache.get_record_value` |
+
+`getPageFieldOrder()` and `setPageFieldOrder(indices)` (Python `get_page_field_order`, `set_page_field_order`) read and write the page-axis fields the way the row and column orders do. The Values level is `InvalidArgument` there, and a saved file lists the page fields in this order.
 
 `pivot.listFields()` reports each field's `axis` (`null` when it sits on none), sort, number format, date grouping and subtotals. `defaultSubtotal` / `default_subtotal` says whether the automatic subtotal shows and is `false` whenever custom functions are set; `subtotalFns` / `subtotal_fns` lists those functions in ascending `PivotAggregation` order. `pivot.listDataFields()` returns the same members as `PivotDataFieldInput`, with `showAsBaseField` / `showAsBaseItem` `null` when unset.
 

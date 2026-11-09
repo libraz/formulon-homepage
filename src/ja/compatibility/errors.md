@@ -81,7 +81,7 @@ Python の例外はすべて `FormulonError` のサブクラスで、`code` に�
 | `IoError` | それ以外の I/O ステータス（5000 から 5999）。`IO_IMAGE_UNSUPPORTED` など | なし |
 | `EvaluationError`、`FunctionError`、`RecalcError`、`SecurityError`、`BindingError`、`PivotError`、`PrintError` | その名前の範囲のステータスのうち、より狭いクラスがないもの | なし |
 
-より狭いクラスがないステータスは、その範囲のクラスが送出されます。どの範囲にも属さないステータスは `FormulonError` 自体が送出されます。`ws["A1"] = "=SUM("` や `set_formula` が失敗すると `FormulaSyntaxError` が、壊れたアーカイブを `Workbook.load` に渡すと `InvalidFileError` が送出されます。`str(e)` は `[CODE_NAME] message` の形（例: `[INVALID_ARGUMENT] unknown function`）で、構造化された詳細は `e.context` にあります。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.getStatusName(code)` で取得します。
+より狭いクラスがないステータスは、その範囲のクラスが送出されます。どの範囲にも属さないステータスは `FormulonError` 自体が送出されます。`ws["A1"] = "=SUM("` や `set_formula` が失敗すると `FormulaSyntaxError` が、壊れたアーカイブを `Workbook.load` に渡すと `InvalidFileError` が送出されます。`str(e)` は `[CODE_NAME] message` の形（例: `[INVALID_ARGUMENT] unknown function`）で、構造化された詳細は `e.context` にあります。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.enumName(formulon.StatusCode, code)` で取得します（`'InvalidArgument'` など）。
 
 ## バインディング引数の検証
 
@@ -143,14 +143,14 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 
 | Kind | 意味 |
 | --- | --- |
-| `FM_VAL_BLANK` | 空セル |
-| `FM_VAL_NUMBER` | IEEE-754 double |
-| `FM_VAL_BOOL` | 真偽値 |
-| `FM_VAL_TEXT` | UTF-8 のワークブック所有テキストビュー |
-| `FM_VAL_ERROR` | Excel エラーコードの序数 |
-| `FM_VAL_ARRAY` | 予約済みペイロード |
-| `FM_VAL_REF` | 予約済みペイロード |
-| `FM_VAL_LAMBDA` | 予約済みペイロード |
+| `FM_VALUE_KIND_BLANK` | 空セル |
+| `FM_VALUE_KIND_NUMBER` | IEEE-754 double |
+| `FM_VALUE_KIND_BOOL` | 真偽値 |
+| `FM_VALUE_KIND_TEXT` | UTF-8 のワークブック所有テキストビュー |
+| `FM_VALUE_KIND_ERROR` | Excel エラーコードの序数 |
+| `FM_VALUE_KIND_ARRAY` | 予約済みペイロード |
+| `FM_VALUE_KIND_REF` | 予約済みペイロード |
+| `FM_VALUE_KIND_LAMBDA` | 予約済みペイロード |
 
 ## 処理パターン
 
@@ -173,7 +173,7 @@ try {
   } catch (e) {
     // ホスト失敗は例外になり、構文エラーは位置を持ちます。
     if (e.name !== 'FormulonError') throw e;
-    console.log(formulon.getStatusName(e.code), e.parseError.start); // PARSER_UNEXPECTED_TOKEN 5
+    console.log(formulon.enumName(formulon.StatusCode, e.code), e.parseError.start); // ParserUnexpectedToken 5
   }
 } finally {
   wb.dispose();

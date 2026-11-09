@@ -117,9 +117,9 @@ formulon dump [--view formulas|values|sheets|metadata] [--sheet <name | index>] 
 | `--view formulas`（既定） | すべての数式セルを `Sheet!A1 =formula` の形で、シートごとに `(row, col)` 順に出力 |
 | `--view values` | 再計算したうえで、空でないすべてのセルを `Sheet!A1 <表示値>` の形で出力 |
 | `--view sheets` | シート名を文書順に 1 行ずつ出力 |
-| `--view metadata` | `[defined_names]`、`[tables]`、`[passthrough_parts]` の 3 セクション。空のセクションも見出しは出力する |
+| `--view metadata` | `[definedNames]`、`[tables]`、`[passthroughParts]` の 3 セクション。空のセクションも見出しは出力する |
 
-`--sheet S` は `--view formulas` と `--view values` を名前が `S` のシート（または 0 始まりの番号 `S`）に、`--range A1:B2` はその範囲のセルに絞ります（両方を指定すると `--sheet` のシート上の範囲です）。`--json` は、選んだビューを `{"format":1,...}` で始まる 1 つの JSON オブジェクトとして出力します。
+`--sheet S` は `--view formulas` と `--view values` を名前が `S` のシート（または 0 始まりの番号 `S`）に、`--range A1:B2` はその範囲のセルに絞ります（両方を指定すると `--sheet` のシート上の範囲です）。`--json` は、選んだビューを `{"format":1,...}` で始まる 1 つの JSON オブジェクトとして出力します。`"format"` はスキーマのバージョンです。`--view formulas` と `--view values` では `{"format":1,"sheets":[{"name":...,"cells":[{"ref","kind","value","formula"?}]}]}` の形で、数式セルまたは空でないすべてのセルを出力します。`--json` を付けると `dump` はセルを出力し、`--view` は再計算の有無を選びます。`--view formulas` はキャッシュ値を、`--view values` は先に再計算した値を報告します。そのため `dump --view formulas --json` は空でないすべてのセルを列挙し、数式セルには `formula` が付きます。`sheets` と `metadata` のビューは独自のオブジェクトのままで、キーは camelCase（`definedNames`、`tables`、`passthroughParts`）です。
 
 `--view metadata` では、シートに属する名前を `Sheet!Name formula`、テーブルを `name display_name sheet_index ref` の形で出力します。
 
@@ -129,17 +129,18 @@ formulon dump [--view formulas|values|sheets|metadata] [--sheet <name | index>] 
 formulon paginate [--sheet <name | index>] [--json] [共通オプション] [--] <in | ->
 ```
 
-指定したシートの印刷範囲、自動改ページ、物理ページ数を、ワークブックを Manual 計算モードで開いて解決します。`--sheet` にはシート名か 0 始まりの番号を指定します。既定は先頭のシートで、存在しないシートは `dump --sheet` と同じように失敗します。改ページ位置は 0 始まりです。`print_area` は A1 形式の範囲を列挙します。出力は行単位です。
+指定したシートの印刷範囲、自動改ページ、物理ページ数を、ワークブックを Manual 計算モードで開いて解決します。`--sheet` にはシート名か 0 始まりの番号を指定します。既定は先頭のシートで、存在しないシートは `dump --sheet` と同じように失敗します。改ページ位置は 0 始まりです。`printArea` は A1 形式の範囲を列挙します。出力はキーごとに 1 行の `key=value` で、`--json` も同じキーを出力します。
 
 ```text
-sheet=0
-pages=1
-print_area=B2:D5
-horizontal_breaks=
-vertical_breaks=
+name=Sheet1
+pageCount=2
+printArea=B2:D5
+rowBreaks=50
+columnBreaks=
+pages=A1:B50,A51:B80
 ```
 
-印刷範囲や改ページ位置が複数ある場合はカンマで区切ります。改ページがないシートでは値が空になります（`horizontal_breaks=`）。`--json` を付けると、`{"format":1,"sheets":[{"name":...,"pages":[{"range":"A1:B2"}]}]}` を出力します。シート名と、物理ページごとの A1 範囲です。
+リストはカンマで区切り、要素のないキーは値が空になります（`columnBreaks=`）。`pages` は物理ページごとの A1 範囲です。`--json` を付けると `{"format":1,"sheets":[{"name":"Sheet1","pageCount":2,"printArea":["B2:D5"],"rowBreaks":[50],"columnBreaks":[],"pages":[{"range":"A1:B50"},{"range":"A51:B80"}]}]}` を出力します。`"format"` はスキーマのバージョンです。
 
 ## `profiles` {#profiles}
 

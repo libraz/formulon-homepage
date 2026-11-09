@@ -220,7 +220,7 @@ try {
 
 5 つのブロック読み取りは既定値を共有し、`range` を省略するか `null` にすると使用範囲を指します。使用範囲のないシートでは、`getValues` は `[]`、`iterRows` は行なし、`listCells` はセルなし、`getCellsInRange` は `nextCursor: null` の空のページを返します。違いは [ワークブック操作](/ja/workbook/operations) で比べています。
 
-宣言より多くの位置引数を渡すと `TypeError`（`Sheet.getValue takes at most 1 argument`）を投げます。
+宣言より多くの位置引数を渡すと `TypeError`（`takes at most <n> arguments`）を投げます。
 
 `Workbook.load` は `Uint8Array`、`ArrayBuffer`、型付き配列のビューを受け付けます。`Blob` は先に `await blob.arrayBuffer()` で読みます。
 
@@ -235,12 +235,11 @@ try {
 `update` と `update<X>` は、渡したキーだけを変更します。引数はパッチ（`TablePatch`、`ShapePatch` など）で、省略したキーは値が保たれます。`set<X>` は引数の型で意味が決まります。レコードを渡すと全体を置き換え、入力レコードを渡すと省略した部分に既定値が入ります。
 
 - シートやワークブックに 1 つだけ持つレコード（シート保護、オートフィルター、固定時刻、テーマ、グラフのタイトルや凡例）は、`set<X>(record)` で置き換え、`set<X>(null)` で削除します。これらに `remove<X>` はなく、`update<X>(patch)` はマージです。`ws.setSheetProtection(null)` はシートの保護を外し、`ws.updateSheetProtection({ allowFormatCells: true })` はフラグを 1 つだけ変更します。
-- `reset<X>` は既定値に戻します（`resetRowHeight`、`resetColumnWidth`、`resetTheme`、`resetCellXfIndex`）。`remove<X>` は対象がなければ `StatusCode.NotFound` で失敗し、`clear<X>` は消すものがなければ何もしません。
+- `reset<X>` は既定値に戻します（`resetRowHeight`、`resetColumnWidth`、`resetTheme`、XF 層の `ws.ooxml.resetCellXfIndex`）。`remove<X>` は対象がなければ `StatusCode.NotFound` で失敗し、`clear<X>` は消すものがなければ何もしません。
 - パッチで `null`（Python は `None`）を受け付けるのは、消去できるキーだけです。パッチ型の `Clearable` パラメーター、つまり `Patch<T, Clearable>` に挙げたキーがそれにあたります（`SheetProtectionPatch` が消去できるのは `algorithmName`、`hashValue`、`saltValue`、`legacyPasswordHash`、`spinCount` です）。`null` でそのキーを消去し、TypeScript ではほかのキーに `null` を渡すとコンパイルエラーで、実行時には `TypeError` です。
 - 空のパッチは何も変更しません。
-- ゲッターは `null` を返しても、「ない」状態を書き戻せないキー（図形の `fillKind` と `lineKind`）は、`null` を「変更しない」として受け付けます。読み取ったレコードをそのまま渡し直せるようにするためです。
 - 未知のキーは、どの深さでも `TypeError` です。`{ font: { bogus: 1 } }` のような綴りの誤りは、無視されずに失敗します。ゲッターが返すレコードのキーは既知です。レコードにあってパッチにないキー（`objectId`、`kind`、`columns`）は無視されます。
-- 入力レコード（`TableInput`、`ChartInsertInput`、`FontInput`、`CommentInput` などの `*Input` 型）は、設定する内容を書き、残りは既定値になります。省略したキーは文書化された既定値を取り、`null` は型が認める場所でだけ受け付けます。セッターはゲッターが返すレコードも受け付けるので、`ws.setComment('A1', ws.getComment('B1'))` や `wb.setWorkbookProtection(wb.getWorkbookProtection())` に変換は要りません。設定できないキーは無視されます。入力レコードの未知のキーは `TypeError` です。
+- 入力レコード（`TableInput`、`ChartInput`、`FontInput`、`CommentInput` などの `*Input` 型）は、設定する内容を書き、残りは既定値になります。省略したキーは文書化された既定値を取り、`null` は型が認める場所でだけ受け付けます。セッターはゲッターが返すレコードも受け付けるので、`ws.setComment('A1', ws.getComment('B1'))` や `wb.setWorkbookProtection(wb.getWorkbookProtection())` に変換は要りません。設定できないキーは無視されます。入力レコードの未知のキーは `TypeError` です。
 
 ```js
 import createFormulon from '@libraz/formulon'
@@ -264,7 +263,7 @@ ws.update_view(zoom_pct=125)  # 表示のほかのフィールドは値が保た
 table.update_style_options(style_name=None)  # None でテーブルのスタイルを消去する
 ```
 
-Python でレコードを取る add や set は dataclass を取り（`ws.set_auto_filter(AutoFilterInput("A1:C9"))`、`ws.add_chart(ChartInsertInput(type=ChartPlotType.BAR, range="A1:B5"))`、`cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B5"))`）、ゲッターが返すレコードも代わりに渡せます。`update_*` はキーをキーワード専用で取ります。`set_theme_colors`、`set_theme_script_font`、`set_cell_phonetic_properties`、`set_selection`、`set_column_totals`、グラフの `set_source`、`set_field_date_group` も同じ形です。
+Python でレコードを取る add や set は dataclass を取り（`ws.set_auto_filter(AutoFilterInput("A1:C9"))`、`ws.add_chart(ChartInput(type=ChartPlotType.BAR, range="A1:B5"))`、`cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B5"))`）、ゲッターが返すレコードも代わりに渡せます。`update_*` はキーをキーワード専用で取ります。`set_theme_colors`、`set_theme_script_font`、`set_cell_phonetic_properties`、`set_selection`、`set_column_totals`、グラフの `set_source`、`set_field_date_group` も同じ形です。
 
 ## 検索: null か NotFound か
 
@@ -272,14 +271,46 @@ Python でレコードを取る add や set は dataclass を取り（`ws.set_au
 
 Python の `wb[key]` は、シーケンスと同じく負のインデックスを末尾から数えます。`wb[-1]` は最後のシートです。`wb.sheet(-1)` など位置を取る呼び出しは、負の位置を先頭より前として `IndexOutOfRangeError` を送出します。
 
-## エラー: 誤った呼び出しと拒否された値
+## エラー: 誤った呼び出しと拒否された値 {#errors}
 
-API が表現できない値はプログラミングの誤りで、エンジンが動く前に投げられます。型が違えば `TypeError`（Python では、整数が必要な所の `float` や `bool` も）、整数でない値・有限でない数・32 bit を超える整数は JavaScript では `RangeError`（Python は引数の幅を超える整数が `ValueError`）です。表現はできてもエンジンが受け付けない値は、ステータスコードを持つ `FormulonError`（Python は対応するサブクラス）です。どれになるかは、値が何を指すかで決まります。
+引数のエラーは、WebAssembly パッケージ、ネイティブパッケージ、Python のどれでも `<Class>.<method> <path> <constraint>` の形で表示されます。
 
-- 位置（シートのインデックス、コレクションのインデックス）が負または末尾を超えると `StatusCode.IndexOutOfRange`、シートのインデックスなら `StatusCode.SheetIndexOutOfRange` です（Python は `IndexOutOfRangeError`）
-- 座標（行や列）や数量（個数や長さ）が負、またはグリッドや上限の外にあると `StatusCode.InvalidArgument` です（Python は `InvalidArgumentError`）
+```text
+Sheet.updateView patch.zoomPct must be an integer
+Sheet.remove_validation validation 99 is out of range (0 items)
+```
 
-メッセージにはメソッド名と引数名が入ります（`Sheet.getValue row -1 is outside the grid`）。比較にはクラスと `code` を使い、文面には頼らないでください。`recalcParallel()` が例です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数や 8 を超える数は `InvalidArgument` です。
+`<Class>` は呼び出しを行ったクラスです（`Sheet`、`WorkbookOoxml`、`PivotCache`、`Picture`、`Chart`。静的ファクトリは `Workbook.load`、モジュール関数は `Formulon.<fn>`）。`<path>` は引数名で、入れ子の値ではレコードのフィールドが続きます（`patch.sparklines[2].location`）。`<constraint>` は次の固定された語彙から選ばれます。
+
+| 制約 | 意味 |
+| --- | --- |
+| `must be a boolean`、`a number`、`a string`、`an object`、`an array` | 値の型が違う |
+| `must be an integer` | 整数が必要な所に、小数、NaN、無限大がある |
+| `is required` | 必須のキーや引数がない |
+| `has no field <key>` | レコードに未知のキーがある |
+| `must not be null` | クリアできないキーに `null` を渡した |
+| `is too large` | 32 bit を超える整数 |
+| `must not be negative` | 個数、長さ、座標が負 |
+| `must be in <lo>..<hi>` | 引数が受け付ける範囲の外 |
+| `must not be empty` | 空を認めない所に空の文字列や配列を渡した |
+| `<v> is out of range (<n> items)` | `<n>` 件のコレクションの末尾を超える位置 |
+| `takes at most <n> arguments` | メソッドの宣言より多い位置引数 |
+
+エラーのクラスは制約に従って決まります。
+
+| ケース | JavaScript | Python |
+| --- | --- | --- |
+| 型が違う | `TypeError` | `TypeError` |
+| 小数、NaN、無限大 | `RangeError` | `TypeError`（整数が必要な所の `float` と `bool` もすべて） |
+| 32 bit を超える整数 | `RangeError` | `ValueError` |
+| 位置（シートのインデックス、コレクションのインデックス）が負または末尾を超える | `StatusCode.IndexOutOfRange` を持つ `FormulonError`（シートは `StatusCode.SheetIndexOutOfRange`） | `IndexOutOfRangeError`（シートは `StatusCode.SHEET_INDEX_OUT_OF_RANGE`） |
+| 座標（行や列）や数量（個数や長さ）が負、またはグリッドや上限の外 | `StatusCode.InvalidArgument` を持つ `FormulonError` | `InvalidArgumentError` |
+
+`TypeError` と `RangeError` は、エンジンが動く前に投げられます。表現はできてもエンジンが受け付けない値は、ステータスコードを持つ `FormulonError`（Python は対応するサブクラス）で、たとえば `AlreadyExists` や `PreconditionFailed` です。比較にはクラスと `code` を使い、文面には頼らないでください。メッセージは表示用です。
+
+真偽値の引数やフィールドは `true` と `false` だけを受け付けます。`setDate1904('yes')`、`setCalcOnSave(null)`、`parseReference(text, { r1c1: 1 })`、`updateView({ showGridLines: 1 })` は `TypeError` を投げ、Python の対応する呼び出し（`set_date1904(1)`、`format_reference(range, absolute=1)`）も同じです。値が真または偽として解釈されることはありません。
+
+`recalcParallel()` が例です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数や 8 を超える数は `InvalidArgument` です。
 
 `#DIV/0!` のような Excel エラーはどちらでもなく、読み取る値です。[数式を評価する](/ja/start/evaluate) で例を示しています。構文を解析できない数式は、位置つきで拒否される値です。[構文エラー](#syntax-errors)を参照してください。
 
@@ -292,7 +323,7 @@ C ライブラリが値の集合を定義しているものは、数値の表で
 - `ReadingOrder`（セルの配置）と `CfDataBarDirection`（データバー）は、どちらも読み方向を表すので、同じ 3 つの方向を持ちます。機能ごとの用語で読めるように、名前は別です。
 - `AnchorKind` は、オブジェクトのアンカーの種類を表します。`AnchorEditAs` は、2 セルアンカーが行・列の編集にどう追随するかを表します。
 - `DatePeriod`（条件付き書式の期間）、`DynamicFilterType`（オートフィルター）、`PivotFilterKind`（ピボットのフィルター）は、含むメンバーが違うので別の表です。3 つが共有する期間は、どの表でも同じ綴り（`Today`、`ThisMonth`、`NextQuarter`）です。
-- `Col` は座標の名前（`firstCol`、`lastCol`）にだけ現れます。列挙のメンバーは省略せずに書きます（`PivotAxis.Column`、`ChartBarDirection.Column`、`PivotShowValuesAs.PercentOfColumn`）。OOXML の属性名に合わせた名前は、属性の綴りのままです。テーブルの `showColumnStripes` とピボットテーブルスタイルの `showColStripes` が違うのは、2 つの属性名が違うからです。
+- `Col` は座標の名前（`firstCol`、`lastCol`）にだけ現れます。列挙のメンバーは省略せずに書きます（`PivotAxis.Column`、`ChartBarDirection.Column`、`PivotShowValuesAs.PercentOfColumn`）。
 - `ChartDataSource.kind` は文字列ではなく、`ChartSourceKind` の数値（`None`、`Ref`、`Literal`）です。
 
 条件付き書式のルール・期間・値オブジェクトの数値、検証の種類、比較演算子（条件付き書式・検証・オートフィルターで共通の `ComparisonOperator`）、アイコンセット（`IconSetName`）、パーサーのコード（`ParseErrorCode`）も表になっています。`formulon.enumName(table, value)`（Python は `enum_name`）は、数値からメンバー名を返します（`enumName(CfRuleType, 1)` など）。
@@ -304,7 +335,7 @@ C ライブラリが値の集合を定義しているものは、数値の表で
 - ワークブック: セル XF、フォント、塗り、罫線、表示形式、DXF、セルスタイル XF の各テーブル（`getCellXf`、`addCellXf`、`listFonts`、`addNumberFormat` など、各族のメソッド）、名前付きセルスタイル、パススルーのパーツ。
 - シート: 保存されている XML 断片（`getPageSetupXml` とその setter。オートフィルタ、余白、印刷オプション、ヘッダーとフッター、シートのプロパティも同様）、セル・行・列の XF インデックス、列と行のスタイル。
 
-日常の作業に必要なものは、`wb` と `ws` に直接あります。`updateCellFormat` と `getCellFormat` は書式を名前で変更・読み取りし、`updateCellFormat('B:B', …)` は列全体を整えます。`getEffectiveStyle` はエンジンが描画に使う結果を返し、`setDefaultFont` とテーマのメンバーはこれまでの場所にあります。ファイル自身のテーブルを扱う作業のときに `ooxml` を使ってください。`ooxml` プロパティは常に同じオブジェクトを返し、メンバーは `wb` や `ws` には重ねて置いていません。
+日常の作業に必要なものは、`wb` と `ws` に直接あります。`updateCellFormat` と `getCellFormat` は書式を名前で変更・読み取りし、`updateCellFormat('B:B', …)` は列全体を整えます。`setDefaultFont` とテーマのメンバーはこれまでの場所にあります。エンジンが描画に使うスタイルを返す `ws.ooxml.getEffectiveStyle(row, col)` や `ws.ooxml.resetCellXfIndex(row, col)` など、XF 層の読み取りとリセットは `ooxml` にあります。ファイル自身のテーブルを扱う作業のときに `ooxml` を使ってください。`ooxml` プロパティは常に同じオブジェクトを返し、メンバーは `wb` や `ws` には重ねて置いていません。
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -342,7 +373,7 @@ key は `SheetRef` で、シートを対象にするワークブックのメソ�
 
 ## 意図して残している規則
 
-- **`add*` の戻り値は 3 通りです。** 追加したものを続けて操作するオブジェクトなら、ハンドルを返します（`addSheet`、`addTable`、`addPivot`、`addChart`、`addShape`、`addSlicer`、`addPicture`、`addPivotCache`）。以降の呼び出しがその番号でレコードを指すなら、新しいレコードのインデックスか ID を返します（`addValidation`、`addCfRule`、`addProtectedRange`、`addSparklineGroup`、`addFont`、`addCellXf`）。位置やキーのほかに識別するものがないレコードなら、何も返しません（`addMerge`、`addPerson`、`addDataTable`）。
+- **`add*` の戻り値は 3 通りです。** 追加したものを続けて操作するオブジェクトなら、ハンドルを返します（`addSheet`、`addTable`、`addPivot`、`addChart`、`addShape`、`addSlicer`、`addPicture`、`addPivotCache`）。以降の呼び出しがその番号でレコードを指すなら、新しいレコードのインデックスか ID を返します（`addValidation`、`addCfRule`、`addProtectedRange`、`addSparklineGroup`、`addFont`、`addCellXf`）。位置やキーのほかに識別するものがないレコードなら、作ったものを返します。`addMerge` は保存された `CellRect`、`addDataTable` は結果範囲の左上の `CellAddress`、`addPerson` は保存された ID です。
 - **Python は `get_` と `set_` のメソッドを保ちます。** 名前は JavaScript の名前の snake_case 形で、多くのゲッターがセル・範囲・キーを引数に取るためです。プロパティでは引数を渡せません。組み込み名と同じ名前の引数は、その名前のままです。
 - **`setHyperlink` と `setComment` は置き換えます。** セルにはハイパーリンクもコメントも 1 つしか付けられないので、`setHyperlink(cell, link)` と `setComment(cell, comment)` は設定するか置き換えます。`setHyperlink(cell, null)` はハイパーリンクを削除します。
 - **テーブルとピボットはシートに属します。** `ws.addTable(input)`、`ws.table(ref)`、`ws.pivot(ref)` は同じ形で動き、テーブルのインデックスはシート内で通しです。テーブル名はワークブック内で一意なので、`wb.table(name)` がワークブック全体を名前で探す唯一のメソッドで、どこからでも見つかります。

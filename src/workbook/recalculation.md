@@ -274,14 +274,14 @@ with Workbook.create_default() as wb:
     ws["B1"] = 10
     ws["B2"] = "=B1*2"  # the formula row
     ws["A3:A5"] = [[1], [2], [3]]
-    ws.add_data_table(DataTableInput("B3:B5", column_input="B1"))
+    ws.add_data_table(DataTableInput(range="B3:B5", column_input="B1"))
     print(ws["B4"])  # 4.0
     print(ws.get_data_table("B4").two_dimensional)  # False
 ```
 
 :::
 
-- `ws.addDataTable({ range, rowInput, columnInput })` / `ws.add_data_table(DataTableInput(range, row_input=..., column_input=...))` creates a table over the result range (`range` and the input cells take A1 strings or the record forms; the `DataTable` a read returns passes back as is); the range needs a row above and a column to its left, and the inputs must lie outside it. Otherwise it throws `FormulonError` with `StatusCode.DataTableInvalid` (8005), as it does for a range that overlaps another table. The result cells are filled by the next calculation.
+- `ws.addDataTable({ range, rowInput, columnInput })` / `ws.add_data_table(DataTableInput(range=range, row_input=..., column_input=...))` creates a table over the result range (`range` and the input cells take A1 strings or the record forms; the `DataTable` a read returns passes back as is); the range needs a row above and a column to its left, and the inputs must lie outside it. Otherwise it throws `FormulonError` with `StatusCode.DataTableInvalid` (8005), as it does for a range that overlaps another table. The result cells are filled by the next calculation.
 - `ws.getDataTable(row, col)` / `get_data_table(row, col)` returns the table whose result range contains the cell, or `null` (Python `None`) when none does. `ws.removeDataTable(row, col)` removes it and blanks its result cells.
 - The result range refuses cell writes with `StatusCode.PreconditionFailed` ("cannot change part of a data table"). Row and column inserts and deletes that cut into a table, either its result range or the header row and column, are refused with the same status; deleting the whole block removes the table. Edits outside shift the range and its input cells.
 - Deleting an input cell marks that input `deleted`, and the table evaluates to `#REF!`.
@@ -342,9 +342,9 @@ with Workbook.create_default() as wb:
 
 `wb.setIterativeProgress(callback)` registers a callback, called as `(iteration, maxResidual, maxIterations)`, that fires after every sweep over the cyclic cells; `null` removes it. The limits themselves are fields of the `updateIterative()` patch, and an omitted field keeps its stored value, so `wb.updateIterative({ enabled: false })` toggles iteration while keeping the limits. The callback is JavaScript-only. It runs while the solver holds the workbook mid-sweep, so it must not call any method on that workbook: such a call, a read included, throws `FormulonError` with `code === StatusCode.GraphRecalcReentrant` (4005) and changes nothing. Python's `update_iterative()` takes the same three fields as keyword-only arguments.
 
-`wb.getIterative()` returns `{ enabled, maxIterations, maxChange }`; Python's `get_iterative()` returns an `IterativeSettings` record with `enabled`, `max_iterations`, and `max_change`. `maxIterations` is capped at `32767` when it is set, and the getter reports the capped value; the cap also applies when a loaded workbook declares a larger `iterateCount`. Read the settings after a write when a host UI must show the value the engine will use.
+`wb.getIterative()` returns `{ enabled, maxIterations, maxChange }`; Python's `get_iterative()` returns an `IterativeSettings` record with `enabled`, `max_iterations`, and `max_change`. `maxIterations` must be in `1..32767`: 0 or a larger value throws `InvalidArgument` and is not stored. A loaded workbook that declares a larger `iterateCount` reads back as `32767`.
 
-A `maxChange` that is not finite throws `FormulonError` with `StatusCode.InvalidArgument`. A negative `maxChange` fails the same way, and the stored value stays. JavaScript throws `TypeError` for a `maxIterations` that is not an integer `Number` (fractional, `NaN`, a numeric string) and `RangeError` outside `[0, 2147483647]`; accepted values are then clamped to `[1, 32767]`. Python raises `TypeError` for a fractional, `NaN`, or non-numeric `max_iterations` and `ValueError` for an out-of-range one.
+A `maxChange` that is not finite throws `FormulonError` with `StatusCode.InvalidArgument`. A negative `maxChange` fails the same way, and the stored value stays. JavaScript throws `TypeError` for a `maxIterations` that is not a `Number`, `RangeError` for a fractional or non-finite one or one beyond 32 bits, and `StatusCode.InvalidArgument` for 0, a negative number or one above 32767 (`Workbook.updateIterative maxIterations must be in 1..32767`). Python raises `TypeError` for a `float` or `bool`, `ValueError` for an integer beyond 32 bits, and `InvalidArgumentError` for 0, a negative value or one above 32767.
 
 ::: warning Cycles outside iteration need inspection
 If iterative calculation is **off**, a cycle containing a single formula cell (for example, `=A1+1` in `A1`) holds `0`; a cycle involving multiple cells produces `#REF!`. A cycle that closes through dynamic references such as `OFFSET` or `INDIRECT` may retain its prior cached values instead. These results are not host exceptions: `recalc()` returns normally. Turn iteration on explicitly when cycles are intentional.

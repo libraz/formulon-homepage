@@ -220,7 +220,7 @@ Four readers cover a block of cells. `getValues(range?)` returns a dense grid wi
 
 The five block reads share one default: an omitted or `null` `range` is the used range. A sheet with no used range gives `[]` from `getValues`, no rows from `iterRows`, no cells from `listCells`, and an empty page with `nextCursor: null` from `getCellsInRange`. [Workbook operations](/workbook/operations) compares them.
 
-A call with more positional arguments than a method declares throws `TypeError` (`Sheet.getValue takes at most 1 argument`).
+A call with more positional arguments than a method declares throws `TypeError` (`takes at most <n> arguments`).
 
 `Workbook.load` takes a `Uint8Array`, an `ArrayBuffer` or any typed-array view. Read a `Blob` with `await blob.arrayBuffer()` first.
 
@@ -235,12 +235,11 @@ A trailing argument with an obvious default can be left out. `getPrecedents(cell
 `update` and `update<X>` always change only the keys you pass. The argument is a patch (`TablePatch`, `ShapePatch`, and so on), and a key you leave out keeps its value. `set<X>` follows the type of its argument: a record replaces the whole value and an input record fills in defaults for what it leaves out.
 
 - A record that lives once per sheet or workbook (sheet protection, an AutoFilter, the pinned time, the theme, a chart title or legend) is replaced by `set<X>(record)` and removed by `set<X>(null)`; there is no `remove<X>` for it, and `update<X>(patch)` merges. `ws.setSheetProtection(null)` unprotects the sheet and `ws.updateSheetProtection({ allowFormatCells: true })` changes one flag.
-- `reset<X>` restores the default (`resetRowHeight`, `resetColumnWidth`, `resetTheme`, `resetCellXfIndex`). `remove<X>` fails with `StatusCode.NotFound` when the thing is absent, and `clear<X>` does nothing when there is nothing to clear.
+- `reset<X>` restores the default (`resetRowHeight`, `resetColumnWidth`, `resetTheme`, and `ws.ooxml.resetCellXfIndex` on the XF layer). `remove<X>` fails with `StatusCode.NotFound` when the thing is absent, and `clear<X>` does nothing when there is nothing to clear.
 - A patch accepts `null` (Python `None`) only for a key that can be cleared, meaning a key named in the patch type's `Clearable` parameter, `Patch<T, Clearable>` (`SheetProtectionPatch` clears `algorithmName`, `hashValue`, `saltValue`, `legacyPasswordHash` and `spinCount`). It clears that key, and in TypeScript `null` on any other key is a compile error. At run time it throws `TypeError`.
 - An empty patch changes nothing.
-- A key that a getter reports as `null` but that cannot be written back as "absent" (a shape's `fillKind` and `lineKind`) accepts `null` as "leave unchanged", so a record you read can be passed straight back.
 - An unknown key throws `TypeError` at any depth, so a misspelled `{ font: { bogus: 1 } }` fails instead of being ignored. The keys of a record a getter returns are known: a key that exists on the record but not on the patch (`objectId`, `kind`, `columns`) is ignored.
-- An input record (`TableInput`, `ChartInsertInput`, `FontInput`, `CommentInput`, and the other `*Input` types) states what it sets and defaults the rest: an omitted key takes its documented default, and `null` is accepted only where the type says so. A setter accepts the record its getter returns, so `ws.setComment('A1', ws.getComment('B1'))` and `wb.setWorkbookProtection(wb.getWorkbookProtection())` need no conversion; the keys that cannot be set are ignored. An unknown key in an input record throws `TypeError`.
+- An input record (`TableInput`, `ChartInput`, `FontInput`, `CommentInput`, and the other `*Input` types) states what it sets and defaults the rest: an omitted key takes its documented default, and `null` is accepted only where the type says so. A setter accepts the record its getter returns, so `ws.setComment('A1', ws.getComment('B1'))` and `wb.setWorkbookProtection(wb.getWorkbookProtection())` need no conversion; the keys that cannot be set are ignored. An unknown key in an input record throws `TypeError`.
 
 ```js
 import createFormulon from '@libraz/formulon'
@@ -264,7 +263,7 @@ ws.update_view(zoom_pct=125)  # other view fields keep their values
 table.update_style_options(style_name=None)  # None clears the table style
 ```
 
-A Python add or set that takes a record takes a dataclass (`ws.set_auto_filter(AutoFilterInput("A1:C9"))`, `ws.add_chart(ChartInsertInput(type=ChartPlotType.BAR, range="A1:B5"))`, `cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B5"))`), and the record a getter returns is accepted in its place. An `update_*` method takes its keys keyword-only. `set_theme_colors`, `set_theme_script_font`, `set_cell_phonetic_properties`, `set_selection`, `set_column_totals`, `set_source` on a chart and `set_field_date_group` follow the same shape.
+A Python add or set that takes a record takes a dataclass (`ws.set_auto_filter(AutoFilterInput("A1:C9"))`, `ws.add_chart(ChartInput(type=ChartPlotType.BAR, range="A1:B5"))`, `cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B5"))`), and the record a getter returns is accepted in its place. An `update_*` method takes its keys keyword-only. `set_theme_colors`, `set_theme_script_font`, `set_cell_phonetic_properties`, `set_selection`, `set_column_totals`, `set_source` on a chart and `set_field_date_group` follow the same shape.
 
 ## Lookups: null or NotFound
 
@@ -274,12 +273,44 @@ Python's `wb[key]` counts a negative index from the end, as a sequence does: `wb
 
 ## Errors: a wrong call and a refused value
 
-A value the API cannot represent is a programming error. It throws before the engine runs: `TypeError` for a wrong type (in Python, any `float` or `bool` where an integer is expected), and `RangeError` in JavaScript (`ValueError` in Python for an integer wider than the parameter) for a non-integer, a non-finite number or an integer beyond 32 bits. A value that is representable but that the engine refuses throws `FormulonError` with a status code (Python: the matching subclass). What the value addresses decides which:
+An argument error reads `<Class>.<method> <path> <constraint>` in the WebAssembly package, the native package and Python alike:
 
-- a position (a sheet index, a collection index) that is negative or past the end is `StatusCode.IndexOutOfRange`, and `StatusCode.SheetIndexOutOfRange` for a sheet index (Python `IndexOutOfRangeError`);
-- a coordinate (a row or a column) or a quantity (a count, a length) that is negative or outside the grid or its limit is `StatusCode.InvalidArgument` (Python `InvalidArgumentError`).
+```text
+Sheet.updateView patch.zoomPct must be an integer
+Sheet.remove_validation validation 99 is out of range (0 items)
+```
 
-The message names the method and the parameter (`Sheet.getValue row -1 is outside the grid`); match on the class and `code`, not on the text. `recalcParallel()` shows the cases: `threadCount` is optional (0 = automatic, capped at 8); a non-number is `TypeError`, a fractional or non-finite number `RangeError`, a negative number or one above 8 `InvalidArgument`.
+The class is the one the call was made on (`Sheet`, `WorkbookOoxml`, `PivotCache`, `Picture`, `Chart`; `Workbook.load` for a static factory; `Formulon.<fn>` for a module function). The path is the parameter, extended by the record field for a nested value (`patch.sparklines[2].location`). The constraint comes from a fixed vocabulary:
+
+| Constraint | Meaning |
+| --- | --- |
+| `must be a boolean`, `a number`, `a string`, `an object`, `an array` | The value has the wrong type |
+| `must be an integer` | A fractional, NaN or infinite number where an integer is expected |
+| `is required` | A required key or argument is missing |
+| `has no field <key>` | An unknown key in a record |
+| `must not be null` | `null` where the key cannot be cleared |
+| `is too large` | An integer beyond 32 bits |
+| `must not be negative` | A negative count, length or coordinate |
+| `must be in <lo>..<hi>` | A value outside the range the parameter accepts |
+| `must not be empty` | An empty string or list where one is not accepted |
+| `<v> is out of range (<n> items)` | A position past the end of a collection of `<n>` items |
+| `takes at most <n> arguments` | More positional arguments than the method declares |
+
+The class of the error follows the constraint:
+
+| Case | JavaScript | Python |
+| --- | --- | --- |
+| A wrong type | `TypeError` | `TypeError` |
+| A fractional, NaN or infinite number | `RangeError` | `TypeError` (any `float` or `bool` where an integer is expected) |
+| An integer beyond 32 bits | `RangeError` | `ValueError` |
+| A position (a sheet index, a collection index) that is negative or past the end | `FormulonError` with `StatusCode.IndexOutOfRange` (`StatusCode.SheetIndexOutOfRange` for a sheet) | `IndexOutOfRangeError` (`StatusCode.SHEET_INDEX_OUT_OF_RANGE` for a sheet) |
+| A coordinate (a row or a column) or a quantity (a count, a length) that is negative or outside the grid or its limit | `FormulonError` with `StatusCode.InvalidArgument` | `InvalidArgumentError` |
+
+`TypeError` and `RangeError` are thrown before the engine runs. A value that is representable but that the engine refuses throws `FormulonError` with a status code (Python: the matching subclass), for example `AlreadyExists` or `PreconditionFailed`. Match on the class and `code`, not on the text; the message is for display.
+
+A boolean argument or field takes `true` or `false` only. `setDate1904('yes')`, `setCalcOnSave(null)`, `parseReference(text, { r1c1: 1 })` and `updateView({ showGridLines: 1 })` throw `TypeError`, as do the Python counterparts (`set_date1904(1)`, `format_reference(range, absolute=1)`). A value is never read as truthy or falsy.
+
+`recalcParallel()` shows the cases: `threadCount` is optional (0 = automatic, capped at 8); a non-number is `TypeError`, a fractional or non-finite number `RangeError`, a negative number or one above 8 `InvalidArgument`.
 
 An Excel error such as `#DIV/0!` is neither: it is a value you read, as [Evaluate a formula](/start/evaluate) shows. A formula that does not parse is a refused value with a position; see [Syntax errors](#syntax-errors).
 
@@ -292,7 +323,7 @@ Some tables look alike and stay separate on purpose:
 - `ReadingOrder` (cell alignment) and `CfDataBarDirection` (data bars) hold the same three directions, because both name a reading direction. Each keeps its own name so a call reads in the terms of its feature.
 - `AnchorKind` says what kind of anchor an object has, and `AnchorEditAs` says how a two-cell anchor follows row and column edits.
 - `DatePeriod` (conditional-format time periods), `DynamicFilterType` (AutoFilter) and `PivotFilterKind` (pivot filters) are separate tables because their sets differ, but a period they share is spelled the same way in all three (`Today`, `ThisMonth`, `NextQuarter`).
-- `Col` appears only in coordinate names (`firstCol`, `lastCol`). An enum member spells it out (`PivotAxis.Column`, `ChartBarDirection.Column`, `PivotShowValuesAs.PercentOfColumn`). A name that mirrors an OOXML attribute keeps the attribute's spelling: a table's `showColumnStripes` and a PivotTable style's `showColStripes` differ because the two attributes do.
+- `Col` appears only in coordinate names (`firstCol`, `lastCol`). An enum member spells it out (`PivotAxis.Column`, `ChartBarDirection.Column`, `PivotShowValuesAs.PercentOfColumn`).
 - `ChartDataSource.kind` is a `ChartSourceKind` number (`None`, `Ref`, `Literal`), not a string.
 
 The rule, date-period and value-object numbers of conditional formats, the validation types, the comparison operators (`ComparisonOperator`, shared by conditional formats, validation and AutoFilter), the icon sets (`IconSetName`) and the parser codes (`ParseErrorCode`) are tables too. `formulon.enumName(table, value)` (Python `enum_name`) gives the member name of a number, as in `enumName(CfRuleType, 1)`.
@@ -304,7 +335,7 @@ The rule, date-period and value-object numbers of conditional formats, the valid
 - Workbook: the cell XF, font, fill, border, number format, DXF and cell-style-XF tables (`getCellXf`, `addCellXf`, `listFonts`, `addNumberFormat` and the others in each family), the named cell styles, and the passthrough parts.
 - Sheet: the stored XML fragments (`getPageSetupXml` and its setters, and the same for auto-filter, margins, print options, header and footer, and sheet properties), the XF index of a cell, row or column, and the column and row styles.
 
-Everything an everyday task needs sits directly on `wb` and `ws`: `updateCellFormat` and `getCellFormat` change and read a format by name, `updateCellFormat('B:B', …)` formats a whole column, `getEffectiveStyle` reads the result the engine draws, and `setDefaultFont` and the theme members stay where they are. Reach for `ooxml` when the task is about the file's own tables. The `ooxml` property always returns the same object, and the members are not repeated on `wb` or `ws`.
+Everything an everyday task needs sits directly on `wb` and `ws`: `updateCellFormat` and `getCellFormat` change and read a format by name, `updateCellFormat('B:B', …)` formats a whole column, `setDefaultFont` and the theme members stay where they are. The XF-layer reads and resets, such as `ws.ooxml.getEffectiveStyle(row, col)` for the style the engine draws and `ws.ooxml.resetCellXfIndex(row, col)`, are on `ooxml`. Reach for `ooxml` when the task is about the file's own tables. The `ooxml` property always returns the same object, and the members are not repeated on `wb` or `ws`.
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -342,7 +373,7 @@ Objects other than sheets work the same way. A table, a PivotTable, a pivot cach
 
 ## Rules kept on purpose
 
-- **`add*` returns one of three forms.** It returns a handle when the new thing is an object you go on to use (`addSheet`, `addTable`, `addPivot`, `addChart`, `addShape`, `addSlicer`, `addPicture`, `addPivotCache`). It returns the index or id of the new record when later calls address the record by that number (`addValidation`, `addCfRule`, `addProtectedRange`, `addSparklineGroup`, `addFont`, `addCellXf`). It returns nothing when the record has no identity apart from its position or key (`addMerge`, `addPerson`, `addDataTable`).
+- **`add*` returns one of three forms.** It returns a handle when the new thing is an object you go on to use (`addSheet`, `addTable`, `addPivot`, `addChart`, `addShape`, `addSlicer`, `addPicture`, `addPivotCache`). It returns the index or id of the new record when later calls address the record by that number (`addValidation`, `addCfRule`, `addProtectedRange`, `addSparklineGroup`, `addFont`, `addCellXf`). It returns what it created when the record has no identity apart from its position or key: `addMerge` the stored `CellRect`, `addDataTable` the top-left `CellAddress` of the result range, `addPerson` the stored id.
 - **Python keeps `get_` and `set_` methods.** Each name is the snake_case form of the JavaScript one, and most getters take a cell, a range or a key, which a property cannot. A Python argument that shares a name with a built-in keeps it.
 - **`setHyperlink` and `setComment` replace.** A cell has at most one hyperlink and one comment, so `setHyperlink(cell, link)` and `setComment(cell, comment)` set or replace it, and `setHyperlink(cell, null)` removes the hyperlink.
 - **Tables and pivots belong to the sheet.** `ws.addTable(input)`, `ws.table(ref)` and `ws.pivot(ref)` work the same way, and a table index is local to its sheet. A table name is unique in the workbook, so `wb.table(name)` is the one workbook-wide lookup and finds it from anywhere.

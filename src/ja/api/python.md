@@ -16,7 +16,7 @@ Python ABI タグ・プラットフォームタグ・ネイティブコードの
 
 ## トップレベル API
 
-モジュール関数（`formulon.evaluate_formula`、`formulon.get_version`、`formulon.get_status_name`、`formulon.set_log_min_level`、プロファイル・関数カタログ・`formulon.get_image_info` のヘルパー、`formulon.merge_function_metadata`）は、ワークブックとシートのメソッドと一緒に [関数とメソッド](#functions-and-methods) に載せています。`formulon.__version__` はインストール済みパッケージのバージョンです。`set_log_min_level()` はプロセス全体に効きます。既定の `LogLevel.OFF` では何も出力せず、`WARN` 以下にすると 1 行 1 件の JSON を stderr に書きます。Python にはログの受け取り先を渡すコールバックはありません。主な型は、ワークブックのハンドル `Workbook`、シートのハンドル `Sheet`、Excel のセルエラーを表す `ExcelError`、タグ付きの読み取りが返すレコード `Value` とその種類を表す enum `ValueKind`、ホスト側の失敗を表す例外 `FormulonError` です。
+モジュール関数（`formulon.evaluate_formula`、`formulon.get_version`、`formulon.enum_name`、`formulon.set_log_min_level`、プロファイル・関数カタログ・`formulon.get_image_info` のヘルパー、`formulon.merge_function_metadata`）は、ワークブックとシートのメソッドと一緒に [関数とメソッド](#functions-and-methods) に載せています。`formulon.__version__` はインストール済みパッケージのバージョンです。`set_log_min_level()` はプロセス全体に効きます。既定の `LogLevel.OFF` では何も出力せず、`WARN` 以下にすると 1 行 1 件の JSON を stderr に書きます。Python にはログの受け取り先を渡すコールバックはありません。主な型は、ワークブックのハンドル `Workbook`、シートのハンドル `Sheet`、Excel のセルエラーを表す `ExcelError`、タグ付きの読み取りが返すレコード `Value` とその種類を表す enum `ValueKind`、ホスト側の失敗を表す例外 `FormulonError` です。
 
 プロセスが動かす WebAssembly インスタンスは 1 つです。呼び出しは直列化されるため、スレッドを使ってもワークブックの処理は並列になりません。インスタンスが広げたメモリはプロセスが生きている間は返却されず、アドレス空間は 32 ビットで、トラップが起きると開いているすべてのワークブックが使えなくなります（新しいプロセスで始め直してください）。並列に処理するときは `multiprocessing` を使い、プロセスごとに別のワークブックを持たせます。
 
@@ -78,7 +78,7 @@ with Workbook.create_default() as wb:
     print(ws["A3"], ws[2, 0], ws.name, ws.index)  # 5.0 5.0 Sheet1 0
 ```
 
-`wb[key]` と `wb.sheet(key)` は、シート名（大文字小文字を区別しない）、0 始まりのインデックス、`Sheet` のいずれかを受け取ります。`len(wb)` はシート数、`ref in wb` はシートの有無を返し、ワークブックを反復するとシート順にハンドルが得られます。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb[0] is wb["Sheet1"]` が成り立ちます。ハンドルは `add_sheet`、`copy_sheet`、`Sheet.move`、`Sheet.rename`、`remove_sheet` の後も同じシートを指し続けます。`remove_sheet` の後は、そのハンドルのすべての操作が `NotFoundError` を送出し、`close()` の後はすべての操作が `WorkbookClosedError` を送出します。`ws["A1"]` と `ws[row, col]` はセルのネイティブ値を返し、`ws["A1"] = value` と `ws[row, col] = value` は `set_value` と同じ規則で書き込みます。範囲のキー（`ws["A1:B2"]`）はブロックを行のリストとして読み書きします。整数やスライスのキーは `TypeError` です。
+`wb[key]` と `wb.sheet(key)` は、シート名（大文字小文字を区別しない）、0 始まりのインデックス、`Sheet` のいずれかを受け取ります。`len(wb)` はシート数、`ref in wb` はシートの有無を返し、ワークブックを反復するとシート順にハンドルが得られます。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb[0] is wb["Sheet1"]` が成り立ちます。ハンドルは `add_sheet`、`copy_sheet`、`Sheet.move`、`Sheet.rename`、`remove_sheet` の後も同じシートを指し続けます。`remove_sheet` の後は、そのハンドルのすべての操作が `NotFoundError` を送出し、`close()` の後はすべての操作が `WorkbookClosedError` を送出します。`ws["A1"]` と `ws[row, col]` はセルのネイティブ値を返し、`ws["A1"] = value` と `ws[row, col] = value` は `set_value` と同じ規則で書き込みます。範囲のキー（`ws["A1:B2"]`）はブロックを行のリストとして読み書きします。整数やスライスのキーは `TypeError` です。 名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID です。`Budget` と `BUDGET` は衝突し（`AlreadyExistsError`）、`=ä` は名前 `Ä` に解決され、構造化参照とテーブルの列名も同じ規則で比較されます。GUID の ID は大文字小文字のどちらでも受け付け、大文字で保存します。
 
 ### A1 アドレスとブロックの読み書き {#a1}
 
@@ -126,7 +126,7 @@ with Workbook.create_default() as wb:
 
 ### 色 {#colors}
 
-色の入力は `ColorInput` で、`"#RRGGBB"` または `"#AARRGGBB"` の文字列か `Color` です。読み取りは `kind`（`ColorKind`）、`rgb`（AARRGGBB の整数）、`theme`、`tint`、`indexed` を持つ `Color` を返し、テーマ色やインデックス色は `wb.resolve_color` で実色にします。`ws.get_tab_color()` はタブの `Color` か `None` を返し、`ws.set_tab_color(color)` は `ColorInput` を受け取り、`None` で色を外します。
+色の入力は `ColorInput` で、`"#RRGGBB"` または `"#AARRGGBB"` の文字列か `Color` です。読み取りは `kind`（`ColorKind`）、`argb`（AARRGGBB の整数）、`theme`、`tint`、`indexed` を持つ `Color` を返し、テーマ色やインデックス色は `wb.resolve_color` で実色にします。`ws.get_tab_color()` はタブの `Color` か `None` を返し、`ws.set_tab_color(color)` は `ColorInput` を受け取り、`None` で色を外します。
 
 ```python
 from formulon import Workbook, ColorKind
@@ -314,8 +314,8 @@ print(order, classes.class_ids, classes.class_count)
 
 `wb.ooxml` と `ws.ooxml` には、ファイルのパーツを直接読み書きするメンバーを置いています。日常の書式設定には要りません。`ws.update_cell_format(range, ...)` と `ws.get_cell_format(cell)` を使い、列や行全体には `update_cell_format("B:B", ...)` を使います。
 
-- `wb.ooxml` は、インデックスで指すスタイルレコードの表（`list_fonts`、`list_fills`、`list_borders`、`list_cell_xfs`、`list_dxfs`、`get_font`、`add_font`、`add_num_fmt`、`add_cell_xf`、`get_num_fmt_string`）、名前付きスタイル（`list_cell_styles`、`list_cell_style_xfs`、`get_cell_style`、`set_cell_style`、`remove_cell_style`）、パススルーパーツ（`list_passthroughs`、`get_passthrough`）を持ちます。
-- `ws.ooxml` は、セル・行・列の XF インデックス（`get_cell_xf_index`、`set_cell_xf_index`、`set_range_xf_index`、`get_row_style`、`set_row_style`、`get_column_style`、`set_column_style`、`get_range_style_bases`、`remap_range_style`）と、保存されているワークシートの XML 断片（`get_auto_filter_xml`、`get_page_setup_xml`、`get_page_margins_xml`、`get_print_options_xml`、`get_header_footer_xml`、`get_sheet_pr_xml`。いずれも setter 付き）を持ちます。
+- `wb.ooxml` は、インデックスで指すスタイルレコードの表（`list_fonts`、`list_fills`、`list_borders`、`list_cell_xfs`、`list_dxfs`、`get_font`、`add_font`、`add_number_format`、`get_number_format`、`list_cell_style_xfs`、`add_cell_style_xf`、`add_cell_xf`）とパススルーパーツ（`list_passthroughs`、`has_passthrough`）を持ちます。名前付きスタイルは `wb` 自身にあります（`list_cell_styles`、`get_cell_style`、`set_cell_style`、`remove_cell_style`）。
+- `ws.ooxml` は、セル・行・列の XF インデックス（`get_cell_xf_index`、`set_cell_xf_index`、`reset_cell_xf_index`、`get_row_xf_index`、`set_row_xf_index`、`get_column_xf_index`、`set_column_xf_index`、`set_range_xf_index`、`get_range_xf_bases`、`remap_range_xfs`）、セルの解決済みの書式（`get_effective_style(row, col)`）、保存されているワークシートの XML 断片（`get_auto_filter_xml`、`get_page_setup_xml`、`get_page_margins_xml`、`get_print_options_xml`、`get_header_footer_xml`、`get_sheet_pr_xml`。いずれも setter 付き）を持ちます。
 
 <ApiReferenceTable surface="python" family="ooxml" />
 
@@ -365,13 +365,13 @@ print(order, classes.class_ids, classes.class_count)
 
 ## メソッドの補足
 
-`CellStyle` は `wb.set_cell_style()` と `wb.get_cell_style()` が使う名前付きスタイルのレコードです。フィールドは `name`、`xf_id`、`builtin_id`、`i_level`、`hidden`、`custom_builtin` で、`name` と `xf_id` は必須、ほかはデータクラスの既定値を使います。カスタムスタイルでは `builtin_id` を既定値のままにします。`xf_id` が指すのはセルごとの XF テーブルではなく、名前付きスタイル用の XF テーブルです。
+`CellStyle` は `wb.set_cell_style()` と `wb.get_cell_style()` が使う名前付きスタイルのレコードです。フィールドは `name`、`style_xf_index`、`builtin_id`、`outline_level`、`hidden`、`custom_builtin` で、`name` は必須、ほかはデータクラスの既定値を使います。カスタムスタイルでは `builtin_id` を既定値（`None`）のままにします。`style_xf_index` が指すのはセルごとの XF テーブルではなく、名前付きスタイル用の XF テーブルです。
 
-行と列のスタイル、`ws.reset_cell_xf_index()` と `ws.set_cell_xf_index(..., 0)` の違い、`ws.get_range_xf_bases()` / `ws.get_range_xf_bases_excluding(range, excluded)` → `ws.remap_range_xfs(range, mapping)` による編集と、`ws.snapshot_range_xfs()` / `ws.restore_range_xfs()` による元に戻す用の記録は [ワークブック操作](/ja/workbook/operations) に従います。`wb.get_theme_fonts()` はテーマの 4 つの書体を返し、`wb.get_theme_script_font(scheme=..., script=...)` / `wb.set_theme_script_font()` は 1 つのスクリプトのエントリを読み書きします。スクリプト別フォントの規則は [表示とレイアウト](/ja/workbook/presentation) にあります。
+行と列のスタイル、`ws.ooxml.reset_cell_xf_index()` と `ws.ooxml.set_cell_xf_index(..., 0)` の違い、`ws.ooxml.get_range_xf_bases()` / `ws.ooxml.get_range_xf_bases_excluding(range, excluded)` → `ws.ooxml.remap_range_xfs(range, mapping)` による編集と、`ws.ooxml.snapshot_range_xfs()` / `ws.ooxml.restore_range_xfs()` による元に戻す用の記録は [ワークブック操作](/ja/workbook/operations) に従います。`wb.get_theme_fonts()` はテーマの 4 つの書体を返し、`wb.get_theme_script_font(scheme=..., script=...)` / `wb.set_theme_script_font()` は 1 つのスクリプトのエントリを読み書きします。スクリプト別フォントの規則は [表示とレイアウト](/ja/workbook/presentation) にあります。
 
 `ws.evaluate_formula(row, col, formula)` は数式を読み取り専用で評価してネイティブ値を返します（1×1 の結果ならスカラー、それ以外なら行のリスト）。`ws.evaluate_formula_array(row, col, formula)` は常に結果を行のリストで返し、`ws.evaluate_typed_formula(...)` と `ws.evaluate_typed_formula_array(...)` はタグ付きの `Value` を返します。`ws.evaluate_cf_formula(row, col, anchor_row, anchor_col, formula)` は条件付き書式の述語を評価して `bool` を返します。どれも座標の代わりに A1 文字列を受け取ります。
 
-`wb.get_iterative()` は `IterativeSettings(enabled, max_iterations, max_change)` を返します。エンジンは `max_iterations` の上限を `32767` に丸め、丸めた値を報告します。`wb.update_iterative(enabled=..., max_iterations=..., max_change=...)` はキーワード引数を受け取り、省略した引数は保存済みの値を保ちます。
+`wb.get_iterative()` は `IterativeSettings(enabled, max_iterations, max_change)` を返します。`max_iterations` は `1..32767` でなければならず、それ以外は `InvalidArgumentError` になります。`wb.update_iterative(enabled=..., max_iterations=..., max_change=...)` はキーワード引数を受け取り、省略した引数は保存済みの値を保ちます。
 
 `wb.set_calc_mode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` を呼んだときだけ計算します。`AUTO_NO_TABLE` は `AUTO` と同じですが、`wb.recalc_data_tables()` を呼ぶまでデータテーブルの結果を飛ばします。`get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ `set_` で始まる対の関数があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
@@ -379,7 +379,7 @@ print(order, classes.class_ids, classes.class_count)
 
 `ws.set_row_collapsed()` と `ws.set_column_collapsed()` は、`list_row_overrides()` と `list_column_overrides()` が報告するアウトラインの `collapsed` フラグを設定します。アウトラインレベルが 7 を超えると `FormulonError` を送出します。
 
-`ws.add_data_table(rect, row_input=..., col_input=...)`、`ws.get_data_table(row, col)`、`ws.remove_data_table(row, col)` は What-If のデータテーブル（`<f t="dataTable">`）を管理します。`recalc()` は、1 変数（列入力または行入力）と 2 変数のテーブルを、各値を入力セルに代入し、それを読むセルを再計算して、入力を元に戻す方法で埋めます。結果セルへの書き込みは `FormulonError` を送出し、テーブルやそのヘッダー行・列を横切る行・列の挿入と削除も同様です（`StatusCode.PRECONDITION_FAILED`）。結果セルは数式の getter から `=TABLE(row_input,col_input)` と報告され、`FORMULATEXT` は `{=TABLE(...)}` を返し、`ISFORMULA` は TRUE になります。
+`ws.add_data_table(DataTableInput(range=rect, row_input=..., column_input=...))`、`ws.get_data_table(row, col)`、`ws.remove_data_table(row, col)` は What-If のデータテーブル（`<f t="dataTable">`）を管理します。`recalc()` は、1 変数（列入力または行入力）と 2 変数のテーブルを、各値を入力セルに代入し、それを読むセルを再計算して、入力を元に戻す方法で埋めます。結果セルへの書き込みは `FormulonError` を送出し、テーブルやそのヘッダー行・列を横切る行・列の挿入と削除も同様です（`StatusCode.PRECONDITION_FAILED`）。結果セルは数式の getter から `=TABLE(row_input,col_input)` と報告され、`FORMULATEXT` は `{=TABLE(...)}` を返し、`ISFORMULA` は TRUE になります。
 
 `ws.list_shapes()`、`ws.add_shape()`、`shape.update()`、`ws.remove_drawing()` は、シートの描画にある図形、テキストボックス、コネクタ、グループを扱います。更新は指定したフィールドだけを書き換え、図形の XML の残りは保ちます。レコードで表現できない図形は `ShapePaint.OTHER` または空のフィールドで列挙され、保存してもそのまま通過します。
 
@@ -395,17 +395,17 @@ print(order, classes.class_ids, classes.class_count)
 
 `wb.add_sheet()` と `ws.rename()` は、空の名前、UTF-16 で 31 文字を超える名前、`: \ / ? * [ ]` を含む名前、アポストロフィで始まるか終わる名前、大文字小文字を畳み込んだ結果がほかのシート名と一致する名前に対して、`StatusCode.INVALID_SHEET_NAME` の `FormulonError` を送出します。既定を含む `win-*` プロファイルでは、大文字小文字を問わず `History` も拒否され、`mac-*` プロファイルは受け付けます。表示中の唯一のシートを非表示にするか削除すると `FormulonError` を送出します。データテーブル、従来の配列ブロック、ピボットテーブルを横切る行・列の挿入と削除や、それらやテーブルをグリッドの端の外へ押し出す挿入も同様です。
 
-`ws.set_visibility(...)` は `SheetVisibility.VISIBLE`、`HIDDEN`、`VERY_HIDDEN` を受け取り、`ws.get_visibility()` は解決済みの 3 状態の値を返します。表示中の唯一のシートを隠すと `FormulonError`（`StatusCode.PRECONDITION_FAILED`）を送出します。`ws.set_range_xf_index()` は、両端を含む矩形に 1 つのスタイル XF インデックスを適用し、存在しないセルを書式だけの空白セルとして作ります。
+`ws.set_visibility(...)` は `SheetVisibility.VISIBLE`、`HIDDEN`、`VERY_HIDDEN` を受け取り、`ws.get_visibility()` は解決済みの 3 状態の値を返します。表示中の唯一のシートを隠すと `FormulonError`（`StatusCode.PRECONDITION_FAILED`）を送出します。`ws.ooxml.set_range_xf_index()` は、両端を含む矩形に 1 つのスタイル XF インデックスを適用し、存在しないセルを書式だけの空白セルとして作ります。
 
 `ws.add_table(TableInput(range=..., name=..., columns=[...]))` は 1 回の呼び出しでテーブルを作ります。`columns` を省略すると列名はヘッダーセルから取り、指定した場合は範囲の列ごとに 1 つの名前を持ちます。空でないヘッダーセルはその名前をすでに持っている必要があり、空のセルにはその名前が書き込まれます。`table.update()` は渡さなかったフィールドを保ち、既存のテーブル AutoFilter は範囲を付け替えても条件と拡張を保ちます。`ws.get_auto_filter_xml()` / `ws.set_auto_filter_xml()` は、ワークシートの AutoFilter を完全な不透明の `<autoFilter>` 断片として読み書きし、空文字列で削除します。行・列の挿入と削除では、AutoFilter の範囲と、モデル化された条件・並べ替えのオフセットがセルと一緒に移動します。不透明のままのワークシート XML はバイト単位で保たれます。
 
-`ws.set_hyperlink_range(range, link)` は範囲に 1 つのハイパーリンクを設定し、`None` で削除します。読み戻した `Hyperlink` は `range` を持ち、そのまま setter に渡せます。`DataValidationInput` で `allow_blank` を省略すると `False` になります。空のセルを許可するには `allow_blank=True` を渡してください。
+`ws.set_hyperlink(cell, link)` はハイパーリンクを 1 つ設定し、`None` で削除します。`HyperlinkInput.range` を使うと、基準セルから始まる範囲にリンクを広げられます。読み戻した `Hyperlink` は `range` を持ち、そのまま setter に渡せます。`DataValidationInput` で `allow_blank` を省略すると `False` になります。空のセルを許可するには `allow_blank=True` を渡してください。
 
 条件付き書式は、視覚的なペイロードを `ColorScale`、`DataBar`、`IconSet` として持ちます。`DataBar` は `x14` の制御項目 `gradient`、`axis_position`（`0` 自動、`1` 中央、`2` なし）、`negative_fill`、`border`、`negative_border`、`axis_color`、`direction`（`0` コンテキスト、`1` 左から右、`2` 右から左）を公開します。省略した値はモデルの既定値になり、保存と読み込みを経ても保たれます。
 
 新しく作ったピボットキャッシュには、設定するまでワークシートソースがありません。たとえば `cache.set_worksheet_source(ref="A1:C10", sheet="Data")` で設定します。読み込んだキャッシュはソースのメタデータを保ち、ワークシート以外のソースや外部ソースを指す場合もあります。`pivot.add_field_shared_item()` は、手動フィルター項目をキャッシュの共有項目インデックスで指定します。空白メンバーを特定できるのはこの形式だけで、`pivot.add_field_item()` に空のラベルを渡しても特定できません。
 
-`ws.get_cells_in_range(cell_range, cursor=None, limit=None)` は、行優先の順序で `cells` と `next_cursor` を持つ `CellsInRange` を返します。各 `RangeCell` は `row`、`col`、`formula`、`value`（ネイティブ値）、`kind` を持ちます。`next_cursor` が `None` になるまで、返された値を次の呼び出しに渡します。`limit` を省略するか `0` にすると、上限の 65,536 セルになります。数式セル、空白でない値、スピル先のセルは含まれ、書式だけの空白セルは含まれません。`ws.get_invalid_cells()` も同じページングの規則です。
+`ws.get_cells_in_range(range=None, *, cursor=None, limit=None)` は、行優先の順序で `cells` と `next_cursor` を持つ `CellsInRange` を返します。各 `RangeCell` は `row`、`col`、`formula`、`value`（ネイティブ値）、`kind` を持ちます。`next_cursor` が `None` になるまで、返された値を次の呼び出しに渡します。`limit` を省略するか `0` にすると、上限の 65,536 セルになります。数式セル、空白でない値、スピル先のセルは含まれ、書式だけの空白セルは含まれません。`ws.get_invalid_cells()` も同じページングの規則です。
 
 寸法のメソッドは、96 DPI の画面モデルに `GeometryMode.DISPLAY` を、DPI に依存しないページ分割モデルに `GeometryMode.PRINT` を使います。`ws.get_display_text()` と `wb.format_value()` は、値が書式で表現できる範囲を超える場合に `########` とともに `DisplayStatus.OVERFLOW` を、書式コードが不正な場合に `DisplayStatus.INVALID_FORMAT` を返します。不正な書式は標準の表示にフォールバックします。
 

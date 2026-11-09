@@ -27,17 +27,17 @@ Geometry uses different units from stored values. The saved column width is expr
 | Group | Fields |
 | --- | --- |
 | Zoom and mode | `zoomPct`, `viewMode`, `rightToLeft` |
-| Freeze and split | `freezeRows`, `freezeCols`, `splitX`, `splitY` (twips) |
+| Freeze and split | `freezeRows`, `freezeCols`, `splitXTwips`, `splitYTwips` |
 | Scroll origin | `topLeft` |
 | Pane origin | `paneTopLeft` |
-| What is drawn | `showGridLines`, `showRowColHeaders`, `showZeros`, `showFormulas`, `showOutlineSymbols` |
+| What is drawn | `showGridLines`, `showRowColumnHeaders`, `showZeros`, `showFormulas`, `showOutlineSymbols` |
 | Tab | `tabSelected` (the tab's visibility is read with `getVisibility()`) |
 
 `ws.updateView({ zoomPct: 125, showGridLines: false })` changes those two fields only; `{}` changes nothing, and `null` for a key throws `StatusCode.InvalidArgument`, because no view field has a cleared form. Python writes `ws.update_view(zoom_pct=125, show_grid_lines=False)`. Sheet protection (`ws.getSheetProtection` / `ws.setSheetProtection`) is metadata; the calculation engine does not enforce locks.
 
 `topLeft` sets the scroll origin, and a read returns it as a `CellAddress` (`{ row, col }`); a patch takes a `CellAddress` or an A1 cell such as `'C5'`. In a frozen or split view, `paneTopLeft` sets the first visible cell of the lower-right pane in the same forms; the cell must lie past the frozen rows and columns, and a patch that sets them on a view without panes is rejected with `StatusCode.InvalidArgument`. The check runs on the merged state, so `updateView({ freezeRows: 1, paneTopLeft: 'A4' })` is accepted on a view that has no panes yet. Changing the freeze resets the pane origin to the first unfrozen cell.
 
-`splitX` and `splitY` divide the view at an offset in twips on either axis without freezing it; `0` leaves that axis unsplit and `0, 0` removes the split. A split replaces a freeze and a freeze replaces a split, so a patch that sets a non-zero freeze together with a non-zero split throws `StatusCode.InvalidArgument`. Either change resets the pane origin and the active pane, and keeps the active selection. A negative or non-finite offset fails with `StatusCode.InvalidArgument`, and hiding the only visible sheet fails with `StatusCode.PreconditionFailed`; the whole patch is checked before anything is written, though a failure the engine reports part-way leaves the fields already applied. `splitX` and `splitY` read `0` while the view is frozen.
+`splitXTwips` and `splitYTwips` divide the view at an offset in twips on either axis without freezing it; `0` leaves that axis unsplit and `0, 0` removes the split. A split replaces a freeze and a freeze replaces a split, so a patch that sets a non-zero freeze together with a non-zero split throws `StatusCode.InvalidArgument`. Either change resets the pane origin and the active pane, and keeps the active selection. A negative or non-finite offset fails with `StatusCode.InvalidArgument`, and hiding the only visible sheet fails with `StatusCode.PreconditionFailed`; the whole patch is checked before anything is written, though a failure the engine reports part-way leaves the fields already applied. `splitXTwips` and `splitYTwips` read `0` while the view is frozen.
 
 `ws.getSelection()` returns the active cell and the selected ranges of the active pane, and `ws.setSelection({ active, ranges })` replaces them. `active` is a `CellAddress` or an A1 cell, `ranges` is a list of `CellRect` or A1 ranges (or one A1 string), and omitting `ranges` selects the active cell alone. The selection `getSelection()` returns passes back as is. In a frozen or split view the other panes keep their own selections, and a save writes one selection per pane. A selection in a pane the view lacks is dropped on save, and an active cell outside every selected range moves to the top-left cell of the first range. Python uses `get_selection()` and `set_selection(SheetSelectionInput(active=..., ranges=...))`.
 
@@ -55,13 +55,13 @@ Sheet defaults come from `ws.getFormatDefaults()`, whose `effectiveDefaultColWid
 
 `wb.getThemeColors()` returns the 12 theme colours and a `ThemeSource` telling whether the theme part, the default theme, or an unparseable theme supplied them; `wb.getThemeFonts()` returns the major and minor typefaces. When no theme part is present, the current Office defaults resolve accent 1 to `#156082`, major Latin to `Aptos Display`, minor Latin to `Aptos Narrow`, major East Asian to `游ゴシック Light`, and minor East Asian to `游ゴシック`. `wb.setThemeColors` and `wb.setThemeFonts` update the workbook theme; `wb.resetTheme()` removes the custom theme part and its relationships so the source falls back to the default on the next read. Excel may add its own theme part when it saves the workbook. `wb.resolveColor(spec, context)` resolves RGB, theme, indexed, and automatic colours to ARGB; `ColorContext` determines what automatic means for a font, fill, or border.
 
-A colour in a record is a `Color` with `kind`, `rgb` (the number `0xAARRGGBB`), `theme`, `tint` and `indexed`; a theme or indexed colour keeps its reference until `resolveColor` renders it. Anywhere a colour is an input, a `'#RRGGBB'` or `'#AARRGGBB'` string is accepted too. The tab colour has its own pair, `ws.getTabColor()` (a `Color`, or `null`) and `ws.setTabColor(color)` (`null` removes it); Python spells them `get_tab_color()` and `set_tab_color()`.
+A colour in a record is a `Color` with `kind`, `argb` (the number `0xAARRGGBB`), `theme`, `tint` and `indexed`; a theme or indexed colour keeps its reference until `resolveColor` renders it. Anywhere a colour is an input, a `'#RRGGBB'` or `'#AARRGGBB'` string is accepted too. The tab colour has its own pair, `ws.getTabColor()` (a `Color`, or `null`) and `ws.setTabColor(color)` (`null` removes it); Python spells them `get_tab_color()` and `set_tab_color()`.
 
 The theme also carries per-script fallback faces for the major and minor font sets. `wb.getThemeScriptFont({ scheme, script })` reads one (`null` when the set does not list the script), and `wb.setThemeScriptFont({ scheme, script, typeface })` (Python `get_theme_script_font(scheme=..., script=...)` / `set_theme_script_font(ThemeScriptFont(scheme, script, typeface))`) changes one entry while preserving the others; an unknown four-letter script is appended. The reported East Asian face falls back to `Jpan` only when the theme has no explicit East Asian typeface; an explicit face keeps precedence. The first call on a workbook without a theme creates one with the full default set. `scheme` is a `FontScheme`, `Major` (headings) or `Minor` (body); `FontScheme.None` throws `StatusCode.InvalidArgument`. The script must contain four ASCII letters and the typeface must be non-empty, otherwise the call throws `StatusCode.InvalidArgument`.
 
 Font records carry `outline`, `shadow`, `condense`, and `extend` toggles that are `boolean | null`: `null` marks an absent element, which on a differential font leaves the toggle unchanged, while `false` switches it off. The `FontInput`, `FillInput` and `BorderInput` records that `addFont`, `addFill`, `addBorder` and `addDxf` take need only `name` (a font) and otherwise state the keys they set; an omitted or `null` toggle, size, family or charset is absent, and the record a read returns passes back as is. A fill record may carry a `gradient` (`GradientFill`): `type` is `0` for linear or `1` for path, `degree` is the linear angle, `left`, `right`, `top`, and `bottom` (0 to 1) place a path gradient's focus, and `stops` lists positions with colours. When `gradient` is present the pattern fields are ignored. Fill records and differential formats (`wb.addFill`, `wb.addDxf`) read and write both; Python uses the `Font`, `Fill`, and `GradientFill` records.
 
-`ws.getEffectiveStyle(row, col)` resolves the cell, row, column, or default style and reports `EffectiveStyleSource`, font/fill/border indices, resolved colours, protection flags, and the number-format code. Conditional formatting is not included in this result; evaluate it separately with the conditional-format API.
+`ws.ooxml.getEffectiveStyle(row, col)` resolves the cell, row, column, or default style and reports `EffectiveStyleSource`, font/fill/border indices, resolved colours, protection flags, and the number-format code. Conditional formatting is not included in this result; evaluate it separately with the conditional-format API.
 
 ## Pagination
 
@@ -82,7 +82,7 @@ const text = ws.getDisplayText('A1')
 const rect = ws.getCellRectPt({ firstRow: 0, firstCol: 0, lastRow: 0, lastCol: 0 }, GeometryMode.Display)
 const theme = wb.getThemeColors()
 const pages = ws.getPagination()
-console.log(text.text, rect.width, theme.colors.length, pages.pageCount) // 123.45 48 12 1
+console.log(text.text, rect.widthPt, theme.colors.length, pages.pageCount) // 123.45 48 12 1
 ```
 
 ```python [Python]
@@ -95,7 +95,7 @@ with Workbook.create_default() as wb:
     rect = ws.get_cell_rect_pt(CellRect(0, 0, 0, 0), GeometryMode.DISPLAY)
     theme = wb.get_theme_colors()
     pages = ws.get_pagination()
-    print(text.text, rect.width, len(theme.colors), pages.page_count)  # 123.45 48.0 12 1
+    print(text.text, rect.width_pt, len(theme.colors), pages.page_count)  # 123.45 48.0 12 1
 ```
 
 :::

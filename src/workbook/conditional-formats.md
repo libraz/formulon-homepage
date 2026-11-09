@@ -26,7 +26,7 @@ ws.setValues('A1', [[40], [75], [90], [60]])
 
 // Light red fill. Set both colours: Excel paints a solid dxf fill with bgColor.
 const dxfIndex = wb.ooxml.addDxf({
-  fill: { pattern: FillPattern.Solid, fg: '#FFC7CE', bg: '#FFC7CE' },
+  fill: { pattern: FillPattern.Solid, foreground: '#FFC7CE', background: '#FFC7CE' },
 })
 
 ws.addCfRule({
@@ -53,7 +53,7 @@ with Workbook.create_default() as wb:
 
     # Light red fill. Set both colours: Excel paints a solid dxf fill with bgColor.
     dxf_index = wb.ooxml.add_dxf(DxfInput(
-        fill=Fill(pattern=FillPattern.SOLID, fg="#FFC7CE", bg="#FFC7CE"),
+        fill=Fill(pattern=FillPattern.SOLID, foreground="#FFC7CE", background="#FFC7CE"),
     ))
 
     ws.add_cf_rule(CfCellIsRuleInput(
@@ -77,7 +77,7 @@ Native Node (`@libraz/formulon-native`) has the same methods as the WASM package
 
 `wb.ooxml.addDxf()` / `wb.ooxml.add_dxf()` appends a record to the workbook's `dxf` table and returns its index, which is the rule's `dxfIndex`. A record holds any of `font`, `fill`, `border`, and `numberFormat` (Python: `font`, `fill`, `border`, `number_format`); a part left out does not change that aspect of the cell. Several rules can share one record. `wb.ooxml.getDxf()` / `get_dxf()` reads a record back and `wb.ooxml.listDxfs()` / `list_dxfs()` lists the whole table.
 
-Colours are `'#RRGGBB'` or `'#AARRGGBB'` strings, or `Color` objects (`{ kind, rgb, theme, tint, indexed }`). A record read back carries `Color` objects whose `rgb` is the number `0xAARRGGBB`. For a fill, use `FillPattern.Solid` and give `bg` the colour as well as `fg`: Excel draws a solid differential fill from its background colour. For a font, set only the fields to change, such as `bold: true` or `color: '#9C0006'`; a field left out or `null` is not stated by the record. A differential font carries `<sz>` only when `size` is a number: a font without one leaves the cell's size unchanged, whereas a font with `size` saves it with the record, so then keep the default 11 or set it to the body font size.
+Colours are `'#RRGGBB'` or `'#AARRGGBB'` strings, or `Color` objects (`{ kind, argb, theme, tint, indexed }`). A record read back carries `Color` objects whose `argb` is the number `0xAARRGGBB`. For a fill, use `FillPattern.Solid` and give `background` the colour as well as `foreground`: Excel draws a solid differential fill from its background colour. For a font, set only the fields to change, such as `bold: true` or `color: '#9C0006'`; a field left out or `null` is not stated by the record. A differential font carries `<sz>` only when `size` is a number: a font without one leaves the cell's size unchanged, whereas a font with `size` saves it with the record, so then keep the default 11 or set it to the body font size.
 
 ## Rule types and operators
 
@@ -111,7 +111,7 @@ A `cellIs` rule compares with worksheet semantics: a blank cell is `0` against a
 
 ## Evaluate a range
 
-`ws.evaluateCfRange(range, { today, timePeriodRules })` / `ws.evaluate_cf_range(range, *, today=None, time_period_rules=True)` evaluates every rule on the sheet against the inclusive `CellRect`. It does not change the workbook. With `timePeriodRules: false` (`time_period_rules=False`) no date is used and no `TimePeriod` rule matches; combining that with `today` is `InvalidArgument`. In Python both options are keyword-only. The result is a list of `{ row, col, matches }` that holds only cells that matched at least one rule, each with its matches in priority order:
+`ws.evaluateCfRange(range, { today, timePeriodRules })` / `ws.evaluate_cf_range(range, *, today=None, time_period_rules=True)` evaluates every rule on the sheet against the inclusive `CellRect`. It does not change the workbook. With `timePeriodRules: false` (`time_period_rules=False`) no date is used and no `TimePeriod` rule matches; combining that with `today` is `InvalidArgument`. The options are a `CfRangeEvaluationOptions` object (in Python both are keyword-only). The result is a list of `{ row, col, matches }` that holds only cells that matched at least one rule, each with its matches in priority order:
 
 | `kind` (`CfMatchKind`) | Match | Fields to read |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ A `cellIs` rule compares with worksheet semantics: a blank cell is `0` against a
 | `DataBar` | Data bar | `bar`: `lengthPct`, `axisPositionPct`, `isNegative`, `fill`, `border` (`null` when the bar draws none), `gradient`, `direction` |
 | `IconSet` | Icon set | `icon`: `setName`, `index` |
 
-A match is one of four shapes told apart by `kind`, and each carries only the fields of its kind, so `if (m.kind === CfMatchKind.DataBar) m.bar` narrows in TypeScript; every shape also has `priority`. Colours in a match are `Color` objects whose `rgb` is `0xAARRGGBB`. Python's `CfMatch` has `kind`, `priority` and the members `dxf_index`, `color`, `bar` and `icon`, the ones the kind does not use being `None`, with the snake-case field names and the `CfMatchKind` `IntEnum`.
+A match is one of four shapes told apart by `kind`, and each carries only the fields of its kind, so `if (m.kind === CfMatchKind.DataBar) m.bar` narrows in TypeScript; every shape also has `priority`. Colours in a match are `Color` objects whose `argb` is `0xAARRGGBB`. Python's `CfMatch` has `kind`, `priority` and the members `dxf_index`, `color`, `bar` and `icon`, the ones the kind does not use being `None`, with the snake-case field names and the `CfMatchKind` `IntEnum`.
 
 `today` is the date that time-period rules compare against: a `CivilTime` or a `Date` (Python `date` or `datetime`), read as local wall-clock fields. Left out, it is the pinned clock when the workbook has one (`wb.setPinnedNow()`), else the local date. To pass the current local date:
 
@@ -133,7 +133,7 @@ const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 const dxfIndex = wb.ooxml.addDxf({
-  fill: { pattern: FillPattern.Solid, fg: '#FFC7CE', bg: '#FFC7CE' },
+  fill: { pattern: FillPattern.Solid, foreground: '#FFC7CE', background: '#FFC7CE' },
 })
 ws.addCfRule({
   ranges: 'A1:J100',
@@ -155,7 +155,7 @@ from formulon import CfTimePeriodRuleInput, DatePeriod, DxfInput, Fill, FillPatt
 with Workbook.create_default() as wb:
     ws = wb[0]
     dxf_index = wb.ooxml.add_dxf(DxfInput(
-        fill=Fill(pattern=FillPattern.SOLID, fg="#FFC7CE", bg="#FFC7CE"),
+        fill=Fill(pattern=FillPattern.SOLID, foreground="#FFC7CE", background="#FFC7CE"),
     ))
     ws.add_cf_rule(CfTimePeriodRuleInput(
         ranges="A1:J100", time_period=DatePeriod.TODAY, dxf_index=dxf_index,
@@ -168,7 +168,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-`ws.getEffectiveStyle()` does not include conditional formatting. A host that renders cells applies the matched differential format over the effective style itself.
+`ws.ooxml.getEffectiveStyle()` does not include conditional formatting. A host that renders cells applies the matched differential format over the effective style itself.
 
 ## Color scales, data bars, and icon sets
 
@@ -208,8 +208,8 @@ ws.addCfRule({
 for (const cell of ws.evaluateCfRange(ranges)) {
   const parts = cell.matches.map((m) => {
     if (m.kind === CfMatchKind.ColorScale) {
-      const { rgb } = m.color
-      return `rgb(${(rgb >>> 16) & 255},${(rgb >>> 8) & 255},${rgb & 255})`
+      const { argb } = m.color
+      return `rgb(${(argb >>> 16) & 255},${(argb >>> 8) & 255},${argb & 255})`
     }
     if (m.kind === CfMatchKind.DataBar) return `bar ${m.bar.lengthPct.toFixed(1)}%`
     return `icon ${m.icon.index}`
@@ -248,7 +248,7 @@ with Workbook.create_default() as wb:
 
     for cell in ws.evaluate_cf_range(ranges):
         color, bar, icon = (m for m in cell.matches if m.kind != CfMatchKind.DIFFERENTIAL_FORMAT)
-        r, g, b = (color.color.rgb >> 16) & 255, (color.color.rgb >> 8) & 255, color.color.rgb & 255
+        r, g, b = (color.color.argb >> 16) & 255, (color.color.argb >> 8) & 255, color.color.argb & 255
         print(cell.row, (r, g, b), round(bar.bar.length_pct, 1), icon.icon.index)
     # 0 (248, 105, 107) 10.0 0
     # 1 (198, 133, 112) 36.7 1
@@ -287,7 +287,7 @@ let bytes
   using wb = formulon.Workbook.createDefault()
   const ws = wb.sheet(0)
   const dxfIndex = wb.ooxml.addDxf({
-    fill: { pattern: FillPattern.Solid, fg: '#C6EFCE', bg: '#C6EFCE' },
+    fill: { pattern: FillPattern.Solid, foreground: '#C6EFCE', background: '#C6EFCE' },
   })
   ws.addCfRule({ ranges: 'A1:A10', type: CfRuleType.TimePeriod, timePeriod: DatePeriod.Today, dxfIndex })
   ws.addCfRule({ ranges: 'A1:A10', type: CfRuleType.DuplicateValues, dxfIndex })
@@ -298,7 +298,7 @@ using loaded = formulon.Workbook.load(bytes)
 const lws = loaded.sheet(0)
 const rules = lws.listCfRules()
 console.log(rules.map((r) => `${formulon.enumName(CfRuleType, r.type)}:${r.priority}:${r.dxfIndex}`)) // [ 'TimePeriod:1:0', 'DuplicateValues:2:0' ]
-console.log(loaded.ooxml.getDxf(rules[0].dxfIndex).fill.bg.rgb.toString(16)) // ffc6efce
+console.log(loaded.ooxml.getDxf(rules[0].dxfIndex).fill.background.argb.toString(16)) // ffc6efce
 
 lws.removeCfRule(0)
 console.log(lws.listCfRules().map((r) => formulon.enumName(CfRuleType, r.type))) // [ 'DuplicateValues' ]
@@ -312,7 +312,7 @@ from formulon import (CfPlainRuleInput, CfRuleType, CfTimePeriodRuleInput, DateP
 with Workbook.create_default() as wb:
     ws = wb[0]
     dxf_index = wb.ooxml.add_dxf(DxfInput(
-        fill=Fill(pattern=FillPattern.SOLID, fg="#C6EFCE", bg="#C6EFCE"),
+        fill=Fill(pattern=FillPattern.SOLID, foreground="#C6EFCE", background="#C6EFCE"),
     ))
     ws.add_cf_rule(CfTimePeriodRuleInput(ranges="A1:A10", time_period=DatePeriod.TODAY, dxf_index=dxf_index))
     ws.add_cf_rule(CfPlainRuleInput(ranges="A1:A10", type=CfRuleType.DUPLICATE_VALUES, dxf_index=dxf_index))
@@ -322,7 +322,7 @@ with Workbook.load(data) as loaded:
     lws = loaded[0]
     rules = lws.list_cf_rules()
     print([(enum_name(CfRuleType, r.type), r.priority, r.dxf_index) for r in rules])  # [('TIME_PERIOD', 1, 0), ('DUPLICATE_VALUES', 2, 0)]
-    print(hex(loaded.ooxml.get_dxf(rules[0].dxf_index).fill.bg.rgb))  # 0xffc6efce
+    print(hex(loaded.ooxml.get_dxf(rules[0].dxf_index).fill.background.argb))  # 0xffc6efce
 
     lws.remove_cf_rule(0)
     print([enum_name(CfRuleType, r.type) for r in lws.list_cf_rules()])  # ['DUPLICATE_VALUES']

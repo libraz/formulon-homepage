@@ -9,6 +9,9 @@
 //           docstrings of the public module functions and of the Workbook,
 //           Sheet and handle classes
 //   c       $FORMULON_SRC/src/c_api/formulon_c.h (every FM_API declaration)
+//   ledger  $FORMULON_SRC/tools/api/names.yaml (the public-name ledger); the symbol
+//           index joins the JavaScript, Python and C names of one ledger entry
+//           into one row
 //
 // Every WASM and Python symbol names the object it belongs to (Formulon,
 // Workbook, Sheet or a handle class): `owner` holds the object and `name`
@@ -33,6 +36,7 @@ const REPOSITORY = 'https://github.com/libraz/formulon'
 const WASM_DTS = 'src/wasm/formulon.d.ts'
 const PY_DIR = 'packages/python/formulon'
 const C_HEADER = 'src/c_api/formulon_c.h'
+const LEDGER = 'tools/api/names.yaml'
 const SOURCE_FILES = {
   wasm: [WASM_DTS],
   python: [
@@ -101,7 +105,7 @@ const FAMILIES = [
   {
     id: 'sheets',
     match:
-      /^(add|remove|rename|move|copy)_sheet$|^list_sheets$|^has_sheet$|^sheet$|^(get_)?sheet_(count|name|index)$|^(insert|delete)_(rows|cols|columns)$|active_sheet$|^(name|index|workbook|rename|move)$/
+      /^(add|remove|rename|move|copy)_sheet$|^list_sheets$|^has_sheet$|^sheet$|^(get_)?sheet_(count|name|index)$|^(insert|delete)_(rows|cols|columns|cells)$|active_sheet$|^(name|index|workbook|rename|move)$/
   },
   {
     id: 'cells',
@@ -621,11 +625,14 @@ function generate(commit) {
       commit,
       files: SOURCE_FILES
     },
-    surfaces: {
-      wasm: finish(parseWasm(commit)),
-      python: finish(parsePython(commit)),
-      c: finish(parseC(commit))
-    }
+    surfaces: joinLedger(
+      {
+        wasm: finish(parseWasm(commit)),
+        python: finish(parsePython(commit)),
+        c: finish(parseC(commit))
+      },
+      parseLedger(commit)
+    )
   }
 }
 
@@ -643,6 +650,7 @@ function diffSurface(surface, ours, theirs) {
     if (old.family !== e.family)
       out.push(`~ ${surface}: ${e.name} family ${old.family} -> ${e.family}`)
     if (old.summary !== e.summary) out.push(`~ ${surface}: ${e.name} summary changed`)
+    if (old.ledger !== e.ledger) out.push(`~ ${surface}: ${e.name} ledger entry changed`)
   }
   if (!out.length && JSON.stringify(ours) !== JSON.stringify(theirs))
     out.push(`~ ${surface}: order changed`)
@@ -755,7 +763,7 @@ const INDEX_TEXT = {
     description:
       'Every WASM, Python and C symbol of the Formulon API in one alphabetical table, with its counterparts on the other surfaces and a link to its reference section.',
     title: 'Symbol index',
-    lead: 'Every symbol of the three generated references in one alphabetical table. A row lists the JavaScript name, the Python name and the C function that do the same job, each linking to its section in the reference. A blank cell means the surface has no counterpart. The table is generated with the references from the same source revision.',
+    lead: 'Every symbol of the three generated references in one alphabetical table. A row lists the JavaScript name, the Python name and the C function that do the same job, each linking to its section in the reference. A blank cell means the surface has no counterpart; a C function has a row of its own only when it is C-only. Rows are joined through the public-name ledger, so one operation is one row. The table is generated with the references from the same source revision.',
     columns: ['Symbol', 'JavaScript', 'Python', 'C', 'Description'],
     prefix: '/api'
   },
@@ -763,7 +771,7 @@ const INDEX_TEXT = {
     description:
       'Formulon API の WASM・Python・C のシンボルを英字順の 1 つの表に並べ、他のサーフェスでの対応名と、リファレンスの該当の節へのリンクを載せた索引です。',
     title: 'シンボル索引',
-    lead: '生成される 3 つのリファレンスのシンボルを、英字順の 1 つの表にまとめています。1 行に、同じ働きをする JavaScript の名前、Python の名前、C の関数を並べ、それぞれリファレンスの該当の節にリンクしています。空欄は、そのサーフェスに対応するシンボルがないことを表します。表はリファレンスと同じソースのリビジョンから生成します。',
+    lead: '生成される 3 つのリファレンスのシンボルを、英字順の 1 つの表にまとめています。1 行に、同じ働きをする JavaScript の名前、Python の名前、C の関数を並べ、それぞれリファレンスの該当の節にリンクしています。空欄は、そのサーフェスに対応するシンボルがないことを表し、C の関数が単独の行になるのは C 専用の場合だけです。行は公開名の台帳を通して結合するため、1 つの操作は 1 行になります。表はリファレンスと同じソースのリビジョンから生成します。',
     columns: ['シンボル', 'JavaScript', 'Python', 'C', '説明'],
     prefix: '/ja/api'
   }
@@ -786,6 +794,102 @@ function familyAnchors(surface, locale) {
 const bare = (name) => name.slice(name.lastIndexOf('.') + 1)
 const cell = (text) => text.replace(/\|/g, '\\|')
 
+/**
+ * Reads the entries of the name ledger that name a callable: `c`, `js` and `py` of one entry are
+ * the same operation on the three surfaces. Only the scalar keys of each entry are read.
+ */
+function parseLedger(commit) {
+  const entries = []
+  let current = null
+  let inEntries = false
+  for (const line of readSource(commit, LEDGER).split('\n')) {
+    if (!inEntries) {
+      inEntries = line === 'entries:'
+      continue
+    }
+    const head = line.match(/^  ([\w.]+):\s*$/)
+    if (head) {
+      current = { id: head[1] }
+      entries.push(current)
+      continue
+    }
+    const field = current && line.match(/^    (\w+): (.*?)\s*$/)
+    if (!field) continue
+    const [, key, value] = field
+    if (['kind', 'scope', 'namespace', 'c', 'js', 'py'].includes(key)) current[key] = value
+    else if (key === 'surfaces') current.surfaces = value.replace(/[[\]\s]/g, '').split(',')
+    else if (key === 'handle')
+      current.handle = Object.fromEntries(
+        [...value.matchAll(/\b(class|js|py): (\w+|\[[^\]]*\])/g)].map((m) => [
+          m[1],
+          m[2].startsWith('[') ? m[2].slice(1, -1).split(/,\s*/) : m[2]
+        ])
+      )
+  }
+  return entries.filter((e) => ['op', 'list', 'factory', 'free'].includes(e.kind))
+}
+
+/** The objects a ledger entry's JavaScript and Python members belong to; empty for a C-only scope. */
+function ledgerOwners(entry) {
+  if (entry.handle?.class) return [entry.handle.class].flat()
+  if (entry.namespace === 'ooxml') return [entry.scope === 'sheet' ? 'SheetOoxml' : 'WorkbookOoxml']
+  const owner = { sheet: 'Sheet', workbook: 'Workbook', process: 'Formulon' }[entry.scope]
+  return owner ? [owner] : []
+}
+
+/** The method a handle class publishes for a raw op name: the class words leave the name (`getPivotField` is `Pivot.getField`). */
+function handleMember(raw, owner, style) {
+  if (!raw) return raw
+  const words = style === 'camel' ? raw.split(/(?=[A-Z])/) : raw.split('_')
+  // A drawing subclass shares the ledger's `drawing` words.
+  for (const cls of [snake(owner).split('_'), ['drawing']]) {
+    const at = words.findIndex((_, i) => cls.every((w, j) => (words[i + j] ?? '').toLowerCase() === w))
+    if (at < 0) continue
+    const rest = [...words.slice(0, at), ...words.slice(at + cls.length)]
+    if (rest.length === 1 && rest[0].toLowerCase() === 'get')
+      return style === 'camel' ? 'getProperties' : 'get_properties'
+    return style === 'camel' ? rest.join('') : rest.join('_')
+  }
+  return raw
+}
+
+/** Maps `owner:name` of each binding symbol, and each C function, to the ledger entry that names it. */
+function ledgerIndex(entries) {
+  const byJs = new Map()
+  const byPy = new Map()
+  const byC = new Map()
+  const put = (map, key, e) => {
+    if (!map.has(key) || (e.c && !map.get(key).c)) map.set(key, e)
+  }
+  for (const e of entries) {
+    if (e.c) byC.set(e.c, e)
+    if ((e.surfaces ?? []).every((x) => x === 'c')) continue
+    for (const owner of ledgerOwners(e)) {
+      const handled = !!e.handle
+      const js = handled ? (e.handle.js ?? handleMember(e.js, owner, 'camel')) : e.js
+      const py = handled ? (e.handle.py ?? handleMember(e.py, owner, 'snake')) : e.py
+      if (js) put(byJs, `${owner}:${bare(js)}`, e)
+      if (py) put(byPy, `${owner}:${bare(py)}`, e)
+    }
+  }
+  return { byJs, byPy, byC }
+}
+
+/** Tags every symbol with the id of the ledger entry that names it, so one entry is one index row. */
+function joinLedger(surfaces, entries) {
+  const { byJs, byPy, byC } = ledgerIndex(entries)
+  const tag = (list, lookup) =>
+    list.map((e) => {
+      const entry = lookup(e)
+      return entry ? { ...e, ledger: entry.id } : e
+    })
+  return {
+    wasm: tag(surfaces.wasm, (e) => byJs.get(`${e.owner}:${bare(e.name)}`)),
+    python: tag(surfaces.python, (e) => byPy.get(`${e.owner}:${bare(e.name)}`)),
+    c: tag(surfaces.c, (e) => byC.get(e.name))
+  }
+}
+
 function renderIndex(doc, locale) {
   const t = INDEX_TEXT[locale]
   const link = (surface, entry) => {
@@ -795,43 +899,26 @@ function renderIndex(doc, locale) {
   const anchors = Object.fromEntries(
     ['wasm', 'python', 'c'].map((surface) => [surface, familyAnchors(surface, locale)])
   )
-  const c = new Map(doc.surfaces.c.map((e) => [e.name, e]))
-  const python = new Map()
-  for (const e of doc.surfaces.python) if (!python.has(e.name)) python.set(e.name, e)
-  const cPrefix = { Formulon: 'fm_', Workbook: 'fm_workbook_', Sheet: 'fm_sheet_' }
   const rows = new Map()
-  const rowOf = (key) => {
-    if (!rows.has(key)) rows.set(key, { sort: key.toLowerCase() })
+  const rowOf = (key, label) => {
+    if (!rows.has(key)) rows.set(key, { sort: key.toLowerCase(), label })
     return rows.get(key)
   }
+  // A row is one ledger entry; a symbol the ledger does not name stands alone.
+  const keyOf = (e, fallback) => (e.ledger ? `ledger:${e.ledger}` : fallback)
   for (const e of doc.surfaces.wasm) {
-    const row = rowOf(`${e.owner}:${e.name}`)
-    row.label = bare(e.name)
+    const row = rowOf(keyOf(e, `js:${e.owner}:${e.name}`), bare(e.name))
     row.wasm ??= e
     row.summary ||= e.summary
-    const py = python.get(e.name.slice(0, e.name.length - bare(e.name).length) + snake(bare(e.name)))
-    if (py) {
-      row.python = py
-      row.pyKey = `${e.owner}:${py.name}`
-    }
-    const cName = cPrefix[e.owner] && `${cPrefix[e.owner]}${snake(bare(e.name))}`
-    if (cName && c.has(cName)) row.c = c.get(cName)
   }
-  const claimed = new Set([...rows.values()].map((r) => r.pyKey))
   for (const e of doc.surfaces.python) {
-    if (claimed.has(`${e.owner}:${e.name}`)) continue
-    const row = rowOf(`py:${e.owner}:${e.name}`)
-    row.label = bare(e.name)
-    row.python = e
+    const row = rowOf(keyOf(e, `py:${e.owner}:${e.name}`), bare(e.name))
+    row.python ??= e
     row.summary ||= e.summary
-    claimed.add(`${e.owner}:${e.name}`)
   }
-  const claimedC = new Set([...rows.values()].map((r) => r.c?.name))
   for (const e of doc.surfaces.c) {
-    if (claimedC.has(e.name)) continue
-    const row = rowOf(`c:${e.name}`)
-    row.label = e.name
-    row.c = e
+    const row = rowOf(keyOf(e, `c:${e.name}`), e.name)
+    row.c ??= e
     row.summary ||= e.summary
   }
   const lines = [

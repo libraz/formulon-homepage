@@ -155,7 +155,7 @@ for cell in layout.cells:
 | --- | --- |
 | コンパクト・表形式・アウトライン形式 | `setReportLayout`、`getReportLayout`（Python は `set_report_layout`） |
 | 総計、名前、配置先 | `updateGrandTotals`、`rename`、`setAnchor` |
-| フィールドの配置と順序 | `setFieldAxis`、`setRowFieldOrder`、`setColumnFieldOrder` |
+| フィールドの配置と順序 | `setFieldAxis`、`setRowFieldOrder`、`setColumnFieldOrder`、`setPageFieldOrder` |
 | 並べ替え | `setFieldSort` |
 | 小計 | `setFieldSubtotalFunctions`、`updateField(field, { subtotalTop })` |
 | フィールドのプロパティ | `updateField(field, { customName, numberFormat, defaultSubtotal, insertBlankRow, fillDownLabels, showAll, subtotalTop, sortOrder, sortByField, showDetail })`（Python は `update_field(field, custom_name=…)`） |
@@ -175,11 +175,13 @@ for cell in layout.cells:
 | 定義をレコードで | `pivot.getProperties()`（`PivotProperties`: `name`、`cacheId`、`reportLayout`、`grandTotals`、`styleOptions`） | `pivot.get_properties()` |
 | 総計 | `getGrandTotals`（`rows`、`columns`） | `get_grand_totals` |
 | テーブルスタイル | `getStyleOptions` | `get_style_options` |
-| 軸の順序 | `getRowFieldOrder`、`getColumnFieldOrder` | `get_row_field_order`、`get_column_field_order` |
+| 軸の順序 | `getRowFieldOrder`、`getColumnFieldOrder`、`getPageFieldOrder` | `get_row_field_order`、`get_column_field_order`、`get_page_field_order` |
 | フィールドとアイテム | `listFields`、`getField`、`listFieldItems`、`getFieldItem` | `list_fields`、`get_field`、`list_field_items`、`get_field_item` |
 | データフィールド | `listDataFields`、`getDataField` | `list_data_fields`、`get_data_field` |
 | フィルター | `listFilters`、`getFilter` | `list_filters`、`get_filter` |
 | キャッシュのセル | `cache.getRecordValue(recordIndex, fieldIndex)` | `cache.get_record_value` |
+
+`getPageFieldOrder()` と `setPageFieldOrder(indices)`（Python は `get_page_field_order`、`set_page_field_order`）は、行と列の順序と同じ方法でページ軸のフィールドを読み書きします。Values レベルはここでは `InvalidArgument` で、保存したファイルにはこの順序でページフィールドが並びます。
 
 `pivot.listFields()` は、各フィールドの `axis`（どの軸にも置かれていなければ `null`）、並べ替え、表示形式、日付グループ、小計を返します。`defaultSubtotal` / `default_subtotal` は自動小計を表示するかどうかで、カスタムの集計関数があるときは常に `false` です。`subtotalFns` / `subtotal_fns` はそれらの関数を `PivotAggregation` の昇順で並べたものです。`pivot.listDataFields()` は `PivotDataFieldInput` と同じメンバーを返し、未設定の `showAsBaseField` / `showAsBaseItem` は `null` です。
 

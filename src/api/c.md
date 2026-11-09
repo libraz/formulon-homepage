@@ -37,8 +37,8 @@ int main(void) {
 
   status = fm_sheet_set_formula(wb, 0, 0, 0, "=SUM(1,2,3)");
   if (status == FM_STATUS_OK) status = fm_sheet_get_value(wb, 0, 0, 0, &value);
-  if (status == FM_STATUS_OK && value.kind == FM_VAL_NUMBER) printf("%.0f\n", value.u.number);
-  if (status == FM_STATUS_OK) status = fm_workbook_save(wb, &bytes, &len);
+  if (status == FM_STATUS_OK && value.kind == FM_VALUE_KIND_NUMBER) printf("%.0f\n", value.u.number);
+  if (status == FM_STATUS_OK) status = fm_workbook_save(wb, FM_WORKBOOK_FORMAT_XLSX, &bytes, &len);
   if (status != FM_STATUS_OK) report_failure("workbook operation", status);
 
   /* Write `bytes[0..len]` wherever the host stores the .xlsx file. */
@@ -66,7 +66,16 @@ name.local_sheet_id = -1; /* workbook scope */
 fm_status_t status = fm_workbook_set_defined_name(wb, &name);
 ```
 
-A patch record carries one `<key>_op` member per key beside the value: `FM_CHART_PATCH_OP_KEEP` (0) leaves the key alone, `FM_CHART_PATCH_OP_SET` writes the value, and `FM_CHART_PATCH_OP_CLEAR` removes it, which only a key that can be cleared accepts (`FM_STATUS_INVALID_ARGUMENT` otherwise). A zero-initialized patch changes nothing, and every key is checked before any is applied. `fm_pivot_field_patch_t`, `fm_pivot_item_patch_t` and the chart patches work this way.
+A cell rectangle is one value type everywhere, `fm_cell_rect_t` (`first_row`, `first_col`, `last_row`, `last_col`, inclusive and 0-based); inverted or out-of-grid corners are rejected rather than normalised. An optional boolean in a `_spec_t` input is an `fm_tristate_t`: `FM_TRISTATE_DEFAULT` (0) is Excel's default, `FM_TRISTATE_FALSE` is 1 and `FM_TRISTATE_TRUE` is 2. Read records and `_patch_t` booleans stay `int32_t` 0 or 1.
+
+A patch record carries one `<key>_op` member per key beside the value: `FM_PATCH_OP_KEEP` (0) leaves the key alone, `FM_PATCH_OP_SET` writes the value, and `FM_PATCH_OP_CLEAR` removes it, which only a key that can be cleared accepts (`FM_STATUS_INVALID_ARGUMENT` otherwise). A zero-initialized patch changes nothing, and every key is checked before any is applied. Every `_patch_t` record (`fm_iterative_settings_patch_t`, `fm_page_setup_patch_t`, `fm_sheet_view_patch_t`, `fm_sheet_format_defaults_patch_t`, `fm_pivot_field_patch_t`, `fm_pivot_item_patch_t`, `fm_chart_series_patch_t` and the rest) works this way:
+
+```c
+fm_iterative_settings_patch_t p = FM_STRUCT_INIT(fm_iterative_settings_patch_t);
+p.max_iterations_op = FM_PATCH_OP_SET;
+p.max_iterations = 500;               /* the other fields stay FM_PATCH_OP_KEEP (0) */
+fm_status_t status = fm_workbook_update_iterative(wb, &p);
+```
 
 A `struct_size` below the library's first layout of the record returns `FM_STATUS_INVALID_ARGUMENT`. A larger one is read and written only as far as the library knows the record, and the library never rewrites an output's `struct_size`. A record may gain fields only at its end. Every other struct (coordinates, `fm_value_t`, `fm_color_t`, rectangles, array elements, and structs embedded by value) is a value type and is frozen: it never gains, loses or reorders a field.
 
@@ -91,7 +100,7 @@ The per-family contracts follow from these words:
 | Value | Lifetime |
 | --- | --- |
 | `fm_workbook_t *` | owned (until `fm_workbook_destroy`); `NULL` is allowed. |
-| Byte buffers from `fm_workbook_save`, `fm_workbook_save_as`, `fm_workbook_save_with_diagnostics`, `fm_sheet_snapshot_range_xfs`, `fm_sheet_snapshot_drawing` | owned (until `fm_buffer_destroy`), never `free()` or `delete[]`. |
+| Byte buffers from `fm_workbook_save`, `fm_workbook_save_with_diagnostics`, `fm_sheet_snapshot_range_xfs`, `fm_sheet_snapshot_drawing` | owned (until `fm_buffer_destroy`), never `free()` or `delete[]`. |
 | `fm_value_t.u.text` and text getters | transient: copy before another successful read, any mutation, or handle destruction. |
 | Error message and context, `fm_localize_formula` / `fm_canonicalize_formula` results | transient: thread-local, valid until the next API call (or call to either function) on that thread. |
 | `fm_get_version()`, `fm_get_status_name()`, `fm_get_error_display_name()`, function names, locale facts | static. |
@@ -103,9 +112,13 @@ Every call that returns an owned handle or buffer sets the output to `NULL` (and
 
 ## Errors and threads
 
-Cell-level Excel errors such as `#DIV/0!` are values (`FM_VAL_ERROR`), not failed statuses. A non-zero `fm_status_t` reports a host-side failure such as invalid input, an invalid handle, or an I/O error. A value read recalculates first in Auto mode, so it can also return a recalculation status (`FM_STATUS_GRAPH_*`, 4000-4006), including `FM_STATUS_GRAPH_RECALC_REENTRANT` (4005) when called from inside a progress callback; cells the failed calculation did not finish stay dirty, so the next read tries again. Read `fm_get_last_error_message()` and `fm_get_last_error_context()` before making another API call on the same thread; both views are thread-local and overwritten by that next call.
+Cell-level Excel errors such as `#DIV/0!` are values (`FM_VALUE_KIND_ERROR`), not failed statuses. A non-zero `fm_status_t` reports a host-side failure such as invalid input, an invalid handle, or an I/O error. A value read recalculates first in Auto mode, so it can also return a recalculation status (`FM_STATUS_GRAPH_*`, 4000-4006), including `FM_STATUS_GRAPH_RECALC_REENTRANT` (4005) when called from inside a progress callback; cells the failed calculation did not finish stay dirty, so the next read tries again. Read `fm_get_last_error_message()` and `fm_get_last_error_context()` before making another API call on the same thread; both views are thread-local and overwritten by that next call.
 
 Text arguments and struct text fields must be well-formed UTF-8. A surrogate code point, an overlong form, or a truncated sequence returns `FM_STATUS_BINDING_UTF8ENCODING_ERROR` (7002) and leaves the workbook unchanged; a binding that holds UTF-16 text replaces a lone surrogate with U+FFFD before the call. Index, count, and outline-level arguments are range-checked before anything changes: an outline level above 7, an `xf_index` outside the cell-XF table, and hiding or removing the only visible sheet return `FM_STATUS_INVALID_ARGUMENT`. Every binding reports the same statuses. The binding range 7000-7004 holds the invalid-handle, null-pointer, UTF-8, callback and WASM-initialization statuses; the command line reports its own failures through its exit code instead of through statuses. Row and column inserts and deletes that cut through a data table, a legacy array block, or a PivotTable, or that would push one of them or a table past the grid edge, return `FM_STATUS_PRECONDITION_FAILED`, as does a cell write into a data table's result range.
+
+An argument is refused by what it addresses, in a fixed order: the handle, then the top-level pointers, then the sheet index, then the remaining arguments. A sheet index past the last sheet returns `FM_STATUS_SHEET_INDEX_OUT_OF_RANGE` (10), an index past the end of any other collection `FM_STATUS_INDEX_OUT_OF_RANGE` (13), and a coordinate or quantity outside its limit `FM_STATUS_INVALID_ARGUMENT`. A NULL top-level pointer returns `FM_STATUS_BINDING_NULL_POINTER`; a NULL pointer or string inside a record where a value is required returns `FM_STATUS_INVALID_ARGUMENT`. The message of an argument error leads with the C parameter or field (`max_iterations must be in 1..32767`) and names no function; it is for display, not comparison, and a successful call leaves `fm_get_last_error_message()` empty. A read by natural key (a defined name, a hyperlink, a person) reports a missing key as `out_present = 0`, while removing a record by a key that does not exist returns `FM_STATUS_NOT_FOUND`.
+
+An argument is refused by what it addresses, in a fixed order: the handle, then the top-level pointers, then the sheet index, then the remaining arguments. A sheet index past the last sheet returns `FM_STATUS_SHEET_INDEX_OUT_OF_RANGE` (10), an index past the end of any other collection `FM_STATUS_INDEX_OUT_OF_RANGE` (13), and a coordinate or quantity outside its limit `FM_STATUS_INVALID_ARGUMENT`. A NULL top-level pointer returns `FM_STATUS_BINDING_NULL_POINTER`; a NULL pointer or string inside a record where a value is required returns `FM_STATUS_INVALID_ARGUMENT`. The message of an argument error leads with the C parameter or field (`max_iterations must be in 1..32767`) and names no function; it is for display, not comparison, and a successful call leaves `fm_get_last_error_message()` empty. A read by natural key (a defined name, a hyperlink, a person) reports a missing key as `out_present = 0`, while removing a record by a key that does not exist returns `FM_STATUS_NOT_FOUND`.
 
 A workbook handle belongs to one external caller thread at a time. Do not concurrently read, mutate, or recalculate the same handle. `fm_workbook_recalc_parallel()` may create internal worker threads for one call, but it does not make independent calls on that handle safe. Separate handles can be driven concurrently.
 
@@ -135,13 +148,13 @@ Statuses 1002, 1008, 1011 and 1012 are never returned for a syntax failure.
 
 `fm_workbook_get_profile_id()` and `fm_workbook_set_profile_id()` read and select the Excel profile by its id string (`{mac,win}-365-<locale>`, 28 ids); the getter's pointer is static. Every colour field of a record is an `fm_color_t` (`kind`, `argb` as AARRGGBB, `theme`, `tint`, `indexed`); a theme, indexed or auto colour is a selector that `fm_workbook_resolve_color` renders.
 
-`fm_workbook_get_iterative()` fills an `fm_iterative_settings_info_t` with `enabled`, `max_iterations`, and `max_change`; `fm_workbook_update_iterative()` takes an `fm_iterative_settings_patch_t` in which a negative field keeps its setting, clamps the iteration cap to `32767`, and the getter reports the clamped value. `fm_workbook_set_pinned_now()` pins the clock to an `fm_civil_time_t`, and passing `NULL` releases it. `fm_sheet_set_visibility()` accepts `FM_SHEET_VISIBLE`, `FM_SHEET_HIDDEN`, or `FM_SHEET_VERY_HIDDEN`, and `fm_sheet_get_visibility()` reads the three-state value. `fm_sheet_get_view()` fills an `fm_sheet_view_info_t`.
+`fm_workbook_get_iterative()` fills an `fm_iterative_settings_info_t` with `enabled`, `max_iterations`, and `max_change`; `fm_workbook_update_iterative()` takes an `fm_iterative_settings_patch_t` in which a field with `FM_PATCH_OP_KEEP` (the zero value) keeps its setting and `FM_PATCH_OP_SET` writes it; `max_iterations` must be 1..32767, and 0 or a larger value returns `FM_STATUS_INVALID_ARGUMENT` instead of being clamped. `fm_workbook_set_pinned_now()` pins the clock to an `fm_civil_time_t`, and passing `NULL` releases it. `fm_sheet_set_visibility()` accepts `FM_SHEET_VISIBILITY_VISIBLE`, `FM_SHEET_VISIBILITY_HIDDEN`, or `FM_SHEET_VISIBILITY_VERY_HIDDEN`, and `fm_sheet_get_visibility()` reads the three-state value. `fm_sheet_get_view()` fills an `fm_sheet_view_info_t`, and `fm_sheet_update_view()` takes an `fm_sheet_view_patch_t`; an unfrozen split is `split_x_twips` / `split_y_twips` (its position in twips, `0` for no split on that axis).
 
 Typed worksheet print setters cover page setup, margins, print options, header/footer, print area, print titles, and manual row/column breaks (`fm_sheet_update_page_setup`, which carries the fit-to-page flag, `fm_sheet_update_page_margins`, `fm_sheet_update_print_options`, `fm_sheet_update_header_footer`, `fm_sheet_set_print_area`, `fm_sheet_set_print_titles`, `fm_sheet_set_row_break`, and `fm_sheet_set_column_break`). `fm_sheet_get_print_options` and `fm_sheet_get_header_footer` read the print options and the header and footer back. The `_xml` setters (`fm_sheet_set_page_setup_xml` and its siblings) validate well-formed, bounded fragments before storing them. `fm_sheet_set_range_xf_index()` applies one style XF index over an inclusive rectangle and materializes styled blank cells.
 
 `fm_sheet_add_pivot_field_item_by_cache_index()` addresses a manual-filter item by its cache shared-item index. It is the form that can express a blank pivot member; the label-based `fm_sheet_add_pivot_field_item()` cannot identify that member with an empty string.
 
-A pivot `number_format` (`fm_pivot_field_spec_t`, the data-field spec and the pivot field setters) is a number-format code such as `0.00%`. A string of digits is read as a format code too, not as a number-format id.
+A pivot `number_format` (`fm_pivot_data_field_t` and `fm_pivot_field_patch_t`) is a number-format code such as `0.00%`. A string of digits is read as a format code too, not as a number-format id.
 
 A table or pivot index changes when others are added or removed. `fm_sheet_get_table_runtime_id` and `fm_sheet_get_pivot_runtime_id` return an id that stays with the object for the life of the workbook handle (non-zero, never reused, not saved), and `fm_workbook_resolve_table_runtime_id` and `fm_sheet_resolve_pivot_runtime_id` map it back to the current index, returning `FM_STATUS_NOT_FOUND` once the object is gone.
 
@@ -151,7 +164,7 @@ External workbook references are metadata and cached-value inputs. The XLSX and 
 
 A binding that mirrors a record in an FFI layout takes the field order, sizes and padding from `formulon_c.h`, which is authoritative. A record's `struct_size` covers the layout the client was compiled against, so a client built against an older header keeps working with a newer library; a value type's layout never changes. `fm_locale_facts_info_t` carries `collation_measured`, which distinguishes measured text collation from other locale facts.
 
-`fm_sheet_format_defaults_t` has `default_column_width_chars`, `default_row_height_pt`, `base_column_width_chars`, `has_default_column_width_chars`, `has_default_row_height_pt`, `custom_height`, `zero_height`, and then `effective_default_column_width_chars` and `effective_default_row_height_pt`. Column widths are stored widths with the column padding included, as `<col width>` holds them, and heights are points. `fm_sheet_get_format_defaults()` fills the effective fields using either the stored defaults or the values derived from `base_column_width_chars` and the Normal font (Calibri 11 with base width 8 stores `9.140625`, shown as 8.43, and the row height is `102/7` points); `fm_sheet_update_format_defaults()` ignores those two effective fields and rejects negative, NaN, or infinite stated values.
+`fm_sheet_format_defaults_t` has `default_column_width_chars`, `default_row_height_pt`, `base_column_width_chars`, `has_default_column_width_chars`, `has_default_row_height_pt`, `custom_height`, `zero_height`, and then `effective_default_column_width_chars` and `effective_default_row_height_pt`. Column widths are stored widths with the column padding included, as `<col width>` holds them, and heights are points. `fm_sheet_get_format_defaults()` fills the effective fields using either the stored defaults or the values derived from `base_column_width_chars` and the Normal font (Calibri 11 with base width 8 stores `9.140625`, shown as 8.43, and the row height is `102/7` points); `fm_sheet_update_format_defaults()` takes an `fm_sheet_format_defaults_patch_t` (a `_op` member beside each of `default_column_width_chars`, `default_row_height_pt`, `base_column_width_chars`, `custom_height` and `zero_height`) and rejects negative, NaN, or infinite stated values; the effective fields are output only.
 
 Function metadata is structural and locale-invariant. Use the profile-based helpers when a host needs Excel's display spelling:
 
@@ -162,7 +175,7 @@ const char* canonical = NULL;
 const char* shown = NULL;
 const char* stored = NULL;
 char shown_copy[256];
-fm_locale_facts_info_t facts = {0};
+fm_locale_facts_info_t facts = FM_STRUCT_INIT(fm_locale_facts_info_t);
 
 fm_localize_function_name("SUM", "mac-365-de_DE", &localized);        /* "SUMME" */
 fm_canonicalize_function_name(localized, "mac-365-de_DE", &canonical); /* "SUM" */
@@ -175,11 +188,11 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 
 All five functions take a profile id, not a numeric locale code. `fm_locale_facts_info_t` reports separators, Boolean names, date order, currency, `measured`, and the separate `collation_measured` flag; only `mac-*` profiles have measured text collation.
 
-`fm_compare_text(a, b, strength, profile_id, &order)` writes `-1`, `0`, or `1` for two UTF-8 texts under `FM_COLLATION_COMPARE`, `FM_COLLATION_DYNAMIC`, or `FM_COLLATION_CLASSIC_EXACT`. `fm_get_collation_classes(values, count, strength, profile_id, class_ids, &class_count)` writes one dense class id per `fm_value_t`, ascending in SORT order and meaningful only within that call. Both take the strength before the profile id, as the JavaScript and Python functions do. [Text collation](/compatibility/text-collation) defines the folds and class rules.
+`fm_compare_text(a, b, strength, profile_id, &order)` writes `-1`, `0`, or `1` for two UTF-8 texts under `FM_COLLATION_STRENGTH_COMPARE`, `FM_COLLATION_STRENGTH_DYNAMIC`, or `FM_COLLATION_STRENGTH_CLASSIC_EXACT`. `fm_get_collation_classes(values, count, strength, profile_id, class_ids, &class_count)` writes one dense class id per `fm_value_t`, ascending in SORT order and meaningful only within that call. Both take the strength before the profile id, as the JavaScript and Python functions do. [Text collation](/compatibility/text-collation) defines the folds and class rules.
 
 `fm_sheet_set_formula()` validates formula text before changing the cell. A malformed formula returns a parser status (see [Formula syntax failures](#parse-errors)) and leaves the previous formula and cached state unchanged. A malformed formula already present in an XLSX or XLSB file is loaded as stored text; recalculation exposes `#NAME?` as a cell error rather than failing the workbook load.
 
-Named styles use `fm_cell_style_t` with `name`, `style_xf_index`, `has_builtin_id`, `builtin_id`, `i_level`, `hidden`, and `custom_builtin`. Read them with `fm_workbook_get_cell_style_at()` or, by name, `fm_workbook_get_cell_style()`, and write them with `fm_workbook_set_cell_style()`. `style_xf_index` indexes the named-style `cellStyleXfs` table; `builtin_id` is `0..53` and is read only when `has_builtin_id` is set, otherwise the style is custom. `i_level` is `0..6` for the built-in `RowLevel_n` / `ColLevel_n` styles and `0` otherwise. The returned `name` is workbook-owned; the setter copies its input.
+Named styles use `fm_cell_style_t` with `name`, `style_xf_index`, `has_builtin_id`, `builtin_id`, `outline_level`, `hidden`, and `custom_builtin`. Read them with `fm_workbook_get_cell_style_at()` or, by name, `fm_workbook_get_cell_style()`, and write them with `fm_workbook_set_cell_style()`. `style_xf_index` indexes the named-style `cellStyleXfs` table; `builtin_id` is `0..53` and is read only when `has_builtin_id` is set, otherwise the style is custom. `outline_level` is `0..6` for the built-in `RowLevel_n` / `ColLevel_n` styles and `0` otherwise. The returned `name` is workbook-owned; the setter copies its input.
 
 Row and column styles (`fm_sheet_set_column_xf_index()`, `fm_sheet_set_row_xf_index()` and their `reset` counterparts), `fm_sheet_reset_cell_xf_index()`, and the `fm_sheet_get_range_xf_bases()` / `fm_sheet_get_range_xf_bases_excluding()` → `fm_sheet_remap_range_xfs()` edit with its `fm_sheet_snapshot_range_xfs()` / `fm_sheet_restore_range_xfs()` undo capture follow the rules in [Workbook operations](/workbook/operations). The snapshot is an opaque byte buffer released with `fm_buffer_destroy()`. Theme script fonts (`fm_workbook_get_theme_script_font_count()` / `_at()`, `fm_workbook_set_theme_script_font()`) follow [Presentation and geometry](/workbook/presentation).
 
