@@ -42,9 +42,9 @@ for (const [region, product, sales] of [['East', 'Widget', 10], ['West', 'Gadget
 }
 
 const pivot = ws.addPivot({ name: 'SalesSummary', cacheId: cache.cacheId, anchor: 'E1' })
-const regionField = pivot.addField({ sourceName: 'Region', axis: PivotAxis.Row })
-const productField = pivot.addField({ sourceName: 'Product', axis: PivotAxis.Row })
-const salesField = pivot.addField({ sourceName: 'Sales', axis: PivotAxis.Value })
+const regionField = pivot.addField({ fieldIndex: 'Region', axis: PivotAxis.Row })
+const productField = pivot.addField({ fieldIndex: 'Product', axis: PivotAxis.Row })
+const salesField = pivot.addField({ fieldIndex: 'Sales', axis: PivotAxis.Value })
 pivot.setRowFieldOrder([regionField, productField])
 pivot.addDataField({
   name: 'Sum of Sales', fieldIndex: salesField, aggregation: PivotAggregation.Sum,
@@ -82,9 +82,9 @@ with Workbook.create_default() as wb:
         cache.set_record_value(record, 2, sales)
 
     pivot = ws.add_pivot(PivotInput(name='SalesSummary', cache_id=cache.cache_id, anchor='E1'))
-    region_field = pivot.add_field(PivotFieldInput(source_name='Region', axis=PivotAxis.ROW))
-    product_field = pivot.add_field(PivotFieldInput(source_name='Product', axis=PivotAxis.ROW))
-    sales_field = pivot.add_field(PivotFieldInput(source_name='Sales', axis=PivotAxis.VALUE))
+    region_field = pivot.add_field(PivotFieldInput(field_index='Region', axis=PivotAxis.ROW))
+    product_field = pivot.add_field(PivotFieldInput(field_index='Product', axis=PivotAxis.ROW))
+    sales_field = pivot.add_field(PivotFieldInput(field_index='Sales', axis=PivotAxis.VALUE))
     pivot.set_row_field_order([region_field, product_field])
     pivot.add_data_field(PivotDataFieldInput(
         name='Sum of Sales', field_index=sales_field, aggregation=PivotAggregation.SUM,
@@ -149,7 +149,7 @@ for cell in layout.cells:
 
 ## 既存のピボットを設定する
 
-構造を変える設定ごとに、`Pivot` ハンドルの個別のメソッドがあります。フィールドやアイテムのプロパティは、パッチを取る `updateField` と `updateFieldItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去の形があるキー（フィールドの `customName`、`numberFormat`、`sortByField`、アイテムの `caption`）を消去します。パッチ全体を先に検査してから原子的に適用するため、拒否されたキーがあれば何も変わらず、空のパッチも何も変えません。フィールドとアイテムは、追加の呼び出しが返したインデックスで指定します。表に別名がない限り、Python では snake_case の名前を使います。
+構造を変える設定ごとに、`Pivot` ハンドルの個別のメソッドがあります。フィールドやアイテムのプロパティは、パッチを取る `updateField` と `updateFieldItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去の形があるキー（フィールドの `customName`、`numberFormat`、`sortByField`、アイテムの `caption`）を消去します。パッチ全体を先に検査してから原子的に適用するため、拒否されたキーがあれば何も変わらず、空のパッチも何も変えません。フィールドとアイテムは、追加の呼び出しが返したインデックスで指定します。フィールドの引数にはキャッシュフィールドのソース名（`'Region'`、大文字小文字は区別しません）も使え、`addField`、`addDataField` とフィルターの `fieldIndex` も同様です。表に別名がない限り、Python では snake_case の名前を使います。
 
 | 作業 | JavaScript（`pivot`） |
 | --- | --- |
@@ -157,7 +157,7 @@ for cell in layout.cells:
 | 総計、名前、配置先 | `updateGrandTotals`、`rename`、`setAnchor` |
 | フィールドの配置と順序 | `setFieldAxis`、`setRowFieldOrder`、`setColumnFieldOrder` |
 | 並べ替え | `setFieldSort` |
-| 小計 | `addFieldSubtotalFn`、`clearFieldSubtotalFns`、`updateField(field, { subtotalTop })` |
+| 小計 | `setFieldSubtotalFunctions`、`updateField(field, { subtotalTop })` |
 | フィールドのプロパティ | `updateField(field, { customName, numberFormat, defaultSubtotal, insertBlankRow, fillDownLabels, showAll, subtotalTop, sortOrder, sortByField, showDetail })`（Python は `update_field(field, custom_name=…)`） |
 | アイテムの表示・非表示 | `addFieldItem`、`updateFieldItem(field, item, { visible, showDetail, caption })`、`clearFieldItems` |
 | 値フィールド | `addDataField`、`setDataField`、`clearDataFields` |
@@ -172,13 +172,14 @@ for cell in layout.cells:
 | --- | --- | --- |
 | シート上のピボット | `ws.listPivots()`（ハンドル） | `ws.list_pivots()` |
 | 名前、キャッシュ | `pivot.name`、`pivot.getCache()` | `pivot.name`、`pivot.get_cache()` |
-| 名前とキャッシュ ID をレコードで | `pivot.getProperties()`（`PivotProperties`） | `pivot.get_properties()` |
+| 定義をレコードで | `pivot.getProperties()`（`PivotProperties`: `name`、`cacheId`、`reportLayout`、`grandTotals`、`styleOptions`） | `pivot.get_properties()` |
 | 総計 | `getGrandTotals`（`rows`、`columns`） | `get_grand_totals` |
 | テーブルスタイル | `getStyleOptions` | `get_style_options` |
 | 軸の順序 | `getRowFieldOrder`、`getColumnFieldOrder` | `get_row_field_order`、`get_column_field_order` |
-| フィールドとアイテム | `listFields`、`listFieldItems`、`getFieldItem` | `list_fields`、`list_field_items`、`get_field_item` |
-| データフィールド | `listDataFields` | `list_data_fields` |
-| フィルター | `listFilters` | `list_filters` |
+| フィールドとアイテム | `listFields`、`getField`、`listFieldItems`、`getFieldItem` | `list_fields`、`get_field`、`list_field_items`、`get_field_item` |
+| データフィールド | `listDataFields`、`getDataField` | `list_data_fields`、`get_data_field` |
+| フィルター | `listFilters`、`getFilter` | `list_filters`、`get_filter` |
+| キャッシュのセル | `cache.getRecordValue(recordIndex, fieldIndex)` | `cache.get_record_value` |
 
 `pivot.listFields()` は、各フィールドの `axis`（どの軸にも置かれていなければ `null`）、並べ替え、表示形式、日付グループ、小計を返します。`defaultSubtotal` / `default_subtotal` は自動小計を表示するかどうかで、カスタムの集計関数があるときは常に `false` です。`subtotalFns` / `subtotal_fns` はそれらの関数を `PivotAggregation` の昇順で並べたものです。`pivot.listDataFields()` は `PivotDataFieldInput` と同じメンバーを返し、未設定の `showAsBaseField` / `showAsBaseItem` は `null` です。
 
@@ -235,7 +236,7 @@ pivot.set_field_date_group(
 
 ```ts [JavaScript]
 cache.addCalculatedField('Bonus', 'Sales*0.1')
-const bonusField = pivot.addField({ sourceName: 'Bonus', axis: PivotAxis.Value })
+const bonusField = pivot.addField({ fieldIndex: 'Bonus', axis: PivotAxis.Value })
 pivot.addDataField({ name: 'Sum of Bonus', fieldIndex: bonusField, aggregation: PivotAggregation.Sum })
 
 cache.addFieldSharedItem(0, 'East')
@@ -246,7 +247,7 @@ console.log(cache.listCalculatedItems()[0].formula) // =Region[East]+Region[West
 
 ```python [Python]
 cache.add_calculated_field('Bonus', 'Sales*0.1')
-bonus_field = pivot.add_field(PivotFieldInput(source_name='Bonus', axis=PivotAxis.VALUE))
+bonus_field = pivot.add_field(PivotFieldInput(field_index='Bonus', axis=PivotAxis.VALUE))
 pivot.add_data_field(PivotDataFieldInput(
     name='Sum of Bonus', field_index=bonus_field, aggregation=PivotAggregation.SUM,
 ))
@@ -261,7 +262,7 @@ print(cache.list_calculated_items()[0].formula)  # =Region[East]+Region[West]
 
 キャッシュのそれ以外の状態も、同じハンドルから扱えます。`cache.getRecordCount()` と `cache.clearRecords()`（Python は `get_record_count`、`clear_records`）は、レコード数を返し、レコードを破棄します。`cache.listFieldSharedItems(fieldIndex)` と `cache.clearFieldSharedItems(fieldIndex)` は、1 つのフィールドの共有アイテムを読み出し、破棄します。`cache.getWorksheetSource()` は `setWorksheetSource` で設定した参照元を返し、なければ `null`（Python は `None`）を返します。`cache.getOptions()` / `cache.updateOptions(patch)` は `saveData`、`refreshOnLoad`、`missingItemsLimit` を読み書きします（`missingItemsLimit` は `0` で保持なし、最大 `1048576`、自動は JavaScript では `null`、Python では `-1`）。省略したメンバーは値を保ちます。Python ではキーワード引数で渡します（`cache.update_options(refresh_on_load=True)`）。`wb.removePivotCache(cache)`（Python は `remove_pivot_cache`）はキャッシュを削除します。ピボットがまだ参照している間は失敗します。
 
-ピボット自身にもオプションがあります。`pivot.getOptions()` / `pivot.updateOptions(patch)`（Python は `get_options` / `update_options`）はピボットテーブルのオプションを読み書きし、`pivot.setFieldShowDetail(fieldIndex, on)` はフィールド全体を展開または折りたたみ、`pivot.getDataFieldDefaultName(fieldIndex, aggregation)` は新しい値フィールドに付く名前を返します。`pivot.showDetails('F2')`（または `showDetails(row, col)`、Python は `show_details`）は、値セルの元になったレコードをピボットのシートの前に挿入した新しいシートへ書き出し、そのシートを返します。
+ピボット自身にもオプションがあります。`pivot.getOptions()` / `pivot.updateOptions(patch)`（Python は `get_options` / `update_options`）はピボットテーブルのオプションを読み書きし、`pivot.updateField(fieldIndex, { showDetail })` はフィールド全体を展開または折りたたみ、`pivot.getDataFieldDefaultName(fieldIndex, aggregation)` は新しい値フィールドに付く名前を返します。`pivot.showDetails('F2')`（または `showDetails(row, col)`、Python は `show_details`）は、値セルの元になったレコードをピボットのシートの前に挿入した新しいシートへ書き出し、そのシートを返します。
 
 ## フィールド名、範囲、再計算
 

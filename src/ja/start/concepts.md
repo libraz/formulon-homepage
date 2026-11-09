@@ -69,7 +69,7 @@ with Workbook.create_default() as wb:
     print(ws[0, 1])  # 200.0
 ```
 
-`wb.sheet(key)` は 1 枚のシートのハンドルを返し、`listSheets()` はすべてのハンドルを返します。`addSheet(name)` と `copySheet(...)` は、新しいシートのハンドルを返します。Python では `list_sheets()`、`add_sheet(name)`、`copy_sheet(...)` で、`Workbook` はシートを反復することもできます。シートは番号、名前、ハンドルのどれでも指定でき、ハンドルはシートの追加、移動、名前変更のあとも同じシートを指します。テーブル、ピボットテーブル、グラフなどのオブジェクトもハンドルです。指定の形式とハンドルの寿命は [API の規約](/ja/guides/api-conventions) にまとめています。
+`wb.sheet(key)` は 1 枚のシートのハンドルを返し、`listSheets()` はすべてのハンドルを返します。`addSheet(name?, { insertBefore? })` と `copySheet(source, { insertBefore?, newName? })` は、新しいシートのハンドルを返します。Python では `list_sheets()`、`add_sheet(name=None, insert_before=None)`、`copy_sheet(...)` で、`Workbook` はシートを反復することもできます。シートは番号、名前、ハンドルのどれでも指定でき、ハンドルはシートの追加、移動、名前変更のあとも同じシートを指します。テーブル、ピボットテーブル、グラフなどのオブジェクトもハンドルです。指定の形式とハンドルの寿命は [API の規約](/ja/guides/api-conventions) にまとめています。
 
 ハンドルのメソッドは、セルを引数に取るとき 2 つの形式を受け付けます。0 始まりの座標 `(row, col)`（`setNumber(0, 1, 5)`）と、`B3`、`$B$3`、`b3` のような A1 文字列 1 つ（`setNumber('B3', 5)`）です。矩形を取るメソッドは、`CellRect` に加えて `'A1:B2'` も受け取ります。シート名付きのアドレス（`Sheet1!B3`）や、1 セルを期待する位置の複数セル（`B3:C4`）は、シートがハンドルで決まっているため `StatusCode.InvalidArgument` で失敗します。Python の `ws["B3"]` と `ws[row, col]` は、ネイティブな値を読み書きします。
 

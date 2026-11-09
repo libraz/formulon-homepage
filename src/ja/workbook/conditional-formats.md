@@ -44,7 +44,7 @@ for (const cell of hits) console.log(cell.row, cell.matches[0].dxfIndex)
 ```
 
 ```python [Python]
-from formulon import (CfRuleType, ComparisonOperator, ConditionalFormatInput, DxfInput, Fill, FillPattern,
+from formulon import (CfCellIsRuleInput, ComparisonOperator, DxfInput, Fill, FillPattern,
                       Workbook)
 
 with Workbook.create_default() as wb:
@@ -56,9 +56,8 @@ with Workbook.create_default() as wb:
         fill=Fill(pattern=FillPattern.SOLID, fg="#FFC7CE", bg="#FFC7CE"),
     ))
 
-    ws.add_cf_rule(ConditionalFormatInput(
+    ws.add_cf_rule(CfCellIsRuleInput(
         ranges="A1:A4",
-        type=CfRuleType.CELL_IS,
         operator=ComparisonOperator.GREATER_THAN,
         formula1="70",
         dxf_index=dxf_index,
@@ -72,7 +71,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメソッドを持ちます。`ranges` には A1 形式の文字列（`'A1:A4'`）、`CellRect`、またはそれらの配列を渡せます。`listCfRules()` は `CellRect` で読み戻します。Python の `ConditionalFormatInput` では、`dxf_index`、`operator`、`rank`、`std_dev`、`time_period` が `Optional` です。`None` でない値は保存され、`None` ならその項目は省かれます。ルールが指定していない `ConditionalFormat.operator`、`rank`、`std_dev`、`time_period` は `None` で返るため、読み取ったルールをそのまま `add_cf_rule` に渡せます。演算子のない `cellIs` ルールはどのセルにも一致せず、`dxfIndex` のないルールは適用する書式がないまま一致します。
+Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメソッドを持ちます。`ranges` には A1 形式の文字列（`'A1:A4'`）、`CellRect`、またはそれらの配列を渡せます。`listCfRules()` は `CellRect` で読み戻します。Python にはルールの種類ごとの入力データクラス（`CfExpressionRuleInput`、`CfCellIsRuleInput`、`CfColorScaleRuleInput`、`CfDataBarRuleInput`、`CfIconSetRuleInput`、`CfTop10RuleInput`、`CfAboveAverageRuleInput`、`CfTextRuleInput`、`CfTimePeriodRuleInput`、`CfPlainRuleInput`）があり、それぞれ種類が使う項目だけを持ちます。`ConditionalFormatInput` はそれらの Union で、別の種類の項目を渡すと `TypeError` です。`dxf_index` は `Optional` で、`None` でない値は保存され、`None` ならその項目は省かれます。ルールが指定していない `ConditionalFormat.operator`、`rank`、`std_dev`、`time_period` は `None` で返るため、読み取ったルールをそのまま `add_cf_rule` に渡せます。演算子のない `cellIs` ルールはどのセルにも一致せず、`dxfIndex` のないルールは適用する書式がないまま一致します。
 
 ## 差分書式
 
@@ -151,15 +150,15 @@ console.log(hits.length) // 1
 ```python [Python]
 from datetime import date
 
-from formulon import CfRuleType, ConditionalFormatInput, DatePeriod, DxfInput, Fill, FillPattern, Workbook
+from formulon import CfTimePeriodRuleInput, DatePeriod, DxfInput, Fill, FillPattern, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     dxf_index = wb.ooxml.add_dxf(DxfInput(
         fill=Fill(pattern=FillPattern.SOLID, fg="#FFC7CE", bg="#FFC7CE"),
     ))
-    ws.add_cf_rule(ConditionalFormatInput(
-        ranges="A1:J100", type=CfRuleType.TIME_PERIOD, time_period=DatePeriod.TODAY, dxf_index=dxf_index,
+    ws.add_cf_rule(CfTimePeriodRuleInput(
+        ranges="A1:J100", time_period=DatePeriod.TODAY, dxf_index=dxf_index,
     ))
 
     ws["A1"] = "=TODAY()"
@@ -224,26 +223,27 @@ for (const cell of ws.evaluateCfRange(ranges)) {
 ```
 
 ```python [Python]
-from formulon import (CfMatchKind, CfRuleType, CfValueObjectType, Cfvo, ColorScale, ConditionalFormatInput,
-                      DataBar, IconSet, IconSetName, Workbook)
+from formulon import (CfColorScaleInput, CfColorScaleRuleInput, CfDataBarInput, CfDataBarRuleInput,
+                      CfIconSetInput, CfIconSetRuleInput, CfMatchKind, CfValueObject, CfValueObjectType,
+                      IconSetName, Workbook)
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1:A4"] = [[10], [40], [70], [100]]
     ranges = "A1:A4"
-    low, high = Cfvo(CfValueObjectType.MIN), Cfvo(CfValueObjectType.MAX)
+    low, high = CfValueObject(CfValueObjectType.MIN), CfValueObject(CfValueObjectType.MAX)
 
-    ws.add_cf_rule(ConditionalFormatInput(
-        ranges=ranges, type=CfRuleType.COLOR_SCALE,
-        color_scale=ColorScale([low, high], ["#F8696B", "#63BE7B"]),
+    ws.add_cf_rule(CfColorScaleRuleInput(
+        ranges=ranges,
+        color_scale=CfColorScaleInput([low, high], ["#F8696B", "#63BE7B"]),
     ))
-    ws.add_cf_rule(ConditionalFormatInput(
-        ranges=ranges, type=CfRuleType.DATA_BAR,
-        data_bar=DataBar(minimum=low, maximum=high, fill="#638EC6"),
+    ws.add_cf_rule(CfDataBarRuleInput(
+        ranges=ranges,
+        data_bar=CfDataBarInput(minimum=low, maximum=high, fill="#638EC6"),
     ))
-    ws.add_cf_rule(ConditionalFormatInput(
-        ranges=ranges, type=CfRuleType.ICON_SET,
-        icon_set=IconSet(IconSetName.THREE_ARROWS, [Cfvo(CfValueObjectType.PERCENT, "33"), Cfvo(CfValueObjectType.PERCENT, "67")]),
+    ws.add_cf_rule(CfIconSetRuleInput(
+        ranges=ranges,
+        icon_set=CfIconSetInput(IconSetName.THREE_ARROWS, [CfValueObject(CfValueObjectType.PERCENT, "33"), CfValueObject(CfValueObjectType.PERCENT, "67")]),
     ))
 
     for cell in ws.evaluate_cf_range(ranges):
@@ -306,16 +306,16 @@ lws.clearCfRules()
 ```
 
 ```python [Python]
-from formulon import (CfRuleType, ConditionalFormatInput, DatePeriod, DxfInput, Fill, FillPattern,
-                      Workbook, enum_name)
+from formulon import (CfPlainRuleInput, CfRuleType, CfTimePeriodRuleInput, DatePeriod, DxfInput, Fill,
+                      FillPattern, Workbook, enum_name)
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     dxf_index = wb.ooxml.add_dxf(DxfInput(
         fill=Fill(pattern=FillPattern.SOLID, fg="#C6EFCE", bg="#C6EFCE"),
     ))
-    ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.TIME_PERIOD, time_period=DatePeriod.TODAY, dxf_index=dxf_index))
-    ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.DUPLICATE_VALUES, dxf_index=dxf_index))
+    ws.add_cf_rule(CfTimePeriodRuleInput(ranges="A1:A10", time_period=DatePeriod.TODAY, dxf_index=dxf_index))
+    ws.add_cf_rule(CfPlainRuleInput(ranges="A1:A10", type=CfRuleType.DUPLICATE_VALUES, dxf_index=dxf_index))
     data = wb.save()
 
 with Workbook.load(data) as loaded:

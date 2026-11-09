@@ -35,13 +35,13 @@ with Workbook.create_default() as wb:
 
 :::
 
-`addSheet` and `sheet.rename` refuse a name that is empty, longer than 31 UTF-16 units, contains one of `: \ / ? * [ ]`, begins or ends with an apostrophe, or collides case-insensitively with another sheet; all throw `StatusCode.InvalidSheetName`. The `win-*` Excel profiles, including the default, also refuse `History` in any case; the Mac profiles accept it, as Mac Excel does. An `.xlsx` or `.xlsb` file that carries a name with a leading or trailing apostrophe fails to load with `StatusCode.IoSheetCorrupt`, because Excel refuses to open it.
+`addSheet()` without a name (Python `add_sheet()`) names the sheet after the profile's first sheet, with the smallest free number from 2 (`Sheet2`, `Tabelle2`), ignoring case. `addSheet` and `sheet.rename` refuse a name that is empty, longer than 31 UTF-16 units, contains one of `: \ / ? * [ ]`, begins or ends with an apostrophe, or collides case-insensitively with another sheet; all throw `StatusCode.InvalidSheetName`. The `win-*` Excel profiles, including the default, also refuse `History` in any case; the Mac profiles accept it, as Mac Excel does. An `.xlsx` or `.xlsb` file that carries a name with a leading or trailing apostrophe fails to load with `StatusCode.IoSheetCorrupt`, because Excel refuses to open it.
 
 `wb.activeSheet()` returns the `Sheet` handle of the sheet the workbook opens on, and `wb.setActiveSheet(sheet)` changes it; Python uses `active_sheet()` and `set_active_sheet(sheet)`. The active sheet follows sheet inserts, removals, and moves, and setting it also moves `tabSelected` to that sheet. A hidden or very hidden sheet is rejected with `StatusCode.PreconditionFailed`. Hiding or removing the active sheet activates the next visible sheet to the right, else the nearest visible one on the left. Hiding or removing the only visible sheet fails with `StatusCode.PreconditionFailed` and leaves the workbook unchanged, and so does removing the only sheet.
 
 A sheet added to a workbook created from an Excel profile takes the first sheet's row metrics, page margins, and `phoneticPr`. They are fixed at creation, so a later profile change (`wb.setProfileId()` / `wb.set_profile_id()`) does not change what added sheets receive. Plain and loaded workbooks add bare sheets.
 
-`wb.copySheet(source, insertBefore, newName)` duplicates a sheet and returns the new `Sheet`. `insertBefore` is the index the copy takes; `wb.copySheet('Data', wb.listSheets().length, 'Data copy')` appends it after the last sheet, and Python's `copy_sheet('Data', None, 'Data copy')` does the same. `ws.getTabColor()` returns the tab colour as a `Color`, or `null` when there is none, and `ws.setTabColor(color)` takes a `'#RRGGBB'` string or a `Color` (`null` removes it); Python spells them `get_tab_color()` and `set_tab_color()`. `wb` is iterable over its sheets (`for (const ws of wb)`, `for ws in wb`).
+`wb.copySheet(source, { insertBefore, newName })` duplicates a sheet and returns the new `Sheet`. `insertBefore` is a sheet, a name or a position (a `SheetRef`) and the copy goes before it; left out, `null` or the sheet count it appends the copy after the last sheet. Python is `copy_sheet('Data', insert_before=None, new_name='Data copy')`. `addSheet(name?, { insertBefore? })` places a new sheet the same way, and `Sheet.move(insertBefore)` moves one: `insertBefore` is read in the list as it is before the move, `null` appends, and a move before itself or before the next sheet changes nothing. `ws.getTabColor()` returns the tab colour as a `Color`, or `null` when there is none, and `ws.setTabColor(color)` takes a `'#RRGGBB'` string or a `Color` (`null` removes it); Python spells them `get_tab_color()` and `set_tab_color()`. `wb` is iterable over its sheets (`for (const ws of wb)`, `for ws in wb`).
 
 ## Cells
 
@@ -114,7 +114,7 @@ Public formula setters reject a malformed non-empty formula before mutating the 
 
 Python's `ws.get_cells_in_range(range, cursor=None, limit=None)` takes a `CellRect` or an A1 string and returns a `CellsInRange` with `cells` and `next_cursor`; completion is `None`. Treat cursors as continuation tokens, not page numbers. JavaScript cursors must be non-negative safe integers. `ws.getMergesInRange(range)` / `get_merges_in_range()` lists merges intersecting a rectangle.
 
-`wb.listExternalLinks()` / `wb.list_external_links()` enumerate the external-link records in document order; the C layer exposes `fm_workbook_get_external_link_count` and `fm_workbook_get_external_link_at`. Entering a bracket- or path-spelled reference to an unregistered external book from a cell, defined name, conditional-format rule, or data-validation rule appends a record without renumbering existing links. A book already present in any letter case is reused.
+`wb.listExternalLinks()` / `wb.list_external_links()` enumerate the external-link records in document order; each carries `bookNumber` (Python `book_number`), the 1-based `n` of `[n]` in formula text; the C layer exposes `fm_workbook_get_external_link_count` and `fm_workbook_get_external_link_at`. Entering a bracket- or path-spelled reference to an unregistered external book from a cell, defined name, conditional-format rule, or data-validation rule appends a record without renumbering existing links. A book already present in any letter case is reused.
 
 `ws.listCells(range?)` returns every cell that holds a value or a formula, over the used range or one range (a `CellRect` or `'A1:B2'`), in row-major order, as `RangeCell[]`: formula cells, non-blank values, and spill phantoms. Each `RangeCell` has `row`, `col`, `formula`, `value` (native) and `kind` (the `ValueKind` of the value). Cells that are blank, whether written with `setBlank` or only styled, are not listed. Python's `list_cells()` returns `RangeCell` records. Unlike `getCellsInRange`, it has no cursor or limit, and it is the only enumeration of the sheet's cells; there is no count-and-index pair. `ws.getValues(range?)` / `get_values(range=None)` reads a block as a dense array instead (see [A1 addresses and block access](/api/wasm#a1)); `ws.setValues(a1, values)` writes one.
 
@@ -138,9 +138,9 @@ using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 ws.setValues('A1', [[1], [2], [3]])
 ws.setFormula('D1', '=SUM(A1:A3)')
-ws.insertRows(1, 2) // start row, count
+ws.insertRows(1, 2) // first row, last row: two rows
 console.log(ws.getFormula('D1'), ws.getValue('D1')) // =SUM(A1:A5) 6
-ws.deleteColumns(0, 1) // start column, count
+ws.deleteColumns(0, 0) // first column, last column: one column
 console.log(ws.getFormula('C1')) // =SUM(#REF!)
 ```
 
@@ -151,9 +151,9 @@ with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1:A3"] = [[1], [2], [3]]
     ws["D1"] = "=SUM(A1:A3)"
-    ws.insert_rows(1, 2)  # start row, count
+    ws.insert_rows(1, 2)  # first row, last row: two rows
     print(ws.get_formula("D1"), ws["D1"])  # =SUM(A1:A5) 6.0
-    ws.delete_columns(0, 1)  # start column, count
+    ws.delete_columns(0, 0)  # first column, last column: one column
     print(ws.get_formula("C1"))  # =SUM(#REF!)
 ```
 
@@ -319,7 +319,7 @@ WASM, Native Node, and Python also expose typed sheet and table AutoFilters. Set
 
 Row and column insert/delete operations move sheet and table AutoFilter ranges with their cells and remove a filter if an edit consumes its entire range. Filter-column offsets shift when columns are inserted or deleted inside the filtered range.
 
-Sheet visibility is a three-state value. JavaScript uses `SheetVisibility.Visible`, `Hidden`, and `VeryHidden` with `ws.updateView({ visibility })`; Python uses `ws.update_view(visibility=...)`. `ws.getView()` / `get_view()` reports it as `visibility`. A value outside the enum, throws `StatusCode.InvalidArgument`; hiding the only visible sheet throws `StatusCode.PreconditionFailed`.
+Sheet visibility is a three-state value. JavaScript uses `SheetVisibility.Visible`, `Hidden`, and `VeryHidden` with `ws.setVisibility(visibility)`; Python uses `ws.set_visibility(visibility)`. `ws.getVisibility()` / `get_visibility()` reports it, and the view record has no `visibility` key. A value outside the enum, throws `StatusCode.InvalidArgument`; hiding the only visible sheet throws `StatusCode.PreconditionFailed`.
 
 ### Author worksheet print settings
 

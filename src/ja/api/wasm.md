@@ -46,7 +46,7 @@ API は次の階層に分かれています。下の一覧に出てくる名前�
 | --- | --- | --- |
 | `formulon` | `await createFormulon()` | ライブラリ関数、状態を持たないヘルパー（関数カタログ、ロケールと数式テキスト、照合、画像情報）、enum テーブル、`Workbook` クラス |
 | `wb`（`Workbook`） | `formulon.Workbook.createDefault()`、`createEmpty()`、`createForProfile(id)`、`load(bytes)`（`Uint8Array`、`ArrayBuffer`、その他の型付き配列） | ワークブック全体の操作: 保存、再計算と計算設定、プロファイル、シート管理、定義名、テーブル、セルスタイル、テーマ、ユーザー、ピボットキャッシュ。`wb.ooxml` は [パーツ単位のメンバー](#ooxml) を持つ。ワークブックを反復するとシートを順に返す |
-| `ws`（`Sheet`） | `wb.sheet(key)`、`wb.listSheets()`、`wb.addSheet(name)`、`wb.copySheet(...)`、`wb.activeSheet()` | 1 枚のシートを対象にするすべての操作: セルと数式、セルの書式、タブの色、読み取り専用の評価、構造編集、行と列、表示、印刷設定、結合、コメント、入力規則、条件付き書式、描画・グラフ・ピボットテーブルの取得と `add*` / `remove*` / `list*` |
+| `ws`（`Sheet`） | `wb.sheet(key)`、`wb.listSheets()`、`wb.addSheet(name?)`、`wb.copySheet(...)`、`wb.activeSheet()` | 1 枚のシートを対象にするすべての操作: セルと数式、セルの書式、タブの色、読み取り専用の評価、構造編集、行と列、表示、印刷設定、結合、コメント、入力規則、条件付き書式、描画・グラフ・ピボットテーブルの取得と `add*` / `remove*` / `list*` |
 | `table`、`pivot`、`cache`、`drawing`、`picture`、`chart`、`shape`、`slicer` | `wb.table(ref)`、`ws.pivot(ref)`、`wb.pivotCache(id)`、`ws.drawing(id)`、`ws.picture(id)`、`ws.chart(id)`、`ws.shape(id)`、`ws.slicer(id)`、各 `list*`、各 `add*` が返すオブジェクト | 1 つのテーブル、ピボット、ピボットキャッシュ、描画オブジェクトに対する操作すべて。[ハンドルクラス](#handle-classes) を参照 |
 
 セルとシートの操作はシート引数を取りません。`Sheet` ハンドルに対して呼び出します。行・列・各インデックスは 0 始まりです。セルを引数に取るメソッドは、`(row, col)` と A1 文字列のどちらでも受け取ります。
@@ -524,7 +524,7 @@ try {
 
 `ws.listShapes()`、`ws.addShape()`、`shape.update()`、`ws.removeDrawing()` は、シートの描画にある図形、テキストボックス、コネクタ、グループを扱います。更新は指定したフィールドだけを書き換え、図形の XML の残りは保ちます。レコードで表現できない図形は `ShapePaint.Other` または空のフィールドで列挙され、保存してもそのまま通過します。
 
-`ws.listSparklineGroups()`、`ws.addSparklineGroup()`、`ws.updateSparklineGroup()`、`ws.removeSparklineGroup()` は、シートの `x14:sparklineGroups` を管理します。更新ではレコードの外側にある属性と子要素を保ちます。spec の `sparklines` 配列を渡すと保存済みのスパークラインを置き換え、省略すると保たれます。
+`ws.listSparklineGroups()`、`ws.addSparklineGroup()`、`ws.updateSparklineGroup()`、`ws.removeSparklineGroup()` は、シートの `x14:sparklineGroups` を管理します。グループは `SparklineGroupId`（`addSparklineGroup()` が返します）か位置で指定します。更新ではレコードの外側にある属性と子要素を保ちます。spec の `sparklines` 配列を渡すと保存済みのスパークラインを置き換え、省略すると保たれます。
 
 `ws.listSlicers()`、`ws.addSlicer(table, column, spec)`、`slicer.update()`、`ws.removeDrawing()` はテーブルのスライサーを管理します。`table` は `TableRef`（インデックスまたは `displayName`）で、テーブルは別のシートにあってもかまいません。追加するとスライサーのパーツ、キャッシュ、拡張エントリ、定義名、描画フレームが作られます。スライサーを削除すると、ほかのスライサーが使っていなければキャッシュも削除されます。テーブルやシートを削除すると、それに結び付いたスライサーも削除されます。ピボットキャッシュに対するスライサーはそのまま通過し、列挙されません。
 
@@ -534,7 +534,7 @@ try {
 
 `ws.getCommentVisible()` / `ws.setCommentVisible()` は、従来のメモを常時表示するかどうかを読み書きします。`ws.getCellShowPhonetic()` / `ws.setCellShowPhonetic()` はセルごとの「ふりがなの表示」フラグを読み書きします。保存ファイルに記録されるのは定数と空白セルだけで、数式セルには記録されません。
 
-`SheetVisibility` は `Visible = 0`、`Hidden = 1`、`VeryHidden = 2` です。`ws.updateView({ visibility })` はタブの状態全体を書き込み、`ws.getView().visibility` は 2 種類の非表示を区別します。表示中の唯一のシートを非表示にすると `StatusCode.InvalidArgument` で失敗します。
+`SheetVisibility` は `Visible = 0`、`Hidden = 1`、`VeryHidden = 2` です。`ws.setVisibility(visibility)` はタブの状態全体を書き込み、`ws.getVisibility()` は 2 種類の非表示を区別します。表示中の唯一のシートを非表示にすると `StatusCode.PreconditionFailed` で失敗します。
 
 `wb.addSheet()` と `ws.rename()` は、空の名前、UTF-16 で 31 文字を超える名前、`: \ / ? * [ ]` を含む名前、アポストロフィで始まるか終わる名前、大文字小文字を畳み込んだ結果がほかのシート名と一致する名前に対して `StatusCode.InvalidSheetName` で失敗します。既定を含む `win-*` プロファイルでは、大文字小文字を問わず `History` も拒否され、`mac-*` プロファイルは受け付けます。`ws.insertRows()`、`ws.deleteRows()`、`ws.insertColumns()`、`ws.deleteColumns()` は、データテーブル、従来の配列ブロック、ピボットテーブルを横切る場合と、それらやテーブルをグリッドの端の外へ押し出す場合に、`StatusCode.PreconditionFailed` で失敗します。
 

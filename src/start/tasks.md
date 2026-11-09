@@ -383,8 +383,8 @@ try {
   }
 
   const pivot = ws.addPivot({ name: 'ByRegion', cacheId: cache.cacheId, anchor: 'E1' })
-  const regionField = pivot.addField({ sourceName: 'Region', axis: formulon.PivotAxis.Row })
-  const amountField = pivot.addField({ sourceName: 'Amount', axis: formulon.PivotAxis.Value })
+  const regionField = pivot.addField({ fieldIndex: 'Region', axis: formulon.PivotAxis.Row })
+  const amountField = pivot.addField({ fieldIndex: 'Amount', axis: formulon.PivotAxis.Value })
   pivot.addDataField({
     name: 'Sum of Amount',
     fieldIndex: amountField,
@@ -430,8 +430,8 @@ with Workbook.create_default() as wb:
         cache.set_record_value(record, 1, amount)
 
     pivot = ws.add_pivot(PivotInput(name="ByRegion", cache_id=cache.cache_id, anchor="E1"))
-    region_field = pivot.add_field(PivotFieldInput(source_name="Region", axis=PivotAxis.ROW))
-    amount_field = pivot.add_field(PivotFieldInput(source_name="Amount", axis=PivotAxis.VALUE))
+    region_field = pivot.add_field(PivotFieldInput(field_index="Region", axis=PivotAxis.ROW))
+    amount_field = pivot.add_field(PivotFieldInput(field_index="Amount", axis=PivotAxis.VALUE))
     pivot.add_data_field(
         PivotDataFieldInput(name="Sum of Amount", field_index=amount_field, aggregation=PivotAggregation.SUM)
     )
@@ -461,7 +461,7 @@ try {
     type: ChartPlotType.Bar,
     range: 'A10:B12',
     title: 'Sales',
-    placement: { anchor: { row: 14, col: 0 } },
+    placement: { anchor: { fromRow: 14, fromCol: 0 } },
   })
   chart.setTitle('Sales by quarter')
   chart.updateLegend({ position: ChartLegendPosition.Right })
@@ -477,14 +477,14 @@ try {
 Python:
 
 ```python run
-from formulon import ChartInsertInput, ChartLegendPosition, ChartPlotType, DrawingAnchor, PictureInput, Workbook
+from formulon import ChartInsertInput, ChartLegendPosition, ChartPlotType, DrawingAnchorInput, DrawingPlacementInput, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws.set_values("A10", [["Quarter", "Sales"], ["Q1", 120], ["Q2", 150]])
     chart = ws.add_chart(ChartInsertInput(
         type=ChartPlotType.BAR, range="A10:B12", title="Sales",
-        placement=PictureInput(anchor=DrawingAnchor(row=14, col=0)),
+        placement=DrawingPlacementInput(anchor=DrawingAnchorInput(from_row=14, from_col=0)),
     ))
     chart.set_title("Sales by quarter")
     chart.update_legend(position=ChartLegendPosition.RIGHT)

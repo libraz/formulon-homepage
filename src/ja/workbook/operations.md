@@ -35,13 +35,13 @@ with Workbook.create_default() as wb:
 
 :::
 
-`addSheet` と `sheet.rename` は、空の名前、31 UTF-16 単位を超える名前、`: \ / ? * [ ]` のいずれかを含む名前、先頭または末尾がアポストロフィの名前、他のシートと大文字小文字を区別せず重複する名前を拒否し、いずれも `StatusCode.InvalidSheetName` を投げます。既定を含む `win-*` の Excel プロファイルでは、大文字小文字を問わず `History` も拒否します。Mac プロファイルは Mac 版 Excel と同じく受け付けます。先頭または末尾にアポストロフィがある名前を持つ `.xlsx` / `.xlsb` ファイルは、Excel が開けないため `StatusCode.IoSheetCorrupt` で読み込みに失敗します。
+名前なしの `addSheet()`（Python は `add_sheet()`）は、プロファイルの最初のシート名に、2 から始まる未使用の最小の番号を付けた名前（`Sheet2`、`Tabelle2`）を大文字小文字を区別せずに付けます。`addSheet` と `sheet.rename` は、空の名前、31 UTF-16 単位を超える名前、`: \ / ? * [ ]` のいずれかを含む名前、先頭または末尾がアポストロフィの名前、他のシートと大文字小文字を区別せず重複する名前を拒否し、いずれも `StatusCode.InvalidSheetName` を投げます。既定を含む `win-*` の Excel プロファイルでは、大文字小文字を問わず `History` も拒否します。Mac プロファイルは Mac 版 Excel と同じく受け付けます。先頭または末尾にアポストロフィがある名前を持つ `.xlsx` / `.xlsb` ファイルは、Excel が開けないため `StatusCode.IoSheetCorrupt` で読み込みに失敗します。
 
 `wb.activeSheet()` はワークブックが開くシートの `Sheet` ハンドルを返し、`wb.setActiveSheet(sheet)` で変更します。Python では `active_sheet()` と `set_active_sheet(sheet)` です。アクティブなシートはシートの挿入、削除、移動に追随し、設定すると `tabSelected` もそのシートへ移ります。非表示または完全非表示のシートは `StatusCode.PreconditionFailed` で拒否されます。アクティブなシートを非表示にするか削除すると、右隣の表示中のシートが、なければ左側で最も近い表示中のシートがアクティブになります。表示中の唯一のシートを非表示にするか削除する操作は `StatusCode.PreconditionFailed` で失敗し、ワークブックは変更されません。唯一のシートの削除も同じです。
 
 Excel プロファイルから作成したワークブックに追加したシートは、最初のシートの行メトリクス、ページ余白、`phoneticPr` を引き継ぎます。これらは作成時点で固定されるため、後からプロファイルを変更（`wb.setProfileId()` / `wb.set_profile_id()`）しても、追加するシートが受け取る内容は変わりません。プレーンなワークブックと読み込んだワークブックは、何も引き継がないシートを追加します。
 
-`wb.copySheet(source, insertBefore, newName)` はシートを複製し、新しい `Sheet` を返します。`insertBefore` はコピーが入る位置の番号です。`wb.copySheet('Data', wb.listSheets().length, 'Data copy')` で最後のシートの後ろに追加でき、Python の `copy_sheet('Data', None, 'Data copy')` も同じです。`ws.getTabColor()` はタブの色を `Color` で返し、色がなければ `null` です。`ws.setTabColor(color)` は `'#RRGGBB'` 文字列か `Color` を受け取り、`null` で色を外します。Python では `get_tab_color()` と `set_tab_color()` です。`wb` はシートを順に返すイテラブルで、`for (const ws of wb)`、`for ws in wb` と書けます。
+`wb.copySheet(source, { insertBefore, newName })` はシートを複製し、新しい `Sheet` を返します。`insertBefore` はシート、名前、位置（`SheetRef`）のいずれかで、コピーはその前に入ります。省略、`null`、シート数のいずれかなら最後のシートの後ろに追加されます。Python は `copy_sheet('Data', insert_before=None, new_name='Data copy')` です。`addSheet(name?, { insertBefore? })` も同じ方法で新しいシートを置き、`Sheet.move(insertBefore)` はシートを移動します。`insertBefore` は移動前の並びでの位置で、`null` なら末尾に移し、自分自身の前や次のシートの前への移動は何も変えません。`ws.getTabColor()` はタブの色を `Color` で返し、色がなければ `null` です。`ws.setTabColor(color)` は `'#RRGGBB'` 文字列か `Color` を受け取り、`null` で色を外します。Python では `get_tab_color()` と `set_tab_color()` です。`wb` はシートを順に返すイテラブルで、`for (const ws of wb)`、`for ws in wb` と書けます。
 
 ## セル
 
@@ -114,7 +114,7 @@ with Workbook.create_default() as wb:
 
 Python の `ws.get_cells_in_range(range, cursor=None, limit=None)` は `CellRect` または A1 形式の文字列を受け取り、`cells` と `next_cursor` を持つ `CellsInRange` を返します。終了時のカーソルは `None` です。カーソルはページ番号ではなく、続きから読み出すための値として扱ってください。JavaScript のカーソルは非負の安全な整数である必要があります。`ws.getMergesInRange(range)` / `get_merges_in_range()` は指定矩形と交差する結合範囲を列挙します。
 
-`wb.listExternalLinks()` / `wb.list_external_links()` は外部リンクレコードをファイル内の順序で列挙します。C 層では `fm_workbook_get_external_link_count` と `fm_workbook_get_external_link_at` を使います。セル、定義名、条件付き書式、入力規則の数式に未登録のブックを角括弧形式またはパス形式で書くと、既存リンクの番号を変えずにレコードを追加します。大文字・小文字だけが異なる既存ブックは同じレコードを再利用します。
+`wb.listExternalLinks()` / `wb.list_external_links()` は外部リンクレコードをファイル内の順序で列挙し、各レコードは数式テキストの `[n]` の `n`（1 始まり）を `bookNumber`（Python は `book_number`）として持ちます。C 層では `fm_workbook_get_external_link_count` と `fm_workbook_get_external_link_at` を使います。セル、定義名、条件付き書式、入力規則の数式に未登録のブックを角括弧形式またはパス形式で書くと、既存リンクの番号を変えずにレコードを追加します。大文字・小文字だけが異なる既存ブックは同じレコードを再利用します。
 
 `ws.listCells(range?)` は、値または数式を持つセルを、使用範囲か 1 つの範囲（`CellRect` または `'A1:B2'`）について行優先の順に `RangeCell[]` で返します。各 `RangeCell` は `row`、`col`、`formula`、`value`（ネイティブ値）、`kind`（値の `ValueKind`）を持ちます。対象は数式セル、空でない値、スピル先のセルです。`setBlank` で書き込んだセルや書式だけのセルなど、空白のセルは含みません。Python の `list_cells()` は `RangeCell` レコードを返します。`getCellsInRange` と違ってカーソルも上限もなく、シートのセルを列挙する方法はこれだけで、件数とインデックスの組はありません。ブロックを密な配列で読むには `ws.getValues(range?)` / `get_values(range=None)`（[A1 アドレスとブロックの読み書き](/ja/api/wasm#a1) を参照）、書くには `ws.setValues(a1, values)` を使います。
 
@@ -138,9 +138,9 @@ using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 ws.setValues('A1', [[1], [2], [3]])
 ws.setFormula('D1', '=SUM(A1:A3)')
-ws.insertRows(1, 2) // 開始行, 個数
+ws.insertRows(1, 2) // 先頭行, 末尾行: 2 行
 console.log(ws.getFormula('D1'), ws.getValue('D1')) // =SUM(A1:A5) 6
-ws.deleteColumns(0, 1) // 開始列, 個数
+ws.deleteColumns(0, 0) // 先頭列, 末尾列: 1 列
 console.log(ws.getFormula('C1')) // =SUM(#REF!)
 ```
 
@@ -151,9 +151,9 @@ with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1:A3"] = [[1], [2], [3]]
     ws["D1"] = "=SUM(A1:A3)"
-    ws.insert_rows(1, 2)  # 開始行, 個数
+    ws.insert_rows(1, 2)  # 先頭行, 末尾行: 2 行
     print(ws.get_formula("D1"), ws["D1"])  # =SUM(A1:A5) 6.0
-    ws.delete_columns(0, 1)  # 開始列, 個数
+    ws.delete_columns(0, 0)  # 先頭列, 末尾列: 1 列
     print(ws.get_formula("C1"))  # =SUM(#REF!)
 ```
 
@@ -319,7 +319,7 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 
 行・列の挿入 / 削除では、シートとテーブルの AutoFilter 範囲も対象データと一緒に移動します。編集で範囲全体がなくなった場合はフィルターを削除します。範囲内で列を挿入・削除すると、フィルター条件の列位置も移動します。
 
-シートの表示状態は 3 状態です。JavaScript は `SheetVisibility.Visible`、`Hidden`、`VeryHidden` と `ws.updateView({ visibility })`、Python は `ws.update_view(visibility=...)` を使います。`ws.getView()` / `get_view()` は `visibility` として報告します。列挙にない値は `StatusCode.InvalidArgument` を、表示中の唯一のシートを非表示にする操作は `StatusCode.PreconditionFailed` を投げます。
+シートの表示状態は 3 状態です。JavaScript は `SheetVisibility.Visible`、`Hidden`、`VeryHidden` と `ws.setVisibility(visibility)`、Python は `ws.set_visibility(visibility)` を使います。`ws.getVisibility()` / `get_visibility()` が報告し、ビューのレコードに `visibility` キーはありません。列挙にない値は `StatusCode.InvalidArgument` を、表示中の唯一のシートを非表示にする操作は `StatusCode.PreconditionFailed` を投げます。
 
 ### ワークシートの印刷設定を作成する {#author-worksheet-print-settings}
 

@@ -42,9 +42,9 @@ for (const [region, product, sales] of [['East', 'Widget', 10], ['West', 'Gadget
 }
 
 const pivot = ws.addPivot({ name: 'SalesSummary', cacheId: cache.cacheId, anchor: 'E1' })
-const regionField = pivot.addField({ sourceName: 'Region', axis: PivotAxis.Row })
-const productField = pivot.addField({ sourceName: 'Product', axis: PivotAxis.Row })
-const salesField = pivot.addField({ sourceName: 'Sales', axis: PivotAxis.Value })
+const regionField = pivot.addField({ fieldIndex: 'Region', axis: PivotAxis.Row })
+const productField = pivot.addField({ fieldIndex: 'Product', axis: PivotAxis.Row })
+const salesField = pivot.addField({ fieldIndex: 'Sales', axis: PivotAxis.Value })
 pivot.setRowFieldOrder([regionField, productField])
 pivot.addDataField({
   name: 'Sum of Sales', fieldIndex: salesField, aggregation: PivotAggregation.Sum,
@@ -82,9 +82,9 @@ with Workbook.create_default() as wb:
         cache.set_record_value(record, 2, sales)
 
     pivot = ws.add_pivot(PivotInput(name='SalesSummary', cache_id=cache.cache_id, anchor='E1'))
-    region_field = pivot.add_field(PivotFieldInput(source_name='Region', axis=PivotAxis.ROW))
-    product_field = pivot.add_field(PivotFieldInput(source_name='Product', axis=PivotAxis.ROW))
-    sales_field = pivot.add_field(PivotFieldInput(source_name='Sales', axis=PivotAxis.VALUE))
+    region_field = pivot.add_field(PivotFieldInput(field_index='Region', axis=PivotAxis.ROW))
+    product_field = pivot.add_field(PivotFieldInput(field_index='Product', axis=PivotAxis.ROW))
+    sales_field = pivot.add_field(PivotFieldInput(field_index='Sales', axis=PivotAxis.VALUE))
     pivot.set_row_field_order([region_field, product_field])
     pivot.add_data_field(PivotDataFieldInput(
         name='Sum of Sales', field_index=sales_field, aggregation=PivotAggregation.SUM,
@@ -149,7 +149,7 @@ for cell in layout.cells:
 
 ## Configure an existing pivot
 
-Each structural setting is its own call on the `Pivot` handle; properties of a field or an item are changed with one patch call, `updateField` and `updateFieldItem`, in which an omitted key keeps its value and `null` clears a key that has a cleared form (`customName`, `numberFormat` and `sortByField` on a field, `caption` on an item). The whole patch is checked first and applied atomically, so a rejected key changes nothing, and an empty patch changes nothing. Fields and items are addressed by the index the add call returned. Python uses the snake_case name unless the table shows otherwise.
+Each structural setting is its own call on the `Pivot` handle; properties of a field or an item are changed with one patch call, `updateField` and `updateFieldItem`, in which an omitted key keeps its value and `null` clears a key that has a cleared form (`customName`, `numberFormat` and `sortByField` on a field, `caption` on an item). The whole patch is checked first and applied atomically, so a rejected key changes nothing, and an empty patch changes nothing. Fields and items are addressed by the index the add call returned; a field argument also takes the source name of the cache field (`'Region'`, matched case-insensitively), and so does the `fieldIndex` of `addField`, `addDataField` and a filter. Python uses the snake_case name unless the table shows otherwise.
 
 | Task | JavaScript (`pivot`) |
 | --- | --- |
@@ -157,7 +157,7 @@ Each structural setting is its own call on the `Pivot` handle; properties of a f
 | Grand totals, name, anchor | `updateGrandTotals`, `rename`, `setAnchor` |
 | Field placement and order | `setFieldAxis`, `setRowFieldOrder`, `setColumnFieldOrder` |
 | Sort and expansion | `updateField(field, { sortOrder, sortByField, showDetail })` |
-| Subtotals | `addFieldSubtotalFn`, `clearFieldSubtotalFns`, `updateField(field, { subtotalTop })` |
+| Subtotals | `setFieldSubtotalFunctions`, `updateField(field, { subtotalTop })` |
 | Field properties | `updateField(field, { customName, numberFormat, defaultSubtotal, insertBlankRow, fillDownLabels, showAll, subtotalTop, sortOrder, sortByField, showDetail })` (Python: `update_field(field, custom_name=…)`) |
 | Show or hide items | `addFieldItem`, `updateFieldItem(field, item, { visible, showDetail, caption })`, `clearFieldItems` |
 | Value fields | `addDataField`, `setDataField`, `clearDataFields` |
@@ -172,13 +172,14 @@ A pivot's definition can be read back whether it was built in the session or loa
 | --- | --- | --- |
 | Pivots on a sheet | `ws.listPivots()` (handles) | `ws.list_pivots()` |
 | Name, cache | `pivot.name`, `pivot.getCache()` | `pivot.name`, `pivot.get_cache()` |
-| Name and cache id as a record | `pivot.getProperties()` (`PivotProperties`) | `pivot.get_properties()` |
+| The definition as a record | `pivot.getProperties()` (`PivotProperties`: `name`, `cacheId`, `reportLayout`, `grandTotals`, `styleOptions`) | `pivot.get_properties()` |
 | Grand totals | `getGrandTotals` (`rows`, `columns`) | `get_grand_totals` |
 | Table style | `getStyleOptions` | `get_style_options` |
 | Axis order | `getRowFieldOrder`, `getColumnFieldOrder` | `get_row_field_order`, `get_column_field_order` |
-| Fields and items | `listFields`, `listFieldItems`, `getFieldItem` | `list_fields`, `list_field_items`, `get_field_item` |
-| Data fields | `listDataFields` | `list_data_fields` |
-| Filters | `listFilters` | `list_filters` |
+| Fields and items | `listFields`, `getField`, `listFieldItems`, `getFieldItem` | `list_fields`, `get_field`, `list_field_items`, `get_field_item` |
+| Data fields | `listDataFields`, `getDataField` | `list_data_fields`, `get_data_field` |
+| Filters | `listFilters`, `getFilter` | `list_filters`, `get_filter` |
+| A cache cell | `cache.getRecordValue(recordIndex, fieldIndex)` | `cache.get_record_value` |
 
 `pivot.listFields()` reports each field's `axis` (`null` when it sits on none), sort, number format, date grouping and subtotals. `defaultSubtotal` / `default_subtotal` says whether the automatic subtotal shows and is `false` whenever custom functions are set; `subtotalFns` / `subtotal_fns` lists those functions in ascending `PivotAggregation` order. `pivot.listDataFields()` returns the same members as `PivotDataFieldInput`, with `showAsBaseField` / `showAsBaseItem` `null` when unset.
 
@@ -235,7 +236,7 @@ A calculated item is a formula over items of one field. `cache.addCalculatedItem
 
 ```ts [JavaScript]
 cache.addCalculatedField('Bonus', 'Sales*0.1')
-const bonusField = pivot.addField({ sourceName: 'Bonus', axis: PivotAxis.Value })
+const bonusField = pivot.addField({ fieldIndex: 'Bonus', axis: PivotAxis.Value })
 pivot.addDataField({ name: 'Sum of Bonus', fieldIndex: bonusField, aggregation: PivotAggregation.Sum })
 
 cache.addFieldSharedItem(0, 'East')
@@ -246,7 +247,7 @@ console.log(cache.listCalculatedItems()[0].formula) // =Region[East]+Region[West
 
 ```python [Python]
 cache.add_calculated_field('Bonus', 'Sales*0.1')
-bonus_field = pivot.add_field(PivotFieldInput(source_name='Bonus', axis=PivotAxis.VALUE))
+bonus_field = pivot.add_field(PivotFieldInput(field_index='Bonus', axis=PivotAxis.VALUE))
 pivot.add_data_field(PivotDataFieldInput(
     name='Sum of Bonus', field_index=bonus_field, aggregation=PivotAggregation.SUM,
 ))
@@ -261,7 +262,7 @@ print(cache.list_calculated_items()[0].formula)  # =Region[East]+Region[West]
 
 The cache keeps the rest of its state behind the same handle. `cache.getRecordCount()` and `cache.clearRecords()` (Python `get_record_count`, `clear_records`) count and drop the records. `cache.listFieldSharedItems(fieldIndex)` and `cache.clearFieldSharedItems(fieldIndex)` read and drop one field's shared items. `cache.getWorksheetSource()` returns the source set with `setWorksheetSource`, or `null` (Python `None`) when the cache has none. `cache.getOptions()` / `cache.updateOptions(patch)` read and write `saveData`, `refreshOnLoad` and `missingItemsLimit` (`0` keeps no missing items, up to `1048576`; automatic is `null` in JavaScript and `-1` in Python); an omitted member keeps its value, and Python passes them as keyword arguments (`cache.update_options(refresh_on_load=True)`). `wb.removePivotCache(cache)` (Python `remove_pivot_cache`) removes a cache; it fails while a pivot still references it.
 
-A pivot has its own options as well: `pivot.getOptions()` / `pivot.updateOptions(patch)` (Python `get_options` / `update_options`) cover the PivotTable Options, `pivot.setFieldShowDetail(fieldIndex, on)` expands or collapses a whole field, and `pivot.getDataFieldDefaultName(fieldIndex, aggregation)` returns the name a new data field would get. `pivot.showDetails('F2')` (or `showDetails(row, col)`; Python `show_details`) writes the records behind a data cell onto a new sheet inserted before the pivot's sheet and returns that sheet.
+A pivot has its own options as well: `pivot.getOptions()` / `pivot.updateOptions(patch)` (Python `get_options` / `update_options`) cover the PivotTable Options, `pivot.updateField(fieldIndex, { showDetail })` expands or collapses a whole field, and `pivot.getDataFieldDefaultName(fieldIndex, aggregation)` returns the name a new data field would get. `pivot.showDetails('F2')` (or `showDetails(row, col)`; Python `show_details`) writes the records behind a data cell onto a new sheet inserted before the pivot's sheet and returns that sheet.
 
 ## Field names, grid bounds, and recalculation
 

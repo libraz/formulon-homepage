@@ -31,7 +31,7 @@ Geometry uses different units from stored values. The saved column width is expr
 | Scroll origin | `topLeft` |
 | Pane origin | `paneTopLeft` |
 | What is drawn | `showGridLines`, `showRowColHeaders`, `showZeros`, `showFormulas`, `showOutlineSymbols` |
-| Tab | `visibility`, `tabSelected` |
+| Tab | `tabSelected` (the tab's visibility is read with `getVisibility()`) |
 
 `ws.updateView({ zoomPct: 125, showGridLines: false })` changes those two fields only; `{}` changes nothing, and `null` for a key throws `StatusCode.InvalidArgument`, because no view field has a cleared form. Python writes `ws.update_view(zoom_pct=125, show_grid_lines=False)`. Sheet protection (`ws.getSheetProtection` / `ws.setSheetProtection`) is metadata; the calculation engine does not enforce locks.
 

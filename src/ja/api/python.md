@@ -62,7 +62,7 @@ with Workbook.create_default() as wb:
 | --- | --- | --- |
 | `formulon`（モジュール） | `import formulon` | 数式 1 つの評価、バージョンとログ、関数カタログ、プロファイルのヘルパー、テキスト比較、画像情報 |
 | `wb`（`Workbook`） | `Workbook.create_default()`、`create_empty()`、`create_for_profile(id)`、`load(source)` | 保存、再計算と計算設定、プロファイル、シート管理、定義名、テーブル、セルスタイル、テーマ、ユーザー、ピボットキャッシュ。`wb.ooxml` は [パーツ単位のメンバー](#ooxml) を持つ |
-| `ws`（`Sheet`） | `wb[key]`、`wb.sheet(key)`、`wb.list_sheets()`、`wb.add_sheet(name)`、`wb.copy_sheet(...)`、`wb.active_sheet()`、`for ws in wb` | セルと数式、セルの書式、タブの色、評価、構造編集、行と列、表示、印刷設定、結合、コメント、入力規則、条件付き書式、描画・グラフ・ピボットテーブルの取得と `add_*` / `remove_*` / `list_*` |
+| `ws`（`Sheet`） | `wb[key]`、`wb.sheet(key)`、`wb.list_sheets()`、`wb.add_sheet(name=None)`、`wb.copy_sheet(...)`、`wb.active_sheet()`、`for ws in wb` | セルと数式、セルの書式、タブの色、評価、構造編集、行と列、表示、印刷設定、結合、コメント、入力規則、条件付き書式、描画・グラフ・ピボットテーブルの取得と `add_*` / `remove_*` / `list_*` |
 | `table`、`pivot`、`cache`、`drawing`、`picture`、`chart`、`shape`、`slicer` | `wb.table(ref)`、`ws.pivot(ref)`、`wb.pivot_cache(id)`、`ws.drawing(id)`、`ws.picture(id)`、`ws.chart(id)`、`ws.shape(id)`、`ws.slicer(id)`、各 `list_*`、各 `add_*` が返すオブジェクト | 1 つのテーブル、ピボット、ピボットキャッシュ、描画オブジェクトに対する操作すべて。[ハンドルクラス](#handle-classes) を参照 |
 
 シートの操作はシート引数を取りません。行と列は 0 始まりです。セルを引数に取るメソッドは、`(row, col)` と A1 文字列のどちらでも受け取ります。
@@ -78,7 +78,7 @@ with Workbook.create_default() as wb:
     print(ws["A3"], ws[2, 0], ws.name, ws.index)  # 5.0 5.0 Sheet1 0
 ```
 
-`wb[key]` と `wb.sheet(key)` は、シート名（大文字小文字を区別しない）、0 始まりのインデックス、`Sheet` のいずれかを受け取ります。`len(wb)` はシート数で、ワークブックを反復するとシート順にハンドルが得られます。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb[0] is wb["Sheet1"]` が成り立ちます。ハンドルは `add_sheet`、`copy_sheet`、`Sheet.move`、`Sheet.rename`、`remove_sheet` の後も同じシートを指し続けます。`remove_sheet` の後は、そのハンドルのすべての操作が `NotFoundError` を送出し、`close()` の後はすべての操作が `WorkbookClosedError` を送出します。`ws["A1"]` と `ws[row, col]` はセルのネイティブ値を返し、`ws["A1"] = value` と `ws[row, col] = value` は `set_value` と同じ規則で書き込みます。範囲のキー（`ws["A1:B2"]`）はブロックを行のリストとして読み書きします。整数やスライスのキーは `TypeError` です。
+`wb[key]` と `wb.sheet(key)` は、シート名（大文字小文字を区別しない）、0 始まりのインデックス、`Sheet` のいずれかを受け取ります。`len(wb)` はシート数、`ref in wb` はシートの有無を返し、ワークブックを反復するとシート順にハンドルが得られます。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb[0] is wb["Sheet1"]` が成り立ちます。ハンドルは `add_sheet`、`copy_sheet`、`Sheet.move`、`Sheet.rename`、`remove_sheet` の後も同じシートを指し続けます。`remove_sheet` の後は、そのハンドルのすべての操作が `NotFoundError` を送出し、`close()` の後はすべての操作が `WorkbookClosedError` を送出します。`ws["A1"]` と `ws[row, col]` はセルのネイティブ値を返し、`ws["A1"] = value` と `ws[row, col] = value` は `set_value` と同じ規則で書き込みます。範囲のキー（`ws["A1:B2"]`）はブロックを行のリストとして読み書きします。整数やスライスのキーは `TypeError` です。
 
 ### A1 アドレスとブロックの読み書き {#a1}
 
@@ -383,7 +383,7 @@ print(order, classes.class_ids, classes.class_count)
 
 `ws.list_shapes()`、`ws.add_shape()`、`shape.update()`、`ws.remove_drawing()` は、シートの描画にある図形、テキストボックス、コネクタ、グループを扱います。更新は指定したフィールドだけを書き換え、図形の XML の残りは保ちます。レコードで表現できない図形は `ShapePaint.OTHER` または空のフィールドで列挙され、保存してもそのまま通過します。
 
-`ws.list_sparkline_groups()`、`ws.add_sparkline_group()`、`ws.update_sparkline_group()`、`ws.remove_sparkline_group()` は、シートの `x14:sparklineGroups` を管理します。更新ではレコードの外側にある属性と子要素を保ちます。グループの `sparklines` は保存済みのものを置き換えます。
+`ws.list_sparkline_groups()`、`ws.add_sparkline_group()`、`ws.update_sparkline_group()`、`ws.remove_sparkline_group()` は、シートの `x14:sparklineGroups` を管理します。グループは `SparklineGroupId`（`add_sparkline_group()` が返します）か位置で指定します。更新ではレコードの外側にある属性と子要素を保ちます。グループの `sparklines` は保存済みのものを置き換えます。
 
 `ws.list_slicers()`、`ws.add_slicer(table, column, ...)`、`slicer.update()`、`ws.remove_drawing()` はテーブルのスライサーを管理します。`table` はインデックスまたは `display_name` で、テーブルは別のシートにあってもかまいません。追加するとスライサーのパーツ、キャッシュ、拡張エントリ、定義名、描画フレームが作られます。スライサーを削除すると、ほかのスライサーが使っていなければキャッシュも削除されます。テーブルやシートを削除すると、それに結び付いたスライサーも削除されます。ピボットキャッシュに対するスライサーはそのまま通過し、列挙されません。
 
@@ -395,7 +395,7 @@ print(order, classes.class_ids, classes.class_count)
 
 `wb.add_sheet()` と `ws.rename()` は、空の名前、UTF-16 で 31 文字を超える名前、`: \ / ? * [ ]` を含む名前、アポストロフィで始まるか終わる名前、大文字小文字を畳み込んだ結果がほかのシート名と一致する名前に対して、`StatusCode.INVALID_SHEET_NAME` の `FormulonError` を送出します。既定を含む `win-*` プロファイルでは、大文字小文字を問わず `History` も拒否され、`mac-*` プロファイルは受け付けます。表示中の唯一のシートを非表示にするか削除すると `FormulonError` を送出します。データテーブル、従来の配列ブロック、ピボットテーブルを横切る行・列の挿入と削除や、それらやテーブルをグリッドの端の外へ押し出す挿入も同様です。
 
-`ws.update_view(visibility=...)` は `SheetVisibility.VISIBLE`、`HIDDEN`、`VERY_HIDDEN` を受け取り、`ws.get_view().visibility` は解決済みの 3 状態の値を返します。`ws.set_range_xf_index()` は、両端を含む矩形に 1 つのスタイル XF インデックスを適用し、存在しないセルを書式だけの空白セルとして作ります。
+`ws.set_visibility(...)` は `SheetVisibility.VISIBLE`、`HIDDEN`、`VERY_HIDDEN` を受け取り、`ws.get_visibility()` は解決済みの 3 状態の値を返します。表示中の唯一のシートを隠すと `FormulonError`（`StatusCode.PRECONDITION_FAILED`）を送出します。`ws.set_range_xf_index()` は、両端を含む矩形に 1 つのスタイル XF インデックスを適用し、存在しないセルを書式だけの空白セルとして作ります。
 
 `ws.add_table(TableInput(range=..., name=..., columns=[...]))` は 1 回の呼び出しでテーブルを作ります。`columns` を省略すると列名はヘッダーセルから取り、指定した場合は範囲の列ごとに 1 つの名前を持ちます。空でないヘッダーセルはその名前をすでに持っている必要があり、空のセルにはその名前が書き込まれます。`table.update()` は渡さなかったフィールドを保ち、既存のテーブル AutoFilter は範囲を付け替えても条件と拡張を保ちます。`ws.get_auto_filter_xml()` / `ws.set_auto_filter_xml()` は、ワークシートの AutoFilter を完全な不透明の `<autoFilter>` 断片として読み書きし、空文字列で削除します。行・列の挿入と削除では、AutoFilter の範囲と、モデル化された条件・並べ替えのオフセットがセルと一緒に移動します。不透明のままのワークシート XML はバイト単位で保たれます。
 

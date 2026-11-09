@@ -195,9 +195,9 @@ try {
 
 ## 行・列・範囲
 
-行や列を**挿入・削除**するメソッドは `(start, count)` を取ります。それ以外の行・列のスパンは、両端を含む閉区間 `(first, last)` です。どちらの形かは引数の名前でわかります。`insertRows(row, count)` と `setRowHeight(first, last, height)` を比べてください。どちらの形も、行なら `'3:5'`、列なら `'C:E'` のスパン文字列を受け付けます。
+行や列のスパンはすべて、挿入と削除を含めて両端を含む閉区間 `(first, last)` です。`insertRows(first, last)` は行 `first` の前に `last - first + 1` 行を挿入し、`setRowHeight(first, last, height)` も同じ範囲を指定します。`first` が `last` より大きいと `InvalidArgument` です。どちらの形も、行なら `'3:5'`、列なら `'C:E'` のスパン文字列を受け付けます。
 
-矩形の引数は `CellRect` か `'A1:B2'` のような A1 文字列を取ります。レコードのフィールドがセルや範囲を持つ場合も、A1 文字列を受け付けます。`PivotInput.anchor: 'E1'`、検証や条件付き書式の `ranges`、印刷範囲が該当します。範囲の配列を取るフィールドは、文字列 1 つも受け付けます。`SheetRect` のフィールドは `'Sheet1!A1:B2'` を取り、シート名がなければレコード自身のシートで解決します。空白で区切った複数の領域の文字列は受け付けません。数値のままなのは、EMU のオフセットを伴うアンカー（`ShapeInput`、`SlicerInput`）と、`ParseReferenceOptions` の基準セルです。
+矩形の引数は `CellRect` か `'A1:B2'` のような A1 文字列を取ります。レコードのフィールドがセルや範囲を持つ場合も、A1 文字列を受け付けます。`PivotInput.anchor: 'E1'`、検証や条件付き書式の `ranges`、印刷範囲が該当します。範囲の配列を取るフィールドは、文字列 1 つも受け付けます。`SheetRect` のフィールドは `'Sheet1!A1:B2'` を取り、シート名がなければレコード自身のシートで解決します。空白で区切った複数の領域の文字列は受け付けません。数値のままなのは、EMU のオフセットを伴うアンカー（`DrawingAnchorInput`）と、`ParseReferenceOptions` の基準セルです。
 
 矩形 1 つを持つフィールドは `range`、矩形のリストを持つフィールドは `ranges` という名前で、どのレコードでも Python のキーワード引数でも同じです（`TableInput.range`、`ArrayFormula.range`、`ParsedReference.range`、`ProtectedRangeInput.ranges`、`get_values(range)`）。自分のシート上の矩形は `CellRect`、シート名を伴う矩形は `SheetRect` です。単一のセルは `CellAddress`（`{ row, col }`）で、`cell`、`active`、`topLeft`、`location` といった名前のフィールドに入り、入力では `'B2'` のような A1 形式のセルも受け付けます。定義名の `scope` は `SheetRef`、ワークブックスコープなら `null` です。
 
@@ -208,7 +208,7 @@ const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  ws.insertRows(2, 3) // start, count: 行インデックス 2 から 3 行
+  ws.insertRows(2, 4) // first, last: 行インデックス 2 の前に 3 行
   ws.setRowHeight('3:5', 30) // first, last: スパン文字列で 3 行目から 5 行目
   ws.setColumnWidth('C:E', 14)
 } finally {

@@ -195,9 +195,9 @@ try {
 
 ## Rows, columns and ranges
 
-A method that **inserts or deletes** rows or columns takes `(start, count)`. Every other row or column span is a closed interval `(first, last)`. The parameter names say which form a method uses: `insertRows(row, count)` against `setRowHeight(first, last, height)`. Both forms also accept a span string, `'3:5'` for rows and `'C:E'` for columns.
+Every row or column span is a closed interval `(first, last)`, inserts and deletes included: `insertRows(first, last)` inserts `last - first + 1` rows before row `first`, as `setRowHeight(first, last, height)` styles them. A `first` greater than `last` is `InvalidArgument`. Both forms also accept a span string, `'3:5'` for rows and `'C:E'` for columns.
 
-A rectangle argument takes a `CellRect` or an A1 string such as `'A1:B2'`. Wherever a record has a field that holds a cell or a range, that field takes an A1 string too: `PivotInput.anchor: 'E1'`, the `ranges` of a validation or a conditional format, a print area. A field that holds an array of ranges takes a single string. A `SheetRect` field takes `'Sheet1!A1:B2'`; without a sheet prefix the string resolves on the record's own sheet. A string with several space-separated areas is not accepted. The exceptions that stay numeric are the anchors with EMU offsets (`ShapeInput`, `SlicerInput`) and the base cell of `ParseReferenceOptions`.
+A rectangle argument takes a `CellRect` or an A1 string such as `'A1:B2'`. Wherever a record has a field that holds a cell or a range, that field takes an A1 string too: `PivotInput.anchor: 'E1'`, the `ranges` of a validation or a conditional format, a print area. A field that holds an array of ranges takes a single string. A `SheetRect` field takes `'Sheet1!A1:B2'`; without a sheet prefix the string resolves on the record's own sheet. A string with several space-separated areas is not accepted. The exceptions that stay numeric are the anchors with EMU offsets (`DrawingAnchorInput`) and the base cell of `ParseReferenceOptions`.
 
 A field that holds one rectangle is named `range`, and a field that holds a list of them is named `ranges`, in every record and in Python keyword arguments (`TableInput.range`, `ArrayFormula.range`, `ParsedReference.range`, `ProtectedRangeInput.ranges`, `get_values(range)`). A rectangle on its own sheet is a `CellRect`; one that names its sheet is a `SheetRect`. A single cell is a `CellAddress` (`{ row, col }`), in a field called `cell`, `active`, `topLeft` or `location`, and takes an A1 cell such as `'B2'` on input. A defined name's `scope` is a `SheetRef` or `null` for the workbook.
 
@@ -208,7 +208,7 @@ const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  ws.insertRows(2, 3) // start, count: three rows from row index 2
+  ws.insertRows(2, 4) // first, last: three rows before row index 2
   ws.setRowHeight('3:5', 30) // first, last: rows 3 to 5, as a span string
   ws.setColumnWidth('C:E', 14)
 } finally {

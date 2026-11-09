@@ -44,7 +44,7 @@ for (const cell of hits) console.log(cell.row, cell.matches[0].dxfIndex)
 ```
 
 ```python [Python]
-from formulon import (CfRuleType, ComparisonOperator, ConditionalFormatInput, DxfInput, Fill, FillPattern,
+from formulon import (CfCellIsRuleInput, ComparisonOperator, DxfInput, Fill, FillPattern,
                       Workbook)
 
 with Workbook.create_default() as wb:
@@ -56,9 +56,8 @@ with Workbook.create_default() as wb:
         fill=Fill(pattern=FillPattern.SOLID, fg="#FFC7CE", bg="#FFC7CE"),
     ))
 
-    ws.add_cf_rule(ConditionalFormatInput(
+    ws.add_cf_rule(CfCellIsRuleInput(
         ranges="A1:A4",
-        type=CfRuleType.CELL_IS,
         operator=ComparisonOperator.GREATER_THAN,
         formula1="70",
         dxf_index=dxf_index,
@@ -72,7 +71,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-Native Node (`@libraz/formulon-native`) has the same methods as the WASM package. `ranges` takes an A1 string (`'A1:A4'`), a `CellRect`, or an array of either; `listCfRules()` reads them back as `CellRect`s. In Python's `ConditionalFormatInput`, `dxf_index`, `operator`, `rank`, `std_dev`, and `time_period` are `Optional`: a value that is not `None` is stored, and `None` leaves the field out. `ConditionalFormat.operator`, `rank`, `std_dev`, and `time_period` are `None` when the rule does not state them, so a rule read back can be passed to `add_cf_rule` unchanged. A `cellIs` rule with no operator never matches, and a rule with no `dxfIndex` matches without a format to apply.
+Native Node (`@libraz/formulon-native`) has the same methods as the WASM package. `ranges` takes an A1 string (`'A1:A4'`), a `CellRect`, or an array of either; `listCfRules()` reads them back as `CellRect`s. Python has one input dataclass per rule type (`CfExpressionRuleInput`, `CfCellIsRuleInput`, `CfColorScaleRuleInput`, `CfDataBarRuleInput`, `CfIconSetRuleInput`, `CfTop10RuleInput`, `CfAboveAverageRuleInput`, `CfTextRuleInput`, `CfTimePeriodRuleInput`, `CfPlainRuleInput`) that carries only the fields its type uses, and `ConditionalFormatInput` is their union; a field of another type is a `TypeError`. `dxf_index` is `Optional`: a value that is not `None` is stored, and `None` leaves the field out. `ConditionalFormat.operator`, `rank`, `std_dev`, and `time_period` are `None` when the rule does not state them, so a rule read back can be passed to `add_cf_rule` unchanged. A `cellIs` rule with no operator never matches, and a rule with no `dxfIndex` matches without a format to apply.
 
 ## Differential formats
 
@@ -151,15 +150,15 @@ console.log(hits.length) // 1
 ```python [Python]
 from datetime import date
 
-from formulon import CfRuleType, ConditionalFormatInput, DatePeriod, DxfInput, Fill, FillPattern, Workbook
+from formulon import CfTimePeriodRuleInput, DatePeriod, DxfInput, Fill, FillPattern, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     dxf_index = wb.ooxml.add_dxf(DxfInput(
         fill=Fill(pattern=FillPattern.SOLID, fg="#FFC7CE", bg="#FFC7CE"),
     ))
-    ws.add_cf_rule(ConditionalFormatInput(
-        ranges="A1:J100", type=CfRuleType.TIME_PERIOD, time_period=DatePeriod.TODAY, dxf_index=dxf_index,
+    ws.add_cf_rule(CfTimePeriodRuleInput(
+        ranges="A1:J100", time_period=DatePeriod.TODAY, dxf_index=dxf_index,
     ))
 
     ws["A1"] = "=TODAY()"
@@ -224,26 +223,27 @@ for (const cell of ws.evaluateCfRange(ranges)) {
 ```
 
 ```python [Python]
-from formulon import (CfMatchKind, CfRuleType, CfValueObjectType, Cfvo, ColorScale, ConditionalFormatInput,
-                      DataBar, IconSet, IconSetName, Workbook)
+from formulon import (CfColorScaleInput, CfColorScaleRuleInput, CfDataBarInput, CfDataBarRuleInput,
+                      CfIconSetInput, CfIconSetRuleInput, CfMatchKind, CfValueObject, CfValueObjectType,
+                      IconSetName, Workbook)
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1:A4"] = [[10], [40], [70], [100]]
     ranges = "A1:A4"
-    low, high = Cfvo(CfValueObjectType.MIN), Cfvo(CfValueObjectType.MAX)
+    low, high = CfValueObject(CfValueObjectType.MIN), CfValueObject(CfValueObjectType.MAX)
 
-    ws.add_cf_rule(ConditionalFormatInput(
-        ranges=ranges, type=CfRuleType.COLOR_SCALE,
-        color_scale=ColorScale([low, high], ["#F8696B", "#63BE7B"]),
+    ws.add_cf_rule(CfColorScaleRuleInput(
+        ranges=ranges,
+        color_scale=CfColorScaleInput([low, high], ["#F8696B", "#63BE7B"]),
     ))
-    ws.add_cf_rule(ConditionalFormatInput(
-        ranges=ranges, type=CfRuleType.DATA_BAR,
-        data_bar=DataBar(minimum=low, maximum=high, fill="#638EC6"),
+    ws.add_cf_rule(CfDataBarRuleInput(
+        ranges=ranges,
+        data_bar=CfDataBarInput(minimum=low, maximum=high, fill="#638EC6"),
     ))
-    ws.add_cf_rule(ConditionalFormatInput(
-        ranges=ranges, type=CfRuleType.ICON_SET,
-        icon_set=IconSet(IconSetName.THREE_ARROWS, [Cfvo(CfValueObjectType.PERCENT, "33"), Cfvo(CfValueObjectType.PERCENT, "67")]),
+    ws.add_cf_rule(CfIconSetRuleInput(
+        ranges=ranges,
+        icon_set=CfIconSetInput(IconSetName.THREE_ARROWS, [CfValueObject(CfValueObjectType.PERCENT, "33"), CfValueObject(CfValueObjectType.PERCENT, "67")]),
     ))
 
     for cell in ws.evaluate_cf_range(ranges):
@@ -306,16 +306,16 @@ lws.clearCfRules()
 ```
 
 ```python [Python]
-from formulon import (CfRuleType, ConditionalFormatInput, DatePeriod, DxfInput, Fill, FillPattern,
-                      Workbook, enum_name)
+from formulon import (CfPlainRuleInput, CfRuleType, CfTimePeriodRuleInput, DatePeriod, DxfInput, Fill,
+                      FillPattern, Workbook, enum_name)
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     dxf_index = wb.ooxml.add_dxf(DxfInput(
         fill=Fill(pattern=FillPattern.SOLID, fg="#C6EFCE", bg="#C6EFCE"),
     ))
-    ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.TIME_PERIOD, time_period=DatePeriod.TODAY, dxf_index=dxf_index))
-    ws.add_cf_rule(ConditionalFormatInput(ranges="A1:A10", type=CfRuleType.DUPLICATE_VALUES, dxf_index=dxf_index))
+    ws.add_cf_rule(CfTimePeriodRuleInput(ranges="A1:A10", time_period=DatePeriod.TODAY, dxf_index=dxf_index))
+    ws.add_cf_rule(CfPlainRuleInput(ranges="A1:A10", type=CfRuleType.DUPLICATE_VALUES, dxf_index=dxf_index))
     data = wb.save()
 
 with Workbook.load(data) as loaded:

@@ -25,14 +25,22 @@ The 0.19 release carries three sets of breaking changes. The first is the new na
 | `TableProperties.headerRowCount`, `totalsRowCount` (numbers) | `headerRow`, `totalsRow` (booleans), the names `TableInput` already uses |
 | `updateSparklineGroup(index, spec)` and `updateProtectedRange(ref, spec)` reset omitted fields to defaults | Partial updates: an omitted key keeps its value, and `ranges` or `sparklines` left out keep the stored ones. An empty array is `InvalidArgument` |
 | An unknown key in a patch or an input record was ignored | An unknown key throws `TypeError` at any depth |
-| `null` for a key that cannot be cleared (`Shape.update` ignored it) | `TypeError`. `null` is accepted only for clearable keys, and for `fillKind` and `lineKind` it means unchanged |
-| `Shape.update` with anchor keys but no `anchorKind` applied nothing | `TypeError` |
-| `addSlicer` with only `fromRow` (the other anchor keys optional), and `Slicer.update` with `fromRow` alone | `fromRow`, `fromCol`, `toRow` and `toCol` are all required on `addSlicer` (the four offsets stay optional), and `Slicer.update` takes the four together or none; a partial anchor is `TypeError` |
-| `slicer.update({ name })` was `InvalidArgument` | The `name` key, and the other keys of a read-back record that cannot change, are ignored |
+| `null` for a key that cannot be cleared (`Shape.update` ignored it) | `TypeError`. `null` is accepted only for clearable keys, and a shape patch has none |
+| Flat `anchorKind`, `fromRow`, `toRow`, offset and size keys on `ShapeInput`, `SlicerInput` and their patches, and `anchor` on `addPicture` with `row` and `col` | One nested `anchor`: `{ kind?, editAs?, fromRow, fromCol, toRow, toCol, ... }`. A flat key is `TypeError`; an omitted `kind` is the operation's default (one-cell picture, two-cell chart, shape and slicer) |
+| `picture.rename(name)`, `chart.rename(name)`, `shape.rename(name)`, `picture.setAnchor(anchor)` and `chart.setAnchor(anchor)` | `drawing.update({ name, description, hidden, anchor })` on any drawing. The anchor merges per key: an omitted key and an omitted `kind` keep the current values. `Shape.update` and `Slicer.update` take the same keys as well as their own. `slicer.update({ name })` is `PreconditionFailed` |
+| `AnchorKind` and `AnchorEditAs` numbers (`OneCell` 0, `TwoCell` 1, `Absolute` 2) | `Default` is 0, so `OneCell`, `TwoCell` and `Absolute` are 1, 2 and 3; a shape without a fill or outline of its own reads `ShapePaint.Default` where it read `Unset` or `null` |
 | `ChartDataSource.kind` was a string | A `ChartSourceKind` number: `None` 0, `Ref` 1, `Literal` 2 |
 | `pivot.addFieldSharedItem(field, cacheIndex, false)` | `pivot.addFieldSharedItem(field, cacheIndex, { visible: false })` |
 | `cache.setWorksheetSource({ present: true, ref, sheet })` and `{ present: false }` | `cache.setWorksheetSource({ range, sheet, name })` and `cache.setWorksheetSource(null)`. `range` is a `SheetRect` or an A1 range, and `sheet` qualifies an unqualified one. `getWorksheetSource()` returns `null` when the cache has none, otherwise `{ range, sheet, name }` with `range` a `SheetRect` or `null` |
 | `pivot.setAnchor(rect)` | The parameter is named `range`; the type is unchanged |
+| `ChartSeries.index`, `ChartDataSeries.index`, `ChartUnresolved.seriesIndex` and the `seriesIndex` parameters | `seriesId`; `addSeries` returns it. A point's `index` is unchanged |
+| `ExternalLink.index`, `PivotFieldInput.sourceName`, `PivotFilterInput.axis` with `fieldName` | `ExternalLink.bookNumber`; `PivotFieldInput.fieldIndex` (a number, or the source name as a string); `PivotFilterInput.fieldIndex` |
+| `pivot.addFieldSubtotalFn(field, fn)` and `clearFieldSubtotalFns(field)` | `pivot.setFieldSubtotalFunctions(field, [fns])`; `[]` clears it |
+| `insertRows(row, count)`, `deleteRows`, `insertColumns`, `deleteColumns` | `(first, last)`, inclusive: `ws.insertRows(3, 5)` inserts three rows, and `ws.insertRows(3, 3)` one |
+| `copySheet(source, insertBefore, newName)`, `Sheet.move(toIndex)` | `copySheet(source, { insertBefore, newName })`, `addSheet(name?, { insertBefore })` and `Sheet.move(insertBefore)`, with `insertBefore` a `SheetRef` or `null` to append. `move` reads the position in the list as it is before the move |
+| `getView().visibility`, `updateView({ visibility })` | `ws.getVisibility()`, `ws.setVisibility(visibility)` |
+| `addValidation(...)` and `addSparklineGroup(...)` returned an index, and `removeValidation(index)`, `updateSparklineGroup(index, ...)` | They return an id (`ValidationId`, `SparklineGroupId`) that records carry as `id`, and the remove and update calls take an id or a position. `ValidationOutcome.ruleIndex` is `ruleId` |
+| `addThreadedComment` returned nothing and needed an `id` | The `id` is optional (the engine generates a GUID) and `addThreadedComment` returns it; `personId` is required |
 | `ws.getSpillInfo(row, col)` returned a record with `engaged` for every cell | `ws.getSpill(row, col)` returns `{ blocked, range }`, or `null` for a cell that is neither inside a spill nor the anchor of a blocked one |
 | `PIVOT_SHOW_AS_BASE_PREVIOUS` and `PIVOT_SHOW_AS_BASE_NEXT` | `PivotShowAsBase.Previous` and `PivotShowAsBase.Next`; `PIVOT_VALUES_FIELD` stays |
 | `pivot.clearFieldDateGroup(field)` | `pivot.setFieldDateGroup(field, null)`; it does nothing for a field that is not grouped |
@@ -43,6 +51,7 @@ The 0.19 release carries three sets of breaking changes. The first is the new na
 | `recalcParallel(-1)` was `RangeError` | `InvalidArgument`, as is a count above 8; the argument is optional |
 | Importing `@libraz/formulon-native` threw when no prebuild matched | The import succeeds and `createFormulon()` rejects with a plain `Error` naming the platform |
 | `StatusCode.SheetIndexOutOfRange` 5050, `InvalidSheetName` 5051, `SheetCountLimitExceeded` 5053, `IndexOutOfRange` 5054; `FnOverflow`, `SecResourceLimit` | 10, 11, 12 and 13; `FunctionOverflow` and `SecurityResourceLimit`. Compare against the `StatusCode` members, not the numbers |
+| `StatusCode.ThreadedCommentInvalid` (9006), Python `ThreadedCommentInvalidError` | Retired, never reassigned: a malformed timestamp, a mention outside the text, an empty person name and `done` on a reply are `InvalidArgument` |
 
 ```js
 import createFormulon from '@libraz/formulon'
@@ -85,6 +94,8 @@ A name or id that is already taken throws `StatusCode.AlreadyExists` (Python `Al
 Setters now refuse what Excel refuses, with `InvalidArgument`: a row height above 409 pt, a column width above 255 characters, a font size outside 1 to 409, cell text over 32,767 characters, a zoom or print scale outside 10 to 400. A file that carries such a value still loads, clamped as Excel clamps it.
 
 In a patch, `undefined` (Python: an omitted argument) keeps a field, `null` (`None`) clears a field that can be cleared, and a value sets it; `null` on any other field is `InvalidArgument`. The password fields of a protected range, the four paint fields of a shape and `PageSetupPatch.orientation` can be cleared. One `ws.updateView(patch)` (`ws.update_view`) replaces the separate view setters; a patch that sets both a freeze and a split is `InvalidArgument`. An absent optional string reads `null` (`None`) instead of an empty string.
+
+Every named collection compares names by Unicode simple case folding, as sheet names already did: defined names, tables, table styles, cell styles, protected ranges, pivots, slicers, people and GUID ids (stored uppercase). A name that differed only in a non-ASCII letter's case, or in case for a cell style or protected range, used to be distinct and now collides, and `=ä` resolves a name `Ä`. `addSheet()` without a name takes `Sheet2`, `Tabelle2` and so on, the smallest free number. A threaded comment without an `id` gets a generated GUID and one without `created` the pinned clock, else now. A slicer's fallback shape carries the frame's id and name. Read an anchor with `getDrawingProperties().anchor` and pass it back to `update`: a two-cell anchor takes its box and ignores the size, a one-cell anchor takes the size.
 
 ### Ranges, addresses and records
 
@@ -133,11 +144,10 @@ In a patch, `undefined` (Python: an omitted argument) keeps a field, `null` (`No
 | Before | Now |
 | --- | --- |
 | `Sheet(...)`, `Table(...)`, `Pivot(...)` and the other handle classes could be constructed directly | Handles come only from the workbook (`wb.sheet(...)`, `ws.table(...)`, ...); a direct constructor call raises `TypeError` |
-| `shape.update(...)` and `slicer.update(...)` used `None` for "unchanged" | The arguments default to `formulon.UNCHANGED`. `None` clears `Slicer.update(style=None)`, means unchanged for `fill_kind` and `line_kind`, and is a `TypeError` elsewhere |
-| Anchor keys without the key that triggers them applied nothing | `TypeError` |
-| `picture.set_anchor(row=2, col=0)`, `add_picture(..., row=0, col=0)`, `add_chart(..., row=14, col=0)` | A `DrawingAnchor`: `picture.set_anchor(DrawingAnchor(row=2, col=0))`, `add_picture(data, anchor=DrawingAnchor(row=0, col=0))` |
+| `shape.update(...)` and `slicer.update(...)` used `None` for "unchanged" | The arguments default to `formulon.UNCHANGED`. `None` clears `Slicer.update(style=None)` and is a `TypeError` elsewhere |
+| `picture.set_anchor(row=2, col=0)`, `rename(name)`, `add_picture(..., row=0, col=0)`, `add_chart(..., row=14, col=0)` and the flat `anchor_kind=`, `from_row=` keywords of `add_shape` and `add_slicer` | One `anchor`, a `DrawingAnchorInput`, on a `DrawingPlacementInput`, `ShapeInput` or `SlicerInput`; `drawing.update(name=, description=, hidden=, anchor=)` changes an existing object and merges the anchor per field: `picture.update(anchor=DrawingAnchorInput(from_row=2, from_col=0))`, `add_picture(data, DrawingPlacementInput(anchor=DrawingAnchorInput(from_row=0, from_col=0)))` |
 | `set_cell_phonetic_properties(row, col, font_index=..., type=..., alignment=...)` | `set_cell_phonetic_properties(row, col, PhoneticProperties(...))` and `(a1, properties)`; `present` is ignored on input |
-| `ws.add_chart(kind, source, grouping=..., anchor=...)` with a `ChartInsertKind` | `ws.add_chart(ChartInsertInput(type=ChartPlotType.BAR, range=..., bar_direction=..., placement=PictureInput(anchor=...)))`; `ChartInsertKind` is removed and its ordinals are in the table above |
+| `ws.add_chart(kind, source, grouping=..., anchor=...)` with a `ChartInsertKind` | `ws.add_chart(ChartInsertInput(type=ChartPlotType.BAR, range=..., bar_direction=..., placement=DrawingPlacementInput(anchor=...)))`; `ChartInsertKind` is removed and its ordinals are in the table above |
 | `chart.set_type(plot, kind, grouping)`, `chart.set_filter(hidden_series, hidden_categories)` | `chart.set_type(plot, type, bar_direction=..., grouping=...)`, `chart.set_filter(ChartFilter(hidden_series=..., hidden_categories=...))` |
 | `chart.set_source(source, direction=..., header_row=..., header_column=...)` | `chart.set_source(ChartSourceInput(range=..., direction=...))`; `chart.get_preview(range=...)` and `update_legend(hidden_entries=...)` follow the JavaScript keys |
 | `cache.set_worksheet_source(ref=..., sheet=..., name=...)` | `cache.set_worksheet_source(PivotWorksheetSourceInput(range=..., sheet=..., name=...))`; `set_worksheet_source(None)` clears it |
@@ -148,7 +158,7 @@ In a patch, `undefined` (Python: an omitted argument) keeps a field, `null` (`No
 | `set_theme_colors(colors=...)` and `set_theme_script_font(scheme=..., script=..., typeface=...)` | `set_theme_colors(ThemeColorsInput(colors))` and `set_theme_script_font(ThemeScriptFont(scheme, script, typeface))` |
 | `ws.set_auto_filter(auto_filter)` and `ws.add_sparkline_group(group)` annotated with the read records | `AutoFilterInput(range, columns=..., sort=...)` and `SparklineGroupInput(...)` (a `SparklineInput` has `source` and `location`); the read records are still accepted |
 | `Comment(text, author)` with a required author | `Comment(text, author="")` |
-| `PivotFilterInput` and `PivotFilter` took their fields positionally | Keyword-only: `PivotFilterInput(axis=..., field_name=..., type=...)` |
+| `PivotFilterInput` and `PivotFilter` took their fields positionally | Keyword-only: `PivotFilterInput(field_index=..., type=...)` |
 | `formulon.Sheet(wb, 0, "X")`, `formulon.Table(wb, 0)` and the other handle constructors | Raise `TypeError`. Obtain a handle from `wb.sheet()`, `ws.table()`, `ws.pivot()` and the other accessors |
 | `update_sparkline_group(...)` and `update_protected_range(...)` | Keyword-only partial updates that default to `UNCHANGED`. `ranges=()` is `InvalidArgument`, and `ranges=UNCHANGED` keeps the stored ranges |
 | Rectangle arguments passed by keyword under varying names | They are named `range` (`get_values(range)`, `add_merge(range)`, `set_cell_format(range, ...)`, and so on) or after the JavaScript field, as in `add_data_table(rect, ...)`. Only calls that pass the argument by keyword break |
@@ -156,6 +166,12 @@ In a patch, `undefined` (Python: an omitted argument) keeps a field, `null` (`No
 | `ChartDataSource.kind` as `"none"`, `"ref"` or `"literal"` | The `ChartSourceKind` `IntEnum` |
 | `ProtectedRange` string fields (`password`, `algorithm_name`, `hash_value`, `salt_value`, `security_descriptor`) were `None` when absent | They are `""`, as in JavaScript |
 | `formulon.LIB` | Removed from the package namespace. Use the package functions |
+| `ErrorName`, `MarginsPt`, `PageLayout`, `Paper`, `Cfvo`, `CellInput`, `PassthroughPart` | `LocaleErrorName`, `PaginationMargins`, `PaginationPage`, `PaginationPaper`, `CfValueObject`, `CellValueInput`; `list_passthroughs()` returns part names as `str` |
+| `ConditionalFormatInput(type=..., ...)`, `ColorScale`, `DataBar`, `IconSet` | One dataclass per rule type (`CfCellIsRuleInput`, `CfColorScaleRuleInput`, ...) with `CfColorScaleInput`, `CfDataBarInput` and `CfIconSetInput` payloads; `ConditionalFormatInput` is their union |
+| `PivotFieldInput(source_name=...)`, `PivotDataFieldInput(name, field_index)`, `ChartSeries.index`, `ExternalLink.index`, `ChartCategories.format_code` | `PivotFieldInput(field_index=...)`, `PivotDataFieldInput(field_index, name=None)`, `series_id`, `book_number`, `number_format` |
+| `insert_rows(row, count)`, `add_sheet(name)`, `copy_sheet(source, insert_before, new_name)`, `Sheet.move(to_index)`, `update_view(visibility=...)`, `add_field_subtotal_fn` | `insert_rows(first, last)`; `add_sheet(name=None, *, insert_before=None)`, `copy_sheet(source, *, insert_before=None, new_name=None)`, `Sheet.move(insert_before)`; `get_visibility()` and `set_visibility()`; `set_field_subtotal_functions(field, fns)` |
+| `wb[-1]` raised `IndexOutOfRangeError` | The last sheet; `wb.sheet(-1)` is still `IndexOutOfRangeError` |
+| `resolve_color(spec)` defaulted the context, `format_value(value)` defaulted the format | Both arguments are required, and `format_value(value, number_format)` names its second argument as JavaScript does |
 
 ### Reads, formulas and values
 
@@ -235,7 +251,7 @@ In a patch, `undefined` (Python: an omitted argument) keeps a field, `null` (`No
 | `hidden_series` in the chart legend records | `hidden_entries`; `fm_sheet_set_chart_filter` keeps `hidden_series` |
 | `fm_chart_axis_patch_t`, `fm_chart_labels_patch_t`, `fm_chart_display_patch_t` and `fm_chart_series_patch_t` | The axis patch gains `minor_unit`, `minor_gridlines`, `position` and `source_linked`; the labels patch `source_linked` and `deleted`; the display patch `style`; each series role takes an `<role>_op` and an `fm_chart_data_source_spec_t` |
 | Records named by role, patches that used `engaged` flags or `-1` sentinels | `_spec_t` is input only, `_info_t` output only, `_t` both and `_patch_t` a partial update (the CHANGELOG lists each rename). Patches carry `fm_patch_op_t` (`FM_PATCH_OP_KEEP`, `_CLEAR`, `_SET`) in a `<field>_op` before each field; `FM_CHART_PATCH_*` is gone |
-| `FM_SHAPE_FIELD_*` and `FM_SLICER_FIELD_*` masks, `fm_shape_t`, `fm_slicer_t` | Removed. `fm_shape_patch_t` and `fm_slicer_patch_t` go to add and update; `fm_shape_info_t` and `fm_slicer_info_t` are read |
+| `FM_SHAPE_FIELD_*` and `FM_SLICER_FIELD_*` masks, `fm_shape_t`, `fm_slicer_t` | Removed. `fm_shape_spec_t` and `fm_slicer_spec_t` go to add, `fm_shape_patch_t` and `fm_slicer_patch_t` to update, and `fm_shape_info_t` and `fm_slicer_info_t` are read. The anchor is an embedded `fm_drawing_anchor_t`, and `fm_sheet_update_drawing` changes the common fields |
 | The fourteen single-field `fm_sheet_set_*` view setters | `fm_sheet_update_view(wb, sheet_index, const fm_sheet_view_patch_t*)`; `fm_sheet_set_selection` stays |
 | `fm_workbook_get_table_info` and the workbook-wide table getters | `fm_sheet_get_table_at(wb, sheet_index, table_index, fm_table_info_t*)`, with the name and range included |
 | Positional getters without `_at`, reads that signalled "none" with `NOT_FOUND` or a sentinel | `_at` on every positional getter; `(…, int32_t* out_present, T* out)` for an optional read; `NULL` for an absent string; `has_<field>` instead of a NaN or `-1` marker (`fm_sheet_evaluate_cf_range` takes `has_today_serial` before `today_serial`) |
@@ -244,18 +260,25 @@ In a patch, `undefined` (Python: an omitted argument) keeps a field, `null` (`No
 | `fm_sheet_get_spill_info` and `fm_spill_info_t.engaged`, `fm_array_formula_info_t.engaged` | `fm_sheet_get_spill(wb, sheet_index, row, col, int32_t* out_present, fm_spill_info_t* out)` and `fm_sheet_get_array_formula(..., out_present, out)`; a blocked anchor is present with `blocked` set |
 | `fm_table_style_options_t.present`, `fm_pivot_style_options_t.present`, and the result 0 of `fm_sheet_get_cell_xf_index` for a cell with no XF | `int32_t* out_present` before the out record or value in `fm_sheet_get_table_style_options`, `fm_sheet_get_pivot_style_options` and `fm_sheet_get_cell_xf_index`; it must not be NULL |
 | `fm_sheet_clear_pivot_field_date_group` | Removed; `fm_sheet_set_pivot_field_date_group(..., NULL)` clears the grouping |
+| `fm_sheet_set_drawing_anchor`, `fm_sheet_set_drawing_name`, `fm_sheet_remove_shape`, `fm_sheet_remove_slicer`, `fm_sheet_get_shape_count` / `_at`, `fm_sheet_get_slicer_count` / `_at` | `fm_sheet_update_drawing`, `fm_sheet_remove_drawing` and `fm_sheet_get_drawing_object_count` / `_at` |
+| `fm_sheet_insert_rows(wb, sheet, row, count)` and the other three | `(wb, sheet, first, last)`, inclusive |
+| `fm_workbook_add_sheet(wb, name, out)`, `fm_workbook_move_sheet(wb, from, to)` | `fm_workbook_add_sheet(wb, name, insert_before, out)` (`NULL` name takes the next default name) and `fm_workbook_move_sheet(wb, from, insert_before)`; `insert_before == sheet_count` appends |
+| A validation or sparkline group addressed by `size_t` index | A `const char*` id: `fm_sheet_get_validation`, `fm_sheet_update_validation`, `fm_sheet_remove_validation`, `fm_sheet_get_sparkline_group`, `fm_sheet_update_sparkline_group`, `fm_sheet_remove_sparkline_group`; `_count` and `_at` stay |
+| `FM_ANCHOR_KIND_*`, `FM_ANCHOR_EDIT_AS_*` | `_DEFAULT` is 0 and the other members are 1 to 3; `FM_SHAPE_PAINT_DEFAULT` (0) replaces `FM_SHAPE_PAINT_UNSET` |
 | A `-1` or `0xFFFFFFFF` meaning "none" in a record field: pivot `axis`, `cache_field_index`, `group_base_index`, `cache_index`, `show_as_base_field` and `show_as_base_item`, `fm_function_metadata_info_t.max_arity`, `fm_filter_column_t.dxf_index`, `fm_pivot_cache_options_t.missing_items_limit` | `has_<field>` with a `uint32_t` field, or `FM_PIVOT_AXIS_ABSENT` and `FM_CHART_EXTENDED_LAYOUT_ABSENT` for the two enum fields. The CF colour flags (`has_bar_border` and the `has_data_bar_*` colour flags) are removed: an absent colour is `FM_COLOR_KIND_NONE` |
 | `<field>_engaged` fields (`fm_page_setup_t`, `fm_page_margins_t`, `fm_print_options_t`, `fm_cf_rule_t` and the others) | `has_<field>` |
 | `-1` for the workbook scope of a defined name; `SIZE_MAX` for no excluded data field; the show-as base `Previous` and `Next` numbers | `FM_DEFINED_NAME_SCOPE_WORKBOOK`, `FM_PIVOT_DATA_FIELD_NONE`, `FM_PIVOT_SHOW_AS_BASE_PREVIOUS` and `FM_PIVOT_SHOW_AS_BASE_NEXT` |
 | An empty chart title `text` or `formula` read as `""` | `NULL` for the field the title kind does not use |
 | `FM_STATUS_SHEET_INDEX_OUT_OF_RANGE` (5050), `FM_STATUS_INVALID_SHEET_NAME` (5051), `FM_STATUS_SHEET_COUNT_LIMIT_EXCEEDED` (5053), `FM_STATUS_INDEX_OUT_OF_RANGE` (5054); `FM_STATUS_FN_OVERFLOW`, `FM_STATUS_SEC_RESOURCE_LIMIT` | (10), (11), (12) and (13); `FM_STATUS_FUNCTION_OVERFLOW` and `FM_STATUS_SECURITY_RESOURCE_LIMIT`. 5050 to 5054 are retired and never reused |
+| `FM_STATUS_THREADED_COMMENT_INVALID` (9006) | Retired, never reassigned; the cases it covered return `FM_STATUS_INVALID_ARGUMENT` |
 | `int32_t`, `uint32_t` and `size_t` in records | Enum fields are `int32_t`, series `c:idx` and xf indices `uint32_t`, positional indices `size_t`; `fm_picture_insert_spec_t` begins with `struct_size` |
 
 ## What was added
 
 - `FormulonOptions.wasm` takes the module bytes or a `WebAssembly.Module`, for Workers and other hosts that cannot locate `formulon.wasm`.
 - `convertCivilToSerial` and `convertSerialToCivil` (Python `convert_civil_to_serial` and `convert_serial_to_civil`) convert between a calendar date and time and an Excel serial, for either date system.
-- `Shape` has `rename`, `setZOrder` and `snapshot`, and `Slicer` has `setZOrder`.
+- Every drawing has `update(patch)` for its name, description, hidden flag and anchor; `Picture`, `Chart` and `Shape` have `setZOrder` and `snapshot`, and `Slicer` has `setZOrder`.
+- `wb.sheetCount`, `wb.hasSheet(ref)`, `formulon.listProfileIds()`, `wb.listThemeScriptFonts(scheme)`, `ws.getVisibility()` / `setVisibility()`, `ws.updateValidation()` / `updateCfRule()`, `pivot.getField()` / `getDataField()` / `getFilter()`, `cache.getRecordValue()`, `ooxml.setFill()` / `setBorder()` / `setCellXf()` / `setDxf()` and, in C, `fm_sheet_set_value`.
 - `getCellRectPt` and `getWidthModel` take an optional `mode` that defaults to `GeometryMode.Display`.
 - `getTypedValue`, `getDate`, `getUsedRange`, `iterRows`, `getTabColor`, `setTabColor`, `enumName` and the `ExcelError` class in JavaScript, and the Python equivalents; a `Workbook` iterates its sheets, and `getMemoryUsage` is on the WebAssembly package as on the native one.
 - `eval -` reads a formula from standard input, `eval --in FILE` evaluates against a workbook, `dump --range A1:B2` limits the dump, and `--local` accepts localized formula text.

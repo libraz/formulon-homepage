@@ -31,7 +31,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 | スクロール起点 | `topLeft` |
 | ペイン起点 | `paneTopLeft` |
 | 描画する要素 | `showGridLines`、`showRowColHeaders`、`showZeros`、`showFormulas`、`showOutlineSymbols` |
-| タブ | `visibility`、`tabSelected` |
+| タブ | `tabSelected`（タブの表示状態は `getVisibility()` で読みます） |
 
 `ws.updateView({ zoomPct: 125, showGridLines: false })` はその 2 項目だけを変更し、`{}` は何も変更せず、キーに `null` を渡すと `StatusCode.InvalidArgument` です。どのビューフィールドにも消去の形がないためです。Python では `ws.update_view(zoom_pct=125, show_grid_lines=False)` と書きます。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
 

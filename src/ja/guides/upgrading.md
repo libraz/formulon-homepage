@@ -25,14 +25,22 @@ Formulon は 1.0 より前の段階です。マイナーリリース（0.18 か�
 | `TableProperties.headerRowCount`、`totalsRowCount`（数値） | `headerRow`、`totalsRow`（真偽値）。`TableInput` と同じ名前 |
 | `updateSparklineGroup(index, spec)` と `updateProtectedRange(ref, spec)` は、省略したフィールドを既定値に戻していた | 部分更新。省略したキーは値が保たれ、`ranges` や `sparklines` を省略すると保存済みのものが残る。空の配列は `InvalidArgument` |
 | パッチや入力レコードの未知のキーは無視されていた | 未知のキーは、どの深さでも `TypeError` |
-| 消去できないキーへの `null`（`Shape.update` は無視していた） | `TypeError`。`null` を受け付けるのは消去できるキーだけで、`fillKind` と `lineKind` では「変更なし」の意味 |
-| `anchorKind` なしでアンカーのキーを渡した `Shape.update` は、何も適用しなかった | `TypeError` |
-| `fromRow` だけを指定した `addSlicer`（ほかのアンカーのキーは省略可）と、`fromRow` だけの `Slicer.update` | `addSlicer` では `fromRow`、`fromCol`、`toRow`、`toCol` がすべて必須（4 つのオフセットは省略可）で、`Slicer.update` は 4 つをまとめて渡すか、まったく渡さない。一部だけの指定は `TypeError` |
-| `slicer.update({ name })` は `InvalidArgument` だった | `name` と、更新できないほかのキーは無視される。読み取ったレコードをそのまま渡し直せる |
+| 消去できないキーへの `null`（`Shape.update` は無視していた） | `TypeError`。`null` を受け付けるのは消去できるキーだけで、図形のパッチには消去できるキーがない |
+| `ShapeInput`、`SlicerInput` とそのパッチの、平らな `anchorKind`、`fromRow`、`toRow`、オフセット、サイズのキーと、`row` / `col` を持つ `addPicture` の `anchor` | ネストした 1 つの `anchor`: `{ kind?, editAs?, fromRow, fromCol, toRow, toCol, ... }`。平らなキーは `TypeError` で、`kind` を省略すると操作の既定（画像は 1 セル、グラフ・図形・スライサーは 2 セル）になる |
+| `picture.rename(name)`、`chart.rename(name)`、`shape.rename(name)`、`picture.setAnchor(anchor)`、`chart.setAnchor(anchor)` | どの描画でも `drawing.update({ name, description, hidden, anchor })`。アンカーはキーごとにマージされ、省略したキーと省略した `kind` は現在の値を保つ。`Shape.update` と `Slicer.update` は固有のキーに加えて同じキーを受け取る。`slicer.update({ name })` は `PreconditionFailed` |
+| `AnchorKind` と `AnchorEditAs` の数値（`OneCell` 0、`TwoCell` 1、`Absolute` 2） | `Default` が 0 になり、`OneCell`、`TwoCell`、`Absolute` は 1、2、3。固有の塗りや線がない図形は、`Unset` や `null` だったところが `ShapePaint.Default` で読める |
 | `ChartDataSource.kind` は文字列だった | `ChartSourceKind` の数値。`None` は 0、`Ref` は 1、`Literal` は 2 |
 | `pivot.addFieldSharedItem(field, cacheIndex, false)` | `pivot.addFieldSharedItem(field, cacheIndex, { visible: false })` |
 | `cache.setWorksheetSource({ present: true, ref, sheet })` と `{ present: false }` | `cache.setWorksheetSource({ range, sheet, name })` と `cache.setWorksheetSource(null)`。`range` は `SheetRect` か A1 形式の範囲で、`sheet` はシート名のない範囲を修飾する。`getWorksheetSource()` はキャッシュにソースがなければ `null`、あれば `{ range, sheet, name }` を返し、`range` は `SheetRect` か `null` |
 | `pivot.setAnchor(rect)` | 引数名が `range` になった。型は変わらない |
+| `ChartSeries.index`、`ChartDataSeries.index`、`ChartUnresolved.seriesIndex`、`seriesIndex` 引数 | `seriesId`。`addSeries` が返す。データ点の `index` は変わらない |
+| `ExternalLink.index`、`PivotFieldInput.sourceName`、`axis` と `fieldName` を持つ `PivotFilterInput` | `ExternalLink.bookNumber`、`PivotFieldInput.fieldIndex`（数値、または文字列のソース名）、`PivotFilterInput.fieldIndex` |
+| `pivot.addFieldSubtotalFn(field, fn)` と `clearFieldSubtotalFns(field)` | `pivot.setFieldSubtotalFunctions(field, [fns])`。`[]` で解除 |
+| `insertRows(row, count)`、`deleteRows`、`insertColumns`、`deleteColumns` | 両端を含む `(first, last)`。`ws.insertRows(3, 5)` は 3 行、`ws.insertRows(3, 3)` は 1 行を挿入する |
+| `copySheet(source, insertBefore, newName)`、`Sheet.move(toIndex)` | `copySheet(source, { insertBefore, newName })`、`addSheet(name?, { insertBefore })`、`Sheet.move(insertBefore)`。`insertBefore` は `SheetRef` か、末尾を表す `null`。`move` は移動前の並びでの位置を読む |
+| `getView().visibility`、`updateView({ visibility })` | `ws.getVisibility()`、`ws.setVisibility(visibility)` |
+| 位置を返していた `addValidation(...)` と `addSparklineGroup(...)`、位置を取る `removeValidation(index)`、`updateSparklineGroup(index, ...)` | ID（`ValidationId`、`SparklineGroupId`）を返し、レコードは `id` として持つ。削除と更新は ID か位置を取る。`ValidationOutcome.ruleIndex` は `ruleId` |
+| `addThreadedComment` は何も返さず `id` が必須だった | `id` は省略可（エンジンが GUID を生成）で、`addThreadedComment` がそれを返す。`personId` は必須 |
 | `ws.getSpillInfo(row, col)` はどのセルでも `engaged` を持つレコードを返していた | `ws.getSpill(row, col)` は `{ blocked, range }` を返す。スピルの内側でも妨げられたスピルのアンカーでもないセルでは `null` |
 | `PIVOT_SHOW_AS_BASE_PREVIOUS` と `PIVOT_SHOW_AS_BASE_NEXT` | `PivotShowAsBase.Previous` と `PivotShowAsBase.Next`。`PIVOT_VALUES_FIELD` は残る |
 | `pivot.clearFieldDateGroup(field)` | `pivot.setFieldDateGroup(field, null)`。グループ化されていないフィールドでは何もしない |
@@ -43,6 +51,7 @@ Formulon は 1.0 より前の段階です。マイナーリリース（0.18 か�
 | `recalcParallel(-1)` は `RangeError` だった | `InvalidArgument`。8 を超える数も同じ。引数は省略できる |
 | `@libraz/formulon-native` は、合うプリビルドがないと import で例外を投げていた | import は成功し、`createFormulon()` がプラットフォーム名を示す通常の `Error` で reject される |
 | `StatusCode.SheetIndexOutOfRange` 5050、`InvalidSheetName` 5051、`SheetCountLimitExceeded` 5053、`IndexOutOfRange` 5054。`FnOverflow`、`SecResourceLimit` | 10、11、12、13。`FunctionOverflow` と `SecurityResourceLimit`。数値ではなく `StatusCode` のメンバーと比較すること |
+| `StatusCode.ThreadedCommentInvalid`（9006）、Python の `ThreadedCommentInvalidError` | 廃止され、番号は再割り当てされない。不正なタイムスタンプ、本文の外のメンション、空の人物名、返信への `done` は `InvalidArgument` |
 
 ```js
 import createFormulon from '@libraz/formulon'
@@ -85,6 +94,8 @@ try {
 セッターは Excel が拒否する値を `InvalidArgument` で拒否するようになりました。行の高さが 409 pt 超、列幅が 255 文字超、フォントサイズが 1 から 409 の範囲外、セルの文字数が 32,767 超、ズームや印刷倍率が 10 から 400 の範囲外が対象です。そうした値を持つファイルは、Excel と同じように丸められて読み込まれます。
 
 パッチでは、`undefined`（Python では引数の省略）がフィールドを保持し、`null`（`None`）が消去できるフィールドを消去し、値が設定を表します。ほかのフィールドへの `null` は `InvalidArgument` です。保護範囲のパスワード系フィールド、図形の塗りに関する 4 つのフィールド、`PageSetupPatch.orientation` は消去できます。`ws.updateView(patch)`（`ws.update_view`）が個別のビューセッターに代わる 1 回の呼び出しで、固定と分割を同時に指定したパッチは `InvalidArgument` です。省略可能な文字列が無いときは、空文字列ではなく `null`（`None`）を返します。
+
+名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID（大文字で保存）です。これまで非 ASCII 文字の大文字小文字だけが違う名前（セルスタイルと保護範囲では ASCII も）は別の名前でしたが、衝突するようになり、`=ä` は名前 `Ä` に解決されます。名前なしの `addSheet()` は、未使用の最小の番号を使って `Sheet2`、`Tabelle2` などになります。`id` のないスレッドコメントには生成した GUID が、`created` のないものには固定した時刻、なければ現在時刻が入ります。スライサーのフォールバック図形はフレームの ID と名前を持ちます。アンカーは `getDrawingProperties().anchor` で読み、そのまま `update` に渡し直せます。2 セルのアンカーは範囲を採用してサイズを無視し、1 セルのアンカーはサイズを採用します。
 
 ### 範囲、アドレス、レコード
 
@@ -133,11 +144,10 @@ try {
 | 変更前 | 現在 |
 | --- | --- |
 | `Sheet(...)`、`Table(...)`、`Pivot(...)` など、ハンドルクラスを直接構築できた | ハンドルはワークブックからだけ取得します（`wb.sheet(...)`、`ws.table(...)` など）。コンストラクターを直接呼ぶと `TypeError` になります |
-| `shape.update(...)` と `slicer.update(...)` は `None` を「変更なし」に使っていた | 引数の既定値は `formulon.UNCHANGED`。`None` は `Slicer.update(style=None)` では消去、`fill_kind` と `line_kind` では変更なし、それ以外では `TypeError` |
-| 引き金になるキーなしでアンカーのキーを渡すと、何も適用されなかった | `TypeError` |
-| `picture.set_anchor(row=2, col=0)`、`add_picture(..., row=0, col=0)`、`add_chart(..., row=14, col=0)` | `DrawingAnchor` を渡す。`picture.set_anchor(DrawingAnchor(row=2, col=0))`、`add_picture(data, anchor=DrawingAnchor(row=0, col=0))` |
+| `shape.update(...)` と `slicer.update(...)` は `None` を「変更なし」に使っていた | 引数の既定値は `formulon.UNCHANGED`。`None` は `Slicer.update(style=None)` では消去、それ以外では `TypeError` |
+| `picture.set_anchor(row=2, col=0)`、`rename(name)`、`add_picture(..., row=0, col=0)`、`add_chart(..., row=14, col=0)`、`add_shape` と `add_slicer` の平らな `anchor_kind=`、`from_row=` | `DrawingPlacementInput`、`ShapeInput`、`SlicerInput` の `anchor`（`DrawingAnchorInput`）1 つ。既存のオブジェクトは `drawing.update(name=, description=, hidden=, anchor=)` で変更し、アンカーはフィールドごとにマージされる: `picture.update(anchor=DrawingAnchorInput(from_row=2, from_col=0))`、`add_picture(data, DrawingPlacementInput(anchor=DrawingAnchorInput(from_row=0, from_col=0)))` |
 | `set_cell_phonetic_properties(row, col, font_index=..., type=..., alignment=...)` | `set_cell_phonetic_properties(row, col, PhoneticProperties(...))` と `(a1, properties)`。入力では `present` は無視される |
-| `ChartInsertKind` を使う `ws.add_chart(kind, source, grouping=..., anchor=...)` | `ws.add_chart(ChartInsertInput(type=ChartPlotType.BAR, range=..., bar_direction=..., placement=PictureInput(anchor=...)))`。`ChartInsertKind` は削除され、序数は上の表にある |
+| `ChartInsertKind` を使う `ws.add_chart(kind, source, grouping=..., anchor=...)` | `ws.add_chart(ChartInsertInput(type=ChartPlotType.BAR, range=..., bar_direction=..., placement=DrawingPlacementInput(anchor=...)))`。`ChartInsertKind` は削除され、序数は上の表にある |
 | `chart.set_type(plot, kind, grouping)`、`chart.set_filter(hidden_series, hidden_categories)` | `chart.set_type(plot, type, bar_direction=..., grouping=...)`、`chart.set_filter(ChartFilter(hidden_series=..., hidden_categories=...))` |
 | `chart.set_source(source, direction=..., header_row=..., header_column=...)` | `chart.set_source(ChartSourceInput(range=..., direction=...))`。`chart.get_preview(range=...)` と `update_legend(hidden_entries=...)` は JavaScript のキーに合わせる |
 | `cache.set_worksheet_source(ref=..., sheet=..., name=...)` | `cache.set_worksheet_source(PivotWorksheetSourceInput(range=..., sheet=..., name=...))`。`set_worksheet_source(None)` で消去 |
@@ -148,7 +158,7 @@ try {
 | `set_theme_colors(colors=...)` と `set_theme_script_font(scheme=..., script=..., typeface=...)` | `set_theme_colors(ThemeColorsInput(colors))` と `set_theme_script_font(ThemeScriptFont(scheme, script, typeface))` |
 | 読み取りレコードで注釈されていた `ws.set_auto_filter(auto_filter)` と `ws.add_sparkline_group(group)` | `AutoFilterInput(range, columns=..., sort=...)` と `SparklineGroupInput(...)`（`SparklineInput` は `source` と `location` を持つ）。読み取りレコードも引き続き受け付ける |
 | 著者が必須だった `Comment(text, author)` | `Comment(text, author="")` |
-| `PivotFilterInput` と `PivotFilter` はフィールドを位置引数で取っていた | キーワード専用。`PivotFilterInput(axis=..., field_name=..., type=...)` |
+| `PivotFilterInput` と `PivotFilter` はフィールドを位置引数で取っていた | キーワード専用。`PivotFilterInput(field_index=..., type=...)` |
 | `formulon.Sheet(wb, 0, "X")`、`formulon.Table(wb, 0)` などのハンドルのコンストラクター | `TypeError` を送出する。ハンドルは `wb.sheet()`、`ws.table()`、`ws.pivot()` などのアクセサーから取得する |
 | `update_sparkline_group(...)` と `update_protected_range(...)` | 既定値が `UNCHANGED` のキーワード専用の部分更新。`ranges=()` は `InvalidArgument`、`ranges=UNCHANGED` は保存済みの範囲を残す |
 | 矩形の引数をキーワードで渡すときの名前がまちまちだった | `range`（`get_values(range)`、`add_merge(range)`、`set_cell_format(range, ...)` など）か、`add_data_table(rect, ...)` のように JavaScript のフィールド名。壊れるのは、その引数をキーワードで渡している呼び出しだけ |
@@ -156,6 +166,12 @@ try {
 | `ChartDataSource.kind` が `"none"`、`"ref"`、`"literal"` | `IntEnum` の `ChartSourceKind` |
 | `ProtectedRange` の文字列フィールド（`password`、`algorithm_name`、`hash_value`、`salt_value`、`security_descriptor`）は、ない場合 `None` だった | JavaScript と同じ `""` |
 | `formulon.LIB` | パッケージ直下の名前空間から削除。パッケージの関数を使う |
+| `ErrorName`、`MarginsPt`、`PageLayout`、`Paper`、`Cfvo`、`CellInput`、`PassthroughPart` | `LocaleErrorName`、`PaginationMargins`、`PaginationPage`、`PaginationPaper`、`CfValueObject`、`CellValueInput`。`list_passthroughs()` はパーツ名を `str` で返す |
+| `ConditionalFormatInput(type=..., ...)`、`ColorScale`、`DataBar`、`IconSet` | ルールの種類ごとのデータクラス（`CfCellIsRuleInput`、`CfColorScaleRuleInput` など）と、ペイロードの `CfColorScaleInput`、`CfDataBarInput`、`CfIconSetInput`。`ConditionalFormatInput` はそれらの Union |
+| `PivotFieldInput(source_name=...)`、`PivotDataFieldInput(name, field_index)`、`ChartSeries.index`、`ExternalLink.index`、`ChartCategories.format_code` | `PivotFieldInput(field_index=...)`、`PivotDataFieldInput(field_index, name=None)`、`series_id`、`book_number`、`number_format` |
+| `insert_rows(row, count)`、`add_sheet(name)`、`copy_sheet(source, insert_before, new_name)`、`Sheet.move(to_index)`、`update_view(visibility=...)`、`add_field_subtotal_fn` | `insert_rows(first, last)`、`add_sheet(name=None, *, insert_before=None)`、`copy_sheet(source, *, insert_before=None, new_name=None)`、`Sheet.move(insert_before)`、`get_visibility()` と `set_visibility()`、`set_field_subtotal_functions(field, fns)` |
+| `wb[-1]` は `IndexOutOfRangeError` だった | 最後のシート。`wb.sheet(-1)` は引き続き `IndexOutOfRangeError` |
+| `resolve_color(spec)` はコンテキストに、`format_value(value)` は書式に既定値があった | どちらも引数は必須で、`format_value(value, number_format)` は第 2 引数を JavaScript と同じ名前で受け取る |
 
 ### 読み取り、数式、値
 
@@ -235,7 +251,7 @@ try {
 | グラフの凡例レコードの `hidden_series` | `hidden_entries`。`fm_sheet_set_chart_filter` は `hidden_series` のまま |
 | `fm_chart_axis_patch_t`、`fm_chart_labels_patch_t`、`fm_chart_display_patch_t`、`fm_chart_series_patch_t` | 軸のパッチに `minor_unit`、`minor_gridlines`、`position`、`source_linked`、ラベルのパッチに `source_linked` と `deleted`、表示のパッチに `style` が加わる。系列の各ロールは `<role>_op` と `fm_chart_data_source_spec_t` を取る |
 | ロール別の名前を持つレコード、`engaged` フラグや `-1` で表していたパッチ | `_spec_t` は入力のみ、`_info_t` は出力のみ、`_t` は入出力の両方、`_patch_t` は部分更新です（改名は CHANGELOG に一覧があります）。パッチは各フィールドの前に `<field>_op` として `fm_patch_op_t`（`FM_PATCH_OP_KEEP`、`_CLEAR`、`_SET`）を持ち、`FM_CHART_PATCH_*` は削除されました |
-| `FM_SHAPE_FIELD_*` と `FM_SLICER_FIELD_*` のマスク、`fm_shape_t`、`fm_slicer_t` | 削除。追加と更新には `fm_shape_patch_t` と `fm_slicer_patch_t`、読み出しには `fm_shape_info_t` と `fm_slicer_info_t` を使う |
+| `FM_SHAPE_FIELD_*` と `FM_SLICER_FIELD_*` のマスク、`fm_shape_t`、`fm_slicer_t` | 削除。追加には `fm_shape_spec_t` と `fm_slicer_spec_t`、更新には `fm_shape_patch_t` と `fm_slicer_patch_t`、読み出しには `fm_shape_info_t` と `fm_slicer_info_t` を使う。アンカーは埋め込みの `fm_drawing_anchor_t` で、共通フィールドは `fm_sheet_update_drawing` で変更する |
 | 単一フィールドの `fm_sheet_set_*` ビューセッター 14 個 | `fm_sheet_update_view(wb, sheet_index, const fm_sheet_view_patch_t*)`。`fm_sheet_set_selection` は残る |
 | `fm_workbook_get_table_info` とワークブック全体のテーブル getter | `fm_sheet_get_table_at(wb, sheet_index, table_index, fm_table_info_t*)`。名前と範囲を含む |
 | `_at` のない位置指定 getter、「なし」を `NOT_FOUND` や番兵値で表していた読み出し | 位置指定 getter はすべて `_at`、省略可能な読み出しは `(…, int32_t* out_present, T* out)`、無い文字列は `NULL`、NaN や `-1` の代わりに `has_<field>`（`fm_sheet_evaluate_cf_range` は `today_serial` の前に `has_today_serial` を取る） |
@@ -244,18 +260,25 @@ try {
 | `fm_sheet_get_spill_info`、`fm_spill_info_t.engaged`、`fm_array_formula_info_t.engaged` | `fm_sheet_get_spill(wb, sheet_index, row, col, int32_t* out_present, fm_spill_info_t* out)` と `fm_sheet_get_array_formula(..., out_present, out)`。妨げられたアンカーは `blocked` を立てた present になる |
 | `fm_table_style_options_t.present`、`fm_pivot_style_options_t.present`、XF を持たないセルに対する `fm_sheet_get_cell_xf_index` の 0 | `fm_sheet_get_table_style_options`、`fm_sheet_get_pivot_style_options`、`fm_sheet_get_cell_xf_index` は、出力のレコードまたは値の前に `int32_t* out_present` を取る。NULL は不可 |
 | `fm_sheet_clear_pivot_field_date_group` | 削除。`fm_sheet_set_pivot_field_date_group(..., NULL)` でグループ化を解除する |
+| `fm_sheet_set_drawing_anchor`、`fm_sheet_set_drawing_name`、`fm_sheet_remove_shape`、`fm_sheet_remove_slicer`、`fm_sheet_get_shape_count` / `_at`、`fm_sheet_get_slicer_count` / `_at` | `fm_sheet_update_drawing`、`fm_sheet_remove_drawing`、`fm_sheet_get_drawing_object_count` / `_at` |
+| `fm_sheet_insert_rows(wb, sheet, row, count)` と他の 3 つ | `(wb, sheet, first, last)`。両端を含む |
+| `fm_workbook_add_sheet(wb, name, out)`、`fm_workbook_move_sheet(wb, from, to)` | `fm_workbook_add_sheet(wb, name, insert_before, out)`（`NULL` の名前は次の既定名）と `fm_workbook_move_sheet(wb, from, insert_before)`。`insert_before == sheet_count` で末尾 |
+| `size_t` の位置で指定していた入力規則とスパークライングループ | `const char*` の ID: `fm_sheet_get_validation`、`fm_sheet_update_validation`、`fm_sheet_remove_validation`、`fm_sheet_get_sparkline_group`、`fm_sheet_update_sparkline_group`、`fm_sheet_remove_sparkline_group`。`_count` と `_at` は残る |
+| `FM_ANCHOR_KIND_*`、`FM_ANCHOR_EDIT_AS_*` | `_DEFAULT` が 0、ほかのメンバーは 1 から 3。`FM_SHAPE_PAINT_UNSET` は `FM_SHAPE_PAINT_DEFAULT`（0） |
 | レコードのフィールドで「なし」を表す `-1` や `0xFFFFFFFF`（ピボットの `axis`、`cache_field_index`、`group_base_index`、`cache_index`、`show_as_base_field`、`show_as_base_item`、`fm_function_metadata_info_t.max_arity`、`fm_filter_column_t.dxf_index`、`fm_pivot_cache_options_t.missing_items_limit`） | `uint32_t` のフィールドに `has_<field>`。列挙型の 2 つのフィールドは `FM_PIVOT_AXIS_ABSENT` と `FM_CHART_EXTENDED_LAYOUT_ABSENT`。条件付き書式の色フラグ（`has_bar_border` と `has_data_bar_*` の色フラグ）は削除され、色がないことは `FM_COLOR_KIND_NONE` で表す |
 | `<field>_engaged` フィールド（`fm_page_setup_t`、`fm_page_margins_t`、`fm_print_options_t`、`fm_cf_rule_t` など） | `has_<field>` |
 | 定義名のワークブックスコープを表す `-1`、除外するデータフィールドなしを表す `SIZE_MAX`、表示形式の基準 `Previous` と `Next` の数値 | `FM_DEFINED_NAME_SCOPE_WORKBOOK`、`FM_PIVOT_DATA_FIELD_NONE`、`FM_PIVOT_SHOW_AS_BASE_PREVIOUS`、`FM_PIVOT_SHOW_AS_BASE_NEXT` |
 | グラフタイトルの空の `text` や `formula` は `""` で読めた | タイトルの種類が使わないフィールドは `NULL` |
 | `FM_STATUS_SHEET_INDEX_OUT_OF_RANGE`（5050）、`FM_STATUS_INVALID_SHEET_NAME`（5051）、`FM_STATUS_SHEET_COUNT_LIMIT_EXCEEDED`（5053）、`FM_STATUS_INDEX_OUT_OF_RANGE`（5054）。`FM_STATUS_FN_OVERFLOW`、`FM_STATUS_SEC_RESOURCE_LIMIT` | （10）、（11）、（12）、（13）。`FM_STATUS_FUNCTION_OVERFLOW` と `FM_STATUS_SECURITY_RESOURCE_LIMIT`。5050〜5054 は廃止され、再利用されない |
+| `FM_STATUS_THREADED_COMMENT_INVALID`（9006） | 廃止され、番号は再割り当てされない。対象だった場合は `FM_STATUS_INVALID_ARGUMENT` を返す |
 | レコード内の `int32_t`、`uint32_t`、`size_t` | 列挙フィールドは `int32_t`、系列の `c:idx` と xf インデックスは `uint32_t`、位置インデックスは `size_t`。`fm_picture_insert_spec_t` は `struct_size` で始まる |
 
 ## 追加されたもの
 
 - `FormulonOptions.wasm` は、モジュールのバイト列か `WebAssembly.Module` を受け取ります。Worker など、`formulon.wasm` の場所を指定できない環境向けです。
 - `convertCivilToSerial` と `convertSerialToCivil`（Python は `convert_civil_to_serial` と `convert_serial_to_civil`）は、暦の日付時刻と Excel のシリアル値を、どちらの日付システムでも相互変換します。
-- `Shape` に `rename`、`setZOrder`、`snapshot` が、`Slicer` に `setZOrder` が加わりました。
+- すべての描画に、名前、説明、非表示フラグ、アンカーを変更する `update(patch)` が加わりました。`Picture`、`Chart`、`Shape` には `setZOrder` と `snapshot` が、`Slicer` には `setZOrder` があります。
+- `wb.sheetCount`、`wb.hasSheet(ref)`、`formulon.listProfileIds()`、`wb.listThemeScriptFonts(scheme)`、`ws.getVisibility()` / `setVisibility()`、`ws.updateValidation()` / `updateCfRule()`、`pivot.getField()` / `getDataField()` / `getFilter()`、`cache.getRecordValue()`、`ooxml.setFill()` / `setBorder()` / `setCellXf()` / `setDxf()`、C の `fm_sheet_set_value` が加わりました。
 - `getCellRectPt` と `getWidthModel` は、省略可能な `mode` を取ります。既定は `GeometryMode.Display` です。
 - dispose し忘れた WASM の `Workbook` は、ネイティブパッケージと同じく、ガベージコレクションで解放されることがあります。[API の規約](/ja/guides/api-conventions#lifetime) を参照してください。
 - JavaScript の `getTypedValue`、`getDate`、`getUsedRange`、`iterRows`、`getTabColor`、`setTabColor`、`enumName`、`ExcelError` クラスと、Python の対応するメンバー。`Workbook` はシートを反復でき、`getMemoryUsage` はネイティブ版と同じく WebAssembly パッケージにもあります。
