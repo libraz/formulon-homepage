@@ -98,7 +98,7 @@ console.log(formulon.evaluateFormula('=SEQUENCE(2,2)')); // [ [ 1, 2 ], [ 3, 4 ]
 
 ### 構文エラー {#syntax-errors}
 
-構文を解析できない数式は、入力した呼び出しを失敗させます。エラーは `FormulonError`（Python は `FormulaSyntaxError`。`InvalidArgumentError` でもあります）で、`code` は 1000 から 1014 のパーサーのステータス、`parseError`（Python は属性 `parse_error_code`、`start`、`end`、`line`、`column`）が位置を示します。`start` と `end` は、渡した文字列に対する UTF-16 のオフセットで、`line` と `column` は 1 始まりです。`parseReference` と A1 の引数も同じ形で失敗し、ステータスは 1004、範囲は文字列全体です。
+構文を解析できない数式は、入力した呼び出しを失敗させます。エラーは `FormulonError`（Python は `FormulaSyntaxError`。`InvalidArgumentError` でもあります）で、`code` は 1000 から 1014 のパーサーのステータス、`parseError`（Python は同じ 5 項目を持つ `parse_error`）が位置を示します。`start` と `end` は、渡した文字列に対する UTF-16 のオフセットで、`line` と `column` は 1 始まりです。`parseReference` と A1 の引数も同じ形で失敗し、ステータスは 1004、範囲は文字列全体です。
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -133,7 +133,8 @@ with formulon.Workbook.create_default() as wb:
     try:
         ws["A3"] = "=SUM(1,"
     except formulon.FormulaSyntaxError as e:
-        print(e.start, e.end, e.line, e.column)  # 7 7 1 8
+        pe = e.parse_error
+        print(pe.start, pe.end, pe.line, pe.column)  # 7 7 1 8
 ```
 
 `#NAME?` になるのは、構文が正しく、未知の名前を使っている数式です。ファイルから読み込んだ数式が構文エラーのときは、呼び出しではないので、従来どおり評価時に `#NAME?` になります。
@@ -269,15 +270,16 @@ Python でレコードを取る add や set は dataclass を取り（`ws.set_au
 
 自分のキーでレコードを探すゲッターは、一致するものがなければ `null`（Python は `None`）を返します。`wb.getDefinedName('Rate')` がそうです。ハンドルや結果を返す呼び出し（`wb.sheet('Missing')`、`wb.table('Missing')`、`ws.pivot('Missing')`、描画のハンドル、`chart.getData()`）は、代わりに `StatusCode.NotFound` の `FormulonError` を投げます。コレクションの末尾を超える位置は `StatusCode.IndexOutOfRange` です。
 
-Python は負のインデックスを受け付けません。`wb[-1]` は最後のシートを返さず、`ValueError` を送出します。
+Python の `wb[key]` は、シーケンスと同じく負のインデックスを末尾から数えます。`wb[-1]` は最後のシートです。`wb.sheet(-1)` など位置を取る呼び出しは、負の位置を先頭より前として `IndexOutOfRangeError` を送出します。
 
 ## エラー: 誤った呼び出しと拒否された値
 
-API が表現できない値はプログラミングの誤りで、エンジンが動く前に投げられます。型が違えば `TypeError`、整数でない値や範囲外の整数は JavaScript では `RangeError`（Python は `ValueError`）です。表現はできてもエンジンが受け付けない値は、`StatusCode.InvalidArgument` の `FormulonError` です。`recalcParallel()` で 3 つの場合がわかります。
+API が表現できない値はプログラミングの誤りで、エンジンが動く前に投げられます。型が違えば `TypeError`（Python では、整数が必要な所の `float` や `bool` も）、整数でない値・有限でない数・32 bit を超える整数は JavaScript では `RangeError`（Python は引数の幅を超える整数が `ValueError`）です。表現はできてもエンジンが受け付けない値は、ステータスコードを持つ `FormulonError`（Python は対応するサブクラス）です。どれになるかは、値が何を指すかで決まります。
 
-- `'2'` のような数値でない値は `TypeError`（引数の省略は `TypeError` ではなく、`0` の扱いです）
-- `1.5`、負の数、`NaN` は `RangeError`
-- `9` は `InvalidArgument` の `FormulonError`。エンジンが受け付けるスレッド数は最大 8 だからです
+- 位置（シートのインデックス、コレクションのインデックス）が負または末尾を超えると `StatusCode.IndexOutOfRange`、シートのインデックスなら `StatusCode.SheetIndexOutOfRange` です（Python は `IndexOutOfRangeError`）
+- 座標（行や列）や数量（個数や長さ）が負、またはグリッドや上限の外にあると `StatusCode.InvalidArgument` です（Python は `InvalidArgumentError`）
+
+メッセージにはメソッド名と引数名が入ります（`Sheet.getValue row -1 is outside the grid`）。比較にはクラスと `code` を使い、文面には頼らないでください。`recalcParallel()` が例です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数や 8 を超える数は `InvalidArgument` です。
 
 `#DIV/0!` のような Excel エラーはどちらでもなく、読み取る値です。[数式を評価する](/ja/start/evaluate) で例を示しています。構文を解析できない数式は、位置つきで拒否される値です。[構文エラー](#syntax-errors)を参照してください。
 
@@ -344,7 +346,7 @@ key は `SheetRef` で、シートを対象にするワークブックのメソ�
 - **Python は `get_` と `set_` のメソッドを保ちます。** 名前は JavaScript の名前の snake_case 形で、多くのゲッターがセル・範囲・キーを引数に取るためです。プロパティでは引数を渡せません。組み込み名と同じ名前の引数は、その名前のままです。
 - **`setHyperlink` と `setComment` は置き換えます。** セルにはハイパーリンクもコメントも 1 つしか付けられないので、`setHyperlink(cell, link)` と `setComment(cell, comment)` は設定するか置き換えます。`setHyperlink(cell, null)` はハイパーリンクを削除します。
 - **テーブルとピボットはシートに属します。** `ws.addTable(input)`、`ws.table(ref)`、`ws.pivot(ref)` は同じ形で動き、テーブルのインデックスはシート内で通しです。テーブル名はワークブック内で一意なので、`wb.table(name)` がワークブック全体を名前で探す唯一のメソッドで、どこからでも見つかります。
-- **負のインデックスはエラーです。** `wb[-1]` は `ValueError` です。末尾より後の位置は `StatusCode.IndexOutOfRange` です。
+- **負の位置はエラーです。** 位置を取る呼び出しでは `StatusCode.IndexOutOfRange`（シートは `SheetIndexOutOfRange`）です。Python の `wb[-1]` だけは、シーケンスと同じく最後のシートを返します。
 - **JavaScript のエラークラスは 1 つです。** `FormulonError` が `code`、`message`、`context`、構文エラーでは `parseError` を持ちます。Python は同じステータスにサブクラスを用意しています。
 - **別のシートのセルを指すには、シートのハンドルを使います。** `wb.sheet('Sheet1').getValue('A1')` で別のシートのセルを読めます。`ws.getValue('Sheet1!A1')` はこの書き方を案内して拒否されます。
 

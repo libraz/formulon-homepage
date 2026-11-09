@@ -56,7 +56,7 @@ with Workbook.create_default() as wb:
 
 ## Sheets {#sheets-and-handles}
 
-The workbook-wide operations are on `Workbook`; every operation that targets one sheet is on its `Sheet` handle. Each name in the generated tables below starts with the object it is called on: `formulon.` for module functions, `Workbook.` for the factories, `wb.` for `Workbook` instance methods, `ws.` for `Sheet` instance methods, and `table.`, `pivot.`, `cache.`, `drawing.`, `picture.`, `chart.`, `shape.` and `slicer.` for the handle classes. The handle classes (`Sheet`, `Table`, `Pivot`, `PivotCache`, `Chart`, `Picture`, `Shape`, `Slicer`, and the `SheetOoxml` and `WorkbookOoxml` behind `ws.ooxml` and `wb.ooxml`) cannot be constructed directly: they come only from the workbook (`wb.sheet(...)`, `ws.table(...)`, ...), and a direct constructor call raises `TypeError`.
+The workbook-wide operations are on `Workbook`; every operation that targets one sheet is on its `Sheet` handle. Each name in the generated tables below starts with the object it is called on: `formulon.` for module functions, `Workbook.` for the factories, `wb.` for `Workbook` instance methods, `ws.` for `Sheet` instance methods, and `table.`, `pivot.`, `cache.`, `drawing.`, `picture.`, `chart.`, `shape.` and `slicer.` for the handle classes. The handle classes (`Sheet`, `Table`, `Pivot`, `PivotCache`, `Chart`, `Picture`, `Shape`, `Slicer`, and the `SheetOoxml` and `WorkbookOoxml` behind `ws.ooxml` and `wb.ooxml`) cannot be constructed directly: they come only from the workbook (`wb.sheet(...)`, `ws.table(...)`, ...), and a direct constructor call raises `TypeError`. A `Workbook` and every handle class also refuse `copy.copy`, `copy.deepcopy` and pickling with `TypeError: Workbook cannot be copied; use Workbook.load(wb.save())`; that call is how an independent copy is made.
 
 | Object | How to get it | Holds |
 | --- | --- | --- |
@@ -182,7 +182,7 @@ facts = formulon.get_locale_facts(profile)
 print(shown, stored, facts.decimal_separator, facts.true_name)
 ```
 
-`localize_function_name()` / `canonicalize_function_name()` map one function name. `localize_formula()` rewrites function names, list and array separators, decimal points, Boolean names, and error names while preserving strings, quoted sheet names, external qualifiers, and structured-reference brackets. `canonicalize_formula()` reverses that text rewrite. These helpers use the full profile id, not a numeric locale code, and they do not validate or install a formula. The profile catalog has 28 ids; locale facts are measured for every `mac-*` profile and `win-365-ja_JP`, while the other 13 Windows profiles use estimated locale data. `LocaleFacts.collation_measured` is separate and is true only for `mac-*` profiles. A workbook's own profile is read and set with `wb.get_profile_id()` and `wb.set_profile_id(id)`; the `ProfileId` type lists the 28 ids.
+`localize_function_name()` / `canonicalize_function_name()` map one function name. `localize_formula()` rewrites function names, list and array separators, decimal points, Boolean names, and error names while preserving strings, quoted sheet names, external qualifiers, and structured-reference brackets. `canonicalize_formula()` reverses that text rewrite. These helpers use the full profile id, not a numeric locale code, and they install nothing. They check the grammar first: a formula that does not parse raises `FormulaSyntaxError`, whose `parse_error` offsets (UTF-16) index into the text you passed. The profile catalog has 28 ids; locale facts are measured for every `mac-*` profile and `win-365-ja_JP`, while the other 13 Windows profiles use estimated locale data. `LocaleFacts.collation_measured` is separate and is true only for `mac-*` profiles. A workbook's own profile is read and set with `wb.get_profile_id()` and `wb.set_profile_id(id)`; the `ProfileId` type lists the 28 ids.
 
 `formulon.compare_text(a, b, strength, profile_id)` returns `-1`, `0`, or `1`. `formulon.get_collation_classes(values, strength, profile_id)` returns `CollationClasses(class_ids, class_count)`: one dense id per `Value`, ascending in SORT order and meaningful only within that call. [Text collation](/compatibility/text-collation) defines each `CollationStrength` fold and the class rules.
 
@@ -413,7 +413,7 @@ Geometry methods accept `GeometryMode.DISPLAY` for the 96-DPI screen model or `G
 
 AutoFilter criteria are stored separately from row visibility. Use `ws.evaluate_auto_filter()` to inspect matches and `ws.apply_auto_filter()` to update hidden rows; `ws.clear_auto_filter_criteria()` removes criteria while retaining the AutoFilter range. `ws.validate_value()` checks a proposed value without storing it, and `ws.get_invalid_cells()` enumerates existing violations.
 
-`ws.get_pagination()` returns a `Pagination` with `page_count`, `print_area`, `row_breaks`, `column_breaks`, `paper`, `margins`, `printable`, `scale`, `page_order`, `print_titles`, `pages`, `row_break_manual`, and `column_break_manual`. `paper` reports point dimensions, orientation, and whether the stored paper code was known. `pages` lists physical pages in print order. A missing declared print area leaves `print_area` empty while pagination falls back to the used range (`ws.get_print_area()` returns `None`); the manual-break lists parallel their break lists.
+`ws.get_pagination()` returns a `Pagination` with `page_count`, `print_area`, `row_breaks`, `column_breaks`, `paper`, `margins`, `printable`, `scale`, `page_order`, `print_titles` (`None` when neither axis is set), `pages`, `row_break_manual`, and `column_break_manual`. `paper` reports point dimensions, orientation, and whether the stored paper code was known. `pages` lists physical pages in print order. A missing declared print area leaves `print_area` empty while pagination falls back to the used range (`ws.get_print_area()` returns `None`); the manual-break lists parallel their break lists.
 
 `ws.set_formula()` rejects malformed formula text with `FormulaSyntaxError` (see [Errors](#error-handling)) and leaves the previous formula and cached value unchanged. A malformed formula already stored in an XLSX or XLSB file remains loadable; after `recalc()` its cell value is `#NAME?`. The one-shot `formulon.evaluate_formula()` helper raises the same error for text that does not parse.
 
@@ -510,7 +510,7 @@ elif value.kind is ValueKind.ERROR:
 | `IndexOutOfRangeError` | `IndexError` | An index past the end of a collection, including a sheet index |
 | `WorkbookClosedError` | `ValueError` | Any call on a closed workbook or on one of its `Sheet` handles and object handles |
 
-A `FormulaSyntaxError` records where the formula failed: `parse_error` is a `ParseError` with `code` (a `ParseErrorCode`), `start`, `end`, `line` and `column`, and the error also exposes `parse_error_code`, `start`, `end`, `line` and `column` directly. `start` and `end` are UTF-16 offsets into the text passed in (`end` exclusive); `line` and `column` are 1-based. The same error is raised whichever way the formula enters: a cell, a string starting with `=`, an ad-hoc evaluation, a defined name, a conditional-format or validation formula, a table column formula, a pivot calculated field, or `parse_reference`. `#NAME?` is reserved for a well-formed formula that names something unknown.
+A `FormulaSyntaxError` records where the formula failed: `parse_error` is a `ParseError` with `code` (a `ParseErrorCode`), `start`, `end`, `line` and `column`, and it is `None` when the engine recorded no position. `start` and `end` are UTF-16 offsets into the text passed in (`end` exclusive); `line` and `column` are 1-based. The same error is raised whichever way the formula enters: a cell, a string starting with `=`, an ad-hoc evaluation, a defined name, a conditional-format or validation formula, a table column formula, a pivot calculated field, or `parse_reference`. `#NAME?` is reserved for a well-formed formula that names something unknown.
 
 ```python
 import formulon
@@ -520,11 +520,11 @@ with Workbook.create_default() as wb:
     try:
         wb[0].set_formula("A1", "=1+")
     except FormulaSyntaxError as e:
-        print(e.code, e.column)  # 1000 4
-        print(formulon.enum_name(formulon.ParseErrorCode, e.parse_error_code))  # UNEXPECTED_EOF
+        print(e.code, e.parse_error.column)  # 1000 4
+        print(formulon.enum_name(formulon.ParseErrorCode, e.parse_error.code))  # UNEXPECTED_EOF
 ```
 
-An integer argument that is fractional or does not fit the C ABI's integer width, such as a negative row, raises `ValueError` before the engine is called; packed integer arguments are range-checked the same way. Excel cell errors are values, not exceptions:
+An integer argument is checked before the engine is called: a `float` or a `bool` raises `TypeError`; a negative sheet or collection position raises `IndexOutOfRangeError`; a negative coordinate (row, column) or quantity (count, length) raises `InvalidArgumentError`; an integer wider than the C ABI parameter raises `ValueError`. Packed integer arguments are checked the same way. Excel cell errors are values, not exceptions:
 
 ```python
 import formulon

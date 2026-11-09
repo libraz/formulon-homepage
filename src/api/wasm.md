@@ -166,6 +166,8 @@ try {
 | Use after `dispose()`, or of a removed sheet's handle | `FormulonError` with `StatusCode.BindingInvalidHandle` or `StatusCode.NotFound` |
 | A missing argument, a value of the wrong type, or a primitive or `null` where an object is declared | `TypeError`, before any engine work |
 | A non-finite, fractional, or out-of-range integer | `RangeError`, before any engine work |
+| A negative or past-the-end position | `FormulonError` with `StatusCode.IndexOutOfRange` (`SheetIndexOutOfRange` for a sheet) |
+| A negative coordinate (row, column) or quantity (count, length) | `FormulonError` with `StatusCode.InvalidArgument` |
 | A lookup by natural key that finds nothing (`getDefinedName`, `getComment`, `getDataTable`) | `null`, not an exception |
 | `parseReference` with text that is not a reference | `FormulonError` with a parser `code` and `parseError` |
 | A name or id that resolves to nothing (`removeTable('Missing')`, `ws.removeDrawing`, `ws.chart` with an unknown id) | `FormulonError` with `StatusCode.NotFound` |
@@ -230,7 +232,7 @@ The declarations also export these enum groups. `formulon.enumName(table, value)
 | Page setup and text | `PageOrder`, `PaperSize` (named paper codes; the field stays a number), `PhoneticType`, `PhoneticAlignment`, `WidthPlatform`, `FontScheme` |
 | Themes and styles | `ColorContext`, `ColorResolution`, `ThemeSource`, `EffectiveStyleSource` |
 | Images and drawings | `ImageFormat`, `DrawingObjectKind`, `AnchorKind`, `AnchorEditAs` |
-| PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind`, plus the constants `PIVOT_SHOW_AS_BASE_PREVIOUS` / `PIVOT_SHOW_AS_BASE_NEXT` / `PIVOT_VALUES_FIELD` |
+| PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind`, `PivotShowAsBase` (`Previous`, `Next`), plus the constant `PIVOT_VALUES_FIELD` |
 | Text collation | `CollationStrength` (`Compare = 0`, `Dynamic = 1`, `ClassicExact = 2`) |
 | Workbook state | `CalcMode` (saved in the file: `Auto` computes dirty cells before a read or save, `Manual` only on `recalc()`, and `AutoNoTable` is `Auto` without data tables), `RefMode`, `SheetVisibility`, `WorkbookFormat`, `ExternalLinkKind` |
 | Logging | `LogLevel` (`Debug = 0`, `Info = 1`, `Warn = 2`, `Error = 3`, `Off = 4`) |
@@ -326,13 +328,13 @@ try {
 }
 ```
 
-`localizeFormula()` rewrites function names, list and array separators, decimal points, Boolean names, and error names. It preserves strings, quoted sheet names, external qualifiers, and structured-reference brackets. `canonicalizeFormula()` performs the inverse rewrite. Both are pure text transforms and do not validate or install the formula. Use `wb.setProfileId()` for evaluation behavior and pass stored, en-invariant text to `ws.setFormula()`.
+`localizeFormula()` rewrites function names, list and array separators, decimal points, Boolean names, and error names. It preserves strings, quoted sheet names, external qualifiers, and structured-reference brackets. `canonicalizeFormula()` performs the inverse rewrite. Both are pure text transforms that install nothing, and both check the grammar first: a formula that does not parse throws `FormulonError` with a parser status and `parseError`, whose UTF-16 offsets index into the text you passed (the canonical text for `localizeFormula`, the localized text for `canonicalizeFormula`). Use `wb.setProfileId()` for evaluation behavior and pass stored, en-invariant text to `ws.setFormula()`.
 
 `formulon.getLocaleFacts()` returns separators, Boolean names, date order, currency, and localized error names for the selected profile. Its `collationMeasured` is true for `mac-*` profiles and false for every Windows profile, including `win-365-ja_JP`.
 
 `formulon.compareText(a, b, strength, profileId)` returns `-1`, `0`, or `1`. `formulon.getCollationClasses(values, strength, profileId)` returns `{ classIds, classCount }`: one dense id per input `Value`, ascending in SORT order and meaningful only within that call. [Text collation](/compatibility/text-collation) defines each `CollationStrength` fold and the class rules.
 
-`formulon.getFunctionMetadata(name)` returns only locale-invariant structure: the canonical name, arity, and availability; the human-readable signature and description fields are empty. `formulon.listFunctionNames()` lists the catalog, and `localizeFunctionName` and `canonicalizeFunctionName` convert one function name. A host merges its own display catalog with `formulon.mergeFunctionMetadata(base, entry, locale)`, whose BCP-47 UI locale is independent of the engine profile id.
+`formulon.getFunctionMetadata(name)` returns only locale-invariant structure: the canonical name, arity, and availability; the human-readable `signature` and `description` are `null` until a host merges them in. `formulon.listFunctionNames()` lists the catalog, and `localizeFunctionName` and `canonicalizeFunctionName` convert one function name. A host merges its own display catalog with `formulon.mergeFunctionMetadata(base, entry, locale)`, whose BCP-47 UI locale is independent of the engine profile id.
 
 ## Functions and methods {#main-workbook-methods}
 
@@ -506,7 +508,7 @@ A table, PivotTable, pivot cache or drawing object is a handle that stays on its
 
 `ws.setCellPhoneticRuns()` accepts an ordered, non-overlapping UTF-16 partition of the annotated cell text. `ws.setCellPhoneticProperties()` changes its font, kana form, and alignment independently of those readings; every value setter clears both the runs and their properties, so call it after the cell's text.
 
-`wb.recalcParallel(threadCount)` is synchronous and returns `ParallelRecalcStats`. The default `@libraz/formulon` entry evaluates this call serially and reports `workerThreadsStarted === 0`. The `@libraz/formulon/threads` entry starts workers: a count of `0` selects automatic detection capped at 8 workers, `1` stays on the caller thread, and `2..8` sets the worker upper bound. `threadCount` is optional (0 = automatic, capped at 8); a non-number is `TypeError`, a fractional, negative or non-finite number `RangeError`, and a number above 8 `InvalidArgument`.
+`wb.recalcParallel(threadCount)` is synchronous and returns `ParallelRecalcStats`. The default `@libraz/formulon` entry evaluates this call serially and reports `workerThreadsStarted === 0`. The `@libraz/formulon/threads` entry starts workers: a count of `0` selects automatic detection capped at 8 workers, `1` stays on the caller thread, and `2..8` sets the worker upper bound. `threadCount` is optional (0 = automatic, capped at 8); a non-number is `TypeError`, a fractional or non-finite number `RangeError`, a negative number or one above 8 `InvalidArgument`.
 
 `wb.updateIterative({ enabled, maxIterations, maxChange })` stores iterative-calculation settings; an omitted key keeps its value. `wb.getIterative()` reads them back as an `IterativeSettings` object; `maxIterations` is clamped to `[1, 32767]`, and the getter reports the clamped value.
 

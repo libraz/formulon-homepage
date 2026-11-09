@@ -104,7 +104,7 @@ with Workbook.load("input.xlsx") as wb:
         ws["D1"] = "=SUM(A1:"
     except FormulaSyntaxError as e:
         # 位置つきのホスト失敗。数式テキストを解釈できなかった。
-        print(e.line, e.column)  # 1 9
+        print(e.parse_error.line, e.parse_error.column)  # 1 9
     except FormulonError:
         # 読み込めないワークブックのバイト列など、その他のホスト失敗。
         raise
@@ -115,7 +115,7 @@ with Workbook.load("input.xlsx") as wb:
     print(isinstance(value, ExcelError), value)  # True #DIV/0!
 ```
 
-構文として解釈できない数式は `FormulaSyntaxError` を送出します。これは `FormulonError` であり `InvalidArgumentError` でもあり、`parse_error_code`・`start`・`end`・`line`・`column` で渡したテキスト中の位置が分かります。`#NAME?` になるのは、構文として正しい数式が未知の名前を参照している場合だけです。
+構文として解釈できない数式は `FormulaSyntaxError` を送出します。これは `FormulonError` であり `InvalidArgumentError` でもあり、`parse_error`（`code`・`start`・`end`・`line`・`column`）で渡したテキスト中の位置が分かります。`#NAME?` になるのは、構文として正しい数式が未知の名前を参照している場合だけです。
 
 ## 適合性の確認
 

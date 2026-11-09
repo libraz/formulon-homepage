@@ -83,7 +83,7 @@ wheel は Python プロセスの内部でエンジンを WebAssembly として�
 
 ## エラー
 
-不正なバイト列や範囲外のシートなど、ホスト側の失敗は `FormulonError` を送出します。Excel のセルエラーは値として扱い、読み取りは `ExcelError` を返します（`str(value)` は `#DIV/0!`）。タグ付きの `Value` が必要なら `get_typed_value()` を使います。構文として解釈できない数式テキストは、`FormulonError` かつ `InvalidArgumentError` である `FormulaSyntaxError` を送出し、`parse_error_code`・`start`・`end`・`line`・`column` で位置が分かります。`#NAME?` になるのは、構文として正しい数式が未知の名前を参照している場合だけです。例外は `code`（`StatusCode`）、`message`、`context` を持ち、サブクラスとして `InvalidArgumentError`、`NotFoundError`、`IndexOutOfRangeError`、`WorkbookClosedError` があります。例外の属性は [Python API](/ja/api/python#error-handling) を参照してください。
+不正なバイト列や範囲外のシートなど、ホスト側の失敗は `FormulonError` を送出します。Excel のセルエラーは値として扱い、読み取りは `ExcelError` を返します（`str(value)` は `#DIV/0!`）。タグ付きの `Value` が必要なら `get_typed_value()` を使います。構文として解釈できない数式テキストは、`FormulonError` かつ `InvalidArgumentError` である `FormulaSyntaxError` を送出し、`parse_error`（`code`・`start`・`end`・`line`・`column`）で位置が分かります。`#NAME?` になるのは、構文として正しい数式が未知の名前を参照している場合だけです。例外は `code`（`StatusCode`）、`message`、`context` を持ち、サブクラスとして `InvalidArgumentError`、`NotFoundError`、`IndexOutOfRangeError`、`WorkbookClosedError` があります。例外の属性は [Python API](/ja/api/python#error-handling) を参照してください。
 
 ## 次に読むもの
 

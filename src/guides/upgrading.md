@@ -33,6 +33,16 @@ The 0.19 release carries three sets of breaking changes. The first is the new na
 | `pivot.addFieldSharedItem(field, cacheIndex, false)` | `pivot.addFieldSharedItem(field, cacheIndex, { visible: false })` |
 | `cache.setWorksheetSource({ present: true, ref, sheet })` and `{ present: false }` | `cache.setWorksheetSource({ range, sheet, name })` and `cache.setWorksheetSource(null)`. `range` is a `SheetRect` or an A1 range, and `sheet` qualifies an unqualified one. `getWorksheetSource()` returns `null` when the cache has none, otherwise `{ range, sheet, name }` with `range` a `SheetRect` or `null` |
 | `pivot.setAnchor(rect)` | The parameter is named `range`; the type is unchanged |
+| `ws.getSpillInfo(row, col)` returned a record with `engaged` for every cell | `ws.getSpill(row, col)` returns `{ blocked, range }`, or `null` for a cell that is neither inside a spill nor the anchor of a blocked one |
+| `PIVOT_SHOW_AS_BASE_PREVIOUS` and `PIVOT_SHOW_AS_BASE_NEXT` | `PivotShowAsBase.Previous` and `PivotShowAsBase.Next`; `PIVOT_VALUES_FIELD` stays |
+| `pivot.clearFieldDateGroup(field)` | `pivot.setFieldDateGroup(field, null)`; it does nothing for a field that is not grouped |
+| An absent value read as `''`, as `ColorKind.None`, as `0`, or as an `engaged` or `present` flag | `null`: `PivotCell.fieldName`, `FunctionMetadata.signature` and `description`, `AutoFilterColumn.dxfIndex`, the sparkline group colours (`null` also clears one on input), and `ws.ooxml.getCellXfIndex`, which is `null` for a cell with no XF of its own. `PageSetup.orientationStated` is gone (`orientation === null` says it), and `PhoneticProperties.present` is `stated`, a read-only key that input ignores |
+| `ws.evaluateCfRange(range, { today })` evaluated time-period rules against a date it picked itself when `today` was omitted | `{ today?, timePeriodRules? }`: with `timePeriodRules: false` no date is used and no `TimePeriod` rule matches; the two options together are `InvalidArgument` |
+| `wb.addPivotCache(0)` | `wb.addPivotCache()` or `addPivotCache(null)` assigns the id; an explicit `0` is `InvalidArgument` |
+| A negative row, column or index was `RangeError` | A negative position is `FormulonError` with `StatusCode.IndexOutOfRange` (`SheetIndexOutOfRange` for a sheet); a negative coordinate or quantity is `StatusCode.InvalidArgument`. `RangeError` stays for a fractional or non-finite number |
+| `recalcParallel(-1)` was `RangeError` | `InvalidArgument`, as is a count above 8; the argument is optional |
+| Importing `@libraz/formulon-native` threw when no prebuild matched | The import succeeds and `createFormulon()` rejects with a plain `Error` naming the platform |
+| `StatusCode.SheetIndexOutOfRange` 5050, `InvalidSheetName` 5051, `SheetCountLimitExceeded` 5053, `IndexOutOfRange` 5054; `FnOverflow`, `SecResourceLimit` | 10, 11, 12 and 13; `FunctionOverflow` and `SecurityResourceLimit`. Compare against the `StatusCode` members, not the numbers |
 
 ```js
 import createFormulon from '@libraz/formulon'
@@ -163,7 +173,7 @@ In a patch, `undefined` (Python: an omitted argument) keeps a field, `null` (`No
 | `setDefinedName({ localSheetId, ... })` | `setDefinedName({ scope, ... })`, where `scope` is a `SheetRef` or `null` |
 | `PivotInput.anchorRow` and `anchorCol`, `SheetSelectionInput.activeRow` and `activeCol` | `anchor: 'E1'` and `active: 'C3'` (A1 strings or `{ row, col }`) |
 | Ranges in records were `CellRect` objects only | Any record field that holds a cell or range accepts an A1 string, and an array of ranges accepts one string |
-| `Workbook.load` accepted `Uint8Array` | It also accepts `ArrayBuffer` and typed-array views |
+| `Workbook.load` accepted `Uint8Array` | It also accepts `ArrayBuffer` and typed-array views; anything else, a string included, is a `TypeError` naming the method and parameter |
 
 ### Part-level members and colours
 
@@ -182,7 +192,7 @@ In a patch, `undefined` (Python: an omitted argument) keeps a field, `null` (`No
 | `ws.get_value(cell)` returned a `Value` and `.to_python()` unwrapped it | `get_value`, `get_values`, `list_cells` and `ws[...]` return native values; `get_typed_value` and `get_typed_values` return `Value`. `ws["A1:B2"]` returns a list of rows |
 | `formulon.evaluate_formula` returned the top-left value | It returns the whole result, and `evaluate_typed_formula` returns the `Value` |
 | A string starting with `=` assigned with `ws[...] =` was text | It is a formula. Use `set_text` for text |
-| An unparsable formula raised an invalid-argument error, or evaluated to `#NAME?` | `FormulaSyntaxError` (a `FormulonError` and an `InvalidArgumentError`) with `parse_error_code`, `start`, `end`, `line`, `column` |
+| An unparsable formula raised an invalid-argument error, or evaluated to `#NAME?` | `FormulaSyntaxError` (a `FormulonError` and an `InvalidArgumentError`) with `parse_error`, a `ParseError` carrying `code`, `start`, `end`, `line`, `column` |
 | `parse_reference` returned `None` for bad text | It raises `FormulaSyntaxError` |
 | Font, fill, border, DXF, XF and passthrough methods on `Workbook`; XML-fragment and XF-index methods on `Sheet` | The same names on `wb.ooxml` and `ws.ooxml` |
 | `fg_argb`, `bg_argb`, `color_argb`, `CfColor`, `fill_rgb`, `line_rgb` | `fg`, `bg`, `color` as `Color` or `"#RRGGBB"` text; shapes use `fill_color` and `line_color` |
@@ -190,6 +200,17 @@ In a patch, `undefined` (Python: an omitted argument) keeps a field, `null` (`No
 | `wb.save("out.dat")` wrote XLSX | `save` picks the format from `.xlsx` or `.xlsb` and refuses any other extension unless `format=` is given |
 | Python 3.9 | Python 3.10 or later |
 | Corrupt or unsupported package errors shared one class | `InvalidFileError` covers a package that cannot be opened as a workbook |
+| `ws.get_spill_info(row, col)` returned a `Spill` with `engaged` | `ws.get_spill(row, col)` returns a `Spill(blocked, range)` or `None` |
+| `PIVOT_SHOW_AS_BASE_PREVIOUS`, `PIVOT_SHOW_AS_BASE_NEXT`; `pivot.clear_field_date_group(field)` | `PivotShowAsBase.PREVIOUS`, `PivotShowAsBase.NEXT`; `pivot.set_field_date_group(field, None)` |
+| An absent value read as `""`, `-1`, `Color()` or a present flag | `None`: `ProtectedRange` password fields, `PivotCell.field_name` and `number_format`, `TableColumn.totals_row_label` and `totals_row_formula`, `ExternalLink.target`, `ConditionalFormat.formula1`, `formula2` and `text`, `ChartTitle.text` and `formula`, `AutoFilterColumn.dxf_index`, `PivotCacheOptions.missing_items_limit`, `Pagination.print_titles`, the sparkline group colours, and `get_cell_xf_index` for a cell with no XF of its own. `PageSetup.orientation_stated` is gone, and `PhoneticProperties.present` is `stated`, which input ignores |
+| `pivot_cache.update_options(missing_items_limit=-1)` for an automatic limit | `None`; `-1` is `InvalidArgumentError` |
+| `ws.evaluate_cf_range(range, today)` | `ws.evaluate_cf_range(range, *, today=None, time_period_rules=True)`; a positional `today` is `TypeError` |
+| `wb.add_pivot_cache(requested_id=0)` | `requested_id=None` assigns the id; an explicit `0` is `InvalidArgumentError` |
+| `2.0` or `True` accepted where an integer is expected; a negative index `ValueError` | Any `float` or `bool` is `TypeError`. A negative position is `IndexOutOfRangeError` (`StatusCode.SHEET_INDEX_OUT_OF_RANGE` for a sheet), and a negative coordinate or quantity is `InvalidArgumentError`. An integer wider than the parameter stays `ValueError`. A ragged `set_values` grid is `InvalidArgumentError`, and `parse_reference` with only one of `base_row` and `base_col` is `TypeError` |
+| `wb[-1]` raised `ValueError` | `wb[-1]` is the last sheet, as for a sequence; `wb.sheet(-1)` is `IndexOutOfRangeError` |
+| `FormulonError(code, message, context, parse_error_code=..., start=...)` and a `str(e)` ending in `[context]` | `FormulonError(code, message="", context="", parse_error=None)`; `str(e)` is `[CODE_NAME] message`, and the context is in `e.context` |
+| `copy.copy(wb)` and `copy.deepcopy(wb)` shared the engine handle | `TypeError` for a `Workbook` and for every handle class; pickling is refused the same way. Use `Workbook.load(wb.save())` for an independent copy |
+| `StatusCode.SHEET_INDEX_OUT_OF_RANGE` 5050, `INVALID_SHEET_NAME` 5051, `SHEET_COUNT_LIMIT_EXCEEDED` 5053, `INDEX_OUT_OF_RANGE` 5054; `FN_OVERFLOW`, `SEC_RESOURCE_LIMIT` | 10, 11, 12 and 13; `FUNCTION_OVERFLOW` and `SECURITY_RESOURCE_LIMIT` |
 
 ### C and the command line
 
@@ -220,6 +241,14 @@ In a patch, `undefined` (Python: an omitted argument) keeps a field, `null` (`No
 | Positional getters without `_at`, reads that signalled "none" with `NOT_FOUND` or a sentinel | `_at` on every positional getter; `(…, int32_t* out_present, T* out)` for an optional read; `NULL` for an absent string; `has_<field>` instead of a NaN or `-1` marker (`fm_sheet_evaluate_cf_range` takes `has_today_serial` before `today_serial`) |
 | Collisions and state conflicts returned `FM_STATUS_INVALID_ARGUMENT` | `FM_STATUS_ALREADY_EXISTS` (7) and `FM_STATUS_PRECONDITION_FAILED` (9); an unknown object id is `FM_STATUS_NOT_FOUND` |
 | 52 status codes (`FM_STATUS_UNKNOWN_ERROR`, `FM_STATUS_CANNOT_REMOVE_LAST_SHEET`, the `EVAL_*`, `GRAPH_*`, `CRYPTO_*` and other codes no function returned) | Removed from `formulon_status.h`; the CHANGELOG lists them |
+| `fm_sheet_get_spill_info` and `fm_spill_info_t.engaged`, `fm_array_formula_info_t.engaged` | `fm_sheet_get_spill(wb, sheet_index, row, col, int32_t* out_present, fm_spill_info_t* out)` and `fm_sheet_get_array_formula(..., out_present, out)`; a blocked anchor is present with `blocked` set |
+| `fm_table_style_options_t.present`, `fm_pivot_style_options_t.present`, and the result 0 of `fm_sheet_get_cell_xf_index` for a cell with no XF | `int32_t* out_present` before the out record or value in `fm_sheet_get_table_style_options`, `fm_sheet_get_pivot_style_options` and `fm_sheet_get_cell_xf_index`; it must not be NULL |
+| `fm_sheet_clear_pivot_field_date_group` | Removed; `fm_sheet_set_pivot_field_date_group(..., NULL)` clears the grouping |
+| A `-1` or `0xFFFFFFFF` meaning "none" in a record field: pivot `axis`, `cache_field_index`, `group_base_index`, `cache_index`, `show_as_base_field` and `show_as_base_item`, `fm_function_metadata_info_t.max_arity`, `fm_filter_column_t.dxf_index`, `fm_pivot_cache_options_t.missing_items_limit` | `has_<field>` with a `uint32_t` field, or `FM_PIVOT_AXIS_ABSENT` and `FM_CHART_EXTENDED_LAYOUT_ABSENT` for the two enum fields. The CF colour flags (`has_bar_border` and the `has_data_bar_*` colour flags) are removed: an absent colour is `FM_COLOR_KIND_NONE` |
+| `<field>_engaged` fields (`fm_page_setup_t`, `fm_page_margins_t`, `fm_print_options_t`, `fm_cf_rule_t` and the others) | `has_<field>` |
+| `-1` for the workbook scope of a defined name; `SIZE_MAX` for no excluded data field; the show-as base `Previous` and `Next` numbers | `FM_DEFINED_NAME_SCOPE_WORKBOOK`, `FM_PIVOT_DATA_FIELD_NONE`, `FM_PIVOT_SHOW_AS_BASE_PREVIOUS` and `FM_PIVOT_SHOW_AS_BASE_NEXT` |
+| An empty chart title `text` or `formula` read as `""` | `NULL` for the field the title kind does not use |
+| `FM_STATUS_SHEET_INDEX_OUT_OF_RANGE` (5050), `FM_STATUS_INVALID_SHEET_NAME` (5051), `FM_STATUS_SHEET_COUNT_LIMIT_EXCEEDED` (5053), `FM_STATUS_INDEX_OUT_OF_RANGE` (5054); `FM_STATUS_FN_OVERFLOW`, `FM_STATUS_SEC_RESOURCE_LIMIT` | (10), (11), (12) and (13); `FM_STATUS_FUNCTION_OVERFLOW` and `FM_STATUS_SECURITY_RESOURCE_LIMIT`. 5050 to 5054 are retired and never reused |
 | `int32_t`, `uint32_t` and `size_t` in records | Enum fields are `int32_t`, series `c:idx` and xf indices `uint32_t`, positional indices `size_t`; `fm_picture_insert_spec_t` begins with `struct_size` |
 
 ## What was added

@@ -79,15 +79,15 @@ The Python exceptions are subclasses of `FormulonError`, chosen by `code`. Each 
 | `FormulaSyntaxError` | a parser status, 1000 to 1014 (`PARSER_UNEXPECTED_TOKEN` and the rest); a subclass of `InvalidArgumentError` | `ValueError` |
 | `InvalidFileError` | the bytes cannot be opened as a workbook package: `IO_ZIP_CORRUPT`, `IO_ZIP_BOMB`, `IO_ZIP_SLIP`, `IO_XML_*`, `IO_RELATIONSHIP_BROKEN`, `IO_CONTENT_TYPE_INVALID`, `IO_SHEET_CORRUPT`, `IO_XLSB_*` record and part corruption | none |
 
-Every other status raises `FormulonError` itself. `FormulaSyntaxError` is the exception a failed `ws["A1"] = "=SUM("` or `set_formula` raises, and `Workbook.load` raises `InvalidFileError` for a corrupt archive. `str(e)` is the message followed by `[context]` when the context is not empty. In JavaScript, `FormulonError` is a single class: compare `e.code` with `StatusCode.*`, and use `formulon.getStatusName(code)` for the name.
+Every other status raises `FormulonError` itself. `FormulaSyntaxError` is the exception a failed `ws["A1"] = "=SUM("` or `set_formula` raises, and `Workbook.load` raises `InvalidFileError` for a corrupt archive. `str(e)` is `[CODE_NAME] message` (for example `[INVALID_ARGUMENT] unknown function`); the structured details are in `e.context`. In JavaScript, `FormulonError` is a single class: compare `e.code` with `StatusCode.*`, and use `formulon.getStatusName(code)` for the name.
 
 ## Binding argument validation
 
-The WASM and Native Node JavaScript bindings check every positional argument before any engine call, identically on both packages. A missing required argument, a value of the wrong type, and a primitive or `null` where an object is declared raise `TypeError`; a non-finite, fractional, or out-of-range integer raises `RangeError`. Neither package substitutes `0`, `""`, `false`, or an empty object for a missing argument. The checks cover nested records as well and run before a workbook mutation. Positional 64-bit cursor and offset arguments are limited to `Number.MAX_SAFE_INTEGER`; omitted or nullish optional fields keep their declared defaults. A string field holding a lone UTF-16 surrogate is stored with U+FFFD in its place.
+The WASM and Native Node JavaScript bindings check every positional argument before any engine call, identically on both packages. A missing required argument, a value of the wrong type, and a primitive or `null` where an object is declared raise `TypeError`; a non-finite, fractional, or out-of-range integer raises `RangeError`. A negative or past-the-end position raises `FormulonError` with `StatusCode.IndexOutOfRange` (`StatusCode.SheetIndexOutOfRange` for a sheet index), and a negative coordinate or quantity (a row, a column, a count, a length) raises `StatusCode.InvalidArgument`. Neither package substitutes `0`, `""`, `false`, or an empty object for a missing argument. The checks cover nested records as well and run before a workbook mutation. Positional 64-bit cursor and offset arguments are limited to `Number.MAX_SAFE_INTEGER`; omitted or nullish optional fields keep their declared defaults. A string field holding a lone UTF-16 surrogate is stored with U+FFFD in its place.
 
-A callback argument that is not a function, such as the one given to `setIterativeProgress`, raises `TypeError`. An argument of the right type that the engine rejects, such as an outline level above 7, throws `FormulonError` with `StatusCode.InvalidArgument` (2) on both JavaScript packages. Python raises `ValueError` for an integer that is fractional or out of range, and `Value` raises `ValueError` or `TypeError` when its payload does not match its kind.
+A callback argument that is not a function, such as the one given to `setIterativeProgress`, raises `TypeError`. An argument of the right type that the engine rejects, such as an outline level above 7, throws `FormulonError` with `StatusCode.InvalidArgument` (2) on both JavaScript packages. Python applies the same rule to integers: a `float` or a `bool` where an integer is expected raises `TypeError`; a negative position raises `IndexOutOfRangeError`, a negative coordinate or quantity raises `InvalidArgumentError`, and an integer wider than the parameter raises `ValueError`. `Value` raises `ValueError` or `TypeError` when its payload does not match its kind.
 
-Byte inputs such as `Workbook.load` and image APIs accept an `ArrayBuffer` or any typed array (a Node `Buffer` is a `Uint8Array`); a string does not, and a `Blob` is read first with `await blob.arrayBuffer()`. Nested string fields accept a JavaScript string or a one-byte buffer, including a `Buffer` on Native Node. A rejected binding input (`TypeError`, `RangeError`) is separate from a `FormulonError` and from Excel cell-error values.
+Byte inputs such as `Workbook.load` and image APIs accept an `ArrayBuffer` or any typed array (a Node `Buffer` is a `Uint8Array`); anything else, a string included, raises `TypeError` naming the method, the parameter and the type received, and a `Blob` is read first with `await blob.arrayBuffer()`. Nested string fields accept a JavaScript string or a one-byte buffer, including a `Buffer` on Native Node. A rejected binding input (`TypeError`, `RangeError`) is separate from a `FormulonError` and from Excel cell-error values.
 
 ## Statuses returned by argument and structure checks
 
@@ -95,12 +95,12 @@ These are the `code` of the thrown `FormulonError`, written as `StatusCode` memb
 
 | Status | Returned when |
 | --- | --- |
-| `InvalidArgument` (2) | A count or outline level (above 7) is out of range, an A1 address passed to a sheet handle carries a sheet name, spans more than one cell, or is not an address, a block read exceeds 4,194,304 cells, or a conditional-format rule is added with an id the sheet already uses. |
-| `IndexOutOfRange` (5054) | An index into a collection, such as an `xf_index` outside the cell-XF table, is past its end. |
-| `SheetIndexOutOfRange` (5050) | A sheet index is past the last sheet. |
+| `InvalidArgument` (2) | A count or outline level (above 7) is out of range, a negative row, column, count or length, an A1 address passed to a sheet handle carries a sheet name, spans more than one cell, or is not an address, a block read exceeds 4,194,304 cells, or a conditional-format rule is added with an id the sheet already uses. |
+| `IndexOutOfRange` (13) | An index into a collection, such as an `xf_index` outside the cell-XF table, is past its end. |
+| `SheetIndexOutOfRange` (10) | A sheet index is past the last sheet. |
 | `AlreadyExists` (7) | A sheet, defined name, table, table style, cell style, person, threaded comment, slicer, protected range, pivot cache id, pivot field or pivot item takes a name or id that is already in use. |
 | `PreconditionFailed` (9) | The last sheet or the only visible sheet would be removed or hidden, a hidden sheet would become the active one, a table or PivotTable range overlaps another object, a pivot cache that a PivotTable uses would be removed; a row or column insert or delete cuts through a data table, a legacy array block, or a PivotTable, or would push one of them or a table past the grid edge; a cell write targets a data table's result range. |
-| `InvalidSheetName` (5051) | A sheet name is empty, too long, contains a forbidden character, begins or ends with an apostrophe, or collides with another name under case folding; under `win-*` profiles, `History` in any case. |
+| `InvalidSheetName` (11) | A sheet name is empty, too long, contains a forbidden character, begins or ends with an apostrophe, or collides with another name under case folding; under `win-*` profiles, `History` in any case. |
 | `IoSheetCorrupt` (5012) | A loaded `.xlsx` or `.xlsb` carries a sheet name that begins or ends with an apostrophe. |
 | `IoFileTooLarge` (5002) | A size read from a file exceeds its load bound, such as a pivot cache above 2^25 record slots. |
 | `GraphRecalcReentrant` (4005) | A `Workbook` method is called from its own iterative progress callback; the JS packages throw it as a `FormulonError` and change nothing. |
@@ -113,11 +113,11 @@ A formula that does not parse is a host failure, not a cell value: the call thro
 | Surface | Thrown | Fields |
 | --- | --- | --- |
 | JavaScript | `FormulonError` | `code` is a parser status, 1000 to 1014; `parseError` is `{ code, start, end, line, column }` |
-| Python | `FormulaSyntaxError` (a `FormulonError` and an `InvalidArgumentError`) | `code`, and `parse_error`, `parse_error_code`, `start`, `end`, `line`, `column` |
+| Python | `FormulaSyntaxError` (a `FormulonError` and an `InvalidArgumentError`) | `code`, and `parse_error`, a `ParseError` with `code`, `start`, `end`, `line`, `column` |
 | CLI | exit 65 | `formulon: eval: <message> at <line>:<column>` on stderr |
 | C ABI | a parser status | `fm_get_last_parse_error(int32_t* out_present, fm_parse_error_info_t*)` fills the position |
 
-`parseError.code` is a `ParseErrorCode` (`UnexpectedEof`, `ExpectedCloseParen`, `NestedFormulaTooDeep`, and the rest); `enumName(ParseErrorCode, code)` (Python `enum_name`) gives the name. `start` and `end` are UTF-16 offsets into the text you passed, `end` exclusive; `line` and `column` are 1-based. A failure that cannot be placed covers the whole text. For a record argument, `context` names the field (`field=formula2`). In Python the position attributes are `None` when the engine recorded none.
+`parseError.code` is a `ParseErrorCode` (`UnexpectedEof`, `ExpectedCloseParen`, `NestedFormulaTooDeep`, and the rest); `enumName(ParseErrorCode, code)` (Python `enum_name`) gives the name. `start` and `end` are UTF-16 offsets into the text you passed, `end` exclusive; `line` and `column` are 1-based. A failure that cannot be placed covers the whole text. For a record argument, `context` names the field (`field=formula2`). In Python `parse_error` is `None` when the engine recorded no position.
 
 `#NAME?` is only for a well-formed formula that names something unknown, such as `=NOSUCH(1)`. A string that is only `=` is a syntax error, and `+`, `-`, `@` and the fullwidth `＝` do not start a formula. Enter untrusted text with `ws.setText(cell, text)` (Python `set_text`), which always stores text.
 
@@ -192,7 +192,7 @@ with Workbook.create_default() as wb:
         ws["A2"] = "=SUM("
     except FormulaSyntaxError as e:
         # A host failure raises; a syntax error carries its position.
-        print(e.code.name, e.start)  # PARSER_UNEXPECTED_TOKEN 5
+        print(e.code.name, e.parse_error.start)  # PARSER_UNEXPECTED_TOKEN 5
 ```
 
 ## Read next

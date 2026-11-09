@@ -112,7 +112,7 @@ A `cellIs` rule compares with worksheet semantics: a blank cell is `0` against a
 
 ## Evaluate a range
 
-`ws.evaluateCfRange(range, { today })` / `ws.evaluate_cf_range(range, today=None)` evaluates every rule on the sheet against the inclusive `CellRect`. It does not change the workbook. The result is a list of `{ row, col, matches }` that holds only cells that matched at least one rule, each with its matches in priority order:
+`ws.evaluateCfRange(range, { today, timePeriodRules })` / `ws.evaluate_cf_range(range, *, today=None, time_period_rules=True)` evaluates every rule on the sheet against the inclusive `CellRect`. It does not change the workbook. With `timePeriodRules: false` (`time_period_rules=False`) no date is used and no `TimePeriod` rule matches; combining that with `today` is `InvalidArgument`. In Python both options are keyword-only. The result is a list of `{ row, col, matches }` that holds only cells that matched at least one rule, each with its matches in priority order:
 
 | `kind` (`CfMatchKind`) | Match | Fields to read |
 | --- | --- | --- |

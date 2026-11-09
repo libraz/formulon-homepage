@@ -140,7 +140,7 @@ with formulon.Workbook.create_default() as wb:
         print(e.code.name)  # NOT_FOUND
 ```
 
-An argument of the wrong type or range is a programming error and throws `TypeError` or `RangeError` in JavaScript (`TypeError` or `ValueError` in Python) before any engine work; so does an extra positional argument (`TypeError: <Class>.<method> takes at most N arguments`). Python's `FormulonError` has the subclasses `InvalidArgumentError`, `NotFoundError`, `IndexOutOfRangeError`, `WorkbookClosedError` and, for a formula that does not parse, `FormulaSyntaxError`. Each also derives from a built-in (`ValueError`, `KeyError`, `IndexError`), so `except KeyError` catches a missing sheet too.
+An argument of the wrong type is a programming error and throws `TypeError` (and `RangeError` for a fractional or non-finite number in JavaScript, `ValueError` for an integer wider than the parameter in Python) before any engine work; a negative position is `IndexOutOfRange` and a negative row, column or count is `InvalidArgument`; so does an extra positional argument (`TypeError: <Class>.<method> takes at most N arguments`). Python's `FormulonError` has the subclasses `InvalidArgumentError`, `NotFoundError`, `IndexOutOfRangeError`, `WorkbookClosedError` and, for a formula that does not parse, `FormulaSyntaxError`. Each also derives from a built-in (`ValueError`, `KeyError`, `IndexError`), so `except KeyError` catches a missing sheet too.
 
 ## Run the round trip here
 

@@ -79,15 +79,15 @@ Python の例外はすべて `FormulonError` のサブクラスで、`code` に�
 | `FormulaSyntaxError` | 1000 から 1014 のパーサーステータス（`PARSER_UNEXPECTED_TOKEN` など）。`InvalidArgumentError` のサブクラス | `ValueError` |
 | `InvalidFileError` | バイト列をワークブックのパッケージとして開けない場合。`IO_ZIP_CORRUPT`、`IO_ZIP_BOMB`、`IO_ZIP_SLIP`、`IO_XML_*`、`IO_RELATIONSHIP_BROKEN`、`IO_CONTENT_TYPE_INVALID`、`IO_SHEET_CORRUPT`、`IO_XLSB_*` のレコードやパートの破損 | なし |
 
-上記以外のステータスは `FormulonError` 自体が送出されます。`ws["A1"] = "=SUM("` や `set_formula` が失敗すると `FormulaSyntaxError` が、壊れたアーカイブを `Workbook.load` に渡すと `InvalidFileError` が送出されます。`str(e)` はメッセージで、コンテキストが空でなければ後ろに `[context]` が付きます。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.getStatusName(code)` で取得します。
+上記以外のステータスは `FormulonError` 自体が送出されます。`ws["A1"] = "=SUM("` や `set_formula` が失敗すると `FormulaSyntaxError` が、壊れたアーカイブを `Workbook.load` に渡すと `InvalidFileError` が送出されます。`str(e)` は `[CODE_NAME] message` の形（例: `[INVALID_ARGUMENT] unknown function`）で、構造化された詳細は `e.context` にあります。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.getStatusName(code)` で取得します。
 
 ## バインディング引数の検証
 
-WASM と Native Node の JavaScript バインディングは、どちらもエンジン呼び出しの前にすべての位置引数を同じ規則で検査します。必須引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError`、有限でない値・小数・範囲外の整数は `RangeError` になります。どちらのパッケージも、欠落した引数を `0`、`""`、`false`、空オブジェクトで補いません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。位置引数の 64 bit カーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。孤立した UTF-16 サロゲートを含む文字列フィールドは、その位置に U+FFFD を格納します。
+WASM と Native Node の JavaScript バインディングは、どちらもエンジン呼び出しの前にすべての位置引数を同じ規則で検査します。必須引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError`、有限でない値・小数・範囲外の整数は `RangeError` になります。負の位置または末尾を超えた位置は `StatusCode.IndexOutOfRange`（シートのインデックスは `StatusCode.SheetIndexOutOfRange`）の `FormulonError`、負の座標や数量（行、列、個数、長さ）は `StatusCode.InvalidArgument` の `FormulonError` になります。どちらのパッケージも、欠落した引数を `0`、`""`、`false`、空オブジェクトで補いません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。位置引数の 64 bit カーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。孤立した UTF-16 サロゲートを含む文字列フィールドは、その位置に U+FFFD を格納します。
 
-`setIterativeProgress` に渡すような、関数でないコールバックは `TypeError` になります。型は正しくてもエンジンが拒否する引数（たとえば 7 を超えるアウトラインレベル）は、どちらの JavaScript パッケージでも `StatusCode.InvalidArgument`（2）の `FormulonError` を送出します。Python は、小数または範囲外の整数に `ValueError` を送出し、`Value` はペイロードが種類に合わないとき `ValueError` または `TypeError` を送出します。
+`setIterativeProgress` に渡すような、関数でないコールバックは `TypeError` になります。型は正しくてもエンジンが拒否する引数（たとえば 7 を超えるアウトラインレベル）は、どちらの JavaScript パッケージでも `StatusCode.InvalidArgument`（2）の `FormulonError` を送出します。Python も整数に同じ規則を適用します。整数が必要な所に `float` や `bool` を渡すと `TypeError`、負の位置は `IndexOutOfRangeError`、負の座標や数量は `InvalidArgumentError`、引数の幅を超える整数は `ValueError` です。`Value` はペイロードが種類に合わないとき `ValueError` または `TypeError` を送出します。
 
-`Workbook.load` や画像 API などのバイト入力は `ArrayBuffer` と任意の型付き配列を受け取ります（Node の `Buffer` は `Uint8Array` です）。文字列は使えず、`Blob` は先に `await blob.arrayBuffer()` で読みます。ネストした文字列項目は JavaScript の文字列または 1 バイトバッファーを受け取り、Native Node では `Buffer` も該当します。バインディングが拒否した入力（`TypeError`、`RangeError`）は、`FormulonError` とも Excel のセルエラー値とも別のものです。
+`Workbook.load` や画像 API などのバイト入力は `ArrayBuffer` と任意の型付き配列を受け取ります（Node の `Buffer` は `Uint8Array` です）。これ以外は文字列も含めて、メソッド名・引数名・受け取った型を示す `TypeError` になります。`Blob` は先に `await blob.arrayBuffer()` で読みます。ネストした文字列項目は JavaScript の文字列または 1 バイトバッファーを受け取り、Native Node では `Buffer` も該当します。バインディングが拒否した入力（`TypeError`、`RangeError`）は、`FormulonError` とも Excel のセルエラー値とも別のものです。
 
 ## 引数と構造の検査が返すステータス {#statuses-returned-by-argument-and-structure-checks}
 
@@ -95,12 +95,12 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 
 | ステータス | 返る場合 |
 | --- | --- |
-| `InvalidArgument`（2） | 個数やアウトラインレベル（7 超）が範囲外、シートハンドルに渡した A1 アドレスにシート名が付いている・複数セルにまたがっている・アドレスではない、ブロックの読み取りが 4,194,304 セルを超える、または条件付き書式のルールをシートがすでに使っている id で追加した。 |
-| `IndexOutOfRange`（5054） | コレクションのインデックスが末尾を超えている（たとえばセル XF テーブルの外の `xf_index`）。 |
-| `SheetIndexOutOfRange`（5050） | シートのインデックスが最後のシートを超えている。 |
+| `InvalidArgument`（2） | 個数やアウトラインレベル（7 超）が範囲外、行・列・個数・長さが負、シートハンドルに渡した A1 アドレスにシート名が付いている・複数セルにまたがっている・アドレスではない、ブロックの読み取りが 4,194,304 セルを超える、または条件付き書式のルールをシートがすでに使っている id で追加した。 |
+| `IndexOutOfRange`（13） | コレクションのインデックスが末尾を超えている（たとえばセル XF テーブルの外の `xf_index`）。 |
+| `SheetIndexOutOfRange`（10） | シートのインデックスが最後のシートを超えている。 |
 | `AlreadyExists`（7） | シート、定義名、テーブル、テーブルスタイル、セルスタイル、人物、スレッドコメント、スライサー、保護範囲、ピボットキャッシュ id、ピボットフィールド、ピボットアイテムに、すでに使われている名前または id を付けた。 |
 | `PreconditionFailed`（9） | 最後のシートまたは表示中の唯一のシートを削除・非表示にしようとした、非表示のシートをアクティブにしようとした、テーブルやピボットテーブルの範囲が別のオブジェクトと重なる、ピボットテーブルが使っているピボットキャッシュを削除しようとした、行・列の挿入と削除がデータテーブル、従来の配列ブロック、ピボットテーブルを横切る、またはそれらやテーブルをグリッドの端より先へ押し出す。データテーブルの結果範囲へセルを書き込む。 |
-| `InvalidSheetName`（5051） | シート名が空、長すぎる、使えない文字を含む、アポストロフィで始まるまたは終わる、大文字小文字を同一視すると別の名前と重なる。`win-*` プロファイルでは、大文字小文字を問わず `History` も該当する。 |
+| `InvalidSheetName`（11） | シート名が空、長すぎる、使えない文字を含む、アポストロフィで始まるまたは終わる、大文字小文字を同一視すると別の名前と重なる。`win-*` プロファイルでは、大文字小文字を問わず `History` も該当する。 |
 | `IoSheetCorrupt`（5012） | 読み込んだ `.xlsx` または `.xlsb` に、アポストロフィで始まるまたは終わるシート名がある。 |
 | `IoFileTooLarge`（5002） | ファイルから読んだサイズが読み込み時の上限を超える（たとえば 2^25 レコードスロットを超えるピボットキャッシュ）。 |
 | `GraphRecalcReentrant`（4005） | `Workbook` のメソッドを、そのワークブック自身の反復計算の進捗コールバックから呼んだ。JS パッケージでは `FormulonError` として送出し、何も変更しない。 |
@@ -113,11 +113,11 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 | 実行入口 | 送出されるもの | 項目 |
 | --- | --- | --- |
 | JavaScript | `FormulonError` | `code` は 1000 から 1014 のパーサーステータス。`parseError` は `{ code, start, end, line, column }` |
-| Python | `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`） | `code` と、`parse_error`、`parse_error_code`、`start`、`end`、`line`、`column` |
+| Python | `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`） | `code` と、`parse_error`（`code`、`start`、`end`、`line`、`column` を持つ `ParseError`） |
 | CLI | 終了コード 65 | stderr に `formulon: eval: <message> at <line>:<column>` |
 | C ABI | パーサーステータス | `fm_get_last_parse_error(int32_t* out_present, fm_parse_error_info_t*)` が位置を返します |
 
-`parseError.code` は `ParseErrorCode`（`UnexpectedEof`、`ExpectedCloseParen`、`NestedFormulaTooDeep` など）で、`enumName(ParseErrorCode, code)`（Python は `enum_name`）で名前を取得できます。`start` と `end` は渡したテキストに対する UTF-16 のオフセットで、`end` は含みません。`line` と `column` は 1 始まりです。位置を特定できない失敗は、テキスト全体を指します。レコード引数では `context` が項目名を示します（`field=formula2`）。Python の位置属性は、エンジンが位置を記録しなかった場合 `None` です。
+`parseError.code` は `ParseErrorCode`（`UnexpectedEof`、`ExpectedCloseParen`、`NestedFormulaTooDeep` など）で、`enumName(ParseErrorCode, code)`（Python は `enum_name`）で名前を取得できます。`start` と `end` は渡したテキストに対する UTF-16 のオフセットで、`end` は含みません。`line` と `column` は 1 始まりです。位置を特定できない失敗は、テキスト全体を指します。レコード引数では `context` が項目名を示します（`field=formula2`）。Python の `parse_error` は、エンジンが位置を記録しなかった場合 `None` です。
 
 `#NAME?` になるのは、未知の名前を含む整形式の数式（`=NOSUCH(1)` など）だけです。`=` だけの文字列は構文エラーで、`+`、`-`、`@`、全角の `＝` で始まる文字列は数式になりません。信頼できないテキストは `ws.setText(cell, text)`（Python は `set_text`）で入力してください。常にテキストとして保存されます。
 
@@ -192,7 +192,7 @@ with Workbook.create_default() as wb:
         ws["A2"] = "=SUM("
     except FormulaSyntaxError as e:
         # ホスト失敗は例外になり、構文エラーは位置を持ちます。
-        print(e.code.name, e.start)  # PARSER_UNEXPECTED_TOKEN 5
+        print(e.code.name, e.parse_error.start)  # PARSER_UNEXPECTED_TOKEN 5
 ```
 
 ## 次に読むもの

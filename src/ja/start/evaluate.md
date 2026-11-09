@@ -93,7 +93,7 @@ import formulon
 try:
     formulon.evaluate_formula("=SUM(")
 except formulon.FormulaSyntaxError as e:
-    print(f"{e.line}:{e.column}")  # 1:6
+    print(f"{e.parse_error.line}:{e.parse_error.column}")  # 1:6
 ```
 
 ## ブラウザで試す

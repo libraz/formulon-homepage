@@ -21,7 +21,7 @@ git checkout v{{ DOCS_VERSION }}
 make NODE_NATIVE_BUILD_DIR=build-node-native node-package
 ```
 
-`node-package` は `formulon.node` をビルドし（`node-native` の工程）、JavaScript の入口とともに `packages/npm-native/dist/` に配置します。`make node-test` は同じ処理の後にアドオンのテストも実行します。チェックアウトにビルド済みの `.node` は含まれません。`prebuild` の CI ワークフローが OS とアーキテクチャごとにバイナリを作りますが、置き場はワークフローのアーティファクトだけです。プラットフォームに合うネイティブビルドがないと、`createFormulon()` は reject されます。配置した入口をパス（`./packages/npm-native/dist/index.mjs`）で直接インポートするか、`npm install /path/to/formulon/packages/npm-native` で `packages/npm-native` ディレクトリを自分のプロジェクトにリンクします。リンクすると、下の例で使うパッケージ名が使えます。
+`node-package` は `formulon.node` をビルドし（`node-native` の工程）、JavaScript の入口とともに `packages/npm-native/dist/` に配置します。`make node-test` は同じ処理の後にアドオンのテストも実行します。チェックアウトにビルド済みの `.node` は含まれません。`prebuild` の CI ワークフローが OS とアーキテクチャごとにバイナリを作りますが、置き場はワークフローのアーティファクトだけです。パッケージの import 自体は失敗しません。プラットフォームに合うネイティブビルドがないと、`createFormulon()` はプラットフォーム名と探したパスを示す通常の `Error`（`FormulonError` ではありません）で reject されます。`FORMULON_NATIVE_ROOT` で探すディレクトリを置き換えられます。配置した入口をパス（`./packages/npm-native/dist/index.mjs`）で直接インポートするか、`npm install /path/to/formulon/packages/npm-native` で `packages/npm-native` ディレクトリを自分のプロジェクトにリンクします。リンクすると、下の例で使うパッケージ名が使えます。
 
 ```js run
 import createFormulon from '@libraz/formulon-native'
@@ -57,7 +57,7 @@ Native Node は、WASM パッケージと同じ `Workbook` と `Sheet` のメソ
 
 | 違い | WASM | Native Node |
 | --- | --- | --- |
-| `createFormulon(options)` | `formulon.wasm` を読み込む。`locateFile`、`print`、`printErr` が有効 | すぐに解決する。options は受け付けるが使わない。プラットフォームに合うプリビルドがないと reject する |
+| `createFormulon(options)` | `formulon.wasm` を読み込む。`locateFile`、`print`、`printErr` が有効 | すぐに解決する。options は受け付けるが使わない。プラットフォームに合うプリビルドがないと、プラットフォーム名を示す通常の `Error` で reject する |
 | `getMemoryUsage()` | 推定値を返す | 推定値を返し、V8 へ報告する外部メモリ量も更新する |
 | `recalcParallel()` のワーカー | `/threads` 入口だけがワーカーを起動する | 並列スケジューラを常に使える |
 | ログシンクへの配送 | 同期 | エンジンのスレッドで発生した記録は、ネイティブ呼び出しが戻ったあとにシンクへ届く |

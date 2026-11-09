@@ -112,7 +112,7 @@ Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメ�
 
 ## 範囲を評価する
 
-`ws.evaluateCfRange(range, { today })` / `ws.evaluate_cf_range(range, today=None)` は、シート上のすべてのルールを両端を含む `CellRect` に対して評価します。ワークブックは変更しません。結果は `{ row, col, matches }` の一覧で、含まれるのは 1 つ以上のルールに一致したセルだけです。各セルの一致は優先順位順に並びます。
+`ws.evaluateCfRange(range, { today, timePeriodRules })` / `ws.evaluate_cf_range(range, *, today=None, time_period_rules=True)` は、シート上のすべてのルールを両端を含む `CellRect` に対して評価します。ワークブックは変更しません。`timePeriodRules: false`（`time_period_rules=False`）では日付を使わず、`TimePeriod` ルールは一致しません。`today` と併用すると `InvalidArgument` です。Python では 2 つのオプションともキーワード専用です。結果は `{ row, col, matches }` の一覧で、含まれるのは 1 つ以上のルールに一致したセルだけです。各セルの一致は優先順位順に並びます。
 
 | `kind`（`CfMatchKind`） | 一致の種類 | 読む項目 |
 | --- | --- | --- |

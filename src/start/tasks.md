@@ -220,7 +220,7 @@ with formulon.Workbook.create_default() as wb:
     try:
         ws.set_formula("A1", "=SUM(")
     except formulon.FormulaSyntaxError as e:
-        print(f"{e.line}:{e.column}")  # 1:6
+        print(f"{e.parse_error.line}:{e.parse_error.column}")  # 1:6
 ```
 
 ## Format cells

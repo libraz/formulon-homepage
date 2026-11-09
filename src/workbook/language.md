@@ -56,7 +56,7 @@ with Workbook.create_default() as wb:
 
 The CLI accepts stored English formulas. It has no whole-formula translation command; `--profile` selects calculation behavior. The C ABI exposes `fm_localize_formula` and `fm_canonicalize_formula`; see the [C reference](/api/c).
 
-The rewrite covers function names, decimal points, argument and array separators, boolean literals and error names. Quoted string contents, quoted sheet names, external workbook qualifiers and structured-reference brackets remain unchanged. Translation is a text rewrite, so it does not validate formula grammar. The formula setter performs that check and rejects malformed input without changing the workbook; see the [error model](/compatibility/errors).
+The rewrite covers function names, decimal points, argument and array separators, boolean literals and error names. Quoted string contents, quoted sheet names, external workbook qualifiers and structured-reference brackets remain unchanged. Translation is a text rewrite that installs nothing, but both directions check the grammar first: a formula that does not parse throws (Python raises `FormulaSyntaxError`) with the position as UTF-16 offsets into the text you passed, which for `canonicalizeFormula` is the localized text. See the [error model](/compatibility/errors).
 
 ## Translate a function name
 

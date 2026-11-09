@@ -104,7 +104,7 @@ with Workbook.load("input.xlsx") as wb:
         ws["D1"] = "=SUM(A1:"
     except FormulaSyntaxError as e:
         # Host failure with a position: the formula text did not parse.
-        print(e.line, e.column)  # 1 9
+        print(e.parse_error.line, e.parse_error.column)  # 1 9
     except FormulonError:
         # Any other host failure, such as unreadable workbook bytes.
         raise
@@ -115,7 +115,7 @@ with Workbook.load("input.xlsx") as wb:
     print(isinstance(value, ExcelError), value)  # True #DIV/0!
 ```
 
-A formula that does not parse raises `FormulaSyntaxError`, which is both a `FormulonError` and an `InvalidArgumentError`; `parse_error_code`, `start`, `end`, `line` and `column` locate the problem in the text you passed. `#NAME?` is reserved for a well-formed formula that names something unknown.
+A formula that does not parse raises `FormulaSyntaxError`, which is both a `FormulonError` and an `InvalidArgumentError`; `parse_error` (`code`, `start`, `end`, `line`, `column`) locates the problem in the text you passed. `#NAME?` is reserved for a well-formed formula that names something unknown.
 
 ## Fit check
 

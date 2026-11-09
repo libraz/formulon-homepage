@@ -56,7 +56,7 @@ with Workbook.create_default() as wb:
 
 ## シート {#sheets-and-handles}
 
-ワークブック全体の操作は `Workbook` に、1 枚のシートを対象にする操作は `Sheet` ハンドルにあります。下の一覧に出てくる名前は、どれも呼び出し先のオブジェクトで始まります。モジュール関数は `formulon.`、ファクトリは `Workbook.`、`Workbook` のインスタンスメソッドは `wb.`、`Sheet` のインスタンスメソッドは `ws.`、ハンドルクラスは `table.`、`pivot.`、`cache.`、`drawing.`、`picture.`、`chart.`、`shape.`、`slicer.` です。ハンドルクラス（`Sheet`、`Table`、`Pivot`、`PivotCache`、`Chart`、`Picture`、`Shape`、`Slicer`、および `ws.ooxml` と `wb.ooxml` の `SheetOoxml` と `WorkbookOoxml`）は直接構築できません。ワークブックからだけ取得でき（`wb.sheet(...)`、`ws.table(...)` など）、コンストラクターを直接呼ぶと `TypeError` になります。
+ワークブック全体の操作は `Workbook` に、1 枚のシートを対象にする操作は `Sheet` ハンドルにあります。下の一覧に出てくる名前は、どれも呼び出し先のオブジェクトで始まります。モジュール関数は `formulon.`、ファクトリは `Workbook.`、`Workbook` のインスタンスメソッドは `wb.`、`Sheet` のインスタンスメソッドは `ws.`、ハンドルクラスは `table.`、`pivot.`、`cache.`、`drawing.`、`picture.`、`chart.`、`shape.`、`slicer.` です。ハンドルクラス（`Sheet`、`Table`、`Pivot`、`PivotCache`、`Chart`、`Picture`、`Shape`、`Slicer`、および `ws.ooxml` と `wb.ooxml` の `SheetOoxml` と `WorkbookOoxml`）は直接構築できません。ワークブックからだけ取得でき（`wb.sheet(...)`、`ws.table(...)` など）、コンストラクターを直接呼ぶと `TypeError` になります。`Workbook` とすべてのハンドルクラスは、`copy.copy`、`copy.deepcopy`、pickle も `TypeError: Workbook cannot be copied; use Workbook.load(wb.save())` で拒否します。独立したコピーはこの呼び出しで作ります。
 
 | オブジェクト | 取得方法 | 担当する操作 |
 | --- | --- | --- |
@@ -182,7 +182,7 @@ facts = formulon.get_locale_facts(profile)
 print(shown, stored, facts.decimal_separator, facts.true_name)
 ```
 
-`localize_function_name()` / `canonicalize_function_name()` は 1 つの関数名を変換します。`localize_formula()` は関数名、リスト / 配列区切り、小数点、真偽値名、エラー名を変換し、文字列、引用符付きシート名、外部修飾子、構造化参照の角括弧を保持します。`canonicalize_formula()` はこの変換を戻します。これらのヘルパーは数値のロケールコードではなく完全なプロファイル ID を使い、数式の検証や設定は行いません。プロファイルのカタログは 28 個です。ロケール情報は、すべての `mac-*` と `win-365-ja_JP` で実測値、残り 13 個の Windows プロファイルでは推定値を使います。`LocaleFacts.collation_measured` は別のフラグで、`mac-*` プロファイルだけが true です。ワークブック自体のプロファイルは `wb.get_profile_id()` と `wb.set_profile_id(id)` で読み取り・設定します。`ProfileId` 型が 28 個の ID を列挙します。
+`localize_function_name()` / `canonicalize_function_name()` は 1 つの関数名を変換します。`localize_formula()` は関数名、リスト / 配列区切り、小数点、真偽値名、エラー名を変換し、文字列、引用符付きシート名、外部修飾子、構造化参照の角括弧を保持します。`canonicalize_formula()` はこの変換を戻します。これらのヘルパーは数値のロケールコードではなく完全なプロファイル ID を使い、数式の設定は行いませんが、先に文法を検査します。解析できない数式は `FormulaSyntaxError` を送出し、`parse_error` の UTF-16 オフセットは渡したテキストを指します。プロファイルのカタログは 28 個です。ロケール情報は、すべての `mac-*` と `win-365-ja_JP` で実測値、残り 13 個の Windows プロファイルでは推定値を使います。`LocaleFacts.collation_measured` は別のフラグで、`mac-*` プロファイルだけが true です。ワークブック自体のプロファイルは `wb.get_profile_id()` と `wb.set_profile_id(id)` で読み取り・設定します。`ProfileId` 型が 28 個の ID を列挙します。
 
 `formulon.compare_text(a, b, strength, profile_id)` は `-1`、`0`、`1` のいずれかを返します。`formulon.get_collation_classes(values, strength, profile_id)` は `CollationClasses(class_ids, class_count)` を返します。ID は `Value` ごとに 1 つの連番で、SORT の昇順に並び、その呼び出しの中でだけ意味を持ちます。各 `CollationStrength` の畳み込みとクラスの規則は [テキスト照合](/ja/compatibility/text-collation) にあります。
 
@@ -413,7 +413,7 @@ print(order, classes.class_ids, classes.class_count)
 
 AutoFilter の条件は、行の表示状態とは別に保存されます。一致するセルは `ws.evaluate_auto_filter()` で調べ、非表示の行は `ws.apply_auto_filter()` で更新します。`ws.clear_auto_filter_criteria()` は AutoFilter の範囲を残したまま条件を削除します。`ws.validate_value()` は提案された値を保存せずに検証し、`ws.get_invalid_cells()` は既存の違反を列挙します。
 
-`ws.get_pagination()` は `Pagination` を返します。`page_count`、`print_area`、`row_breaks`、`column_breaks`、`paper`、`margins`、`printable`、`scale`、`page_order`、`print_titles`、`pages`、`row_break_manual`、`column_break_manual` を持ちます。`paper` はポイント単位の寸法、向き、保存された用紙コードが既知だったかどうかを報告します。`pages` は物理ページを印刷順に並べます。印刷範囲が宣言されていない場合、`print_area` は空のままで、ページ分割は使用範囲にフォールバックします（`ws.get_print_area()` は `None` を返します）。手動改ページのリストは、改ページのリストと並行します。
+`ws.get_pagination()` は `Pagination` を返します。`page_count`、`print_area`、`row_breaks`、`column_breaks`、`paper`、`margins`、`printable`、`scale`、`page_order`、`print_titles`（どちらの軸も未設定なら `None`）、`pages`、`row_break_manual`、`column_break_manual` を持ちます。`paper` はポイント単位の寸法、向き、保存された用紙コードが既知だったかどうかを報告します。`pages` は物理ページを印刷順に並べます。印刷範囲が宣言されていない場合、`print_area` は空のままで、ページ分割は使用範囲にフォールバックします（`ws.get_print_area()` は `None` を返します）。手動改ページのリストは、改ページのリストと並行します。
 
 `ws.set_formula()` は、不正な数式テキストを `FormulaSyntaxError`（[エラー処理](#error-handling) を参照）で拒否し、以前の数式とキャッシュ値を変更しません。XLSX や XLSB ファイルにすでに保存されている不正な数式は読み込みでき、`recalc()` の後のセルの値は `#NAME?` になります。ワンショットの `formulon.evaluate_formula()` も、解析できないテキストには同じエラーを送出します。
 
@@ -510,7 +510,7 @@ elif value.kind is ValueKind.ERROR:
 | `IndexOutOfRangeError` | `IndexError` | コレクションの末尾を超えたインデックス。シートのインデックスを含む |
 | `WorkbookClosedError` | `ValueError` | 閉じたワークブックや、その `Sheet` ハンドル、オブジェクトのハンドルに対する呼び出し |
 
-`FormulaSyntaxError` は失敗した位置を持ちます。`parse_error` は `code`（`ParseErrorCode`）、`start`、`end`、`line`、`column` を持つ `ParseError` で、エラー自体も `parse_error_code`、`start`、`end`、`line`、`column` を直接公開します。`start` と `end` は渡したテキストの UTF-16 オフセット（`end` は含まない）、`line` と `column` は 1 始まりです。数式をどこから入力しても同じエラーになります。セル、`=` で始まる文字列、アドホックな評価、定義名、条件付き書式や入力規則の数式、テーブル列の数式、ピボットの集計フィールド、`parse_reference` が対象です。`#NAME?` は、構文が正しく未知の名前を含む数式にだけ使われます。
+`FormulaSyntaxError` は失敗した位置を持ちます。`parse_error` は `code`（`ParseErrorCode`）、`start`、`end`、`line`、`column` を持つ `ParseError` で。エンジンが位置を記録しなかった場合は `None` です。`start` と `end` は渡したテキストの UTF-16 オフセット（`end` は含まない）、`line` と `column` は 1 始まりです。数式をどこから入力しても同じエラーになります。セル、`=` で始まる文字列、アドホックな評価、定義名、条件付き書式や入力規則の数式、テーブル列の数式、ピボットの集計フィールド、`parse_reference` が対象です。`#NAME?` は、構文が正しく未知の名前を含む数式にだけ使われます。
 
 ```python
 import formulon
@@ -520,11 +520,11 @@ with Workbook.create_default() as wb:
     try:
         wb[0].set_formula("A1", "=1+")
     except FormulaSyntaxError as e:
-        print(e.code, e.column)  # 1000 4
-        print(formulon.enum_name(formulon.ParseErrorCode, e.parse_error_code))  # UNEXPECTED_EOF
+        print(e.code, e.parse_error.column)  # 1000 4
+        print(formulon.enum_name(formulon.ParseErrorCode, e.parse_error.code))  # UNEXPECTED_EOF
 ```
 
-小数や、C ABI の整数幅に収まらない整数（負の行など）を渡すと、エンジンを呼ぶ前に `ValueError` を送出します。パックされる整数引数も同じ規則で範囲を検査します。Excel のセルエラーは例外ではなく値です。
+整数引数はエンジンを呼ぶ前に検査します。`float` と `bool` は `TypeError`、負のシートまたはコレクションの位置は `IndexOutOfRangeError`、負の座標（行・列）や数量（個数・長さ）は `InvalidArgumentError`、C ABI の引数の幅を超える整数は `ValueError` です。パックされる整数引数も同じ規則で検査します。Excel のセルエラーは例外ではなく値です。
 
 ```python
 import formulon

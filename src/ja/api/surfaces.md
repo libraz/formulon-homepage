@@ -69,7 +69,7 @@ description: Formulon の JavaScript/WASM、Native Node、Python、CLI、C の�
 | ログの受け取り先 | `formulon.setLogSink()` | `formulon.setLogSink()` | —（`formulon.set_log_min_level()` のみ） |
 | プロファイル、関数カタログ、画像のヘルパー | `formulon` のメンバー: `localizeFormula()`、`getLocaleFacts()`、`compareText()`、`getFunctionMetadata()`、`getImageInfo()` など | WASM と同じ | モジュール関数: `formulon.localize_formula()`、`formulon.get_locale_facts()`、`formulon.compare_text()`、`formulon.get_function_metadata()`、`formulon.get_image_info()` など |
 | 失敗の型とコード | `FormulonError`。`code` は `StatusCode.InvalidArgument` | WASM と同じ | サブクラスを持つ `FormulonError`。`code` は `StatusCode.INVALID_ARGUMENT` |
-| 数式の構文エラー | `code` が 1000〜1014 で `parseError`（`{ code, start, end, line, column }`）を持つ `FormulonError` | WASM と同じ | `parse_error`、`parse_error_code`、`start`、`end`、`line`、`column` を持つ `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`） |
+| 数式の構文エラー | `code` が 1000〜1014 で `parseError`（`{ code, start, end, line, column }`）を持つ `FormulonError` | WASM と同じ | `parse_error`（`code`、`start`、`end`、`line`、`column`）を持つ `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`） |
 | 読めないファイル | `Io*` の `StatusCode` を持つ `FormulonError` | WASM と同じ | `InvalidFileError` |
 | エラーの表示名 | `ErrorDisplayName[code]` | `ErrorDisplayName[code]` | `ErrorCode.display_name` |
 | セルへの添字アクセス | —（`ws.getValue('A1')`） | — | `ws['A1']`、`ws[row, col]`、`ws['A1:B2']`（行のリスト）、および同じ形の代入 |

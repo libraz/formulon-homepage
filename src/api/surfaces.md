@@ -69,7 +69,7 @@ The three library bindings share the workbook model, the `Workbook` / `Sheet` sp
 | Log sink | `formulon.setLogSink()` | `formulon.setLogSink()` | — (`formulon.set_log_min_level()` only) |
 | Profile, function-catalog and image helpers | Members of `formulon`: `localizeFormula()`, `getLocaleFacts()`, `compareText()`, `getFunctionMetadata()`, `getImageInfo()`, and the rest | Same as WASM | Module functions: `formulon.localize_formula()`, `formulon.get_locale_facts()`, `formulon.compare_text()`, `formulon.get_function_metadata()`, `formulon.get_image_info()`, and the rest |
 | Failure type and codes | `FormulonError`, `code` is `StatusCode.InvalidArgument` | Same as WASM | `FormulonError` with subclasses, `code` is `StatusCode.INVALID_ARGUMENT` |
-| Formula syntax error | `FormulonError` with `code` 1000-1014 and `parseError` (`{ code, start, end, line, column }`) | Same as WASM | `FormulaSyntaxError` (a `FormulonError` and `InvalidArgumentError`) with `parse_error`, `parse_error_code`, `start`, `end`, `line`, `column` |
+| Formula syntax error | `FormulonError` with `code` 1000-1014 and `parseError` (`{ code, start, end, line, column }`) | Same as WASM | `FormulaSyntaxError` (a `FormulonError` and `InvalidArgumentError`) with `parse_error` (`code`, `start`, `end`, `line`, `column`) |
 | Unreadable file | `FormulonError` with an `Io*` `StatusCode` | Same as WASM | `InvalidFileError` |
 | Error display name | `ErrorDisplayName[code]` | `ErrorDisplayName[code]` | `ErrorCode.display_name` |
 | Index access to a cell | — (`ws.getValue('A1')`) | — | `ws['A1']`, `ws[row, col]`, `ws['A1:B2']` (list of rows), and the same assignments |

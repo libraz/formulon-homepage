@@ -166,6 +166,8 @@ try {
 | `dispose()` の後、または削除したシートのハンドルの使用 | `StatusCode.BindingInvalidHandle` または `StatusCode.NotFound` の `FormulonError` |
 | 引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` | `TypeError`（エンジン呼び出しの前） |
 | 有限でない値、小数、範囲外の整数 | `RangeError`（エンジン呼び出しの前） |
+| 負の位置、または末尾を超えた位置 | `StatusCode.IndexOutOfRange`（シートは `SheetIndexOutOfRange`）の `FormulonError` |
+| 負の座標（行・列）や数量（個数・長さ） | `StatusCode.InvalidArgument` の `FormulonError` |
 | 自然キーの検索で見つからなかった場合（`getDefinedName`、`getComment`、`getDataTable`） | 例外ではなく `null` |
 | 参照として解釈できないテキストでの `parseReference` | パーサーの `code` と `parseError` を持つ `FormulonError` |
 | 名前や id が何にも解決されない場合（`removeTable('Missing')`、存在しない id での `ws.removeDrawing`、`ws.chart`） | `StatusCode.NotFound` の `FormulonError` |
@@ -230,7 +232,7 @@ enum ValueKind {
 | ページ設定とテキスト | `PageOrder`、`PaperSize`（用紙コードの名前付き定数。フィールドは数値のまま）、`PhoneticType`、`PhoneticAlignment`、`WidthPlatform`、`FontScheme` |
 | テーマとスタイル | `ColorContext`、`ColorResolution`、`ThemeSource`、`EffectiveStyleSource` |
 | 画像と描画 | `ImageFormat`、`DrawingObjectKind`、`AnchorKind`、`AnchorEditAs` |
-| ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind`、定数 `PIVOT_SHOW_AS_BASE_PREVIOUS` / `PIVOT_SHOW_AS_BASE_NEXT` / `PIVOT_VALUES_FIELD` |
+| ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind`、`PivotShowAsBase`（`Previous`、`Next`）、定数 `PIVOT_VALUES_FIELD` |
 | テキスト照合 | `CollationStrength`（`Compare = 0`、`Dynamic = 1`、`ClassicExact = 2`） |
 | ワークブック状態 | `CalcMode`（ファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` のときだけ計算し、`AutoNoTable` はデータテーブルを除いた `Auto` です）、`RefMode`、`SheetVisibility`、`WorkbookFormat`、`ExternalLinkKind` |
 | ログ | `LogLevel`（`Debug = 0`、`Info = 1`、`Warn = 2`、`Error = 3`、`Off = 4`） |
@@ -326,13 +328,13 @@ try {
 }
 ```
 
-`localizeFormula()` は、関数名、リストと配列の区切り、小数点、真偽値の名前、エラー名を書き換えます。文字列、引用符付きのシート名、外部ブックの修飾子、構造化参照の角括弧はそのまま残します。`canonicalizeFormula()` は逆方向の書き換えです。どちらも純粋なテキスト変換で、数式の検証や設定はしません。評価の挙動は `wb.setProfileId()` で切り替え、`ws.setFormula()` には保存形式（英語不変）のテキストを渡してください。
+`localizeFormula()` は、関数名、リストと配列の区切り、小数点、真偽値の名前、エラー名を書き換えます。文字列、引用符付きのシート名、外部ブックの修飾子、構造化参照の角括弧はそのまま残します。`canonicalizeFormula()` は逆方向の書き換えです。どちらも純粋なテキスト変換で、数式の設定はしませんが、先に文法を検査します。解析できない数式はパーサーステータスと `parseError` を持つ `FormulonError` を投げ、UTF-16 のオフセットは渡したテキスト（`localizeFormula` では正規形、`canonicalizeFormula` ではローカライズ後のテキスト）を指します。評価の挙動は `wb.setProfileId()` で切り替え、`ws.setFormula()` には保存形式（英語不変）のテキストを渡してください。
 
 `formulon.getLocaleFacts()` は、選んだプロファイルの区切り文字、真偽値の名前、日付の順序、通貨、ローカライズされたエラー名を返します。`collationMeasured` は `mac-*` プロファイルで true、`win-365-ja_JP` を含むすべての Windows プロファイルで false です。
 
 `formulon.compareText(a, b, strength, profileId)` は `-1`、`0`、`1` を返します。`formulon.getCollationClasses(values, strength, profileId)` は `{ classIds, classCount }` を返し、入力の `Value` ごとに 1 つの連番 ID を割り当てます。ID は SORT の昇順で、その呼び出しの中でだけ意味を持ちます。各 `CollationStrength` の畳み込みとクラスの規則は [テキスト照合](/ja/compatibility/text-collation) にあります。
 
-`formulon.getFunctionMetadata(name)` が返すのは、ロケールに依存しない構造情報（正規名、引数の個数、利用可否）だけで、人間向けのシグネチャと説明のフィールドは空です。`formulon.listFunctionNames()` はカタログを列挙し、`localizeFunctionName` と `canonicalizeFunctionName` は関数名を 1 つ変換します。ホスト独自の表示カタログは `formulon.mergeFunctionMetadata(base, entry, locale)` で統合します。BCP-47 の UI ロケールは、エンジンのプロファイル ID とは独立しています。
+`formulon.getFunctionMetadata(name)` が返すのは、ロケールに依存しない構造情報（正規名、引数の個数、利用可否）だけで、人間向けの `signature` と `description` は、ホストが統合するまで `null` です。`formulon.listFunctionNames()` はカタログを列挙し、`localizeFunctionName` と `canonicalizeFunctionName` は関数名を 1 つ変換します。ホスト独自の表示カタログは `formulon.mergeFunctionMetadata(base, entry, locale)` で統合します。BCP-47 の UI ロケールは、エンジンのプロファイル ID とは独立しています。
 
 ## 関数とメソッド {#main-workbook-methods}
 
@@ -506,7 +508,7 @@ try {
 
 `ws.setCellPhoneticRuns()` は、注釈を付けるセルテキストを UTF-16 で重ならないように順に分割した読みを受け取ります。`ws.setCellPhoneticProperties()` は、読みとは独立にフォント、かな種別、配置を変更します。値を書き込むメソッドはすべて、読みの run とそのプロパティの両方を消すため、セルのテキストを書いた後で呼んでください。
 
-`wb.recalcParallel(threadCount)` は同期呼び出しで、`ParallelRecalcStats` を返します。既定の `@libraz/formulon` の入口ではこの呼び出しを直列に評価し、`workerThreadsStarted === 0` を報告します。`@libraz/formulon/threads` の入口ではワーカーを起動します。`0` は自動検出（最大 8 ワーカー）、`1` は呼び出しスレッドのまま、`2..8` はワーカー数の上限です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数・負の数・有限でない数は `RangeError`、8 を超える数は `InvalidArgument` です。
+`wb.recalcParallel(threadCount)` は同期呼び出しで、`ParallelRecalcStats` を返します。既定の `@libraz/formulon` の入口ではこの呼び出しを直列に評価し、`workerThreadsStarted === 0` を報告します。`@libraz/formulon/threads` の入口ではワーカーを起動します。`0` は自動検出（最大 8 ワーカー）、`1` は呼び出しスレッドのまま、`2..8` はワーカー数の上限です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数や 8 を超える数は `InvalidArgument` です。
 
 `wb.updateIterative({ enabled, maxIterations, maxChange })` は反復計算の設定を保存し、省略したキーは現在の値を保ちます。`wb.getIterative()` は設定を `IterativeSettings` オブジェクトで返します。`maxIterations` は `[1, 32767]` に丸められ、getter は丸めた値を報告します。
 

@@ -140,7 +140,7 @@ with formulon.Workbook.create_default() as wb:
         print(e.code.name)  # NOT_FOUND
 ```
 
-型や範囲が誤った引数はプログラムの誤りとして、エンジンを呼び出す前に、JavaScript では `TypeError` または `RangeError`、Python では `TypeError` または `ValueError` を送出します。余分な位置引数も同様で、`TypeError: <Class>.<method> takes at most N arguments` になります。Python の `FormulonError` には `InvalidArgumentError`、`NotFoundError`、`IndexOutOfRangeError`、`WorkbookClosedError` と、構文として読めない数式のための `FormulaSyntaxError` のサブクラスがあります。それぞれ組み込みの例外（`ValueError`、`KeyError`、`IndexError`）も継承しているため、存在しないシートは `except KeyError` でも捕捉できます。
+型が誤った引数はプログラムの誤りとして、エンジンを呼び出す前に `TypeError` を送出します（JavaScript では小数や有限でない数に `RangeError`、Python では引数の幅を超える整数に `ValueError`）。負の位置は `IndexOutOfRange`、負の行・列・個数は `InvalidArgument` です。余分な位置引数も同様で、`TypeError: <Class>.<method> takes at most N arguments` になります。Python の `FormulonError` には `InvalidArgumentError`、`NotFoundError`、`IndexOutOfRangeError`、`WorkbookClosedError` と、構文として読めない数式のための `FormulaSyntaxError` のサブクラスがあります。それぞれ組み込みの例外（`ValueError`、`KeyError`、`IndexError`）も継承しているため、存在しないシートは `except KeyError` でも捕捉できます。
 
 ## 読み込みから保存までを試す
 

@@ -83,7 +83,7 @@ The wheel runs the engine as WebAssembly inside the Python process, which fixes 
 
 ## Errors
 
-A host-side failure such as invalid bytes or an out-of-range sheet raises `FormulonError`. An Excel cell error is a value: a read returns an `ExcelError` (`str(value)` is `#DIV/0!`), and `get_typed_value()` returns the tagged `Value`. Formula text that does not parse raises `FormulaSyntaxError`, a `FormulonError` and an `InvalidArgumentError`, with `parse_error_code`, `start`, `end`, `line` and `column` locating the problem; `#NAME?` is only for a well-formed formula that names something unknown. The exception carries `code` (a `StatusCode`), `message`, and `context`, and has the subclasses `InvalidArgumentError`, `NotFoundError`, `IndexOutOfRangeError`, and `WorkbookClosedError`. [Python API](/api/python#error-handling) lists the exception attributes.
+A host-side failure such as invalid bytes or an out-of-range sheet raises `FormulonError`. An Excel cell error is a value: a read returns an `ExcelError` (`str(value)` is `#DIV/0!`), and `get_typed_value()` returns the tagged `Value`. Formula text that does not parse raises `FormulaSyntaxError`, a `FormulonError` and an `InvalidArgumentError`, with `parse_error` (`code`, `start`, `end`, `line`, `column`) locating the problem; `#NAME?` is only for a well-formed formula that names something unknown. The exception carries `code` (a `StatusCode`), `message`, and `context`, and has the subclasses `InvalidArgumentError`, `NotFoundError`, `IndexOutOfRangeError`, and `WorkbookClosedError`. [Python API](/api/python#error-handling) lists the exception attributes.
 
 ## Read next
 

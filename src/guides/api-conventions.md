@@ -98,7 +98,7 @@ When `setValues` fails part-way on a syntax error, the cells before the failing 
 
 ### Syntax errors
 
-A formula that does not parse fails the call that entered it. The error is a `FormulonError` (Python `FormulaSyntaxError`, which is also an `InvalidArgumentError`) whose `code` is a parser status from 1000 to 1014 and whose `parseError` (Python attributes `parse_error_code`, `start`, `end`, `line`, `column`) says where. `start` and `end` are UTF-16 offsets into the text you passed, and `line` and `column` are 1-based. `parseReference` and the A1 arguments fail the same way, with status 1004 and a span over the whole text.
+A formula that does not parse fails the call that entered it. The error is a `FormulonError` (Python `FormulaSyntaxError`, which is also an `InvalidArgumentError`) whose `code` is a parser status from 1000 to 1014 and whose `parseError` (Python `parse_error`, with the same five fields) says where. `start` and `end` are UTF-16 offsets into the text you passed, and `line` and `column` are 1-based. `parseReference` and the A1 arguments fail the same way, with status 1004 and a span over the whole text.
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -133,7 +133,8 @@ with formulon.Workbook.create_default() as wb:
     try:
         ws["A3"] = "=SUM(1,"
     except formulon.FormulaSyntaxError as e:
-        print(e.start, e.end, e.line, e.column)  # 7 7 1 8
+        pe = e.parse_error
+        print(pe.start, pe.end, pe.line, pe.column)  # 7 7 1 8
 ```
 
 `#NAME?` is the result of a well-formed formula that names something unknown. A formula read from a file that does not parse still evaluates to `#NAME?`, because the file is not a call you made.
@@ -269,15 +270,16 @@ A Python add or set that takes a record takes a dataclass (`ws.set_auto_filter(A
 
 A getter that finds a record by its own key returns `null` (Python `None`) when nothing matches, as `wb.getDefinedName('Rate')` does. A call that hands you a handle or a result, such as `wb.sheet('Missing')`, `wb.table('Missing')`, `ws.pivot('Missing')`, a drawing handle, or `chart.getData()`, throws `FormulonError` with `StatusCode.NotFound` instead. A position past the end of a collection throws `StatusCode.IndexOutOfRange`.
 
-Python does not accept negative indexes: `wb[-1]` raises `ValueError` rather than returning the last sheet.
+Python's `wb[key]` counts a negative index from the end, as a sequence does: `wb[-1]` is the last sheet. `wb.sheet(-1)` and every other call that takes a position treats a negative one as past the start and raises `IndexOutOfRangeError`.
 
 ## Errors: a wrong call and a refused value
 
-A value the API cannot represent is a programming error. It throws before the engine runs: `TypeError` for a wrong type, and `RangeError` in JavaScript (`ValueError` in Python) for a non-integer or an integer outside its range. A value that is representable but that the engine refuses throws `FormulonError` with `StatusCode.InvalidArgument`. `recalcParallel()` shows the three cases:
+A value the API cannot represent is a programming error. It throws before the engine runs: `TypeError` for a wrong type (in Python, any `float` or `bool` where an integer is expected), and `RangeError` in JavaScript (`ValueError` in Python for an integer wider than the parameter) for a non-integer, a non-finite number or an integer beyond 32 bits. A value that is representable but that the engine refuses throws `FormulonError` with a status code (Python: the matching subclass). What the value addresses decides which:
 
-- a non-number such as `'2'` is a `TypeError` (an omitted argument is not: it means `0`);
-- `1.5`, a negative count or `NaN` is a `RangeError`;
-- `9` is a `FormulonError` with `InvalidArgument`, because the engine accepts at most 8 threads.
+- a position (a sheet index, a collection index) that is negative or past the end is `StatusCode.IndexOutOfRange`, and `StatusCode.SheetIndexOutOfRange` for a sheet index (Python `IndexOutOfRangeError`);
+- a coordinate (a row or a column) or a quantity (a count, a length) that is negative or outside the grid or its limit is `StatusCode.InvalidArgument` (Python `InvalidArgumentError`).
+
+The message names the method and the parameter (`Sheet.getValue row -1 is outside the grid`); match on the class and `code`, not on the text. `recalcParallel()` shows the cases: `threadCount` is optional (0 = automatic, capped at 8); a non-number is `TypeError`, a fractional or non-finite number `RangeError`, a negative number or one above 8 `InvalidArgument`.
 
 An Excel error such as `#DIV/0!` is neither: it is a value you read, as [Evaluate a formula](/start/evaluate) shows. A formula that does not parse is a refused value with a position; see [Syntax errors](#syntax-errors).
 
@@ -344,7 +346,7 @@ Objects other than sheets work the same way. A table, a PivotTable, a pivot cach
 - **Python keeps `get_` and `set_` methods.** Each name is the snake_case form of the JavaScript one, and most getters take a cell, a range or a key, which a property cannot. A Python argument that shares a name with a built-in keeps it.
 - **`setHyperlink` and `setComment` replace.** A cell has at most one hyperlink and one comment, so `setHyperlink(cell, link)` and `setComment(cell, comment)` set or replace it, and `setHyperlink(cell, null)` removes the hyperlink.
 - **Tables and pivots belong to the sheet.** `ws.addTable(input)`, `ws.table(ref)` and `ws.pivot(ref)` work the same way, and a table index is local to its sheet. A table name is unique in the workbook, so `wb.table(name)` is the one workbook-wide lookup and finds it from anywhere.
-- **A negative index is an error.** `wb[-1]` raises `ValueError`; a position past the end is `StatusCode.IndexOutOfRange`.
+- **A negative position is an error.** It is `StatusCode.IndexOutOfRange` (`SheetIndexOutOfRange` for a sheet) wherever a call takes a position. Only Python `wb[-1]` counts from the end, as a sequence does and returns the last sheet.
 - **One error class in JavaScript.** `FormulonError` carries `code`, `message`, `context` and, for a syntax error, `parseError`; Python has subclasses for the same statuses.
 - **A cell argument can name its sheet only through the sheet handle.** `wb.sheet('Sheet1').getValue('A1')` reads a cell of another sheet; `ws.getValue('Sheet1!A1')` is refused with that advice.
 

@@ -54,7 +54,7 @@ The reference forms `A1:.A10`, `A1.:A10`, and `A1.:.A10` trim blank rows or colu
 
 ### Array formulas and LAMBDA text
 
-A legacy array (CSE) formula fills a rectangle with one formula. `ws.setArrayFormula({ range, formula })` (Python `set_array_formula(ArrayFormula(range=..., formula=...))`; `range` is a `CellRect` or an A1 range on the sheet) stores it, and the next calculation distributes the result over the block. `ws.getArrayFormula(cell)` (Python `get_array_formula`) returns the same record for every cell of the block, and `null` (Python `None`) outside any block. A dynamic-array spill is not an array formula; read it through `ws.getSpillInfo()`. The call is refused when the rectangle partially overlaps another array, crosses a merged area, a data table or a PivotTable, or, for more than one cell, a table. Writing to the top-left cell replaces the whole block, which is how a block is cleared; a write to any other cell of it is refused.
+A legacy array (CSE) formula fills a rectangle with one formula. `ws.setArrayFormula({ range, formula })` (Python `set_array_formula(ArrayFormula(range=..., formula=...))`; `range` is a `CellRect` or an A1 range on the sheet) stores it, and the next calculation distributes the result over the block. `ws.getArrayFormula(cell)` (Python `get_array_formula`) returns the same record for every cell of the block, and `null` (Python `None`) outside any block. A dynamic-array spill is not an array formula; read it through `ws.getSpill()`. The call is refused when the rectangle partially overlaps another array, crosses a merged area, a data table or a PivotTable, or, for more than one cell, a table. Writing to the top-left cell replaces the whole block, which is how a block is cleared; a write to any other cell of it is refused.
 
 ```ts
 ws.setValues('A1', [[1, 2], [3, 4]])
@@ -117,7 +117,7 @@ Excel errors are values, not host-language exceptions. The table below lists com
 A formula returning `#DIV/0!` is not an API failure. The host call succeeded; it produced an error *value*. `ws.getValue('B4')` returns an `ExcelError` whose `code` is an `ErrorCode` and whose `toString()` is `'#DIV/0!'` (Python: an `ExcelError` with the same shape, `str()` gives the literal); `getTypedValue` returns `{ kind: ValueKind.Error, errorCode }`. Host-side failures (bad bytes, missing handle, IO error) throw `FormulonError` (or exit non-zero in the CLI) instead.
 :::
 
-A formula that does not parse is a host failure, not an error value. `setFormula`, and `setValue` with a string that starts with `=`, throw `FormulonError` whose `code` is a parser status (1000–1014) and whose `parseError` is `{ code, start, end, line, column }`: `code` is a `ParseErrorCode`, and `start` and `end` are UTF-16 offsets into the text passed in. Python raises `FormulaSyntaxError`, a `FormulonError` and `InvalidArgumentError`, with `parse_error`, `parse_error_code`, `start`, `end`, `line` and `column`. `#NAME?` is only for a well-formed formula that names something unknown. The command line exits with status 65 on a syntax error.
+A formula that does not parse is a host failure, not an error value. `setFormula`, and `setValue` with a string that starts with `=`, throw `FormulonError` whose `code` is a parser status (1000–1014) and whose `parseError` is `{ code, start, end, line, column }`: `code` is a `ParseErrorCode`, and `start` and `end` are UTF-16 offsets into the text passed in. Python raises `FormulaSyntaxError`, a `FormulonError` and `InvalidArgumentError`, with `parse_error`, a `ParseError` of the same `code`, `start`, `end`, `line` and `column`. `#NAME?` is only for a well-formed formula that names something unknown. The command line exits with status 65 on a syntax error.
 
 ::: code-group
 
@@ -154,7 +154,7 @@ with Workbook.create_default() as wb:
     try:
         ws["B2"] = "=SUM("
     except FormulaSyntaxError as e:
-        print(e.parse_error_code == ParseErrorCode.UNEXPECTED_EOF, e.column)  # True 6
+        print(e.parse_error.code == ParseErrorCode.UNEXPECTED_EOF, e.parse_error.column)  # True 6
 ```
 
 :::

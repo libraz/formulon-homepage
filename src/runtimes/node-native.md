@@ -21,7 +21,7 @@ git checkout v{{ DOCS_VERSION }}
 make NODE_NATIVE_BUILD_DIR=build-node-native node-package
 ```
 
-`node-package` builds `formulon.node` (the `node-native` step) and stages it with the JavaScript entry under `packages/npm-native/dist/`; `make node-test` does the same and then runs the addon's tests. A checkout carries no prebuilt `.node` binary: the `prebuild` CI workflow stages one per OS and architecture as a workflow artifact only, and `createFormulon()` rejects when no native build matches the platform. Import the staged entry by its path (`./packages/npm-native/dist/index.mjs`), or link the `packages/npm-native` directory into your project with `npm install /path/to/formulon/packages/npm-native`, which gives the package name used below.
+`node-package` builds `formulon.node` (the `node-native` step) and stages it with the JavaScript entry under `packages/npm-native/dist/`; `make node-test` does the same and then runs the addon's tests. A checkout carries no prebuilt `.node` binary: the `prebuild` CI workflow stages one per OS and architecture as a workflow artifact only, and importing the package never fails: `createFormulon()` rejects with a plain `Error` that names the platform and the paths it looked in (not a `FormulonError`) when no native build matches. `FORMULON_NATIVE_ROOT` replaces the directory it looks in. Import the staged entry by its path (`./packages/npm-native/dist/index.mjs`), or link the `packages/npm-native` directory into your project with `npm install /path/to/formulon/packages/npm-native`, which gives the package name used below.
 
 ```js run
 import createFormulon from '@libraz/formulon-native'
@@ -57,7 +57,7 @@ Native Node has the same `Workbook` and `Sheet` methods and enums as the WASM pa
 
 | Difference | WASM | Native Node |
 | --- | --- | --- |
-| `createFormulon(options)` | Loads `formulon.wasm`; `locateFile`, `print`, and `printErr` apply | Resolves at once; the options are accepted and unused; rejects when no prebuild matches the platform |
+| `createFormulon(options)` | Loads `formulon.wasm`; `locateFile`, `print`, and `printErr` apply | Resolves at once; the options are accepted and unused; rejects with a plain `Error` naming the platform when no prebuild matches |
 | `getMemoryUsage()` | Returns the estimate | Returns the estimate and refreshes the external-memory figure reported to V8 |
 | `recalcParallel()` workers | Only the `/threads` entry starts workers | The parallel scheduler is always available |
 | Log sink delivery | Synchronous | A record raised on an engine thread reaches the sink after the native call returns |

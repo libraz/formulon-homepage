@@ -33,6 +33,16 @@ Formulon は 1.0 より前の段階です。マイナーリリース（0.18 か�
 | `pivot.addFieldSharedItem(field, cacheIndex, false)` | `pivot.addFieldSharedItem(field, cacheIndex, { visible: false })` |
 | `cache.setWorksheetSource({ present: true, ref, sheet })` と `{ present: false }` | `cache.setWorksheetSource({ range, sheet, name })` と `cache.setWorksheetSource(null)`。`range` は `SheetRect` か A1 形式の範囲で、`sheet` はシート名のない範囲を修飾する。`getWorksheetSource()` はキャッシュにソースがなければ `null`、あれば `{ range, sheet, name }` を返し、`range` は `SheetRect` か `null` |
 | `pivot.setAnchor(rect)` | 引数名が `range` になった。型は変わらない |
+| `ws.getSpillInfo(row, col)` はどのセルでも `engaged` を持つレコードを返していた | `ws.getSpill(row, col)` は `{ blocked, range }` を返す。スピルの内側でも妨げられたスピルのアンカーでもないセルでは `null` |
+| `PIVOT_SHOW_AS_BASE_PREVIOUS` と `PIVOT_SHOW_AS_BASE_NEXT` | `PivotShowAsBase.Previous` と `PivotShowAsBase.Next`。`PIVOT_VALUES_FIELD` は残る |
+| `pivot.clearFieldDateGroup(field)` | `pivot.setFieldDateGroup(field, null)`。グループ化されていないフィールドでは何もしない |
+| 値がないことを `''`、`ColorKind.None`、`0`、または `engaged` / `present` フラグで表していた | `null`。対象は `PivotCell.fieldName`、`FunctionMetadata.signature` と `description`、`AutoFilterColumn.dxfIndex`、スパークライングループの色（入力の `null` は色の消去にもなる）、そして `ws.ooxml.getCellXfIndex`（セルが自分の XF を持たなければ `null`）。`PageSetup.orientationStated` はなくなり（`orientation === null` で分かる）、`PhoneticProperties.present` は読み取り専用の `stated` になった（入力では無視される） |
+| `ws.evaluateCfRange(range, { today })` は `today` を省略すると、自分で選んだ日付で期間指定のルールを評価していた | `{ today?, timePeriodRules? }`。`timePeriodRules: false` では日付を使わず、`TimePeriod` ルールは一致しない。両方を同時に指定すると `InvalidArgument` |
+| `wb.addPivotCache(0)` | `wb.addPivotCache()` または `addPivotCache(null)` で id が割り当てられる。明示した `0` は `InvalidArgument` |
+| 負の行・列・インデックスは `RangeError` だった | 負の位置は `StatusCode.IndexOutOfRange`（シートは `SheetIndexOutOfRange`）の `FormulonError`、負の座標や数量は `StatusCode.InvalidArgument`。`RangeError` は小数と有限でない数に残る |
+| `recalcParallel(-1)` は `RangeError` だった | `InvalidArgument`。8 を超える数も同じ。引数は省略できる |
+| `@libraz/formulon-native` は、合うプリビルドがないと import で例外を投げていた | import は成功し、`createFormulon()` がプラットフォーム名を示す通常の `Error` で reject される |
+| `StatusCode.SheetIndexOutOfRange` 5050、`InvalidSheetName` 5051、`SheetCountLimitExceeded` 5053、`IndexOutOfRange` 5054。`FnOverflow`、`SecResourceLimit` | 10、11、12、13。`FunctionOverflow` と `SecurityResourceLimit`。数値ではなく `StatusCode` のメンバーと比較すること |
 
 ```js
 import createFormulon from '@libraz/formulon'
@@ -163,7 +173,7 @@ try {
 | `setDefinedName({ localSheetId, ... })` | `setDefinedName({ scope, ... })`。`scope` は `SheetRef` か `null` |
 | `PivotInput.anchorRow`・`anchorCol`、`SheetSelectionInput.activeRow`・`activeCol` | `anchor: 'E1'`、`active: 'C3'`（A1 文字列か `{ row, col }`） |
 | レコードの範囲は `CellRect` オブジェクトだけだった | セルや範囲を持つレコードのフィールドは A1 文字列を受け付け、範囲の配列は文字列 1 つも受け付ける |
-| `Workbook.load` は `Uint8Array` を受け付けていた | `ArrayBuffer` と型付き配列のビューも受け付ける |
+| `Workbook.load` は `Uint8Array` を受け付けていた | `ArrayBuffer` と型付き配列のビューも受け付ける。それ以外（文字列を含む）はメソッド名と引数名を示す `TypeError` |
 
 ### パーツ単位のメンバーと色
 
@@ -182,7 +192,7 @@ try {
 | `ws.get_value(cell)` は `Value` を返し、`.to_python()` で変換していた | `get_value`、`get_values`、`list_cells`、`ws[...]` はネイティブ値を返す。`get_typed_value` と `get_typed_values` は `Value` を返す。`ws["A1:B2"]` は行のリストを返す |
 | `formulon.evaluate_formula` は左上の値を返していた | 結果の全体を返す。`evaluate_typed_formula` は `Value` を返す |
 | `ws[...] =` に代入した `=` で始まる文字列はテキストだった | 数式になる。テキストは `set_text` で入れる |
-| 構文を解析できない数式は invalid-argument のエラーになるか、`#NAME?` に評価されていた | `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`）。`parse_error_code`、`start`、`end`、`line`、`column` を持つ |
+| 構文を解析できない数式は invalid-argument のエラーになるか、`#NAME?` に評価されていた | `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`）。`code`、`start`、`end`、`line`、`column` を持つ `ParseError` の `parse_error` を持つ |
 | `parse_reference` は不正な文字列に `None` を返していた | `FormulaSyntaxError` を送出する |
 | `Workbook` のフォント・塗り・罫線・DXF・XF・パススルーのメソッドと、`Sheet` の XML 断片・XF インデックスのメソッド | 同じ名前を `wb.ooxml` と `ws.ooxml` に置く |
 | `fg_argb`、`bg_argb`、`color_argb`、`CfColor`、`fill_rgb`、`line_rgb` | `fg`、`bg`、`color` は `Color` か `"#RRGGBB"` の文字列。図形は `fill_color` と `line_color` |
@@ -190,6 +200,17 @@ try {
 | `wb.save("out.dat")` は XLSX を書いていた | `save` は `.xlsx` と `.xlsb` の拡張子で形式を決め、それ以外の拡張子は `format=` がなければ拒否する |
 | Python 3.9 | Python 3.10 以降 |
 | 壊れたパッケージと未対応のパッケージのエラーが同じクラス | ワークブックとして開けないパッケージは `InvalidFileError` |
+| `ws.get_spill_info(row, col)` は `engaged` を持つ `Spill` を返していた | `ws.get_spill(row, col)` は `Spill(blocked, range)` か `None` を返す |
+| `PIVOT_SHOW_AS_BASE_PREVIOUS`、`PIVOT_SHOW_AS_BASE_NEXT`。`pivot.clear_field_date_group(field)` | `PivotShowAsBase.PREVIOUS`、`PivotShowAsBase.NEXT`。`pivot.set_field_date_group(field, None)` |
+| 値がないことを `""`、`-1`、`Color()`、または present フラグで表していた | `None`。対象は `ProtectedRange` のパスワード関連フィールド、`PivotCell.field_name` と `number_format`、`TableColumn.totals_row_label` と `totals_row_formula`、`ExternalLink.target`、`ConditionalFormat.formula1`・`formula2`・`text`、`ChartTitle.text` と `formula`、`AutoFilterColumn.dxf_index`、`PivotCacheOptions.missing_items_limit`、`Pagination.print_titles`、スパークライングループの色、セルが自分の XF を持たないときの `get_cell_xf_index`。`PageSetup.orientation_stated` はなくなり、`PhoneticProperties.present` は入力では無視される `stated` になった |
+| `pivot_cache.update_options(missing_items_limit=-1)` で自動の上限にしていた | `None`。`-1` は `InvalidArgumentError` |
+| `ws.evaluate_cf_range(range, today)` | `ws.evaluate_cf_range(range, *, today=None, time_period_rules=True)`。位置引数の `today` は `TypeError` |
+| `wb.add_pivot_cache(requested_id=0)` | `requested_id=None` で id が割り当てられる。明示した `0` は `InvalidArgumentError` |
+| 整数が必要な所に `2.0` や `True` を渡せた。負のインデックスは `ValueError` | `float` と `bool` はすべて `TypeError`。負の位置は `IndexOutOfRangeError`（シートは `StatusCode.SHEET_INDEX_OUT_OF_RANGE`）、負の座標や数量は `InvalidArgumentError`。引数の幅を超える整数は引き続き `ValueError`。行の長さが揃わない `set_values` のグリッドは `InvalidArgumentError`、`base_row` と `base_col` の片方だけを渡した `parse_reference` は `TypeError` |
+| `wb[-1]` は `ValueError` だった | `wb[-1]` はシーケンスと同じく最後のシート。`wb.sheet(-1)` は `IndexOutOfRangeError` |
+| `FormulonError(code, message, context, parse_error_code=..., start=...)`、末尾に `[context]` が付く `str(e)` | `FormulonError(code, message="", context="", parse_error=None)`。`str(e)` は `[CODE_NAME] message` で、コンテキストは `e.context` にある |
+| `copy.copy(wb)` と `copy.deepcopy(wb)` はエンジンのハンドルを共有していた | `Workbook` もすべてのハンドルクラスも `TypeError`。pickle も同様に拒否される。独立したコピーは `Workbook.load(wb.save())` で作る |
+| `StatusCode.SHEET_INDEX_OUT_OF_RANGE` 5050、`INVALID_SHEET_NAME` 5051、`SHEET_COUNT_LIMIT_EXCEEDED` 5053、`INDEX_OUT_OF_RANGE` 5054。`FN_OVERFLOW`、`SEC_RESOURCE_LIMIT` | 10、11、12、13。`FUNCTION_OVERFLOW` と `SECURITY_RESOURCE_LIMIT` |
 
 ### C とコマンドライン
 
@@ -220,6 +241,14 @@ try {
 | `_at` のない位置指定 getter、「なし」を `NOT_FOUND` や番兵値で表していた読み出し | 位置指定 getter はすべて `_at`、省略可能な読み出しは `(…, int32_t* out_present, T* out)`、無い文字列は `NULL`、NaN や `-1` の代わりに `has_<field>`（`fm_sheet_evaluate_cf_range` は `today_serial` の前に `has_today_serial` を取る） |
 | 名前の衝突や状態の競合が `FM_STATUS_INVALID_ARGUMENT` だった | `FM_STATUS_ALREADY_EXISTS`（7）と `FM_STATUS_PRECONDITION_FAILED`（9）。未知のオブジェクト id は `FM_STATUS_NOT_FOUND` |
 | 52 個のステータスコード（`FM_STATUS_UNKNOWN_ERROR`、`FM_STATUS_CANNOT_REMOVE_LAST_SHEET`、`EVAL_*`、`GRAPH_*`、`CRYPTO_*` など、どの関数も返さなかったコード） | `formulon_status.h` から削除。一覧は CHANGELOG にあります |
+| `fm_sheet_get_spill_info`、`fm_spill_info_t.engaged`、`fm_array_formula_info_t.engaged` | `fm_sheet_get_spill(wb, sheet_index, row, col, int32_t* out_present, fm_spill_info_t* out)` と `fm_sheet_get_array_formula(..., out_present, out)`。妨げられたアンカーは `blocked` を立てた present になる |
+| `fm_table_style_options_t.present`、`fm_pivot_style_options_t.present`、XF を持たないセルに対する `fm_sheet_get_cell_xf_index` の 0 | `fm_sheet_get_table_style_options`、`fm_sheet_get_pivot_style_options`、`fm_sheet_get_cell_xf_index` は、出力のレコードまたは値の前に `int32_t* out_present` を取る。NULL は不可 |
+| `fm_sheet_clear_pivot_field_date_group` | 削除。`fm_sheet_set_pivot_field_date_group(..., NULL)` でグループ化を解除する |
+| レコードのフィールドで「なし」を表す `-1` や `0xFFFFFFFF`（ピボットの `axis`、`cache_field_index`、`group_base_index`、`cache_index`、`show_as_base_field`、`show_as_base_item`、`fm_function_metadata_info_t.max_arity`、`fm_filter_column_t.dxf_index`、`fm_pivot_cache_options_t.missing_items_limit`） | `uint32_t` のフィールドに `has_<field>`。列挙型の 2 つのフィールドは `FM_PIVOT_AXIS_ABSENT` と `FM_CHART_EXTENDED_LAYOUT_ABSENT`。条件付き書式の色フラグ（`has_bar_border` と `has_data_bar_*` の色フラグ）は削除され、色がないことは `FM_COLOR_KIND_NONE` で表す |
+| `<field>_engaged` フィールド（`fm_page_setup_t`、`fm_page_margins_t`、`fm_print_options_t`、`fm_cf_rule_t` など） | `has_<field>` |
+| 定義名のワークブックスコープを表す `-1`、除外するデータフィールドなしを表す `SIZE_MAX`、表示形式の基準 `Previous` と `Next` の数値 | `FM_DEFINED_NAME_SCOPE_WORKBOOK`、`FM_PIVOT_DATA_FIELD_NONE`、`FM_PIVOT_SHOW_AS_BASE_PREVIOUS`、`FM_PIVOT_SHOW_AS_BASE_NEXT` |
+| グラフタイトルの空の `text` や `formula` は `""` で読めた | タイトルの種類が使わないフィールドは `NULL` |
+| `FM_STATUS_SHEET_INDEX_OUT_OF_RANGE`（5050）、`FM_STATUS_INVALID_SHEET_NAME`（5051）、`FM_STATUS_SHEET_COUNT_LIMIT_EXCEEDED`（5053）、`FM_STATUS_INDEX_OUT_OF_RANGE`（5054）。`FM_STATUS_FN_OVERFLOW`、`FM_STATUS_SEC_RESOURCE_LIMIT` | （10）、（11）、（12）、（13）。`FM_STATUS_FUNCTION_OVERFLOW` と `FM_STATUS_SECURITY_RESOURCE_LIMIT`。5050〜5054 は廃止され、再利用されない |
 | レコード内の `int32_t`、`uint32_t`、`size_t` | 列挙フィールドは `int32_t`、系列の `c:idx` と xf インデックスは `uint32_t`、位置インデックスは `size_t`。`fm_picture_insert_spec_t` は `struct_size` で始まる |
 
 ## 追加されたもの

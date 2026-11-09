@@ -79,7 +79,7 @@ Every binding follows the same contract at the value boundary. The JavaScript pa
 | Dates | `setValue(cell, new Date(...))` stores a serial (local components, date1904 honored); `getDate(cell)` reads a `Date` back | `date`, `datetime` and `time` store serials; `get_date` reads a `datetime` back | serial numbers only |
 | Colours | input `ColorInput` (`'#RRGGBB'`, `'#AARRGGBB'` or `Color`); output `Color { kind, rgb, theme, tint, indexed }` with `rgb` as an AARRGGBB number | same shape | `fm_color_t` |
 | Part-level members | `wb.ooxml.*`, `ws.ooxml.*` (fonts, fills, borders, number formats, XF indexes, XML fragments) | `wb.ooxml.*`, `ws.ooxml.*` | the part-level functions with numeric indexes |
-| Formula that does not parse | `FormulonError` with a parser status and `parseError` | `FormulaSyntaxError` with `parse_error` and position attributes | a parser status; `fm_get_last_parse_error` |
+| Formula that does not parse | `FormulonError` with a parser status and `parseError` | `FormulaSyntaxError` with `parse_error` (a `ParseError`) | a parser status; `fm_get_last_parse_error` |
 | Input bytes | `ArrayBuffer` or a typed array | `bytes`-like | byte pointer + length |
 | Records | plain objects; extra positional arguments throw `TypeError` | keyword and positional arguments | a record starting with `uint32_t struct_size`, set with `FM_STRUCT_INIT(T)` |
 
