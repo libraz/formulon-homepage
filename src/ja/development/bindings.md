@@ -77,7 +77,7 @@ npm の WASM バインディングは、単一スレッドの `@libraz/formulon`
 | タグ付きの読み取り | `getTypedValue`、`evaluateTypedFormula` は `Value` を返します | `get_typed_value`、`evaluate_typed_formula` | `fm_value_t` そのもの |
 | Excel エラー | `code` と `toString()` を持つ `ExcelError` | `code` と `str()` を持つ `ExcelError` | コードの序数を持つ `FM_VAL_ERROR` |
 | 日付 | `setValue(cell, new Date(...))` はシリアル値で保存します（ローカルの成分、date1904 に対応）。`getDate(cell)` で `Date` として読み戻します | `date`、`datetime`、`time` はシリアル値で保存します。`get_date` で `datetime` として読み戻します | シリアル値のみ |
-| 色 | 入力は `ColorInput`（`'#RRGGBB'`、`'#AARRGGBB'`、`Color`）。出力は `Color { kind, rgb, theme, tint, indexed }` で、`rgb` は AARRGGBB の数値です | 同じ形 | `fm_color_spec_t` |
+| 色 | 入力は `ColorInput`（`'#RRGGBB'`、`'#AARRGGBB'`、`Color`）。出力は `Color { kind, rgb, theme, tint, indexed }` で、`rgb` は AARRGGBB の数値です | 同じ形 | `fm_color_t` |
 | パーツ単位のメンバー | `wb.ooxml.*`、`ws.ooxml.*`（フォント、塗りつぶし、罫線、表示形式、XF 番号、XML 断片） | `wb.ooxml.*`、`ws.ooxml.*` | 数値の番号を使うパーツ単位の関数 |
 | 解析できない数式 | パーサーステータスと `parseError` を持つ `FormulonError` | `parse_error` と位置属性を持つ `FormulaSyntaxError` | パーサーステータス。位置は `fm_get_last_parse_error` |
 | 入力のバイト列 | `ArrayBuffer` または型付き配列 | `bytes` 互換 | バイトポインターと長さ |

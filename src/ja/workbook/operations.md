@@ -37,7 +37,7 @@ with Workbook.create_default() as wb:
 
 `addSheet` と `sheet.rename` は、空の名前、31 UTF-16 単位を超える名前、`: \ / ? * [ ]` のいずれかを含む名前、先頭または末尾がアポストロフィの名前、他のシートと大文字小文字を区別せず重複する名前を拒否し、いずれも `StatusCode.InvalidSheetName` を投げます。既定を含む `win-*` の Excel プロファイルでは、大文字小文字を問わず `History` も拒否します。Mac プロファイルは Mac 版 Excel と同じく受け付けます。先頭または末尾にアポストロフィがある名前を持つ `.xlsx` / `.xlsb` ファイルは、Excel が開けないため `StatusCode.IoSheetCorrupt` で読み込みに失敗します。
 
-`wb.activeSheet()` はワークブックが開くシートの `Sheet` ハンドルを返し、`wb.setActiveSheet(sheet)` で変更します。Python では `active_sheet()` と `set_active_sheet(sheet)` です。アクティブなシートはシートの挿入、削除、移動に追随し、設定すると `tabSelected` もそのシートへ移ります。非表示または完全非表示のシートは `StatusCode.InvalidArgument` で拒否されます。アクティブなシートを非表示にするか削除すると、右隣の表示中のシートが、なければ左側で最も近い表示中のシートがアクティブになります。表示中の唯一のシートを非表示にするか削除する操作は `StatusCode.InvalidArgument` で失敗し、ワークブックは変更されません。唯一のシートの削除は `StatusCode.CannotRemoveLastSheet` で失敗します。
+`wb.activeSheet()` はワークブックが開くシートの `Sheet` ハンドルを返し、`wb.setActiveSheet(sheet)` で変更します。Python では `active_sheet()` と `set_active_sheet(sheet)` です。アクティブなシートはシートの挿入、削除、移動に追随し、設定すると `tabSelected` もそのシートへ移ります。非表示または完全非表示のシートは `StatusCode.PreconditionFailed` で拒否されます。アクティブなシートを非表示にするか削除すると、右隣の表示中のシートが、なければ左側で最も近い表示中のシートがアクティブになります。表示中の唯一のシートを非表示にするか削除する操作は `StatusCode.PreconditionFailed` で失敗し、ワークブックは変更されません。唯一のシートの削除も同じです。
 
 Excel プロファイルから作成したワークブックに追加したシートは、最初のシートの行メトリクス、ページ余白、`phoneticPr` を引き継ぎます。これらは作成時点で固定されるため、後からプロファイルを変更（`wb.setProfileId()` / `wb.set_profile_id()`）しても、追加するシートが受け取る内容は変わりません。プレーンなワークブックと読み込んだワークブックは、何も引き継がないシートを追加します。
 
@@ -114,7 +114,7 @@ with Workbook.create_default() as wb:
 
 Python の `ws.get_cells_in_range(range, cursor=None, limit=None)` は `CellRect` または A1 形式の文字列を受け取り、`cells` と `next_cursor` を持つ `CellsInRange` を返します。終了時のカーソルは `None` です。カーソルはページ番号ではなく、続きから読み出すための値として扱ってください。JavaScript のカーソルは非負の安全な整数である必要があります。`ws.getMergesInRange(range)` / `get_merges_in_range()` は指定矩形と交差する結合範囲を列挙します。
 
-`wb.listExternalLinks()` / `wb.list_external_links()` は外部リンクレコードをファイル内の順序で列挙します。C 層では `fm_workbook_get_external_link_count` と `fm_workbook_get_external_link` を使います。セル、定義名、条件付き書式、入力規則の数式に未登録のブックを角括弧形式またはパス形式で書くと、既存リンクの番号を変えずにレコードを追加します。大文字・小文字だけが異なる既存ブックは同じレコードを再利用します。
+`wb.listExternalLinks()` / `wb.list_external_links()` は外部リンクレコードをファイル内の順序で列挙します。C 層では `fm_workbook_get_external_link_count` と `fm_workbook_get_external_link_at` を使います。セル、定義名、条件付き書式、入力規則の数式に未登録のブックを角括弧形式またはパス形式で書くと、既存リンクの番号を変えずにレコードを追加します。大文字・小文字だけが異なる既存ブックは同じレコードを再利用します。
 
 `ws.listCells(range?)` は、値または数式を持つセルを、使用範囲か 1 つの範囲（`CellRect` または `'A1:B2'`）について行優先の順に `RangeCell[]` で返します。各 `RangeCell` は `row`、`col`、`formula`、`value`（ネイティブ値）、`kind`（値の `ValueKind`）を持ちます。対象は数式セル、空でない値、スピル先のセルです。`setBlank` で書き込んだセルや書式だけのセルなど、空白のセルは含みません。Python の `list_cells()` は `RangeCell` レコードを返します。`getCellsInRange` と違ってカーソルも上限もなく、シートのセルを列挙する方法はこれだけで、件数とインデックスの組はありません。ブロックを密な配列で読むには `ws.getValues(range?)` / `get_values(range=None)`（[A1 アドレスとブロックの読み書き](/ja/api/wasm#a1) を参照）、書くには `ws.setValues(a1, values)` を使います。
 
@@ -319,7 +319,7 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 
 行・列の挿入 / 削除では、シートとテーブルの AutoFilter 範囲も対象データと一緒に移動します。編集で範囲全体がなくなった場合はフィルターを削除します。範囲内で列を挿入・削除すると、フィルター条件の列位置も移動します。
 
-シートの表示状態は 3 状態です。JavaScript は `SheetVisibility.Visible`、`Hidden`、`VeryHidden` と `ws.updateView({ visibility })`、Python は `ws.update_view(visibility=...)` を使います。`ws.getView()` / `get_view()` は `visibility` として報告します。列挙にない値、または表示中の唯一のシートを非表示にする操作は `StatusCode.InvalidArgument` を投げます。
+シートの表示状態は 3 状態です。JavaScript は `SheetVisibility.Visible`、`Hidden`、`VeryHidden` と `ws.updateView({ visibility })`、Python は `ws.update_view(visibility=...)` を使います。`ws.getView()` / `get_view()` は `visibility` として報告します。列挙にない値は `StatusCode.InvalidArgument` を、表示中の唯一のシートを非表示にする操作は `StatusCode.PreconditionFailed` を投げます。
 
 ### ワークシートの印刷設定を作成する {#author-worksheet-print-settings}
 

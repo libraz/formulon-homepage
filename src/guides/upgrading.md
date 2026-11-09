@@ -70,6 +70,12 @@ try {
 
 Three defaults changed. Data validation `allowBlank`, `showInputMessage` and `showErrorMessage` default to `true`, as in Excel's dialog, so a rule that left `allowBlank` out now accepts an empty cell. Sheet protection `allow*` flags start from Excel's defaults (selecting cells allowed, everything else not). A new table or pivot takes the style from the workbook's table-style defaults, `TableStyleMedium2` with row stripes when none is set.
 
+A name or id that is already taken throws `StatusCode.AlreadyExists` (Python `AlreadyExistsError`), and a refusal that depends on the workbook's state throws `StatusCode.PreconditionFailed`: removing the last sheet or the last visible sheet, making a hidden sheet active, a table or PivotTable range that overlaps another object, a pivot cache still in use. Both used to be `InvalidArgument` or a dedicated code, and `CannotRemoveLastSheet` and 51 other status codes that no call returned are removed. An unknown object id (chart, drawing object, shape, slicer, picture, threaded comment, pivot cache) is `NotFound`, and a foreign handle is `InvalidArgument` in both languages.
+
+Setters now refuse what Excel refuses, with `InvalidArgument`: a row height above 409 pt, a column width above 255 characters, a font size outside 1 to 409, cell text over 32,767 characters, a zoom or print scale outside 10 to 400. A file that carries such a value still loads, clamped as Excel clamps it.
+
+In a patch, `undefined` (Python: an omitted argument) keeps a field, `null` (`None`) clears a field that can be cleared, and a value sets it; `null` on any other field is `InvalidArgument`. The password fields of a protected range, the four paint fields of a shape and `PageSetupPatch.orientation` can be cleared. One `ws.updateView(patch)` (`ws.update_view`) replaces the separate view setters; a patch that sets both a freeze and a split is `InvalidArgument`. An absent optional string reads `null` (`None`) instead of an empty string.
+
 ### Ranges, addresses and records
 
 | Before | Now |
@@ -190,7 +196,7 @@ Three defaults changed. Data validation `allowBlank`, `showInputMessage` and `sh
 | Before | Now |
 | --- | --- |
 | Input and output records had no size field | Every record starts with `uint32_t struct_size`; set it with `FM_STRUCT_INIT(T)` in C or `fm_struct_init<T>()` in C++ |
-| `fm_cf_color_t` and the `*_argb` fields of the chart and shape records | `fm_color_spec_t`; shape fields are `fill_color` and `line_color` |
+| `fm_cf_color_t` and the `*_argb` fields of the chart and shape records | `fm_color_t`; shape fields are `fill_color` and `line_color` |
 | `fm_workbook_get_excel_profile_id`, `fm_workbook_set_excel_profile_id` | `fm_workbook_get_profile_id`, `fm_workbook_set_profile_id` |
 | `fm_compare_text(a, b, profile_id, strength, out)` | `fm_compare_text(a, b, strength, profile_id, out)`; `fm_get_collation_classes` changes the same way |
 | Formula entry failed with a generic invalid-argument status | A parser status (1000 to 1014); `fm_get_last_parse_error` returns the position |
@@ -204,9 +210,17 @@ Three defaults changed. Data validation `allowBlank`, `showInputMessage` and `sh
 | The twelve per-property pivot field and item setters, among them `fm_sheet_set_pivot_field_sort` | Removed. `fm_sheet_update_pivot_field` with `fm_pivot_field_patch_t` (`sort_order`, `sort_by_field`, `show_detail` and the others, each with an `_op` of keep, clear or set) and `fm_sheet_update_pivot_field_item` with `fm_pivot_item_patch_t`. `fm_pivot_style_options_patch_t` takes the same form, and `fm_pivot_field_info_t` gains `show_detail` |
 | `fm_sheet_set_pivot_field_date_group` with the grouping passed as separate arguments | `fm_sheet_set_pivot_field_date_group` takes `fm_pivot_date_group_spec_t` |
 | `fm_filter_column_t` with `custom_count`, `operator1`, `value1`, `operator2` and `value2` | A list of `fm_filter_condition_t` (`operator`, `value`), one or two for a custom column |
-| `fm_chart_insert_kind_t`, and the kind argument of `fm_sheet_set_chart_type` and `fm_chart_insert_t` | Removed. `fm_chart_insert_t.type` and `.bar_direction`; `fm_sheet_set_chart_type(wb, sheet, object_id, plot, type, bar_direction, grouping)`. A zero `bar_direction` is a column and is accepted for any type; `BAR` with a type other than bar is `FM_STATUS_INVALID_ARGUMENT` |
+| `fm_chart_insert_kind_t`, and the kind argument of `fm_sheet_set_chart_type` and `fm_chart_insert_t` | Removed. `fm_chart_insert_spec_t.type` and `.bar_direction`; `fm_sheet_set_chart_type(wb, sheet, object_id, plot, type, bar_direction, grouping)`. A zero `bar_direction` is a column and is accepted for any type; `BAR` with a type other than bar is `FM_STATUS_INVALID_ARGUMENT` |
 | `hidden_series` in the chart legend records | `hidden_entries`; `fm_sheet_set_chart_filter` keeps `hidden_series` |
 | `fm_chart_axis_patch_t`, `fm_chart_labels_patch_t`, `fm_chart_display_patch_t` and `fm_chart_series_patch_t` | The axis patch gains `minor_unit`, `minor_gridlines`, `position` and `source_linked`; the labels patch `source_linked` and `deleted`; the display patch `style`; each series role takes an `<role>_op` and an `fm_chart_data_source_spec_t` |
+| Records named by role, patches that used `engaged` flags or `-1` sentinels | `_spec_t` is input only, `_info_t` output only, `_t` both and `_patch_t` a partial update (the CHANGELOG lists each rename). Patches carry `fm_patch_op_t` (`FM_PATCH_OP_KEEP`, `_CLEAR`, `_SET`) in a `<field>_op` before each field; `FM_CHART_PATCH_*` is gone |
+| `FM_SHAPE_FIELD_*` and `FM_SLICER_FIELD_*` masks, `fm_shape_t`, `fm_slicer_t` | Removed. `fm_shape_patch_t` and `fm_slicer_patch_t` go to add and update; `fm_shape_info_t` and `fm_slicer_info_t` are read |
+| The fourteen single-field `fm_sheet_set_*` view setters | `fm_sheet_update_view(wb, sheet_index, const fm_sheet_view_patch_t*)`; `fm_sheet_set_selection` stays |
+| `fm_workbook_get_table_info` and the workbook-wide table getters | `fm_sheet_get_table_at(wb, sheet_index, table_index, fm_table_info_t*)`, with the name and range included |
+| Positional getters without `_at`, reads that signalled "none" with `NOT_FOUND` or a sentinel | `_at` on every positional getter; `(…, int32_t* out_present, T* out)` for an optional read; `NULL` for an absent string; `has_<field>` instead of a NaN or `-1` marker (`fm_sheet_evaluate_cf_range` takes `has_today_serial` before `today_serial`) |
+| Collisions and state conflicts returned `FM_STATUS_INVALID_ARGUMENT` | `FM_STATUS_ALREADY_EXISTS` (7) and `FM_STATUS_PRECONDITION_FAILED` (9); an unknown object id is `FM_STATUS_NOT_FOUND` |
+| 52 status codes (`FM_STATUS_UNKNOWN_ERROR`, `FM_STATUS_CANNOT_REMOVE_LAST_SHEET`, the `EVAL_*`, `GRAPH_*`, `CRYPTO_*` and other codes no function returned) | Removed from `formulon_status.h`; the CHANGELOG lists them |
+| `int32_t`, `uint32_t` and `size_t` in records | Enum fields are `int32_t`, series `c:idx` and xf indices `uint32_t`, positional indices `size_t`; `fm_picture_insert_spec_t` begins with `struct_size` |
 
 ## What was added
 

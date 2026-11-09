@@ -70,6 +70,12 @@ try {
 
 既定値も 3 つ変わりました。入力規則の `allowBlank`、`showInputMessage`、`showErrorMessage` は Excel のダイアログと同じく `true` が既定なので、`allowBlank` を省略した規則は空セルを許可します。シート保護の `allow*` フラグは Excel の既定値（セルの選択は許可、それ以外は不許可）から始まります。新しいテーブルやピボットは、ワークブックのテーブルスタイル既定値からスタイルを取り、未設定なら行の縞模様つきの `TableStyleMedium2` です。
 
+すでに使われている名前や id は `StatusCode.AlreadyExists`（Python では `AlreadyExistsError`）を投げ、ワークブックの状態が原因の拒否は `StatusCode.PreconditionFailed` を投げます。対象は、最後のシートまたは表示中の最後のシートの削除、非表示のシートのアクティブ化、別のオブジェクトと重なるテーブルやピボットテーブルの範囲、使用中のピボットキャッシュです。以前はどれも `InvalidArgument` か専用のコードでした。`CannotRemoveLastSheet` をはじめ、どの呼び出しも返さなかった 51 個のステータスコードは削除されています。未知のオブジェクト id（グラフ、描画オブジェクト、図形、スライサー、画像、スレッドコメント、ピボットキャッシュ）は `NotFound`、別のワークブックのハンドルは JavaScript でも Python でも `InvalidArgument` です。
+
+セッターは Excel が拒否する値を `InvalidArgument` で拒否するようになりました。行の高さが 409 pt 超、列幅が 255 文字超、フォントサイズが 1 から 409 の範囲外、セルの文字数が 32,767 超、ズームや印刷倍率が 10 から 400 の範囲外が対象です。そうした値を持つファイルは、Excel と同じように丸められて読み込まれます。
+
+パッチでは、`undefined`（Python では引数の省略）がフィールドを保持し、`null`（`None`）が消去できるフィールドを消去し、値が設定を表します。ほかのフィールドへの `null` は `InvalidArgument` です。保護範囲のパスワード系フィールド、図形の塗りに関する 4 つのフィールド、`PageSetupPatch.orientation` は消去できます。`ws.updateView(patch)`（`ws.update_view`）が個別のビューセッターに代わる 1 回の呼び出しで、固定と分割を同時に指定したパッチは `InvalidArgument` です。省略可能な文字列が無いときは、空文字列ではなく `null`（`None`）を返します。
+
 ### 範囲、アドレス、レコード
 
 | 変更前 | 現在 |
@@ -190,7 +196,7 @@ try {
 | 変更前 | 現在 |
 | --- | --- |
 | 入出力のレコードにサイズのフィールドがなかった | すべてのレコードが `uint32_t struct_size` で始まる。C では `FM_STRUCT_INIT(T)`、C++ では `fm_struct_init<T>()` で設定する |
-| `fm_cf_color_t`、グラフと図形のレコードの `*_argb` フィールド | `fm_color_spec_t`。図形のフィールドは `fill_color` と `line_color` |
+| `fm_cf_color_t`、グラフと図形のレコードの `*_argb` フィールド | `fm_color_t`。図形のフィールドは `fill_color` と `line_color` |
 | `fm_workbook_get_excel_profile_id`、`fm_workbook_set_excel_profile_id` | `fm_workbook_get_profile_id`、`fm_workbook_set_profile_id` |
 | `fm_compare_text(a, b, profile_id, strength, out)` | `fm_compare_text(a, b, strength, profile_id, out)`。`fm_get_collation_classes` も同様に変わる |
 | 数式の入力は汎用の invalid-argument ステータスで失敗していた | 解析のステータス（1000〜1014）。`fm_get_last_parse_error` が位置を返す |
@@ -204,9 +210,17 @@ try {
 | `fm_sheet_set_pivot_field_sort` を含む、フィールドとアイテムごとの 12 個のピボット設定関数 | 削除。`fm_pivot_field_patch_t`（`sort_order`、`sort_by_field`、`show_detail` など。それぞれに保持・消去・設定を表す `_op` がある）を取る `fm_sheet_update_pivot_field` と、`fm_pivot_item_patch_t` を取る `fm_sheet_update_pivot_field_item`。`fm_pivot_style_options_patch_t` も同じ形で、`fm_pivot_field_info_t` には `show_detail` が加わる |
 | 個別の引数で渡していたピボットの日付グループ化 | `fm_sheet_set_pivot_field_date_group` は `fm_pivot_date_group_spec_t` を取る |
 | `custom_count`、`operator1`、`value1`、`operator2`、`value2` を持つ `fm_filter_column_t` | `fm_filter_condition_t`（`operator`、`value`）のリスト。ユーザー設定の列では 1 つか 2 つ |
-| `fm_chart_insert_kind_t`、および `fm_sheet_set_chart_type` と `fm_chart_insert_t` の kind 引数 | 削除。`fm_chart_insert_t.type` と `.bar_direction`、`fm_sheet_set_chart_type(wb, sheet, object_id, plot, type, bar_direction, grouping)`。`bar_direction` が 0 なら縦棒で、どの種類にも受け付けられる。棒以外の種類に `BAR` を指定すると `FM_STATUS_INVALID_ARGUMENT` |
+| `fm_chart_insert_kind_t`、および `fm_sheet_set_chart_type` と `fm_chart_insert_t` の kind 引数 | 削除。`fm_chart_insert_spec_t.type` と `.bar_direction`、`fm_sheet_set_chart_type(wb, sheet, object_id, plot, type, bar_direction, grouping)`。`bar_direction` が 0 なら縦棒で、どの種類にも受け付けられる。棒以外の種類に `BAR` を指定すると `FM_STATUS_INVALID_ARGUMENT` |
 | グラフの凡例レコードの `hidden_series` | `hidden_entries`。`fm_sheet_set_chart_filter` は `hidden_series` のまま |
 | `fm_chart_axis_patch_t`、`fm_chart_labels_patch_t`、`fm_chart_display_patch_t`、`fm_chart_series_patch_t` | 軸のパッチに `minor_unit`、`minor_gridlines`、`position`、`source_linked`、ラベルのパッチに `source_linked` と `deleted`、表示のパッチに `style` が加わる。系列の各ロールは `<role>_op` と `fm_chart_data_source_spec_t` を取る |
+| ロール別の名前を持つレコード、`engaged` フラグや `-1` で表していたパッチ | `_spec_t` は入力のみ、`_info_t` は出力のみ、`_t` は入出力の両方、`_patch_t` は部分更新です（改名は CHANGELOG に一覧があります）。パッチは各フィールドの前に `<field>_op` として `fm_patch_op_t`（`FM_PATCH_OP_KEEP`、`_CLEAR`、`_SET`）を持ち、`FM_CHART_PATCH_*` は削除されました |
+| `FM_SHAPE_FIELD_*` と `FM_SLICER_FIELD_*` のマスク、`fm_shape_t`、`fm_slicer_t` | 削除。追加と更新には `fm_shape_patch_t` と `fm_slicer_patch_t`、読み出しには `fm_shape_info_t` と `fm_slicer_info_t` を使う |
+| 単一フィールドの `fm_sheet_set_*` ビューセッター 14 個 | `fm_sheet_update_view(wb, sheet_index, const fm_sheet_view_patch_t*)`。`fm_sheet_set_selection` は残る |
+| `fm_workbook_get_table_info` とワークブック全体のテーブル getter | `fm_sheet_get_table_at(wb, sheet_index, table_index, fm_table_info_t*)`。名前と範囲を含む |
+| `_at` のない位置指定 getter、「なし」を `NOT_FOUND` や番兵値で表していた読み出し | 位置指定 getter はすべて `_at`、省略可能な読み出しは `(…, int32_t* out_present, T* out)`、無い文字列は `NULL`、NaN や `-1` の代わりに `has_<field>`（`fm_sheet_evaluate_cf_range` は `today_serial` の前に `has_today_serial` を取る） |
+| 名前の衝突や状態の競合が `FM_STATUS_INVALID_ARGUMENT` だった | `FM_STATUS_ALREADY_EXISTS`（7）と `FM_STATUS_PRECONDITION_FAILED`（9）。未知のオブジェクト id は `FM_STATUS_NOT_FOUND` |
+| 52 個のステータスコード（`FM_STATUS_UNKNOWN_ERROR`、`FM_STATUS_CANNOT_REMOVE_LAST_SHEET`、`EVAL_*`、`GRAPH_*`、`CRYPTO_*` など、どの関数も返さなかったコード） | `formulon_status.h` から削除。一覧は CHANGELOG にあります |
+| レコード内の `int32_t`、`uint32_t`、`size_t` | 列挙フィールドは `int32_t`、系列の `c:idx` と xf インデックスは `uint32_t`、位置インデックスは `size_t`。`fm_picture_insert_spec_t` は `struct_size` で始まる |
 
 ## 追加されたもの
 

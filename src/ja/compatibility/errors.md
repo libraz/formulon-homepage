@@ -65,14 +65,15 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 | C ABI | 非ゼロ `fm_status_t` + `fm_get_last_error_message()` / `fm_get_last_error_context()` |
 | MCP | 構造化データを含む MCP エラー応答 |
 
-自然キーの検索で何も見つからず、`null` を返すと文書化されているメソッド（`getDefinedName`、`getComment`、`parseReference`）は、例外を送出しません。存在しないテーブル、ピボット、条件付き書式のルール、保護範囲、描画オブジェクトを指定した呼び出し（`removeTable('Missing')`、`removeDrawing(id)`、`ws.chart(id)`）は `StatusCode.NotFound` を投げ、一覧の末尾を超える番号は `IndexOutOfRange` を投げます。
+自然キーの検索で何も見つからず、`null` を返すと文書化されているメソッド（`getDefinedName`、`getComment`、`parseReference`）は、例外を送出しません。存在しないテーブル、ピボット、条件付き書式のルール、保護範囲、描画オブジェクトを指定した呼び出し（`removeTable('Missing')`、`removeDrawing(id)`、`ws.chart(id)`）は `StatusCode.NotFound` を投げ、一覧の末尾を超える番号は `IndexOutOfRange` を投げます。すでに使われている名前や id で作成すると `StatusCode.AlreadyExists`（Python では `AlreadyExistsError`）を、ワークブックの状態が原因の拒否は `StatusCode.PreconditionFailed` を投げます。Python ではこれを `code == StatusCode.PRECONDITION_FAILED` の `FormulonError` として送出します。
 
 Python の例外はすべて `FormulonError` のサブクラスで、`code` によって選ばれます。各サブクラスは組み込み例外も継承するので、汎用の `except` 節でも対応する失敗を捕捉できます。
 
 | 例外 | 送出される場合 | 継承する組み込み例外 |
 | --- | --- | --- |
 | `InvalidArgumentError` | `StatusCode.INVALID_ARGUMENT` | `ValueError` |
-| `NotFoundError` | `NOT_FOUND`、`EVAL_LAMBDA_NOT_FOUND`、`PIVOT_FIELD_NOT_FOUND` | `KeyError` |
+| `AlreadyExistsError` | `StatusCode.ALREADY_EXISTS` | `ValueError` |
+| `NotFoundError` | `StatusCode.NOT_FOUND` | `KeyError` |
 | `IndexOutOfRangeError` | `SHEET_INDEX_OUT_OF_RANGE`、`INDEX_OUT_OF_RANGE` | `IndexError` |
 | `WorkbookClosedError` | `BINDING_INVALID_HANDLE`、`close()` 後の操作すべて | `ValueError` |
 | `FormulaSyntaxError` | 1000 から 1014 のパーサーステータス（`PARSER_UNEXPECTED_TOKEN` など）。`InvalidArgumentError` のサブクラス | `ValueError` |
@@ -94,11 +95,11 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 
 | ステータス | 返る場合 |
 | --- | --- |
-| `InvalidArgument`（2） | 個数やアウトラインレベル（7 超）が範囲外、表示中の唯一のシートを非表示にしようとした、シートハンドルに渡した A1 アドレスにシート名が付いている・複数セルにまたがっている・アドレスではない、ブロックの読み取りが 4,194,304 セルを超える、または条件付き書式のルールをシートがすでに使っている id で追加した。 |
+| `InvalidArgument`（2） | 個数やアウトラインレベル（7 超）が範囲外、シートハンドルに渡した A1 アドレスにシート名が付いている・複数セルにまたがっている・アドレスではない、ブロックの読み取りが 4,194,304 セルを超える、または条件付き書式のルールをシートがすでに使っている id で追加した。 |
 | `IndexOutOfRange`（5054） | コレクションのインデックスが末尾を超えている（たとえばセル XF テーブルの外の `xf_index`）。 |
 | `SheetIndexOutOfRange`（5050） | シートのインデックスが最後のシートを超えている。 |
-| `CannotRemoveLastSheet`（5052） | 唯一のシートを削除しようとした。 |
-| `PreconditionFailed`（9） | 行・列の挿入と削除がデータテーブル、従来の配列ブロック、ピボットテーブルを横切る、またはそれらやテーブルをグリッドの端より先へ押し出す。データテーブルの結果範囲へセルを書き込む。 |
+| `AlreadyExists`（7） | シート、定義名、テーブル、テーブルスタイル、セルスタイル、人物、スレッドコメント、スライサー、保護範囲、ピボットキャッシュ id、ピボットフィールド、ピボットアイテムに、すでに使われている名前または id を付けた。 |
+| `PreconditionFailed`（9） | 最後のシートまたは表示中の唯一のシートを削除・非表示にしようとした、非表示のシートをアクティブにしようとした、テーブルやピボットテーブルの範囲が別のオブジェクトと重なる、ピボットテーブルが使っているピボットキャッシュを削除しようとした、行・列の挿入と削除がデータテーブル、従来の配列ブロック、ピボットテーブルを横切る、またはそれらやテーブルをグリッドの端より先へ押し出す。データテーブルの結果範囲へセルを書き込む。 |
 | `InvalidSheetName`（5051） | シート名が空、長すぎる、使えない文字を含む、アポストロフィで始まるまたは終わる、大文字小文字を同一視すると別の名前と重なる。`win-*` プロファイルでは、大文字小文字を問わず `History` も該当する。 |
 | `IoSheetCorrupt`（5012） | 読み込んだ `.xlsx` または `.xlsb` に、アポストロフィで始まるまたは終わるシート名がある。 |
 | `IoFileTooLarge`（5002） | ファイルから読んだサイズが読み込み時の上限を超える（たとえば 2^25 レコードスロットを超えるピボットキャッシュ）。 |
@@ -114,7 +115,7 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 | JavaScript | `FormulonError` | `code` は 1000 から 1014 のパーサーステータス。`parseError` は `{ code, start, end, line, column }` |
 | Python | `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`） | `code` と、`parse_error`、`parse_error_code`、`start`、`end`、`line`、`column` |
 | CLI | 終了コード 65 | stderr に `formulon: eval: <message> at <line>:<column>` |
-| C ABI | パーサーステータス | `fm_get_last_parse_error(fm_parse_error_t*)` が位置を返します |
+| C ABI | パーサーステータス | `fm_get_last_parse_error(int32_t* out_present, fm_parse_error_info_t*)` が位置を返します |
 
 `parseError.code` は `ParseErrorCode`（`UnexpectedEof`、`ExpectedCloseParen`、`NestedFormulaTooDeep` など）で、`enumName(ParseErrorCode, code)`（Python は `enum_name`）で名前を取得できます。`start` と `end` は渡したテキストに対する UTF-16 のオフセットで、`end` は含みません。`line` と `column` は 1 始まりです。位置を特定できない失敗は、テキスト全体を指します。レコード引数では `context` が項目名を示します（`field=formula2`）。Python の位置属性は、エンジンが位置を記録しなかった場合 `None` です。
 

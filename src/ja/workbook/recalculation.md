@@ -342,7 +342,7 @@ with Workbook.create_default() as wb:
 
 `wb.getIterative()` は `{ enabled, maxIterations, maxChange }` を返します。Python の `get_iterative()` は `enabled`、`max_iterations`、`max_change` を持つ `IterativeSettings` レコードを返します。`maxIterations` を設定すると値は `32767` までに制限され、getter は制限後の値を返します。読み込んだワークブックの `iterateCount` がそれを超えている場合も同じ上限が適用されます。ホスト UI に実際に使われる値を表示するときは、設定後に読み戻してください。
 
-`maxChange` が有限でない値だと、`FormulonError`（`StatusCode.InvalidArgument`）を投げます。負の `maxChange` は JavaScript では `RangeError` を投げ、Python は `ValueError` を送出します。どちらも保存済みの値は変わりません。`maxIterations` は、JavaScript では整数の `Number` でない値（小数、`NaN`、数値文字列）に `TypeError` を、`[0, 2147483647]` の範囲外に `RangeError` を投げます。受け付けた値はその後 `[1, 32767]` に制限されます。Python は `max_iterations` の小数、`NaN`、数値以外の値に `TypeError` を、範囲外の値に `ValueError` を送出します。
+`maxChange` が有限でない値だと、`FormulonError`（`StatusCode.InvalidArgument`）を投げます。負の `maxChange` も同じ失敗になり、保存済みの値は変わりません。`maxIterations` は、JavaScript では整数の `Number` でない値（小数、`NaN`、数値文字列）に `TypeError` を、`[0, 2147483647]` の範囲外に `RangeError` を投げます。受け付けた値はその後 `[1, 32767]` に制限されます。Python は `max_iterations` の小数、`NaN`、数値以外の値に `TypeError` を、範囲外の値に `ValueError` を送出します。
 
 ::: warning 反復計算を無効にした循環は要確認
 反復計算が無効な場合、数式セルが 1 つだけの循環（例: `A1` に `=A1+1`）は `0` を保持し、複数セルを含む循環は `#REF!` になります。`OFFSET` や `INDIRECT` などの動的参照を通る循環では、直前のキャッシュ値が残る場合があります。これらはホスト側の例外ではなく、`recalc()` は例外を投げずに戻ります。循環参照を意図する場合は反復計算を明示的に有効にしてください。

@@ -65,14 +65,15 @@ The panel below reads that set out of the running engine and runs both channels 
 | C ABI | non-zero `fm_status_t` plus `fm_get_last_error_message()` / `fm_get_last_error_context()` |
 | MCP | MCP error response with structured payload |
 
-A lookup by natural key that finds nothing and is documented to return `null` (`getDefinedName`, `getComment`, `parseReference`) does not throw. A call that names a table, pivot, conditional-format rule, protected range or drawing object that is not there (`removeTable('Missing')`, `removeDrawing(id)`, `ws.chart(id)`) throws `StatusCode.NotFound`, and a number past the end of a list throws `IndexOutOfRange`.
+A lookup by natural key that finds nothing and is documented to return `null` (`getDefinedName`, `getComment`, `parseReference`) does not throw. A call that names a table, pivot, conditional-format rule, protected range or drawing object that is not there (`removeTable('Missing')`, `removeDrawing(id)`, `ws.chart(id)`) throws `StatusCode.NotFound`, and a number past the end of a list throws `IndexOutOfRange`. Creating something under a name or id that is already taken throws `StatusCode.AlreadyExists` (Python `AlreadyExistsError`), and a refusal that depends on the workbook's state throws `StatusCode.PreconditionFailed`; Python raises that as `FormulonError` with `code == StatusCode.PRECONDITION_FAILED`.
 
 The Python exceptions are subclasses of `FormulonError`, chosen by `code`. Each subclass also derives from a builtin, so a generic `except` clause catches the matching failure:
 
 | Exception | Raised for | Also a |
 | --- | --- | --- |
 | `InvalidArgumentError` | `StatusCode.INVALID_ARGUMENT` | `ValueError` |
-| `NotFoundError` | `NOT_FOUND`, `EVAL_LAMBDA_NOT_FOUND`, `PIVOT_FIELD_NOT_FOUND` | `KeyError` |
+| `AlreadyExistsError` | `StatusCode.ALREADY_EXISTS` | `ValueError` |
+| `NotFoundError` | `StatusCode.NOT_FOUND` | `KeyError` |
 | `IndexOutOfRangeError` | `SHEET_INDEX_OUT_OF_RANGE`, `INDEX_OUT_OF_RANGE` | `IndexError` |
 | `WorkbookClosedError` | `BINDING_INVALID_HANDLE`, any use after `close()` | `ValueError` |
 | `FormulaSyntaxError` | a parser status, 1000 to 1014 (`PARSER_UNEXPECTED_TOKEN` and the rest); a subclass of `InvalidArgumentError` | `ValueError` |
@@ -94,11 +95,11 @@ These are the `code` of the thrown `FormulonError`, written as `StatusCode` memb
 
 | Status | Returned when |
 | --- | --- |
-| `InvalidArgument` (2) | A count or outline level (above 7) is out of range, the only visible sheet would be hidden, an A1 address passed to a sheet handle carries a sheet name, spans more than one cell, or is not an address, a block read exceeds 4,194,304 cells, or a conditional-format rule is added with an id the sheet already uses. |
+| `InvalidArgument` (2) | A count or outline level (above 7) is out of range, an A1 address passed to a sheet handle carries a sheet name, spans more than one cell, or is not an address, a block read exceeds 4,194,304 cells, or a conditional-format rule is added with an id the sheet already uses. |
 | `IndexOutOfRange` (5054) | An index into a collection, such as an `xf_index` outside the cell-XF table, is past its end. |
 | `SheetIndexOutOfRange` (5050) | A sheet index is past the last sheet. |
-| `CannotRemoveLastSheet` (5052) | The only sheet would be removed. |
-| `PreconditionFailed` (9) | A row or column insert or delete cuts through a data table, a legacy array block, or a PivotTable, or would push one of them or a table past the grid edge; a cell write targets a data table's result range. |
+| `AlreadyExists` (7) | A sheet, defined name, table, table style, cell style, person, threaded comment, slicer, protected range, pivot cache id, pivot field or pivot item takes a name or id that is already in use. |
+| `PreconditionFailed` (9) | The last sheet or the only visible sheet would be removed or hidden, a hidden sheet would become the active one, a table or PivotTable range overlaps another object, a pivot cache that a PivotTable uses would be removed; a row or column insert or delete cuts through a data table, a legacy array block, or a PivotTable, or would push one of them or a table past the grid edge; a cell write targets a data table's result range. |
 | `InvalidSheetName` (5051) | A sheet name is empty, too long, contains a forbidden character, begins or ends with an apostrophe, or collides with another name under case folding; under `win-*` profiles, `History` in any case. |
 | `IoSheetCorrupt` (5012) | A loaded `.xlsx` or `.xlsb` carries a sheet name that begins or ends with an apostrophe. |
 | `IoFileTooLarge` (5002) | A size read from a file exceeds its load bound, such as a pivot cache above 2^25 record slots. |
@@ -114,7 +115,7 @@ A formula that does not parse is a host failure, not a cell value: the call thro
 | JavaScript | `FormulonError` | `code` is a parser status, 1000 to 1014; `parseError` is `{ code, start, end, line, column }` |
 | Python | `FormulaSyntaxError` (a `FormulonError` and an `InvalidArgumentError`) | `code`, and `parse_error`, `parse_error_code`, `start`, `end`, `line`, `column` |
 | CLI | exit 65 | `formulon: eval: <message> at <line>:<column>` on stderr |
-| C ABI | a parser status | `fm_get_last_parse_error(fm_parse_error_t*)` fills the position |
+| C ABI | a parser status | `fm_get_last_parse_error(int32_t* out_present, fm_parse_error_info_t*)` fills the position |
 
 `parseError.code` is a `ParseErrorCode` (`UnexpectedEof`, `ExpectedCloseParen`, `NestedFormulaTooDeep`, and the rest); `enumName(ParseErrorCode, code)` (Python `enum_name`) gives the name. `start` and `end` are UTF-16 offsets into the text you passed, `end` exclusive; `line` and `column` are 1-based. A failure that cannot be placed covers the whole text. For a record argument, `context` names the field (`field=formula2`). In Python the position attributes are `None` when the engine recorded none.
 
