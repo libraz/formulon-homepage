@@ -75,7 +75,7 @@ Python では `ws["A1"]`、`ws[row, col]`、`ws["A1:B2"]` がネイティブ値�
 
 ### 数式を評価する
 
-`formulon.evaluateFormula(formula)` と `ws.evaluateFormula(formula)`（Python は `formulon.evaluate_formula`、`ws.evaluate_formula`）は結果の全体を返します。1×1 の結果ならスカラー、それ以外は 2 次元配列です。`evaluateFormulaArray` は常に 2 次元配列を返し、`evaluateTyped…` の各形はタグ付きの値を返します。
+`formulon.evaluateFormula(formula)` と `ws.evaluateFormula(cell, formula)`（Python は `formulon.evaluate_formula`、`ws.evaluate_formula`）は結果の全体を返します。1×1 の結果ならスカラー、それ以外は 2 次元配列です。`ws.evaluateFormulaArray(cell, formula)` は常に 2 次元配列を返し、`evaluateTyped…` の各形はタグ付きの値を返します。
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -216,7 +216,7 @@ try {
 }
 ```
 
-セルのブロックを読む方法は 4 つあります。`getValues(range?)` はすべての位置に枠のある密な格子を返し、`listCells(range?)` は値か数式を持つセルだけを列挙し、`getCellsInRange(range?, cursor, limit)` は大きな範囲をページングして読み、`iterRows(range?)`（Python は `iter_rows`）はネイティブ値の行を順に返します。`getTypedValues(range?)` は `getValues` の型付き版です。`getUsedRange()` は、値か数式を持つセルの外接矩形（書式は含みません）か `null` を返します。
+セルのブロックを読む方法は 4 つあります。`getValues(range?)` はすべての位置に枠のある密な格子を返し、`listCells(range?)` は値か数式を持つセルだけを列挙し、`getCellsInRange(range?, { cursor, limit })` は大きな範囲をページングして読み、`iterRows(range?)`（Python は `iter_rows`）はネイティブ値の行を順に返します。`getTypedValues(range?)` は `getValues` の型付き版です。`getUsedRange()` は、値か数式を持つセルの外接矩形（書式は含みません）か `null` を返します。
 
 5 つのブロック読み取りは既定値を共有し、`range` を省略するか `null` にすると使用範囲を指します。使用範囲のないシートでは、`getValues` は `[]`、`iterRows` は行なし、`listCells` はセルなし、`getCellsInRange` は `nextCursor: null` の空のページを返します。違いは [ワークブック操作](/ja/workbook/operations) で比べています。
 
@@ -365,7 +365,7 @@ key は `SheetRef` で、シートを対象にするワークブックのメソ�
 - ハンドルは、シートの追加、コピー、移動、名前変更のあとも同じシートを指します。現在の位置と名前は `ws.index` と `ws.name` で読めます。
 - `removeSheet` のあとは、そのハンドルのあらゆる呼び出しが `StatusCode.NotFound` で失敗します。ワークブックを破棄（Python では close）したあとは、`StatusCode.BindingInvalidHandle`（Python は `WorkbookClosedError`）で失敗します。
 
-シート以外のオブジェクトも同じ形で扱います。テーブル、ピボットテーブル、ピボットキャッシュ、グラフ、画像、図形、スライサーもハンドルで、`ws.table(ref)`、`ws.pivot(name)`、`wb.pivotCache(id)`、`ws.chart(id)`、`ws.picture(id)`、`ws.shape(id)`、`ws.slicer(id)` で取得します。親のオブジェクトには `add*`、`remove*`、`list*` と取得用のメソッドがあり、`add*` はどれもハンドルを返します。オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addField(spec)`、`ws.chart(1).setTitle('Revenue')`）。グラフ、画像、図形、スライサーは `Drawing` のメンバーを共有します（`ws.drawing(id)`）。ハンドルは、ほかのオブジェクトが追加・削除されても対象に追随し、対象が削除されると `StatusCode.NotFound` を投げます。Python にも同じクラスがあります。`formulon.Table`、`Pivot`、`PivotCache`、`Drawing`、`Picture`、`Chart`、`Shape`、`Slicer` です。
+シート以外のオブジェクトも同じ形で扱います。テーブル、ピボットテーブル、ピボットキャッシュ、グラフ、画像、図形、スライサーもハンドルで、`ws.table(ref)`、`ws.pivot(name)`、`wb.pivotCache(id)`、`ws.chart(id)`、`ws.picture(id)`、`ws.shape(id)`、`ws.slicer(id)` で取得します。親のオブジェクトには `add*`、`remove*`、`list*` と取得用のメソッドがあり、`add*` はどれもハンドルを返します。オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addDataField(spec)`、`ws.chart(1).setTitle('Revenue')`）。グラフ、画像、図形、スライサーは `Drawing` のメンバーを共有します（`ws.drawing(id)`）。ハンドルは、ほかのオブジェクトが追加・削除されても対象に追随し、対象が削除されると `StatusCode.NotFound` を投げます。Python にも同じクラスがあります。`formulon.Table`、`Pivot`、`PivotCache`、`Drawing`、`Picture`、`Chart`、`Shape`、`Slicer` です。
 
 ## 寿命 {#lifetime}
 

@@ -14,7 +14,7 @@ Formulon は、設定済みのキャッシュをワークシートのセルへ�
 
 ## 単純な集計を作成する
 
-この例では、`Region` / `Product` / `Sales` のキャッシュを作り、行の階層と合計値を `E1` を起点に設定します。ワークシートソースとキャッシュレコードに同じ見出しとデータ行を入れるため、Excel で更新してもソースが食い違いません。エンジンは投影したレポートを起点からシートへ書き込むので `E1` は `Row Labels` になり、`pivot.getLayout()` は同じセルを種別と階層の深さつきで、ホストでの表示用に返します。C ABI を直接使う場合、`PivotAxis.Row` は `0`、`PivotAxis.Value` は `2`、`PivotAggregation.Sum` は `0` です。
+この例では、`Region` / `Product` / `Sales` のキャッシュを作り、行の階層と合計値を `E1` を起点に設定します。ピボットにはキャッシュのフィールドごとに 1 つのフィールドがキャッシュと同じ順序で用意されるので、フィールドはソース名またはキャッシュ内の位置で指定し、`pivot.setFieldAxis(field, axis)` で配置します。ワークシートソースとキャッシュレコードに同じ見出しとデータ行を入れるため、Excel で更新してもソースが食い違いません。エンジンは投影したレポートを起点からシートへ書き込むので `E1` は `Row Labels` になり、`pivot.getLayout()` は同じセルを種別と階層の深さつきで、ホストでの表示用に返します。C ABI を直接使う場合、`PivotAxis.Row` は `0`、`PivotAxis.Value` は `2`、`PivotAggregation.Sum` は `0` です。
 
 ::: code-group
 
@@ -42,12 +42,11 @@ for (const [region, product, sales] of [['East', 'Widget', 10], ['West', 'Gadget
 }
 
 const pivot = ws.addPivot({ name: 'SalesSummary', cacheId: cache.cacheId, anchor: 'E1' })
-const regionField = pivot.addField({ fieldIndex: 'Region', axis: PivotAxis.Row })
-const productField = pivot.addField({ fieldIndex: 'Product', axis: PivotAxis.Row })
-const salesField = pivot.addField({ fieldIndex: 'Sales', axis: PivotAxis.Value })
-pivot.setRowFieldOrder([regionField, productField])
+pivot.setFieldAxis('Region', PivotAxis.Row)
+pivot.setFieldAxis('Product', PivotAxis.Row)
+pivot.setFieldAxis('Sales', PivotAxis.Value)
 pivot.addDataField({
-  name: 'Sum of Sales', fieldIndex: salesField, aggregation: PivotAggregation.Sum,
+  name: 'Sum of Sales', fieldIndex: 'Sales', aggregation: PivotAggregation.Sum,
   numberFormat: '#,##0.00',
 })
 
@@ -59,7 +58,7 @@ console.log(labels, ws.getValue('E1')) // E1 holds the projected header
 
 ```python [Python]
 from formulon import (
-    PivotAggregation, PivotAxis, PivotDataFieldInput, PivotFieldInput, PivotInput,
+    PivotAggregation, PivotAxis, PivotDataFieldInput, PivotInput,
     PivotWorksheetSourceInput, Workbook,
 )
 
@@ -82,12 +81,11 @@ with Workbook.create_default() as wb:
         cache.set_record_value(record, 2, sales)
 
     pivot = ws.add_pivot(PivotInput(name='SalesSummary', cache_id=cache.cache_id, anchor='E1'))
-    region_field = pivot.add_field(PivotFieldInput(field_index='Region', axis=PivotAxis.ROW))
-    product_field = pivot.add_field(PivotFieldInput(field_index='Product', axis=PivotAxis.ROW))
-    sales_field = pivot.add_field(PivotFieldInput(field_index='Sales', axis=PivotAxis.VALUE))
-    pivot.set_row_field_order([region_field, product_field])
+    pivot.set_field_axis('Region', PivotAxis.ROW)
+    pivot.set_field_axis('Product', PivotAxis.ROW)
+    pivot.set_field_axis('Sales', PivotAxis.VALUE)
     pivot.add_data_field(PivotDataFieldInput(
-        name='Sum of Sales', field_index=sales_field, aggregation=PivotAggregation.SUM,
+        name='Sum of Sales', field_index='Sales', aggregation=PivotAggregation.SUM,
         number_format='#,##0.00',
     ))
 
@@ -149,7 +147,7 @@ for cell in layout.cells:
 
 ## 既存のピボットを設定する
 
-構造を変える設定ごとに、`Pivot` ハンドルの個別のメソッドがあります。フィールドやアイテムのプロパティは、パッチを取る `updateField` と `updateFieldItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去の形があるキー（フィールドの `customName`、`numberFormat`、`sortByField`、アイテムの `caption`）を消去します。パッチ全体を先に検査してから原子的に適用するため、拒否されたキーがあれば何も変わらず、空のパッチも何も変えません。フィールドとアイテムは、追加の呼び出しが返したインデックスで指定します。フィールドの引数にはキャッシュフィールドのソース名（`'Region'`、大文字小文字は区別しません）も使え、`addField`、`addDataField` とフィルターの `fieldIndex` も同様です。表に別名がない限り、Python では snake_case の名前を使います。
+構造を変える設定ごとに、`Pivot` ハンドルの個別のメソッドがあります。フィールドやアイテムのプロパティは、パッチを取る `updateField` と `updateFieldItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去の形があるキー（フィールドの `customName`、`numberFormat`、`sortByField`、アイテムの `caption`）を消去します。パッチ全体を先に検査してから原子的に適用するため、拒否されたキーがあれば何も変わらず、空のパッチも何も変えません。アイテムは `addFieldItem` が返したインデックスで、フィールドはキャッシュ内の位置で指定します。フィールドの引数にはキャッシュフィールドのソース名（`'Region'`、大文字小文字は区別しません）も使え、`addDataField` とフィルターの `fieldIndex` も同様です。表に別名がない限り、Python では snake_case の名前を使います。
 
 | 作業 | JavaScript（`pivot`） |
 | --- | --- |
@@ -171,7 +169,7 @@ for cell in layout.cells:
 | 読み取る内容 | JavaScript | Python |
 | --- | --- | --- |
 | シート上のピボット | `ws.listPivots()`（ハンドル） | `ws.list_pivots()` |
-| 名前、キャッシュ | `pivot.name`、`pivot.getCache()` | `pivot.name`、`pivot.get_cache()` |
+| 名前、キャッシュ | `pivot.name`、`pivot.cache()` | `pivot.name`、`pivot.cache()` |
 | 定義をレコードで | `pivot.getProperties()`（`PivotProperties`: `name`、`cacheId`、`reportLayout`、`grandTotals`、`styleOptions`） | `pivot.get_properties()` |
 | 総計 | `getGrandTotals`（`rows`、`columns`） | `get_grand_totals` |
 | テーブルスタイル | `getStyleOptions` | `get_style_options` |
@@ -183,15 +181,15 @@ for cell in layout.cells:
 
 `getPageFieldOrder()` と `setPageFieldOrder(indices)`（Python は `get_page_field_order`、`set_page_field_order`）は、行と列の順序と同じ方法でページ軸のフィールドを読み書きします。Values レベルはここでは `InvalidArgument` で、保存したファイルにはこの順序でページフィールドが並びます。
 
-`pivot.listFields()` は、各フィールドの `axis`（どの軸にも置かれていなければ `null`）、並べ替え、表示形式、日付グループ、小計を返します。`defaultSubtotal` / `default_subtotal` は自動小計を表示するかどうかで、カスタムの集計関数があるときは常に `false` です。`subtotalFns` / `subtotal_fns` はそれらの関数を `PivotAggregation` の昇順で並べたものです。`pivot.listDataFields()` は `PivotDataFieldInput` と同じメンバーを返し、未設定の `showAsBaseField` / `showAsBaseItem` は `null` です。
+`pivot.listFields()` は、各フィールドの `axis`（どの軸にも置かれていなければ `null`）、並べ替え、表示形式、日付グループ、小計を返します。`defaultSubtotal` / `default_subtotal` は自動小計を表示するかどうかで、カスタムの集計関数があるときは常に `false` です。`subtotalFunctions` / `subtotal_functions` はそれらの関数を `PivotAggregation` の昇順で並べたものです。`pivot.listDataFields()` は `PivotDataFieldInput` と同じメンバーを返し、未設定の `showAsBaseField` / `showAsBaseItem` は `null` です。
 
-`pivot.updateStyleOptions(patch)` / `update_style_options()` は、テーブルスタイル名と、行見出し・列見出し・縞模様（行）・縞模様（列）・最後の列の各トグルを設定します。省略したキーは値を保ちます。新しいピボットは、ワークブックのテーブルスタイル既定値の `pivotStyle`（未設定なら `PivotStyleLight16`）で、行見出し・列見出し・最後の列をオンにして始まります。定義にスタイル要素がない場合、`getStyleOptions()` は `null`（Python は `None`）を返します。
+`pivot.updateStyleOptions(patch)` / `update_style_options()` は、テーブルスタイル名（`styleName`。`null` は名前のないスタイル要素を書き込みます）と、行見出し・列見出し・縞模様（行）・縞模様（列）・最後の列の各トグルを設定します。省略したキーは値を保ち、トグルに `null` を渡すと `TypeError` です。新しいピボットは、ワークブックのテーブルスタイル既定値の `pivotStyleName`（未設定なら `PivotStyleLight16`）で、行見出し・列見出し・最後の列をオンにして始まります。定義にスタイル要素がない場合、`getStyleOptions()` は `null`（Python は `None`）を返します。
 
 名前を指定せずに追加または置換したデータフィールドには、プロファイルのピボット用語から名前が付きます。英語のプロファイルでは `Sum of Sales`、`ja_JP` では `合計 / Sales` です。
 
 `pivot.updateField(fieldIndex, { sortOrder, sortByField })`（Python は `update_field(field_index, sort_order=..., sort_by_field=...)`、C は `fm_sheet_update_pivot_field`）は `PivotSortOrder` を受け取ります。`Manual`（`0`。Excel の既定）、`Ascending`（`1`）、`Descending`（`2`）のいずれかで、Python では `PivotSortOrder.MANUAL` / `ASCENDING` / `DESCENDING`、C では `FM_PIVOT_SORT_ORDER_MANUAL` / `_ASCENDING` / `_DESCENDING` です。それ以外の値は拒否されます。`Manual` はフィールドのアイテムを `addFieldItem()` で追加した順に保ち、`sortByField` は取りません。`Manual` と `sortByField` の組み合わせは `StatusCode.InvalidArgument` で、保存時は `sortType="manual"` になります。それ以外の順序では、`sortByField` が `null` か空ならラベルで並べ替えます。`showDetail` はフィールドのすべてのアイテムを展開または折りたたみます。読み取りでは、すべてのアイテムと既定のマーカーが展開されているときだけ `true` です。ラベルで追加したアイテムはキャッシュの共有アイテムのうち同じラベルのものに結び付くため、保存される `<item x>` はキャッシュと一致します。
 
-`addField()` と `setFieldAxis()` は、行フィールドと列フィールドの順序をフィールドの配置先に合わせて保ちます。行軸や列軸に追加したフィールドは、順序を別に設定しなくても表示されます。ピボットのフィールドはキャッシュのフィールドと位置で対応するため、`addField()` が返すインデックスはキャッシュフィールドの位置で、同じ元の名前を再び追加するとそのフィールドを更新します。`setRowFieldOrder()` / `setColumnFieldOrder()` は軸のメンバー全体を設定し、リストに含めなかったフィールドは軸から外れ、重複するインデックスは拒否されます。`clearFields()` は両方の順序を空にし、フィールドを削除します。
+`setFieldAxis()` は、行フィールドと列フィールドの順序をフィールドの配置先に合わせて保ちます。行軸や列軸へ移したフィールドは、順序を別に設定しなくても表示されます。`null` を渡すとフィールドはすべての軸から外れ、その値フィールドとフィルターも取り除かれます。ピボットのフィールドはキャッシュのフィールドと位置で対応するため、フィールドのインデックスはキャッシュフィールドの位置です。`setRowFieldOrder()` / `setColumnFieldOrder()` は軸のメンバー全体を設定し、リストに含めなかったフィールドは軸から外れ、重複するインデックスは拒否されます。`clearFields()` はすべてのフィールドを軸から外して順序を空にしますが、フィールド自体は残ります。
 
 `subtotalTop` は Python、Node、WASM のバインディングで、Excel と同じく `true` が既定です。グループの小計はそのグループの見出し行に置かれます。`false` にすると、コンパクト形式とアウトライン形式ではグループをラベルだけの行で始め、ロケールに合わせた表記の「<アイテム> Total」行で閉じます。カスタム小計関数を持つフィールドでは、各小計行に UI ロケールの表記で関数名が付き（例: `East Max`）、行の順序は Excel の固定の関数順に従います。関数が 2 つ以上あるときは、`subtotalTop` の値にかかわらず小計はグループの下に置かれます。
 
@@ -203,9 +201,9 @@ for cell in layout.cells:
 
 ### 日付を明示した日数単位でグループ化する
 
-`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })`（Python は `set_field_date_group(field_index, PivotDateGroupInput(...))`）は、Excel の「グループ化」コマンドと同じように日付フィールドをグループ化します。`periods` は `PivotDatePeriod` のビット（`Seconds`、`Minutes`、`Hours`、`Days`、`Months`、`Quarters`、`Years`）の組み合わせで、各期間はグループ用のフィールドとしてピボットキャッシュの末尾に細かい順に追加されます。`PivotDatePeriod.Days` で `intervalDays` を 1 より大きくすると、Excel の日数間隔によるグループ化です。週専用の粒度はないため、7 日単位なら `intervalDays: 7` / `interval_days=7` を使います。以下のコードは、`OrderDate` フィールドを持つ別のピボットを前提にしています。`dateField` には、そのフィールドを追加したときに返されたインデックスを渡します。`calendar` の既定は `PivotCalendar.Gregorian`、`intervalDays` は `1` です。`start` / `end` を省略すると、フィールドのデータ最小値を開始値、データ最大値に 1 日を加えた値を終了値として自動設定します。明示する場合は `CivilTime` か `Date`（Python は `date` か `datetime`）で、ローカルの年月日時分秒として読みます。ラベルは単位区間の日付範囲になり、明示した範囲より前後の値は `<start` / `>end` と表示されます。単位が 0、`Days` 以外の期間と組み合わせた 1 より大きい日数間隔、開始値が終了値より後、空または未知のマスク、日付以外を含むフィールドは `StatusCode.InvalidArgument` で拒否されます。`pivot.setFieldDateGroup(fieldIndex, null)`（Python は `set_field_date_group(field_index, None)`）はグループ化を解除し、グループ化されていないフィールドでは何もしません。
+`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })`（Python は `set_field_date_group(field_index, PivotDateGroupInput(...))`）は、Excel の「グループ化」コマンドと同じように日付フィールドをグループ化します。`periods` は `PivotDatePeriod` のビット（`Seconds`、`Minutes`、`Hours`、`Days`、`Months`、`Quarters`、`Years`）の組み合わせで、各期間はグループ用のフィールドとしてピボットキャッシュの末尾に細かい順に追加されます。`PivotDatePeriod.Days` で `intervalDays` を 1 より大きくすると、Excel の日数間隔によるグループ化です。週専用の粒度はないため、7 日単位なら `intervalDays: 7` / `interval_days=7` を使います。以下のコードは、`OrderDate` フィールドを持つ別のピボットを前提にしています。`dateField` は、そのフィールドのキャッシュ内の位置またはソース名です。`calendar` の既定は `PivotCalendar.Gregorian`、`intervalDays` は `1` です。`start` / `end` を省略すると、フィールドのデータ最小値を開始値、データ最大値に 1 日を加えた値を終了値として自動設定します。明示する場合は `CivilTime` か `Date`（Python は `date` か `datetime`）で、ローカルの年月日時分秒として読みます。ラベルは単位区間の日付範囲になり、明示した範囲より前後の値は `<start` / `>end` と表示されます。単位が 0、`Days` 以外の期間と組み合わせた 1 より大きい日数間隔、開始値が終了値より後、空または未知のマスク、日付以外を含むフィールドは `StatusCode.InvalidArgument` で拒否されます。`pivot.setFieldDateGroup(fieldIndex, null)`（Python は `set_field_date_group(field_index, None)`）はグループ化を解除し、グループ化されていないフィールドでは何もしません。
 
-日付フィールドのインデックスには `pivot.addField()` の戻り値を使います。
+日付フィールドは、キャッシュ内の位置またはソース名で指定します。
 
 ::: code-group
 
@@ -238,8 +236,8 @@ pivot.set_field_date_group(
 
 ```ts [JavaScript]
 cache.addCalculatedField('Bonus', 'Sales*0.1')
-const bonusField = pivot.addField({ fieldIndex: 'Bonus', axis: PivotAxis.Value })
-pivot.addDataField({ name: 'Sum of Bonus', fieldIndex: bonusField, aggregation: PivotAggregation.Sum })
+pivot.setFieldAxis('Bonus', PivotAxis.Value)
+pivot.addDataField({ name: 'Sum of Bonus', fieldIndex: 'Bonus', aggregation: PivotAggregation.Sum })
 
 cache.addFieldSharedItem(0, 'East')
 cache.addFieldSharedItem(0, 'West')
@@ -249,9 +247,9 @@ console.log(cache.listCalculatedItems()[0].formula) // =Region[East]+Region[West
 
 ```python [Python]
 cache.add_calculated_field('Bonus', 'Sales*0.1')
-bonus_field = pivot.add_field(PivotFieldInput(field_index='Bonus', axis=PivotAxis.VALUE))
+pivot.set_field_axis('Bonus', PivotAxis.VALUE)
 pivot.add_data_field(PivotDataFieldInput(
-    name='Sum of Bonus', field_index=bonus_field, aggregation=PivotAggregation.SUM,
+    name='Sum of Bonus', field_index='Bonus', aggregation=PivotAggregation.SUM,
 ))
 
 cache.add_field_shared_item(0, 'East')

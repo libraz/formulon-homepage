@@ -79,7 +79,7 @@ fm_status_t status = fm_workbook_update_iterative(wb, &p);
 
 ライブラリが最初に定めたレコードのレイアウトより小さい `struct_size` は `FM_STATUS_INVALID_ARGUMENT` を返します。それより大きい値では、ライブラリが知っているフィールドの範囲だけを読み書きし、出力レコードの `struct_size` は書き換えません。レコードにフィールドが増えるのは末尾だけです。それ以外の構造体（座標、`fm_value_t`、`fm_color_t`、矩形、配列の要素、値として埋め込まれる構造体）は値型で、固定されています。フィールドの追加、削除、並べ替えは起きません。
 
-`FM_VERSION_MAJOR`、`FM_VERSION_MINOR`、`FM_VERSION_PATCH`、`FM_VERSION_NUMBER` はヘッダーのバージョンをコンパイル時に、`fm_get_version()` と `fm_get_version_number()` はリンクしたライブラリのバージョンを実行時に返します。`FM_CHECK_VERSION()` は、リンクしたライブラリのメジャーとマイナーがヘッダーと同じとき非 0 です。このリリースで削除した関数と、シグネチャが変わった関数は、[アップグレードガイド](/ja/guides/upgrading#c-とコマンドライン)の C の表にまとめています。
+`FM_VERSION_MAJOR`、`FM_VERSION_MINOR`、`FM_VERSION_PATCH`、`FM_VERSION_NUMBER` はヘッダーのバージョンをコンパイル時に、`fm_get_version()` と `fm_get_version_number()` はリンクしたライブラリのバージョンを実行時に返します。`FM_CHECK_VERSION()` は、リンクしたライブラリのメジャーとマイナーがヘッダーと同じとき非 0 です。このリリースで削除した関数と、シグネチャが変わった関数は、[アップグレードガイド](/ja/guides/upgrading#c-and-the-command-line)の C の表にまとめています。
 
 ## シート単位の関数
 

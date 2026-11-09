@@ -20,7 +20,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 ## 表示状態
 
-`ws.getDisplayText(row, col)` は、セルの有効な表示形式を使って保存値を 1 つ表示用テキストに変換します。結果は `{ text, displayStatus }`（Python は `text` と `display_status` を持つ `DisplayText`）で、`displayStatus` は `DisplayStatus.Ok`、`Overflow`、`InvalidFormat` のいずれかです。オーバーフロー（たとえば負の数に日付の表示形式を適用した場合）のテキストは `########` で、不正な書式コードは標準の表示になります。`wb.formatValue(value, formatCode)` はセルを読まず、指定した形式で値を変換します。
+`ws.getDisplayText(row, col)` は、セルの有効な表示形式を使って保存値を 1 つ表示用テキストに変換します。結果は `{ text, displayStatus }`（Python は `text` と `display_status` を持つ `DisplayText`）で、`displayStatus` は `DisplayStatus.Ok`、`Overflow`、`InvalidFormat` のいずれかです。オーバーフロー（たとえば負の数に日付の表示形式を適用した場合）のテキストは `########` で、不正な書式コードは標準の表示になります。`wb.formatValue(value, numberFormat)` はセルを読まず、指定した形式で値を変換します。
 
 `ws.getView()` は `SheetView` レコード全体を返し、`ws.updateView(patch)` はそのフィールドの任意の部分集合を書き込みます。省略したキーは値を保ちます。Python ではフィールド名が snake_case（`zoom_pct`、`show_grid_lines`）になります。
 
@@ -33,7 +33,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 | 描画する要素 | `showGridLines`、`showRowColumnHeaders`、`showZeros`、`showFormulas`、`showOutlineSymbols` |
 | タブ | `tabSelected`（タブの表示状態は `getVisibility()` で読みます） |
 
-`ws.updateView({ zoomPct: 125, showGridLines: false })` はその 2 項目だけを変更し、`{}` は何も変更せず、キーに `null` を渡すと `StatusCode.InvalidArgument` です。どのビューフィールドにも消去の形がないためです。Python では `ws.update_view(zoom_pct=125, show_grid_lines=False)` と書きます。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
+`ws.updateView({ zoomPct: 125, showGridLines: false })` はその 2 項目だけを変更し、`{}` は何も変更せず、キーに `null` を渡すと `TypeError` です。どのビューフィールドにも消去の形がないためです。Python では `ws.update_view(zoom_pct=125, show_grid_lines=False)` と書きます。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
 
 `topLeft` はスクロール起点を設定します。読み取りは `CellAddress`（`{ row, col }`）を返し、パッチは `CellAddress` か `'C5'` のような A1 形式のセルを受け取ります。固定または分割されたビューでは、`paneTopLeft` が右下ペインの最初の表示セルを同じ形式で設定します。このセルは固定した行と列より後ろにある必要があり、ペインのないビューにこれを設定するパッチは `StatusCode.InvalidArgument` で拒否されます。検査はマージ後の状態に対して行うため、ペインがまだないビューでも `updateView({ freezeRows: 1, paneTopLeft: 'A4' })` は受け付けられます。固定を変更すると、ペイン起点は固定されていない最初のセルに戻ります。
 
@@ -49,7 +49,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 列幅は、`<col width>` が保持する Excel の保存幅です。列の余白を含めた文字数で表します。Normal フォントが Calibri 11 の場合、Excel が 8.43 文字と表示する列は 9.140625 として保存されます。`ws.setColumnWidth`、`ws.listColumnOverrides`、`convertColumnCharsToPt`、`convertColumnPtToChars`、既定の列幅はすべてこの単位です。画面表示では、`convertColumnCharsToPt` が幅を Normal フォントの最大数字幅のピクセル単位に丸め、`convertColumnPtToChars` は指定したポイント数に対応する保存幅を返します。フォント表が空のワークブックの印刷レイアウトは、Calibri 11 のモデルを使います。
 
-シートの既定値は `ws.getFormatDefaults()` で読み取ります。その `effectiveDefaultColWidthChars`（保存幅）と `effectiveDefaultRowHeightPt`（ポイント単位、未設定なら約 14.57、`zeroHeight` で行が既定で非表示のときは 0）が、シートのレイアウトに実際に使われる値です。`defaultColWidth` が明示されていない場合、列幅は `baseColWidth` と Normal フォントから導出され、Calibri 11 と既定の基準値 8 なら 9.140625 になります。`customHeight` は、既定の行高が Excel によって Normal フォントから再計算されない明示的な上書きであることを示します。列ごとの上書きは `ws.listColumnOverrides()`、行ごとの上書きは `ws.listRowOverrides()` で読み取り、どちらもアウトラインの `collapsed` フラグを返します（[ワークブック操作](/ja/workbook/operations)を参照）。編集には `ws.updateFormatDefaults`、`setColumnWidth`、`resetColumnWidth`、`setRowHeight`、`resetRowHeight` を使います。`resetColumnWidth` は指定した包含範囲の明示的な幅だけを削除し、非表示やアウトラインのメタデータを保持します。削除後の列は、その後にシートの既定値を変更した場合も現在の有効な既定値に従います。表示テキストは列幅に依存しません。狭い列でも `####` にはならず、繰り返し塗りつぶしも幅に加算されません。
+シートの既定値は `ws.getFormatDefaults()` で読み取ります。その `effectiveDefaultColumnWidthChars`（保存幅）と `effectiveDefaultRowHeightPt`（ポイント単位、未設定なら約 14.57、`zeroHeight` で行が既定で非表示のときは 0）が、シートのレイアウトに実際に使われる値です。`defaultColumnWidthChars` が明示されていない場合、列幅は `baseColumnWidthChars` と Normal フォントから導出され、Calibri 11 と既定の基準値 8 なら 9.140625 になります。`customHeight` は、既定の行高が Excel によって Normal フォントから再計算されない明示的な上書きであることを示します。列ごとの上書きは `ws.listColumnOverrides()`、行ごとの上書きは `ws.listRowOverrides()` で読み取り、どちらもアウトラインの `collapsed` フラグを返します（[ワークブック操作](/ja/workbook/operations)を参照）。編集には `ws.updateFormatDefaults`、`setColumnWidth`、`resetColumnWidth`、`setRowHeight`、`resetRowHeight` を使います。`resetColumnWidth` は指定した包含範囲の明示的な幅だけを削除し、非表示やアウトラインのメタデータを保持します。削除後の列は、その後にシートの既定値を変更した場合も現在の有効な既定値に従います。表示テキストは列幅に依存しません。狭い列でも `####` にはならず、繰り返し塗りつぶしも幅に加算されません。
 
 ## テーマと有効なスタイル
 
@@ -59,7 +59,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 テーマはスクリプトごとのフォールバックフォントも主要・本文のフォントセットごとに持ちます。`wb.getThemeScriptFont({ scheme, script })` は 1 項目を読み取り（セットにそのスクリプトがなければ `null`）、`wb.setThemeScriptFont({ scheme, script, typeface })`（Python は `get_theme_script_font(scheme=..., script=...)` / `set_theme_script_font(ThemeScriptFont(scheme, script, typeface))`）は他の項目を保持したまま 1 項目を更新し、未知の 4 文字スクリプトは末尾に追加します。East Asian フォントが明示されていない場合だけ、報告されるフォントは `Jpan` へフォールバックします。明示的な設定がある場合はそちらが優先されます。テーマパーツがないワークブックで最初に呼ぶと、既定の全リストを持つテーマを作成します。`scheme` は `FontScheme` の `Major`（見出し）か `Minor`（本文）で、`FontScheme.None` は `StatusCode.InvalidArgument` で拒否されます。スクリプトは 4 文字の ASCII 英字、書体名は空でない文字列で指定し、満たさない場合は `StatusCode.InvalidArgument` が投げられます。
 
-フォントレコードには `outline`、`shadow`、`condense`、`extend` の切り替えがあり、値は `boolean | null` です。`null` は要素がないことを表し、差分フォントでは設定を変更せず、`false` なら設定を解除します。`addFont`、`addFill`、`addBorder`、`addDxf` が受け取る `FontInput`、`FillInput`、`BorderInput` は、フォントでは `name` だけが必須で、ほかは設定するキーだけを書きます。省略した、または `null` の切り替え、サイズ、ファミリー、文字セットは要素なしを表し、読み取りが返すレコードはそのまま渡せます。塗りつぶしレコードは `gradient`（`GradientFill`）を持てます。`type` は線形なら `0`、パスなら `1`、`degree` は線形の角度、`left`、`right`、`top`、`bottom`（0〜1）はパスグラデーションの焦点位置、`stops` は位置と色の一覧です。`gradient` がある場合、パターンのフィールドは無視されます。塗りつぶしレコードと差分書式（`wb.addFill`、`wb.addDxf`）はどちらも読み書きでき、Python では `Font`、`Fill`、`GradientFill` のレコードが対応します。
+フォントレコードには `outline`、`shadow`、`condense`、`extend` の切り替えがあり、値は `boolean | null` です。`null` は要素がないことを表し、差分フォントでは設定を変更せず、`false` なら設定を解除します。`addFont`、`addFill`、`addBorder`、`addDxf` が受け取る `FontInput`、`FillInput`、`BorderInput` は、フォントでは `name` だけが必須で、ほかは設定するキーだけを書きます。省略した、または `null` の切り替え、サイズ、ファミリー、文字セットは要素なしを表し、読み取りが返すレコードはそのまま渡せます。塗りつぶしレコードは `gradient`（`GradientFill`）を持てます。`type` は線形なら `0`、パスなら `1`、`angleDeg` は線形の角度（度。Python は `angle_deg`）、`left`、`right`、`top`、`bottom`（0〜1）はパスグラデーションの焦点位置、`stops` は位置と色の一覧です。`gradient` がある場合、パターンのフィールドは無視されます。塗りつぶしレコードと差分書式（`wb.addFill`、`wb.addDxf`）はどちらも読み書きでき、Python では `Font`、`Fill`、`GradientFill` のレコードが対応します。
 
 `ws.ooxml.getEffectiveStyle(row, col)` はセル、行、列、既定値のいずれからスタイルを採用したかを解決し、`EffectiveStyleSource`、フォント・塗りつぶし・枠線のインデックス、解決済みカラー、保護フラグ、表示形式コードを返します。この結果に条件付き書式は含まれません。条件付き書式は専用 API で別に評価します。
 

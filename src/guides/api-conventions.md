@@ -75,7 +75,7 @@ In Python, `ws["A1"]`, `ws[row, col]` and `ws["A1:B2"]` read and write native va
 
 ### Evaluating a formula
 
-`formulon.evaluateFormula(formula)` and `ws.evaluateFormula(formula)` (Python `formulon.evaluate_formula`, `ws.evaluate_formula`) return the whole result: a scalar for a 1x1 result and a two-dimensional array otherwise. `evaluateFormulaArray` always returns a two-dimensional array, and the `evaluateTyped…` forms return tagged values.
+`formulon.evaluateFormula(formula)` and `ws.evaluateFormula(cell, formula)` (Python `formulon.evaluate_formula`, `ws.evaluate_formula`) return the whole result: a scalar for a 1x1 result and a two-dimensional array otherwise. `ws.evaluateFormulaArray(cell, formula)` always returns a two-dimensional array, and the `evaluateTyped…` forms return tagged values.
 
 ```js run
 import createFormulon from '@libraz/formulon';
@@ -216,7 +216,7 @@ try {
 }
 ```
 
-Four readers cover a block of cells. `getValues(range?)` returns a dense grid with a slot for every position, `listCells(range?)` lists only the cells that hold a value or a formula, `getCellsInRange(range?, cursor, limit)` pages through a large range, and `iterRows(range?)` (Python `iter_rows`) walks rows of native values. `getTypedValues(range?)` is `getValues` with tagged values. `getUsedRange()` returns the bounding rectangle of the cells that hold a value or a formula, formatting not included, or `null`.
+Four readers cover a block of cells. `getValues(range?)` returns a dense grid with a slot for every position, `listCells(range?)` lists only the cells that hold a value or a formula, `getCellsInRange(range?, { cursor, limit })` pages through a large range, and `iterRows(range?)` (Python `iter_rows`) walks rows of native values. `getTypedValues(range?)` is `getValues` with tagged values. `getUsedRange()` returns the bounding rectangle of the cells that hold a value or a formula, formatting not included, or `null`.
 
 The five block reads share one default: an omitted or `null` `range` is the used range. A sheet with no used range gives `[]` from `getValues`, no rows from `iterRows`, no cells from `listCells`, and an empty page with `nextCursor: null` from `getCellsInRange`. [Workbook operations](/workbook/operations) compares them.
 
@@ -365,7 +365,7 @@ A handle identifies a sheet, not a position or a name:
 - A handle follows its sheet across add, copy, move, and rename. `ws.index` and `ws.name` report the current position and name.
 - After `removeSheet`, every use of that handle throws `StatusCode.NotFound`. After the workbook is disposed (Python: closed), every use throws `StatusCode.BindingInvalidHandle` (Python `WorkbookClosedError`).
 
-Objects other than sheets work the same way. A table, a PivotTable, a pivot cache, a chart, a picture, a shape and a slicer are handles too: `ws.table(ref)`, `ws.pivot(name)`, `wb.pivotCache(id)`, `ws.chart(id)`, `ws.picture(id)`, `ws.shape(id)` and `ws.slicer(id)`. The parent keeps `add*`, `remove*`, `list*` and the lookup, and every `add*` returns the handle; an operation on the object is a method of the handle (`ws.pivot('Sales').addField(spec)`, `ws.chart(1).setTitle('Revenue')`). Chart, picture, shape and slicer share the members of `Drawing` (`ws.drawing(id)`). A handle follows its object while others are added or removed and throws `StatusCode.NotFound` once the object is gone. Python has the same classes: `formulon.Table`, `Pivot`, `PivotCache`, `Drawing`, `Picture`, `Chart`, `Shape` and `Slicer`.
+Objects other than sheets work the same way. A table, a PivotTable, a pivot cache, a chart, a picture, a shape and a slicer are handles too: `ws.table(ref)`, `ws.pivot(name)`, `wb.pivotCache(id)`, `ws.chart(id)`, `ws.picture(id)`, `ws.shape(id)` and `ws.slicer(id)`. The parent keeps `add*`, `remove*`, `list*` and the lookup, and every `add*` returns the handle; an operation on the object is a method of the handle (`ws.pivot('Sales').addDataField(spec)`, `ws.chart(1).setTitle('Revenue')`). Chart, picture, shape and slicer share the members of `Drawing` (`ws.drawing(id)`). A handle follows its object while others are added or removed and throws `StatusCode.NotFound` once the object is gone. Python has the same classes: `formulon.Table`, `Pivot`, `PivotCache`, `Drawing`, `Picture`, `Chart`, `Shape` and `Slicer`.
 
 ## Lifetime
 

@@ -118,7 +118,7 @@ A `cellIs` rule compares with worksheet semantics: a blank cell is `0` against a
 | `DifferentialFormat` | Differential format | `dxfIndex` (`null` when the rule applies no format) |
 | `ColorScale` | Color scale | `color` |
 | `DataBar` | Data bar | `bar`: `lengthPct`, `axisPositionPct`, `isNegative`, `fill`, `border` (`null` when the bar draws none), `gradient`, `direction` |
-| `IconSet` | Icon set | `icon`: `setName`, `index` |
+| `IconSet` | Icon set | `icon`: `iconSet`, `iconIndex` |
 
 A match is one of four shapes told apart by `kind`, and each carries only the fields of its kind, so `if (m.kind === CfMatchKind.DataBar) m.bar` narrows in TypeScript; every shape also has `priority`. Colours in a match are `Color` objects whose `argb` is `0xAARRGGBB`. Python's `CfMatch` has `kind`, `priority` and the members `dxf_index`, `color`, `bar` and `icon`, the ones the kind does not use being `None`, with the snake-case field names and the `CfMatchKind` `IntEnum`.
 
@@ -212,7 +212,7 @@ for (const cell of ws.evaluateCfRange(ranges)) {
       return `rgb(${(argb >>> 16) & 255},${(argb >>> 8) & 255},${argb & 255})`
     }
     if (m.kind === CfMatchKind.DataBar) return `bar ${m.bar.lengthPct.toFixed(1)}%`
-    return `icon ${m.icon.index}`
+    return `icon ${m.icon.iconIndex}`
   })
   console.log(cell.row, parts.join(' | '))
 }
@@ -249,7 +249,7 @@ with Workbook.create_default() as wb:
     for cell in ws.evaluate_cf_range(ranges):
         color, bar, icon = (m for m in cell.matches if m.kind != CfMatchKind.DIFFERENTIAL_FORMAT)
         r, g, b = (color.color.argb >> 16) & 255, (color.color.argb >> 8) & 255, color.color.argb & 255
-        print(cell.row, (r, g, b), round(bar.bar.length_pct, 1), icon.icon.index)
+        print(cell.row, (r, g, b), round(bar.bar.length_pct, 1), icon.icon.icon_index)
     # 0 (248, 105, 107) 10.0 0
     # 1 (198, 133, 112) 36.7 1
     # 2 (149, 162, 118) 63.3 1
@@ -260,7 +260,7 @@ with Workbook.create_default() as wb:
 
 A **color scale** takes two or three thresholds and the same number of colours. The match reports the interpolated `color`.
 
-A **data bar** takes `min`, `max`, and `fill` (Python: `minimum`, `maximum`, `fill`), plus `showValue` and `minLengthPct` / `maxLengthPct` (defaults 10 and 90). It also carries the `x14` extension settings: `gradient`, `axisPosition` (`CfDataBarAxisPosition`: `Automatic`, `Middle`, `None`), `negativeFill`, `border`, `negativeBorder`, `axisColor`, and `direction` (`CfDataBarDirection`: `Context` follows the sheet's reading direction, `LeftToRight`, `RightToLeft`). Omitted values use the model defaults: gradient fill, automatic axis, the positive fill for negative values, no border, and a black axis. The match gives the bar's length and axis position as percentages of the cell width, stated from the left edge; `barIsNegative` marks a negative value. The host mirrors the bar for a `RightToLeft` rule, and for a `Context` rule on a right-to-left sheet.
+A **data bar** takes `min`, `max`, and `fill` (Python: `minimum`, `maximum`, `fill`), plus `showValue` and `minLengthPct` / `maxLengthPct` (defaults 10 and 90). It also carries the `x14` extension settings: `gradient`, `axisPosition` (`CfDataBarAxisPosition`: `Automatic`, `Middle`, `None`), `negativeFill`, `border`, `negativeBorder`, `axisColor`, and `direction` (`CfDataBarDirection`: `Context` follows the sheet's reading direction, `LeftToRight`, `RightToLeft`). Omitted values use the model defaults: gradient fill, automatic axis, the positive fill for negative values, no border, and a black axis. The match gives the bar's length and axis position as percentages of the cell width, stated from the left edge; `isNegative` marks a negative value. The host mirrors the bar for a `RightToLeft` rule, and for a `Context` rule on a right-to-left sheet.
 
 An **icon set** takes `name`, an `IconSetName`, and exactly N−1 `thresholds` between the buckets of an N-icon set; `ThreeArrows` takes two. Adding a rule with any other count is rejected with `StatusCode.InvalidArgument`, and evaluation ignores thresholds past N−1 in a loaded rule. The members are `ThreeArrows`, `ThreeArrowsGray`, `ThreeFlags`, `ThreeTrafficLights1`, `ThreeTrafficLights2`, `ThreeSigns`, `ThreeSymbols`, `ThreeSymbols2`, `FourArrows`, `FourArrowsGray`, `FourRedToBlack`, `FourRating`, `FourTrafficLights`, `FiveArrows`, `FiveArrowsGray`, `FiveRating` and `FiveQuarters`; the leading word is the level count. `floor` is the lower bound of the lowest bucket and defaults to `percent 0`; a value below it gets no icon and no match. `iconIndex` counts from `0` for the lowest bucket, and `reverse` flips it. The `percent` flag is kept for round-trip only; each threshold's own `type` decides how it is read.
 

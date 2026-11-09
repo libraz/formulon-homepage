@@ -118,7 +118,7 @@ Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメ�
 | `DifferentialFormat` | 差分書式 | `dxfIndex`（ルールが書式を適用しない場合は `null`） |
 | `ColorScale` | カラースケール | `color` |
 | `DataBar` | データバー | `bar`: `lengthPct`、`axisPositionPct`、`isNegative`、`fill`、`border`（枠線を描かないバーでは `null`）、`gradient`、`direction` |
-| `IconSet` | アイコンセット | `icon`: `setName`、`index` |
+| `IconSet` | アイコンセット | `icon`: `iconSet`、`iconIndex` |
 
 一致結果は `kind` で区別される 4 つの形のいずれかで、それぞれ自分の種類の項目だけを持つため、TypeScript では `if (m.kind === CfMatchKind.DataBar) m.bar` で型が絞り込まれます。どの形にも `priority` があります。一致結果の色は `Color` オブジェクトで、`argb` は `0xAARRGGBB` です。Python の `CfMatch` は `kind`、`priority`、メンバー `dxf_index`、`color`、`bar`、`icon` を持ち、その種類で使わないものは `None` です。項目名は snake_case で、種類は `IntEnum` の `CfMatchKind` です。
 
@@ -212,7 +212,7 @@ for (const cell of ws.evaluateCfRange(ranges)) {
       return `rgb(${(argb >>> 16) & 255},${(argb >>> 8) & 255},${argb & 255})`
     }
     if (m.kind === CfMatchKind.DataBar) return `bar ${m.bar.lengthPct.toFixed(1)}%`
-    return `icon ${m.icon.index}`
+    return `icon ${m.icon.iconIndex}`
   })
   console.log(cell.row, parts.join(' | '))
 }
@@ -249,7 +249,7 @@ with Workbook.create_default() as wb:
     for cell in ws.evaluate_cf_range(ranges):
         color, bar, icon = (m for m in cell.matches if m.kind != CfMatchKind.DIFFERENTIAL_FORMAT)
         r, g, b = (color.color.argb >> 16) & 255, (color.color.argb >> 8) & 255, color.color.argb & 255
-        print(cell.row, (r, g, b), round(bar.bar.length_pct, 1), icon.icon.index)
+        print(cell.row, (r, g, b), round(bar.bar.length_pct, 1), icon.icon.icon_index)
     # 0 (248, 105, 107) 10.0 0
     # 1 (198, 133, 112) 36.7 1
     # 2 (149, 162, 118) 63.3 1
@@ -260,7 +260,7 @@ with Workbook.create_default() as wb:
 
 **カラースケール** には 2 つか 3 つのしきい値と、同じ数の色を渡します。一致結果の `color` は補間後の色です。
 
-**データバー** には `min`、`max`、`fill`（Python は `minimum`、`maximum`、`fill`）を渡し、`showValue` と `minLengthPct` / `maxLengthPct`（既定値は 10 と 90）も指定できます。`x14` 拡張の設定として `gradient`、`axisPosition`（`CfDataBarAxisPosition` の `Automatic`、`Middle`、`None`）、`negativeFill`、`border`、`negativeBorder`、`axisColor`、`direction`（`CfDataBarDirection` の `Context` はシートの表示方向に従い、`LeftToRight` は左から右、`RightToLeft` は右から左）も持ちます。省略した項目はモデルの既定値になります。既定値はグラデーション、自動の軸、負の値には正の値と同じ塗りつぶし、罫線なし、黒い軸です。一致結果は棒の長さと軸の位置をセル幅に対するパーセントで返し、どちらも左端から測った値です。`barIsNegative` は負の値を示します。`RightToLeft` のルールと、右から左のシートに置いた `Context` のルールでは、ホストが棒を左右反転して描きます。
+**データバー** には `min`、`max`、`fill`（Python は `minimum`、`maximum`、`fill`）を渡し、`showValue` と `minLengthPct` / `maxLengthPct`（既定値は 10 と 90）も指定できます。`x14` 拡張の設定として `gradient`、`axisPosition`（`CfDataBarAxisPosition` の `Automatic`、`Middle`、`None`）、`negativeFill`、`border`、`negativeBorder`、`axisColor`、`direction`（`CfDataBarDirection` の `Context` はシートの表示方向に従い、`LeftToRight` は左から右、`RightToLeft` は右から左）も持ちます。省略した項目はモデルの既定値になります。既定値はグラデーション、自動の軸、負の値には正の値と同じ塗りつぶし、罫線なし、黒い軸です。一致結果は棒の長さと軸の位置をセル幅に対するパーセントで返し、どちらも左端から測った値です。`isNegative` は負の値を示します。`RightToLeft` のルールと、右から左のシートに置いた `Context` のルールでは、ホストが棒を左右反転して描きます。
 
 **アイコンセット** には、`IconSetName` の `name` と、N 個のアイコンを分ける、ちょうど N−1 個の `thresholds` を渡します。`ThreeArrows` なら 2 つです。個数が違うルールの追加は `StatusCode.InvalidArgument` で拒否され、読み込んだルールの N−1 を超えるしきい値は評価時に無視されます。メンバーは `ThreeArrows`、`ThreeArrowsGray`、`ThreeFlags`、`ThreeTrafficLights1`、`ThreeTrafficLights2`、`ThreeSigns`、`ThreeSymbols`、`ThreeSymbols2`、`FourArrows`、`FourArrowsGray`、`FourRedToBlack`、`FourRating`、`FourTrafficLights`、`FiveArrows`、`FiveArrowsGray`、`FiveRating`、`FiveQuarters` で、先頭の単語がレベル数です。`floor` は最も低い区分の下限で、既定値は `percent 0` です。この値を下回るセルにはアイコンが付かず、一致にも含まれません。`iconIndex` は最も低い区分を `0` として数え、`reverse` を指定すると逆順になります。`percent` フラグは保存と読み込みで保持されるだけで、評価には使われません。しきい値の解釈は、それぞれのしきい値の `type` で決まります。
 

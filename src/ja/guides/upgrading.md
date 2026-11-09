@@ -31,7 +31,7 @@ Formulon は 1.0 より前の段階です。マイナーリリース（0.18 か�
 | 既存の `A1:B2` に重なる `ws.addMerge('B2:C3')` は両方を保存していた | `AlreadyExists`。`addMerge` は保存した `CellRect` を返す |
 | `listLocaleErrorNames()` | 削除。エラー名は `getLocaleFacts` が持つ |
 | `addCfRule` は何も返さず、`updateCfRule` と `removeCfRule` は位置を取った。`addProtectedRange` も何も返さなかった | `addCfRule` は `CfRuleId`、`addProtectedRange` は名前を返し、どちらのコレクションもそのキーで指定する（ルールは位置も引き続き使える） |
-| 消去できないキーへの `null`（`Shape.update` は無視していた） | `TypeError`。`null` を受け付けるのは消去できるキーだけで、図形のパッチには消去できるキーがない |
+| 消去できないキーへの `null`（`Shape.update` は無視していた） | `TypeError`。`null` を受け付けるのは消去できるキーだけで、図形のパッチで消去できるのは `fill` と `line` の 2 つだけ |
 | `ShapeInput`、`SlicerInput` とそのパッチの、平らな `anchorKind`、`fromRow`、`toRow`、オフセット、サイズのキーと、`row` / `col` を持つ `addPicture` の `anchor` | ネストした 1 つの `anchor`: `{ kind?, editAs?, fromRow, fromCol, toRow, toCol, ... }`。平らなキーは `TypeError` で、`kind` を省略すると操作の既定（画像は 1 セル、グラフ・図形・スライサーは 2 セル）になる |
 | `picture.rename(name)`、`chart.rename(name)`、`shape.rename(name)`、`picture.setAnchor(anchor)`、`chart.setAnchor(anchor)` | どの描画でも `drawing.update({ name, description, hidden, anchor })`。アンカーはキーごとにマージされ、省略したキーと省略した `kind` は現在の値を保つ。`Shape.update` と `Slicer.update` は固有のキーに加えて同じキーを受け取る。`slicer.update({ name })` は `PreconditionFailed` |
 | `AnchorKind` と `AnchorEditAs` の数値（`OneCell` 0、`TwoCell` 1、`Absolute` 2） | `Default` が 0 になり、`OneCell`、`TwoCell`、`Absolute` は 1、2、3。固有の塗りや線がない図形は、`Unset` の塗りだったところが、`fill` と `line` が `null`（図形のスタイルで描かれる）として読める |
@@ -100,7 +100,7 @@ try {
 
 セッターは Excel が拒否する値を `InvalidArgument` で拒否するようになりました。行の高さが 409 pt 超、列幅が 255 文字超、フォントサイズが 1 から 409 の範囲外、セルの文字数が 32,767 超、ズームや印刷倍率が 10 から 400 の範囲外が対象です。そうした値を持つファイルは、Excel と同じように丸められて読み込まれます。
 
-パッチでは、`undefined`（Python では引数の省略）がフィールドを保持し、`null`（`None`）が消去できるフィールドを消去し、値が設定を表します。ほかのフィールドへの `null` は `InvalidArgument` です。保護範囲のパスワード系フィールド、図形の塗りに関する 4 つのフィールド、`PageSetupPatch.orientation` は消去できます。`ws.updateView(patch)`（`ws.update_view`）が個別のビューセッターに代わる 1 回の呼び出しで、固定と分割を同時に指定したパッチは `InvalidArgument` です。省略可能な文字列が無いときは、空文字列ではなく `null`（`None`）を返します。
+パッチでは、`undefined`（Python では引数の省略）がフィールドを保持し、`null`（`None`）が消去できるフィールドを消去し、値が設定を表します。ほかのフィールドへの `null` は、消去状態を持たない真偽値のキーも含め、どのパッチ経路でも `TypeError` です。保護範囲のパスワード系フィールド、図形の `fill` と `line`、`PageSetupPatch.orientation` は消去できます。`ws.updateView(patch)`（`ws.update_view`）が個別のビューセッターに代わる 1 回の呼び出しで、固定と分割を同時に指定したパッチは `InvalidArgument` です。省略可能な文字列が無いときは、空文字列ではなく `null`（`None`）を返します。
 
 名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID（大文字で保存）です。これまで非 ASCII 文字の大文字小文字だけが違う名前（セルスタイルと保護範囲では ASCII も）は別の名前でしたが、衝突するようになり、`=ä` は名前 `Ä` に解決されます。名前なしの `addSheet()` は、未使用の最小の番号を使って `Sheet2`、`Tabelle2` などになります。`id` のないスレッドコメントには生成した GUID が、`created` のないものには固定した時刻、なければ現在時刻が入ります。スライサーのフォールバック図形はフレームの ID と名前を持ちます。アンカーは `getDrawingProperties().anchor` で読み、そのまま `update` に渡し直せます。2 セルのアンカーは範囲を採用してサイズを無視し、1 セルのアンカーはサイズを採用します。
 
@@ -138,7 +138,7 @@ try {
 
 | `ChartInsertKind` | 現在 |
 | --- | --- |
-| `Column` 0 | `ChartPlotType.Bar` 0 と `barDirection: ChartBarDirection.Col` |
+| `Column` 0 | `ChartPlotType.Bar` 0 と `barDirection: ChartBarDirection.Column` |
 | `Bar` 1 | `ChartPlotType.Bar` 0 と `barDirection: ChartBarDirection.Bar` |
 | `Line` 2 | `ChartPlotType.Line` 2 |
 | `Area` 3 | `ChartPlotType.Area` 4 |
@@ -240,7 +240,7 @@ wb[sheet].set_number(row, col, 42.0)  # or wb.sheet(sheet)
 | `sheetCount()`、`sheetName(i)`、`renameSheet(s, n)`、`moveSheet(s, i)` | プロパティ `wb.sheetCount`（Python は `len(wb)`）、`hasSheet(ref)`（`ref in wb`）、`sheet(i).name`、`wb.sheet(s).rename(n)`、`wb.sheet(s).move(i)`。`sheet(name).index` は名前でシートを探し、なければ例外を投げる |
 | `tableCount()` と `tableAt(i)`、`getCellPhoneticRunCount` と `getCellPhoneticRun`、そのほかの件数とインデックス付きゲッターの組 | 1 回の `list*` 呼び出しが新しい配列を返す。`listTables()[i]`、`getCellPhoneticRuns(row, col)`、`listCells`、`listPivots`、`PivotCache.listFields`、`PivotCache.listFieldSharedItems`、`listFonts`、`listFills`、`listBorders`、`listCellXfs`、`listCellStyleXfs`、`listDxfs`、`Pivot.listFieldItems`。残るのは `PivotCache.getRecordCount` だけ |
 | `listTables()`、`listPivots()`、`listCharts()`、`listShapes()`、`listSlicers()` はレコードを返していた | ハンドルを返す。`JSON.stringify` に渡す前に、各要素を `getProperties()` に通す。レコード型はハンドルのクラス名に `Properties` を付けた名前になる。`TableEntry` は `TableProperties`、`ChartInfo` は `ChartProperties`、`ImageResult` は `ImageInfo`、`ImageInsertOptions` は `DrawingPlacementInput`、`DrawingObject` は `DrawingProperties`、`Shape` は `ShapeProperties`、`Slicer` は `SlicerProperties`、`PivotProperties` は新規。Python では `Table`、`Chart`、`Shape`、`Slicer` がハンドルのクラスになり、`__all__` はクラスと `*Properties` レコードの両方をエクスポートする |
-| `pivotFieldAdd(sheet, p, spec)`、`pivotSetName` | `ws.pivot(p).addField(spec)`、`Pivot.rename`。親は `add*`、`remove*`、`list*` とアクセサ（`ws.table(name)`、`ws.pivot(p)`、`ws.chart(id)`）を保ち、`add*` はすべてハンドルを返す |
+| `pivotFieldAdd(sheet, p, spec)`、`pivotSetName` | `ws.pivot(p).setFieldAxis(field, axis)` と `addDataField(spec)`、`Pivot.rename`。親は `add*`、`remove*`、`list*` とアクセサ（`ws.table(name)`、`ws.pivot(p)`、`ws.chart(id)`）を保ち、`add*` はすべてハンドルを返す |
 | `evalFormula`、`setSheetFitToPage(sheet, b)`、`setSparklineGroupSparklines`、`setThreadResolved`、`insertImage`、`removeShape`、`removeSlicer`、`listDrawingObjects` | `evaluateFormula`（Python は `evaluate_formula`）、`ws.updatePageSetup({ fitToPage: b })`、`updateSparklineGroup` と `updateThreadedComment` に統合、`addPicture`、`removeDrawing`、`listDrawings`（`listPictures` は新規） |
 | ピボットの表示形式としての `String(addNumFmt(code))` | 書式コードそのもの |
 | `Workbook` にあった `getFunctionMetadata` などの状態を持たない関数 | `Formulon` オブジェクトのメンバー。`getFunctionMetadata`、`listFunctionNames`、`localizeFunctionName`、`canonicalizeFunctionName`、`localizeFormula`、`canonicalizeFormula`、`getLocaleFacts`、`compareText`、`getCollationClasses`、`getImageInfo`。Python にはモジュールレベルの `get_image_info` がある |
@@ -477,7 +477,7 @@ wb[sheet].set_number(row, col, 42.0)  # or wb.sheet(sheet)
 | `Sheet.set_row_break(row, ...)`、`Sheet.set_column_break(col, ...)` | `PageBreakInput`（`first`、`last`、`manual`）か、読み取った改ページを取る |
 | `Chart.get_preview(ChartPreviewOverridesInput(...))` | キーワード専用の引数を取る `Chart.get_preview(...)`。`ChartPreviewOverridesInput` は削除 |
 
-### C とコマンドライン
+### C とコマンドライン {#c-and-the-command-line}
 
 | 変更前 | 現在 |
 | --- | --- |

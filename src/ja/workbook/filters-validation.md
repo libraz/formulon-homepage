@@ -48,7 +48,7 @@ C の名前は `fm_sheet_get_auto_filter`、`fm_sheet_set_auto_filter`、`fm_she
 
 組み込みの数値書式 ID `5`～`8` と `41`～`44` は、検証時に実行中のプロファイルのロケールに対応する書式コードへ解決されます。
 
-`ws.updateValidation(validation, patch)` は規則の一部を変更し（省略したキーは保たれ、`null` は省略可能なキーを消去し、`listValidations()` が返したレコードをそのまま渡せます。`type` を変えると `StatusCode.InvalidArgument` を投げます）、`ws.removeValidation(validation)` と `ws.clearValidations()` は保存済み規則を編集します。`validation` は ID か位置で、未知の ID は `StatusCode.NotFound`、末尾を超える位置は `StatusCode.IndexOutOfRange` を投げます。C の呼び出しは `fm_sheet_validate_value`、`fm_sheet_get_invalid_cells`、`fm_sheet_get_validation`（ID で取得）、`fm_sheet_add_validation`、`fm_sheet_update_validation`、`fm_sheet_remove_validation`、`fm_sheet_clear_validations` です。Python は snake_case の名前（`list_validations`、`validate_value`、`get_invalid_cells`）を使い、ホスト側の失敗で `FormulonError` を送出します。
+`ws.updateValidation(validation, patch)` は規則の一部を変更し（省略したキーは保たれ、`null` で消去できるのは `formula1`、`formula2` と、入力・エラーメッセージの 4 つのテキストだけで（ほかのキーは `TypeError`）、`listValidations()` が返したレコードをそのまま渡せます。`type` を変えると `StatusCode.InvalidArgument` を投げます）、`ws.removeValidation(validation)` と `ws.clearValidations()` は保存済み規則を編集します。`validation` は ID か位置で、未知の ID は `StatusCode.NotFound`、末尾を超える位置は `StatusCode.IndexOutOfRange` を投げます。C の呼び出しは `fm_sheet_validate_value`、`fm_sheet_get_invalid_cells`、`fm_sheet_get_validation`（ID で取得）、`fm_sheet_add_validation`、`fm_sheet_update_validation`、`fm_sheet_remove_validation`、`fm_sheet_clear_validations` です。Python は snake_case の名前（`list_validations`、`validate_value`、`get_invalid_cells`）を使い、ホスト側の失敗で `FormulonError` を送出します。
 
 ::: code-group
 

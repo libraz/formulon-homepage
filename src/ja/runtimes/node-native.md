@@ -53,7 +53,7 @@ Native Node が向いているのは次の場合です。
 
 ## API の範囲
 
-Native Node は、WASM パッケージと同じ `Workbook` と `Sheet` のメソッドと enum を持ちます。[WASM API](/ja/api/wasm#main-workbook-methods) に記載があり、引数、戻り値、`FormulonError` による失敗も同じです。WASM パッケージと同様に、`createFormulon()`（既定のエクスポートであり名前付きエクスポートでもあります）は凍結された `Formulon` オブジェクトを返します。このオブジェクトは `Workbook`、`FormulonError`、値のテーブル、`ErrorDisplayName`、モジュール関数の `evaluateFormula`、`getVersion`、`getStatusName`、`setLogMinLevel`、`setLogSink`、`mergeFunctionMetadata`、および状態を持たないヘルパー（`getFunctionMetadata`、`listFunctionNames`、`localizeFormula`、`canonicalizeFormula`、`getLocaleFacts`、`compareText`、`getImageInfo` など。一覧は [WASM API](/ja/api/wasm#module) にあります）を持ちます。正確な定義は配置された `index.d.ts` を確認してください。
+Native Node は、WASM パッケージと同じ `Workbook` と `Sheet` のメソッドと enum を持ちます。[WASM API](/ja/api/wasm#main-workbook-methods) に記載があり、引数、戻り値、`FormulonError` による失敗も同じです。WASM パッケージと同様に、`createFormulon()`（既定のエクスポートであり名前付きエクスポートでもあります）は凍結された `Formulon` オブジェクトを返します。このオブジェクトは `Workbook`、`FormulonError`、値のテーブル、`ErrorDisplayName`、モジュール関数の `evaluateFormula`、`getVersion`、`enumName`、`setLogMinLevel`、`setLogSink`、`mergeFunctionMetadata`、および状態を持たないヘルパー（`getFunctionMetadata`、`listFunctionNames`、`localizeFormula`、`canonicalizeFormula`、`getLocaleFacts`、`compareText`、`getImageInfo` など。一覧は [WASM API](/ja/api/wasm#module) にあります）を持ちます。正確な定義は配置された `index.d.ts` を確認してください。
 
 | 違い | WASM | Native Node |
 | --- | --- | --- |

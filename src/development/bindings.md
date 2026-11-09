@@ -61,7 +61,7 @@ The npm WASM binding publishes a single-threaded `@libraz/formulon` entry and a 
 
 | Binding | Host idioms it handles | What it never touches |
 | --- | --- | --- |
-| WASM | `ArrayBuffer` and typed arrays, native value reads, `ExcelError`, status-bearing return values, async module factory, serial or pthread entry selection | Function semantics, file parsing, calculation graph |
+| WASM | `ArrayBuffer` and typed arrays, native value reads, `ExcelError`, `FormulonError` failures, async module factory, serial or pthread entry selection | Function semantics, file parsing, calculation graph |
 | Native Node | N-API `Buffer`, native value reads, sync API shape, `dispose()` and `getMemoryUsage()` | Function semantics, file parsing, calculation graph |
 | Python | `bytes`, context manager, `FormulonError`, native value reads, `ExcelError`, `FormulaSyntaxError` | Function semantics, file parsing, calculation graph |
 | CLI | `argv`, stdin / stdout / stderr, exit codes | Function semantics, file parsing, calculation graph |
@@ -75,7 +75,7 @@ Every binding follows the same contract at the value boundary. The JavaScript pa
 | --- | --- | --- | --- |
 | Reads | `getValue`, `getValues`, `evaluateFormula` return `null`, number, boolean, string, `ExcelError` or a 2-D array | `ws["A1"]`, `get_value`, `evaluate_formula` return the same shapes; numbers are `float` | `fm_value_t` with a `kind` |
 | Tagged reads | `getTypedValue`, `evaluateTypedFormula` return a `Value` | `get_typed_value`, `evaluate_typed_formula` | the `fm_value_t` itself |
-| Excel error | `ExcelError` with `code` and `toString()` | `ExcelError` with `code` and `str()` | `FM_VAL_ERROR` with the code ordinal |
+| Excel error | `ExcelError` with `code` and `toString()` | `ExcelError` with `code` and `str()` | `FM_VALUE_KIND_ERROR` with the code ordinal |
 | Dates | `setValue(cell, new Date(...))` stores a serial (local components, date1904 honored); `getDate(cell)` reads a `Date` back | `date`, `datetime` and `time` store serials; `get_date` reads a `datetime` back | serial numbers only |
 | Colours | input `ColorInput` (`'#RRGGBB'`, `'#AARRGGBB'` or `Color`); output `Color { kind, argb, theme, tint, indexed }` with `argb` as an AARRGGBB number | same shape | `fm_color_t` |
 | Part-level members | `wb.ooxml.*`, `ws.ooxml.*` (fonts, fills, borders, number formats, XF indexes, XML fragments) | `wb.ooxml.*`, `ws.ooxml.*` | the part-level functions with numeric indexes |
