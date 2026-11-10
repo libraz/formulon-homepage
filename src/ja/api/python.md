@@ -381,7 +381,7 @@ print(order, classes.class_ids, classes.class_count)
 
 `ws.add_data_table(DataTableInput(range=rect, row_input=..., column_input=...))`、`ws.get_data_table(row, col)`、`ws.remove_data_table(row, col)` は What-If のデータテーブル（`<f t="dataTable">`）を管理します。`recalc()` は、1 変数（列入力または行入力）と 2 変数のテーブルを、各値を入力セルに代入し、それを読むセルを再計算して、入力を元に戻す方法で埋めます。結果セルへの書き込みは `FormulonError` を送出し、テーブルやそのヘッダー行・列を横切る行・列の挿入と削除も同様です（`StatusCode.PRECONDITION_FAILED`）。結果セルは数式の getter から `=TABLE(row_input,col_input)` と報告され、`FORMULATEXT` は `{=TABLE(...)}` を返し、`ISFORMULA` は TRUE になります。
 
-`ws.list_shapes()`、`ws.add_shape()`、`shape.update()`、`ws.remove_drawing()` は、シートの描画にある図形、テキストボックス、コネクタ、グループを扱います。更新は指定したフィールドだけを書き換え、図形の XML の残りは保ちます。レコードで表現できない図形は `ShapePaint.OTHER` または空のフィールドで列挙され、保存してもそのまま通過します。
+`ws.list_shapes()`、`ws.add_shape()`、`shape.update()`、`ws.remove_drawing()` は、シートの描画にある図形、テキストボックス、コネクタ、グループを扱います。更新は指定したフィールドだけを書き換え、図形の XML の残りは保ちます。レコードで表現できない図形は `fill` か `line` の `other` が `True`、または空のフィールドで列挙され、保存してもそのまま通過します。
 
 `ws.list_sparkline_groups()`、`ws.add_sparkline_group()`、`ws.update_sparkline_group()`、`ws.remove_sparkline_group()` は、シートの `x14:sparklineGroups` を管理します。グループは `SparklineGroupId`（`add_sparkline_group()` が返します）か位置で指定します。更新ではレコードの外側にある属性と子要素を保ちます。グループの `sparklines` は保存済みのものを置き換えます。
 

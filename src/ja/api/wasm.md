@@ -522,7 +522,7 @@ try {
 
 `ws.addDataTable(input)`、`ws.getDataTable(row, col)`、`ws.removeDataTable(row, col)`（A1 文字列も受け付けます）は What-If のデータテーブル（`<f t="dataTable">`）を管理します。`recalc()` は、1 変数（列入力または行入力）と 2 変数のテーブルを、各値を入力セルに代入し、それを読むセルを再計算して、入力を元に戻す方法で埋めます。結果セルへの書き込みは失敗し、テーブルやそのヘッダー行・列を横切る行・列の挿入と削除も `StatusCode.PreconditionFailed` で失敗します。`addDataTable` は、入力セルが指定されていない場合、入力セルが結果範囲の内側にある場合、範囲がほかのテーブルと重なる場合に、`StatusCode.DataTableInvalid`（8005）で失敗します。
 
-`ws.listShapes()`、`ws.addShape()`、`shape.update()`、`ws.removeDrawing()` は、シートの描画にある図形、テキストボックス、コネクタ、グループを扱います。更新は指定したフィールドだけを書き換え、図形の XML の残りは保ちます。レコードで表現できない図形は `ShapePaint.Other` または空のフィールドで列挙され、保存してもそのまま通過します。
+`ws.listShapes()`、`ws.addShape()`、`shape.update()`、`ws.removeDrawing()` は、シートの描画にある図形、テキストボックス、コネクタ、グループを扱います。更新は指定したフィールドだけを書き換え、図形の XML の残りは保ちます。レコードで表現できない図形は `fill` か `line` の `other` が `true`、または空のフィールドで列挙され、保存してもそのまま通過します。
 
 `ws.listSparklineGroups()`、`ws.addSparklineGroup()`、`ws.updateSparklineGroup()`、`ws.removeSparklineGroup()` は、シートの `x14:sparklineGroups` を管理します。グループは `SparklineGroupId`（`addSparklineGroup()` が返します）か位置で指定します。更新ではレコードの外側にある属性と子要素を保ちます。spec の `sparklines` 配列を渡すと保存済みのスパークラインを置き換え、省略すると保たれます。
 
