@@ -264,7 +264,7 @@
   text-transform: none;
   color: var(--biz-muted);
   text-decoration: none;
-  border-bottom: 1px solid transparent;
+  border-bottom: 1px solid var(--biz-line);
   padding: 4px 2px 5px;
   transition:
     color 0.18s ease,

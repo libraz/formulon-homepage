@@ -140,3 +140,18 @@
   color: var(--vp-c-brand-1);
   background-color: var(--vp-c-brand-soft);
 }
+
+/* The nav carries eight entries; between the mobile menu and a wide bar they need tighter
+   padding, and below 1100px the version menu gives way (the Upgrading page links the release notes). */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .VPNavBarMenuLink,
+  .VPNavBarMenuGroup .button {
+    padding: 0 8px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .VPNavBarMenu > :last-child {
+    display: none;
+  }
+}

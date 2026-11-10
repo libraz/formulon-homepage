@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import type { SearchResult } from '@/composables/useSearch'
+import { highlightSegments } from '@/utils/searchHighlight'
 import { SEARCH_SECTIONS, type SearchSection } from '@/utils/searchIndex'
 import SearchBox from './SearchBox.vue'
 import { useSearchStrings } from './searchStrings'
@@ -81,15 +82,14 @@ onMounted(() => {
       @update:loading="isLoading = $event"
     />
 
-    <nav v-if="isQueryActive && !searchError" class="scopes" role="tablist" :aria-label="strings.label">
+    <nav v-if="isQueryActive && !searchError" class="scopes" role="group" :aria-label="strings.label">
       <button
         v-for="id in (['all', ...SEARCH_SECTIONS] as Scope[])"
         :key="id"
         type="button"
         class="scope"
         :class="{ 'scope--active': scope === id }"
-        role="tab"
-        :aria-selected="scope === id"
+        :aria-pressed="scope === id"
         @click="scope = id"
       >
         <span class="scope__label">{{ id === 'all' ? strings.scopeAll : strings.sections[id] }}</span>
@@ -108,9 +108,9 @@ onMounted(() => {
           <a :href="result.link" class="result__link">
             <span class="result__badge">{{ strings.sections[result.section] }}</span>
             <span class="result__body">
-              <span class="result__title">{{ result.title }}</span>
-              <span v-if="result.heading" class="result__heading"><span aria-hidden="true">›</span> {{ result.heading.text }}</span>
-              <span v-if="result.description" class="result__desc">{{ result.description }}</span>
+              <span class="result__title"><template v-for="(seg, k) in highlightSegments(result.title, query)" :key="k"><mark v-if="seg.hit" class="mark">{{ seg.text }}</mark><template v-else>{{ seg.text }}</template></template></span>
+              <span v-if="result.heading" class="result__heading"><span aria-hidden="true">›</span> <template v-for="(seg, k) in highlightSegments(result.heading.text, query)" :key="k"><mark v-if="seg.hit" class="mark">{{ seg.text }}</mark><template v-else>{{ seg.text }}</template></template></span>
+              <span v-if="result.description" class="result__desc"><template v-for="(seg, k) in highlightSegments(result.description, query)" :key="k"><mark v-if="seg.hit" class="mark">{{ seg.text }}</mark><template v-else>{{ seg.text }}</template></template></span>
               <span class="result__path">{{ result.link }}</span>
             </span>
           </a>
@@ -146,8 +146,10 @@ onMounted(() => {
 /* Equal-width segments: label length differs a lot between the two languages. */
 .scopes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  grid-auto-columns: minmax(92px, 1fr);
+  grid-auto-flow: column;
   gap: 2px;
+  overflow-x: auto;
   padding: 3px;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
@@ -156,10 +158,12 @@ onMounted(() => {
 
 .scope {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: 1px;
   padding: 6px var(--space-2);
+  white-space: nowrap;
   border: 0;
   border-radius: calc(var(--radius-md) - 3px);
   background: transparent;
@@ -174,6 +178,12 @@ onMounted(() => {
 
 .scope:hover {
   color: var(--color-text-primary);
+}
+
+.scope:focus-visible,
+.result__link:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 1px;
 }
 
 .scope--active {
@@ -213,6 +223,9 @@ onMounted(() => {
 }
 
 .result__link {
+  /* `.vp-doc a` draws a dotted underline with a background gradient; the whole row is the
+     link, so that rule must not apply. */
+  background-image: none;
   display: flex;
   gap: var(--space-4);
   padding: var(--space-4) var(--space-2);
@@ -223,7 +236,15 @@ onMounted(() => {
 }
 
 .result__link:hover {
-  background: var(--vp-c-brand-soft);
+  background-color: var(--vp-c-brand-soft);
+  background-image: none;
+}
+
+.mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-brand-500) 20%, transparent);
+  color: inherit;
 }
 
 .result__badge {

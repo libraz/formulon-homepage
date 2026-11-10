@@ -110,6 +110,12 @@ export default {
         input.select()
         return
       }
+      // Mid-width bars hold a button that opens the field in a panel.
+      const opener = document.querySelector<HTMLButtonElement>('.nav-search__button')
+      if (opener?.offsetParent) {
+        opener.click()
+        return
+      }
       router.go(lang.value === 'ja' ? '/ja/search' : '/search')
     }
 

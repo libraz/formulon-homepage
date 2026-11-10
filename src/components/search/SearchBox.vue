@@ -2,6 +2,7 @@
 import { useRouter } from 'vitepress'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { type SearchResult, useSearch } from '@/composables/useSearch'
+import { highlightSegments } from '@/utils/searchHighlight'
 import { useSearchStrings } from './searchStrings'
 
 const props = withDefaults(
@@ -41,7 +42,10 @@ const fieldPlaceholder = computed(() => props.placeholder || strings.value.place
 
 // The nav bar and the search page can both hold a field, so each listbox needs its own id.
 const listboxId = `sb-listbox-${useId()}`
-const isDropdownOpen = computed(() => !props.inline && showDropdown.value && !isLoading.value)
+// While a newer query is pending the previous rows stay up, so typing does not flicker.
+const isDropdownOpen = computed(
+  () => !props.inline && showDropdown.value && (!isLoading.value || results.value.length > 0)
+)
 
 // A live region only reports a change if it was already in the document, so it is always
 // rendered and only its text swaps.
@@ -200,9 +204,9 @@ watch(activeIndex, (index) => {
           >
             <span class="sb-result__badge">{{ strings.sections[result.section] }}</span>
             <span class="sb-result__body">
-              <span class="sb-result__title">{{ result.title }}</span>
-              <span v-if="result.heading" class="sb-result__heading"><span aria-hidden="true">›</span> {{ result.heading.text }}</span>
-              <span v-if="result.description" class="sb-result__desc">{{ result.description }}</span>
+              <span class="sb-result__title"><template v-for="(seg, k) in highlightSegments(result.title, query)" :key="k"><mark v-if="seg.hit" class="sb-mark">{{ seg.text }}</mark><template v-else>{{ seg.text }}</template></template></span>
+              <span v-if="result.heading" class="sb-result__heading"><span aria-hidden="true">›</span> <template v-for="(seg, k) in highlightSegments(result.heading.text, query)" :key="k"><mark v-if="seg.hit" class="sb-mark">{{ seg.text }}</mark><template v-else>{{ seg.text }}</template></template></span>
+              <span v-if="result.description" class="sb-result__desc"><template v-for="(seg, k) in highlightSegments(result.description, query)" :key="k"><mark v-if="seg.hit" class="sb-mark">{{ seg.text }}</mark><template v-else>{{ seg.text }}</template></template></span>
             </span>
           </a>
         </div>
@@ -367,11 +371,13 @@ watch(activeIndex, (index) => {
 .sb-dropdown {
   position: absolute;
   top: calc(100% + 6px);
-  right: 0;
+  left: 0;
   z-index: 60;
   width: max(100%, 420px);
   max-width: calc(100vw - 32px);
   overflow: hidden;
+  /* The nav bar sets `white-space: nowrap` for its menu items; rows must wrap. */
+  white-space: normal;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
   background: var(--color-bg-elevated);
@@ -385,6 +391,9 @@ watch(activeIndex, (index) => {
 }
 
 .sb-result {
+  /* The docs theme underlines `.vp-doc a` with a background gradient; rows are not links in
+     that sense. */
+  background-image: none;
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -395,7 +404,14 @@ watch(activeIndex, (index) => {
 }
 
 .sb-result--active {
-  background: var(--vp-c-brand-soft);
+  background-color: var(--vp-c-brand-soft);
+}
+
+.sb-mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-brand-500) 20%, transparent);
+  color: inherit;
 }
 
 .sb-result__badge {
@@ -413,6 +429,7 @@ watch(activeIndex, (index) => {
 
 .sb-result__body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -453,6 +470,7 @@ watch(activeIndex, (index) => {
 }
 
 .sb-more {
+  background-image: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -465,7 +483,7 @@ watch(activeIndex, (index) => {
 }
 
 .sb-more:hover {
-  background: var(--vp-c-brand-soft);
+  background-color: var(--vp-c-brand-soft);
 }
 
 .sb-drop-enter-active,

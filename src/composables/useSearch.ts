@@ -54,10 +54,14 @@ export function useSearch(locale: Ref<string>) {
   const isLoading = ref(false)
   const hasError = ref(false)
   let debounce: ReturnType<typeof setTimeout> | null = null
+  // Only the newest run may clear the loading flag, or a superseded one would end it early.
+  let latestRun = 0
 
   async function run(value: string) {
+    const thisRun = ++latestRun
     if (!value.trim()) {
       results.value = []
+      isLoading.value = false
       return
     }
     isLoading.value = true
@@ -76,17 +80,21 @@ export function useSearch(locale: Ref<string>) {
       hasError.value = true
       results.value = []
     } finally {
-      isLoading.value = false
+      if (thisRun === latestRun) isLoading.value = false
     }
   }
 
   watch(query, (value) => {
     if (debounce) clearTimeout(debounce)
     if (!value.trim()) {
+      latestRun++
       results.value = []
       hasError.value = false
+      isLoading.value = false
       return
     }
+    // Pending from the first keystroke, so the debounce window never reads as "no results".
+    isLoading.value = true
     debounce = setTimeout(() => run(value), DEBOUNCE_MS)
   })
 

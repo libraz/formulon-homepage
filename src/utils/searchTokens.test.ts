@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { highlightSegments } from './searchHighlight'
 import { identifierParts, tokenizeLatin, tokenizeQuery } from './searchTokens'
 import { stem } from './stem'
 
@@ -42,5 +43,22 @@ describe('stem', () => {
     expect(stem('use')).toBe('use')
     expect(stem('class')).toBe('class')
     expect(stem('status')).toBe('status')
+  })
+})
+
+describe('highlightSegments', () => {
+  it('marks identifier parts and is case-insensitive', () => {
+    const marked = highlightSegments('ws.add_pivot and Pivot tables', 'addPivot')
+      .filter((s) => s.hit)
+      .map((s) => s.text.toLowerCase())
+    expect(marked).toContain('add')
+    expect(marked).toContain('pivot')
+  })
+
+  it('marks Japanese words and returns plain text for an empty query', () => {
+    expect(highlightSegments('条件付き書式を追加する', '書式').filter((s) => s.hit)).toEqual([
+      { text: '書式', hit: true }
+    ])
+    expect(highlightSegments('anything', '  ')).toEqual([{ text: 'anything', hit: false }])
   })
 })
