@@ -734,7 +734,7 @@ console.log(ws.listCells().length) // 1
 
 `SheetVisibility` は `Visible = 0`、`Hidden = 1`、`VeryHidden = 2` です。`ws.setVisibility(visibility)` はタブの状態全体を書き込み、`ws.getVisibility()` は 2 種類の非表示を区別します。表示中の唯一のシートを非表示にすると `StatusCode.PreconditionFailed` で失敗します。
 
-`wb.addSheet()` と `ws.rename()` は、空の名前、UTF-16 で 31 文字を超える名前、`: \ / ? * [ ]` を含む名前、アポストロフィで始まるか終わる名前、大文字小文字を畳み込んだ結果がほかのシート名と一致する名前に対して `StatusCode.InvalidSheetName` で失敗します。既定を含む `win-*` プロファイルでは、大文字小文字を問わず `History` も拒否され、`mac-*` プロファイルは受け付けます。`ws.insertRows()`、`ws.deleteRows()`、`ws.insertColumns()`、`ws.deleteColumns()` は、データテーブル、従来の配列ブロック、ピボットテーブルを横切る場合と、それらやテーブルをグリッドの端の外へ押し出す場合に、`StatusCode.PreconditionFailed` で失敗します。
+`wb.addSheet()` と `ws.rename()` は、空の名前、UTF-16 で 31 文字を超える名前、`: \ / ? * [ ]` を含む名前、アポストロフィで始まるか終わる名前に対して `StatusCode.InvalidSheetName` で失敗し、大文字小文字を畳み込んだ結果がほかのシート名と一致する名前に対して `StatusCode.AlreadyExists` で失敗します。既定を含む `win-*` プロファイルでは、大文字小文字を問わず `History` も拒否され、`mac-*` プロファイルは受け付けます。`ws.insertRows()`、`ws.deleteRows()`、`ws.insertColumns()`、`ws.deleteColumns()` は、データテーブル、従来の配列ブロック、ピボットテーブルを横切る場合と、それらやテーブルをグリッドの端の外へ押し出す場合に、`StatusCode.PreconditionFailed` で失敗します。
 
 ワークシートの印刷設定は `ws.updatePageSetup()`、`ws.updatePageMargins()`、`ws.updatePrintOptions()`、`ws.updateHeaderFooter()`、`ws.setPrintArea()`、`ws.setPrintTitles()`、`ws.setRowBreak()`、`ws.setColumnBreak()` で組み立てます。`setPrintTitles({ rows, columns })` は軸ごとに `Span` か `'1:2'` のような A1 文字列を受け取り、`null` で印刷タイトルを削除します。`setRowBreak(row, input)` と `setColumnBreak(col, input)` はその位置の改ページを置き換え、`null` で削除します。`*Xml` の getter と setter は、モデル化されていない断片を読み書きし、`null` を渡すとその断片を削除します。ヘッダー／フッターの入力はデコード済みの Excel のセクション文字列を使うため、アンパサンドそのものは `&&` と書きます。
 

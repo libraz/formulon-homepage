@@ -102,7 +102,7 @@ These are the `code` of the thrown `FormulonError`, written as `StatusCode` memb
 | `SheetIndexOutOfRange` (10) | A sheet index is past the last sheet. |
 | `AlreadyExists` (7) | A sheet, defined name, table, table style, cell style, person, threaded comment, slicer, protected range, pivot cache id, pivot field or pivot item takes a name or id that is already in use. |
 | `PreconditionFailed` (9) | The last sheet or the only visible sheet would be removed or hidden, a hidden sheet would become the active one, a table or PivotTable range overlaps another object, a pivot cache that a PivotTable uses would be removed; a row or column insert or delete cuts through a data table, a legacy array block, or a PivotTable, or would push one of them or a table past the grid edge; a cell write targets a data table's result range. |
-| `InvalidSheetName` (11) | A sheet name is empty, too long, contains a forbidden character, begins or ends with an apostrophe, or collides with another name under case folding; under `win-*` profiles, `History` in any case. |
+| `InvalidSheetName` (11) | A sheet name is empty, too long, contains a forbidden character, or begins or ends with an apostrophe; under `win-*` profiles, `History` in any case. |
 | `IoSheetCorrupt` (5012) | A loaded `.xlsx` or `.xlsb` carries a sheet name that begins or ends with an apostrophe. |
 | `IoFileTooLarge` (5002) | A size read from a file exceeds its load bound, such as a pivot cache above 2^25 record slots. |
 | `GraphRecalcReentrant` (4005) | A `Workbook` method is called from its own iterative progress callback; the JS packages throw it as a `FormulonError` and change nothing. |
