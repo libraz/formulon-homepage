@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "869cb135f454a172ab250d9c1af3fd6703f97d3c",
+    "commit": "1c629011f795c5464be8d9d702dbbbbcff52cf37",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -3506,14 +3506,6 @@
         "summary": "Inserts columns into the table, as ListColumns.Add does.",
         "family": "table",
         "ledger": "table_columns.insert"
-      },
-      {
-        "name": "table.setColumnTotals",
-        "owner": "Table",
-        "signature": "setColumnTotals(column: number, totals: TableColumnTotalsInput): void",
-        "summary": "Sets column `column`'s totals-row function and label.",
-        "family": "table",
-        "ledger": "table_column_totals.set"
       },
       {
         "name": "table.getAutoFilter",
@@ -7752,8 +7744,8 @@
       {
         "name": "table.update",
         "owner": "Table",
-        "signature": "update(*, range: Union[SheetRect, CellRect, str, Unchanged] = UNCHANGED, header_row: Union[bool, Unchanged] = UNCHANGED, totals_row: Union[bool, Unchanged] = UNCHANGED) -> None",
-        "summary": "Update the table's range and header / totals rows; an omitted argument keeps its setting.",
+        "signature": "update(*, range: Union[SheetRect, CellRect, str, Unchanged] = UNCHANGED, header_row: Union[bool, Unchanged] = UNCHANGED, totals_row: Union[bool, Unchanged] = UNCHANGED, columns: Union[Sequence[Union[TableColumnPatch, TableColumn]], Unchanged] = UNCHANGED) -> None",
+        "summary": "Update the table's range, header / totals rows and columns; an omitted argument keeps its setting.",
         "family": "table",
         "ledger": "table.update"
       },
@@ -7804,14 +7796,6 @@
         "summary": "Insert columns into the table, as ListColumns.Add does.",
         "family": "table",
         "ledger": "table_columns.insert"
-      },
-      {
-        "name": "table.set_column_totals",
-        "owner": "Table",
-        "signature": "set_column_totals(column: int, totals: Union[TableColumnTotalsInput, TableColumn]) -> None",
-        "summary": "Set column `column`'s totals-row function, label and formula from a record.",
-        "family": "table",
-        "ledger": "table_column_totals.set"
       },
       {
         "name": "table.get_auto_filter",
@@ -9905,13 +9889,6 @@
         "summary": "Renames column `column_index` (0-based) of table `table_index`, as typing over its header cell does.",
         "family": "rows-columns",
         "ledger": "table_column.rename"
-      },
-      {
-        "name": "fm_sheet_set_table_column_totals",
-        "signature": "fm_status_t fm_sheet_set_table_column_totals(fm_workbook_t* wb, size_t sheet_index, size_t table_index, size_t column_index, int32_t function, const char* label, const char* formula)",
-        "summary": "Sets column `column_index`'s totals-row function and label.",
-        "family": "rows-columns",
-        "ledger": "table_column_totals.set"
       },
       {
         "name": "fm_sheet_get_column_layout_count",
@@ -13718,35 +13695,45 @@
             "name": "totalsRowFormula",
             "type": "string | null",
             "summary": "The formula of the `custom` totals-row function, leading `=` included; `null` for any other function."
+          },
+          {
+            "name": "calculatedFormula",
+            "type": "string | null",
+            "summary": "The column's calculated-column formula as it reads in the first data row, leading `=` included (`=[@Qty]*10`); `null` when the column has none."
           }
         ],
         "ledger": "record.table_column"
       },
       {
-        "name": "TableColumnTotalsInput",
-        "kind": "interface",
-        "signature": "interface TableColumnTotalsInput",
-        "summary": "Totals-row settings of one table column (`Table.setColumnTotals`); the `totalsRow*` keys are the ones of `TableColumn`.",
+        "name": "TableColumnPatch",
+        "kind": "type",
+        "signature": "type TableColumnPatch = Patch<Omit<TableColumn, 'name'>, 'totalsRowFunction' | 'totalsRowLabel' | 'totalsRowFormula' | 'calculatedFormula'>",
+        "summary": "One element of `TablePatch.columns`: a partial `TableColumn`.",
         "family": "tables",
-        "anchor": "type-tablecolumntotalsinput",
+        "anchor": "type-tablecolumnpatch",
         "fields": [
           {
             "name": "totalsRowFunction?",
-            "type": "TableTotalsRowFunction",
-            "summary": "The totals-row function of the column; defaults to `TableTotalsRowFunction.None`."
+            "type": "TableTotalsRowFunction | null",
+            "summary": "The function the column's totals-row cell applies; the none member when the column has no totals-row function."
           },
           {
             "name": "totalsRowLabel?",
             "type": "string | null",
-            "summary": "The totals-row label text; an omitted or `null` value means no label, and an empty string is rejected."
+            "summary": "The column's totals-row label text; `null` when the column has none."
           },
           {
             "name": "totalsRowFormula?",
             "type": "string | null",
-            "summary": "The totals-row formula for `TableTotalsRowFunction.Custom`, required with it; an omitted or `null` value means none, and an empty string is rejected."
+            "summary": "The formula of the `custom` totals-row function, leading `=` included; `null` for any other function."
+          },
+          {
+            "name": "calculatedFormula?",
+            "type": "string | null",
+            "summary": "The column's calculated-column formula as it reads in the first data row, leading `=` included (`=[@Qty]*10`); `null` when the column has none."
           }
         ],
-        "ledger": "record.table_column_totals_input"
+        "ledger": "record.table_column_patch"
       },
       {
         "name": "TableInput",
@@ -13836,6 +13823,11 @@
             "name": "totalsRow?",
             "type": "boolean",
             "summary": "Turns the totals row on or off, growing or shrinking the table by one row; with `range` in the same patch the range is final and only the flag flips."
+          },
+          {
+            "name": "columns?",
+            "type": "readonly TableColumnPatch[]",
+            "summary": "Per-column changes, applied after the range, header and totals rows: element i patches column i."
           }
         ],
         "ledger": "record.table_patch"
@@ -29653,35 +29645,45 @@
             "name": "totals_row_formula",
             "type": "Optional[str] = None",
             "summary": "The formula of the `custom` totals-row function, leading `=` included; `None` for any other function."
+          },
+          {
+            "name": "calculated_formula",
+            "type": "Optional[str] = None",
+            "summary": "The column's calculated-column formula as it reads in the first data row, leading `=` included (`=[@Qty]*10`); `None` when the column has none."
           }
         ],
         "ledger": "record.table_column"
       },
       {
-        "name": "TableColumnTotalsInput",
-        "kind": "dataclass",
-        "signature": "@dataclass class TableColumnTotalsInput",
-        "summary": "The totals-row entry `Table.set_column_totals` writes for one column.",
+        "name": "TableColumnPatch",
+        "kind": "typeddict",
+        "signature": "class TableColumnPatch(TypedDict, total=False)",
+        "summary": "One element of `Table.update`'s `columns`, a partial `TableColumn`.",
         "family": "tables",
-        "anchor": "type-tablecolumntotalsinput",
+        "anchor": "type-tablecolumnpatch",
         "fields": [
           {
             "name": "totals_row_function",
-            "type": "TableTotalsRowFunction = TableTotalsRowFunction.NONE",
-            "summary": "The totals-row function of the column; defaults to the none member."
+            "type": "Optional[TableTotalsRowFunction]",
+            "summary": "The function the column's totals-row cell applies; `None` is the none member."
           },
           {
             "name": "totals_row_label",
-            "type": "Optional[str] = None",
-            "summary": "The totals-row label text; an omitted or `None` value means no label, and an empty string is rejected."
+            "type": "Optional[str]",
+            "summary": "The totals-row label text."
           },
           {
             "name": "totals_row_formula",
-            "type": "Optional[str] = None",
-            "summary": "The totals-row formula for the custom function, required with it; an omitted or `None` value means none, and an empty string is rejected."
+            "type": "Optional[str]",
+            "summary": "The formula of the `custom` totals-row function, with or without a leading `=`."
+          },
+          {
+            "name": "calculated_formula",
+            "type": "Optional[str]",
+            "summary": "The column's calculated-column formula, with or without a leading `=`, as entered in the first data row (`[@Qty]*10` binds to this table). The mark is the state: a formula that differs from the column's mark (after binding and normalizing) marks the column and fills every data cell, constants included, with it moved to its row; the same formula changes nothing and refills nothing; `None` removes the mark and leaves the cells; a table with no data row only takes the mark."
           }
         ],
-        "ledger": "record.table_column_totals_input"
+        "ledger": "record.table_column_patch"
       },
       {
         "name": "TableInput",
@@ -43224,9 +43226,65 @@
             "name": "totals_row_formula",
             "type": "const char*",
             "summary": "The formula of the custom totals-row function with its leading `=`, spelled as at the column's totals cell inside the table (such as `=SUBTOTAL(109,[Qty])`); `NULL` for any other function."
+          },
+          {
+            "name": "calculated_formula",
+            "type": "const char*",
+            "summary": "The calculated-column formula with its leading `=`, spelled as in the column's first data row inside the table (such as `=[@Qty]*10`); `NULL` when the column has none."
           }
         ],
         "ledger": "record.table_column"
+      },
+      {
+        "name": "fm_table_column_patch_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_table_column_patch_t",
+        "summary": "A partial update of one table column (an entry of `fm_table_patch_t::columns`), with the fields of `fm_table_column_info_t` a column's settings are read through.",
+        "family": "tables",
+        "anchor": "type-fm_table_column_patch_t",
+        "fields": [
+          {
+            "name": "totals_row_function_op",
+            "type": "fm_patch_op_t",
+            "summary": "The operation applied to the totals-row function: keep it, set `totals_row_function`, or clear it to `FM_TABLE_TOTALS_ROW_FUNCTION_NONE`."
+          },
+          {
+            "name": "totals_row_function",
+            "type": "int32_t",
+            "summary": "The totals-row function to set, an `fm_table_totals_row_function_t`."
+          },
+          {
+            "name": "totals_row_label_op",
+            "type": "fm_patch_op_t",
+            "summary": "The operation applied to the totals-row label."
+          },
+          {
+            "name": "totals_row_label",
+            "type": "const char*",
+            "summary": "The totals-row label to set."
+          },
+          {
+            "name": "totals_row_formula_op",
+            "type": "fm_patch_op_t",
+            "summary": "The operation applied to the formula of the custom totals-row function."
+          },
+          {
+            "name": "totals_row_formula",
+            "type": "const char*",
+            "summary": "The formula to set, with or without one leading `=`; structured references bind as `fm_sheet_set_formula` binds them at the column's totals cell (`SUBTOTAL(109,[Qty])` stores `SUBTOTAL(109,Table[Qty])`)."
+          },
+          {
+            "name": "calculated_formula_op",
+            "type": "fm_patch_op_t",
+            "summary": "The operation applied to the calculated-column formula: keep it, set `calculated_formula`, or clear the mark (the cells keep what they hold)."
+          },
+          {
+            "name": "calculated_formula",
+            "type": "const char*",
+            "summary": "The calculated-column formula to set, with or without one leading `=`, as entered in the column's first data row (`[@Qty]` binds to this table)."
+          }
+        ],
+        "ledger": "record.table_column_patch"
       },
       {
         "name": "fm_table_info_t",
@@ -43298,7 +43356,7 @@
         "name": "fm_table_patch_t",
         "kind": "struct",
         "signature": "typedef struct { … } fm_table_patch_t",
-        "summary": "Partial update of a table's range and header / totals rows (`fm_sheet_update_table`).",
+        "summary": "Partial update of a table's range, header / totals rows and columns (`fm_sheet_update_table`).",
         "family": "tables",
         "anchor": "type-fm_table_patch_t",
         "fields": [
@@ -43336,6 +43394,21 @@
             "name": "totals_row",
             "type": "int32_t",
             "summary": "Turns the totals row on (1) or off (0), growing or shrinking the table by one row; with `range` in the same patch only the flag flips."
+          },
+          {
+            "name": "columns_op",
+            "type": "fm_patch_op_t",
+            "summary": "The operation applied to `columns`: keep the columns as they are, or apply the entries of `columns`; it cannot be cleared."
+          },
+          {
+            "name": "columns",
+            "type": "const fm_table_column_patch_t*",
+            "summary": "The `columns_count` column patches `columns_op` `SET` applies: entry i patches column i, so the array may be shorter than the table's column count and an entry with every op `KEEP` changes nothing; `NULL` with a zero count."
+          },
+          {
+            "name": "columns_count",
+            "type": "uint32_t",
+            "summary": "The number of entries of `columns`; more than the table has columns is `FM_STATUS_INDEX_OUT_OF_RANGE` (13)."
           }
         ],
         "ledger": "record.table_patch"

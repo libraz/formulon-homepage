@@ -363,7 +363,7 @@ with formulon.Workbook.create_default() as wb:
     print(table.get_style_options().style_name)  # None
 ```
 
-A Python add or set that takes a record takes a dataclass (`ws.set_auto_filter(AutoFilterInput("A1:C9"))`, `ws.add_chart(ChartInput(type=ChartPlotType.BAR, range="A1:B5"))`, `cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B5"))`), and the record a getter returns is accepted in its place. An `update_*` method takes its keys keyword-only. `set_theme_colors`, `set_theme_script_font`, `set_cell_phonetic_properties`, `set_selection`, `set_column_totals`, `set_source` on a chart and `set_field_date_group` follow the same shape.
+A Python add or set that takes a record takes a dataclass (`ws.set_auto_filter(AutoFilterInput("A1:C9"))`, `ws.add_chart(ChartInput(type=ChartPlotType.BAR, range="A1:B5"))`, `cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B5"))`), and the record a getter returns is accepted in its place. An `update_*` method takes its keys keyword-only. `set_theme_colors`, `set_theme_script_font`, `set_cell_phonetic_properties`, `set_selection`, `set_source` on a chart and `set_field_date_group` follow the same shape.
 
 ## Lookups: null or NotFound
 

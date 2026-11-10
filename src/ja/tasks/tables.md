@@ -96,7 +96,7 @@ with Workbook.create_default() as wb:
 
 ## 集計行を追加する
 
-`table.update({ totalsRow: true })`（Python は `update(totals_row=True)`）は、テーブルの下に 1 行を加え、範囲を 1 行広げます。追加直後の集計行は空で、`setColumnTotals(column, ...)` で列ごとに集計関数かラベルを設定します。組み込みの集計関数は 1xx 番台のコードを使った `SUBTOTAL` として書かれるので、フィルターで非表示になった行は集計から外れます。
+`table.update({ totalsRow: true })`（Python は `update(totals_row=True)`）は、テーブルの下に 1 行を加え、範囲を 1 行広げます。追加直後の集計行は空で、同じパッチの `columns` で列ごとに集計関数かラベルを設定します。`columns` の i 番目の要素が i 番目の列に対応し、省略したキーはその列の設定のまま変わりません。組み込みの集計関数は 1xx 番台のコードを使った `SUBTOTAL` として書かれるので、フィルターで非表示になった行は集計から外れます。
 
 ::: code-group
 
@@ -110,9 +110,10 @@ try {
   ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
   const table = ws.addTable({ range: 'A1:B3', name: 'Sales', columns: ['Region', 'Sales'] })
 
-  table.update({ totalsRow: true })
-  table.setColumnTotals(0, { totalsRowLabel: 'Total' })
-  table.setColumnTotals(1, { totalsRowFunction: TableTotalsRowFunction.Sum })
+  table.update({
+    totalsRow: true,
+    columns: [{ totalsRowLabel: 'Total' }, { totalsRowFunction: TableTotalsRowFunction.Sum }]
+  })
 
   console.log(JSON.stringify(ws.getValues('A4:B4'))) // [["Total",210]]
   console.log(ws.getFormula('B4')) // =SUBTOTAL(109,[Sales])
@@ -122,16 +123,20 @@ try {
 ```
 
 ```python run [Python]
-from formulon import TableColumnTotalsInput, TableInput, TableTotalsRowFunction, Workbook
+from formulon import TableColumnPatch, TableInput, TableTotalsRowFunction, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
     table = ws.add_table(TableInput(range="A1:B3", name="Sales", columns=["Region", "Sales"]))
 
-    table.update(totals_row=True)
-    table.set_column_totals(0, TableColumnTotalsInput(totals_row_label="Total"))
-    table.set_column_totals(1, TableColumnTotalsInput(totals_row_function=TableTotalsRowFunction.SUM))
+    table.update(
+        totals_row=True,
+        columns=[
+            TableColumnPatch(totals_row_label="Total"),
+            TableColumnPatch(totals_row_function=TableTotalsRowFunction.SUM),
+        ],
+    )
 
     print(ws["A4:B4"])  # [['Total', 210.0]]
     print(ws.get_formula("B4"))  # =SUBTOTAL(109,[Sales])
@@ -139,11 +144,15 @@ with Workbook.create_default() as wb:
 
 :::
 
-集計行を追加するには、テーブルのすぐ下の行が空いている必要があります。空いていなければ `StatusCode.PreconditionFailed` が送出され、何も変わりません。`update({ totalsRow: false })` で集計行を取り除けます。
+テーブルの列の下にあるセルは、集計行の分だけ 1 行下へ移動します。テーブルの下で、結合、別のテーブル、ピボットテーブル、複数セルの配列数式、データテーブルがそれらの列をまたいでいる場合は何も移動せず、すぐ下の行が空いている必要があります。空いていなければ `StatusCode.PreconditionFailed` が送出され、何も変わりません。`update({ totalsRow: false })` で集計行を取り除けます。
+
+`columns` はテーブルの列数より短くてもかまいません。`{}` を渡した列は変わりません。列数より長い配列は `StatusCode.IndexOutOfRange` になります。設定を消すには `null`（Python は `None`）を指定します。`TableTotalsRowFunction.Custom` には空でない `totalsRowFormula` が必要で、それ以外の関数を指定すると数式は消えます。列名はパッチでは変えられないので、`table.renameColumn` を使います。
+
+集計行のセルに書き込むと、Excel と同じ規則で列の設定が変わります。文字列や数値はラベルになります。列を対象にした、エンジン自身が書く 1xx 番台の `SUBTOTAL` の数式はその関数になります。それ以外の数式は（`=5` も含めて）その数式を持つ `Custom` になり、セルを空にすると関数は `None` になります。
 
 ## テーブルのサイズを変える
 
-テーブルのすぐ下に書き込んでも、テーブルは広がりません。`table.update({ range })` で新しい矩形を指定します。見出し行の位置は変わりません。テーブルの内側に `insertRows` で行を挿入した場合もテーブルは広がります。
+テーブルのすぐ下に書き込んでも、テーブルは広がりません。`table.update({ range })` で新しい矩形を指定します。見出し行の位置は変わりません。下や横のセルをずらしながら行や列を挿入するには、[`insertRows` と `insertColumns`](#insert-rows-and-columns) を使います。
 
 ::: code-group
 
@@ -184,6 +193,251 @@ with Workbook.create_default() as wb:
     table.update(range="A1:B4")
     print(ws["D1"])  # 260.0
     print(table.get_properties().range.rect.last_row)  # 3
+```
+
+:::
+
+## テーブルに行と列を挿入する {#insert-rows-and-columns}
+
+`table.insertRows(first?, last?)`（Python は `insert_rows`）は、Excel のテーブル行の挿入と同じようにデータ行を挿入します。下に動くのはテーブルの列にあるセルだけで、テーブルは挿入した分だけ広がり、構造化参照、AutoFilter、集計行も追従します。`first` と `last` はシートの行番号ではなく、データ行の中での 0 始まりの位置です。引数を省くと 1 行を末尾に追加し、集計行があればその上に入ります。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
+  const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
+  table.update({ totalsRow: true }) // the totals row is row 4
+  ws.setFormula('D1', '=SUBTOTAL(109,Sales[Sales])')
+
+  table.insertRows()
+  ws.setValues('A4', [['North', 50]])
+
+  const props = table.getProperties()
+  console.log(props.totalsRow, props.range.rect.lastRow) // true 4
+  console.log(ws.getValue('D1')) // 260
+} finally {
+  wb.dispose()
+}
+```
+
+```python run [Python]
+from formulon import TableInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
+    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
+    table.update(totals_row=True)  # the totals row is row 4
+    ws.set_formula("D1", "=SUBTOTAL(109,Sales[Sales])")
+
+    table.insert_rows()
+    ws["A4:B4"] = [["North", 50]]
+
+    props = table.get_properties()
+    print(props.totals_row, props.range.rect.last_row)  # True 4
+    print(ws["D1"])  # 260.0
+```
+
+:::
+
+途中に挿入すると挿入位置より下の行が移動し、それらを指していた数式は、A1 形式の番地でも構造化参照でも追従します。テーブルの列の外にあるセルは動きません。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
+  const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
+  ws.setFormula('D1', '=SUM(Sales[Sales])')
+  ws.setFormula('D2', '=B3')
+  ws.setFormula('D3', '=SUM(B2:B3)')
+
+  table.insertRows(1, 2) // two data rows before "West"
+  ws.setValues('A3', [['North', 50], ['South', 40]])
+
+  console.log(ws.getFormula('D2'), ws.getValue('D2')) // =B5 90
+  console.log(ws.getFormula('D3'), ws.getValue('D3')) // =SUM(B2:B5) 300
+  console.log(ws.getValue('D1')) // 300
+} finally {
+  wb.dispose()
+}
+```
+
+```python run [Python]
+from formulon import TableInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
+    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
+    ws.set_formula("D1", "=SUM(Sales[Sales])")
+    ws.set_formula("D2", "=B3")
+    ws.set_formula("D3", "=SUM(B2:B3)")
+
+    table.insert_rows(1, 2)  # two data rows before "West"
+    ws["A3:B4"] = [["North", 50], ["South", 40]]
+
+    print(ws.get_formula("D2"), ws["D2"])  # =B5 90.0
+    print(ws.get_formula("D3"), ws["D3"])  # =SUM(B2:B5) 300.0
+    print(ws["D1"])  # 300.0
+```
+
+:::
+
+新しい行は空白です。例外は計算列で、新しい行にも列の数式が入ります。`update` で列に `calculatedFormula` を指定するとその列は計算列になり、`getProperties().columns[i].calculatedFormula` で読み返せます。新しい 1 行に入力した数式は列全体には広がらないので、Excel の自動入力と同じ動作が必要なら、ホスト側で列の数式を設定します。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Item', 'Qty', 'Price', 'Total'], ['Pen', 2, 1.5, null], ['Ink', 1, 4, null]])
+  const table = ws.addTable({ range: 'A1:D3', name: 'Orders' })
+  table.update({ columns: [{}, {}, {}, { calculatedFormula: '=[@Qty]*[@Price]' }] })
+  console.log(ws.getValue('D2'), ws.getValue('D3')) // 3 4
+
+  table.insertRows()
+  ws.setValues('A4', [['Pad', 3, 2]])
+
+  console.log(ws.getFormula('D4'), ws.getValue('D4')) // =[@Qty]*[@Price] 6
+  console.log(table.getProperties().columns[3].calculatedFormula) // =[@Qty]*[@Price]
+} finally {
+  wb.dispose()
+}
+```
+
+```python run [Python]
+from formulon import TableColumnPatch, TableInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:D3"] = [["Item", "Qty", "Price", "Total"], ["Pen", 2, 1.5, None], ["Ink", 1, 4, None]]
+    table = ws.add_table(TableInput(range="A1:D3", name="Orders"))
+    table.update(columns=[{}, {}, {}, TableColumnPatch(calculated_formula="=[@Qty]*[@Price]")])
+    print(ws["D2"], ws["D3"])  # 3.0 4.0
+
+    table.insert_rows()
+    ws["A4:C4"] = [["Pad", 3, 2]]
+
+    print(ws.get_formula("D4"), ws["D4"])  # =[@Qty]*[@Price] 6.0
+    print(table.get_properties().columns[3].calculated_formula)  # =[@Qty]*[@Price]
+```
+
+:::
+
+列の現在の数式と異なる `calculatedFormula` を指定すると、定数も含めてすべてのデータセルに数式が入ります。同じ数式をもう一度指定しても何も変わらないので、列に入力した定数はそのまま残ります。`null`（Python は `None`）を指定すると計算列の指定が外れ、セルの内容はそのまま残ります。
+
+`table.insertColumns(first?, last?)` も同じようにテーブルの列を挿入します。`first` と `last` はテーブルの列の中での位置で、引数を省くと最後の列の後ろに 1 列を追加します。新しい列の名前は左隣の列から決まり（`Q2` なら `Q3`）、決まらなければプロファイルの `Column<N>` になります。名前は見出しのセルにも書き込まれます。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
+  const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
+  ws.setFormula('E1', '=SUM(Sales[Sales])')
+  ws.setFormula('E2', '=SUM(B2:B3)')
+
+  table.insertColumns(1)
+  ws.setValues('B2', [['Q1'], ['Q2']])
+
+  console.log(JSON.stringify(ws.getValues('A1:C1'))) // [["Region","Column1","Sales"]]
+  console.log(ws.getFormula('F2'), ws.getValue('F1')) // =SUM(C2:C3) 210
+  console.log(table.getProperties().columns.map((c) => c.name).join()) // Region,Column1,Sales
+} finally {
+  wb.dispose()
+}
+```
+
+```python run [Python]
+from formulon import TableInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
+    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
+    ws.set_formula("E1", "=SUM(Sales[Sales])")
+    ws.set_formula("E2", "=SUM(B2:B3)")
+
+    table.insert_columns(1)
+    ws["B2:B3"] = [["Q1"], ["Q2"]]
+
+    print(ws["A1:C1"])  # [['Region', 'Column1', 'Sales']]
+    print(ws.get_formula("F2"), ws["F1"])  # =SUM(C2:C3) 210.0
+    print(",".join(c.name for c in table.get_properties().columns))  # Region,Column1,Sales
+```
+
+:::
+
+E 列の数式はテーブルの行の右側にあったので、行と一緒に F 列へ移動しています。
+
+`first` がテーブルの末尾を越える場合、`last` が `first` より前の場合、`first` なしで `last` を渡した場合は `StatusCode.InvalidArgument` が送出されます。小数の位置は `RangeError`（Python は `TypeError`）です。値、配列数式、テーブル自身をシートの最終行より先に押し出す挿入や、ピボットテーブルやデータテーブルを分断する挿入は `StatusCode.PreconditionFailed` を送出し、何も変えません。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon, { StatusCode, enumName } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
+  const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
+
+  for (const attempt of [() => table.insertRows(5), () => table.insertRows(1.5)]) {
+    try {
+      attempt()
+    } catch (e) {
+      console.log(e instanceof formulon.FormulonError ? enumName(StatusCode, e.code) : e.name)
+    }
+  }
+  console.log(table.getProperties().range.rect.lastRow)
+} finally {
+  wb.dispose()
+}
+// InvalidArgument
+// RangeError
+// 2
+```
+
+```python run [Python]
+from formulon import InvalidArgumentError, TableInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
+    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
+
+    for attempt in (lambda: table.insert_rows(5), lambda: table.insert_rows(1.5)):
+        try:
+            attempt()
+        except (InvalidArgumentError, TypeError) as e:
+            print(type(e).__name__)
+    print(table.get_properties().range.rect.last_row)
+# InvalidArgumentError
+# TypeError
+# 2
 ```
 
 :::
@@ -241,4 +495,4 @@ with Workbook.create_default() as wb:
 
 - [ワークブック操作](/ja/workbook/operations): テーブルのすべてのオプション。
 - [名前を定義する](/ja/tasks/names): 数式で使えるもう 1 種類の名前。
-- [WASM API](/ja/api/wasm#tables) と [Python API](/ja/api/python#tables): テーブルのメンバー。
+- [WASM API](/ja/api/wasm#tables) と [Python API](/ja/api/python#tables): テーブルのメンバーと [`Table` ハンドル](/ja/api/wasm#table-handle)（[Python](/ja/api/python#table-handle)）。

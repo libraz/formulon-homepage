@@ -363,7 +363,7 @@ with formulon.Workbook.create_default() as wb:
     print(table.get_style_options().style_name)  # None
 ```
 
-Python でレコードを取る add や set は dataclass を取り（`ws.set_auto_filter(AutoFilterInput("A1:C9"))`、`ws.add_chart(ChartInput(type=ChartPlotType.BAR, range="A1:B5"))`、`cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B5"))`）、ゲッターが返すレコードも代わりに渡せます。`update_*` はキーをキーワード専用で取ります。`set_theme_colors`、`set_theme_script_font`、`set_cell_phonetic_properties`、`set_selection`、`set_column_totals`、グラフの `set_source`、`set_field_date_group` も同じ形です。
+Python でレコードを取る add や set は dataclass を取り（`ws.set_auto_filter(AutoFilterInput("A1:C9"))`、`ws.add_chart(ChartInput(type=ChartPlotType.BAR, range="A1:B5"))`、`cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B5"))`）、ゲッターが返すレコードも代わりに渡せます。`update_*` はキーをキーワード専用で取ります。`set_theme_colors`、`set_theme_script_font`、`set_cell_phonetic_properties`、`set_selection`、グラフの `set_source`、`set_field_date_group` も同じ形です。
 
 ## 検索: null か NotFound か
 

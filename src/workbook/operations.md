@@ -236,7 +236,7 @@ with Workbook.create_default() as wb:
 - `wb.setDefinedName({ name, formula, scope, comment, hidden })` writes one name. `scope` is a `SheetRef` (an index, a name, or a `Sheet`) for a name local to that sheet; an omitted or `null` `scope` is workbook scope. A defined-name formula is accepted with or without a leading `=` and read back with it; a formula that starts with `==` is rejected with `StatusCode.ParserUnexpectedToken`, and an empty formula with `StatusCode.InvalidArgument` (remove a name with `wb.removeDefinedName(name, scope?)`). `wb.listDefinedNames()` enumerates names with their `scope` (`null` for workbook scope, otherwise the index of the sheet the name is local to), and `wb.getDefinedName(name, scope?)` returns one or `null`; `scope` takes the same values as on `setDefinedName`. Python uses `set_defined_name(DefinedNameInput(...))`, `list_defined_names()`, and `get_defined_name(name, scope=None)`.
 - `comment` and `hidden` are part of the same record. Names compare by Unicode simple case folding, so `Budget` and `BUDGET` are the same name, and a formula's `=ä` resolves a name `Ä`; every named collection (tables, table and cell styles, protected ranges, pivots, slicers and people included) follows the same rule. Writing a name that already exists in that scope replaces it as a whole, so an omitted `comment` or `hidden` returns to its default (no comment, visible); pass the attributes again when only the formula changes.
 - `ws.listMerges()` lists every merge on a sheet. `ws.removeMerge(range)` removes each merge that overlaps the range (`'A1:B2'` also works) and throws `StatusCode.NotFound` when none does, and `ws.clearMerges()` removes all of them.
-- `ws.setHyperlink(cell, link)` (Python `set_hyperlink`) sets the hyperlink of a cell and replaces the one already there; `null` removes it and does nothing when there is none. A hyperlink takes a URL as `target`, or a `null` `target` and an A1 `location` for a destination inside the workbook. `ws.listHyperlinks()` reads them back (each with its `range`, and an empty `target` for an in-workbook link); `ws.setHyperlink(row, col, null)` (or `setHyperlink('A6', null)`) removes one, and `ws.clearHyperlinks()` removes them all (`clear*` does nothing when there is nothing to clear).
+- `ws.setHyperlink(cell, link)` (Python `set_hyperlink`) sets a hyperlink anchored at the cell. A link already anchored there that covers exactly the same range is replaced; otherwise the new link is added and the others stay. `null` removes every link anchored at the cell and does nothing when there is none. A hyperlink takes a URL as `target`, or a `null` `target` and an A1 `location` for a destination inside the workbook. `ws.listHyperlinks()` reads them back (each with its `range`, and a `null` `target` for an in-workbook link), `ws.getHyperlink(cell)` reads the first one anchored at the cell, `ws.setHyperlink(row, col, null)` (or `setHyperlink('A6', null)`) removes the ones anchored at a cell, and `ws.clearHyperlinks()` removes them all (`clear*` does nothing when there is nothing to clear). `ws.removeHyperlinkAt(index)` removes one link and `ws.insertHyperlinkAt(index, link)` puts one in at a position (Python `remove_hyperlink_at`, `insert_hyperlink_at`); `index` is the position in the order `listHyperlinks()` returns.
 - `ws.setRowHidden()` / `setColumnHidden()` and `setRowOutline()` / `setColumnOutline()` take an inclusive span `(first, last, ...)` and change layout only. The outline level runs from 0 to 7, the deepest Excel stores; a higher level fails with `StatusCode.InvalidArgument`. Ordinary formulas still read hidden rows, as `SUM` does above; `SUBTOTAL` 101–111 skips them.
 - `ws.setRowCollapsed()` / `setColumnCollapsed()` (Python: `set_row_collapsed()` / `set_column_collapsed()`) set the `collapsed` flag on the row or column that summarises an outline group, and `ws.listRowOverrides()` / `ws.listColumnOverrides()` report it. `<sheetFormatPr outlineLevelRow outlineLevelCol>` is derived from the deepest row and column levels on every save, XLSX and XLSB, so Excel shows the outline gutter's symbols.
 - `ws.getSheetProtection()` returns the `<sheetProtection>` record, or `null` when the sheet is unprotected. `ws.setSheetProtection(input)` replaces the record as a whole and `ws.setSheetProtection(null)` removes protection; `ws.updateSheetProtection(patch)` changes only the keys it names. The `allow*` flags start from Excel's defaults: selecting locked and unlocked cells is allowed and everything else is not, so `ws.setSheetProtection({ allowFormatCells: true })` protects the sheet and also lets users format cells. The engine stores the flags and does not enforce locks.
@@ -253,7 +253,7 @@ The part-level members (the font, fill, border, number-format and XF tables, dif
 
 `ws.ooxml.setColumnXfIndex()` / `set_column_xf_index()` and `ws.ooxml.setRowXfIndex()` / `set_row_xf_index()` replace the style XF over an inclusive span `(first, last, xfIndex)` or an A1 span (`'B:D'`, `'3:5'`) with the index. `ws.ooxml.getColumnXfIndex(col)` and `getRowXfIndex(row)` read the index back, `null` when there is none. Their `resetColumnXfIndex()` / `resetRowXfIndex()` counterparts remove only that style assignment and retain the span's width or height, hidden, and outline attributes. A later value in an unstyled cell can take the column or row style; a row style wins when both cover the cell.
 
-`ws.ooxml.setCellXfIndex(row, col, 0)` is an explicit Normal style and still wins over row and column styles. `ws.ooxml.resetCellXfIndex()` / `reset_cell_xf_index()` removes that direct assignment so a blank cell can inherit its row or column style again; it keeps the value, formula, and comments, and an absent cell stays absent. A non-blank cell keeps owning the default XF. Use `ws.ooxml.getEffectiveStyle(row, col).source` / `get_effective_style(row, col).source` to distinguish an inherited style from a direct cell assignment.
+`ws.ooxml.setCellXfIndex(row, col, 0)` is an explicit Normal style and still wins over row and column styles. `ws.ooxml.resetCellXfIndex()` / `reset_cell_xf_index()` removes that direct assignment so a blank cell can inherit its row or column style again; it keeps the value, formula, and comments, and an absent cell stays absent. A non-blank cell keeps owning the default XF. `ws.ooxml.getCellXfIndex(cell)` (Python `get_cell_xf_index`) reads a stored cell's own XF index, `0` for a cell without one, and `null` (`None`) only where no cell is stored. Use `ws.ooxml.getEffectiveStyle(row, col).source` / `get_effective_style(row, col).source` to distinguish an inherited style from a direct cell assignment.
 
 `wb.setCellStyle(record)` in JavaScript takes a `CellStyleInput`: `name` is required, and `styleXfIndex`, `builtinId`, `outlineLevel`, `hidden` and `customBuiltin` are optional. The `CellStyle` that `getCellStyle` returns passes back as is. Python uses `wb.set_cell_style(CellStyle(...))` with snake-case fields. The XF identifies a named-style base, not a cell XF. `wb.removeCellStyle(name)` / `remove_cell_style(name)` removes a named style. See [Presentation and geometry](/workbook/presentation) for themes, resolved colors, effective styles, and display text.
 
@@ -330,9 +330,42 @@ WASM, Native Node, and Python can author worksheet tables on a sheet. `ws.addTab
 
 Creating or renaming a table throws `StatusCode.InvalidArgument` for a `displayName` Excel would not accept: a cell address such as `T1`, a name starting with an R1C1 reference such as `R2D2`, `TRUE` or `FALSE`, a leading digit, a space, or a name another table or a defined name already uses. Names compare by Unicode simple case folding, so `Sales` and `SALES` collide. Creating one also refuses a range that overlaps another table, a PivotTable, a data table or a multi-cell array formula, or that cuts through merged cells. Merged cells wholly inside the range are unmerged, as in Excel. Changing a table's `range` refuses the same overlaps and any merged cell in the new range, keeps the first row where it is, and keeps at least one data row under a header row.
 
-`table.name` is the name formulas and `wb.table()` use, and `table.rename('Rev')` changes it. `table.getProperties()` returns a `TableProperties` record with the `headerRow` and `totalsRow` flags (booleans) and each column's `totalsRowFunction`, `totalsRowLabel`, and `totalsRowFormula`; Python's `table.get_properties()` yields the same fields. `table.getStyleOptions()` returns the table's `<tableStyleInfo>` (`styleName`, `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes`) and `table.updateStyleOptions(patch)` changes only the keys it names; `styleName: null` removes the style. `table.renameColumn(column, name)` (Python `rename_column`) renames one column by its 0-based position, as typing over its header cell does, and returns the final name: an empty name takes the profile's `Column<N>`, a duplicate gains the lowest unused number from 2, and structured references to the column follow. `table.update(patch)` changes only the keys the patch names: the `headerRow` / `totalsRow` flags, the names, and `range`, which resizes the table and takes an A1 string or a `SheetRect` on the table's own sheet. `table.update({ totalsRow: true })` (Python `update(totals_row=True)`) adds the totals row below the table: the range grows by one row, the data rows stay, and each column's totals cell is written in the new row. It throws `StatusCode.PreconditionFailed` and changes nothing when the row below holds a cell, a merge, a table, a pivot, an array formula or a data table, or when the table ends on the last row of the grid. `update({ totalsRow: false })` removes the totals row and shrinks the range by one row. A toggle that changes nothing is a no-op, and when the same patch carries `range`, that range is final and `totalsRow` only sets the flag. In Python these are keyword arguments defaulting to `UNCHANGED`. `table.setColumnTotals(column, { totalsRowFunction, totalsRowLabel, totalsRowFormula })` (Python: `set_column_totals(column, TableColumnTotalsInput(...))`) sets one column's totals-row function, with `totalsRowFormula` required for `TableTotalsRowFunction.Custom`; an empty label or formula means none, and the `TableColumn` a read returns passes as is. `totalsRowFunction` is a `TableTotalsRowFunction` (`None` (0), `Sum`, `Min`, `Max`, `Average`, `Count`, `CountNumbers`, `StdDev`, `Var`, `Custom` (9)). While the totals row is shown, the column's totals cell follows: `SUBTOTAL(109,Table[Column])` and the other 1xx codes for a built-in function, the formula for a custom one, else the label as text. `addTable({ totalsRow: true })` takes a `range` that already includes the totals row.
+`table.name` is the name formulas and `wb.table()` use, and `table.rename('Rev')` changes it. `table.getProperties()` returns a `TableProperties` record with the `headerRow` and `totalsRow` flags (booleans) and each column's `totalsRowFunction`, `totalsRowLabel`, `totalsRowFormula`, and `calculatedFormula`; Python's `table.get_properties()` yields the same fields. `table.getStyleOptions()` returns the table's `<tableStyleInfo>` (`styleName`, `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes`) and `table.updateStyleOptions(patch)` changes only the keys it names; `styleName: null` removes the style. `table.renameColumn(column, name)` (Python `rename_column`) renames one column by its 0-based position, as typing over its header cell does, and returns the final name: an empty name takes the profile's `Column<N>`, a duplicate gains the lowest unused number from 2, and structured references to the column follow. `table.update(patch)` changes only the keys the patch names: the `headerRow` / `totalsRow` flags, `columns`, and `range`, which resizes the table and takes an A1 string or a `SheetRect` on the table's own sheet. `table.update({ totalsRow: true })` (Python `update(totals_row=True)`) adds the totals row below the table: the range grows by one row, the data rows stay, and each column's totals cell is written in the new row. The cells below the table's columns move down one row, as `insertCells` with `CellShift.Down` does. When a merge, another table, a pivot, a multi-cell array formula or a data table straddles the table's columns below it, nothing moves and the row directly below is used if it is free; otherwise, or when the table ends on the last row of the grid, the call throws `StatusCode.PreconditionFailed` and changes nothing. `update({ totalsRow: false })` removes the totals row and shrinks the range by one row. A toggle that changes nothing is a no-op, and when the same patch carries `range`, that range is final and `totalsRow` only sets the flag. In Python these are keyword arguments defaulting to `UNCHANGED`. `table.update({ columns })` (Python: `update(columns=[TableColumnPatch(...)])`) patches column `i` with element `i`, through the keys `totalsRowFunction`, `totalsRowLabel`, `totalsRowFormula`, and `calculatedFormula`; an omitted key keeps the setting, `null` clears it, `{}` leaves a column alone, and an array longer than the table throws `StatusCode.IndexOutOfRange`. `TableTotalsRowFunction.Custom` requires a non-empty `totalsRowFormula`, an empty string is `StatusCode.InvalidArgument`, and the `TableColumn` a read returns passes as an element (its `name` is ignored). `totalsRowFunction` is a `TableTotalsRowFunction` (`None` (0), `Sum`, `Min`, `Max`, `Average`, `Count`, `CountNumbers`, `StdDev`, `Var`, `Custom` (9)). While the totals row is shown, the column's totals cell follows: `SUBTOTAL(109,Table[Column])` and the other 1xx codes for a built-in function, the formula for a custom one, else the label as text. Writing to the totals cell updates the column in turn: text or a number becomes the label, the engine's own `SUBTOTAL` 1xx formula becomes that function, any other formula is `Custom`, and clearing the cell sets `None`. [Insert rows and columns into a table](/tasks/tables#insert-rows-and-columns) covers calculated columns. `addTable({ totalsRow: true })` takes a `range` that already includes the totals row.
 
 Passing `name` to `table.update()` (Python: `table.update(name=...)`; C: `fm_sheet_rename_table`) renames the table and rewrites structured references to the old name in cell formulas, defined names, conditional formats, data validations, calculated-column and totals-row formulas, and chart series. A pivot cache sourced from the table follows. A bare table name used as a reference is not rewritten, and the update is all-or-nothing.
+
+`table.insertRows(first?, last?)` and `table.insertColumns(first?, last?)` (Python `insert_rows`, `insert_columns`) insert rows or columns inside a table, as Excel's table row and column insert do. The positions count data rows and table columns, not sheet rows and columns, and with no argument one row is appended above the totals row, or one column after the last. Only the cells of the table's own columns (or rows) move, so data beside the table stays put, while formulas and structured references follow. New rows take the formula of a calculated column; new columns are named from their left neighbour or the profile's `Column<N>`. See [Insert rows and columns into a table](/tasks/tables#insert-rows-and-columns) for the totals-row case and the failures.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
+const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
+ws.setFormula('D1', '=B3')
+table.insertRows(1) // one data row before "West"
+table.insertColumns() // one column after "Sales"
+console.log(ws.getFormula('E1'), JSON.stringify(ws.getValues('A1:C1'))) // =B4 [["Region","Sales","Column1"]]
+```
+
+```python run [Python]
+from formulon import TableInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
+    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
+    ws.set_formula("D1", "=B3")
+    table.insert_rows(1)  # one data row before "West"
+    table.insert_columns()  # one column after "Sales"
+    print(ws.get_formula("E1"), ws["A1:C1"])  # =B4 [['Region', 'Sales', 'Column1']]
+```
+
+:::
 
 Custom table and PivotTable styles are listed with `wb.listTableStyles()`, read by name with `getTableStyle(name)`, added or replaced by name with `setTableStyle(style)`, and removed with `removeTableStyle(name)`. Python uses `list_table_styles()`, `get_table_style()`, `set_table_style()`, and `remove_table_style()`. A style is a name, `table` and `pivot` flags saying which objects may use it (both `true` when omitted), and one `elements` entry per formatted region, `{ type, size?, dxfIndex? }`, where `type` is a `TableStyleElementType` (`WholeTable`, `HeaderRow`, `FirstRowStripe`, and so on), `size` is the stripe band size (1 when omitted), and `dxfIndex` points at a differential format (`null` or omitted lists the region without formatting). `setTableStyle` takes a `TableStyleInput`, and the `TableStyle` that `getTableStyle` returns passes back as is. The name must not be a built-in style name, and each element type may appear once. `getTableStyleDefaults()` / `updateTableStyleDefaults({ tableStyleName, pivotStyleName })` read and write the workbook's default table and PivotTable style names; `null` or an empty string removes one.
 
@@ -370,7 +403,85 @@ Use `ws.validateValue(row, col, value)` / `validate_value()` to check a proposed
 
 ### Hyperlink ranges
 
-A hyperlink covers a range through `link.range`: `ws.setHyperlink('A1', { target, range: 'A1:C1' })` (Python `ws.set_hyperlink('A1', HyperlinkInput(target=..., range='A1:C1'))`) sets one hyperlink over an inclusive rectangle, replacing the one anchored at the key cell. `range` is a `CellRect` or an A1 range that starts at the key cell (any other start is `StatusCode.InvalidArgument`), and an omitted `range` covers the key cell alone. A read-back `Hyperlink` carries its `range` and passes back to the setter as is, and both OOXML and XLSB preserve the full span.
+A hyperlink covers a range through `link.range`: `ws.setHyperlink('A1', { target, range: 'A1:C1' })` (Python `ws.set_hyperlink('A1', HyperlinkInput(target=..., range='A1:C1'))`) sets one hyperlink over an inclusive rectangle. It replaces a link anchored at the key cell only when that link covers the same range; a link with another range is added beside it. `range` is a `CellRect` or an A1 range that starts at the key cell (any other start is `StatusCode.InvalidArgument`), and an omitted `range` covers the key cell alone. A read-back `Hyperlink` carries its `range` and passes back to the setter as is, and both OOXML and XLSB preserve the full span.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+const links = () => ws.listHyperlinks().map((link) => `${link.target} ${wb.formatReference(link.range)}`)
+
+ws.setHyperlink('A1', { target: 'https://a.example' })
+ws.setHyperlink('A1', { target: 'https://b.example' }) // same range: replaced
+ws.setHyperlink('A1', { target: 'https://c.example', range: 'A1:C1' }) // another range: added
+console.log(links()) // [ 'https://b.example A1', 'https://c.example A1:C1' ]
+console.log(ws.getHyperlink('A1').target) // https://b.example
+ws.setHyperlink('A1', null) // removes both
+console.log(ws.listHyperlinks().length) // 0
+```
+
+```python run [Python]
+from formulon import HyperlinkInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+
+    def links():
+        return [f"{link.target} {wb.format_reference(link.range)}" for link in ws.list_hyperlinks()]
+
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://a.example"))
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://b.example"))  # same range: replaced
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://c.example", range="A1:C1"))  # another range: added
+    print(links())  # ['https://b.example A1', 'https://c.example A1:C1']
+    print(ws.get_hyperlink("A1").target)  # https://b.example
+    ws.set_hyperlink("A1", None)  # removes both
+    print(len(ws.list_hyperlinks()))  # 0
+```
+
+:::
+
+To remove one of several links that start at a cell, find its position in `listHyperlinks()` and pass it to `removeHyperlinkAt`. `insertHyperlinkAt(index, link)` replaces nothing, needs `link.range` and appends for an `index` equal to the count, so it puts a removed link back exactly where it was, which is what an undo needs.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setHyperlink('A1', { target: 'https://b.example' })
+ws.setHyperlink('A1', { target: 'https://c.example', range: 'A1:C1' })
+
+const index = ws.listHyperlinks().findIndex((link) => link.target === 'https://c.example')
+const removed = ws.listHyperlinks()[index]
+ws.removeHyperlinkAt(index)
+console.log(ws.listHyperlinks().map((link) => link.target)) // [ 'https://b.example' ]
+ws.insertHyperlinkAt(index, removed)
+console.log(ws.listHyperlinks().map((link) => link.target)) // [ 'https://b.example', 'https://c.example' ]
+```
+
+```python run [Python]
+from formulon import HyperlinkInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://b.example"))
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://c.example", range="A1:C1"))
+
+    index = [link.target for link in ws.list_hyperlinks()].index("https://c.example")
+    removed = ws.list_hyperlinks()[index]
+    ws.remove_hyperlink_at(index)
+    print([link.target for link in ws.list_hyperlinks()])  # ['https://b.example']
+    ws.insert_hyperlink_at(index, removed)
+    print([link.target for link in ws.list_hyperlinks()])  # ['https://b.example', 'https://c.example']
+```
+
+:::
 
 ### Pivot cache sources
 
@@ -476,4 +587,5 @@ The normal edit path and the ad-hoc path answer different questions. The first c
 - [Recalculation](/workbook/recalculation) — when edits become visible values.
 - [Comments and images](/workbook/comments-images) — threaded comments, persons, drawing objects, and picture anchors.
 - [Surface matrix](/api/surfaces) — what each binding exposes.
+- [`Table` handle](/api/wasm#table-handle) ([Python](/api/python#table-handle)) — `insertRows`, `insertColumns` and the other table members.
 - [Compatibility / Errors](/compatibility/errors) — what edits to expect on malformed input.
