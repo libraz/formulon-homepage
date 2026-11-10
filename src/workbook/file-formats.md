@@ -158,6 +158,8 @@ All ZIP entries in saved XLSX and XLSB files use the fixed timestamp `1980-01-01
 | Form controls | passthrough | no | yes |
 | VBA project | passthrough | never | yes |
 
+Saved XLSX and XLSB files carry Excel's rich error values. A `#SPILL!`, a `#CALC!` or a `#VALUE!` with a reason is stored the way Excel stores it, so Excel shows that error, not a plain `#VALUE!`, before it recalculates. Loading reads them back before any recalc: each cell gets its real error, a blocked formula keeps its spill range, and a blocked PivotTable report is blocked again ([When a report is blocked](/workbook/pivots#blocked-report)). A workbook that holds other rich values, such as images in cells or linked data types, or metadata Formulon does not recognize, keeps them as they were and gets no rich errors.
+
 ::: warning VBA is preserved, not run
 Workbooks containing VBA can round-trip through Formulon, but macros are never executed. Calculations that depend on macro-side state will diverge from Excel.
 :::

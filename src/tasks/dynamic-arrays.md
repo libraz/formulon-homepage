@@ -49,7 +49,7 @@ Another formula refers to the whole result with the spill operator, `C1#`, and f
 
 ## Find the spill range
 
-`getSpill(cell)` (Python `get_spill`) returns a record for any cell of a spill, the anchor included: `range` is the rectangle the result covers and `blocked` is `false`. It returns `null` for a cell outside every spill.
+`getSpill(cell)` (Python `get_spill`) returns a record for any cell of a spill, the anchor included: `range` is the rectangle the result covers and `blocked` is `false`. It returns `null` for a cell outside every spill, unless the cell is a PivotTable report's anchor, which reads the record [`pivot.getSpill()`](/workbook/pivots#blocked-report) returns.
 
 ::: code-group
 
@@ -94,7 +94,7 @@ with Workbook.create_default() as wb:
 
 ## Handle a #SPILL! collision
 
-When a cell inside the spill rectangle holds a value, the anchor returns `#SPILL!` and none of the result is written. `getSpill` on the anchor then reports `blocked: true` with the rectangle the result would fill, which is where to look for the obstruction. Clearing the obstruction lets the formula spill again at the next calculation.
+When a cell inside the spill rectangle holds a value, the anchor returns `#SPILL!` and none of the result is written. `getSpill` on the anchor then reports `blocked: true` with the rectangle the result would fill, which is where to look for the obstruction. Its `cause` says what is in the way: `SpillCause.Merged` for a merge, `SpillCause.BeyondEdge` for a rectangle running past the sheet edge, whose `range` is then clipped to the grid, and `SpillCause.Occupied` for anything else. Clearing the obstruction lets the formula spill again at the next calculation.
 
 ::: code-group
 

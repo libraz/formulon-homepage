@@ -49,7 +49,7 @@ with Workbook.create_default() as wb:
 
 ## スピル範囲を調べる
 
-`getSpill(cell)`（Python は `get_spill`）は、アンカーを含むスピル内のどのセルに対してもレコードを返します。`range` は結果が占める矩形で、`blocked` は `false` です。どのスピルにも属さないセルでは `null` を返します。
+`getSpill(cell)`（Python は `get_spill`）は、アンカーを含むスピル内のどのセルに対してもレコードを返します。`range` は結果が占める矩形で、`blocked` は `false` です。どのスピルにも属さないセルでは `null` を返します。ただしピボットテーブルのレポートの起点のセルでは、[`pivot.getSpill()`](/ja/workbook/pivots#blocked-report) と同じレコードを返します。
 
 ::: code-group
 
@@ -94,7 +94,7 @@ with Workbook.create_default() as wb:
 
 ## #SPILL! の衝突に対処する
 
-スピル先の矩形内のセルに値があると、アンカーは `#SPILL!` を返し、結果は 1 つも書き込まれません。このときアンカーに `getSpill` を呼ぶと `blocked: true` と、結果が埋めるはずだった矩形が返ります。妨げているセルはこの矩形の中にあります。そのセルを空にすれば、次の計算で数式は再びスピルします。
+スピル先の矩形内のセルに値があると、アンカーは `#SPILL!` を返し、結果は 1 つも書き込まれません。このときアンカーに `getSpill` を呼ぶと `blocked: true` と、結果が埋めるはずだった矩形が返ります。妨げているセルはこの矩形の中にあります。何が妨げているかは `cause` でわかります。結合範囲なら `SpillCause.Merged`、矩形がシートの端を越えるなら `SpillCause.BeyondEdge`（このとき `range` はシート内に切り詰められます）、それ以外は `SpillCause.Occupied` です。そのセルを空にすれば、次の計算で数式は再びスピルします。
 
 ::: code-group
 
