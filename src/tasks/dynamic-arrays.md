@@ -49,7 +49,7 @@ Another formula refers to the whole result with the spill operator, `C1#`, and f
 
 ## Find the spill range
 
-`getSpill(cell)` (Python `get_spill`) returns a record for any cell of a spill, the anchor included: `range` is the rectangle the result covers and `blocked` is `false`. It returns `null` for a cell outside every spill, unless the cell is a PivotTable report's anchor, which reads the record [`pivot.getSpill()`](/workbook/pivots#blocked-report) returns.
+`getSpill(cell)` (Python `get_spill`) returns a record for any cell of a spill, the anchor included: `anchor` is the formula cell, `range` is the rectangle the result covers, and `blocked` is `false`. It returns `null` for a cell outside every spill, unless the cell is a PivotTable report's anchor, which reads the record [`pivot.getSpill()`](/workbook/pivots#blocked-report) returns.
 
 ::: code-group
 

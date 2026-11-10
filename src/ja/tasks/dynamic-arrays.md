@@ -49,7 +49,7 @@ with Workbook.create_default() as wb:
 
 ## スピル範囲を調べる
 
-`getSpill(cell)`（Python は `get_spill`）は、アンカーを含むスピル内のどのセルに対してもレコードを返します。`range` は結果が占める矩形で、`blocked` は `false` です。どのスピルにも属さないセルでは `null` を返します。ただしピボットテーブルのレポートの起点のセルでは、[`pivot.getSpill()`](/ja/workbook/pivots#blocked-report) と同じレコードを返します。
+`getSpill(cell)`（Python は `get_spill`）は、アンカーを含むスピル内のどのセルに対してもレコードを返します。`anchor` は数式のセル、`range` は結果が占める矩形で、`blocked` は `false` です。どのスピルにも属さないセルでは `null` を返します。ただしピボットテーブルのレポートの起点のセルでは、[`pivot.getSpill()`](/ja/workbook/pivots#blocked-report) と同じレコードを返します。
 
 ::: code-group
 
