@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "281edb0a152c472a13f68dc96e12dd86d466432f",
+    "commit": "929a9211d2f91b796a183c736edfedb21f262fd0",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -3688,6 +3688,14 @@
         "summary": "Writes the pivot's report, computed from its cache records, into its sheet cells now and clears the pending flag.",
         "family": "pivot",
         "ledger": "pivot_project.get"
+      },
+      {
+        "name": "pivot.getSpill",
+        "owner": "Pivot",
+        "signature": "getSpill(): Spill | null",
+        "summary": "Reads the range a blocked report needs, as `{ blocked: true, range }`, the record `Sheet.getSpill` returns at its anchor.",
+        "family": "pivot",
+        "ledger": "pivot_spill.get"
       },
       {
         "name": "pivot.showDetails",
@@ -7980,6 +7988,14 @@
         "ledger": "pivot_project.get"
       },
       {
+        "name": "pivot.get_spill",
+        "owner": "Pivot",
+        "signature": "get_spill() -> Optional[Spill]",
+        "summary": "Return the range a blocked report needs, as `Spill(blocked=True, range=...)`, or `None`.",
+        "family": "pivot",
+        "ledger": "pivot_spill.get"
+      },
+      {
         "name": "pivot.show_details",
         "owner": "Pivot",
         "signature": "show_details(row: int, col: int) -> Sheet",
@@ -12075,6 +12091,13 @@
         "ledger": "pivot_filter.remove"
       },
       {
+        "name": "fm_sheet_get_pivot_spill",
+        "signature": "fm_status_t fm_sheet_get_pivot_spill(const fm_workbook_t* wb, size_t sheet_index, size_t pivot_index, int32_t* out_present, fm_spill_info_t* out)",
+        "summary": "Reads the range a blocked PivotTable report needs (Pivot tables, above).",
+        "family": "pivots",
+        "ledger": "pivot_spill.get"
+      },
+      {
         "name": "fm_workbook_get_pivot_cache_count",
         "signature": "fm_status_t fm_workbook_get_pivot_cache_count(const fm_workbook_t* wb, size_t* out_count)",
         "summary": "Returns the number of pivot caches owned by the workbook.",
@@ -14377,19 +14400,19 @@
         "name": "Spill",
         "kind": "interface",
         "signature": "interface Spill",
-        "summary": "Spill region info returned by `Sheet.getSpill(row, col)`, which returns `null` when the cell is neither part of a spill nor a blocked anchor.",
+        "summary": "Spill region info returned by `Sheet.getSpill(row, col)`, which returns `null` when the cell is neither part of a spill nor a blocked anchor, and by `Pivot.getSpill()`.",
         "family": "dependencies",
         "anchor": "type-spill",
         "fields": [
           {
             "name": "blocked",
             "type": "boolean",
-            "summary": "`true` when the cell is the anchor of a spill refused with `#SPILL!`; the region is then the rectangle it attempted."
+            "summary": "`true` when the cell is the anchor of a spill refused with `#SPILL!`, or of a blocked PivotTable report; the region is then the rectangle it attempted."
           },
           {
             "name": "range",
             "type": "CellRect",
-            "summary": "The region including its anchor, whose top-left cell holds the dynamic-array formula."
+            "summary": "The region including its anchor, whose top-left cell holds the dynamic-array formula or is a PivotTable's anchor; a blocked report's region also takes the page-field rows above its anchor."
           }
         ],
         "ledger": "record.spill_info"
@@ -30182,19 +30205,19 @@
         "name": "Spill",
         "kind": "dataclass",
         "signature": "@dataclass(frozen=True) class Spill",
-        "summary": "Dynamic-array spill region info for a cell.",
+        "summary": "Dynamic-array spill region info for a cell, or the range a blocked PivotTable report needs.",
         "family": "dependencies",
         "anchor": "type-spill",
         "fields": [
           {
             "name": "blocked",
             "type": "bool",
-            "summary": "`True` when the cell is the anchor of a spill refused with `#SPILL!`; the region is then the rectangle it attempted."
+            "summary": "`True` when the cell is the anchor of a spill refused with `#SPILL!`, or of a blocked PivotTable report; the region is then the rectangle it attempted."
           },
           {
             "name": "range",
             "type": "CellRect",
-            "summary": "The region including its anchor, whose top-left cell holds the dynamic-array formula."
+            "summary": "The region including its anchor, whose top-left cell holds the dynamic-array formula or is a PivotTable's anchor; a blocked report's region also takes the page-field rows above its anchor."
           }
         ],
         "ledger": "record.spill_info"
@@ -44021,7 +44044,7 @@
         "name": "fm_spill_info_t",
         "kind": "struct",
         "signature": "typedef struct { … } fm_spill_info_t",
-        "summary": "Result shape for `fm_sheet_get_spill`.",
+        "summary": "Result shape for `fm_sheet_get_spill` and `fm_sheet_get_pivot_spill`.",
         "family": "dependencies",
         "anchor": "type-fm_spill_info_t",
         "fields": [
@@ -44033,12 +44056,12 @@
           {
             "name": "rect",
             "type": "fm_cell_rect_t",
-            "summary": "The region including its anchor, whose top-left cell holds the dynamic-array formula."
+            "summary": "The region including its anchor, whose top-left cell holds the dynamic-array formula or is a PivotTable's anchor; a blocked report's region also takes the page-field rows above its anchor."
           },
           {
             "name": "blocked",
             "type": "int32_t",
-            "summary": "`1` when the cell is the anchor of a spill refused with `#SPILL!` whose attempted rectangle fits inside the grid; the region is then that rectangle."
+            "summary": "`1` when the cell is the anchor of a spill refused with `#SPILL!`, or of a blocked PivotTable report, whose attempted rectangle fits inside the grid; the region is then that rectangle."
           }
         ],
         "ledger": "record.spill_info"
