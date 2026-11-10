@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme'
+import NavSearch from '@/components/search/NavSearch.vue'
 import HomeCellDemo from './components/HomeCellDemo.vue'
 import HomeHero from './components/HomeHero.vue'
 import HomeMcp from './components/HomeMcp.vue'
@@ -12,6 +13,9 @@ const { Layout } = DefaultTheme
 
 <template>
   <Layout>
+    <template #nav-bar-content-before>
+      <NavSearch />
+    </template>
     <template #home-hero-before>
       <HomeHero />
     </template>

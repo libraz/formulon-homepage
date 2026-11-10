@@ -1,7 +1,6 @@
-import type { Theme } from 'vitepress'
+import { type Theme, useData, useRouter } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
-import { defineAsyncComponent } from 'vue'
-import ApiReferenceTable from './components/ApiReferenceTable.vue'
+import { defineAsyncComponent, onMounted, onUnmounted } from 'vue'
 import CellFullDemo from './components/CellFullDemo.vue'
 import DiagramFlow from './components/DiagramFlow.vue'
 import DiagramLayers from './components/DiagramLayers.vue'
@@ -14,6 +13,8 @@ import './custom.css'
 // The live-engine demos are code-split: a page that embeds none of them must
 // not pay for their chunks, and the engine itself is fetched only once the
 // reader activates a demo.
+// The API reference tables carry the generated API snapshot, so only the API pages load it.
+const ApiReferenceTable = defineAsyncComponent(() => import('./components/ApiReferenceTable.vue'))
 const FormulaEvalDemo = defineAsyncComponent(() => import('@/components/demos/FormulaEvalDemo.vue'))
 const SpillDemo = defineAsyncComponent(() => import('@/components/demos/SpillDemo.vue'))
 const PivotDemo = defineAsyncComponent(() => import('@/components/demos/PivotDemo.vue'))
@@ -33,6 +34,24 @@ const LocaleSwitchDemo = defineAsyncComponent(
 )
 const CompatCasesDemo = defineAsyncComponent(() => import('@/components/demos/CompatCasesDemo.vue'))
 const DemoFrame = defineAsyncComponent(() => import('@/components/demos/DemoFrame.vue'))
+
+const SearchResultsView = defineAsyncComponent(
+  () => import('@/components/search/SearchResultsView.vue')
+)
+
+/** A search field the reader can actually see: the nav one collapses when narrow. */
+function visibleSearchInput(): HTMLInputElement | null {
+  for (const selector of ['.search-view .sb-field__input', '.VPNavBar .sb-field__input']) {
+    const input = document.querySelector<HTMLInputElement>(selector)
+    if (input?.offsetParent) return input
+  }
+  return null
+}
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable
+}
 
 // Bespoke figures: one page each, so they are code-split like the demos.
 const CellTokenCascade = defineAsyncComponent(
@@ -65,5 +84,36 @@ export default {
     app.component('LocaleSwitchDemo', LocaleSwitchDemo)
     app.component('CompatCasesDemo', CompatCasesDemo)
     app.component('CellTokenCascade', CellTokenCascade)
+    app.component('SearchResultsView', SearchResultsView)
+  },
+  setup() {
+    const router = useRouter()
+    const { lang } = useData()
+
+    // `/` when the reader is not typing, and Cmd/Ctrl-K anywhere. Both reach the visible
+    // field, or the search page when the viewport is too narrow to show one.
+    function onSearchShortcut(event: KeyboardEvent) {
+      const isFind =
+        (event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k'
+      const isSlash =
+        event.key === '/' &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !isTypingTarget(event.target)
+      if (!isFind && !isSlash) return
+
+      event.preventDefault()
+      const input = visibleSearchInput()
+      if (input) {
+        input.focus()
+        input.select()
+        return
+      }
+      router.go(lang.value === 'ja' ? '/ja/search' : '/search')
+    }
+
+    onMounted(() => window.addEventListener('keydown', onSearchShortcut))
+    onUnmounted(() => window.removeEventListener('keydown', onSearchShortcut))
   }
 } satisfies Theme

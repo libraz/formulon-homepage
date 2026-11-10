@@ -637,6 +637,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@libraz/suzume@npm:^0.9.15":
+  version: 0.9.15
+  resolution: "@libraz/suzume@npm:0.9.15"
+  checksum: 10c0/b1066a0acad24059a9dbff4fe50fa4ae4ff6be60ce1b4b5c992f4ca1bfcc8ca7d18398243d09b97a30841749dacc3994453ec8a38e5b2125a701160f4c77d71b
+  languageName: node
+  linkType: hard
+
 "@one-ini/wasm@npm:0.2.1":
   version: 0.2.1
   resolution: "@one-ini/wasm@npm:0.2.1"
@@ -1972,6 +1979,7 @@ __metadata:
     "@libraz/formulon": "npm:0.18.0"
     "@libraz/formulon-cell": "npm:0.14.0"
     "@libraz/formulon-cell-vue": "npm:0.14.0"
+    "@libraz/suzume": "npm:^0.9.15"
     "@vitejs/plugin-vue": "npm:6.0.10"
     "@vitest/browser-playwright": "npm:5.0.5"
     "@vue/compiler-dom": "npm:^3.5.44"
