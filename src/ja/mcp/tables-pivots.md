@@ -26,14 +26,13 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 | 項目 | 意味 |
 | --- | --- |
 | `sheet` | シート名のない `range` または `ref` に使うシートです。範囲にシート名があれば範囲側を優先します。 |
-| `columns` | 範囲の各列に 1 つずつ、空でない一意な名前を指定します。`headerRow` が `true` の場合は省略して先頭行から生成できます。 |
-| `headerRow` | 範囲の先頭行を見出しにするかどうかです。作成時の既定値は `true` です。`false` の場合は `columns` が必須です。 |
+| `columns` | 列ごとの設定です。i 番目の要素が i 番目の列に対応し、`name`、`totalsRowFunction`、`totalsRowLabel`、`totalsRowFormula`、`calculatedFormula` をどれも任意で指定します。[列の設定](#totals-and-toggles)を参照してください。 |
+| `headerRow` | 範囲の先頭行を見出しにするかどうかです。作成時の既定値は `true` です。`false` の場合は、すべての列に `name` が必要です。 |
 | `totalsRow` | 合計行を持つかどうかです。作成時の既定値は `false` です。 |
-| `totals` | 書き込む合計行のセルです。列ごとに 1 件指定します。[合計行とスタイルのトグル](#totals-and-toggles)を参照してください。 |
 | `showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes` | スタイルのトグルです。スタイル付きのテーブルは縞模様の行が有効な状態で始まります。 |
 | `style` / `styleName` | Excel の TableStyle 名です。2 つは同じ意味で、両方を指定した場合は `styleName` を優先します。 |
 
-見出しを生成する場合、先頭行の全セルが空でない文字列でなければなりません。生成された名前は、大文字小文字を区別せず一意でなければなりません。`columns` を明示した場合も、範囲の列数と一致し、同じ規則を満たす必要があります。
+`name` はすべての列に指定するか、どの列にも指定しないかのどちらかです。指定しない場合は先頭行から名前を生成します。このとき先頭行の全セルが空でない文字列でなければならず、名前は大文字小文字を区別せず一意でなければなりません。名前を明示する場合も、範囲のすべての列に指定し、同じ規則を満たす必要があります。
 
 `operation: "list"` で全テーブルを一覧できます。`sheet` を渡すとシートで絞り込めます。一覧を絞り込んでもテーブルの `index` はワークブック全体の番号です。後で更新や削除を行うときは返された番号を使い、シートごとの位置に置き換えないでください。
 
@@ -69,7 +68,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 
 更新と削除にはワークブック全体で通し番号の `index`が必要です。
 
-更新では `range` または `ref`、`name`、`style` または `styleName`、スタイルのトグル、`headerRow`、`totalsRow`、`totals` のいずれかを指定します。新しい範囲は既存テーブルと同じシートにあり、列数を変えないでください。空文字列のスタイルは `TableStyle` を消します。更新と削除では、変更または削除されたテーブルが作成時と同じ表現で返ります。
+更新では `range` または `ref`、`name`、`style` または `styleName`、スタイルのトグル、`headerRow`、`totalsRow`、`columns` のいずれかを指定します。更新では `columns` の中の `name` は拒否されます。列名を変えるには、`formulon_workbook_call` で `Table.renameColumn` を呼び出します。新しい範囲は既存テーブルと同じシートにあり、列数を変えないでください。空文字列のスタイルは `TableStyle` を消します。更新と削除では、変更または削除されたテーブルが作成時と同じ表現で返ります。
 
 #### `formulon_table_operation`
 
@@ -294,9 +293,15 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 
 返された `layout.cells` と `pivotIndex` を使い、固定のレポート幅を仮定しません。ワークシートの画像が必要な場合は、返されたセルを解釈した後に `formulon_set_range` または `formulon_set_cells` で明示的なスナップショットを書き込みます。このスナップショットは通常のワークシートデータであり、ネイティブのピボットテーブルとは別です。
 
-## 合計行とスタイルのトグル {#totals-and-toggles}
+## 列の設定とスタイルのトグル {#totals-and-toggles}
 
-合計行が有効なとき、`totals` は手書きの数式の代わりに各列の合計セルを書き込みます。各要素は `column`（テーブル内の列名または 0 始まりの列番号）と、`function`、文字列の `label`、`custom` 関数用の `formula` のいずれかを指定します。関数は `none`、`sum`、`min`、`max`、`average`、`count`、`countNums`、`stdDev`、`var`、`custom` で、Excel は列に対する `SUBTOTAL` を書き込みます。テーブルに合計行がないと `totals` はエラーになるため、同じ呼び出しで `totalsRow: true` を指定するか、先に有効にしてください。
+`columns` は、手書きの数式の代わりに各列の合計セルと計算列の数式を設定します。i 番目の要素が i 番目の列に対応します。配列はテーブルの列数より短くてもよく、`{}` を渡した列は変わりません。省略したキーは設定のまま変わらず、`null` は設定を消します。更新では、`columns` は `range`、`headerRow`、`totalsRow` の後に適用されます。
+
+- `totalsRowFunction` は `sum`、`min`、`max`、`average`、`count`、`countNumbers`、`stdDev`、`var`、`custom` のいずれかで、なしは `null` です。Excel は列に対する `SUBTOTAL` を書き込みます。結果に含まれるテーブルの列も同じ名前を使います。
+- `totalsRowLabel` はラベルの文字列、`totalsRowFormula` は `custom` 関数の数式です。`custom` には数式が必要です。
+- `calculatedFormula` は、先頭のデータ行に入力する形の数式です（`=[@Qty]*10`）。列の現在の数式と異なる数式を指定すると、定数も含めてすべてのデータセルに入ります。同じ数式なら何も変わらず、`null` は計算列の指定を外してセルをそのまま残します。
+
+合計行の設定は、合計行がオフの間も保存され、表示されている間はそのセルに書き込まれます。そのため `totalsRow: true` より前に指定しても、同じ呼び出しで指定してもかまいません。
 
 #### `formulon_table_operation`
 
@@ -307,9 +312,10 @@ description: ネイティブの Excel テーブルとピボットテーブルを
   "index": 0,
   "ref": "Data!A1:C7",
   "totalsRow": true,
-  "totals": [
-    { "column": "Region", "label": "Total" },
-    { "column": "Amount", "function": "sum" }
+  "columns": [
+    { "totalsRowLabel": "Total" },
+    {},
+    { "totalsRowFunction": "sum" }
   ],
   "showRowStripes": true,
   "showFirstColumn": true

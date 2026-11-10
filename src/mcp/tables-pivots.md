@@ -26,14 +26,13 @@ The create input requires `sessionId`, `operation: "create"`, a `range` (or its 
 | Field | Meaning |
 | --- | --- |
 | `sheet` | Fallback sheet for an unqualified `range` or `ref`. A qualified range chooses its own sheet. |
-| `columns` | One unique, non-empty name per range column. Omit it to derive names from the first row when `headerRow` is true. |
-| `headerRow` | Whether the first range row is a header. It defaults to `true` on create. If it is `false`, `columns` is required. |
+| `columns` | Per-column settings, where element `i` is column `i`: `name`, `totalsRowFunction`, `totalsRowLabel`, `totalsRowFormula` and `calculatedFormula`, all optional. See [Column settings](#totals-and-toggles). |
+| `headerRow` | Whether the first range row is a header. It defaults to `true` on create. If it is `false`, every column needs a `name`. |
 | `totalsRow` | Whether the table has a totals row. It defaults to `false` on create. |
-| `totals` | Totals-row cells to write, one entry per column; see [Totals row and style toggles](#totals-and-toggles). |
 | `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes` | Style toggles. A styled table starts with row stripes on. |
 | `style` / `styleName` | Excel TableStyle name. The aliases are equivalent; `styleName` takes precedence when both are supplied. |
 
-When headers are derived, every first-row cell must be non-empty text, and the resulting names must be unique case-insensitively. Explicit `columns` are validated against the range width with the same uniqueness rule.
+Give every column a `name` or none. With none, the names come from the first row: every first-row cell must be non-empty text, and the names must be unique case-insensitively. Explicit names must cover the whole range width and follow the same uniqueness rule.
 
 Use `operation: "list"` to return all tables. Pass `sheet` to filter the list by worksheet. Table `index` values are global across the workbook, even when the list is filtered by sheet. Keep the returned index for later update or removal; do not replace it with a per-sheet position.
 
@@ -69,7 +68,7 @@ The list result contains `count` and `tables`. An empty list is a successful res
 
 Update and remove require the global `index`.
 
-An update must state at least one of `range`/`ref`, `name`, `style`/`styleName`, a style toggle, `headerRow`, `totalsRow`, or `totals`. A new range must stay on the existing table's sheet and keep the same number of columns. An empty style string clears the TableStyle. Update and remove return the changed or removed table in the same table representation.
+An update must state at least one of `range`/`ref`, `name`, `style`/`styleName`, a style toggle, `headerRow`, `totalsRow`, or `columns`. A `name` inside `columns` is rejected on update; rename a column with `Table.renameColumn` through `formulon_workbook_call`. A new range must stay on the existing table's sheet and keep the same number of columns. An empty style string clears the TableStyle. Update and remove return the changed or removed table in the same table representation.
 
 #### `formulon_table_operation`
 
@@ -294,9 +293,15 @@ Read the source before saving. The native PivotTable report is returned in `layo
 
 Use the returned `layout.cells` and `pivotIndex` rather than assuming a fixed report width. If a worksheet snapshot is required for preview, write a deliberate snapshot with `formulon_set_range` or `formulon_set_cells` after interpreting those returned cells. That snapshot is ordinary worksheet data and is separate from the native PivotTable.
 
-## Totals row and style toggles {#totals-and-toggles}
+## Column settings and style toggles {#totals-and-toggles}
 
-With the totals row enabled, `totals` writes each column's totals cell instead of a hand-written formula. Each entry names a `column` (a name or a zero-based index within the table) and gives one of a `function`, a text `label`, or a `formula` for the `custom` function. The functions are `none`, `sum`, `min`, `max`, `average`, `count`, `countNums`, `stdDev`, `var`, and `custom`; Excel writes `SUBTOTAL` over the column. `totals` fails when the table has no totals row, so pass `totalsRow: true` in the same call or enable it first.
+`columns` sets each column's totals-row cell and calculated-column formula instead of a hand-written formula. Element `i` is column `i`; the array may be shorter than the table, and `{}` leaves a column alone. An omitted key keeps the setting, and `null` clears it. On update, `columns` applies after `range`, `headerRow` and `totalsRow`.
+
+- `totalsRowFunction` is one of `sum`, `min`, `max`, `average`, `count`, `countNumbers`, `stdDev`, `var` and `custom`, or `null` for none; Excel writes `SUBTOTAL` over the column. The table entries in the results use the same names.
+- `totalsRowLabel` is the label text, and `totalsRowFormula` is the formula of the `custom` function, which needs one.
+- `calculatedFormula` is the formula as entered in the first data row (`=[@Qty]*10`). A formula that differs from the column's current one fills every data cell, constants included; the same formula changes nothing; `null` removes the calculated-column mark and leaves the cells.
+
+Totals settings are stored while the totals row is off and written into its cells while it is shown, so they can be given before or with `totalsRow: true`.
 
 #### `formulon_table_operation`
 
@@ -307,9 +312,10 @@ With the totals row enabled, `totals` writes each column's totals cell instead o
   "index": 0,
   "ref": "Data!A1:C7",
   "totalsRow": true,
-  "totals": [
-    { "column": "Region", "label": "Total" },
-    { "column": "Amount", "function": "sum" }
+  "columns": [
+    { "totalsRowLabel": "Total" },
+    {},
+    { "totalsRowFunction": "sum" }
   ],
   "showRowStripes": true,
   "showFirstColumn": true
