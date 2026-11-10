@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "1c629011f795c5464be8d9d702dbbbbcff52cf37",
+    "commit": "281edb0a152c472a13f68dc96e12dd86d466432f",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -13817,12 +13817,12 @@
           {
             "name": "headerRow?",
             "type": "boolean",
-            "summary": "Turns the header row on or off; only the flag flips."
+            "summary": "Turns the header row on or off; it moves cells and the AutoFilter (see `Table.update`)."
           },
           {
             "name": "totalsRow?",
             "type": "boolean",
-            "summary": "Turns the totals row on or off, growing or shrinking the table by one row; with `range` in the same patch the range is final and only the flag flips."
+            "summary": "Turns the totals row on or off, growing or shrinking the table by one row."
           },
           {
             "name": "columns?",
@@ -43383,7 +43383,7 @@
           {
             "name": "header_row",
             "type": "int32_t",
-            "summary": "Turns the header row on (1) or off (0); only the flag flips."
+            "summary": "Turns the header row on (1) or off (0); it moves cells (see `fm_sheet_update_table`)."
           },
           {
             "name": "totals_row_op",
@@ -43393,7 +43393,7 @@
           {
             "name": "totals_row",
             "type": "int32_t",
-            "summary": "Turns the totals row on (1) or off (0), growing or shrinking the table by one row; with `range` in the same patch only the flag flips."
+            "summary": "Turns the totals row on (1) or off (0), growing or shrinking the table by one row (see `fm_sheet_update_table`)."
           },
           {
             "name": "columns_op",

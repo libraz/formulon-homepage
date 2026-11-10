@@ -8,7 +8,7 @@ Use this when a range of records should behave as an Excel table: formulas addre
 
 ## Create a table
 
-Write the header and the data first, then call `ws.addTable({ range, name, columns })` (Python `add_table(TableInput(...))`). With a header row the caller writes the header cells, and the column names are read from them; `columns`, when given, must match those cells. The call returns a `Table` handle.
+Write the header and the data first, then call `ws.addTable({ range, name, columns })` (Python `add_table(TableInput(...))`). With a header row the column names are read from the header cells, and an empty header cell takes the profile's column word and a number (`Column2`). `columns`, when given, must match every header cell that holds text, and an empty one receives its name. A range of only the header row gets one blank data row below it, and occupied cells in the table's columns move down; on the last row of the grid the call throws `StatusCode.PreconditionFailed`. The call returns a `Table` handle.
 
 ::: code-group
 
@@ -96,7 +96,9 @@ with Workbook.create_default() as wb:
 
 ## Add a totals row
 
-`table.update({ totalsRow: true })` (Python `update(totals_row=True)`) adds a row below the table and grows its range by one. The row starts empty; the `columns` key of the same patch gives a column a function or a label. Element `i` of `columns` patches column `i`, and an omitted key keeps the column's setting. A built-in function is written as `SUBTOTAL` with the 1xx code, so it skips rows a filter hides.
+`table.update({ totalsRow: true })` (Python `update(totals_row=True)`) adds a row below the table and grows its range by one. The first time a table shows its totals row, the engine fills in Excel's defaults: a label in the first column in the profile's language (`Total`, `集計`), and in the last column `Sum` when every data cell is a number that is not a date, otherwise `Count`. A one-column table gets only the function. A built-in function is written as `SUBTOTAL` with the 1xx code, so it skips rows a filter hides.
+
+The `columns` key of a patch changes a column's totals. Element `i` of `columns` patches column `i`, and an omitted key keeps the column's setting. Turning the totals row off keeps each column's settings, and turning it on again restores them; when every column's settings are cleared, the restored row is empty.
 
 ::: code-group
 
@@ -108,15 +110,16 @@ const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
-  const table = ws.addTable({ range: 'A1:B3', name: 'Sales', columns: ['Region', 'Sales'] })
+  const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
 
-  table.update({
-    totalsRow: true,
-    columns: [{ totalsRowLabel: 'Total' }, { totalsRowFunction: TableTotalsRowFunction.Sum }]
-  })
-
+  table.update({ totalsRow: true })
   console.log(JSON.stringify(ws.getValues('A4:B4'))) // [["Total",210]]
   console.log(ws.getFormula('B4')) // =SUBTOTAL(109,[Sales])
+
+  table.update({ columns: [{}, { totalsRowFunction: TableTotalsRowFunction.Average }] })
+  table.update({ totalsRow: false })
+  table.update({ totalsRow: true })
+  console.log(JSON.stringify(ws.getValues('A4:B4'))) // [["Total",105]]
 } finally {
   wb.dispose()
 }
@@ -128,27 +131,80 @@ from formulon import TableColumnPatch, TableInput, TableTotalsRowFunction, Workb
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
-    table = ws.add_table(TableInput(range="A1:B3", name="Sales", columns=["Region", "Sales"]))
+    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
 
-    table.update(
-        totals_row=True,
-        columns=[
-            TableColumnPatch(totals_row_label="Total"),
-            TableColumnPatch(totals_row_function=TableTotalsRowFunction.SUM),
-        ],
-    )
-
+    table.update(totals_row=True)
     print(ws["A4:B4"])  # [['Total', 210.0]]
     print(ws.get_formula("B4"))  # =SUBTOTAL(109,[Sales])
+
+    table.update(columns=[{}, TableColumnPatch(totals_row_function=TableTotalsRowFunction.AVERAGE)])
+    table.update(totals_row=False)
+    table.update(totals_row=True)
+    print(ws["A4:B4"])  # [['Total', 105.0]]
 ```
 
 :::
 
-The cells below the table's columns move down one row to make room. When a merge, another table, a PivotTable, a multi-cell array formula or a data table straddles those columns below the table, nothing moves and the row directly below must be free; otherwise the call throws `StatusCode.PreconditionFailed` and changes nothing. `update({ totalsRow: false })` removes it again.
+The cells below the table's columns move down one row to make room. When a merge, another table, a PivotTable, a multi-cell array formula or a data table straddles those columns below the table, nothing moves and the row directly below must be free; otherwise the call throws `StatusCode.PreconditionFailed` and changes nothing. `update({ totalsRow: false })` removes the row and moves the cells below back up, or only empties it when something straddles the columns below.
 
 `columns` may be shorter than the table, and `{}` leaves a column alone; an array longer than the table throws `StatusCode.IndexOutOfRange`. `null` (Python `None`) clears a setting. `TableTotalsRowFunction.Custom` needs a non-empty `totalsRowFormula`, and any other function drops the formula. A column's name is not part of the patch; rename it with `table.renameColumn`.
 
 Writing to a totals-row cell updates its column the way Excel does. Text or a number becomes the label, a `SUBTOTAL` formula with one of the engine's 1xx codes over the column becomes that function, any other formula (`=5` included) becomes `Custom` with that formula, and clearing the cell sets the function to `None`.
+
+## Turn the header row off and on {#header-row}
+
+`table.update({ headerRow: false })` (Python `update(header_row=False)`) deletes the header cells, formatting included, and the table's range loses its top row. The table's AutoFilter goes with them, but the column names are kept, so structured references by column keep working. A reference to the header row (`Sales[#Headers]`, `Sales[[#Headers],[Sales]]`) reads `#REF!` while the header row is off. A table with no data row cannot turn its header row off; the call throws `StatusCode.PreconditionFailed`.
+
+`update({ headerRow: true })` writes the names back. When the row above the data is empty within the table's columns, the names go there and the table grows upward. When that row is occupied, or the table starts on the first sheet row, the table's columns move down one row from the first data row, as `insertCells` with `CellShift.Down` does, and the names are written into the freed row.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
+  const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
+  ws.setFormula('D1', '=Sales[[#Headers],[Sales]]')
+  ws.setFormula('D2', '=SUM(Sales[Sales])')
+
+  table.update({ headerRow: false })
+  console.log(JSON.stringify(ws.getValues('A1:B1'))) // [[null,null]]
+  console.log(ws.getDisplayText('D1').text, ws.getValue('D2')) // #REF! 210
+
+  table.update({ headerRow: true })
+  console.log(JSON.stringify(ws.getValues('A1:B1'))) // [["Region","Sales"]]
+  console.log(ws.getValue('D1')) // Sales
+} finally {
+  wb.dispose()
+}
+```
+
+```python run [Python]
+from formulon import TableInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
+    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
+    ws.set_formula("D1", "=Sales[[#Headers],[Sales]]")
+    ws.set_formula("D2", "=SUM(Sales[Sales])")
+
+    table.update(header_row=False)
+    print(ws["A1:B1"])  # [[None, None]]
+    print(ws.get_display_text("D1").text, ws["D2"])  # #REF! 210.0
+
+    table.update(header_row=True)
+    print(ws["A1:B1"])  # [['Region', 'Sales']]
+    print(ws["D1"])  # Sales
+```
+
+:::
+
+A patch that carries a toggle and `range` applies the toggles first, the header row and then the totals row, and then checks `range` and `columns` against the toggled shape. A `range` whose first row is not the first row of that shape throws `StatusCode.InvalidArgument`. A refusal anywhere leaves the whole patch unapplied.
 
 ## Resize the table
 
@@ -438,6 +494,65 @@ with Workbook.create_default() as wb:
 # InvalidArgumentError
 # TypeError
 # 2
+```
+
+:::
+
+## Delete rows from a table {#delete-rows-from-a-table}
+
+`ws.deleteRows` and `ws.deleteCells` follow Excel's table rules. A span that holds the header row but not the whole table throws `StatusCode.PreconditionFailed`, and a span that covers the whole table removes it. A span over every data row keeps the first data row, emptied. A span over the totals row turns the totals row off and clears every column's totals settings, so the next `totalsRow: true` fills in the defaults again.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon, { StatusCode } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
+  const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
+  table.update({ totalsRow: true }) // the totals row is row 4
+
+  try {
+    ws.deleteRows(0, 1) // the header row and one data row
+  } catch (e) {
+    console.log(formulon.enumName(StatusCode, e.code)) // PreconditionFailed
+  }
+
+  ws.deleteRows(3, 3)
+  console.log(table.getProperties().totalsRow) // false
+
+  ws.deleteRows(1, 2)
+  console.log(table.getProperties().range.rect.lastRow) // 1
+  console.log(JSON.stringify(ws.getValues('A1:B2'))) // [["Region","Sales"],[null,null]]
+} finally {
+  wb.dispose()
+}
+```
+
+```python run [Python]
+import formulon
+from formulon import FormulonError, StatusCode, TableInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
+    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
+    table.update(totals_row=True)  # the totals row is row 4
+
+    try:
+        ws.delete_rows(0, 1)  # the header row and one data row
+    except FormulonError as e:
+        print(formulon.enum_name(StatusCode, e.code))  # PRECONDITION_FAILED
+
+    ws.delete_rows(3, 3)
+    print(table.get_properties().totals_row)  # False
+
+    ws.delete_rows(1, 2)
+    print(table.get_properties().range.rect.last_row)  # 1
+    print(ws["A1:B2"])  # [['Region', 'Sales'], [None, None]]
 ```
 
 :::

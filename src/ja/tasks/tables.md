@@ -8,7 +8,7 @@ description: 'ワークシートのテーブルを作成し、数式で構造化
 
 ## テーブルを作成する
 
-先に見出しとデータを書き込み、それから `ws.addTable({ range, name, columns })`（Python は `add_table(TableInput(...))`）を呼びます。見出し行がある場合、見出しのセルは呼び出し側で書き込み、列名はそのセルから読み取られます。`columns` を指定するときは、見出しのセルと一致させる必要があります。戻り値は `Table` ハンドルです。
+先に見出しとデータを書き込み、それから `ws.addTable({ range, name, columns })`（Python は `add_table(TableInput(...))`）を呼びます。見出し行がある場合、列名は見出しのセルから読み取られ、空の見出しセルにはプロファイルの列を表す語と番号（`Column2`、`列2`）が付きます。`columns` を指定するときは、文字が入っている見出しセルと一致させる必要があり、空の見出しセルにはその名前が書き込まれます。見出し行だけの範囲を指定すると、その下に空のデータ行が 1 行加わり、テーブルの列にある埋まったセルは下へ移動します。グリッドの最終行では `StatusCode.PreconditionFailed` が送出されます。戻り値は `Table` ハンドルです。
 
 ::: code-group
 
@@ -96,7 +96,9 @@ with Workbook.create_default() as wb:
 
 ## 集計行を追加する
 
-`table.update({ totalsRow: true })`（Python は `update(totals_row=True)`）は、テーブルの下に 1 行を加え、範囲を 1 行広げます。追加直後の集計行は空で、同じパッチの `columns` で列ごとに集計関数かラベルを設定します。`columns` の i 番目の要素が i 番目の列に対応し、省略したキーはその列の設定のまま変わりません。組み込みの集計関数は 1xx 番台のコードを使った `SUBTOTAL` として書かれるので、フィルターで非表示になった行は集計から外れます。
+`table.update({ totalsRow: true })`（Python は `update(totals_row=True)`）は、テーブルの下に 1 行を加え、範囲を 1 行広げます。テーブルが初めて集計行を表示するときは、Excel と同じ既定値が入ります。先頭の列にはプロファイルの言語のラベル（`Total`、`集計`）が、最後の列には、データセルがすべて日付でない数値なら `Sum`、そうでなければ `Count` が入ります。1 列だけのテーブルには関数だけが入ります。組み込みの集計関数は 1xx 番台のコードを使った `SUBTOTAL` として書かれるので、フィルターで非表示になった行は集計から外れます。
+
+列の集計を変えるには、パッチの `columns` を使います。`columns` の i 番目の要素が i 番目の列に対応し、省略したキーはその列の設定のまま変わりません。集計行をオフにしても各列の設定は残り、もう一度オンにすると元に戻ります。すべての列の設定を消してあれば、戻った集計行は空です。
 
 ::: code-group
 
@@ -108,15 +110,16 @@ const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
-  const table = ws.addTable({ range: 'A1:B3', name: 'Sales', columns: ['Region', 'Sales'] })
+  const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
 
-  table.update({
-    totalsRow: true,
-    columns: [{ totalsRowLabel: 'Total' }, { totalsRowFunction: TableTotalsRowFunction.Sum }]
-  })
-
+  table.update({ totalsRow: true })
   console.log(JSON.stringify(ws.getValues('A4:B4'))) // [["Total",210]]
   console.log(ws.getFormula('B4')) // =SUBTOTAL(109,[Sales])
+
+  table.update({ columns: [{}, { totalsRowFunction: TableTotalsRowFunction.Average }] })
+  table.update({ totalsRow: false })
+  table.update({ totalsRow: true })
+  console.log(JSON.stringify(ws.getValues('A4:B4'))) // [["Total",105]]
 } finally {
   wb.dispose()
 }
@@ -128,27 +131,80 @@ from formulon import TableColumnPatch, TableInput, TableTotalsRowFunction, Workb
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
-    table = ws.add_table(TableInput(range="A1:B3", name="Sales", columns=["Region", "Sales"]))
+    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
 
-    table.update(
-        totals_row=True,
-        columns=[
-            TableColumnPatch(totals_row_label="Total"),
-            TableColumnPatch(totals_row_function=TableTotalsRowFunction.SUM),
-        ],
-    )
-
+    table.update(totals_row=True)
     print(ws["A4:B4"])  # [['Total', 210.0]]
     print(ws.get_formula("B4"))  # =SUBTOTAL(109,[Sales])
+
+    table.update(columns=[{}, TableColumnPatch(totals_row_function=TableTotalsRowFunction.AVERAGE)])
+    table.update(totals_row=False)
+    table.update(totals_row=True)
+    print(ws["A4:B4"])  # [['Total', 105.0]]
 ```
 
 :::
 
-テーブルの列の下にあるセルは、集計行の分だけ 1 行下へ移動します。テーブルの下で、結合、別のテーブル、ピボットテーブル、複数セルの配列数式、データテーブルがそれらの列をまたいでいる場合は何も移動せず、すぐ下の行が空いている必要があります。空いていなければ `StatusCode.PreconditionFailed` が送出され、何も変わりません。`update({ totalsRow: false })` で集計行を取り除けます。
+テーブルの列の下にあるセルは、集計行の分だけ 1 行下へ移動します。テーブルの下で、結合、別のテーブル、ピボットテーブル、複数セルの配列数式、データテーブルがそれらの列をまたいでいる場合は何も移動せず、すぐ下の行が空いている必要があります。空いていなければ `StatusCode.PreconditionFailed` が送出され、何も変わりません。`update({ totalsRow: false })` は集計行を取り除いて下のセルを上へ戻します。下で列をまたぐものがある場合は、行を空にするだけです。
 
 `columns` はテーブルの列数より短くてもかまいません。`{}` を渡した列は変わりません。列数より長い配列は `StatusCode.IndexOutOfRange` になります。設定を消すには `null`（Python は `None`）を指定します。`TableTotalsRowFunction.Custom` には空でない `totalsRowFormula` が必要で、それ以外の関数を指定すると数式は消えます。列名はパッチでは変えられないので、`table.renameColumn` を使います。
 
 集計行のセルに書き込むと、Excel と同じ規則で列の設定が変わります。文字列や数値はラベルになります。列を対象にした、エンジン自身が書く 1xx 番台の `SUBTOTAL` の数式はその関数になります。それ以外の数式は（`=5` も含めて）その数式を持つ `Custom` になり、セルを空にすると関数は `None` になります。
+
+## 見出し行をオフ・オンにする {#header-row}
+
+`table.update({ headerRow: false })`（Python は `update(header_row=False)`）は、見出しのセルを書式ごと削除し、テーブルの範囲から先頭の行を外します。テーブルの AutoFilter もなくなりますが、列名は残るので、列を指す構造化参照はそのまま使えます。見出し行を指す参照（`Sales[#Headers]`、`Sales[[#Headers],[Sales]]`）は、見出し行がオフの間 `#REF!` になります。データ行のないテーブルでは見出し行をオフにできず、`StatusCode.PreconditionFailed` が送出されます。
+
+`update({ headerRow: true })` は列名を書き戻します。データの 1 行上がテーブルの列の範囲で空いていれば、列名はそこに入り、テーブルは上へ広がります。その行が埋まっている場合や、テーブルがシートの先頭行から始まる場合は、`CellShift.Down` を指定した `insertCells` と同じく、テーブルの列が先頭のデータ行から 1 行下へ移動し、空いた行に列名が入ります。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
+  const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
+  ws.setFormula('D1', '=Sales[[#Headers],[Sales]]')
+  ws.setFormula('D2', '=SUM(Sales[Sales])')
+
+  table.update({ headerRow: false })
+  console.log(JSON.stringify(ws.getValues('A1:B1'))) // [[null,null]]
+  console.log(ws.getDisplayText('D1').text, ws.getValue('D2')) // #REF! 210
+
+  table.update({ headerRow: true })
+  console.log(JSON.stringify(ws.getValues('A1:B1'))) // [["Region","Sales"]]
+  console.log(ws.getValue('D1')) // Sales
+} finally {
+  wb.dispose()
+}
+```
+
+```python run [Python]
+from formulon import TableInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
+    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
+    ws.set_formula("D1", "=Sales[[#Headers],[Sales]]")
+    ws.set_formula("D2", "=SUM(Sales[Sales])")
+
+    table.update(header_row=False)
+    print(ws["A1:B1"])  # [[None, None]]
+    print(ws.get_display_text("D1").text, ws["D2"])  # #REF! 210.0
+
+    table.update(header_row=True)
+    print(ws["A1:B1"])  # [['Region', 'Sales']]
+    print(ws["D1"])  # Sales
+```
+
+:::
+
+トグルと `range` を同じパッチで指定すると、先にトグルが見出し行、集計行の順に適用され、そのあとで `range` と `columns` が切り替え後の形に照らして検証されます。`range` の先頭行が切り替え後の先頭行と異なると `StatusCode.InvalidArgument` になります。どこかで拒否されると、パッチは一切適用されません。
 
 ## テーブルのサイズを変える
 
@@ -438,6 +494,65 @@ with Workbook.create_default() as wb:
 # InvalidArgumentError
 # TypeError
 # 2
+```
+
+:::
+
+## テーブルから行を削除する {#delete-rows-from-a-table}
+
+`ws.deleteRows` と `ws.deleteCells` は Excel のテーブルの規則に従います。見出し行を含み、テーブル全体は含まない範囲は `StatusCode.PreconditionFailed` になり、テーブル全体を含む範囲はテーブルを削除します。すべてのデータ行を含む範囲では、先頭のデータ行が空の状態で残ります。集計行を含む範囲は集計行をオフにし、各列の集計の設定を消すので、次に `totalsRow: true` にすると既定値がもう一度入ります。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon, { StatusCode } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const wb = formulon.Workbook.createDefault()
+try {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
+  const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
+  table.update({ totalsRow: true }) // the totals row is row 4
+
+  try {
+    ws.deleteRows(0, 1) // the header row and one data row
+  } catch (e) {
+    console.log(formulon.enumName(StatusCode, e.code)) // PreconditionFailed
+  }
+
+  ws.deleteRows(3, 3)
+  console.log(table.getProperties().totalsRow) // false
+
+  ws.deleteRows(1, 2)
+  console.log(table.getProperties().range.rect.lastRow) // 1
+  console.log(JSON.stringify(ws.getValues('A1:B2'))) // [["Region","Sales"],[null,null]]
+} finally {
+  wb.dispose()
+}
+```
+
+```python run [Python]
+import formulon
+from formulon import FormulonError, StatusCode, TableInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
+    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
+    table.update(totals_row=True)  # the totals row is row 4
+
+    try:
+        ws.delete_rows(0, 1)  # the header row and one data row
+    except FormulonError as e:
+        print(formulon.enum_name(StatusCode, e.code))  # PRECONDITION_FAILED
+
+    ws.delete_rows(3, 3)
+    print(table.get_properties().totals_row)  # False
+
+    ws.delete_rows(1, 2)
+    print(table.get_properties().range.rect.last_row)  # 1
+    print(ws["A1:B2"])  # [['Region', 'Sales'], [None, None]]
 ```
 
 :::
