@@ -27,12 +27,12 @@ The create input requires `sessionId`, `operation: "create"`, a `range` (or its 
 | --- | --- |
 | `sheet` | Fallback sheet for an unqualified `range` or `ref`. A qualified range chooses its own sheet. |
 | `columns` | Per-column settings, where element `i` is column `i`: `name`, `totalsRowFunction`, `totalsRowLabel`, `totalsRowFormula` and `calculatedFormula`, all optional. See [Column settings](#totals-and-toggles). |
-| `headerRow` | Whether the first range row is a header. It defaults to `true` on create. If it is `false`, every column needs a `name`. |
+| `headerRow` | Whether the first range row is a header. It defaults to `true` on create. If it is `false`, the columns are named `Column1` to `ColumnN` unless `columns` names them. |
 | `totalsRow` | Whether the table has a totals row. It defaults to `false` on create. |
 | `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes` | Style toggles. A styled table starts with row stripes on. |
 | `style` / `styleName` | Excel TableStyle name. The aliases are equivalent; `styleName` takes precedence when both are supplied. |
 
-Give every column a `name` or none. With none, the names come from the first row: every first-row cell must be non-empty text, and the names must be unique case-insensitively. Explicit names must cover the whole range width and follow the same uniqueness rule.
+Give every column a `name` or none. Given names pass to the engine as written. With none, the engine names the columns the way Excel does: from the header row, a blank header becomes `Column1`, a header that repeats an earlier one case-insensitively is numbered (`Qty`, then `qty2`), and a number keeps its text (`5`); without a header row the columns are `Column1` to `ColumnN`.
 
 Use `operation: "list"` to return all tables. Pass `sheet` to filter the list by worksheet. Table `index` values are global across the workbook, even when the list is filtered by sheet. Keep the returned index for later update or removal; do not replace it with a per-sheet position.
 
@@ -68,7 +68,7 @@ The list result contains `count` and `tables`. An empty list is a successful res
 
 Update and remove require the global `index`.
 
-An update must state at least one of `range`/`ref`, `name`, `style`/`styleName`, a style toggle, `headerRow`, `totalsRow`, or `columns`. A `name` inside `columns` is rejected on update; rename a column with `Table.renameColumn` through `formulon_workbook_call`. A new range must stay on the existing table's sheet and keep the same number of columns. An empty style string clears the TableStyle. Update and remove return the changed or removed table in the same table representation.
+An update must state at least one of `range`/`ref`, `name`, `style`/`styleName`, a style toggle, `headerRow`, `totalsRow`, or `columns`. A `name` inside `columns` is rejected on update; rename a column with `Table.renameColumn` through `formulon_workbook_call`. An update applies the `headerRow` and `totalsRow` toggles first, in that order, then checks `range` against the toggled shape, then applies `columns`. A new range must stay on the existing table's sheet and keep the same number of columns. An empty style string clears the TableStyle. Update and remove return the changed or removed table in the same table representation.
 
 #### `formulon_table_operation`
 
@@ -134,7 +134,7 @@ If the source contains formulas, the server recalculates it before reading the c
 This prompt keeps the source list, native Table, and report PivotTable separate:
 
 ```text
-Create a workbook session named "sales-report". Rename the first sheet to Data and add a sheet named Report. Write the Region, Product, Amount sales list to Data!A1:C5. Create a native Table named Sales with a table style, list it to capture its global index, extend it through row 6 with a North sale, write a totals row at row 7, and enable its totals row. Create SalesByProduct on Report!A1 with Region on rows, Product on columns, and two value fields from Amount: sum named Revenue and average named Average amount. Assign every source header exactly once, use tabular layout, enable both grand-total bands, and set sourceLimit to 50. Read the source and native PivotTable layout, preview the source range to /tmp/sales-report.png, save as /tmp/sales-report.xlsx, inspect losses, and close the session.
+Create a workbook session named "sales-report". Rename the first sheet to Data and add a sheet named Report. Write the Region, Product, Amount sales list to Data!A1:C5. Create a native Table named Sales with a table style, list it to capture its global index, extend it through row 6 with a North sale, and turn on its totals row. Create SalesByProduct on Report!A1 with Region on rows, Product on columns, and two value fields from Amount: sum named Revenue and average named Average amount. Assign every source header exactly once, use tabular layout, enable both grand-total bands, and set sourceLimit to 50. Read the source and native PivotTable layout, preview the source range to /tmp/sales-report.png, save as /tmp/sales-report.xlsx, inspect losses, and close the session.
 ```
 
 Open the workbook, then make the source sheet and report sheet. The first sheet created by an empty session is renamed before writing the qualified `Data!` range.
@@ -187,7 +187,7 @@ Write four initial data rows. The header row is included in the source range and
 }
 ```
 
-Create the native Table. Because its headers are valid text, `columns` can be omitted and derived from row 1.
+Create the native Table. Without `columns`, the engine takes the column names from row 1.
 
 #### `formulon_table_operation`
 
@@ -203,7 +203,7 @@ Create the native Table. Because its headers are valid text, `columns` can be om
 
 The expected meaningful result is `table.index: 0`, `table.ref: "A1:C5"`, and `table.sheetName: "Data"` when no earlier native table exists. Capture this index instead of assuming that every sheet starts at zero.
 
-List the table, append a source row, write a totals row, and update the existing global index:
+List the table, append a source row, extend the table over it, and turn on the totals row:
 
 #### `formulon_table_operation`
 
@@ -225,16 +225,14 @@ List the table, append a source row, write a totals row, and update the existing
 }
 ```
 
-Before that update, write the totals row outside the five source records:
-
-#### `formulon_set_range`
+#### `formulon_table_operation`
 
 ```json
 {
   "sessionId": "sales-report",
-  "start": "Data!A7",
-  "values": [["Total", null, { "f": "=SUM(C2:C6)" }]],
-  "recalc": true
+  "operation": "update",
+  "index": 0,
+  "ref": "Data!A1:C6"
 }
 ```
 
@@ -245,12 +243,11 @@ Before that update, write the totals row outside the five source records:
   "sessionId": "sales-report",
   "operation": "update",
   "index": 0,
-  "ref": "Data!A1:C7",
   "totalsRow": true
 }
 ```
 
-The update keeps the same three-column width and returns `table.ref: "A1:C7"` with `totalsRow` represented in the raw table data. The Table metadata and the source cells are separate: adding a row to the worksheet does not extend a Table until its `ref` is updated.
+The resize keeps the same three-column width and returns `table.ref: "A1:C6"`; adding a row to the worksheet does not extend a Table until its `ref` is updated. Turning the totals row on adds row 7 and returns `table.ref: "A1:C7"`. Because the table has never shown a totals row, Excel's defaults fill it: the label `Total` in `A7` and `=SUBTOTAL(109,[Amount])` in `C7`, which reads 54 after a recalculation.
 
 Create a PivotTable on the report sheet. `Region` is assigned to `rows`, `Product` to `columns`, and `Amount` is assigned twice to `values`. Every source header is therefore assigned exactly once by role, while the one value field receives two aggregations.
 
@@ -295,13 +292,13 @@ Use the returned `layout.cells` and `pivotIndex` rather than assuming a fixed re
 
 ## Column settings and style toggles {#totals-and-toggles}
 
-`columns` sets each column's totals-row cell and calculated-column formula instead of a hand-written formula. Element `i` is column `i`; the array may be shorter than the table, and `{}` leaves a column alone. An omitted key keeps the setting, and `null` clears it. On update, `columns` applies after `range`, `headerRow` and `totalsRow`.
+`columns` sets each column's totals-row cell and calculated-column formula instead of a hand-written formula. Element `i` is column `i`; the array may be shorter than the table, and `{}` leaves a column alone. An omitted key keeps the setting, and `null` clears it. On update, `columns` applies after the toggles and `range`.
 
 - `totalsRowFunction` is one of `sum`, `min`, `max`, `average`, `count`, `countNumbers`, `stdDev`, `var` and `custom`, or `null` for none; Excel writes `SUBTOTAL` over the column. The table entries in the results use the same names.
 - `totalsRowLabel` is the label text, and `totalsRowFormula` is the formula of the `custom` function, which needs one.
 - `calculatedFormula` is the formula as entered in the first data row (`=[@Qty]*10`). A formula that differs from the column's current one fills every data cell, constants included; the same formula changes nothing; `null` removes the calculated-column mark and leaves the cells.
 
-Totals settings are stored while the totals row is off and written into its cells while it is shown, so they can be given before or with `totalsRow: true`.
+Totals settings are stored while the totals row is off and written into its cells while it is shown, so they can be given before or with `totalsRow: true`. The first time a table shows its totals row, Excel's defaults fill it: a label in the first column in the workbook's language, and in the last column `sum` when every data cell is a number, otherwise `count`. A column setting given in the same call replaces the default for that column only.
 
 #### `formulon_table_operation`
 
@@ -310,8 +307,6 @@ Totals settings are stored while the totals row is off and written into its cell
   "sessionId": "sales-report",
   "operation": "update",
   "index": 0,
-  "ref": "Data!A1:C7",
-  "totalsRow": true,
   "columns": [
     { "totalsRowLabel": "Total" },
     {},
@@ -322,7 +317,7 @@ Totals settings are stored while the totals row is off and written into its cell
 }
 ```
 
-The range already includes the totals row, as in the example above. The toggles apply to the table's TableStyle: first or last column emphasis, and row or column banding.
+This relabels the first column and keeps `sum` in the last. The toggles apply to the table's TableStyle: first or last column emphasis, and row or column banding.
 
 ## Preview, save, and close
 

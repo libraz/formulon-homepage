@@ -27,12 +27,12 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 | --- | --- |
 | `sheet` | シート名のない `range` または `ref` に使うシートです。範囲にシート名があれば範囲側を優先します。 |
 | `columns` | 列ごとの設定です。i 番目の要素が i 番目の列に対応し、`name`、`totalsRowFunction`、`totalsRowLabel`、`totalsRowFormula`、`calculatedFormula` をどれも任意で指定します。[列の設定](#totals-and-toggles)を参照してください。 |
-| `headerRow` | 範囲の先頭行を見出しにするかどうかです。作成時の既定値は `true` です。`false` の場合は、すべての列に `name` が必要です。 |
+| `headerRow` | 範囲の先頭行を見出しにするかどうかです。作成時の既定値は `true` です。`false` の場合、`columns` で名前を付けなければ、列名は `Column1` から `ColumnN` になります。 |
 | `totalsRow` | 合計行を持つかどうかです。作成時の既定値は `false` です。 |
 | `showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes` | スタイルのトグルです。スタイル付きのテーブルは縞模様の行が有効な状態で始まります。 |
 | `style` / `styleName` | Excel の TableStyle 名です。2 つは同じ意味で、両方を指定した場合は `styleName` を優先します。 |
 
-`name` はすべての列に指定するか、どの列にも指定しないかのどちらかです。指定しない場合は先頭行から名前を生成します。このとき先頭行の全セルが空でない文字列でなければならず、名前は大文字小文字を区別せず一意でなければなりません。名前を明示する場合も、範囲のすべての列に指定し、同じ規則を満たす必要があります。
+`name` はすべての列に指定するか、どの列にも指定しないかのどちらかです。指定した名前はそのままエンジンに渡されます。指定しない場合は、エンジンが Excel と同じ規則で列名を付けます。見出し行から名前を取り、空の見出しは `Column1` に、前の見出しと大文字小文字を区別せず重なる見出しは番号付き（`Qty` の後の `qty` は `qty2`）に、数値はその文字列（`5`）になります。見出し行がない場合は `Column1` から `ColumnN` です。
 
 `operation: "list"` で全テーブルを一覧できます。`sheet` を渡すとシートで絞り込めます。一覧を絞り込んでもテーブルの `index` はワークブック全体の番号です。後で更新や削除を行うときは返された番号を使い、シートごとの位置に置き換えないでください。
 
@@ -68,7 +68,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 
 更新と削除にはワークブック全体で通し番号の `index`が必要です。
 
-更新では `range` または `ref`、`name`、`style` または `styleName`、スタイルのトグル、`headerRow`、`totalsRow`、`columns` のいずれかを指定します。更新では `columns` の中の `name` は拒否されます。列名を変えるには、`formulon_workbook_call` で `Table.renameColumn` を呼び出します。新しい範囲は既存テーブルと同じシートにあり、列数を変えないでください。空文字列のスタイルは `TableStyle` を消します。更新と削除では、変更または削除されたテーブルが作成時と同じ表現で返ります。
+更新では `range` または `ref`、`name`、`style` または `styleName`、スタイルのトグル、`headerRow`、`totalsRow`、`columns` のいずれかを指定します。更新では `columns` の中の `name` は拒否されます。列名を変えるには、`formulon_workbook_call` で `Table.renameColumn` を呼び出します。更新は、先に `headerRow`、`totalsRow` の順でトグルを適用し、次に切り替え後の形に照らして `range` を検証し、最後に `columns` を適用します。新しい範囲は既存テーブルと同じシートにあり、列数を変えないでください。空文字列のスタイルは `TableStyle` を消します。更新と削除では、変更または削除されたテーブルが作成時と同じ表現で返ります。
 
 #### `formulon_table_operation`
 
@@ -134,7 +134,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 次のプロンプトは、入力一覧、ネイティブテーブル、レポートのピボットテーブルを分けて作成します。
 
 ```text
-`sales-report` というワークブックセッションを開いてください。最初のシート名を Data に変更し、Report というシートを追加します。Data!A1:C5 に Region、Product、Amount の売上一覧を書き込みます。Sales という名前のネイティブテーブルを TableStyle 付きで作成し、一覧からグローバルなインデックスを取得してください。North の売上を 6 行目へ追加してテーブルをそこまで拡張し、7 行目へ合計行を書き込み、合計行を有効にします。Report!A1 に SalesByProduct を作成し、Region を行、Product を列に配置し、Amount から sum 集計の Revenue と average 集計の Average amount という 2 つの値フィールドを作ります。すべての入力見出しを 1 回ずつ割り当て、`tabular` レイアウトと両方の総計帯を有効にし、`sourceLimit` を 50 にします。入力データとネイティブのピボットテーブルのレイアウトを読み取り、元の売上一覧を /tmp/sales-report.png へプレビューし、/tmp/sales-report.xlsx に保存して損失情報を確認し、セッションを閉じてください。
+`sales-report` というワークブックセッションを開いてください。最初のシート名を Data に変更し、Report というシートを追加します。Data!A1:C5 に Region、Product、Amount の売上一覧を書き込みます。Sales という名前のネイティブテーブルを TableStyle 付きで作成し、一覧からグローバルなインデックスを取得してください。North の売上を 6 行目へ追加してテーブルをそこまで拡張し、合計行をオンにします。Report!A1 に SalesByProduct を作成し、Region を行、Product を列に配置し、Amount から sum 集計の Revenue と average 集計の Average amount という 2 つの値フィールドを作ります。すべての入力見出しを 1 回ずつ割り当て、`tabular` レイアウトと両方の総計帯を有効にし、`sourceLimit` を 50 にします。入力データとネイティブのピボットテーブルのレイアウトを読み取り、元の売上一覧を /tmp/sales-report.png へプレビューし、/tmp/sales-report.xlsx に保存して損失情報を確認し、セッションを閉じてください。
 ```
 
 ワークブックを開き、入力シートとレポートシートを作ります。空のセッションの最初のシートは、`Data!` の範囲へ書き込む前に名前を変更します。
@@ -187,7 +187,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-ネイティブテーブルを作成します。見出しが有効な文字列なので、`columns` を省略して 1 行目から生成できます。
+ネイティブテーブルを作成します。`columns` を省略すると、エンジンが 1 行目から列名を取ります。
 
 #### `formulon_table_operation`
 
@@ -203,7 +203,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 
 ワークブックに先行するネイティブテーブルがなければ、意味のある結果は `table.index: 0`、`table.ref: "A1:C5"`、`table.sheetName: "Data"` です。シートごとに 0 から始まると仮定せず、この番号を保持します。
 
-テーブルを一覧し、入力行と合計行を追加して、取得したグローバルなインデックスを更新します。
+テーブルを一覧し、入力行を追加し、テーブルをその行まで広げてから、合計行をオンにします。
 
 #### `formulon_table_operation`
 
@@ -225,16 +225,14 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-更新の前に、5 件の入力レコードの外側へ合計行を書き込みます。
-
-#### `formulon_set_range`
+#### `formulon_table_operation`
 
 ```json
 {
   "sessionId": "sales-report",
-  "start": "Data!A7",
-  "values": [["Total", null, { "f": "=SUM(C2:C6)" }]],
-  "recalc": true
+  "operation": "update",
+  "index": 0,
+  "ref": "Data!A1:C6"
 }
 ```
 
@@ -245,12 +243,11 @@ description: ネイティブの Excel テーブルとピボットテーブルを
   "sessionId": "sales-report",
   "operation": "update",
   "index": 0,
-  "ref": "Data!A1:C7",
   "totalsRow": true
 }
 ```
 
-更新では 3 列の幅を維持し、`table.ref: "A1:C7"` を返します。`totalsRow` は生のテーブルデータにも反映されます。テーブルのメタデータと入力セルは別に管理されるため、ワークシートへ行を追加しても `ref` を更新するまではテーブルの範囲は広がりません。
+範囲を広げても 3 列の幅は変わらず、`table.ref: "A1:C6"` が返ります。ワークシートへ行を追加しても、`ref` を更新するまではテーブルは広がりません。合計行をオンにすると 7 行目が加わり、`table.ref: "A1:C7"` が返ります。このテーブルは一度も合計行を表示していないので、Excel と同じ既定値が入ります。`A7` にはラベル `Total` が、`C7` には `=SUBTOTAL(109,[Amount])` が入り、再計算すると 54 になります。
 
 レポートシートにピボットテーブルを作ります。`Region` を `rows`、`Product` を `columns`、`Amount` を 2 件の `values` に割り当てます。1 つの入力値フィールドへ 2 種類の集計を指定できますが、入力見出しは役割として 1 回だけ割り当てます。
 
@@ -295,13 +292,13 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 
 ## 列の設定とスタイルのトグル {#totals-and-toggles}
 
-`columns` は、手書きの数式の代わりに各列の合計セルと計算列の数式を設定します。i 番目の要素が i 番目の列に対応します。配列はテーブルの列数より短くてもよく、`{}` を渡した列は変わりません。省略したキーは設定のまま変わらず、`null` は設定を消します。更新では、`columns` は `range`、`headerRow`、`totalsRow` の後に適用されます。
+`columns` は、手書きの数式の代わりに各列の合計セルと計算列の数式を設定します。i 番目の要素が i 番目の列に対応します。配列はテーブルの列数より短くてもよく、`{}` を渡した列は変わりません。省略したキーは設定のまま変わらず、`null` は設定を消します。更新では、`columns` はトグルと `range` の後に適用されます。
 
 - `totalsRowFunction` は `sum`、`min`、`max`、`average`、`count`、`countNumbers`、`stdDev`、`var`、`custom` のいずれかで、なしは `null` です。Excel は列に対する `SUBTOTAL` を書き込みます。結果に含まれるテーブルの列も同じ名前を使います。
 - `totalsRowLabel` はラベルの文字列、`totalsRowFormula` は `custom` 関数の数式です。`custom` には数式が必要です。
 - `calculatedFormula` は、先頭のデータ行に入力する形の数式です（`=[@Qty]*10`）。列の現在の数式と異なる数式を指定すると、定数も含めてすべてのデータセルに入ります。同じ数式なら何も変わらず、`null` は計算列の指定を外してセルをそのまま残します。
 
-合計行の設定は、合計行がオフの間も保存され、表示されている間はそのセルに書き込まれます。そのため `totalsRow: true` より前に指定しても、同じ呼び出しで指定してもかまいません。
+合計行の設定は、合計行がオフの間も保存され、表示されている間はそのセルに書き込まれます。そのため `totalsRow: true` より前に指定しても、同じ呼び出しで指定してもかまいません。テーブルが初めて合計行を表示するときは、Excel と同じ既定値が入ります。先頭の列にはワークブックの言語のラベル、最後の列には、データセルがすべて数値なら `sum`、そうでなければ `count` です。同じ呼び出しで列の設定を指定すると、その列だけ既定値の代わりに使われます。
 
 #### `formulon_table_operation`
 
@@ -310,8 +307,6 @@ description: ネイティブの Excel テーブルとピボットテーブルを
   "sessionId": "sales-report",
   "operation": "update",
   "index": 0,
-  "ref": "Data!A1:C7",
-  "totalsRow": true,
   "columns": [
     { "totalsRowLabel": "Total" },
     {},
@@ -322,7 +317,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-範囲には、上の例と同じく合計行を含めます。トグルはテーブルの TableStyle に作用し、先頭列・最終列の強調と、行・列の縞模様を切り替えます。
+先頭の列のラベルを付け直し、最後の列の `sum` はそのまま残ります。トグルはテーブルの TableStyle に作用し、先頭列・最終列の強調と、行・列の縞模様を切り替えます。
 
 ## プレビュー・保存・終了
 
