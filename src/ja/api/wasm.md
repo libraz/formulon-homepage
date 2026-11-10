@@ -766,7 +766,7 @@ console.log(ws.ooxml.getCellXfIndices()) // [ { row: 4, col: 2, xfIndex: 1 } ]
 
 `wb.getThemeFonts()` はテーマの 4 つの書体を返します。`wb.getThemeScriptFont({ major, script })` は 1 つのスクリプトのエントリを読み、`wb.setThemeScriptFont({ major, script, typeface })` は 1 つを変更または追加します。既定値と `Jpan` のフォールバック規則は [表示とレイアウト](/ja/workbook/presentation) に記載があります。
 
-`cache.addFieldSharedItem(fieldIndex, value)` はキャッシュフィールドに共有項目を追加し、`pivot.addFieldItem(fieldIndex, { cacheIndex }, { visible })` は、手動フィルター項目をその共有項目インデックスで指定します。空白のピボットメンバーを特定できるのはインデックスによる形式だけです。`pivot.addFieldItem()` に空の名前を渡してもテキスト一致になるため、空白メンバーは特定できません。解決できないインデックスは受け付けられますが、何もフィルターしません。軸に置いたフィールドはその時点で項目を並べるので、並んでいる項目に `addFieldItem` を呼ぶと `StatusCode.AlreadyExists` を投げます。並んでいる項目は `pivot.updateFieldItem(fieldIndex, itemIndex, { visible: false })` で隠します。
+`cache.addFieldSharedItem(fieldIndex, value)` はキャッシュフィールドに共有項目を追加し、`pivot.addFieldItem(fieldIndex, { cacheIndex }, { visible })` は、手動フィルター項目をその共有項目インデックスで指定します。空白のピボットメンバーを特定できるのはインデックスによる形式だけです。`pivot.addFieldItem()` に空の名前を渡してもテキスト一致になるため、空白メンバーは特定できません。解決できないインデックスは受け付けられますが、何もフィルターしません。軸に置いたフィールドはその時点で項目を並べるので、並んでいる項目に `addFieldItem` を呼ぶと `StatusCode.AlreadyExists` を投げます。並んでいる項目は `pivot.updateFieldItem(fieldIndex, itemIndex, { visible: false })` で隠します。並べ替えが `Manual` のフィールドは、`clearFieldItems(fieldIndex)` のあとに `addFieldItem` を呼んだ順に並びます。
 
 入力規則の入力では、`allowBlank` を省略すると `false` になります。空のセルを許可するには `allowBlank: true` を渡してください。
 
