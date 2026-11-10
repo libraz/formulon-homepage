@@ -107,7 +107,7 @@ console.log(ws.getValue('A1'), ws.getValue('A2')) // 2 =1+1
 
 ### Dates {#dates}
 
-`ws.setValue(cell, date)` takes a JavaScript `Date` and stores its local components (`getFullYear()` to `getSeconds()`, milliseconds dropped) as a serial, honoring the workbook's date system. A General-format cell also gets a date format (`m/d/yyyy` for a whole day, `m/d/yyyy h:mm` when the time of day is not midnight). `ws.getDate(cell)` reads a number cell back as a `Date` whose local fields carry the value, so `ws.setValue(cell, ws.getDate(cell))` round-trips; it returns `null` for an empty cell and throws `InvalidArgument` for a cell that holds no number. `wb.setPinnedNow` also accepts a `Date`, and `formulon.convertCivilToSerial` takes optional `hour`, `minute` and `second`.
+`ws.setValue(cell, date)` takes a JavaScript `Date` and stores its local components (`getFullYear()` to `getSeconds()`, milliseconds dropped) as a serial, honoring the workbook's date system. A General-format cell also gets the built-in short-date format, id 14 for a whole day and id 22 when the time of day is not midnight, written in the profile's own pattern (`m/d/yy` and `m/d/yy h:mm` under en-US, `yyyy/m/d` and `yyyy/m/d h:mm` under ja-JP). `ws.getDate(cell)` reads a number cell back as a `Date` whose local fields carry the value, so `ws.setValue(cell, ws.getDate(cell))` round-trips; it returns `null` for an empty cell and throws `InvalidArgument` for a cell that holds no number. `wb.setPinnedNow` also accepts a `Date`, and `formulon.convertCivilToSerial` takes optional `hour`, `minute` and `second`.
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'

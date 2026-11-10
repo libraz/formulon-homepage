@@ -107,7 +107,7 @@ console.log(ws.getValue('A1'), ws.getValue('A2')) // 2 =1+1
 
 ### 日付 {#dates}
 
-`ws.setValue(cell, date)` は JavaScript の `Date` を受け取り、ローカルの各成分（`getFullYear()` から `getSeconds()`。ミリ秒は切り捨て）をワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには日付の書式も付きます（1 日単位なら `m/d/yyyy`、時刻を含むなら `m/d/yyyy h:mm`）。`ws.getDate(cell)` は数値のセルを、ローカルの各フィールドが値を表す `Date` として読み戻すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。空のセルは `null`、数値でないセルは `InvalidArgument` です。`wb.setPinnedNow` も `Date` を受け取り、`formulon.convertCivilToSerial` の `hour`、`minute`、`second` は省略できます。
+`ws.setValue(cell, date)` は JavaScript の `Date` を受け取り、ローカルの各成分（`getFullYear()` から `getSeconds()`。ミリ秒は切り捨て）をワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには、組み込みの短い日付の書式も付きます。1 日単位なら ID 14、時刻を含むなら ID 22 で、書式の中身はプロファイルによって変わります（en-US では `m/d/yy` と `m/d/yy h:mm`、ja-JP では `yyyy/m/d` と `yyyy/m/d h:mm`）。`ws.getDate(cell)` は数値のセルを、ローカルの各フィールドが値を表す `Date` として読み戻すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。空のセルは `null`、数値でないセルは `InvalidArgument` です。`wb.setPinnedNow` も `Date` を受け取り、`formulon.convertCivilToSerial` の `hour`、`minute`、`second` は省略できます。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'

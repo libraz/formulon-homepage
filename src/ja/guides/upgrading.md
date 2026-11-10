@@ -410,7 +410,7 @@ try {
 | 保存されたテキストが解析できないスパークラインの `source` と `dateAxisRange` | `null` で読み、保存されたテキストは書き出しで保たれる |
 | 地域化された項目がない `getFunctionMetadata` | `localizedName` はすべての関数にあり、地域化された名前がなければ関数自身の `name` |
 | C: `fm_sheet_add_pivot` の未知の `cacheId` によるピボット検索や、更新関数の範囲外のピボット、フィールド、項目のインデックスは `FM_STATUS_INVALID_ARGUMENT` だった | キャッシュ ID は `FM_STATUS_NOT_FOUND`、`fm_sheet_update_pivot_field`、`fm_sheet_update_pivot_field_item`、`fm_sheet_update_pivot_style_options` のインデックスは `FM_STATUS_INDEX_OUT_OF_RANGE`（13） |
-| General のセルに書き込んだ JavaScript の `Date` | ローカルの 0 時なら日付形式 `m/d/yyyy`（ID 14）、それ以外は `m/d/yyyy h:mm`（ID 22）。Python の `date` は 14、`datetime` は 22、`time` は `h:mm:ss`（21） |
+| General のセルに書き込んだ JavaScript の `Date` | ローカルの 0 時なら組み込みの短い日付（ID 14。ja-JP では `yyyy/m/d`）、それ以外は日付と時刻（ID 22）。Python の `date` は 14、`datetime` は 22、`time` は `h:mm:ss`（21） |
 | 地域化された形のない名前での `localizeFunctionName` | `NotFound`。未知のプロファイル ID は `InvalidArgument` のまま。ブックの外の `localSheetId` は `SheetIndexOutOfRange`。解析できない参照テキストは `ParserInvalidReference`。0 以下のフォントサイズは、すべてのバインディングで `InvalidArgument` |
 
 ### キーワード専用の引数（Python）

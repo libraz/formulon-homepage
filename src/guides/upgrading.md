@@ -410,7 +410,7 @@ A value that is not there reads `null` (Python `None`) instead of a sentinel. A 
 | A sparkline `source` or `dateAxisRange` whose stored text does not parse | Reads `null`, and the stored text is kept on write |
 | `getFunctionMetadata` without a localized entry | `localizedName` is present for every function and is the function's own `name` when there is no localized one |
 | C: a pivot lookup by an unknown `cacheId` in `fm_sheet_add_pivot`, and an out-of-range pivot, field or item index in the update functions, were `FM_STATUS_INVALID_ARGUMENT` | `FM_STATUS_NOT_FOUND` for the cache id and `FM_STATUS_INDEX_OUT_OF_RANGE` (13) for the indices in `fm_sheet_update_pivot_field`, `fm_sheet_update_pivot_field_item` and `fm_sheet_update_pivot_style_options` |
-| A JavaScript `Date` written to a General cell | The date format `m/d/yyyy` (id 14) at local midnight and `m/d/yyyy h:mm` (id 22) otherwise; a Python `date` takes 14, a `datetime` 22 and a `time` `h:mm:ss` (21) |
+| A JavaScript `Date` written to a General cell | The built-in short date (id 14, `m/d/yy` under en-US) at local midnight and the date and time (id 22) otherwise; a Python `date` takes 14, a `datetime` 22 and a `time` `h:mm:ss` (21) |
 | `localizeFunctionName` with a name that has no localized form | `NotFound`; an unknown profile id stays `InvalidArgument`. A localSheetId outside the workbook is `SheetIndexOutOfRange`; a reference text that does not parse is `ParserInvalidReference`; a font size of zero or less is `InvalidArgument` in every binding |
 
 ### Keyword-only arguments (Python)
