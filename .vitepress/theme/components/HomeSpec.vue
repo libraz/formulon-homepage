@@ -121,7 +121,7 @@ const capabilities = computed<Capability[]>(() =>
           link: '/ja/runtimes/'
         },
         {
-          key: 'Use cases',
+          key: 'Applications',
           value: 'ブラウザアップロード、Python バッチ、CI 回帰検査',
           link: '/ja/scenarios/'
         },
@@ -148,7 +148,7 @@ const capabilities = computed<Capability[]>(() =>
           link: '/runtimes/'
         },
         {
-          key: 'Use cases',
+          key: 'Applications',
           value: 'Browser upload, Python batch, and CI workbook regression',
           link: '/scenarios/'
         },

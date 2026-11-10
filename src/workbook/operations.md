@@ -14,28 +14,43 @@ Binding addresses are `(row, col)` on a `Sheet` handle, with all indices startin
 
 ::: code-group
 
-```ts [JavaScript]
-const wb = formulon.Workbook.createDefault()
+```js run [JavaScript]
+import createFormulon, { StatusCode } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
 wb.addSheet('Inputs')
 wb.sheet(0).rename('Model')
 wb.sheet(1).move(0)
+console.log(wb.listSheets().map((s) => s.name)) // [ 'Inputs', 'Model' ]
 wb.removeSheet('Inputs')
 console.log(wb.listSheets().map((s) => s.name)) // [ 'Model' ]
-wb.dispose()
+try {
+  wb.addSheet('MODEL') // names compare case-insensitively
+} catch (e) {
+  console.log(formulon.enumName(StatusCode, e.code)) // AlreadyExists
+}
 ```
 
-```python [Python]
+```python run [Python]
+from formulon import AlreadyExistsError, Workbook
+
 with Workbook.create_default() as wb:
     wb.add_sheet("Inputs")
     wb[0].rename("Model")
     wb[1].move(0)
+    print([s.name for s in wb.list_sheets()])  # ['Inputs', 'Model']
     wb.remove_sheet("Inputs")
     print([s.name for s in wb.list_sheets()])  # ['Model']
+    try:
+        wb.add_sheet("MODEL")  # names compare case-insensitively
+    except AlreadyExistsError as e:
+        print(e.code.name)  # ALREADY_EXISTS
 ```
 
 :::
 
-`addSheet()` without a name (Python `add_sheet()`) names the sheet after the profile's first sheet, with the smallest free number from 2 (`Sheet2`, `Tabelle2`), ignoring case. `addSheet` and `sheet.rename` refuse a name that is empty, longer than 31 UTF-16 units, contains one of `: \ / ? * [ ]`, begins or ends with an apostrophe, or collides case-insensitively with another sheet; all throw `StatusCode.InvalidSheetName`. The `win-*` Excel profiles, including the default, also refuse `History` in any case; the Mac profiles accept it, as Mac Excel does. An `.xlsx` or `.xlsb` file that carries a name with a leading or trailing apostrophe fails to load with `StatusCode.IoSheetCorrupt`, because Excel refuses to open it.
+`addSheet()` without a name (Python `add_sheet()`) names the sheet after the profile's first sheet, with the smallest free number from 2 (`Sheet2`, `Tabelle2`), ignoring case. `addSheet` and `sheet.rename` refuse a name that is empty, longer than 31 UTF-16 units, contains one of `: \ / ? * [ ]`, or begins or ends with an apostrophe with `StatusCode.InvalidSheetName`. A name that matches another sheet's name case-insensitively throws `StatusCode.AlreadyExists` (Python `AlreadyExistsError`). The `win-*` Excel profiles, including the default, also refuse `History` in any case; the Mac profiles accept it, as Mac Excel does. An `.xlsx` or `.xlsb` file that carries a name with a leading or trailing apostrophe fails to load with `StatusCode.IoSheetCorrupt`, because Excel refuses to open it.
 
 `wb.activeSheet()` returns the `Sheet` handle of the sheet the workbook opens on, and `wb.setActiveSheet(sheet)` changes it; Python uses `active_sheet()` and `set_active_sheet(sheet)`. The active sheet follows sheet inserts, removals, and moves, and setting it also moves `tabSelected` to that sheet. A hidden or very hidden sheet is rejected with `StatusCode.PreconditionFailed`. Hiding or removing the active sheet activates the next visible sheet to the right, else the nearest visible one on the left. Hiding or removing the only visible sheet fails with `StatusCode.PreconditionFailed` and leaves the workbook unchanged, and so does removing the only sheet.
 
@@ -49,7 +64,7 @@ Set values on the `Sheet` handle and read them back. Each example owns its workb
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -69,7 +84,7 @@ console.log(ws.getDate('G1').toDateString()) // Wed Aug 19 2026
 console.log(ws.getTypedValue('G1')) // { kind: 1, number: 46253 }
 ```
 
-```python [Python]
+```python run [Python]
 import datetime
 
 from formulon import Workbook
@@ -108,7 +123,7 @@ A `Date` or Python date is stored as a serial under the workbook's date system (
 
 `ws.getFormula(row, col)` (or `ws.getFormula('B3')`) returns the formula in Excel's stored-entry spelling, not the original input text. For example, `1.50` reads back as `1.5`, a unary `+5` as `5`, and Excel-dropped whitespace is removed; legacy (non-dynamic-array) formulas include Excel's implied `@`. This normalization also applies to defined names, conditional-format formulas, and data-validation formulas. A leading `=` is always included. `ws.getFormulaR1C1(row, col)` parses the stored formula and formats it relative to the cell, also with a leading `=`. Both return the string, or `null` when no formula is stored. Python uses `get_formula()` and `get_formula_r1c1()` and returns the string or `None`.
 
-Public formula setters reject a malformed non-empty formula before mutating the workbook. Cell formulas, defined names, conditional-format formulas, and data-validation formulas throw `FormulonError` with a parser status (1000–1014; `StatusCode.ParserUnexpectedToken` for most failures) and a `parseError` of `{ code, start, end, line, column }`, where `code` is a `ParseErrorCode` and `start` / `end` are UTF-16 offsets into the text passed in. Python raises `FormulaSyntaxError`, a `FormulonError` and `InvalidArgumentError` with `parse_error`, a `ParseError` of the same `code`, `start`, `end`, `line` and `column`. Entry also rejects tabs, carriage returns, and whitespace between a built-in function name and `(`. Nonzero number literals outside Excel's numeric range, such as `1E308` or `1E-310`, throw `StatusCode.ParserInvalidNumber` instead of entering calculation as `#NUM!` or `0`. `wb.parseReference(text)` (Python `parse_reference`) throws `StatusCode.ParserInvalidReference` on text that is not a reference instead of returning `null`. A malformed formula that was already stored in an input file is preserved verbatim for round-trip, evaluates to `#NAME?`, and makes `getFormulaR1C1()` throw `StatusCode.ParserUnexpectedToken`; formula setters never create that state. `#NAME?` otherwise means a well-formed formula that names something unknown.
+Public formula setters reject a malformed non-empty formula before mutating the workbook. Cell formulas, defined names, conditional-format formulas, and data-validation formulas throw `FormulonError` with a parser status (1000–1014; `StatusCode.ParserUnexpectedToken` for most failures) and a `parseError` of `{ code, start, end, line, column }`, where `code` is a `ParseErrorCode` and `start` / `end` are UTF-16 offsets into the text passed in. Python raises `FormulaSyntaxError`, a `FormulonError` and `ValueError` but not an `InvalidArgumentError`, with `parse_error`, a `ParseError` of the same `code`, `start`, `end`, `line` and `column`. Entry also rejects tabs, carriage returns, and whitespace between a built-in function name and `(`. Nonzero number literals outside Excel's numeric range, such as `1E308` or `1E-310`, throw `StatusCode.ParserInvalidNumber` instead of entering calculation as `#NUM!` or `0`. `wb.parseReference(text)` (Python `parse_reference`) throws `StatusCode.ParserInvalidReference` on text that is not a reference instead of returning `null`. A malformed formula that was already stored in an input file is preserved verbatim for round-trip, evaluates to `#NAME?`, and makes `getFormulaR1C1()` throw `StatusCode.ParserUnexpectedToken`; formula setters never create that state. `#NAME?` otherwise means a well-formed formula that names something unknown.
 
 `ws.getCellsInRange(range?, cursor, limit)` (the range is a `CellRect` or `'A1:B2'`, and defaults to the used range) returns `{ cells, nextCursor }` in row-major order. Each entry has `row`, `col`, `formula`, and the current `value`, a native value. The inclusive `range` has `firstRow`, `firstCol`, `lastRow`, and `lastCol`. Omit the cursor for the first page, then pass back `nextCursor` until it is `null`. Omitted or zero `limit` means at most 65,536 entries. Populated cells include formulas, non-blank values, and spill phantoms; styled blanks are not included. In Auto calc mode the enumeration computes dirty cells first.
 
@@ -130,7 +145,7 @@ Row and column insert / delete operations rewrite affected formulas automaticall
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -144,7 +159,7 @@ ws.deleteColumns(0, 0) // first column, last column: one column
 console.log(ws.getFormula('C1')) // =SUM(#REF!)
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
@@ -181,7 +196,7 @@ A reference follows the move only when its extent across the band lies wholly in
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -199,7 +214,7 @@ ws.setColumnOutline(3, 5, 1) // first column, last column, level
 console.log(ws.getValue('B1')) // 66
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import DefinedNameInput, HyperlinkInput, Workbook
 
 with Workbook.create_default() as wb:
@@ -232,7 +247,7 @@ Python uses the snake_case form of each name.
 
 `Workbook.createDefault()` (and `fm_workbook_create_default`) starts with Excel's minimum style table: font, border, and cell-style index `0`, plus fill index `0` (`none`) and `1` (`gray125`). The first non-duplicate `wb.ooxml.addFont()` or `wb.ooxml.addBorder()` then returns `1`, and the first new `wb.ooxml.addFill()` returns `2`. `createForProfile()` may already have a phonetic font at index `1` for a CJK locale, so always use the returned index instead of assuming a new style table starts empty.
 
-`ws.updateCellFormat(range, patch)` is the high-level way to format cells: one call merges a number format, font, fill, border, alignment and protection patch into every cell of the range, and `ws.getCellFormat(cell)` reads the resulting `CellFormat`. An omitted key keeps its value, and `null` (Python `None`) clears a nullable key. A whole-column (`"D:D"`), whole-row (`"3:3"`) or whole-sheet range formats that axis, so cells entered there later take the format. Equal formats share one style record, so the index calls below, which live on `wb.ooxml` and `ws.ooxml`, are for code that manages `cellXfs` itself. A column or row is formatted with `ws.updateCellFormat('B:B', patch)` or `ws.updateCellFormat('3:3', patch)`; a colour in a patch is a `'#RRGGBB'` string or a `Color`. Python spells it `ws.update_cell_format(range, number_format=..., font={...})`; see [Common tasks](/start/tasks#format-cells).
+`ws.updateCellFormat(range, patch)` is the high-level way to format cells: one call merges a number format, font, fill, border, alignment and protection patch into every cell of the range, and `ws.getCellFormat(cell)` reads the resulting `CellFormat`. An omitted key keeps its value, and `null` (Python `None`) clears a nullable key. A whole-column (`"D:D"`), whole-row (`"3:3"`) or whole-sheet range formats that axis, so cells entered there later take the format. Equal formats share one style record, so the index calls below, which live on `wb.ooxml` and `ws.ooxml`, are for code that manages `cellXfs` itself. A column or row is formatted with `ws.updateCellFormat('B:B', patch)` or `ws.updateCellFormat('3:3', patch)`; a colour in a patch is a `'#RRGGBB'` string or a `Color`. Python spells it `ws.update_cell_format(range, number_format=..., font={...})`; see [Read and write values](/tasks/cells#format-cells).
 
 The part-level members (the font, fill, border, number-format and XF tables, differential formats and passthrough parts) are reached through `wb.ooxml`, and the XF indexes of cells, rows and columns and the XML fragments of worksheet elements through `ws.ooxml` (Python `wb.ooxml.get_font(...)`, `ws.ooxml.get_auto_filter_xml()`). `wb.setDefaultFont()` replaces font slot `0`. `wb.ooxml.setFont()` replaces any existing font slot in place. `Font.scheme` preserves its theme-font link on load and save. A cell's effective formatting can also come from its row or column; an explicit cell style `0` overrides those defaults and is distinct from an unstyled cell.
 
@@ -250,7 +265,7 @@ A named cell style is an entry in Excel's Cell Styles gallery. It has two parts:
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { HorizontalAlign, VerticalAlign } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -272,7 +287,7 @@ ws.ooxml.setCellXfIndex('A1', cellXf)
 console.log(ws.getCellFormat('A1').font.bold) // true
 ```
 
-```python [Python]
+```python run [Python]
 import dataclasses
 
 from formulon import CellStyle, CellXfInput, HorizontalAlign, VerticalAlign, Workbook
@@ -359,7 +374,7 @@ A hyperlink covers a range through `link.range`: `ws.setHyperlink('A1', { target
 
 ### Pivot cache sources
 
-Newly authored PivotTables must set a worksheet source on their cache before saving. Use `cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Data' })` on the `PivotCache` handle in JavaScript, or `cache.set_worksheet_source(PivotWorksheetSourceInput(range='A1:C10', sheet='Data'))` in Python (`sheet` qualifies an unqualified `range`; a qualified range whose sheet disagrees fails with `StatusCode.InvalidArgument`); `setWorksheetSource(null)` (Python `set_worksheet_source(None)`) clears it. `getWorksheetSource()` returns `null` when the cache has none, and otherwise the source with `range` as a `SheetRect` (`null` when the source has no reference or names a missing sheet) and the `name`. A declared range is enough even when the sheet has no data. Saving a newly created cache without a worksheet source fails. A loaded cache retains its supported source metadata, which may describe a non-worksheet or external source; the requirement here applies to newly authored worksheet caches.
+Newly authored PivotTables must set a worksheet source on their cache before saving. Use `cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Data' })` on the `PivotCache` handle in JavaScript, or `cache.set_worksheet_source(PivotWorksheetSourceInput(range='A1:C10', sheet='Data'))` in Python (`sheet` qualifies an unqualified `range`; a qualified range whose sheet disagrees fails with `StatusCode.InvalidArgument`); `setWorksheetSource(null)` (Python `set_worksheet_source(None)`) clears it. `getWorksheetSource()` returns `null` when the cache has none, and otherwise the source with `range` as a `SheetRect` (`null` when the source has no reference or names a missing sheet) and the `name`. A declared range is enough even when the sheet has no data. Saving fails while a pivot uses a newly created cache that has no worksheet source; a cache no pivot uses is left out of the saved file. A loaded cache retains its supported source metadata, which may describe a non-worksheet or external source; the requirement here applies to newly authored worksheet caches.
 
 ### Pagination
 
@@ -367,7 +382,7 @@ Newly authored PivotTables must set a worksheet source on their cache before sav
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -379,7 +394,7 @@ const result = ws.getPagination()
 console.log(result.pageCount, result.printArea.length, result.rowBreaks, result.columnBreaks) // 1 1 [] []
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
@@ -404,7 +419,7 @@ Ad-hoc evaluation answers "what would this formula return at this cell?" without
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -418,7 +433,7 @@ console.log(ws.evaluateTypedFormula('C1', '=A1+B1')) // { kind: 1, number: 3 }
 console.log(formulon.evaluateFormula('=SEQUENCE(1,2)')) // [ [ 1, 2 ] ]
 ```
 
-```python [Python]
+```python run [Python]
 import formulon
 from formulon import Workbook
 

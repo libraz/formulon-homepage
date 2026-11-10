@@ -12,7 +12,9 @@ JavaScript と Python の API は同じ規則に従っています。1 つのメ
 
 既定の計算モード `CalcMode.Auto` では、読み取りの前に再計算待ちのセルがすべて計算されます。そのため `setFormula` の直後に `getValue` を呼んでも `recalc()` は要りません。`save` も同じで、書き出す前に再計算待ちのセルを計算します。`CalcMode.Manual` では `recalc()` を呼ぶまで計算されません。読み取りは直前の計算の値を返し、一度も計算されていないセルでは `null`（Python は `None`）を返します。`AutoNoTable` は `Auto` と同じで、データテーブルだけを飛ばします。
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -31,6 +33,23 @@ try {
   wb.dispose();
 }
 ```
+
+```python run [Python]
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws["A1"] = 2
+    ws["A2"] = "=A1*10"
+    print(ws["A2"])  # 20.0
+    wb.set_calc_mode(formulon.CalcMode.MANUAL)
+    ws["A1"] = 5
+    print(ws["A2"])  # 20.0
+    wb.recalc()
+    print(ws["A2"])  # 50.0
+```
+
+:::
 
 `recalc()` は「再計算待ちのセルを今すぐ計算する」ための呼び出しです。`wb.hasDirtyCells()` で、再計算待ちのセルがあるかどうかを確認できます。`NOW()` や `RAND()` のような揮発性の関数は、変更か `recalc()` で再計算待ちになったときに再評価され、読み取りのたびには再評価されません。読み込んだファイルは数式が再計算待ちの状態で始まるので、`Auto` では最初の読み取りか保存でブック全体が再計算されます。ファイルに保存されている値をそのまま読むには、読み込み直後に `setCalcMode(CalcMode.Manual)` を呼びます。保存でも保つには、さらに `setCalcOnSave(false)` を呼びます。
 
@@ -51,7 +70,9 @@ try {
 
 `ExcelError` は `code`（`ErrorCode`）を持ち、`#DIV/0!` のように表示されます。Excel エラーは読み取る値であり、例外にはなりません。Excel の数値はすべて double なので、Python は数値を `float` で返します。
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -69,6 +90,21 @@ try {
 }
 ```
 
+```python run [Python]
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws["A1"] = "=1/0"
+    value = ws["A1"]
+    print(isinstance(value, formulon.ExcelError))  # True
+    print(value)  # #DIV/0!
+    print(value.code == formulon.ErrorCode.DIV0)  # True
+    print(ws.get_typed_value("A1").kind == formulon.ValueKind.ERROR)  # True
+```
+
+:::
+
 `kind` を持つタグ付きの `Value` は、`getTypedValue`、`getTypedValues`、`evaluateTypedFormula`、`evaluateTypedFormulaArray`（Python は `get_typed_value`、`get_typed_values`、`evaluate_typed_formula`、`evaluate_typed_formula_array`）で得ます。タグが必要な場面で使います。たとえば `"1"` というテキストのセルと数値のセルを区別するとき、型を失わずに格子を書き戻すときです。`setValues` は `getTypedValues` の結果を受け付け、`TextValue` は常にテキストとして書きます。すでに手元にある `Value` は `formulon.toNative(value)`（Python は `formulon.to_native(value)`）でネイティブ値にできます。
 
 Python では `ws["A1"]`、`ws[row, col]`、`ws["A1:B2"]` がネイティブ値を読み書きします。範囲の形は行のリストです。`get_value` と `get_values` も同じ結果を返します。
@@ -77,7 +113,9 @@ Python では `ws["A1"]`、`ws[row, col]`、`ws["A1:B2"]` がネイティブ値�
 
 `formulon.evaluateFormula(formula)` と `ws.evaluateFormula(cell, formula)`（Python は `formulon.evaluate_formula`、`ws.evaluate_formula`）は結果の全体を返します。1×1 の結果ならスカラー、それ以外は 2 次元配列です。`ws.evaluateFormulaArray(cell, formula)` は常に 2 次元配列を返し、`evaluateTyped…` の各形はタグ付きの値を返します。
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -85,6 +123,16 @@ console.log(formulon.evaluateFormula('=SUM(1,2,3)')); // 6
 console.log(formulon.evaluateFormula('=SEQUENCE(1,1)')); // 1
 console.log(formulon.evaluateFormula('=SEQUENCE(2,2)')); // [ [ 1, 2 ], [ 3, 4 ] ]
 ```
+
+```python run [Python]
+import formulon
+
+print(formulon.evaluate_formula("=SUM(1,2,3)"))  # 6.0
+print(formulon.evaluate_formula("=SEQUENCE(1,1)"))  # 1.0
+print(formulon.evaluate_formula("=SEQUENCE(2,2)"))  # [[1.0, 2.0], [3.0, 4.0]]
+```
+
+:::
 
 ## 値の書き込み
 
@@ -100,7 +148,9 @@ console.log(formulon.evaluateFormula('=SEQUENCE(2,2)')); // [ [ 1, 2 ], [ 3, 4 ]
 
 構文を解析できない数式は、入力した呼び出しを失敗させます。エラーは `FormulonError`（Python は `FormulaSyntaxError`。`ValueError` でもありますが、`InvalidArgumentError` ではありません）で、`code` は 1000 から 1014 のパーサーのステータス、`parseError`（Python は同じ 5 項目を持つ `parse_error`）が位置を示します。`start` と `end` は、渡した文字列に対する UTF-16 のオフセットで、`line` と `column` は 1 始まりです。`parseReference` と A1 の引数も同じ形で失敗し、ステータスは 1004、範囲は文字列全体です。
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -121,7 +171,7 @@ try {
 }
 ```
 
-```python run
+```python run [Python]
 import formulon
 
 with formulon.Workbook.create_default() as wb:
@@ -137,6 +187,8 @@ with formulon.Workbook.create_default() as wb:
         print(pe.start, pe.end, pe.line, pe.column)  # 7 7 1 8
 ```
 
+:::
+
 `#NAME?` になるのは、構文が正しく、未知の名前を使っている数式です。ファイルから読み込んだ数式が構文エラーのときは、呼び出しではないので、従来どおり評価時に `#NAME?` になります。
 
 ### 日付
@@ -145,7 +197,9 @@ with formulon.Workbook.create_default() as wb:
 
 `getDate`（Python は `get_date`）は、日付のセルを `Date`（Python は `datetime`）として読み戻します。ローカルの成分にシリアル値を載せた `Date` を返すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。空のセルは `null`、数値でないセルは `InvalidArgument` で失敗します。日付のセルを `getValue` で読むと数値のままです。日付は書式を持つ数値だからです。
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -161,7 +215,7 @@ try {
 }
 ```
 
-```python run
+```python run [Python]
 import datetime
 
 import formulon
@@ -173,11 +227,15 @@ with formulon.Workbook.create_default() as wb:
     print(ws.get_date("A1"))  # 2026-11-08 00:00:00
 ```
 
+:::
+
 ### 色
 
 渡す色は `ColorInput` で、`'#RRGGBB'` か `'#AARRGGBB'` の文字列、または `Color` オブジェクトです。読み取る色は `Color` で、`kind`（`ColorKind`）、`argb`（AARRGGBB の数値）、`theme`、`tint`、`indexed` を持ちます。意味を持つのは `kind` に対応するフィールドだけです。フォント、塗り、罫線、条件付き書式、スパークライン、図形、グラフの部品、タブの色（`ws.getTabColor()`、`ws.setTabColor(color | null)`）で、同じ 2 つの型を使います。テーマ色やインデックス色は、読み取りでは RGB に解決されません。解決した色は `wb.resolveColor` で得ます。
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -193,6 +251,19 @@ try {
 }
 ```
 
+```python run [Python]
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws.update_cell_format("A1", font={"color": "#C00000"})
+    color = ws.get_cell_format("A1").font.color
+    print(color.kind == formulon.ColorKind.RGB)  # True
+    print(hex(color.argb))  # 0xffc00000
+```
+
+:::
+
 ## 行・列・範囲
 
 行や列のスパンはすべて、挿入と削除を含めて両端を含む閉区間 `(first, last)` です。`insertRows(first, last)` は行 `first` の前に `last - first + 1` 行を挿入し、`setRowHeight(first, last, height)` も同じ範囲を指定します。`first` が `last` より大きいと `InvalidArgument` です。どちらの形も、行なら `'3:5'`、列なら `'C:E'` のスパン文字列を受け付けます。
@@ -201,20 +272,40 @@ try {
 
 矩形 1 つを持つフィールドは `range`、矩形のリストを持つフィールドは `ranges` という名前で、どのレコードでも Python のキーワード引数でも同じです（`TableInput.range`、`ArrayFormula.range`、`ParsedReference.range`、`ProtectedRangeInput.ranges`、`get_values(range)`）。自分のシート上の矩形は `CellRect`、シート名を伴う矩形は `SheetRect` です。単一のセルは `CellAddress`（`{ row, col }`）で、`cell`、`active`、`topLeft`、`location` といった名前のフィールドに入り、入力では `'B2'` のような A1 形式のセルも受け付けます。定義名の `scope` は `SheetRef`、ワークブックスコープなら `null` です。
 
-```js
-import createFormulon from '@libraz/formulon'
+::: code-group
 
-const formulon = await createFormulon()
-const wb = formulon.Workbook.createDefault()
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
 try {
-  const ws = wb.sheet(0)
-  ws.insertRows(2, 4) // first, last: 行インデックス 2 の前に 3 行
-  ws.setRowHeight('3:5', 30) // first, last: スパン文字列で 3 行目から 5 行目
-  ws.setColumnWidth('C:E', 14)
+  const ws = wb.sheet(0);
+  ws.setValue('A3', 'moved');
+  ws.insertRows(2, 4); // first, last: three rows before row index 2
+  console.log(ws.getValue('A6')); // moved
+  ws.setRowHeight('3:5', 30); // first, last: rows 3 to 5, as a span string
+  ws.setColumnWidth('C:E', 14);
+  console.log(ws.getRowHeightPt(2), ws.getRowHeightPt(4)); // 30 30
 } finally {
-  wb.dispose()
+  wb.dispose();
 }
 ```
+
+```python run [Python]
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws["A3"] = "moved"
+    ws.insert_rows(2, 4)  # first, last: three rows before row index 2
+    print(ws["A6"])  # moved
+    ws.set_row_height("3:5", 30)  # first, last: rows 3 to 5, as a span string
+    ws.set_column_width("C:E", 14)
+    print(ws.get_row_height_pt(2), ws.get_row_height_pt(4))  # 30.0 30.0
+```
+
+:::
 
 セルのブロックを読む方法は 4 つあります。`getValues(range?)` はすべての位置に枠のある密な格子を返し、`listCells(range?)` は値か数式を持つセルだけを列挙し、`getCellsInRange(range?, { cursor, limit })` は大きな範囲をページングして読み、`iterRows(range?)`（Python は `iter_rows`）はネイティブ値の行を順に返します。`getTypedValues(range?)` は `getValues` の型付き版です。`getUsedRange()` は、値か数式を持つセルの外接矩形（書式は含みません）か `null` を返します。
 
@@ -241,26 +332,35 @@ try {
 - 未知のキーは、どの深さでも `TypeError` です。`{ font: { bogus: 1 } }` のような綴りの誤りは、無視されずに失敗します。ゲッターが返すレコードのキーは既知です。レコードにあってパッチにないキー（`objectId`、`kind`、`columns`）は無視されます。
 - 入力レコード（`TableInput`、`ChartInput`、`FontInput`、`CommentInput` などの `*Input` 型）は、設定する内容を書き、残りは既定値になります。省略したキーは文書化された既定値を取り、`null` は型が認める場所でだけ受け付けます。セッターはゲッターが返すレコードも受け付けるので、`ws.setComment('A1', ws.getComment('B1'))` や `wb.setWorkbookProtection(wb.getWorkbookProtection())` に変換は要りません。設定できないキーは無視されます。入力レコードの未知のキーは `TypeError` です。
 
-```js
-import createFormulon from '@libraz/formulon'
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon';
 
-const formulon = await createFormulon()
-const wb = formulon.Workbook.createDefault()
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
 try {
-  const ws = wb.sheet(0)
-  ws.updateCellFormat('A1:B1', { font: { bold: true } }) // 書式のほかのキーは値が保たれる
-  ws.updateCellFormat('A1:B1', { font: { bold: null } }) // null で消去できるキーを消す
-  console.log(ws.getCellFormat('A1').font.bold) // null
+  const ws = wb.sheet(0);
+  ws.updateCellFormat('A1:B1', { font: { bold: true } }); // other format keys keep their values
+  console.log(ws.getCellFormat('A1').font.bold); // true
+  ws.updateCellFormat('A1:B1', { font: { bold: null } }); // null clears a clearable key
+  console.log(ws.getCellFormat('A1').font.bold); // null
 } finally {
-  wb.dispose()
+  wb.dispose();
 }
 ```
 
 Python の部分更新は、既定値が `UNCHANGED` のキーワード専用引数を取ります。値を渡すと設定され、引数を省略すると保たれ、消去できるキーに `None` を渡すと消去されます。ほかの場所の `None` は `TypeError` です。`None` を「変更しない」の意味では使いません。
 
-```python
-ws.update_view(zoom_pct=125)  # 表示のほかのフィールドは値が保たれる
-table.update_style_options(style_name=None)  # None でテーブルのスタイルを消去する
+```python run [Python]
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws.update_view(zoom_pct=125)  # other view fields keep their values
+    print(ws.get_view().zoom_pct, ws.get_view().show_grid_lines)  # 125 True
+    ws.set_values("A1", [["Region"], ["East"]])
+    table = ws.add_table(formulon.TableInput(range="A1:A2", name="Sales"))
+    table.update_style_options(style_name=None)  # None clears the table style
+    print(table.get_style_options().style_name)  # None
 ```
 
 Python でレコードを取る add や set は dataclass を取り（`ws.set_auto_filter(AutoFilterInput("A1:C9"))`、`ws.add_chart(ChartInput(type=ChartPlotType.BAR, range="A1:B5"))`、`cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B5"))`）、ゲッターが返すレコードも代わりに渡せます。`update_*` はキーをキーワード専用で取ります。`set_theme_colors`、`set_theme_script_font`、`set_cell_phonetic_properties`、`set_selection`、`set_column_totals`、グラフの `set_source`、`set_field_date_group` も同じ形です。
@@ -337,7 +437,9 @@ C ライブラリが値の集合を定義しているものは、数値の表で
 
 日常の作業に必要なものは、`wb` と `ws` に直接あります。`updateCellFormat` と `getCellFormat` は書式を名前で変更・読み取りし、`updateCellFormat('B:B', …)` は列全体を整えます。`setDefaultFont` とテーマのメンバーはこれまでの場所にあります。エンジンが描画に使うスタイルを返す `ws.ooxml.getEffectiveStyle(row, col)` や `ws.ooxml.resetCellXfIndex(row, col)` など、XF 層の読み取りとリセットは `ooxml` にあります。ファイル自身のテーブルを扱う作業のときに `ooxml` を使ってください。`ooxml` プロパティは常に同じオブジェクトを返し、メンバーは `wb` や `ws` には重ねて置いていません。
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -348,6 +450,15 @@ try {
   wb.dispose();
 }
 ```
+
+```python run [Python]
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    print(wb.ooxml.get_font(0).name)  # Calibri
+```
+
+:::
 
 ## シートの指定とハンドル
 
@@ -383,5 +494,5 @@ key は `SheetRef` で、シートを対象にするワークブックのメソ�
 
 ## 次に読むもの
 
-- [よくある作業](/ja/start/tasks)では、これらの規則を短いレシピで使っています。
+- [ユースケース](/ja/tasks/)では、これらの規則を短いレシピで使っています。
 - [アップグレード](/ja/guides/upgrading)には、現在のリリースでの変更点をまとめています。

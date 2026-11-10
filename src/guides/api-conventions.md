@@ -12,7 +12,9 @@ The JavaScript and Python APIs follow the same rules, so what you learn from one
 
 With the default calculation mode, `CalcMode.Auto`, a read first computes every dirty cell, so `getValue` after `setFormula` needs no `recalc()` call. The same holds for `save`, which computes dirty cells before it writes. Under `CalcMode.Manual` nothing is computed until `recalc()`: a read returns the value from the last calculation, and `null` (Python `None`) for a cell that was never calculated. `AutoNoTable` behaves like `Auto` but skips data tables.
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -31,6 +33,23 @@ try {
   wb.dispose();
 }
 ```
+
+```python run [Python]
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws["A1"] = 2
+    ws["A2"] = "=A1*10"
+    print(ws["A2"])  # 20.0
+    wb.set_calc_mode(formulon.CalcMode.MANUAL)
+    ws["A1"] = 5
+    print(ws["A2"])  # 20.0
+    wb.recalc()
+    print(ws["A2"])  # 50.0
+```
+
+:::
 
 `recalc()` is the verb for "compute the dirty cells now"; `wb.hasDirtyCells()` reports whether any are waiting. A volatile function such as `NOW()` or `RAND()` is evaluated again when a change or `recalc()` marks it dirty, not on every read. A loaded file starts with its formulas dirty, so under `Auto` the first read or save recomputes the workbook. To read the values the file carries instead, call `setCalcMode(CalcMode.Manual)` right after loading, and `setCalcOnSave(false)` as well to save them unchanged.
 
@@ -51,7 +70,9 @@ Because a read can compute, it can fail with the recalculation statuses (`Status
 
 An `ExcelError` has a `code` (`ErrorCode`) and prints as `#DIV/0!`. An Excel error is a value you read, never an exception. Python returns numbers as `float` because every Excel number is a double.
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -69,6 +90,21 @@ try {
 }
 ```
 
+```python run [Python]
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws["A1"] = "=1/0"
+    value = ws["A1"]
+    print(isinstance(value, formulon.ExcelError))  # True
+    print(value)  # #DIV/0!
+    print(value.code == formulon.ErrorCode.DIV0)  # True
+    print(ws.get_typed_value("A1").kind == formulon.ValueKind.ERROR)  # True
+```
+
+:::
+
 The tagged `Value`, which names its `kind`, comes from `getTypedValue`, `getTypedValues`, `evaluateTypedFormula` and `evaluateTypedFormulaArray` (Python `get_typed_value`, `get_typed_values`, `evaluate_typed_formula`, `evaluate_typed_formula_array`). Use it when the tag matters, for example to tell a text cell holding `"1"` from a number, or to write a grid back without losing types: `setValues` accepts the result of `getTypedValues`, and a `TextValue` is always stored as text. `formulon.toNative(value)` (Python `formulon.to_native(value)`) converts a `Value` you already hold.
 
 In Python, `ws["A1"]`, `ws[row, col]` and `ws["A1:B2"]` read and write native values, and the range form is a list of rows. `get_value` and `get_values` give the same results.
@@ -77,7 +113,9 @@ In Python, `ws["A1"]`, `ws[row, col]` and `ws["A1:B2"]` read and write native va
 
 `formulon.evaluateFormula(formula)` and `ws.evaluateFormula(cell, formula)` (Python `formulon.evaluate_formula`, `ws.evaluate_formula`) return the whole result: a scalar for a 1x1 result and a two-dimensional array otherwise. `ws.evaluateFormulaArray(cell, formula)` always returns a two-dimensional array, and the `evaluateTyped…` forms return tagged values.
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -85,6 +123,16 @@ console.log(formulon.evaluateFormula('=SUM(1,2,3)')); // 6
 console.log(formulon.evaluateFormula('=SEQUENCE(1,1)')); // 1
 console.log(formulon.evaluateFormula('=SEQUENCE(2,2)')); // [ [ 1, 2 ], [ 3, 4 ] ]
 ```
+
+```python run [Python]
+import formulon
+
+print(formulon.evaluate_formula("=SUM(1,2,3)"))  # 6.0
+print(formulon.evaluate_formula("=SEQUENCE(1,1)"))  # 1.0
+print(formulon.evaluate_formula("=SEQUENCE(2,2)"))  # [[1.0, 2.0], [3.0, 4.0]]
+```
+
+:::
 
 ## Writing values
 
@@ -100,7 +148,9 @@ When `setValues` fails part-way on a syntax error, the cells before the failing 
 
 A formula that does not parse fails the call that entered it. The error is a `FormulonError` (Python `FormulaSyntaxError`, which is also a `ValueError` but not an `InvalidArgumentError`) whose `code` is a parser status from 1000 to 1014 and whose `parseError` (Python `parse_error`, with the same five fields) says where. `start` and `end` are UTF-16 offsets into the text you passed, and `line` and `column` are 1-based. `parseReference` and the A1 arguments fail the same way, with status 1004 and a span over the whole text.
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -121,7 +171,7 @@ try {
 }
 ```
 
-```python run
+```python run [Python]
 import formulon
 
 with formulon.Workbook.create_default() as wb:
@@ -137,6 +187,8 @@ with formulon.Workbook.create_default() as wb:
         print(pe.start, pe.end, pe.line, pe.column)  # 7 7 1 8
 ```
 
+:::
+
 `#NAME?` is the result of a well-formed formula that names something unknown. A formula read from a file that does not parse still evaluates to `#NAME?`, because the file is not a call you made.
 
 ### Dates
@@ -145,7 +197,9 @@ with formulon.Workbook.create_default() as wb:
 
 `getDate` (Python `get_date`) reads a date cell back as a `Date` (Python `datetime`) whose local fields carry the serial, so `ws.setValue(cell, ws.getDate(cell))` stores the same value back. It returns `null` for an empty cell and fails with `InvalidArgument` for a cell that is not a number. A plain `getValue` of a date cell stays a number, because a date is a number with a format.
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -161,7 +215,7 @@ try {
 }
 ```
 
-```python run
+```python run [Python]
 import datetime
 
 import formulon
@@ -173,11 +227,15 @@ with formulon.Workbook.create_default() as wb:
     print(ws.get_date("A1"))  # 2026-11-08 00:00:00
 ```
 
+:::
+
 ### Colours
 
 A colour you pass is a `ColorInput`: a `'#RRGGBB'` or `'#AARRGGBB'` string, or a `Color` object. A colour you read is a `Color` with `kind` (`ColorKind`), `argb` (a number, AARRGGBB), `theme`, `tint` and `indexed`; only the fields that match `kind` are meaningful. The same two types apply to fonts, fills, borders, conditional formats, sparklines, shapes, the chart parts and the tab colour (`ws.getTabColor()`, `ws.setTabColor(color | null)`). A theme or indexed colour is not resolved to RGB by a read; `wb.resolveColor` renders it.
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -193,6 +251,19 @@ try {
 }
 ```
 
+```python run [Python]
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws.update_cell_format("A1", font={"color": "#C00000"})
+    color = ws.get_cell_format("A1").font.color
+    print(color.kind == formulon.ColorKind.RGB)  # True
+    print(hex(color.argb))  # 0xffc00000
+```
+
+:::
+
 ## Rows, columns and ranges
 
 Every row or column span is a closed interval `(first, last)`, inserts and deletes included: `insertRows(first, last)` inserts `last - first + 1` rows before row `first`, as `setRowHeight(first, last, height)` styles them. A `first` greater than `last` is `InvalidArgument`. Both forms also accept a span string, `'3:5'` for rows and `'C:E'` for columns.
@@ -201,20 +272,40 @@ A rectangle argument takes a `CellRect` or an A1 string such as `'A1:B2'`. Where
 
 A field that holds one rectangle is named `range`, and a field that holds a list of them is named `ranges`, in every record and in Python keyword arguments (`TableInput.range`, `ArrayFormula.range`, `ParsedReference.range`, `ProtectedRangeInput.ranges`, `get_values(range)`). A rectangle on its own sheet is a `CellRect`; one that names its sheet is a `SheetRect`. A single cell is a `CellAddress` (`{ row, col }`), in a field called `cell`, `active`, `topLeft` or `location`, and takes an A1 cell such as `'B2'` on input. A defined name's `scope` is a `SheetRef` or `null` for the workbook.
 
-```js
-import createFormulon from '@libraz/formulon'
+::: code-group
 
-const formulon = await createFormulon()
-const wb = formulon.Workbook.createDefault()
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon';
+
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
 try {
-  const ws = wb.sheet(0)
-  ws.insertRows(2, 4) // first, last: three rows before row index 2
-  ws.setRowHeight('3:5', 30) // first, last: rows 3 to 5, as a span string
-  ws.setColumnWidth('C:E', 14)
+  const ws = wb.sheet(0);
+  ws.setValue('A3', 'moved');
+  ws.insertRows(2, 4); // first, last: three rows before row index 2
+  console.log(ws.getValue('A6')); // moved
+  ws.setRowHeight('3:5', 30); // first, last: rows 3 to 5, as a span string
+  ws.setColumnWidth('C:E', 14);
+  console.log(ws.getRowHeightPt(2), ws.getRowHeightPt(4)); // 30 30
 } finally {
-  wb.dispose()
+  wb.dispose();
 }
 ```
+
+```python run [Python]
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws["A3"] = "moved"
+    ws.insert_rows(2, 4)  # first, last: three rows before row index 2
+    print(ws["A6"])  # moved
+    ws.set_row_height("3:5", 30)  # first, last: rows 3 to 5, as a span string
+    ws.set_column_width("C:E", 14)
+    print(ws.get_row_height_pt(2), ws.get_row_height_pt(4))  # 30.0 30.0
+```
+
+:::
 
 Four readers cover a block of cells. `getValues(range?)` returns a dense grid with a slot for every position, `listCells(range?)` lists only the cells that hold a value or a formula, `getCellsInRange(range?, { cursor, limit })` pages through a large range, and `iterRows(range?)` (Python `iter_rows`) walks rows of native values. `getTypedValues(range?)` is `getValues` with tagged values. `getUsedRange()` returns the bounding rectangle of the cells that hold a value or a formula, formatting not included, or `null`.
 
@@ -241,26 +332,35 @@ A trailing argument with an obvious default can be left out. `getPrecedents(cell
 - An unknown key throws `TypeError` at any depth, so a misspelled `{ font: { bogus: 1 } }` fails instead of being ignored. The keys of a record a getter returns are known: a key that exists on the record but not on the patch (`objectId`, `kind`, `columns`) is ignored.
 - An input record (`TableInput`, `ChartInput`, `FontInput`, `CommentInput`, and the other `*Input` types) states what it sets and defaults the rest: an omitted key takes its documented default, and `null` is accepted only where the type says so. A setter accepts the record its getter returns, so `ws.setComment('A1', ws.getComment('B1'))` and `wb.setWorkbookProtection(wb.getWorkbookProtection())` need no conversion; the keys that cannot be set are ignored. An unknown key in an input record throws `TypeError`.
 
-```js
-import createFormulon from '@libraz/formulon'
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon';
 
-const formulon = await createFormulon()
-const wb = formulon.Workbook.createDefault()
+const formulon = await createFormulon();
+const wb = formulon.Workbook.createDefault();
 try {
-  const ws = wb.sheet(0)
-  ws.updateCellFormat('A1:B1', { font: { bold: true } }) // other format keys keep their values
-  ws.updateCellFormat('A1:B1', { font: { bold: null } }) // null clears a clearable key
-  console.log(ws.getCellFormat('A1').font.bold) // null
+  const ws = wb.sheet(0);
+  ws.updateCellFormat('A1:B1', { font: { bold: true } }); // other format keys keep their values
+  console.log(ws.getCellFormat('A1').font.bold); // true
+  ws.updateCellFormat('A1:B1', { font: { bold: null } }); // null clears a clearable key
+  console.log(ws.getCellFormat('A1').font.bold); // null
 } finally {
-  wb.dispose()
+  wb.dispose();
 }
 ```
 
 In Python a partial update takes keyword-only arguments that default to `UNCHANGED`. Pass a value to set it, leave the argument out to keep it, and pass `None` to clear a key that can be cleared. `None` anywhere else is a `TypeError`. Do not use `None` to mean "unchanged".
 
-```python
-ws.update_view(zoom_pct=125)  # other view fields keep their values
-table.update_style_options(style_name=None)  # None clears the table style
+```python run [Python]
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    ws = wb.sheet(0)
+    ws.update_view(zoom_pct=125)  # other view fields keep their values
+    print(ws.get_view().zoom_pct, ws.get_view().show_grid_lines)  # 125 True
+    ws.set_values("A1", [["Region"], ["East"]])
+    table = ws.add_table(formulon.TableInput(range="A1:A2", name="Sales"))
+    table.update_style_options(style_name=None)  # None clears the table style
+    print(table.get_style_options().style_name)  # None
 ```
 
 A Python add or set that takes a record takes a dataclass (`ws.set_auto_filter(AutoFilterInput("A1:C9"))`, `ws.add_chart(ChartInput(type=ChartPlotType.BAR, range="A1:B5"))`, `cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:B5"))`), and the record a getter returns is accepted in its place. An `update_*` method takes its keys keyword-only. `set_theme_colors`, `set_theme_script_font`, `set_cell_phonetic_properties`, `set_selection`, `set_column_totals`, `set_source` on a chart and `set_field_date_group` follow the same shape.
@@ -337,7 +437,9 @@ The rule, date-period and value-object numbers of conditional formats, the valid
 
 Everything an everyday task needs sits directly on `wb` and `ws`: `updateCellFormat` and `getCellFormat` change and read a format by name, `updateCellFormat('B:B', …)` formats a whole column, `setDefaultFont` and the theme members stay where they are. The XF-layer reads and resets, such as `ws.ooxml.getEffectiveStyle(row, col)` for the style the engine draws and `ws.ooxml.resetCellXfIndex(row, col)`, are on `ooxml`. Reach for `ooxml` when the task is about the file's own tables. The `ooxml` property always returns the same object, and the members are not repeated on `wb` or `ws`.
 
-```js run
+::: code-group
+
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon';
 
 const formulon = await createFormulon();
@@ -348,6 +450,15 @@ try {
   wb.dispose();
 }
 ```
+
+```python run [Python]
+import formulon
+
+with formulon.Workbook.create_default() as wb:
+    print(wb.ooxml.get_font(0).name)  # Calibri
+```
+
+:::
 
 ## Sheet references and handles
 
@@ -383,5 +494,5 @@ Objects other than sheets work the same way. A table, a PivotTable, a pivot cach
 
 ## Where to go next
 
-- [Common tasks](/start/tasks) uses these rules in short recipes.
+- [Use cases](/tasks/) uses these rules in short recipes.
 - [Upgrading](/guides/upgrading) lists what changed in the current release.

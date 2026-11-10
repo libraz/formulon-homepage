@@ -34,7 +34,7 @@ Formulon is a headless spreadsheet calculation engine. Choose where it will run,
 | Install packages | [Install](/start/install) |
 | Evaluate a single formula | [Evaluate a formula](/start/evaluate) |
 | Recalculate a workbook | [Recalculate a workbook](/start/recalculate) |
-| Read sheets, write dates, build pivots and charts, save XLSB | [Common tasks](/start/tasks) |
+| Read sheets, write dates, build pivots and charts, save XLSB | [Use cases](/tasks/) |
 | Fix common integration failures | [Troubleshooting](/start/troubleshooting) |
 | Compare a result with Excel | [Formula coverage](/compatibility/formula-coverage), [File format support](/compatibility/file-format-support), [Error model](/compatibility/errors) |
 | Integrate a runtime | [WASM](/runtimes/wasm), [Python](/runtimes/python), [Native Node](/runtimes/node-native), [CLI](/runtimes/cli) |

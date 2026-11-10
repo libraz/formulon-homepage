@@ -1,5 +1,5 @@
 ---
-description: WASM、Python、Native Node、CLI は同じエンジンを共有し、パッケージ形態・メモリ・エラーの扱いが異なります。用途ごとの選び方を示します。
+description: WASM、Python、Native Node、CLI は同じエンジンを共有し、パッケージ形態・メモリ・エラーの扱いが異なります。各実行環境のパッケージとページを一覧にしています。
 ---
 
 # 実行環境
@@ -10,21 +10,16 @@ Formulon は 1 つの計算コアを複数の実行環境から使えるよう�
 WASM、Python、Native Node、CLI は共通の計算処理を使います。変わるのはパッケージ構成、ファイルアクセス、メモリ所有権、起動コスト、ホスト側のエラーの受け渡しです。
 :::
 
-| 実行環境 | 選ぶ条件 |
-| --- | --- |
-| [WASM](/ja/runtimes/wasm) | ブラウザ、ワーカー、ネイティブアドオン前提なしの Node |
-| [Python](/ja/runtimes/python) | スクリプト、ノートブック、データパイプライン、一括再計算 |
-| [Native Node](/ja/runtimes/node-native) | プラットフォーム別の `.node` アドオンを配置できる Node サービス |
-| [CLI](/ja/runtimes/cli) | シェル処理、CI スナップショット、問題の再現 |
+| 実行環境 | パッケージ | 選ぶ条件 |
+| --- | --- | --- |
+| [WASM](/ja/runtimes/wasm) | npm の `@libraz/formulon` | ブラウザ、ワーカー、ネイティブアドオン前提なしの Node |
+| [Python](/ja/runtimes/python) | PyPI の `formulon` | スクリプト、ノートブック、データパイプライン、一括再計算 |
+| [Native Node](/ja/runtimes/node-native) | `@libraz/formulon-native`（ソースからビルド） | プラットフォーム別の `.node` アドオンを配置できる Node サービス |
+| [CLI](/ja/runtimes/cli) | GitHub Releases の `formulon` バイナリ | シェル処理、CI スナップショット、問題の再現 |
 
 ## 選び方
 
-MCP と C ABI も含めた判断の手順は [実行入口を選ぶ](/ja/start/choose-runtime) にまとめています。
-
-- ワークブックデータがブラウザにあり、アップロード時のプライバシーを守りたい場合や、サーバーに元ファイルを渡したくない場合は WASM を使います。
-- 帳票生成、定期ジョブ、入力規則の検証、ノートブックには Python を使います。
-- ネイティブ成果物を配置でき、大きなワークブックで WASM ヒープへのコピーや 32-bit のメモリ上限が問題になる Node サービスには Native Node を使います。
-- 再現可能な不具合報告、CI スナップショット、単発の再計算チェックには CLI を使います。
+これらの実行環境に MCP と C ABI を加えた選び方は、[実行入口を選ぶ](/ja/start/choose-runtime) にまとめています。
 
 正確なシグネチャとバインディングごとの違いは [API リファレンス](/ja/api/) にあります。まず [API とパッケージの一覧](/ja/api/surfaces) から確認してください。
 

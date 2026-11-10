@@ -34,7 +34,7 @@ Formulon は、Excel の操作画面を使わずに動くスプレッドシー�
 | パッケージを入れる | [インストール](/ja/start/install) |
 | 1 つの数式を評価する | [数式を評価する](/ja/start/evaluate) |
 | ワークブックを再計算する | [ワークブックを再計算する](/ja/start/recalculate) |
-| シートの読み取り、日付の書き込み、ピボットとグラフの作成、XLSB の保存 | [よくある作業](/ja/start/tasks) |
+| シートの読み取り、日付の書き込み、ピボットとグラフの作成、XLSB の保存 | [ユースケース](/ja/tasks/) |
 | 組み込み時のよくある失敗を直す | [トラブルシュート](/ja/start/troubleshooting) |
 | 結果を Excel と比べる | [数式カバレッジ](/ja/compatibility/formula-coverage)、[ファイル形式サポート](/ja/compatibility/file-format-support)、[エラーモデル](/ja/compatibility/errors) |
 | 実行環境に組み込む | [WASM](/ja/runtimes/wasm)、[Python](/ja/runtimes/python)、[Native Node](/ja/runtimes/node-native)、[CLI](/ja/runtimes/cli) |

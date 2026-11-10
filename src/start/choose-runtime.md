@@ -63,9 +63,10 @@ JavaScript (WASM and Native Node) and Python share one API: the same calls, snak
 | Requirement | Recommended surface |
 | --- | --- |
 | Browser upload, local preview, worker-side recalculation | WASM |
+| A server must not receive the raw file, for upload privacy | WASM |
 | Node service with no native install assumptions | WASM |
-| Node service with large workbooks and native deployment | Native Node |
-| Batch job or notebook | Python |
-| CI workbook snapshots | CLI |
+| Node service that can deploy native artifacts, where large workbooks make WASM heap copies or the 32-bit memory ceiling a problem | Native Node |
+| Batch job, notebook, report generation, scheduled job or data validation | Python |
+| CI workbook snapshots, reproducible issue reports, one-off recalculation checks | CLI |
 | AI agent editing workbooks | MCP |
 | New language binding | C ABI |

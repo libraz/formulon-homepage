@@ -4,8 +4,10 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 import { loadDemoPackageAliases } from '../scripts/demo-package-aliases.mjs'
 import { docsPlaceholders, expandPlaceholders } from '../scripts/docs-placeholders.mjs'
+import { slugifyText } from '../scripts/slugify-heading.mjs'
 import facts from '../src/data/facts.json'
 import { generateLlmsTxt, type LlmsLocale, llmsDevPlugin } from './llms'
+import { generateSearchIndexes, searchIndexDevPlugin } from './search-index'
 
 const siteUrl = 'https://formulon.libraz.net'
 const githubUrl = 'https://github.com/libraz/formulon'
@@ -13,6 +15,10 @@ const docsVersion = facts.docsVersion
 const docsVersionTag = `v${docsVersion}`
 const changelogUrl = `${githubUrl}/blob/main/CHANGELOG.md`
 const demoPackageConfig = loadDemoPackageAliases()
+
+/** Locales the full-text search indexes, one index each; English is served from the root. */
+const SEARCH_LOCALES = ['en', 'ja']
+const SEARCH_DEFAULT_LOCALE = 'en'
 
 const applyCrossOriginIsolationHeaders = (
   _req: unknown,
@@ -124,16 +130,14 @@ const startSidebar = [
       { text: 'Choose a surface', link: '/start/choose-runtime' },
       { text: 'Install', link: '/start/install' },
       { text: 'Evaluate a formula', link: '/start/evaluate' },
-      { text: 'Common tasks', link: '/start/tasks' },
-      { text: 'API conventions', link: '/guides/api-conventions' },
       { text: 'Recalculate a workbook', link: '/start/recalculate' },
-      { text: 'Troubleshooting', link: '/start/troubleshooting' },
-      { text: 'Upgrading', link: '/guides/upgrading' }
+      { text: 'Troubleshooting', link: '/start/troubleshooting' }
     ]
   },
   {
     text: 'Next steps',
     items: [
+      { text: 'Use cases', link: '/tasks/' },
       { text: 'Why Formulon', link: '/why' },
       { text: 'Demos', link: '/demos' },
       { text: 'Glossary', link: '/glossary' },
@@ -145,6 +149,47 @@ const startSidebar = [
 const useCasesSidebar = [
   {
     text: 'Use cases',
+    items: [{ text: 'Overview', link: '/tasks/' }]
+  },
+  {
+    text: 'Files and cells',
+    items: [
+      { text: 'Open, edit and save', link: '/tasks/files' },
+      { text: 'Read and write cells', link: '/tasks/cells' },
+      { text: 'Insert and delete', link: '/tasks/structure' }
+    ]
+  },
+  {
+    text: 'Formulas',
+    items: [
+      { text: 'Formulas and recalculation', link: '/tasks/formulas' },
+      { text: 'Dynamic arrays', link: '/tasks/dynamic-arrays' },
+      { text: 'Tables', link: '/tasks/tables' },
+      { text: 'Defined names', link: '/tasks/names' },
+      { text: 'Errors and diagnostics', link: '/tasks/errors' }
+    ]
+  },
+  {
+    text: 'Workbook features',
+    items: [
+      { text: 'PivotTables', link: '/tasks/pivots' },
+      { text: 'Charts', link: '/tasks/charts' },
+      { text: 'Conditional formats', link: '/tasks/conditional-formats' },
+      { text: 'Validation and filters', link: '/tasks/validation' },
+      { text: 'Printing', link: '/tasks/printing' },
+      { text: 'Comments', link: '/tasks/comments' }
+    ]
+  },
+  {
+    text: 'Integration',
+    items: [
+      { text: 'Locales and profiles', link: '/tasks/locale' },
+      { text: 'Render in your own UI', link: '/tasks/render' },
+      { text: 'Off the main thread', link: '/tasks/concurrency' }
+    ]
+  },
+  {
+    text: 'Applications',
     items: [
       { text: 'Overview', link: '/scenarios/' },
       { text: 'Browser workbook upload', link: '/scenarios/browser-upload' },
@@ -168,15 +213,17 @@ const runtimesSidebar = [
     ]
   },
   {
-    text: 'API details',
+    text: 'API reference',
     items: [
       { text: 'Overview', link: '/api/' },
+      { text: 'API conventions', link: '/guides/api-conventions' },
       { text: 'Package surfaces', link: '/api/surfaces' },
       { text: 'C API', link: '/api/c' },
       { text: 'WASM API', link: '/api/wasm' },
       { text: 'Python API', link: '/api/python' },
       { text: 'CLI reference', link: '/api/cli' },
-      { text: 'Symbol index', link: '/api/index-symbols' }
+      { text: 'Symbol index', link: '/api/index-symbols' },
+      { text: 'Upgrading', link: '/guides/upgrading' }
     ]
   }
 ]
@@ -336,16 +383,14 @@ const jaStartSidebar = [
       { text: '実行入口を選ぶ', link: '/ja/start/choose-runtime' },
       { text: 'インストール', link: '/ja/start/install' },
       { text: '数式を評価する', link: '/ja/start/evaluate' },
-      { text: 'よくある作業', link: '/ja/start/tasks' },
-      { text: 'API の規約', link: '/ja/guides/api-conventions' },
       { text: 'ワークブックを再計算する', link: '/ja/start/recalculate' },
-      { text: 'トラブルシュート', link: '/ja/start/troubleshooting' },
-      { text: 'アップグレード', link: '/ja/guides/upgrading' }
+      { text: 'トラブルシュート', link: '/ja/start/troubleshooting' }
     ]
   },
   {
     text: '次のステップ',
     items: [
+      { text: 'ユースケース', link: '/ja/tasks/' },
       { text: 'Formulon が必要な理由', link: '/ja/why' },
       { text: 'デモ', link: '/ja/demos' },
       { text: '用語集', link: '/ja/glossary' },
@@ -356,7 +401,48 @@ const jaStartSidebar = [
 
 const jaUseCasesSidebar = [
   {
-    text: '利用例',
+    text: 'ユースケース',
+    items: [{ text: '概要', link: '/ja/tasks/' }]
+  },
+  {
+    text: 'ファイルとセル',
+    items: [
+      { text: '開いて編集し保存する', link: '/ja/tasks/files' },
+      { text: 'セルを読み書きする', link: '/ja/tasks/cells' },
+      { text: '挿入と削除', link: '/ja/tasks/structure' }
+    ]
+  },
+  {
+    text: '数式',
+    items: [
+      { text: '数式と再計算', link: '/ja/tasks/formulas' },
+      { text: '動的配列', link: '/ja/tasks/dynamic-arrays' },
+      { text: 'テーブル', link: '/ja/tasks/tables' },
+      { text: '名前の定義', link: '/ja/tasks/names' },
+      { text: 'エラーと診断', link: '/ja/tasks/errors' }
+    ]
+  },
+  {
+    text: 'ブックの機能',
+    items: [
+      { text: 'ピボットテーブル', link: '/ja/tasks/pivots' },
+      { text: 'グラフ', link: '/ja/tasks/charts' },
+      { text: '条件付き書式', link: '/ja/tasks/conditional-formats' },
+      { text: '入力規則とフィルター', link: '/ja/tasks/validation' },
+      { text: '印刷', link: '/ja/tasks/printing' },
+      { text: 'コメント', link: '/ja/tasks/comments' }
+    ]
+  },
+  {
+    text: '組み込み',
+    items: [
+      { text: 'ロケールとプロファイル', link: '/ja/tasks/locale' },
+      { text: '独自 UI に描画する', link: '/ja/tasks/render' },
+      { text: 'メインスレッドの外で動かす', link: '/ja/tasks/concurrency' }
+    ]
+  },
+  {
+    text: 'アプリケーション例',
     items: [
       { text: '概要', link: '/ja/scenarios/' },
       { text: 'ブラウザで開く', link: '/ja/scenarios/browser-upload' },
@@ -380,15 +466,17 @@ const jaRuntimesSidebar = [
     ]
   },
   {
-    text: 'API 詳細',
+    text: 'API リファレンス',
     items: [
       { text: '概要', link: '/ja/api/' },
+      { text: 'API の規約', link: '/ja/guides/api-conventions' },
       { text: 'パッケージと API', link: '/ja/api/surfaces' },
       { text: 'C API', link: '/ja/api/c' },
       { text: 'WASM API', link: '/ja/api/wasm' },
       { text: 'Python API', link: '/ja/api/python' },
       { text: 'CLI リファレンス', link: '/ja/api/cli' },
-      { text: 'シンボル索引', link: '/ja/api/index-symbols' }
+      { text: 'シンボル索引', link: '/ja/api/index-symbols' },
+      { text: 'アップグレード', link: '/ja/guides/upgrading' }
     ]
   }
 ]
@@ -595,6 +683,8 @@ export default defineConfig({
 
   markdown: {
     theme: { light: 'github-light', dark: 'github-dark' },
+    // Shared with the search index, so a hit links to the id the page renders.
+    anchor: { slugify: slugifyText },
     html: true,
     config(md) {
       // `{{ DOCS_VERSION }}` and the function counts come from facts.json, code fences included.
@@ -607,7 +697,7 @@ export default defineConfig({
 
   sitemap: { hostname: siteUrl },
 
-  buildEnd(siteConfig) {
+  async buildEnd(siteConfig) {
     generateLlmsTxt({
       siteUrl,
       srcDir: siteConfig.srcDir,
@@ -615,6 +705,13 @@ export default defineConfig({
       cleanUrls: siteConfig.cleanUrls,
       site: siteConfig.site,
       locales: LLMS_LOCALES
+    })
+    await generateSearchIndexes({
+      srcDir: siteConfig.srcDir,
+      outDir: siteConfig.outDir,
+      cacheDir: siteConfig.cacheDir,
+      locales: SEARCH_LOCALES,
+      defaultLocale: SEARCH_DEFAULT_LOCALE
     })
   },
 
@@ -630,6 +727,7 @@ export default defineConfig({
     },
     plugins: [
       llmsDevPlugin({ siteUrl, locales: LLMS_LOCALES }),
+      searchIndexDevPlugin({ locales: SEARCH_LOCALES, defaultLocale: SEARCH_DEFAULT_LOCALE }),
       {
         name: 'formulon-cross-origin-isolation',
         configureServer(server) {
@@ -750,41 +848,20 @@ export default defineConfig({
       label: 'English',
       lang: 'en',
       themeConfig: {
-        search: {
-          provider: 'local',
-          options: {
-            locales: {
-              root: {
-                translations: {
-                  button: { buttonText: 'Search', buttonAriaLabel: 'Search docs' },
-                  modal: {
-                    noResultsText: 'No results for',
-                    resetButtonTitle: 'Reset search',
-                    footer: {
-                      selectText: 'to select',
-                      navigateText: 'to navigate',
-                      closeText: 'to close'
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
         nav: [
           { text: 'Start', link: '/start/' },
-          { text: 'Why Formulon', link: '/why' },
-          { text: 'Demos', link: '/demos' },
+          { text: 'Use cases', link: '/tasks/', activeMatch: '^/(tasks|scenarios)/' },
           {
-            text: 'Guide',
+            text: 'Reference',
+            activeMatch: '^/(workbook|api|guides|runtimes|compatibility)/',
             items: [
-              { text: 'Use cases', link: '/scenarios/' },
-              { text: 'Workbook', link: '/workbook/' },
-              { text: 'Runtimes', link: '/runtimes/' },
+              { text: 'Workbook features', link: '/workbook/' },
               { text: 'API reference', link: '/api/' },
+              { text: 'Runtimes', link: '/runtimes/' },
               { text: 'Compatibility', link: '/compatibility/' }
             ]
           },
+          { text: 'Demos', link: '/demos' },
           {
             text: 'Products',
             items: [
@@ -798,8 +875,9 @@ export default defineConfig({
         ],
         sidebar: {
           '/start/': startSidebar,
-          '/guides/': startSidebar,
+          '/guides/': runtimesSidebar,
           '/demos': startSidebar,
+          '/tasks/': useCasesSidebar,
           '/scenarios/': useCasesSidebar,
           '/runtimes/': runtimesSidebar,
           '/api/': runtimesSidebar,
@@ -825,41 +903,20 @@ export default defineConfig({
       description:
         'WebAssembly、Python、CLI、ネイティブ用途に組み込めるヘッドレスな Excel 互換計算エンジン。',
       themeConfig: {
-        search: {
-          provider: 'local',
-          options: {
-            locales: {
-              ja: {
-                translations: {
-                  button: { buttonText: '検索', buttonAriaLabel: 'ドキュメント内検索' },
-                  modal: {
-                    noResultsText: '一致する結果がありません',
-                    resetButtonTitle: '検索をリセット',
-                    footer: {
-                      selectText: '選択',
-                      navigateText: '移動',
-                      closeText: '閉じる'
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
         nav: [
           { text: 'はじめる', link: '/ja/start/' },
-          { text: '選ぶ理由', link: '/ja/why' },
-          { text: 'デモ', link: '/ja/demos' },
+          { text: 'ユースケース', link: '/ja/tasks/', activeMatch: '^/ja/(tasks|scenarios)/' },
           {
-            text: 'ガイド',
+            text: 'リファレンス',
+            activeMatch: '^/ja/(workbook|api|guides|runtimes|compatibility)/',
             items: [
-              { text: '利用例', link: '/ja/scenarios/' },
-              { text: 'ワークブック', link: '/ja/workbook/' },
-              { text: '実行環境', link: '/ja/runtimes/' },
+              { text: 'ブックの機能', link: '/ja/workbook/' },
               { text: 'API リファレンス', link: '/ja/api/' },
+              { text: '実行環境', link: '/ja/runtimes/' },
               { text: '互換性', link: '/ja/compatibility/' }
             ]
           },
+          { text: 'デモ', link: '/ja/demos' },
           {
             text: 'プロダクト',
             items: [
@@ -873,8 +930,9 @@ export default defineConfig({
         ],
         sidebar: {
           '/ja/start/': jaStartSidebar,
-          '/ja/guides/': jaStartSidebar,
+          '/ja/guides/': jaRuntimesSidebar,
           '/ja/demos': jaStartSidebar,
+          '/ja/tasks/': jaUseCasesSidebar,
           '/ja/scenarios/': jaUseCasesSidebar,
           '/ja/runtimes/': jaRuntimesSidebar,
           '/ja/api/': jaRuntimesSidebar,

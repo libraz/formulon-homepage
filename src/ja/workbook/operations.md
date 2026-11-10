@@ -14,28 +14,43 @@ description: WASM、Native Node、Python の API で行うワークブックの�
 
 ::: code-group
 
-```ts [JavaScript]
-const wb = formulon.Workbook.createDefault()
+```js run [JavaScript]
+import createFormulon, { StatusCode } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
 wb.addSheet('Inputs')
 wb.sheet(0).rename('Model')
 wb.sheet(1).move(0)
+console.log(wb.listSheets().map((s) => s.name)) // [ 'Inputs', 'Model' ]
 wb.removeSheet('Inputs')
 console.log(wb.listSheets().map((s) => s.name)) // [ 'Model' ]
-wb.dispose()
+try {
+  wb.addSheet('MODEL') // names compare case-insensitively
+} catch (e) {
+  console.log(formulon.enumName(StatusCode, e.code)) // AlreadyExists
+}
 ```
 
-```python [Python]
+```python run [Python]
+from formulon import AlreadyExistsError, Workbook
+
 with Workbook.create_default() as wb:
     wb.add_sheet("Inputs")
     wb[0].rename("Model")
     wb[1].move(0)
+    print([s.name for s in wb.list_sheets()])  # ['Inputs', 'Model']
     wb.remove_sheet("Inputs")
     print([s.name for s in wb.list_sheets()])  # ['Model']
+    try:
+        wb.add_sheet("MODEL")  # names compare case-insensitively
+    except AlreadyExistsError as e:
+        print(e.code.name)  # ALREADY_EXISTS
 ```
 
 :::
 
-名前なしの `addSheet()`（Python は `add_sheet()`）は、プロファイルの最初のシート名に、2 から始まる未使用の最小の番号を付けた名前（`Sheet2`、`Tabelle2`）を大文字小文字を区別せずに付けます。`addSheet` と `sheet.rename` は、空の名前、31 UTF-16 単位を超える名前、`: \ / ? * [ ]` のいずれかを含む名前、先頭または末尾がアポストロフィの名前、他のシートと大文字小文字を区別せず重複する名前を拒否し、いずれも `StatusCode.InvalidSheetName` を投げます。既定を含む `win-*` の Excel プロファイルでは、大文字小文字を問わず `History` も拒否します。Mac プロファイルは Mac 版 Excel と同じく受け付けます。先頭または末尾にアポストロフィがある名前を持つ `.xlsx` / `.xlsb` ファイルは、Excel が開けないため `StatusCode.IoSheetCorrupt` で読み込みに失敗します。
+名前なしの `addSheet()`（Python は `add_sheet()`）は、プロファイルの最初のシート名に、2 から始まる未使用の最小の番号を付けた名前（`Sheet2`、`Tabelle2`）を大文字小文字を区別せずに付けます。`addSheet` と `sheet.rename` は、空の名前、31 UTF-16 単位を超える名前、`: \ / ? * [ ]` のいずれかを含む名前、先頭または末尾がアポストロフィの名前を `StatusCode.InvalidSheetName` で拒否します。大文字小文字を区別せずに他のシートと重複する名前は `StatusCode.AlreadyExists`（Python は `AlreadyExistsError`）で拒否します。既定を含む `win-*` の Excel プロファイルでは、大文字小文字を問わず `History` も拒否します。Mac プロファイルは Mac 版 Excel と同じく受け付けます。先頭または末尾にアポストロフィがある名前を持つ `.xlsx` / `.xlsb` ファイルは、Excel が開けないため `StatusCode.IoSheetCorrupt` で読み込みに失敗します。
 
 `wb.activeSheet()` はワークブックが開くシートの `Sheet` ハンドルを返し、`wb.setActiveSheet(sheet)` で変更します。Python では `active_sheet()` と `set_active_sheet(sheet)` です。アクティブなシートはシートの挿入、削除、移動に追随し、設定すると `tabSelected` もそのシートへ移ります。非表示または完全非表示のシートは `StatusCode.PreconditionFailed` で拒否されます。アクティブなシートを非表示にするか削除すると、右隣の表示中のシートが、なければ左側で最も近い表示中のシートがアクティブになります。表示中の唯一のシートを非表示にするか削除する操作は `StatusCode.PreconditionFailed` で失敗し、ワークブックは変更されません。唯一のシートの削除も同じです。
 
@@ -49,7 +64,7 @@ Excel プロファイルから作成したワークブックに追加したシ�
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -60,7 +75,7 @@ ws.setBool('B1', true)
 ws.setText('C1', 'sku-001')
 ws.setFormula('D1', '=SUM(A1:A10)')
 ws.setBlank('E1')
-ws.setValue('F1', '=A1*2') // 先頭が "=" の文字列は数式
+ws.setValue('F1', '=A1*2') // a string that starts with "=" is a formula
 ws.setValue('G1', new Date(2026, 7, 19))
 console.log(ws.getValue('D1')) // 10
 console.log(ws.getValue('C1')) // sku-001
@@ -69,7 +84,7 @@ console.log(ws.getDate('G1').toDateString()) // Wed Aug 19 2026
 console.log(ws.getTypedValue('G1')) // { kind: 1, number: 46253 }
 ```
 
-```python [Python]
+```python run [Python]
 import datetime
 
 from formulon import Workbook
@@ -81,7 +96,7 @@ with Workbook.create_default() as wb:
     ws.set_text("C1", "sku-001")
     ws.set_formula("D1", "=SUM(A1:A10)")
     ws.set_blank("E1")
-    ws["F1"] = "=A1*2"  # 先頭が "=" の文字列は数式
+    ws["F1"] = "=A1*2"  # a string that starts with "=" is a formula
     ws["G1"] = datetime.date(2026, 8, 19)
     print(ws["D1"])  # 10.0
     print(ws["C1"])  # sku-001
@@ -108,7 +123,7 @@ with Workbook.create_default() as wb:
 
 `ws.getFormula(row, col)`（または `ws.getFormula('B3')`）は入力時の文字列ではなく、Excel が保存する表記へ正規化した A1 形式の数式を返します。たとえば、`1.50` は `1.5`、数値リテラルに接する単項の `+5` は `5` になり、Excel が削除する空白も取り除かれます。動的配列以前の数式には Excel の暗黙の交差 `@` が含まれます。この正規化は定義名、条件付き書式、入力規則の数式にも適用されます。戻り値には常に先頭の `=` が付きます。`ws.getFormulaR1C1(row, col)` は保存された数式を解析し、セルを基準にした R1C1 形式へ整形し、こちらも先頭に `=` が付きます。どちらも文字列を返し、数式がない場合は `null` です。Python は `get_formula()` / `get_formula_r1c1()` を使い、文字列か `None` を返します。
 
-公開されている数式設定メソッドは、空でない不正な数式をワークブックへ変更を加える前に拒否します。セル数式、定義名、条件付き書式の数式、入力規則の数式では、パーサーのステータス（1000〜1014。多くは `StatusCode.ParserUnexpectedToken`）の `FormulonError` を投げ、`parseError`（`{ code, start, end, line, column }`）を伴います。`code` は `ParseErrorCode`、`start` と `end` は渡したテキストへの UTF-16 オフセットです。Python は `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`）を送出し、`parse_error`（`code`、`start`、`end`、`line`、`column` を持つ `ParseError`）を持ちます。入力時にはタブ、復帰文字、組み込み関数名と `(` の間の空白も拒否します。Excel の数値範囲外にあるゼロ以外の数値リテラル（`1E308`、`1E-310` など）は、計算時に `#NUM!` や `0` になる代わりに `StatusCode.ParserInvalidNumber` になります。`wb.parseReference(text)`（Python は `parse_reference`）は、参照ではないテキストに `null` を返さず `StatusCode.ParserInvalidReference` を投げます。入力ファイルにすでに保存されていた不正な数式はラウンドトリップのため文字列を保持し、評価すると `#NAME?` になり、`getFormulaR1C1()` は `StatusCode.ParserUnexpectedToken` を投げます。数式設定メソッドがこの状態を作ることはありません。それ以外で `#NAME?` になるのは、構文は正しく未知の名前を参照している数式です。
+公開されている数式設定メソッドは、空でない不正な数式をワークブックへ変更を加える前に拒否します。セル数式、定義名、条件付き書式の数式、入力規則の数式では、パーサーのステータス（1000〜1014。多くは `StatusCode.ParserUnexpectedToken`）の `FormulonError` を投げ、`parseError`（`{ code, start, end, line, column }`）を伴います。`code` は `ParseErrorCode`、`start` と `end` は渡したテキストへの UTF-16 オフセットです。Python は `FormulaSyntaxError`（`FormulonError` かつ `ValueError` で、`InvalidArgumentError` ではありません）を送出し、`parse_error`（`code`、`start`、`end`、`line`、`column` を持つ `ParseError`）を持ちます。入力時にはタブ、復帰文字、組み込み関数名と `(` の間の空白も拒否します。Excel の数値範囲外にあるゼロ以外の数値リテラル（`1E308`、`1E-310` など）は、計算時に `#NUM!` や `0` になる代わりに `StatusCode.ParserInvalidNumber` になります。`wb.parseReference(text)`（Python は `parse_reference`）は、参照ではないテキストに `null` を返さず `StatusCode.ParserInvalidReference` を投げます。入力ファイルにすでに保存されていた不正な数式はラウンドトリップのため文字列を保持し、評価すると `#NAME?` になり、`getFormulaR1C1()` は `StatusCode.ParserUnexpectedToken` を投げます。数式設定メソッドがこの状態を作ることはありません。それ以外で `#NAME?` になるのは、構文は正しく未知の名前を参照している数式です。
 
 `ws.getCellsInRange(range?, cursor, limit)`（range は `CellRect` か `'A1:B2'` で、省略すると使用範囲）は `{ cells, nextCursor }` を行順で返します。各セルには `row`、`col`、`formula`、現在の値 `value`（ネイティブ値）があります。範囲は `firstRow`、`firstCol`、`lastRow`、`lastCol` で指定し、両端を含みます。最初はカーソルを省略し、以後は `nextCursor` を渡して、`null` になったら終了します。`limit` を省略するか `0` にすると、最大 65,536 件を取得します。数式、空白以外の値、スピル先のセルが対象で、書式だけの空白セルは含みません。Auto 計算モードでは、列挙の前に再計算待ちのセルを計算します。
 
@@ -130,7 +145,7 @@ Python の `ws.get_cells_in_range(range, cursor=None, limit=None)` は `CellRect
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -138,22 +153,22 @@ using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 ws.setValues('A1', [[1], [2], [3]])
 ws.setFormula('D1', '=SUM(A1:A3)')
-ws.insertRows(1, 2) // 先頭行, 末尾行: 2 行
+ws.insertRows(1, 2) // first row, last row: two rows
 console.log(ws.getFormula('D1'), ws.getValue('D1')) // =SUM(A1:A5) 6
-ws.deleteColumns(0, 0) // 先頭列, 末尾列: 1 列
+ws.deleteColumns(0, 0) // first column, last column: one column
 console.log(ws.getFormula('C1')) // =SUM(#REF!)
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1:A3"] = [[1], [2], [3]]
     ws["D1"] = "=SUM(A1:A3)"
-    ws.insert_rows(1, 2)  # 先頭行, 末尾行: 2 行
+    ws.insert_rows(1, 2)  # first row, last row: two rows
     print(ws.get_formula("D1"), ws["D1"])  # =SUM(A1:A5) 6.0
-    ws.delete_columns(0, 0)  # 先頭列, 末尾列: 1 列
+    ws.delete_columns(0, 0)  # first column, last column: one column
     print(ws.get_formula("C1"))  # =SUM(#REF!)
 ```
 
@@ -181,32 +196,32 @@ with Workbook.create_default() as wb:
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 ws.setValues('A1', [[10], [20], [30]])
-wb.setDefinedName({ name: 'Sales', formula: 'Sheet1!$A$1:$A$3' }) // ブック全体のスコープ
-wb.setDefinedName({ name: 'Rate', formula: '0.1', scope: 0 }) // シート 0 に限定
+wb.setDefinedName({ name: 'Sales', formula: 'Sheet1!$A$1:$A$3' }) // workbook scope
+wb.setDefinedName({ name: 'Rate', formula: '0.1', scope: 0 }) // local to sheet 0
 ws.setFormula('B1', '=SUM(Sales)*(1+Rate)')
 ws.addMerge('A5:C5')
 ws.setHyperlink('A6', { target: 'https://formulon.libraz.net', display: 'Docs' })
 ws.setHyperlink('A7', { target: null, display: 'Back to top', location: 'Sheet1!A1' })
-ws.setRowHidden(2, 2, true) // 先頭行, 末尾行
-ws.setColumnOutline(3, 5, 1) // 先頭列, 末尾列, レベル
+ws.setRowHidden(2, 2, true) // first row, last row
+ws.setColumnOutline(3, 5, 1) // first column, last column, level
 console.log(ws.getValue('B1')) // 66
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import DefinedNameInput, HyperlinkInput, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1:A3"] = [[10], [20], [30]]
-    wb.set_defined_name(DefinedNameInput("Sales", "Sheet1!$A$1:$A$3"))  # ブック全体のスコープ
-    wb.set_defined_name(DefinedNameInput("Rate", "0.1", scope=0))  # シート 0 に限定
+    wb.set_defined_name(DefinedNameInput("Sales", "Sheet1!$A$1:$A$3"))  # workbook scope
+    wb.set_defined_name(DefinedNameInput("Rate", "0.1", scope=0))  # local to sheet 0
     ws["B1"] = "=SUM(Sales)*(1+Rate)"
     ws.add_merge("A5:C5")
     ws.set_hyperlink("A6", HyperlinkInput(target="https://formulon.libraz.net", display="Docs"))
@@ -235,7 +250,7 @@ Python では各メソッドの snake_case 名を使います。
 
 パーツ単位のメンバー（フォント、塗り、罫線、数値書式、XF の各テーブル、差分書式、パススルーパーツ）は `wb.ooxml` に、セル・行・列の XF インデックスやワークシート要素の XML 断片は `ws.ooxml` にあります（Python は `wb.ooxml.get_font(...)`、`ws.ooxml.get_auto_filter_xml()`）。`wb.setDefaultFont()` はフォントスロット `0` を置き換えます。`wb.ooxml.setFont()` は既存の任意のフォントスロットをその場で置き換えます。`Font.scheme` はテーマフォントへのリンクを読み込みと保存で保持します。セルの実効書式には行や列の設定も使われますが、セルに明示したスタイル `0` はそれらに優先し、書式未設定とは区別されます。
 
-`ws.updateCellFormat(range, patch)` は、セルの書式を設定する高レベルの方法です。1 回の呼び出しで、数値書式、フォント、塗り、罫線、配置、保護のパッチを範囲内のすべてのセルにマージし、`ws.getCellFormat(cell)` は結果の `CellFormat` を読み取ります。省略したキーは値を保ち、`null`（Python は `None`）は消去できるキーを消去します。列全体（`"D:D"`）、行全体（`"3:3"`）、シート全体の範囲は、その軸に書式を設定するので、あとからそこに入力したセルにも書式が付きます。同じ書式は 1 つのスタイルレコードを共有するため、`wb.ooxml` と `ws.ooxml` にある以下のインデックスを使う呼び出しは、`cellXfs` を自分で管理するコード向けです。列や行の書式は `ws.updateCellFormat('B:B', patch)`、`ws.updateCellFormat('3:3', patch)` で設定します。パッチ内の色は `'#RRGGBB'` 文字列か `Color` です。Python では `ws.update_cell_format(range, number_format=..., font={...})` と書きます。[よくある作業](/ja/start/tasks#セルの書式を設定する)も参照してください。
+`ws.updateCellFormat(range, patch)` は、セルの書式を設定する高レベルの方法です。1 回の呼び出しで、数値書式、フォント、塗り、罫線、配置、保護のパッチを範囲内のすべてのセルにマージし、`ws.getCellFormat(cell)` は結果の `CellFormat` を読み取ります。省略したキーは値を保ち、`null`（Python は `None`）は消去できるキーを消去します。列全体（`"D:D"`）、行全体（`"3:3"`）、シート全体の範囲は、その軸に書式を設定するので、あとからそこに入力したセルにも書式が付きます。同じ書式は 1 つのスタイルレコードを共有するため、`wb.ooxml` と `ws.ooxml` にある以下のインデックスを使う呼び出しは、`cellXfs` を自分で管理するコード向けです。列や行の書式は `ws.updateCellFormat('B:B', patch)`、`ws.updateCellFormat('3:3', patch)` で設定します。パッチ内の色は `'#RRGGBB'` 文字列か `Color` です。Python では `ws.update_cell_format(range, number_format=..., font={...})` と書きます。[値を読み書きする](/ja/tasks/cells#セルの書式を設定する)も参照してください。
 
 `ws.ooxml.setColumnXfIndex()` / `set_column_xf_index()` と `ws.ooxml.setRowXfIndex()` / `set_row_xf_index()` は、両端を含む列または行の範囲 `(first, last, xfIndex)`、または A1 形式の範囲（`'B:D'`、`'3:5'`）とインデックスでスタイル XF を設定します。`ws.ooxml.getColumnXfIndex(col)` と `getRowXfIndex(row)` はインデックスを読み戻し、なければ `null` です。`resetColumnXfIndex()` / `resetRowXfIndex()` はそのスタイル設定だけを削除し、範囲の幅または高さ、非表示、アウトラインの属性を保持します。後から書き込む未設定セルは列または行のスタイルを受け取り、両方が範囲を覆う場合は行のスタイルが優先されます。
 
@@ -251,7 +266,7 @@ JavaScript の `wb.setCellStyle(record)` は `CellStyleInput` を受け取りま
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { HorizontalAlign, VerticalAlign } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -266,14 +281,14 @@ const fontIndex = wb.ooxml.addFont({ ...wb.ooxml.getFont(0), bold: true })
 const styleXf = wb.ooxml.addCellStyleXf({ ...plain, fontIndex })
 wb.setCellStyle({ name: 'Emphasis', styleXfIndex: styleXf })
 
-// スタイルを継承するセル XF を作り、A1 に適用する
+// A cell XF that inherits from the style, applied to A1.
 const cellXf = wb.ooxml.addCellXf({ ...plain, fontIndex, styleXfIndex: styleXf })
 ws.setValue('A1', 'Total')
 ws.ooxml.setCellXfIndex('A1', cellXf)
 console.log(ws.getCellFormat('A1').font.bold) // true
 ```
 
-```python [Python]
+```python run [Python]
 import dataclasses
 
 from formulon import CellStyle, CellXfInput, HorizontalAlign, VerticalAlign, Workbook
@@ -289,7 +304,7 @@ with Workbook.create_default() as wb:
     style_xf = wb.ooxml.add_cell_style_xf(dataclasses.replace(plain, font_index=font_index))
     wb.set_cell_style(CellStyle(name='Emphasis', style_xf_index=style_xf))
 
-    # スタイルを継承するセル XF を作り、A1 に適用する
+    # A cell XF that inherits from the style, applied to A1.
     cell_xf = wb.ooxml.add_cell_xf(dataclasses.replace(plain, font_index=font_index, style_xf_index=style_xf))
     ws['A1'] = 'Total'
     ws.ooxml.set_cell_xf_index('A1', cell_xf)
@@ -360,7 +375,7 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 
 ### ピボットキャッシュのワークシート参照
 
-API で新しく作成したピボットテーブルは、保存前にキャッシュのワークシートソースを設定する必要があります。JavaScript では `PivotCache` ハンドルの `cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Data' })`、Python では `cache.set_worksheet_source(PivotWorksheetSourceInput(range='A1:C10', sheet='Data'))` を使います（`sheet` はシート名のない `range` を修飾し、修飾済みの範囲のシートと食い違うと `StatusCode.InvalidArgument` で失敗します）。`setWorksheetSource(null)`（Python は `set_worksheet_source(None)`）でソースを消去します。`getWorksheetSource()` はキャッシュにソースがなければ `null` を返し、あれば `range`（`SheetRect`。参照がない、または存在しないシートを指す場合は `null`）と `name` を持つソースを返します。シートが空でも宣言した範囲があれば十分です。ワークシートソースのない新規キャッシュを保存すると失敗します。ファイルから読み込んだキャッシュには対応するソース情報が残りますが、元がワークシート以外や外部ソースの場合もあります。
+API で新しく作成したピボットテーブルは、保存前にキャッシュのワークシートソースを設定する必要があります。JavaScript では `PivotCache` ハンドルの `cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Data' })`、Python では `cache.set_worksheet_source(PivotWorksheetSourceInput(range='A1:C10', sheet='Data'))` を使います（`sheet` はシート名のない `range` を修飾し、修飾済みの範囲のシートと食い違うと `StatusCode.InvalidArgument` で失敗します）。`setWorksheetSource(null)`（Python は `set_worksheet_source(None)`）でソースを消去します。`getWorksheetSource()` はキャッシュにソースがなければ `null` を返し、あれば `range`（`SheetRect`。参照がない、または存在しないシートを指す場合は `null`）と `name` を持つソースを返します。シートが空でも宣言した範囲があれば十分です。ワークシートソースのない新規キャッシュをピボットが使っていると、保存は失敗します。どのピボットも使っていないキャッシュは、保存したファイルに含まれません。ファイルから読み込んだキャッシュには対応するソース情報が残りますが、元がワークシート以外や外部ソースの場合もあります。
 
 ### ページ分割
 
@@ -368,7 +383,7 @@ API で新しく作成したピボットテーブルは、保存前にキャッ�
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -380,7 +395,7 @@ const result = ws.getPagination()
 console.log(result.pageCount, result.printArea.length, result.rowBreaks, result.columnBreaks) // 1 1 [] []
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
@@ -405,7 +420,7 @@ formulon paginate --sheet 0 input.xlsx
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -419,7 +434,7 @@ console.log(ws.evaluateTypedFormula('C1', '=A1+B1')) // { kind: 1, number: 3 }
 console.log(formulon.evaluateFormula('=SEQUENCE(1,2)')) // [ [ 1, 2 ] ]
 ```
 
-```python [Python]
+```python run [Python]
 import formulon
 from formulon import Workbook
 

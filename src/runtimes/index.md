@@ -1,5 +1,5 @@
 ---
-description: 'Compare the Formulon runtimes: WebAssembly, Python, Native Node, and the CLI share one engine and differ in packaging, memory, and error handling.'
+description: 'The Formulon runtimes at a glance: WebAssembly, Python, Native Node, and the CLI share one engine and differ in packaging, memory, and error handling.'
 ---
 
 # Runtimes
@@ -10,21 +10,16 @@ Formulon ships one calculation core through several host surfaces. Choose by dep
 WASM, Python, Native Node, and CLI should share calculation behavior. What changes is packaging, file access, memory ownership, startup cost, and how errors cross the host boundary.
 :::
 
-| Runtime | Use when |
-| --- | --- |
-| [WASM](/runtimes/wasm) | Browser, worker, or Node deployment without native addon assumptions |
-| [Python](/runtimes/python) | Scripts, notebooks, data pipelines, and batch recalculation |
-| [Native Node](/runtimes/node-native) | Node services that can deploy a platform-specific `.node` addon |
-| [CLI](/runtimes/cli) | Shell workflows, CI snapshots, and issue reproduction |
+| Runtime | Package | Use when |
+| --- | --- | --- |
+| [WASM](/runtimes/wasm) | `@libraz/formulon` on npm | Browser, worker, or Node deployment without native addon assumptions |
+| [Python](/runtimes/python) | `formulon` on PyPI | Scripts, notebooks, data pipelines, and batch recalculation |
+| [Native Node](/runtimes/node-native) | `@libraz/formulon-native`, built from a source checkout | Node services that can deploy a platform-specific `.node` addon |
+| [CLI](/runtimes/cli) | `formulon` binary from GitHub Releases | Shell workflows, CI snapshots, and issue reproduction |
 
 ## Choosing between them
 
-The step-by-step decision, including MCP and the C ABI, is in [Choose a surface](/start/choose-runtime).
-
-- Use WASM when workbook data starts in the browser, when upload privacy matters, or when a server should not receive the raw file.
-- Use Python when the workbook is part of report generation, scheduled jobs, data validation, or notebook workflows.
-- Use Native Node only when a service can ship native artifacts and large workbooks make WASM heap copies or the 32-bit memory ceiling a problem.
-- Use CLI for reproducible issue reports, CI snapshots, and one-off recalculation checks.
+[Choose a surface](/start/choose-runtime) is the decision guide for these runtimes, MCP and the C ABI.
 
 Exact signatures and per-binding differences are in the [API reference](/api/), starting with the [surface matrix](/api/surfaces).
 
