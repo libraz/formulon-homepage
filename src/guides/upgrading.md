@@ -6,7 +6,7 @@ description: How Formulon versions behave before 1.0, and the steps, renamed mem
 
 ## Version policy
 
-Formulon is before 1.0. A minor release (0.18 to 0.19) may change the API incompatibly. A patch release (0.19.0 to 0.19.1) does not. Every breaking change is listed under BREAKING in the [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md), together with a migration table of former and current names. Install an exact version and read the CHANGELOG entries between your version and the new one before you move.
+Formulon is before 1.0. A minor release (0.18 to 0.19) may change the API incompatibly. A patch release (0.19.1, for example) does not. Every breaking change is listed under BREAKING in the [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md), together with a migration table of former and current names. Install an exact version and read the CHANGELOG entries between your version and the new one before you move.
 
 ## Moving to 0.19
 

@@ -6,7 +6,7 @@ description: 1.0 より前の Formulon のバージョン方針と、JavaScript�
 
 ## バージョン方針
 
-Formulon は 1.0 より前の段階です。マイナーリリース（0.18 から 0.19 など）では API が非互換に変わることがあります。パッチリリース（0.19.0 から 0.19.1 など）では変わりません。破壊的な変更はすべて [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) の BREAKING に載り、旧名と現在の名前の対応表が付きます。正確なバージョンを指定してインストールし、移行の前に、今のバージョンから新しいバージョンまでの CHANGELOG を読んでください。
+Formulon は 1.0 より前の段階です。マイナーリリース（0.18 から 0.19 など）では API が非互換に変わることがあります。パッチリリース（0.19.1 など）では変わりません。破壊的な変更はすべて [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) の BREAKING に載り、旧名と現在の名前の対応表が付きます。正確なバージョンを指定してインストールし、移行の前に、今のバージョンから新しいバージョンまでの CHANGELOG を読んでください。
 
 ## 0.19 への移行
 
