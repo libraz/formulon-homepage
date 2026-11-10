@@ -8,7 +8,7 @@ Excel 365 と同じ方法でセルに注釈を付けるときの手順です。�
 
 ## メモを追加する
 
-メモは、従来のセルコメントを Excel 365 で呼ぶ名前で、作成者名の付いたテキストボックスです。`setComment(cell, comment)` で書き込み、`null` で削除します。`listComments()` はシート上のすべてのメモをセルとともに返します。メモはポインターをセルに重ねるまで表示されません。`setCommentVisible` を使うと常に表示されます。
+メモは、従来のセルコメントを Excel 365 で呼ぶ名前で、作成者名の付いたテキストボックスです。`setComment(cell, comment)` で書き込み、`null` で削除します。作成者のないメモは、ほかの値のない項目と同じく `author` が `null`（Python では `None`）として読み戻されます。空の文字列を渡した作成者も、作成者なしとして保存されます。`listComments()` はシート上のすべてのメモをセルとともに返します。メモはポインターをセルに重ねるまで表示されません。`setCommentVisible` を使うと常に表示されます。
 
 ::: code-group
 
@@ -20,9 +20,11 @@ const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   ws.setComment('B2', { text: 'Check this figure', author: 'Ann' })
+  ws.setComment('B3', { text: 'No author' })
   ws.setCommentVisible('B2', true)
 
-  console.log(JSON.stringify(ws.getComment('B2'))) // {"author":"Ann","text":"Check this figure"}
+  console.log(JSON.stringify(ws.getComment('B2'))) // {"text":"Check this figure","author":"Ann"}
+  console.log(ws.getComment('B3').author) // null
   console.log(ws.getCommentVisible('B2')) // true
   console.log(JSON.stringify(ws.listComments()[0].cell)) // {"row":1,"col":1}
 
@@ -39,9 +41,11 @@ from formulon import Comment, Workbook
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws.set_comment("B2", Comment("Check this figure", author="Ann"))
+    ws.set_comment("B3", Comment("No author"))
     ws.set_comment_visible("B2", True)
 
     print(ws.get_comment("B2"))  # Comment(text='Check this figure', author='Ann')
+    print(ws.get_comment("B3").author)  # None
     print(ws.get_comment_visible("B2"))  # True
     print(ws.list_comments()[0].cell)  # CellAddress(row=1, col=1)
 

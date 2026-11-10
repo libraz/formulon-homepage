@@ -8,7 +8,7 @@ Use this page to annotate cells the way Excel 365 does, with plain notes or with
 
 ## Add a note
 
-A note is Excel 365's name for the classic cell comment: a text box with an author name. `setComment(cell, comment)` writes one and `null` removes it. `listComments()` returns every note on the sheet with its cell. A note is hidden until the pointer rests on the cell; `setCommentVisible` keeps it shown.
+A note is Excel 365's name for the classic cell comment: a text box with an author name. `setComment(cell, comment)` writes one and `null` removes it. A note without an author reads back with `author` `null` (Python `None`), as every absent value does; an empty author string is stored as no author. `listComments()` returns every note on the sheet with its cell. A note is hidden until the pointer rests on the cell; `setCommentVisible` keeps it shown.
 
 ::: code-group
 
@@ -20,9 +20,11 @@ const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
   ws.setComment('B2', { text: 'Check this figure', author: 'Ann' })
+  ws.setComment('B3', { text: 'No author' })
   ws.setCommentVisible('B2', true)
 
-  console.log(JSON.stringify(ws.getComment('B2'))) // {"author":"Ann","text":"Check this figure"}
+  console.log(JSON.stringify(ws.getComment('B2'))) // {"text":"Check this figure","author":"Ann"}
+  console.log(ws.getComment('B3').author) // null
   console.log(ws.getCommentVisible('B2')) // true
   console.log(JSON.stringify(ws.listComments()[0].cell)) // {"row":1,"col":1}
 
@@ -39,9 +41,11 @@ from formulon import Comment, Workbook
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws.set_comment("B2", Comment("Check this figure", author="Ann"))
+    ws.set_comment("B3", Comment("No author"))
     ws.set_comment_visible("B2", True)
 
     print(ws.get_comment("B2"))  # Comment(text='Check this figure', author='Ann')
+    print(ws.get_comment("B3").author)  # None
     print(ws.get_comment_visible("B2"))  # True
     print(ws.list_comments()[0].cell)  # CellAddress(row=1, col=1)
 
