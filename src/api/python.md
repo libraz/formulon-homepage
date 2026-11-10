@@ -374,7 +374,7 @@ These tables are generated from the core source for documentation target {{ refe
 `wb.ooxml` and `ws.ooxml` hold the members that read and write the parts of the file directly. Everyday formatting does not need them: use `ws.update_cell_format(range, ...)` and `ws.get_cell_format(cell)`, and `update_cell_format("B:B", ...)` for a whole column or row.
 
 - `wb.ooxml` holds the style record tables addressed by index (`list_fonts`, `list_fills`, `list_borders`, `list_cell_xfs`, `list_dxfs`, `get_font`, `add_font`, `add_number_format`, `get_number_format`, `list_cell_style_xfs`, `add_cell_style_xf`, `add_cell_xf`) and the passthrough parts (`list_passthroughs`, `has_passthrough`). The named styles are on `wb` itself (`list_cell_styles`, `get_cell_style`, `set_cell_style`, `remove_cell_style`).
-- `ws.ooxml` holds the XF indexes of cells, rows and columns (`get_cell_xf_index`, `set_cell_xf_index`, `reset_cell_xf_index`, `get_row_xf_index`, `set_row_xf_index`, `get_column_xf_index`, `set_column_xf_index`, `set_range_xf_index`, `get_range_xf_bases`, `remap_range_xfs`), the resolved format of a cell (`get_effective_style(row, col)`) and the stored worksheet XML fragments (`get_auto_filter_xml`, `get_page_setup_xml`, `get_page_margins_xml`, `get_print_options_xml`, `get_header_footer_xml`, `get_sheet_pr_xml`, each with a setter).
+- `ws.ooxml` holds the XF indexes of cells, rows and columns (`get_cell_xf_index`, `get_cell_xf_indices`, `set_cell_xf_index`, `reset_cell_xf_index`, `get_row_xf_index`, `set_row_xf_index`, `get_column_xf_index`, `set_column_xf_index`, `set_range_xf_index`, `get_range_xf_bases`, `remap_range_xfs`), the resolved format of a cell (`get_effective_style(row, col)`) and the stored worksheet XML fragments (`get_auto_filter_xml`, `get_page_setup_xml`, `get_page_margins_xml`, `get_print_options_xml`, `get_header_footer_xml`, `get_sheet_pr_xml`, each with a setter).
 
 <ApiReferenceTable surface="python" family="ooxml" />
 
@@ -482,17 +482,75 @@ Row and column styles, `ws.ooxml.reset_cell_xf_index()` versus `ws.ooxml.set_cel
 
 `ws.get_comment_visible()` / `ws.set_comment_visible()` read and write whether a legacy note is shown. `ws.get_cell_show_phonetic()` / `ws.set_cell_show_phonetic()` read and write the per-cell Show Phonetic flag; saved files carry it on constants and blanks only, not on formula cells.
 
+`ws.get_show_phonetic_cells(range=None)` lists the stored cells whose flag is on, row-major, as `CellAddress` records, including blanks that carry only the flag:
+
+```python run [Python]
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_text("A1", "東京")
+    ws.set_cell_show_phonetic("A1", True)
+    ws.set_cell_show_phonetic("C3", True)
+    print(ws.get_show_phonetic_cells())  # [CellAddress(row=0, col=0), CellAddress(row=2, col=2)]
+    print(len(ws.list_cells()))  # 1
+```
+
 `wb.add_sheet()` and `ws.rename()` raise `FormulonError` with `StatusCode.INVALID_SHEET_NAME` for an empty name, a name over 31 UTF-16 units, one with `: \ / ? * [ ]`, one that begins or ends with an apostrophe, and one that matches another sheet's name under case folding. Under the `win-*` profiles, the default included, `History` in any case is refused as well; `mac-*` profiles accept it. Hiding or removing the only visible sheet raises `FormulonError`, as does a row or column insert or delete that cuts through a data table, a legacy array block, or a PivotTable, or would push one of them or a table past the grid edge.
 
 `ws.set_visibility(...)` accepts `SheetVisibility.VISIBLE`, `HIDDEN`, or `VERY_HIDDEN`, and `ws.get_visibility()` returns the resolved three-state value; hiding the only visible sheet raises `FormulonError` with `StatusCode.PRECONDITION_FAILED`. `ws.ooxml.set_range_xf_index()` applies one style XF index over an inclusive rectangle and materializes missing cells as styled blanks.
 
+`ws.ooxml.get_cell_xf_indices(range=None)` lists every stored cell whose cell XF is not 0, row-major, as `CellXfIndex` records. It also finds the format-only cells outside the used range, which `get_used_range()` and `list_cells()` leave out; a blank that carries only the Show Phonetic flag is listed by `ws.get_show_phonetic_cells()` instead:
+
+```python run [Python]
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_number("A1", 1)
+    ws.update_cell_format("C5", font={"bold": True})
+    print(ws.get_used_range())  # CellRect(first_row=0, first_col=0, last_row=0, last_col=0)
+    print(ws.ooxml.get_cell_xf_indices())  # [CellXfIndex(row=4, col=2, xf_index=1)]
+```
+
 `ws.add_table(TableInput(range=..., name=..., columns=[...]))` creates the table in one call. Omitted `columns` take their names from the header cells; given, `columns` holds one name per column of the range, a non-empty header cell must already hold that name, and an empty one receives it. `table.update()` keeps fields it is not given, and an existing table AutoFilter keeps its criteria and extensions when its range is retargeted. `ws.get_auto_filter_xml()` / `ws.set_auto_filter_xml()` read and write the worksheet AutoFilter as a complete opaque `<autoFilter>` fragment; an empty string removes it. Row and column inserts and deletes move an AutoFilter's range and its modeled criteria and sort offsets with the cells; worksheet XML that stays opaque is preserved byte-for-byte.
 
-`ws.set_hyperlink(cell, link)` sets one hyperlink, and `None` removes it; `HyperlinkInput.range` widens the link over a range that starts at the key cell, and a read-back `Hyperlink` carries its `range` and passes back to the setter as is. A `DataValidationInput` with omitted `allow_blank` defaults to `False`; pass `allow_blank=True` to accept empty cells.
+`ws.set_hyperlink(cell, link)` sets a hyperlink anchored at the cell. A link whose range matches the new one exactly is replaced in place; otherwise the new link is appended and the links already anchored at the cell stay. `None` removes every link anchored at the cell, and `ws.get_hyperlink(cell)` reads the first of them in list order. `HyperlinkInput.range` widens the link over a range that starts at the key cell, and a read-back `Hyperlink` carries its `range` and passes back to the setter as is.
+
+```python run [Python]
+from formulon import Workbook, HyperlinkInput
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/a"))
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/b", range="A1:B1"))
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/c"))
+    print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/c', 'https://example.com/b']
+    print(ws.get_hyperlink("A1").target)  # https://example.com/c
+    ws.set_hyperlink("A1", None)
+    print(ws.list_hyperlinks())  # []
+```
+
+To address one link among several at a cell, use its position in `ws.list_hyperlinks()`: `ws.remove_hyperlink_at(index)` removes that link and `ws.insert_hyperlink_at(index, link)` inserts one at that position; an `index` equal to the list length appends, and the inserted link must carry its `range`. There is no `remove_hyperlink(cell)`; `ws.set_hyperlink(cell, None)` clears the cell.
+
+```python run [Python]
+from formulon import Workbook, HyperlinkInput
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/a"))
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/b", range="A1:B1"))
+    print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/a', 'https://example.com/b']
+    ws.remove_hyperlink_at(0)
+    ws.insert_hyperlink_at(0, HyperlinkInput(target="https://example.com/c", range="C1"))
+    print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/c', 'https://example.com/b']
+```
+
+A `DataValidationInput` with omitted `allow_blank` defaults to `False`; pass `allow_blank=True` to accept empty cells.
 
 Conditional formats carry visual payloads as `ColorScale`, `DataBar`, and `IconSet`. `DataBar` exposes the `x14` controls `gradient`, `axis_position` (`0` automatic, `1` middle, `2` none), `negative_fill`, `border`, `negative_border`, `axis_color`, and `direction` (`0` context, `1` left-to-right, `2` right-to-left); omitted values use the model defaults and survive save and load.
 
-A newly created pivot cache has no worksheet source until one is set, for example `cache.set_worksheet_source(ref="A1:C10", sheet="Data")`. Loaded caches keep their source metadata, which may describe a non-worksheet or external source. `pivot.add_field_shared_item()` addresses a manual-filter item by cache shared-item index, which is the only way to name the blank member; an empty label passed to `pivot.add_field_item()` cannot.
+A newly created pivot cache has no worksheet source until one is set, for example `cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:C10", sheet="Data"))`. Loaded caches keep their source metadata, which may describe a non-worksheet or external source. `pivot.add_field_shared_item()` addresses a manual-filter item by cache shared-item index, which is the only way to name the blank member; an empty label passed to `pivot.add_field_item()` cannot.
 
 `ws.get_cells_in_range(range=None, *, cursor=None, limit=None)` returns a `CellsInRange` with `cells` and `next_cursor`, in row-major order. Each `RangeCell` has `row`, `col`, `formula`, `value` (native) and `kind`. Pass `next_cursor` into the next call until it is `None`; an omitted or zero `limit` uses the 65,536-cell maximum. Formula cells, non-blank values, and spill phantoms are included, while styled blanks are not. `ws.get_invalid_cells()` follows the same paging contract.
 
@@ -506,7 +564,7 @@ AutoFilter criteria are stored separately from row visibility. Use `ws.evaluate_
 
 `ws.set_formula()` rejects malformed formula text with `FormulaSyntaxError` (see [Errors](#error-handling)) and leaves the previous formula and cached value unchanged. A malformed formula already stored in an XLSX or XLSB file remains loadable; after `recalc()` its cell value is `#NAME?`. The one-shot `formulon.evaluate_formula()` helper raises the same error for text that does not parse.
 
-`ws.list_cells(range=None)` lists the cells that hold a value in row-major order, as `RangeCell` records: formula cells, non-blank values, and spill phantoms. Styled blanks are not listed. Unlike `ws.get_cells_in_range()` it has no cursor or limit; see [Inspect a range](/workbook/operations#inspect-a-range).
+`ws.list_cells(range=None)` lists the cells that hold a value in row-major order, as `RangeCell` records: formula cells, non-blank values, and spill phantoms. Styled blanks are not listed: `ws.ooxml.get_cell_xf_indices()` lists the styled cells and `ws.get_show_phonetic_cells()` the cells carrying the Show Phonetic flag, blanks included. Unlike `ws.get_cells_in_range()` it has no cursor or limit; see [Inspect a range](/workbook/operations#inspect-a-range).
 
 ## Serialization diagnostics
 

@@ -574,7 +574,7 @@ These tables are generated from the core source for documentation target {{ refe
 `wb.ooxml` and `ws.ooxml` hold the members that read and write the parts of the file directly. Everyday formatting does not need them: use `ws.updateCellFormat(range, patch)` and `ws.getCellFormat(cell)`, and `updateCellFormat('B:B', ...)` for a whole column or row.
 
 - `wb.ooxml` holds the style record tables addressed by index (`listFonts`, `listFills`, `listBorders`, `listCellXfs`, `listDxfs`, `getFont`, `addFont`, `addNumberFormat`, `getNumberFormat`, `listCellStyleXfs`, `addCellStyleXf`, `addCellXf`) and the passthrough parts (`listPassthroughs`, `hasPassthrough`). The named styles are on `wb` itself (`listCellStyles`, `getCellStyle`, `setCellStyle`, `removeCellStyle`).
-- `ws.ooxml` holds the XF indexes of cells, rows and columns (`getCellXfIndex`, `setCellXfIndex`, `getRowXfIndex`, `setRowXfIndex`, `getColumnXfIndex`, `setColumnXfIndex`, `setRangeXfIndex`, `getRangeXfBases`, `remapRangeXfs`), the resolved format of a cell (`getEffectiveStyle(row, col)`) and the stored worksheet XML fragments (`getAutoFilterXml`, `getPageSetupXml`, `getPageMarginsXml`, `getPrintOptionsXml`, `getHeaderFooterXml`, `getSheetPrXml`, each with a setter).
+- `ws.ooxml` holds the XF indexes of cells, rows and columns (`getCellXfIndex`, `getCellXfIndices`, `setCellXfIndex`, `getRowXfIndex`, `setRowXfIndex`, `getColumnXfIndex`, `setColumnXfIndex`, `setRangeXfIndex`, `getRangeXfBases`, `remapRangeXfs`), the resolved format of a cell (`getEffectiveStyle(row, col)`) and the stored worksheet XML fragments (`getAutoFilterXml`, `getPageSetupXml`, `getPageMarginsXml`, `getPrintOptionsXml`, `getHeaderFooterXml`, `getSheetPrXml`, each with a setter).
 
 <ApiReferenceTable surface="wasm" family="ooxml" />
 
@@ -654,7 +654,7 @@ Types that several sections use: values, cell addresses and rectangles, and shee
 
 ## Method notes
 
-`ws.listCells(range?)` enumerates the cells that hold a value, in row-major order, as `RangeCell[]`: formula cells, non-blank values, and spill phantoms. Styled blanks are not listed. It differs from the paged `ws.getCellsInRange()`, which has a cursor and a limit; see [Inspect a range](/workbook/operations#inspect-a-range).
+`ws.listCells(range?)` enumerates the cells that hold a value, in row-major order, as `RangeCell[]`: formula cells, non-blank values, and spill phantoms. Styled blanks are not listed: `ws.ooxml.getCellXfIndices()` lists the styled cells and `ws.getShowPhoneticCells()` the cells carrying the Show Phonetic flag, blanks included. It differs from the paged `ws.getCellsInRange()`, which has a cursor and a limit; see [Inspect a range](/workbook/operations#inspect-a-range).
 
 `ws.setCellPhoneticRuns()` accepts an ordered, non-overlapping UTF-16 partition of the annotated cell text. `ws.setCellPhoneticProperties()` changes its font, kana form, and alignment independently of those readings; every value setter clears both the runs and their properties, so call it after the cell's text.
 
@@ -682,7 +682,55 @@ Types that several sections use: values, cell addresses and rectangles, and shee
 
 `wb.listTables()` returns `Table` handles, and `table.getProperties()` reads a table's style name and stripe toggles, its header and totals row counts, and its columns. A table's position in the array is its workbook-wide table index, and `wb.table`, `wb.removeTable` and `ws.addSlicer` take that index or the table's `displayName`. `table.update`, `renameColumn`, `setColumnTotals`, and the table AutoFilter methods are members of the handle. `table.setColumnTotals(column, totals)` sets one column's totals through the keys `totalsRowFunction`, `totalsRowLabel` and `totalsRowFormula`; while the totals row is shown, its cell is written to match. `wb.getTableStyle()`, `setTableStyle()`, `removeTableStyle()`, `getTableStyleDefaults()`, and `updateTableStyleDefaults()` manage custom `<tableStyles>` and the default table and PivotTable style names; `pivot.getStyleOptions()` / `pivot.updateStyleOptions(patch)` read and write a PivotTable's style. `wb.setDefinedName({ name, formula, scope?, comment?, hidden? })` (`scope` is a `SheetRef`; omitted or `null` is workbook scope) adds a name or replaces every attribute of the existing one in the same scope, so an omitted `comment` or `hidden` returns to its default.
 
+`ws.setHyperlink(cell, link)` sets a hyperlink anchored at the cell. A link whose range matches the new one exactly is replaced in place; otherwise the new link is appended and the links already anchored at the cell stay. `null` removes every link anchored at the cell, and `ws.getHyperlink(cell)` reads the first of them in list order:
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setHyperlink('A1', { target: 'https://example.com/a' })
+ws.setHyperlink('A1', { target: 'https://example.com/b', range: 'A1:B1' })
+ws.setHyperlink('A1', { target: 'https://example.com/c' })
+console.log(ws.listHyperlinks().map((h) => h.target)) // [ 'https://example.com/c', 'https://example.com/b' ]
+console.log(ws.getHyperlink('A1').target) // https://example.com/c
+ws.setHyperlink('A1', null)
+console.log(ws.listHyperlinks()) // []
+```
+
+To address one link among several at a cell, use its position in `ws.listHyperlinks()`: `ws.removeHyperlinkAt(index)` removes that link and `ws.insertHyperlinkAt(index, link)` inserts one at that position; an `index` equal to the list length appends, and the inserted link must carry its `range`. There is no `removeHyperlink(cell)`; `ws.setHyperlink(cell, null)` clears the cell.
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setHyperlink('A1', { target: 'https://example.com/a' })
+ws.setHyperlink('A1', { target: 'https://example.com/b', range: 'A1:B1' })
+console.log(ws.listHyperlinks().map((h) => h.target)) // [ 'https://example.com/a', 'https://example.com/b' ]
+ws.removeHyperlinkAt(0)
+ws.insertHyperlinkAt(0, { target: 'https://example.com/c', range: 'C1' })
+console.log(ws.listHyperlinks().map((h) => h.target)) // [ 'https://example.com/c', 'https://example.com/b' ]
+```
+
 `ws.getCommentVisible()` / `ws.setCommentVisible()` read and write whether a legacy note is shown. `ws.getCellShowPhonetic()` / `ws.setCellShowPhonetic()` read and write the per-cell Show Phonetic flag; saved files carry it on constants and blanks only, not on formula cells.
+
+`ws.getShowPhoneticCells(range?)` lists the stored cells whose flag is on, row-major, as `CellAddress` records, including blanks that carry only the flag:
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setText('A1', '東京')
+ws.setCellShowPhonetic('A1', true)
+ws.setCellShowPhonetic('C3', true)
+console.log(ws.getShowPhoneticCells()) // [ { row: 0, col: 0 }, { row: 2, col: 2 } ]
+console.log(ws.listCells().length) // 1
+```
 
 `SheetVisibility` has `Visible = 0`, `Hidden = 1`, and `VeryHidden = 2`. `ws.setVisibility(visibility)` writes the whole tab state, and `ws.getVisibility()` distinguishes the two hidden states. Hiding the only visible sheet fails with `StatusCode.PreconditionFailed`.
 
@@ -691,6 +739,20 @@ Types that several sections use: values, cell addresses and rectangles, and shee
 Worksheet print settings are authored with `ws.updatePageSetup()`, `ws.updatePageMargins()`, `ws.updatePrintOptions()`, `ws.updateHeaderFooter()`, `ws.setPrintArea()`, `ws.setPrintTitles()`, `ws.setRowBreak()`, and `ws.setColumnBreak()`; `setPrintTitles({ rows, columns })` takes a `Span` or an A1 string such as `'1:2'` for each axis, and `null` removes the titles; `setRowBreak(row, input)` and `setColumnBreak(col, input)` replace the break at that position, and `null` removes it; the `*Xml` getters and setters read and replace unmodeled fragments, and `null` removes one. Header/footer inputs use decoded Excel section strings, so a literal ampersand is written as `&&`.
 
 `ws.ooxml.setRangeXfIndex(range, xfIndex)` applies one cell-style XF index across an inclusive rectangle and materializes missing cells as styled blanks.
+
+`ws.ooxml.getCellXfIndices(range?)` lists every stored cell whose cell XF is not 0, row-major, as `CellXfIndex` records. It also finds the format-only cells outside the used range, which `getUsedRange()` and `listCells()` leave out; a blank that carries only the Show Phonetic flag is listed by `ws.getShowPhoneticCells()` instead:
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setNumber('A1', 1)
+ws.updateCellFormat('C5', { font: { bold: true } })
+console.log(ws.getUsedRange()) // { firstRow: 0, firstCol: 0, lastRow: 0, lastCol: 0 }
+console.log(ws.ooxml.getCellXfIndices()) // [ { row: 4, col: 2, xfIndex: 1 } ]
+```
 
 Row and column styles, `ws.ooxml.resetCellXfIndex()` versus `ws.ooxml.setCellXfIndex(..., 0)`, and the `ws.ooxml.getRangeXfBases()` / `ws.ooxml.getRangeXfBasesExcluding(range, excluded)` → `ws.ooxml.remapRangeXfs(range, mapping)` attribute-only edit with its `ws.ooxml.snapshotRangeXfs()` / `ws.ooxml.restoreRangeXfs()` undo capture are described in [Workbook operations](/workbook/operations). `ws.ooxml.getEffectiveStyle().source` reports whether a style came from the `Cell`, `Row`, `Column`, or `Default`.
 

@@ -374,7 +374,7 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 `wb.ooxml` と `ws.ooxml` には、ファイルのパーツを直接読み書きするメンバーを置いています。日常の書式設定には要りません。`ws.update_cell_format(range, ...)` と `ws.get_cell_format(cell)` を使い、列や行全体には `update_cell_format("B:B", ...)` を使います。
 
 - `wb.ooxml` は、インデックスで指すスタイルレコードの表（`list_fonts`、`list_fills`、`list_borders`、`list_cell_xfs`、`list_dxfs`、`get_font`、`add_font`、`add_number_format`、`get_number_format`、`list_cell_style_xfs`、`add_cell_style_xf`、`add_cell_xf`）とパススルーパーツ（`list_passthroughs`、`has_passthrough`）を持ちます。名前付きスタイルは `wb` 自身にあります（`list_cell_styles`、`get_cell_style`、`set_cell_style`、`remove_cell_style`）。
-- `ws.ooxml` は、セル・行・列の XF インデックス（`get_cell_xf_index`、`set_cell_xf_index`、`reset_cell_xf_index`、`get_row_xf_index`、`set_row_xf_index`、`get_column_xf_index`、`set_column_xf_index`、`set_range_xf_index`、`get_range_xf_bases`、`remap_range_xfs`）、セルの解決済みの書式（`get_effective_style(row, col)`）、保存されているワークシートの XML 断片（`get_auto_filter_xml`、`get_page_setup_xml`、`get_page_margins_xml`、`get_print_options_xml`、`get_header_footer_xml`、`get_sheet_pr_xml`。いずれも setter 付き）を持ちます。
+- `ws.ooxml` は、セル・行・列の XF インデックス（`get_cell_xf_index`、`get_cell_xf_indices`、`set_cell_xf_index`、`reset_cell_xf_index`、`get_row_xf_index`、`set_row_xf_index`、`get_column_xf_index`、`set_column_xf_index`、`set_range_xf_index`、`get_range_xf_bases`、`remap_range_xfs`）、セルの解決済みの書式（`get_effective_style(row, col)`）、保存されているワークシートの XML 断片（`get_auto_filter_xml`、`get_page_setup_xml`、`get_page_margins_xml`、`get_print_options_xml`、`get_header_footer_xml`、`get_sheet_pr_xml`。いずれも setter 付き）を持ちます。
 
 <ApiReferenceTable surface="python" family="ooxml" />
 
@@ -482,17 +482,75 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 `ws.get_comment_visible()` / `ws.set_comment_visible()` は、従来のメモを常時表示するかどうかを読み書きします。`ws.get_cell_show_phonetic()` / `ws.set_cell_show_phonetic()` はセルごとの「ふりがなの表示」フラグを読み書きします。保存ファイルに記録されるのは定数と空白セルだけで、数式セルには記録されません。
 
+`ws.get_show_phonetic_cells(range=None)` は、フラグが立っている格納済みのセルを行優先の順に `CellAddress` で列挙します。フラグだけを持つ空白セルも含みます。
+
+```python run [Python]
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_text("A1", "東京")
+    ws.set_cell_show_phonetic("A1", True)
+    ws.set_cell_show_phonetic("C3", True)
+    print(ws.get_show_phonetic_cells())  # [CellAddress(row=0, col=0), CellAddress(row=2, col=2)]
+    print(len(ws.list_cells()))  # 1
+```
+
 `wb.add_sheet()` と `ws.rename()` は、空の名前、UTF-16 で 31 文字を超える名前、`: \ / ? * [ ]` を含む名前、アポストロフィで始まるか終わる名前、大文字小文字を畳み込んだ結果がほかのシート名と一致する名前に対して、`StatusCode.INVALID_SHEET_NAME` の `FormulonError` を送出します。既定を含む `win-*` プロファイルでは、大文字小文字を問わず `History` も拒否され、`mac-*` プロファイルは受け付けます。表示中の唯一のシートを非表示にするか削除すると `FormulonError` を送出します。データテーブル、従来の配列ブロック、ピボットテーブルを横切る行・列の挿入と削除や、それらやテーブルをグリッドの端の外へ押し出す挿入も同様です。
 
 `ws.set_visibility(...)` は `SheetVisibility.VISIBLE`、`HIDDEN`、`VERY_HIDDEN` を受け取り、`ws.get_visibility()` は解決済みの 3 状態の値を返します。表示中の唯一のシートを隠すと `FormulonError`（`StatusCode.PRECONDITION_FAILED`）を送出します。`ws.ooxml.set_range_xf_index()` は、両端を含む矩形に 1 つのスタイル XF インデックスを適用し、存在しないセルを書式だけの空白セルとして作ります。
 
+`ws.ooxml.get_cell_xf_indices(range=None)` は、セルの XF が 0 以外の格納済みセルを行優先の順に `CellXfIndex` で列挙します。`get_used_range()` と `list_cells()` が含めない、使用範囲の外にある書式だけのセルも見つかります。「ふりがなの表示」フラグだけを持つ空白セルは、`ws.get_show_phonetic_cells()` で列挙します。
+
+```python run [Python]
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_number("A1", 1)
+    ws.update_cell_format("C5", font={"bold": True})
+    print(ws.get_used_range())  # CellRect(first_row=0, first_col=0, last_row=0, last_col=0)
+    print(ws.ooxml.get_cell_xf_indices())  # [CellXfIndex(row=4, col=2, xf_index=1)]
+```
+
 `ws.add_table(TableInput(range=..., name=..., columns=[...]))` は 1 回の呼び出しでテーブルを作ります。`columns` を省略すると列名はヘッダーセルから取り、指定した場合は範囲の列ごとに 1 つの名前を持ちます。空でないヘッダーセルはその名前をすでに持っている必要があり、空のセルにはその名前が書き込まれます。`table.update()` は渡さなかったフィールドを保ち、既存のテーブル AutoFilter は範囲を付け替えても条件と拡張を保ちます。`ws.get_auto_filter_xml()` / `ws.set_auto_filter_xml()` は、ワークシートの AutoFilter を完全な不透明の `<autoFilter>` 断片として読み書きし、空文字列で削除します。行・列の挿入と削除では、AutoFilter の範囲と、モデル化された条件・並べ替えのオフセットがセルと一緒に移動します。不透明のままのワークシート XML はバイト単位で保たれます。
 
-`ws.set_hyperlink(cell, link)` はハイパーリンクを 1 つ設定し、`None` で削除します。`HyperlinkInput.range` を使うと、基準セルから始まる範囲にリンクを広げられます。読み戻した `Hyperlink` は `range` を持ち、そのまま setter に渡せます。`DataValidationInput` で `allow_blank` を省略すると `False` になります。空のセルを許可するには `allow_blank=True` を渡してください。
+`ws.set_hyperlink(cell, link)` は、そのセルを基準にハイパーリンクを設定します。範囲が完全に一致するリンクがあればその場で置き換え、なければ新しいリンクを追加します。そのセルを基準にした既存のリンクは残ります。`None` を渡すと、そのセルを基準にしたリンクをすべて削除します。`ws.get_hyperlink(cell)` は、それらのうちリスト順で最初のリンクを読みます。`HyperlinkInput.range` を使うと、基準セルから始まる範囲にリンクを広げられます。読み戻した `Hyperlink` は `range` を持ち、そのまま setter に渡せます。
+
+```python run [Python]
+from formulon import Workbook, HyperlinkInput
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/a"))
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/b", range="A1:B1"))
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/c"))
+    print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/c', 'https://example.com/b']
+    print(ws.get_hyperlink("A1").target)  # https://example.com/c
+    ws.set_hyperlink("A1", None)
+    print(ws.list_hyperlinks())  # []
+```
+
+1 つのセルにある複数のリンクから 1 つを指定するには、`ws.list_hyperlinks()` での位置を使います。`ws.remove_hyperlink_at(index)` はその位置のリンクを削除し、`ws.insert_hyperlink_at(index, link)` はその位置にリンクを挿入します。`index` がリストの長さと等しければ末尾に追加し、挿入するリンクには `range` が必要です。`remove_hyperlink(cell)` はありません。セルのリンクを消すには `ws.set_hyperlink(cell, None)` を使います。
+
+```python run [Python]
+from formulon import Workbook, HyperlinkInput
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/a"))
+    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/b", range="A1:B1"))
+    print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/a', 'https://example.com/b']
+    ws.remove_hyperlink_at(0)
+    ws.insert_hyperlink_at(0, HyperlinkInput(target="https://example.com/c", range="C1"))
+    print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/c', 'https://example.com/b']
+```
+
+`DataValidationInput` で `allow_blank` を省略すると `False` になります。空のセルを許可するには `allow_blank=True` を渡してください。
 
 条件付き書式は、視覚的なペイロードを `ColorScale`、`DataBar`、`IconSet` として持ちます。`DataBar` は `x14` の制御項目 `gradient`、`axis_position`（`0` 自動、`1` 中央、`2` なし）、`negative_fill`、`border`、`negative_border`、`axis_color`、`direction`（`0` コンテキスト、`1` 左から右、`2` 右から左）を公開します。省略した値はモデルの既定値になり、保存と読み込みを経ても保たれます。
 
-新しく作ったピボットキャッシュには、設定するまでワークシートソースがありません。たとえば `cache.set_worksheet_source(ref="A1:C10", sheet="Data")` で設定します。読み込んだキャッシュはソースのメタデータを保ち、ワークシート以外のソースや外部ソースを指す場合もあります。`pivot.add_field_shared_item()` は、手動フィルター項目をキャッシュの共有項目インデックスで指定します。空白メンバーを特定できるのはこの形式だけで、`pivot.add_field_item()` に空のラベルを渡しても特定できません。
+新しく作ったピボットキャッシュには、設定するまでワークシートソースがありません。たとえば `cache.set_worksheet_source(PivotWorksheetSourceInput(range="A1:C10", sheet="Data"))` で設定します。読み込んだキャッシュはソースのメタデータを保ち、ワークシート以外のソースや外部ソースを指す場合もあります。`pivot.add_field_shared_item()` は、手動フィルター項目をキャッシュの共有項目インデックスで指定します。空白メンバーを特定できるのはこの形式だけで、`pivot.add_field_item()` に空のラベルを渡しても特定できません。
 
 `ws.get_cells_in_range(range=None, *, cursor=None, limit=None)` は、行優先の順序で `cells` と `next_cursor` を持つ `CellsInRange` を返します。各 `RangeCell` は `row`、`col`、`formula`、`value`（ネイティブ値）、`kind` を持ちます。`next_cursor` が `None` になるまで、返された値を次の呼び出しに渡します。`limit` を省略するか `0` にすると、上限の 65,536 セルになります。数式セル、空白でない値、スピル先のセルは含まれ、書式だけの空白セルは含まれません。`ws.get_invalid_cells()` も同じページングの規則です。
 
@@ -506,7 +564,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 
 `ws.set_formula()` は、不正な数式テキストを `FormulaSyntaxError`（[エラー処理](#error-handling) を参照）で拒否し、以前の数式とキャッシュ値を変更しません。XLSX や XLSB ファイルにすでに保存されている不正な数式は読み込みでき、`recalc()` の後のセルの値は `#NAME?` になります。ワンショットの `formulon.evaluate_formula()` も、解析できないテキストには同じエラーを送出します。
 
-`ws.list_cells(range=None)` は、値を持つセルを行優先の順に `RangeCell` レコードで列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。`ws.get_cells_in_range()` と違い、カーソルと上限はありません。詳しくは [ワークブック操作](/ja/workbook/operations) の「範囲を調べる」を参照してください。
+`ws.list_cells(range=None)` は、値を持つセルを行優先の順に `RangeCell` レコードで列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.get_cell_xf_indices()`、「ふりがなの表示」フラグを持つセルは `ws.get_show_phonetic_cells()` で、空白セルも含めて列挙できます。`ws.get_cells_in_range()` と違い、カーソルと上限はありません。詳しくは [ワークブック操作](/ja/workbook/operations) の「範囲を調べる」を参照してください。
 
 ## 保存時の診断
 

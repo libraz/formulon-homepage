@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "098d88564e46a28be91e721da624d8a83236164e",
+    "commit": "869cb135f454a172ab250d9c1af3fd6703f97d3c",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -1449,6 +1449,14 @@
         "ledger": "cell_show_phonetic.get"
       },
       {
+        "name": "ws.getShowPhoneticCells",
+        "owner": "Sheet",
+        "signature": "getShowPhoneticCells(range?: CellRect | string | null): readonly CellAddress[]",
+        "summary": "Lists, row-major (row, then column, ascending), every stored cell inside `range` whose \"Show Phonetic\" flag is set, the flag `getCellShowPhonetic` reads.",
+        "family": "view",
+        "ledger": "show_phonetic_cells.get"
+      },
+      {
         "name": "ws.setCellShowPhonetic",
         "owner": "Sheet",
         "signature": "setCellShowPhonetic(row: number, col: number, show: boolean): void",
@@ -2140,7 +2148,7 @@
         "name": "ws.setHyperlink",
         "owner": "Sheet",
         "signature": "setHyperlink(row: number, col: number, link: HyperlinkInput | null): void",
-        "summary": "Sets the hyperlink anchored at the cell `(row, col)`, replacing the one anchored there, or with `null` removes it (doing nothing when there is none).",
+        "summary": "Sets a hyperlink anchored at the cell `(row, col)`: one covering exactly the same range is replaced in place, otherwise the link is appended and those already anchored there are kept.",
         "family": "comments-links",
         "ledger": "hyperlink.set"
       },
@@ -2169,10 +2177,26 @@
         "ledger": "hyperlinks.list"
       },
       {
+        "name": "ws.insertHyperlinkAt",
+        "owner": "Sheet",
+        "signature": "insertHyperlinkAt(index: number, link: HyperlinkInput): void",
+        "summary": "Inserts `link` at position `index` of the list `listHyperlinks()` returns, in that same order so a host can map a list entry to its index, replacing nothing: a link covering the same range is kept (unlike `setHyperlink`).",
+        "family": "comments-links",
+        "ledger": "hyperlink.insert_at"
+      },
+      {
+        "name": "ws.removeHyperlinkAt",
+        "owner": "Sheet",
+        "signature": "removeHyperlinkAt(index: number): void",
+        "summary": "Removes the hyperlink at position `index` of the list `listHyperlinks()` returns, in that same order, so a host can map a list entry to its index.",
+        "family": "comments-links",
+        "ledger": "hyperlink.remove_at"
+      },
+      {
         "name": "ws.getHyperlink",
         "owner": "Sheet",
         "signature": "getHyperlink(row: number, col: number): Hyperlink | null",
-        "summary": "Reads the hyperlink whose range starts at `(row, col)`; `null` when none does.",
+        "summary": "Reads the hyperlink whose range starts at `(row, col)`, the first in list order when several do; `null` when none does.",
         "family": "comments-links",
         "ledger": "hyperlink.get"
       },
@@ -3280,6 +3304,14 @@
         "ledger": "range_style_bases.get"
       },
       {
+        "name": "ws.ooxml.getCellXfIndices",
+        "owner": "SheetOoxml",
+        "signature": "getCellXfIndices(range?: CellRect | string | null): readonly CellXfIndex[]",
+        "summary": "Lists, row-major (row, then column, ascending), every stored cell inside `range` whose own cell XF is not 0: styled blank cells and cells with content alike.",
+        "family": "ooxml",
+        "ledger": "cell_xf_indices.get"
+      },
+      {
         "name": "ws.ooxml.getRangeXfBasesExcluding",
         "owner": "SheetOoxml",
         "signature": "getRangeXfBasesExcluding(range: CellRect | string, excluded: readonly (CellAddress | string)[]): readonly number[]",
@@ -3331,7 +3363,7 @@
         "name": "ws.ooxml.getCellXfIndex",
         "owner": "SheetOoxml",
         "signature": "getCellXfIndex(row: number, col: number): number | null",
-        "summary": "Returns the cell XF index of the cell at `(row, col)`; `null` when the cell has no XF of its own (an explicit index 0 reads 0).",
+        "summary": "Returns the cell XF index of the cell at `(row, col)`; `null` when no cell is stored at the address.",
         "family": "ooxml",
         "ledger": "cell_xf_index.get"
       },
@@ -5739,6 +5771,14 @@
         "ledger": "cell_show_phonetic.get"
       },
       {
+        "name": "ws.get_show_phonetic_cells",
+        "owner": "Sheet",
+        "signature": "get_show_phonetic_cells(range: Union[CellRect, str, None] = None) -> List[CellAddress]",
+        "summary": "List every stored cell of `range` whose Show Phonetic flag is set, row-major.",
+        "family": "view",
+        "ledger": "show_phonetic_cells.get"
+      },
+      {
         "name": "ws.set_cell_show_phonetic",
         "owner": "Sheet",
         "signature": "set_cell_show_phonetic(row: int, col: int, show: bool) -> None",
@@ -6358,7 +6398,7 @@
         "name": "ws.set_hyperlink",
         "owner": "Sheet",
         "signature": "set_hyperlink(row: int, col: int, link: Union[HyperlinkInput, Hyperlink, None]) -> None",
-        "summary": "Set the hyperlink anchored at the cell `(row, col)`, replacing the one there; `None` removes it.",
+        "summary": "Set a hyperlink anchored at the cell `(row, col)`; `None` removes every link anchored there.",
         "family": "comments-links",
         "ledger": "hyperlink.set"
       },
@@ -6366,9 +6406,25 @@
         "name": "ws.set_hyperlink",
         "owner": "Sheet",
         "signature": "set_hyperlink(a1: str, link: Union[HyperlinkInput, Hyperlink, None]) -> None",
-        "summary": "Set the hyperlink anchored at the cell `(row, col)`, replacing the one there; `None` removes it.",
+        "summary": "Set a hyperlink anchored at the cell `(row, col)`; `None` removes every link anchored there.",
         "family": "comments-links",
         "ledger": "hyperlink.set"
+      },
+      {
+        "name": "ws.insert_hyperlink_at",
+        "owner": "Sheet",
+        "signature": "insert_hyperlink_at(index: int, link: Union[HyperlinkInput, Hyperlink]) -> None",
+        "summary": "Insert `link` at position `index` of `list_hyperlinks`, replacing nothing.",
+        "family": "comments-links",
+        "ledger": "hyperlink.insert_at"
+      },
+      {
+        "name": "ws.remove_hyperlink_at",
+        "owner": "Sheet",
+        "signature": "remove_hyperlink_at(index: int) -> None",
+        "summary": "Remove the hyperlink at position `index` of `list_hyperlinks`.",
+        "family": "comments-links",
+        "ledger": "hyperlink.remove_at"
       },
       {
         "name": "ws.clear_hyperlinks",
@@ -6390,7 +6446,7 @@
         "name": "ws.get_hyperlink",
         "owner": "Sheet",
         "signature": "get_hyperlink(row: int, col: int) -> Optional[Hyperlink]",
-        "summary": "Return the hyperlink whose range starts at `(row, col)`, or `None`.",
+        "summary": "Return the hyperlink whose range starts at `(row, col)` (the first when several do), or `None`.",
         "family": "comments-links",
         "ledger": "hyperlink.get"
       },
@@ -6398,7 +6454,7 @@
         "name": "ws.get_hyperlink",
         "owner": "Sheet",
         "signature": "get_hyperlink(a1: str) -> Optional[Hyperlink]",
-        "summary": "Return the hyperlink whose range starts at `(row, col)`, or `None`.",
+        "summary": "Return the hyperlink whose range starts at `(row, col)` (the first when several do), or `None`.",
         "family": "comments-links",
         "ledger": "hyperlink.get"
       },
@@ -7578,6 +7634,14 @@
         "ledger": "range_style_bases.get"
       },
       {
+        "name": "ws.ooxml.get_cell_xf_indices",
+        "owner": "SheetOoxml",
+        "signature": "get_cell_xf_indices(range: Union[CellRect, str, None] = None) -> List[CellXfIndex]",
+        "summary": "List every stored cell of `range` whose own cell XF is not 0, row-major.",
+        "family": "ooxml",
+        "ledger": "cell_xf_indices.get"
+      },
+      {
         "name": "ws.ooxml.get_range_xf_bases_excluding",
         "owner": "SheetOoxml",
         "signature": "get_range_xf_bases_excluding(range: Union[CellRect, str], excluded: Sequence[Union[CellAddress, Tuple[int, int], str]]) -> List[int]",
@@ -7597,7 +7661,7 @@
         "name": "ws.ooxml.get_cell_xf_index",
         "owner": "SheetOoxml",
         "signature": "get_cell_xf_index(row: int, col: int) -> Optional[int]",
-        "summary": "Return the xf (style record) index attached to a cell, or `None` when the cell has none of its own.",
+        "summary": "Return the xf (style record) index of a cell; `None` when no cell is stored at the address.",
         "family": "ooxml",
         "ledger": "cell_xf_index.get"
       },
@@ -7605,7 +7669,7 @@
         "name": "ws.ooxml.get_cell_xf_index",
         "owner": "SheetOoxml",
         "signature": "get_cell_xf_index(a1: str) -> Optional[int]",
-        "summary": "Return the xf (style record) index attached to a cell, or `None` when the cell has none of its own.",
+        "summary": "Return the xf (style record) index of a cell; `None` when no cell is stored at the address.",
         "family": "ooxml",
         "ledger": "cell_xf_index.get"
       },
@@ -9696,6 +9760,13 @@
         "ledger": "cell_show_phonetic.get"
       },
       {
+        "name": "fm_sheet_get_show_phonetic_cells",
+        "signature": "fm_status_t fm_sheet_get_show_phonetic_cells(const fm_workbook_t* wb, size_t sheet_index, const fm_cell_rect_t* range, fm_cell_address_t* out, size_t capacity, size_t* out_count)",
+        "summary": "Lists every stored cell of `range` whose \"Show Phonetic\" flag is set (the flag `fm_sheet_get_cell_show_phonetic` reads), in row-major order (row, then column, ascending).",
+        "family": "view",
+        "ledger": "show_phonetic_cells.get"
+      },
+      {
         "name": "fm_workbook_get_workbook_protection",
         "signature": "fm_status_t fm_workbook_get_workbook_protection(const fm_workbook_t* wb, int32_t* out_present, fm_workbook_protection_t* out)",
         "summary": "Reads the workbook's `<workbookProtection>`.",
@@ -10058,6 +10129,13 @@
         "summary": "`fm_sheet_get_range_xf_bases` over the selection less the `excluded_count` cells of `excluded`.",
         "family": "styles",
         "ledger": "range_style_bases_excluding.get"
+      },
+      {
+        "name": "fm_sheet_get_cell_xf_indices",
+        "signature": "fm_status_t fm_sheet_get_cell_xf_indices(const fm_workbook_t* wb, size_t sheet_index, const fm_cell_rect_t* range, fm_cell_xf_index_t* out, size_t capacity, size_t* out_count)",
+        "summary": "Lists every stored cell of `range` whose own cell-XF index is not 0, in row-major order (row, then column, ascending).",
+        "family": "styles",
+        "ledger": "cell_xf_indices.get"
       },
       {
         "name": "fm_sheet_remap_range_xfs",
@@ -10485,6 +10563,13 @@
         "summary": "Sets or removes the hyperlink anchored at `(row, col)` on `sheet_index`.",
         "family": "comments-links",
         "ledger": "hyperlink.set"
+      },
+      {
+        "name": "fm_sheet_insert_hyperlink_at",
+        "signature": "fm_status_t fm_sheet_insert_hyperlink_at(fm_workbook_t* wb, size_t sheet_index, size_t index, const fm_hyperlink_t* hl)",
+        "summary": "Inserts `hl` at list position `index` of the hyperlinks on `sheet_index`, replacing nothing (duplicates are allowed).",
+        "family": "comments-links",
+        "ledger": "hyperlink.insert_at"
       },
       {
         "name": "fm_sheet_remove_hyperlink_at",
@@ -12439,7 +12524,7 @@
             "summary": "The number of workbook parts whose content type was unrecognised; at most 1."
           }
         ],
-        "ledger": "record.read_diagnostics_result"
+        "ledger": "record.read_diagnostics"
       },
       {
         "name": "SaveDiagnostics",
@@ -12480,7 +12565,7 @@
             "summary": "The number of tables emitted under a writer-assigned id."
           }
         ],
-        "ledger": "record.save_diagnostics_result"
+        "ledger": "record.save_diagnostics"
       },
       {
         "name": "Workbook",
@@ -13099,7 +13184,7 @@
             "summary": "The stored absolute convergence threshold; meaningful even while `enabled` is `false`."
           }
         ],
-        "ledger": "record.iterative_settings_result"
+        "ledger": "record.iterative_settings"
       },
       {
         "name": "IterativeSettingsPatch",
@@ -13211,7 +13296,7 @@
             "summary": "The number of distinct classes."
           }
         ],
-        "ledger": "record.collation_classes_result"
+        "ledger": "record.collation_classes"
       },
       {
         "name": "CollationStrength",
@@ -13850,7 +13935,7 @@
             "summary": "The style a new PivotTable takes; `null` when unset (Excel then uses PivotStyleLight16)."
           }
         ],
-        "ledger": "record.table_style_defaults_result"
+        "ledger": "record.table_style_defaults"
       },
       {
         "name": "TableStyleDefaultsPatch",
@@ -14244,7 +14329,7 @@
           {
             "name": "relId",
             "type": "string",
-            "summary": "The id of the link in the workbook relationships, such as `rId3`."
+            "summary": "The id of the link in the workbook relationships, such as \"rId3\"."
           },
           {
             "name": "partPath",
@@ -15530,7 +15615,7 @@
             "summary": "The `WidthPlatform` whose metrics the model uses."
           }
         ],
-        "ledger": "record.width_model_result"
+        "ledger": "record.width_model"
       },
       {
         "name": "WidthPlatform",
@@ -16271,6 +16356,32 @@
         "ledger": "record.cell_xf"
       },
       {
+        "name": "CellXfIndex",
+        "kind": "interface",
+        "signature": "interface CellXfIndex",
+        "summary": "One stored cell and its own non-default cell XF, as `SheetOoxml.getCellXfIndices` returns it.",
+        "family": "styles",
+        "anchor": "type-cellxfindex",
+        "fields": [
+          {
+            "name": "row",
+            "type": "number",
+            "summary": "The 0-based row."
+          },
+          {
+            "name": "col",
+            "type": "number",
+            "summary": "The 0-based column."
+          },
+          {
+            "name": "xfIndex",
+            "type": "number",
+            "summary": "The cell's own cell-XF index into `Workbook.ooxml.listCellXfs()`; never 0."
+          }
+        ],
+        "ledger": "record.cell_xf_index"
+      },
+      {
         "name": "CellXfInput",
         "kind": "interface",
         "signature": "interface CellXfInput",
@@ -16578,7 +16689,7 @@
             "summary": "The number format code."
           }
         ],
-        "ledger": "record.effective_style_result"
+        "ledger": "record.effective_style"
       },
       {
         "name": "EffectiveStyleSource",
@@ -17745,8 +17856,8 @@
         "fields": [
           {
             "name": "author",
-            "type": "string",
-            "summary": "The comment's author; the empty string when none."
+            "type": "string | null",
+            "summary": "The comment's author; `null` when none."
           },
           {
             "name": "text",
@@ -17771,8 +17882,8 @@
           },
           {
             "name": "author?",
-            "type": "string",
-            "summary": "The comment's author; omitted is the empty string."
+            "type": "string | null",
+            "summary": "The comment's author; omitted or `null` means none."
           }
         ],
         "ledger": "record.comment_input"
@@ -18233,13 +18344,13 @@
           },
           {
             "name": "valueIso",
-            "type": "string",
-            "summary": "The ISO date text of the dynamic filter's lower bound, kept as written; empty when absent."
+            "type": "string | null",
+            "summary": "The ISO date text of the dynamic filter's lower bound, kept as written; `null` when absent."
           },
           {
             "name": "maxValueIso",
-            "type": "string",
-            "summary": "The ISO date text of the dynamic filter's upper bound, kept as written; empty when absent."
+            "type": "string | null",
+            "summary": "The ISO date text of the dynamic filter's upper bound, kept as written; `null` when absent."
           },
           {
             "name": "dxfIndex",
@@ -18354,13 +18465,13 @@
           },
           {
             "name": "valueIso?",
-            "type": "string",
-            "summary": "The ISO spelling of the dynamic filter's lower bound."
+            "type": "string | null",
+            "summary": "The ISO spelling of the dynamic filter's lower bound; omitted or `null` means none."
           },
           {
             "name": "maxValueIso?",
-            "type": "string",
-            "summary": "The ISO spelling of the dynamic filter's upper bound."
+            "type": "string | null",
+            "summary": "The ISO spelling of the dynamic filter's upper bound; omitted or `null` means none."
           },
           {
             "name": "dxfIndex?",
@@ -18591,8 +18702,8 @@
           },
           {
             "name": "customList",
-            "type": "string",
-            "summary": "The custom sort list, as comma-separated items; empty when the condition uses none."
+            "type": "string | null",
+            "summary": "The custom sort list, as comma-separated items; `null` when the condition uses none."
           },
           {
             "name": "dxfIndex",
@@ -18637,8 +18748,8 @@
           },
           {
             "name": "customList?",
-            "type": "string",
-            "summary": "The custom sort list, as comma-separated items; omitted is empty."
+            "type": "string | null",
+            "summary": "The custom sort list, as comma-separated items; omitted or `null` means none."
           },
           {
             "name": "dxfIndex?",
@@ -19309,7 +19420,7 @@
             "summary": "The applied rule's error style; `null` when no rule covers the cell."
           }
         ],
-        "ledger": "record.validation_outcome_result"
+        "ledger": "record.validation_outcome"
       },
       {
         "name": "ValidationRef",
@@ -21776,7 +21887,7 @@
           {
             "name": "id",
             "type": "SparklineGroupId",
-            "summary": "The group's id: an opaque string, unique on its sheet, stable while the workbook is open and not saved; empty when an input states none."
+            "summary": "The group's id: an opaque string, unique on its sheet, stable while the workbook is open and not saved; a read always carries one."
           },
           {
             "name": "type",
@@ -22382,7 +22493,7 @@
             "summary": "Where the tick labels sit relative to the axis; `null` when the axis element is absent."
           }
         ],
-        "ledger": "record.chart_axis_info"
+        "ledger": "record.chart_axis"
       },
       {
         "name": "ChartAxisCrosses",
@@ -22651,8 +22762,8 @@
           },
           {
             "name": "numberFormat",
-            "type": "string",
-            "summary": "The number format code of the numeric category values; empty when not numeric."
+            "type": "string | null",
+            "summary": "The number format code of the numeric category values; `null` when not numeric."
           },
           {
             "name": "generated",
@@ -22931,7 +23042,7 @@
             "summary": "`true` on a read when the stored paint cannot be stated by this record (a gradient, pattern or picture); read only."
           }
         ],
-        "ledger": "record.chart_fill_info"
+        "ledger": "record.chart_fill"
       },
       {
         "name": "ChartFillPatch",
@@ -23200,7 +23311,7 @@
             "summary": "`true` when the labels are deleted (c:delete) for the series."
           }
         ],
-        "ledger": "record.chart_labels_info"
+        "ledger": "record.chart_labels"
       },
       {
         "name": "ChartLabelsPatch",
@@ -23395,7 +23506,7 @@
             "summary": "`true` on a read when the outline fill cannot be stated by this record (a gradient or pattern); read only."
           }
         ],
-        "ledger": "record.chart_line_info"
+        "ledger": "record.chart_line"
       },
       {
         "name": "ChartLineDash",
@@ -23493,7 +23604,7 @@
             "summary": "The marker outline; `null` when the marker states none of its own."
           }
         ],
-        "ledger": "record.chart_marker_info"
+        "ledger": "record.chart_marker"
       },
       {
         "name": "ChartMarkerPatch",
@@ -23649,7 +23760,7 @@
             "summary": "The series of the plot group, in order."
           }
         ],
-        "ledger": "record.chart_plot_info"
+        "ledger": "record.chart_plot"
       },
       {
         "name": "ChartPlotPatch",
@@ -23795,7 +23906,7 @@
             "summary": "The point marker; `null` when the point states none of its own."
           }
         ],
-        "ledger": "record.chart_point_info"
+        "ledger": "record.chart_point"
       },
       {
         "name": "ChartPointPatch",
@@ -25090,7 +25201,7 @@
           {
             "name": "printArea",
             "type": "readonly CellRect[]",
-            "summary": "The sheet's declared `_xlnm.Print_Area`; empty when the sheet declares none, and not backfilled with the used range."
+            "summary": "The rectangles of the sheet's declared `_xlnm.Print_Area`, none when the sheet declares no print area; it is not backfilled with the used range."
           },
           {
             "name": "rowBreaks",
@@ -25607,7 +25718,7 @@
             "summary": "Whether the entry was read from a file and applies its formula only where the item meets items of other fields."
           }
         ],
-        "ledger": "record.pivot_calculated_item_result"
+        "ledger": "record.pivot_calculated_item"
       },
       {
         "name": "PivotCalendar",
@@ -26020,7 +26131,7 @@
           {
             "name": "subtotalFunctions",
             "type": "readonly PivotAggregation[]",
-            "summary": "The custom subtotal functions, in ascending aggregation order; empty when there are none."
+            "summary": "The custom subtotal functions, in ascending aggregation order; a field without custom subtotals lists none."
           }
         ],
         "ledger": "record.pivot_field_info"
@@ -26469,7 +26580,7 @@
             "summary": "Whether the grand total band for the columns shows."
           }
         ],
-        "ledger": "record.pivot_grand_totals_result"
+        "ledger": "record.pivot_grand_totals"
       },
       {
         "name": "PivotGrandTotalsPatch",
@@ -26529,7 +26640,7 @@
           {
             "name": "name",
             "type": "string | null",
-            "summary": "The item's own label; `null` for an item bound only by cache index."
+            "summary": "The item's label: the one it was added with, else its shared item's value; `null` for the blank item or an item bound to nothing."
           },
           {
             "name": "cacheIndex",
@@ -26599,7 +26710,7 @@
             "summary": "The projected cells, sparse and in row-major order."
           }
         ],
-        "ledger": "record.pivot_layout_result"
+        "ledger": "record.pivot_layout"
       },
       {
         "name": "PivotNumericGroup",
@@ -29251,7 +29362,7 @@
         "summary": "A whole host metadata document's `functions` map: canonical UPPERCASE function name -> `FunctionMetadataEntry`.",
         "family": "profiles",
         "anchor": "type-functionmetadataprovider",
-        "ledger": "constant.functionmetadataprovider"
+        "ledger": "type.function_metadata_provider"
       },
       {
         "name": "LocaleDateOrder",
@@ -29300,7 +29411,7 @@
             "summary": "`False` when the localized spelling is assumed rather than captured from Excel."
           }
         ],
-        "ledger": "record.error_name"
+        "ledger": "record.locale_error_name"
       },
       {
         "name": "LocaleFacts",
@@ -31596,6 +31707,32 @@
         "ledger": "record.cell_xf"
       },
       {
+        "name": "CellXfIndex",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class CellXfIndex",
+        "summary": "One stored cell and its own non-default cell XF, as `SheetOoxml.get_cell_xf_indices` returns it.",
+        "family": "styles",
+        "anchor": "type-cellxfindex",
+        "fields": [
+          {
+            "name": "row",
+            "type": "int",
+            "summary": "The 0-based row."
+          },
+          {
+            "name": "col",
+            "type": "int",
+            "summary": "The 0-based column."
+          },
+          {
+            "name": "xf_index",
+            "type": "int",
+            "summary": "The cell's own cell-XF index into `WorkbookOoxml.list_cell_xfs()`; never 0."
+          }
+        ],
+        "ledger": "record.cell_xf_index"
+      },
+      {
         "name": "CellXfInput",
         "kind": "dataclass",
         "signature": "@dataclass class CellXfInput",
@@ -32845,7 +32982,7 @@
         "name": "Comment",
         "kind": "dataclass",
         "signature": "@dataclass(frozen=True) class Comment",
-        "summary": "A cell comment; an omitted `author` is the empty string.",
+        "summary": "A cell comment; an omitted `author` means none.",
         "family": "comments-links",
         "anchor": "type-comment",
         "fields": [
@@ -32856,8 +32993,8 @@
           },
           {
             "name": "author",
-            "type": "str = field(default=\"\", kw_only=True)",
-            "summary": "The comment's author; the empty string when none."
+            "type": "Optional[str] = field(default=None, kw_only=True)",
+            "summary": "The comment's author; `None` when none."
           }
         ],
         "ledger": "record.comment"
@@ -32877,8 +33014,8 @@
           },
           {
             "name": "author",
-            "type": "str = \"\"",
-            "summary": "The comment's author; omitted is the empty string."
+            "type": "Optional[str] = None",
+            "summary": "The comment's author; omitted or `None` means none."
           }
         ],
         "ledger": "record.comment_input"
@@ -32970,8 +33107,8 @@
           },
           {
             "name": "author",
-            "type": "str",
-            "summary": "The comment's author; the empty string when none."
+            "type": "Optional[str]",
+            "summary": "The comment's author; `None` when none."
           },
           {
             "name": "text",
@@ -33323,13 +33460,13 @@
           },
           {
             "name": "value_iso",
-            "type": "str = \"\"",
-            "summary": "The ISO date text of the dynamic filter's lower bound, kept as written; empty when absent."
+            "type": "Optional[str] = None",
+            "summary": "The ISO date text of the dynamic filter's lower bound, kept as written; `None` when absent."
           },
           {
             "name": "max_value_iso",
-            "type": "str = \"\"",
-            "summary": "The ISO date text of the dynamic filter's upper bound, kept as written; empty when absent."
+            "type": "Optional[str] = None",
+            "summary": "The ISO date text of the dynamic filter's upper bound, kept as written; `None` when absent."
           },
           {
             "name": "dxf_index",
@@ -33493,8 +33630,8 @@
           },
           {
             "name": "custom_list",
-            "type": "str = \"\"",
-            "summary": "The custom sort list, as comma-separated items; empty when the condition uses none."
+            "type": "Optional[str] = None",
+            "summary": "The custom sort list, as comma-separated items; `None` when the condition uses none."
           },
           {
             "name": "dxf_index",
@@ -36209,7 +36346,7 @@
           {
             "name": "id",
             "type": "str = \"\"",
-            "summary": "The group's id: an opaque string, unique on its sheet, stable while the workbook is open and not saved; empty when an input states none."
+            "summary": "The group's id: an opaque string, unique on its sheet, stable while the workbook is open and not saved; a read always carries one."
           },
           {
             "name": "type",
@@ -36674,7 +36811,7 @@
             "summary": "Where the tick labels sit relative to the axis; `None` when the axis element is absent."
           }
         ],
-        "ledger": "record.chart_axis_info"
+        "ledger": "record.chart_axis"
       },
       {
         "name": "ChartAxisCrosses",
@@ -36943,8 +37080,8 @@
           },
           {
             "name": "number_format",
-            "type": "str",
-            "summary": "The number format code of the numeric category values; empty when not numeric."
+            "type": "Optional[str]",
+            "summary": "The number format code of the numeric category values; `None` when not numeric."
           },
           {
             "name": "generated",
@@ -37214,7 +37351,7 @@
             "summary": "`True` on a read when the stored paint cannot be stated by this record (a gradient, pattern or picture); read only."
           }
         ],
-        "ledger": "record.chart_fill_info"
+        "ledger": "record.chart_fill"
       },
       {
         "name": "ChartFillPatch",
@@ -37462,7 +37599,7 @@
             "summary": "`True` when the labels are deleted (c:delete) for the series."
           }
         ],
-        "ledger": "record.chart_labels_info"
+        "ledger": "record.chart_labels"
       },
       {
         "name": "ChartLabelsPatch",
@@ -37631,7 +37768,7 @@
             "summary": "`True` on a read when the outline fill cannot be stated by this record (a gradient or pattern); read only."
           }
         ],
-        "ledger": "record.chart_line_info"
+        "ledger": "record.chart_line"
       },
       {
         "name": "ChartLineDash",
@@ -37729,7 +37866,7 @@
             "summary": "The marker outline; `None` when the marker states none of its own."
           }
         ],
-        "ledger": "record.chart_marker_info"
+        "ledger": "record.chart_marker"
       },
       {
         "name": "ChartMarkerPatch",
@@ -37885,7 +38022,7 @@
             "summary": "The series of the plot group, in order."
           }
         ],
-        "ledger": "record.chart_plot_info"
+        "ledger": "record.chart_plot"
       },
       {
         "name": "ChartPlotPatch",
@@ -38032,7 +38169,7 @@
             "summary": "The point marker; `None` when the point states none of its own."
           }
         ],
-        "ledger": "record.chart_point_info"
+        "ledger": "record.chart_point"
       },
       {
         "name": "ChartPointPatch",
@@ -39104,7 +39241,7 @@
             "summary": "The distance in inches from the page bottom edge to the footer band."
           }
         ],
-        "ledger": "record.margins_pt"
+        "ledger": "record.pagination_margins"
       },
       {
         "name": "PaginationPage",
@@ -39145,7 +39282,7 @@
             "summary": "Scaled height in points of the page's cell block, repeated title rows excluded."
           }
         ],
-        "ledger": "record.page_layout"
+        "ledger": "record.pagination_page"
       },
       {
         "name": "PaginationPaper",
@@ -39176,7 +39313,7 @@
             "summary": "`False` when the stored paper size was unrecognised and A4 was substituted."
           }
         ],
-        "ledger": "record.paper_info"
+        "ledger": "record.pagination_paper"
       },
       {
         "name": "PaperSize",
@@ -40259,7 +40396,7 @@
             "summary": "Whether the grand total band for the columns shows."
           }
         ],
-        "ledger": "record.pivot_grand_totals_result"
+        "ledger": "record.pivot_grand_totals"
       },
       {
         "name": "PivotInput",
@@ -40298,7 +40435,7 @@
           {
             "name": "name",
             "type": "Optional[str]",
-            "summary": "The item's own label; `None` for an item bound only by cache index."
+            "summary": "The item's label: the one it was added with, else its shared item's value; `None` for the blank item or an item bound to nothing. A loaded item reads the same."
           },
           {
             "name": "cache_index",
@@ -43053,7 +43190,7 @@
             "summary": "1 hides the name from the Name Manager; 0 leaves it visible."
           }
         ],
-        "ledger": "record.defined_name_item"
+        "ledger": "record.defined_name"
       },
       {
         "name": "fm_table_column_info_t",
@@ -43089,7 +43226,7 @@
             "summary": "The formula of the custom totals-row function with its leading `=`, spelled as at the column's totals cell inside the table (such as `=SUBTOTAL(109,[Qty])`); `NULL` for any other function."
           }
         ],
-        "ledger": "record.table_column_info"
+        "ledger": "record.table_column"
       },
       {
         "name": "fm_table_info_t",
@@ -43755,7 +43892,7 @@
           {
             "name": "rel_id",
             "type": "const char*",
-            "summary": "The id of the link in the workbook relationships, such as `rId3`."
+            "summary": "The id of the link in the workbook relationships, such as \"rId3\"."
           },
           {
             "name": "part_path",
@@ -45323,6 +45460,32 @@
           }
         ],
         "ledger": "record.cell_style_record"
+      },
+      {
+        "name": "fm_cell_xf_index_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_cell_xf_index_t",
+        "summary": "One stored cell and its non-default cell-XF index, as `fm_sheet_get_cell_xf_indices` writes it.",
+        "family": "styles",
+        "anchor": "type-fm_cell_xf_index_t",
+        "fields": [
+          {
+            "name": "row",
+            "type": "uint32_t",
+            "summary": "The 0-based row."
+          },
+          {
+            "name": "col",
+            "type": "uint32_t",
+            "summary": "The 0-based column."
+          },
+          {
+            "name": "xf_index",
+            "type": "uint32_t",
+            "summary": "The cell's own cell-XF index; never 0."
+          }
+        ],
+        "ledger": "record.cell_xf_index"
       },
       {
         "name": "fm_cell_xf_t",
@@ -46959,7 +47122,7 @@
             "summary": "The granularity the item matches at; fields finer than it are zero."
           }
         ],
-        "ledger": "record.date_group_item"
+        "ledger": "record.auto_filter_date_group"
       },
       {
         "name": "fm_date_time_grouping_t",
@@ -53432,7 +53595,7 @@
             "summary": "The distance in inches from the page bottom edge to the footer band."
           }
         ],
-        "ledger": "record.margins_pt"
+        "ledger": "record.pagination_margins"
       },
       {
         "name": "fm_page_layout_info_t",
@@ -53478,7 +53641,7 @@
             "summary": "Scaled height in points of the page's cell block, repeated title rows excluded."
           }
         ],
-        "ledger": "record.page_layout"
+        "ledger": "record.pagination_page"
       },
       {
         "name": "fm_page_margins_patch_t",
@@ -53865,7 +54028,7 @@
             "summary": "`0` when the stored paper size was unrecognised and A4 was substituted."
           }
         ],
-        "ledger": "record.paper_info"
+        "ledger": "record.pagination_paper"
       },
       {
         "name": "fm_print_options_patch_t",
@@ -55093,7 +55256,7 @@
           {
             "name": "name",
             "type": "const char*",
-            "summary": "The item's own label; `NULL` for an item bound only by cache index."
+            "summary": "The item's label: the one it was added with, else its shared item's value; `NULL` for the blank item or an item bound to nothing."
           },
           {
             "name": "has_cache_index",
@@ -56037,7 +56200,7 @@
             "summary": "The defined name or table the source reads; `NULL` when absent."
           }
         ],
-        "ledger": "record.pivot_worksheet_source_item"
+        "ledger": "record.pivot_worksheet_source"
       },
       {
         "name": "fm_pivot_cache_field_types_t",
