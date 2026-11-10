@@ -44,7 +44,7 @@ A cell-level Excel error is a successful result, not a failure: the command prin
 <DiagramLayers label="Exit-code convention: a cell-level Excel error exits 0, while a formula syntax error exits 65, usage errors exit 64 and engine or I/O failures exit 1 or higher" :layers="[
   { title: 'Outcome of eval · recalc · dump · paginate', nodes: [
       { label: 'Cell-level Excel error', note: 'printed to stdout · exit 0' },
-      { label: 'Usage error or syntax error', note: 'bad flag or value (64) · formula that does not parse (65) · stderr', tone: 'alt' },
+      { label: 'Usage error or syntax error', note: 'bad flag (64) · unparsable formula (65) · stderr', tone: 'alt' },
       { label: 'Engine or I/O failure', note: 'stderr · exit 1, 66, 73 or 74', tone: 'alt' }
     ]
   }
