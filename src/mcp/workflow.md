@@ -112,7 +112,7 @@ Use a bounded A1 range for a table or a single cell for a spot check:
 
 `formulon_eval_formula` evaluates one formula without writing a cell. In session mode it resolves workbook references and defined names, and uses `row` and `col` (both default `0`) as the anchor for relative references and `ROW()` / `COLUMN()`; it uses that session's profile. In global mode it evaluates against the engine's default profile and cannot use `FORMULON_MCP_PROFILE`, so use a profiled session for locale-dependent formulas. A leading `=` is optional.
 
-`formulon_trace` follows one cell's references. `precedents` lists the cells it reads, `dependents` lists the cells that read it, and `spillInfo` reports the range a dynamic-array formula spills into. Results are A1 references with sheet names; `depth` (default 1, maximum 32) follows the chain further.
+`formulon_trace` follows one cell's references. `precedents` lists the cells it reads, `dependents` lists the cells that read it, and `spillInfo` reports the range a dynamic-array formula spills into, or, at its anchor, the range a refused spill or a blocked PivotTable report needs; any other cell reads `spill: null`. Results are A1 references with sheet names; `depth` (default 1, maximum 32) follows the chain further.
 
 ## Mutate cells and structure
 

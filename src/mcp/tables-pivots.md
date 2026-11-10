@@ -127,6 +127,8 @@ Assign every source header exactly once to `rows`, `columns`, `pages`, or a valu
 
 The supported aggregations are `sum`, `count`, `average`, `max`, `min`, `product`, `countNumbers`, `stddev`, `stddevp`, `var`, and `varp`. The default is `sum`. If `name` is omitted, it is generated as `<Aggregation> of <field>`, such as `Sum of Amount`. `numberFormat` is an Excel format code and is registered before the data field is attached.
 
+The report starts as Excel's empty frame, 3 columns by 18 rows from `target`. That frame must lie inside the sheet and be free of non-empty cells, spill ranges, merges, legacy array blocks, data tables, Tables and other PivotTables; otherwise the call fails and creates nothing. When the finished report needs occupied cells or runs past the sheet edge, the PivotTable is still created, as in Excel, but blocked: the result has `blocked: true`, the anchor cell holds `#SPILL!`, `layout` is the report it would draw, and the next recalculation after the range comes free draws it. `formulon_trace` with `spillInfo` at the anchor returns the range a blocked report needs.
+
 If the source contains formulas, the server recalculates it before reading the cache records. On failure, the server attempts to remove the cache and PivotTable created by that call. Cleanup is best effort, and the session remains dirty after the attempted mutation. Inspect remaining objects before saving or retrying.
 
 ## End-to-end example: sales table and report PivotTable
@@ -272,9 +274,9 @@ Create a PivotTable on the report sheet. `Region` is assigned to `rows`, `Produc
 }
 ```
 
-The result includes `source` (`sheet`, `sheetName`, `ref`, `headers`, and data-row `rows`), the resolved `target`, numeric `cacheId`, numeric `pivotIndex`, engine `layout`, and `status`. For this data, the source reports `rows: 5` because `rows` counts data records and excludes the header. The returned `layout.cells` contains the native PivotTable report, with region rows for East, West, South, and North. Their Revenue values are 30, 5, 7, and 12; the row grand total is 54. The average value field is separate and uses its requested `#,##0.00` format.
+The result includes `source` (`sheet`, `sheetName`, `ref`, `headers`, and data-row `rows`), the resolved `target`, numeric `cacheId`, numeric `pivotIndex`, `blocked`, engine `layout`, and `status`. For this data, `blocked` is `false` and the source reports `rows: 5` because `rows` counts data records and excludes the header. The returned `layout.cells` contains the native PivotTable report, with region rows for East, West, South, and North. Their Revenue values are 30, 5, 7, and 12; the row grand total is 54. The average value field is separate and uses its requested `#,##0.00` format.
 
-Read the source before saving. The native PivotTable report is returned in `layout.cells` from `formulon_create_pivot`; it is not a normal stored-cell range for `formulon_get_range` to read.
+Read the source before saving. The engine also writes the report into the cells from `target`, so `formulon_get_range` over `Report!A1` reads the same values as `layout.cells`.
 
 #### `formulon_get_range`
 
