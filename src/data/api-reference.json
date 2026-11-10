@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "b2ea27921bce110a96287e30d0ea8bd1ffe8868a",
+    "commit": "0c4e0bf3f3f76e55fa60a5d72fb7574a2b72244e",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -3693,7 +3693,7 @@
         "name": "pivot.getSpill",
         "owner": "Pivot",
         "signature": "getSpill(): Spill | null",
-        "summary": "Reads the range a blocked report needs, as `{ blocked: true, range }`, the record `Sheet.getSpill` returns at its anchor.",
+        "summary": "Reads the report's range, the record `Sheet.getSpill` returns at its anchor.",
         "family": "pivot",
         "ledger": "pivot_spill.get"
       },
@@ -7991,7 +7991,7 @@
         "name": "pivot.get_spill",
         "owner": "Pivot",
         "signature": "get_spill() -> Optional[Spill]",
-        "summary": "Return the range a blocked report needs, as `Spill(blocked=True, range=...)`, or `None`.",
+        "summary": "Return the report's range as a `Spill`, or `None` for a report neither drawn nor read from a file.",
         "family": "pivot",
         "ledger": "pivot_spill.get"
       },
@@ -12093,7 +12093,7 @@
       {
         "name": "fm_sheet_get_pivot_spill",
         "signature": "fm_status_t fm_sheet_get_pivot_spill(const fm_workbook_t* wb, size_t sheet_index, size_t pivot_index, int32_t* out_present, fm_spill_info_t* out)",
-        "summary": "Reads the range a blocked PivotTable report needs (Pivot tables, above).",
+        "summary": "Reads the range of a PivotTable report (Pivot tables, above).",
         "family": "pivots",
         "ledger": "pivot_spill.get"
       },
@@ -14400,7 +14400,7 @@
         "name": "Spill",
         "kind": "interface",
         "signature": "interface Spill",
-        "summary": "Spill region info returned by `Sheet.getSpill(row, col)`, which returns `null` when the cell is neither part of a spill nor a blocked anchor, and by `Pivot.getSpill()`.",
+        "summary": "Spill region info returned by `Sheet.getSpill(row, col)`, which returns `null` when the cell is neither part of a spill, a blocked anchor nor a PivotTable report's anchor, and by `Pivot.getSpill()`.",
         "family": "dependencies",
         "anchor": "type-spill",
         "fields": [
@@ -14410,12 +14410,40 @@
             "summary": "`true` when the cell is the anchor of a spill refused with `#SPILL!`, or of a blocked PivotTable report; the region is then the rectangle it attempted."
           },
           {
+            "name": "cause",
+            "type": "SpillCause | null",
+            "summary": "What blocks the region; `null` when `blocked` is `false`."
+          },
+          {
             "name": "range",
             "type": "CellRect",
-            "summary": "The region including its anchor, whose top-left cell holds the dynamic-array formula or is a PivotTable's anchor; a blocked report's region also takes the page-field rows above its anchor."
+            "summary": "The region including its anchor, whose top-left cell holds the dynamic-array formula or is a PivotTable's anchor; a report's region also takes the page-field rows above its anchor."
           }
         ],
         "ledger": "record.spill_info"
+      },
+      {
+        "name": "SpillCause",
+        "kind": "enum",
+        "signature": "type SpillCause = 0 | 1 | 2",
+        "summary": "What keeps a spill or a PivotTable report from being drawn, a `Spill`'s `cause`.",
+        "family": "dependencies",
+        "anchor": "type-spillcause",
+        "members": [
+          {
+            "name": "Occupied",
+            "value": "0"
+          },
+          {
+            "name": "Merged",
+            "value": "1"
+          },
+          {
+            "name": "BeyondEdge",
+            "value": "2"
+          }
+        ],
+        "ledger": "enum.spill_cause"
       },
       {
         "name": "CellProtection",
@@ -30205,22 +30233,50 @@
         "name": "Spill",
         "kind": "dataclass",
         "signature": "@dataclass(frozen=True) class Spill",
-        "summary": "Dynamic-array spill region info for a cell, or the range a blocked PivotTable report needs.",
+        "summary": "Dynamic-array spill region info for a cell, or the range of a PivotTable report.",
         "family": "dependencies",
         "anchor": "type-spill",
         "fields": [
           {
             "name": "blocked",
             "type": "bool",
-            "summary": "`True` when the cell is the anchor of a spill refused with `#SPILL!`, or of a blocked PivotTable report; the region is then the rectangle it attempted."
+            "summary": "`True` when the cell is the anchor of a spill refused with `#SPILL!`, or of a blocked PivotTable report; the region is then the rectangle it attempted. `False` for a drawn spill or report."
+          },
+          {
+            "name": "cause",
+            "type": "Optional[SpillCause]",
+            "summary": "What blocks the region; `None` when `blocked` is `False`."
           },
           {
             "name": "range",
             "type": "CellRect",
-            "summary": "The region including its anchor, whose top-left cell holds the dynamic-array formula or is a PivotTable's anchor; a blocked report's region also takes the page-field rows above its anchor."
+            "summary": "The region including its anchor, whose top-left cell holds the dynamic-array formula or is a PivotTable's anchor; a report's region also takes the page-field rows above its anchor. A blocked region running past the sheet edge is clipped to the grid."
           }
         ],
         "ledger": "record.spill_info"
+      },
+      {
+        "name": "SpillCause",
+        "kind": "enum",
+        "signature": "class SpillCause(IntEnum)",
+        "summary": "What keeps a spill or a PivotTable report from being drawn, a `Spill`'s `cause`.",
+        "family": "dependencies",
+        "anchor": "type-spillcause",
+        "members": [
+          {
+            "name": "OCCUPIED",
+            "value": "0"
+          },
+          {
+            "name": "MERGED",
+            "value": "1"
+          },
+          {
+            "name": "BEYOND_EDGE",
+            "value": "2"
+          }
+        ],
+        "ledger": "enum.spill_cause"
       },
       {
         "name": "CellProtection",
@@ -44041,6 +44097,33 @@
         "ledger": "enum.external_link_kind_c"
       },
       {
+        "name": "fm_spill_cause_t",
+        "kind": "enum",
+        "signature": "typedef enum { … } fm_spill_cause_t",
+        "summary": "What keeps a spill or a PivotTable report from being drawn, the `cause` of an `fm_spill_info_t`.",
+        "family": "dependencies",
+        "anchor": "type-fm_spill_cause_t",
+        "members": [
+          {
+            "name": "FM_SPILL_CAUSE_ABSENT",
+            "value": "-1"
+          },
+          {
+            "name": "FM_SPILL_CAUSE_OCCUPIED",
+            "value": "0"
+          },
+          {
+            "name": "FM_SPILL_CAUSE_MERGED",
+            "value": "1"
+          },
+          {
+            "name": "FM_SPILL_CAUSE_BEYOND_EDGE",
+            "value": "2"
+          }
+        ],
+        "ledger": "enum.spill_cause"
+      },
+      {
         "name": "fm_spill_info_t",
         "kind": "struct",
         "signature": "typedef struct { … } fm_spill_info_t",
@@ -44056,12 +44139,17 @@
           {
             "name": "rect",
             "type": "fm_cell_rect_t",
-            "summary": "The region including its anchor, whose top-left cell holds the dynamic-array formula or is a PivotTable's anchor; a blocked report's region also takes the page-field rows above its anchor."
+            "summary": "The region including its anchor, whose top-left cell holds the dynamic-array formula or is a PivotTable's anchor; a PivotTable report's region also takes the page-field rows above its anchor."
           },
           {
             "name": "blocked",
             "type": "int32_t",
-            "summary": "`1` when the cell is the anchor of a spill refused with `#SPILL!`, or of a blocked PivotTable report, whose attempted rectangle fits inside the grid; the region is then that rectangle."
+            "summary": "`1` when the cell is the anchor of a spill refused with `#SPILL!`, or of a blocked PivotTable report; the region is then the rectangle it attempted."
+          },
+          {
+            "name": "cause",
+            "type": "int32_t",
+            "summary": "What blocks the region, an `fm_spill_cause_t`; `FM_SPILL_CAUSE_ABSENT` when `blocked` is `0` and when nothing is reported."
           }
         ],
         "ledger": "record.spill_info"
