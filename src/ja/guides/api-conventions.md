@@ -141,7 +141,7 @@ with formulon.Workbook.create_default() as wb:
 
 ### 日付
 
-`setValue`、`setValues`、`ws[...] =` は、JavaScript の `Date`（ローカルのゲッターで読み、ミリ秒は切り捨てます。Python が naive な `datetime` を読むのと同じです）と、Python の `date`、`datetime`、`time` を受け付けます。値はブックの日付システムに従うシリアル値で保存されます。セルの実効の書式が General のときは、日付の書式も付きます。日付は `m/d/yyyy`、時刻つきの日付は `m/d/yyyy h:mm`（ローカルの 0 時の JavaScript `Date` は日付として扱います）、時刻だけなら `h:mm:ss` です。タイムゾーンつきの Python の `datetime` は `ValueError`、`timedelta` は `TypeError` です。
+`setValue`、`setValues`、`ws[...] =` は、JavaScript の `Date`（ローカルのゲッターで読み、ミリ秒は切り捨てます。Python が naive な `datetime` を読むのと同じです）と、Python の `date`、`datetime`、`time` を受け付けます。API の `Date` 引数はどれも同じ読み方ですが、`ThreadedCommentInput.created` だけは UTC のゲッターで読みます。スレッド形式のコメントは時刻を UTC で保存するためです（[コメントと画像](/ja/workbook/comments-images) を参照）。値はブックの日付システムに従うシリアル値で保存されます。セルの実効の書式が General のときは、日付の書式も付きます。日付は `m/d/yyyy`、時刻つきの日付は `m/d/yyyy h:mm`（ローカルの 0 時の JavaScript `Date` は日付として扱います）、時刻だけなら `h:mm:ss` です。タイムゾーンつきの Python の `datetime` は `ValueError`、`timedelta` は `TypeError` です。
 
 `getDate`（Python は `get_date`）は、日付のセルを `Date`（Python は `datetime`）として読み戻します。ローカルの成分にシリアル値を載せた `Date` を返すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。空のセルは `null`、数値でないセルは `InvalidArgument` で失敗します。日付のセルを `getValue` で読むと数値のままです。日付は書式を持つ数値だからです。
 

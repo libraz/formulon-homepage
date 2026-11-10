@@ -358,7 +358,7 @@ The 1904 date system (`getDate1904()`) shifts every serial by 1,462 days; `Date`
 
 ## Build a PivotTable and read it
 
-A pivot needs a pivot cache and a pivot on a sheet. The cache holds the source fields and records, and `addPivot` places the report at `anchor`. The sheet cells hold the projected report, so `getValues` reads it, and the pivot handle edits it. [PivotTables](/workbook/pivots) covers every option.
+A pivot needs a pivot cache and a pivot on a sheet. The cache holds the source fields and records, and `addPivot` places the report at `anchor`. The new pivot has one field per cache field and none on an axis: `setFieldAxis` places a field on rows, columns or values, and `addDataField` adds the aggregation. The sheet cells hold the projected report, so `getValues` reads it, and the pivot handle edits it. [PivotTables](/workbook/pivots) covers every option.
 
 JavaScript:
 
