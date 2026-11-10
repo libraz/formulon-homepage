@@ -486,7 +486,7 @@ key は `SheetRef` で、シートを対象にするワークブックのメソ�
 
 - **`add*` の戻り値は 3 通りです。** 追加したものを続けて操作するオブジェクトなら、ハンドルを返します（`addSheet`、`addTable`、`addPivot`、`addChart`、`addShape`、`addSlicer`、`addPicture`、`addPivotCache`）。以降の呼び出しがその番号でレコードを指すなら、新しいレコードのインデックスか ID を返します（`addValidation`、`addCfRule`、`addProtectedRange`、`addSparklineGroup`、`addFont`、`addCellXf`）。位置やキーのほかに識別するものがないレコードなら、作ったものを返します。`addMerge` は保存された `CellRect`、`addDataTable` は結果範囲の左上の `CellAddress`、`addPerson` は保存された ID です。
 - **Python は `get_` と `set_` のメソッドを保ちます。** 名前は JavaScript の名前の snake_case 形で、多くのゲッターがセル・範囲・キーを引数に取るためです。プロパティでは引数を渡せません。組み込み名と同じ名前の引数は、その名前のままです。
-- **`setHyperlink` と `setComment` は置き換えます。** セルにはハイパーリンクもコメントも 1 つしか付けられないので、`setHyperlink(cell, link)` と `setComment(cell, comment)` は設定するか置き換えます。`setHyperlink(cell, null)` はハイパーリンクを削除します。
+- **`setComment` は置き換え、`setHyperlink` は同じ範囲のリンクを置き換えます。** セルに付けられるコメントは 1 つなので、`setComment(cell, comment)` は設定するか置き換えます。ハイパーリンクは 1 つのセルを起点に複数置けます。`setHyperlink(cell, link)` はまったく同じ範囲を対象とするリンクを置き換え、それ以外はリンクを追加します。`setHyperlink(cell, null)` はそのセルを起点とするリンクをすべて削除します。リンクを 1 つだけ削除するには、`listHyperlinks()` での位置を `removeHyperlinkAt(index)` に渡します。
 - **テーブルとピボットはシートに属します。** `ws.addTable(input)`、`ws.table(ref)`、`ws.pivot(ref)` は同じ形で動き、テーブルのインデックスはシート内で通しです。テーブル名はワークブック内で一意なので、`wb.table(name)` がワークブック全体を名前で探す唯一のメソッドで、どこからでも見つかります。
 - **負の位置はエラーです。** 位置を取る呼び出しでは `StatusCode.IndexOutOfRange`（シートは `SheetIndexOutOfRange`）です。Python の `wb[-1]` だけは、シーケンスと同じく最後のシートを返します。
 - **JavaScript のエラークラスは 1 つです。** `FormulonError` が `code`、`message`、`context`、構文エラーでは `parseError` を持ちます。Python は同じステータスにサブクラスを用意しています。
