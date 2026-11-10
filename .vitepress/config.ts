@@ -423,7 +423,7 @@ const jaUseCasesSidebar = [
     ]
   },
   {
-    text: 'ブックの機能',
+    text: 'ワークブックの機能',
     items: [
       { text: 'ピボットテーブル', link: '/ja/tasks/pivots' },
       { text: 'グラフ', link: '/ja/tasks/charts' },
@@ -910,7 +910,7 @@ export default defineConfig({
             text: 'リファレンス',
             activeMatch: '^/ja/(workbook|api|guides|runtimes|compatibility)/',
             items: [
-              { text: 'ブックの機能', link: '/ja/workbook/' },
+              { text: 'ワークブックの機能', link: '/ja/workbook/' },
               { text: 'API リファレンス', link: '/ja/api/' },
               { text: '実行環境', link: '/ja/runtimes/' },
               { text: '互換性', link: '/ja/compatibility/' }

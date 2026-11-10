@@ -120,7 +120,7 @@ document.title = String(await call('get', 'B1'))
 
 ## スレッド版のビルドを使う
 
-`@libraz/formulon/threads` は pthread 版のビルドです。`wb.recalcParallel(threadCount)` は、自分で起動した最大 8 個のワーカーに 1 つのワークブックの再計算を分散し、ワーカーの終了を待って統計を返します。結果は `recalc()` と同じです。既定のビルドでは `recalcParallel` は逐次に実行され、`workerThreadsStarted: 0` を返すので、同じコードがどちらのビルドでも動きます。Node では、スレッド版のビルドに追加の設定は要りません。
+`@libraz/formulon/threads` は pthread 版のビルドです。`wb.recalcParallel(threadCount)` は、内部で起動する最大 8 個のワーカーに 1 つのワークブックの再計算を分散し、ワーカーの終了を待って統計を返します。結果は `recalc()` と同じです。既定のビルドでは `recalcParallel` は逐次に実行され、`workerThreadsStarted: 0` を返すので、同じコードがどちらのビルドでも動きます。Node では、スレッド版のビルドに追加の設定は要りません。
 
 ::: code-group
 
@@ -213,4 +213,4 @@ if __name__ == "__main__":
 
 :::
 
-WebAssembly インスタンス内でトラップが起きると、そのプロセスのワークブックはすべて使えなくなります。長いバッチ処理を、入れ替えのきくワーカープロセスで動かす理由のひとつです。
+WebAssembly インスタンス内でトラップが起きると、そのプロセスのワークブックはすべて使えなくなります。長いバッチ処理を、入れ替え可能なワーカープロセスで動かす理由のひとつです。

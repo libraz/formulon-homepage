@@ -4,7 +4,7 @@ description: 'Formulon の失敗の扱い方です。FormulonError と StatusCod
 
 # エラーを処理する
 
-Formulon の呼び出しまわりのエラー処理を書くときに使います。失敗には 3 種類あり、それぞれ別の経路で届きます。引数の種類が誤った呼び出し、エンジンが受け付けない値、そして数式が結果として返す Excel エラーです。
+Formulon の呼び出しまわりのエラー処理を書くときに使います。失敗には 3 種類あり、それぞれ別の経路で届きます。引数の型が誤った呼び出し、エンジンが受け付けない値、そして数式が結果として返す Excel エラーです。
 
 ## 拒否された呼び出しをコードで捕捉する
 
@@ -260,7 +260,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-専用のクラスがないステータスはその範囲のクラスで送出され、`PreconditionFailed` は `FormulonError` そのものになります。`close()` のあとの呼び出しはすべて `WorkbookClosedError` になります。クラスの一覧は [Python API](/ja/api/python#error-handling) にあります。
+専用のクラスがないステータスはそのコード範囲のクラスで送出され、`PreconditionFailed` は `FormulonError` そのものになります。`close()` のあとの呼び出しはすべて `WorkbookClosedError` になります。クラスの一覧は [Python API](/ja/api/python#error-handling) にあります。
 
 ## 次に読むもの
 

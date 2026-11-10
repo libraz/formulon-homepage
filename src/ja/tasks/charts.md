@@ -73,7 +73,7 @@ with Workbook.create_default() as wb:
 
 ## プロットを変更する
 
-グラフは 0 から番号が付いたプロットグループを 1 つ以上持ちます。`setType(plot, type)` はグループの種類を置き換え、各系列の参照はそのまま残します。`updatePlot(plot, patch)` は棒の間隔と重なり、円グラフの最初の扇の角度、ドーナツの穴の大きさ、要素ごとに色を変えるかどうかを設定します。
+グラフは 0 から番号が付いたプロットグループを 1 つ以上持ちます。`setType(plot, type)` はグループの種類を置き換え、各系列の参照はそのまま残します。`updatePlot(plot, patch)` は棒の間隔と重なり、円グラフの最初のスライスの角度、ドーナツの穴の大きさ、要素ごとに色を変えるかどうかを設定します。
 
 ::: code-group
 
@@ -130,7 +130,7 @@ with Workbook.create_default() as wb:
 
 ## 軸を編集する
 
-`updateAxis(axis, patch)` は 1 本の軸を変更します。軸は `{ kind: ChartAxisKind.Value }` のように種類で指定するか、`getProperties().axes` に並ぶ `id` で指定します。パッチでは最小値と最大値、目盛の間隔、タイトル、目盛線、表示形式、交差位置、対数目盛を設定できます。省いたキーは現在の値を保ち、最小値・最大値や目盛の間隔に `null` を渡すと自動に戻ります。Python では `ChartAxisKind` をそのまま渡すこともできます。
+`updateAxis(axis, patch)` は 1 本の軸を変更します。軸は `{ kind: ChartAxisKind.Value }` のように種類で指定するか、`getProperties().axes` に並ぶ `id` で指定します。パッチでは最小値と最大値、主目盛と補助目盛の間隔、タイトル、目盛線、表示形式、交差位置、対数目盛を設定できます。省いたキーは現在の値を保ち、最小値・最大値や主目盛・補助目盛の間隔に `null` を渡すと自動に戻ります。Python では `ChartAxisKind` をそのまま渡すこともできます。
 
 ::: code-group
 
@@ -300,7 +300,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-`getPreview(overrides)` は、範囲、系列の方向、見出しの扱いを変えた場合の系列を、グラフを変更せずに解決します。適用前にプレビューするグラフのダイアログに使えます。
+`getPreview(overrides)` は、範囲、系列の方向、見出しの扱いを変えた場合の系列を、グラフを変更せずに解決します。グラフのダイアログで、適用前にプレビューするときに使えます。
 
 ## ワークブックを保存する
 

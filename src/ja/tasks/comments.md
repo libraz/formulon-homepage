@@ -165,7 +165,9 @@ with Workbook.create_default() as wb:
 
 ## タイムスタンプを UTC で指定する
 
-`created` は UTC で保存されます。JavaScript の `Date` を UTC のゲッターで読む日付入力は、これだけです。セルの値や固定した時計など、ほかの `Date` 入力はすべてローカルのゲッターで読みます。そのため `created` の値は `Date.UTC(...)` か末尾が `Z` の ISO 文字列で作り、セルの日付は `new Date(year, monthIndex, day)` で作ります。`created` に渡した `CivilTime` レコードは UTC として扱います。Python では、`created` に渡したタイムゾーンなしの `datetime` を UTC として読み、タイムゾーン付きのものは変換します。秒までは保持し、ミリ秒は切り捨てます。`created` を省くと現在の UTC 時刻が入ります。ワークブックの時計を固定している場合（`setPinnedNow`）は、その壁時計の時刻を変換せずにそのまま書き込みます。
+`created` は UTC で保存されます。JavaScript の `Date` を UTC のゲッターで読む日付入力は、これだけです。セルの値や固定した時計など、ほかの `Date` 入力はすべてローカルのゲッターで読みます。そのため `created` の値は `Date.UTC(...)` か末尾が `Z` の ISO 文字列で作り、セルの日付は `new Date(year, monthIndex, day)` で作ります。`created` に渡した `CivilTime` レコードは UTC として扱います。Python では、`created` に渡したタイムゾーンなしの `datetime` を UTC として読み、タイムゾーン付きのものは変換します。秒までは保持し、ミリ秒は切り捨てます。
+
+`created` を省くと現在の UTC 時刻が入ります。ワークブックの時計を固定している場合（`setPinnedNow`）は、その壁時計の時刻を変換せずにそのまま書き込みます。
 
 ::: code-group
 
@@ -221,7 +223,7 @@ with Workbook.create_default() as wb:
 
 ## 人物をメンションする
 
-メンションは、コメントの文字列の一部を人物に結び付けます。`start` と `end` は半開区間 `[start, end)` で、通常は `@名前` の部分を指します。位置はバインディングごとに、その言語の文字列のインデックスで数えます。JavaScript は `indexOf`、`length`、`slice` と同じ UTF-16 コード単位、Python は `str.index`、`len`、スライスと同じコードポイントです。多くの絵文字のように基本多言語面の外の文字を含む文字列では、同じ文字列でも 2 つの言語で位置の値が異なりますが、どちらでも変換は要りません。
+メンションは、コメントの文字列の一部を人物に結び付けます。`start` と `end` は半開区間 `[start, end)` で、通常は `@名前` の部分を指します。位置はバインディングごとに、その言語の文字列のインデックスで数えます。JavaScript は `indexOf`、`length`、`slice` と同じ UTF-16 コード単位、Python は `str.index`、`len`、スライスと同じコードポイントです。多くの絵文字のように基本多言語面の外の文字を含む文字列では、同じ文字列でも 2 つの言語で位置の値は異なります。ただし、どちらの値もそのまま渡せます。
 
 ::: code-group
 

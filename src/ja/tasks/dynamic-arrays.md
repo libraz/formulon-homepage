@@ -1,10 +1,10 @@
 ---
-description: 'スピルする動的配列数式の書き方、getSpill でのスピル範囲の取得、#SPILL! の衝突への対処、旧来の CSE 配列数式の扱いを説明します。'
+description: 'スピルする動的配列数式の書き方、getSpill でのスピル範囲の取得、#SPILL! の衝突への対処、従来の CSE 配列数式の扱いを説明します。'
 ---
 
 # 動的配列をスピルさせる
 
-`SORT`、`FILTER`、`SEQUENCE` のように複数の値を返す数式を使うとき、またはワークブックに旧来の Ctrl+Shift+Enter 配列数式が含まれているときに使います。
+`SORT`、`FILTER`、`SEQUENCE` のように複数の値を返す数式を使うとき、またはワークブックに従来の Ctrl+Shift+Enter 配列数式が含まれているときに使います。
 
 ## スピルする数式を書く
 
@@ -139,9 +139,9 @@ with Workbook.create_default() as wb:
 
 複数セルの結果は、矩形がワークシートのテーブルに触れる場合も `#SPILL!` になります。ほかのスピルの規則は [動的配列](/ja/workbook/dynamic-arrays) にまとめています。
 
-## 旧来の配列数式を扱う
+## 従来の配列数式を扱う
 
-旧来の CSE 配列数式は、固定されたブロック全体に 1 つの数式を入力したものです。`setArrayFormula({ range, formula })`（Python は `set_array_formula(ArrayFormula(...))`）で入力し、`getArrayFormula(cell)` はブロック内のどのセルに対してもブロックと数式を返します。ブロックの左上以外のセルに書き込むと `StatusCode.PreconditionFailed` が送出されます。左上のセルへの書き込みはブロック全体を置き換えるので、ブロックを消すときは左上のセルを空にします。
+従来の CSE 配列数式は、固定されたブロック全体に 1 つの数式を入力したものです。`setArrayFormula({ range, formula })`（Python は `set_array_formula(ArrayFormula(...))`）で入力し、`getArrayFormula(cell)` はブロック内のどのセルに対してもブロックと数式を返します。ブロックの左上以外のセルに書き込むと `StatusCode.PreconditionFailed` が送出されます。左上のセルへの書き込みはブロック全体を置き換えるので、ブロックを消すときは左上のセルを空にします。
 
 ::: code-group
 
@@ -191,7 +191,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-ブロック内のどのセルに `FORMULATEXT` を使っても、波かっこ付きの数式 `{=A1:A3*10}` が返ります。旧来のブロックは結果の大きさが変わっても広がらず、結果が届かないセルには `#N/A` が入ります。
+ブロック内のどのセルに `FORMULATEXT` を使っても、波かっこ付きの数式 `{=A1:A3*10}` が返ります。従来のブロックは結果の大きさが変わっても広がらず、結果が届かないセルには `#N/A` が入ります。
 
 ## 次に読むもの
 

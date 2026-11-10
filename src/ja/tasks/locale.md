@@ -62,7 +62,7 @@ formulon eval --profile mac-365-de_DE '=TEXT(1234.5,"#.##0,00")'
 
 ## 数式と関数名を翻訳する
 
-ワークブックに保存される数式テキストは常に英語の正規形で、`setFormula` が受け取り `getFormula` が返すのもこの形です。`localizeFormula(formula, profileId)` は、そのロケールの利用者が入力し目にする形に変換します。関数名、引数と配列の区切り記号、小数点、真偽値、エラー名が変わり、文字列とシート名は変わりません。`canonicalizeFormula` は逆の変換を行うので、利用者が入力したテキストを変換してから `setFormula` に渡せます。`localizeFunctionName` と `canonicalizeFunctionName` は関数名を 1 つだけ変換します。
+ワークブックに保存される数式テキストは常に英語の正規形で、`setFormula` が受け取り `getFormula` が返すのもこの形です。`localizeFormula(formula, profileId)` は、そのロケールの利用者が入力し、目にする形に変換します。関数名、引数と配列の区切り記号、小数点、真偽値、エラー名が変わり、文字列とシート名は変わりません。`canonicalizeFormula` は逆の変換を行うので、利用者が入力したテキストを変換してから `setFormula` に渡せます。`localizeFunctionName` と `canonicalizeFunctionName` は関数名を 1 つだけ変換します。
 
 ::: code-group
 

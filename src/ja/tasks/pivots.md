@@ -71,7 +71,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-`getWorksheetSource()` は、シートをインデックス（`range.sheet`）で、セルを `CellRect` で返します。返されたレコードは、そのまま `setWorksheetSource` に渡せます。定義名で指定したソースを読み戻すと、`name` が設定され、`range` は `null` になります。キャッシュにソースがない場合やソースを解決できない場合、`refresh()` は `StatusCode.PreconditionFailed` で失敗します。
+`getWorksheetSource()` は、シートはインデックス（`range.sheet`）、セル範囲は `CellRect` で返します。返されたレコードは、そのまま `setWorksheetSource` に渡せます。定義名で指定したソースを読み戻すと、`name` が設定され、`range` は `null` になります。キャッシュにソースがない場合やソースを解決できない場合、`refresh()` は `StatusCode.PreconditionFailed` で失敗します。
 
 ## ピボットを作ってフィールドを配置する
 
@@ -138,7 +138,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-値の軸に置いたフィールドは、データフィールドで集計するまで何も表示しません。次の手順で追加します。
+値の軸に置いたフィールドは、データフィールドで集計するまで何も表示しません。データフィールドは次の手順で追加します。
 
 ## データフィールドを追加してレポートを読む
 
@@ -230,7 +230,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-`PivotAggregation` には `Count`、`Average`、`Max`、`Min` など Excel の集計方法がそろっています。データフィールドの `showAs` で計算の種類（Show Values As）も選べます。行の軸にフィールドを 2 つ置いたときは、リストの順が入れ子の順になります。先頭が最も外側です。
+`PivotAggregation` には `Count`、`Average`、`Max`、`Min` など Excel の集計方法がそろっています。データフィールドの `showAs` で計算の種類も選べます。行の軸にフィールドを 2 つ置いたときは、リストの順が入れ子の順になります。先頭が最も外側です。
 
 ## 元データが変わったら更新する
 

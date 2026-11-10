@@ -1,5 +1,5 @@
 ---
-description: 'セルの値を読み書きする手順です。ネイティブ値、ブロック、シート全体、日付、文字列のまま残す入力、数値書式と表示文字列、pandas への受け渡しを扱います。'
+description: 'セルの値を読み書きする手順です。ネイティブ値、ブロック、シート全体、日付、文字列のまま残す入力、表示形式と表示文字列、pandas への受け渡しを扱います。'
 ---
 
 # 値を読み書きする
@@ -257,7 +257,7 @@ with Workbook.create_default() as wb:
 
 1904 年日付システム（`getDate1904()`）では、すべてのシリアル値が 1,462 日ずれます。`Date` と `datetime` の値は、ワークブックが使っているほうのシステムに従います。細かい規則は [API の規約](/ja/guides/api-conventions) にあります。
 
-## 数値書式を設定して表示文字列を読む
+## 表示形式を設定して表示文字列を読む
 
 `updateCellFormat(range, { numberFormat })`（Python は `update_cell_format(range, number_format=...)`）は、範囲内のすべてのセルに書式コードを設定します。`"D:D"` のような列全体の範囲を渡すと列そのものに書式が付き、あとから入力したセルにも適用されます。`getDisplayText(cell).text` は Excel が表示するとおりの文字列を返し、`wb.formatValue(value, code)` はセルを変えずに値を任意の書式コードで整形します。
 
