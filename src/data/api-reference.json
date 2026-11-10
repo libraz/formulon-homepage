@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "37c31292e9cf49aed29d3e1670712ff2ebe60303",
+    "commit": "098d88564e46a28be91e721da624d8a83236164e",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -3458,6 +3458,22 @@
         "summary": "Renames column `column` (0-based), as typing over its header cell does, and returns the final name.",
         "family": "table",
         "ledger": "table_column.rename"
+      },
+      {
+        "name": "table.insertRows",
+        "owner": "Table",
+        "signature": "insertRows(first?: number, last?: number): void",
+        "summary": "Inserts data rows into the table, as ListRows.Add does.",
+        "family": "table",
+        "ledger": "table_rows.insert"
+      },
+      {
+        "name": "table.insertColumns",
+        "owner": "Table",
+        "signature": "insertColumns(first?: number, last?: number): void",
+        "summary": "Inserts columns into the table, as ListColumns.Add does.",
+        "family": "table",
+        "ledger": "table_columns.insert"
       },
       {
         "name": "table.setColumnTotals",
@@ -7710,6 +7726,22 @@
         "ledger": "table_column.rename"
       },
       {
+        "name": "table.insert_rows",
+        "owner": "Table",
+        "signature": "insert_rows(first: Optional[int] = None, last: Optional[int] = None) -> None",
+        "summary": "Insert data rows into the table, as ListRows.Add does.",
+        "family": "table",
+        "ledger": "table_rows.insert"
+      },
+      {
+        "name": "table.insert_columns",
+        "owner": "Table",
+        "signature": "insert_columns(first: Optional[int] = None, last: Optional[int] = None) -> None",
+        "summary": "Insert columns into the table, as ListColumns.Add does.",
+        "family": "table",
+        "ledger": "table_columns.insert"
+      },
+      {
         "name": "table.set_column_totals",
         "owner": "Table",
         "signature": "set_column_totals(column: int, totals: Union[TableColumnTotalsInput, TableColumn]) -> None",
@@ -9529,6 +9561,20 @@
         "summary": "Renames table `table_index` to `name`.",
         "family": "tables",
         "ledger": "table.rename"
+      },
+      {
+        "name": "fm_sheet_insert_table_rows",
+        "signature": "fm_status_t fm_sheet_insert_table_rows(fm_workbook_t* wb, size_t sheet_index, size_t table_index, uint32_t first, uint32_t last)",
+        "summary": "Inserts the data rows `[first, last]` (0-based, inclusive) into table `table_index`, as ListRows.Add does.",
+        "family": "tables",
+        "ledger": "table_rows.insert"
+      },
+      {
+        "name": "fm_sheet_insert_table_columns",
+        "signature": "fm_status_t fm_sheet_insert_table_columns(fm_workbook_t* wb, size_t sheet_index, size_t table_index, uint32_t first, uint32_t last)",
+        "summary": "Inserts the columns `[first, last]` (0-based, inclusive) into table `table_index`, as ListColumns.Add does.",
+        "family": "tables",
+        "ledger": "table_columns.insert"
       },
       {
         "name": "fm_workbook_get_table_style_count",

@@ -70,6 +70,8 @@ const OWNERS = {
   WorkbookOoxml: 'wb.ooxml',
   SheetOoxml: 'ws.ooxml'
 }
+// How the symbol index qualifies a label with its owner; the part-level objects read as a path.
+const OWNER_LABELS = { WorkbookOoxml: 'Workbook.ooxml', SheetOoxml: 'Sheet.ooxml' }
 // Handle classes: the family of a member is its owner class, and the Python class lives in `file`.
 const HANDLES = {
   Table: { family: 'table', file: '_table.py' },
@@ -128,7 +130,7 @@ const FAMILIES = [
       /profile_id|locali[sz]e|canonicali[sz]e|locale_|compare_text|text_compare|collation|^function_|function_metadata|function_names|function_(count|name_at)$/
   },
   { id: 'names', match: /defined_name/ },
-  { id: 'tables', match: /^(iter_|list_|get_)?tables?(_|$)|_table$|table_style|table_runtime_id/ },
+  { id: 'tables', match: /^(iter_|list_|get_)?tables?(_|$)|_table$|^insert_table_|table_style|table_runtime_id/ },
   {
     id: 'dependencies',
     match: /precedents|dependents|cell_nodes|spill_info|^get_spill$|external_link/
@@ -1668,15 +1670,16 @@ function renderIndex(doc, locale) {
     if (!rows.has(key)) rows.set(key, { sort: key.toLowerCase(), label })
     return rows.get(key)
   }
-  // A row is one ledger entry; a symbol the ledger does not name stands alone.
+  // A row is one ledger entry. A member the ledger does not name (a property such as `index`) joins
+  // the member of the same object and the same snake_case name on the other binding.
   const keyOf = (e, fallback) => (e.ledger ? `ledger:${e.ledger}` : fallback)
   for (const e of doc.surfaces.wasm) {
-    const row = rowOf(keyOf(e, `js:${e.owner}:${e.name}`), bare(e.name))
+    const row = rowOf(keyOf(e, `member:${e.owner}:${e.name.replace(/[^.]*$/, (b) => snake(b))}`), bare(e.name))
     row.wasm ??= e
     row.summary ||= e.summary
   }
   for (const e of doc.surfaces.python) {
-    const row = rowOf(keyOf(e, `py:${e.owner}:${e.name}`), bare(e.name))
+    const row = rowOf(keyOf(e, `member:${e.owner}:${e.name}`), bare(e.name))
     row.python ??= e
     row.summary ||= e.summary
   }
@@ -1724,12 +1727,27 @@ function renderIndex(doc, locale) {
     `| ${t.columns.join(' | ')} |`,
     `| ${t.columns.map(() => '---').join(' | ')} |`
   ]
+  // Rows that share a label are told apart by the class they are called on (`Sheet.insertRows`,
+  // `Table.insertRows`); a group without one distinct owner per row keeps the bare label.
+  const byLabel = new Map()
+  for (const r of rows.values()) byLabel.set(r.label, [...(byLabel.get(r.label) ?? []), r])
+  for (const group of byLabel.values()) {
+    if (group.length < 2) continue
+    const owners = group.map((r) => r.wasm?.owner ?? r.python?.owner)
+    if (owners.some((o) => !o) || new Set(owners).size !== owners.length) continue
+    group.forEach((r, i) => {
+      r.shown = `${OWNER_LABELS[owners[i]] ?? owners[i]}.${r.label}`
+    })
+  }
   const sorted = [...rows.values()].sort(
-    (a, b) => a.label.toLowerCase().localeCompare(b.label.toLowerCase()) || a.sort.localeCompare(b.sort)
+    (a, b) =>
+      a.label.toLowerCase().localeCompare(b.label.toLowerCase()) ||
+      (a.shown ?? a.label).localeCompare(b.shown ?? b.label) ||
+      a.sort.localeCompare(b.sort)
   )
   for (const r of sorted) {
     lines.push(
-      `| \`${cell(r.label)}\` | ${r.wasm ? link('wasm', r.wasm) : ''} | ${r.python ? link('python', r.python) : ''} | ${r.c ? link('c', r.c) : ''} | ${cell(r.summary ?? '')} |`
+      `| \`${cell(r.shown ?? r.label)}\` | ${r.wasm ? link('wasm', r.wasm) : ''} | ${r.python ? link('python', r.python) : ''} | ${r.c ? link('c', r.c) : ''} | ${cell(r.summary ?? '')} |`
     )
   }
   return `${lines.join('\n')}\n`
