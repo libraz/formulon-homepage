@@ -20,7 +20,7 @@ import reference from '@/data/api-reference.json'
 
 ## モジュール {#module}
 
-```ts
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -51,14 +51,18 @@ API は次の階層に分かれています。下の一覧に出てくる名前�
 
 セルとシートの操作はシート引数を取りません。`Sheet` ハンドルに対して呼び出します。行・列・各インデックスは 0 始まりです。セルを引数に取るメソッドは、`(row, col)` と A1 文字列のどちらでも受け取ります。
 
-```ts
-const wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0) // Sheet1。名前でも指定できます: wb.sheet('Sheet1')
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0) // Sheet1; a name also works: wb.sheet('Sheet1')
 ws.setValue('A1', 2)
 ws.setValue('A2', 3)
 ws.setFormula('A3', '=SUM(A1:A2)')
 console.log(ws.getValue('A3')) // 5
-console.log(ws.getValue(2, 0), ws.name, ws.index) // 同じセルを行と列で指定
+console.log(ws.getValue(2, 0), ws.name, ws.index) // 5 Sheet1 0
+console.log(wb.sheet('sheet1') === ws) // true
 ```
 
 `wb.sheet(key)` は `SheetRef` を受け取ります。`Sheet`、0 始まりのインデックス、名前（大文字小文字を区別しない）のいずれかです。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb.sheet(0) === wb.sheet('Sheet1')` が成り立ち、`for (const ws of wb)` はハンドルをシート順に返します。ハンドルは `addSheet`、`copySheet`、`ws.move`、`ws.rename`、`removeSheet` の後も同じシートを指し続けます。`removeSheet` の後は、そのハンドルの `workbook` を除くすべてのメンバーが `StatusCode.NotFound` の `FormulonError` を送出します。`wb.dispose()` の後は、すべてのハンドルが `StatusCode.BindingInvalidHandle` を送出します。`Workbook` のシート管理メソッド（`removeSheet`、`setActiveSheet`）は任意の `SheetRef` を受け取ります。シートの名前変更と移動は `Sheet` ハンドルのメソッドです（`wb.sheet('Data').rename('Model')`、`wb.sheet(1).move(0)`）。
@@ -73,7 +77,12 @@ console.log(ws.getValue(2, 0), ws.name, ws.index) // 同じセルを行と列で
 
 `ws.getValues(range?)` はブロックをネイティブ値の行として読み、空のセルは `null`、スピルした値も含みます。4,194,304 セルを超える範囲は `InvalidArgument` です。`ws.getTypedValues(range)` は同じブロックをタグ付きの `Value` で返します。`getValues`、`getTypedValues`、`getCellsInRange`、`iterRows`、`listCells` は、`range` を省略するか `null` にすると `ws.getUsedRange()` を対象にします。使用範囲のないシートは、行もセルも返さず、空のページになります。`ws.setValues(a1, values)`（または `setValues(row, col, values)`）は、`number | string | boolean | null | Date | ExcelError | Value` の長方形の配列を `setValue` と同じ規則で書き込みます。先頭が `=` の文字列の扱いは [数式とテキスト](#formulas-text) にあります。最初のセルを書く前に、すべての要素と形を検証します。データテーブルと重なるなど、エンジン自身が途中で拒否した書き込みでは、それまでに書いたセルが残ります。
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 ws.setValues('A1', [[1, 'x'], [true, null]])
 console.log(ws.getValues('A1:B2'))
 // [ [ 1, 'x' ], [ true, null ] ]
@@ -85,9 +94,14 @@ console.log(ws.getValues('A1:B2'))
 
 `setValue` や `setValues` に渡した `=` で始まる文字列は、`setFormula` と同じ経路・同じ失敗で数式として入力されます。`=` だけの文字列は構文エラーで、`+`、`-`、`@`、全角の `＝` で始まる文字列は通常のテキストです。信頼できない文字列は `ws.setText(cell, text)` に渡します。常にテキストとして保存し、数式としては解釈しません。
 
-```ts
-ws.setValue('A1', '=1+1') // 数式
-ws.setText('A2', '=1+1') // テキスト "=1+1"
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValue('A1', '=1+1') // formula
+ws.setText('A2', '=1+1') // the text "=1+1"
 console.log(ws.getValue('A1'), ws.getValue('A2')) // 2 =1+1
 ```
 
@@ -95,8 +109,14 @@ console.log(ws.getValue('A1'), ws.getValue('A2')) // 2 =1+1
 
 `ws.setValue(cell, date)` は JavaScript の `Date` を受け取り、ローカルの各成分（`getFullYear()` から `getSeconds()`。ミリ秒は切り捨て）をワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには日付の書式も付きます（1 日単位なら `m/d/yyyy`、時刻を含むなら `m/d/yyyy h:mm`）。`ws.getDate(cell)` は数値のセルを、ローカルの各フィールドが値を表す `Date` として読み戻すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。空のセルは `null`、数値でないセルは `InvalidArgument` です。`wb.setPinnedNow` も `Date` を受け取り、`formulon.convertCivilToSerial` の `hour`、`minute`、`second` は省略できます。
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 ws.setValue('A1', new Date(2026, 0, 2, 12, 30))
+console.log(ws.getValue('A1')) // 46024.520833333336
 console.log(ws.getDate('A1').getHours()) // 12
 ```
 
@@ -104,7 +124,12 @@ console.log(ws.getDate('A1').getHours()) // 12
 
 色の入力は `ColorInput` で、`'#RRGGBB'` または `'#AARRGGBB'` の文字列か `Color` レコードです。読み取りは `kind`（`ColorKind`）、`argb`（AARRGGBB の数値）、`theme`、`tint`、`indexed` を持つ `Color` を返し、テーマ色やインデックス色は `wb.resolveColor` で実色にします。フォント、塗り、罫線、条件付き書式、データバー、スパークライン、図形（`fillColor`、`lineColor`）、グラフで同じ型を使います。
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 ws.updateCellFormat('A1', { fill: { foreground: '#FFF2CC' }, font: { color: '#C00000' } })
 ws.setTabColor('#FF0000')
 console.log(ws.getTabColor().kind === formulon.ColorKind.Rgb) // true
@@ -118,8 +143,11 @@ console.log(ws.getTabColor().kind === formulon.ColorKind.Rgb) // true
 
 読み込んだファイルでは数式が再計算待ちとして扱われるため、最初の読み取りか `save` で再計算されます。ファイルに保存された値を読むには、`load` の直後に `wb.setCalcMode(formulon.CalcMode.Manual)` を呼び、変更せずに保存するには `wb.setCalcOnSave(false)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalcViewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
 
-```ts
-const wb = formulon.Workbook.createDefault()
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 ws.setValue('A1', 1)
 ws.setFormula('B1', 'A1+1')
@@ -132,9 +160,16 @@ console.log(wb.hasDirtyCells()) // false
 
 部分更新は 1 つのパッチレコードで行います。省略したキーは値を保ち、空のパッチは何も変更せず、`null` はパッチの型が消去可能と定めたキーだけを消去します。パッチを取る呼び出しは `ws.updateView`、`ws.updateCellFormat`、`ws.updatePageSetup`、`ws.updatePageMargins`、`ws.updatePrintOptions`、`ws.updateHeaderFooter`、`ws.updateFormatDefaults`、`wb.updateIterative`、`wb.updateTableStyleDefaults`、`pivot.updateField`、`pivot.updateFieldItem`、`pivot.updateOptions`、`pivot.updateStyleOptions`、`cache.updateOptions`、`chart.updateLegend`、`chart.updateDisplay` です。setter は getter が返すレコードも受け取り、設定できないフィールドは無視します。パッチの型にないキーは `TypeError` になり、消去の状態がないキーへの `null` も `TypeError` です。
 
-```ts
-ws.updateView({ zoomPct: 125, showGridLines: false }) // ほかのビューのフィールドは値を保ちます
-ws.updateView({ freezeRows: 1 }) // freezeCols は現在の値のままです
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.updateView({ zoomPct: 125, showGridLines: false, freezeCols: 2 })
+ws.updateView({ freezeRows: 1 })
+const view = ws.getView()
+console.log(view.zoomPct, view.showGridLines, view.freezeRows, view.freezeCols) // 125 false 1 2
 ```
 
 コレクションは `list*` メソッド 1 つで読み、毎回新しい配列を返します。`listFonts()`、`listFills()`、`listBorders()`、`listCellXfs()`、`listCellStyleXfs()`、`listDxfs()`、`ws.listPivots()`（ハンドル）、`pivot.listFieldItems(field)`、`cache.listFields()`、`cache.listFieldSharedItems(field)`、`ws.listCells()` です。件数の getter で残るのは `cache.getRecordCount` だけです。`getFont(index)` のような要素の getter は残ります。
@@ -145,7 +180,7 @@ ws.updateView({ freezeRows: 1 }) // freezeCols は現在の値のままです
 
 完了できなかったメソッドは `FormulonError` を送出します。`StatusCode` である `code` で分岐してください。`formulon.enumName(formulon.StatusCode, code)` で名前を取得できます。サブクラスはありません。
 
-```ts
+```js run [JavaScript]
 import createFormulon, { FormulonError } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -154,7 +189,8 @@ try {
 } catch (e) {
   if (e instanceof FormulonError) {
     console.log(e.code === formulon.StatusCode.InvalidArgument) // true
-    console.log(formulon.enumName(formulon.StatusCode, e.code), e.message)
+    console.log(formulon.enumName(formulon.StatusCode, e.code)) // InvalidArgument
+    console.log(e.message) // Workbook.load bytes must not be empty
   }
 }
 ```
@@ -178,7 +214,12 @@ try {
 
 解析できない数式は、`code` がパーサーのステータス 1000〜1014 のいずれかで、`parseError` が `{ code, start, end, line, column }` の `FormulonError` を送出します。`code` は `ParseErrorCode`、`start` と `end` は渡したテキストの UTF-16 オフセット（`end` は含まない）、`line` と `column` は 1 始まりです。数式をどこから入力しても同じエラーになります。セル、`=` で始まる文字列、アドホックな評価、定義名、条件付き書式や入力規則の数式、テーブル列の数式、ピボットの集計フィールド、`parseReference` が対象です。レコード引数では、`context` がフィールド名（`field=formula2`）を示します。`#NAME?` は、構文が正しく未知の名前を含む数式にだけ使われます。
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 try {
   ws.setFormula('A1', '=1+')
 } catch (e) {
@@ -191,25 +232,32 @@ try {
 
 読み取りはネイティブ値（`NativeValue`）を返します。空のセルは `null`、そのほかは `number`、`boolean`、`string`、Excel エラーなら `ExcelError`、配列の結果なら 2 次元配列です。`ws.getValue`、`ws.getValues`、`ws.listCells` と `ws.getCellsInRange`（要素の `value` と `kind`）、`ws.iterRows`、`formulon.evaluateFormula`、`ws.evaluateFormula` が該当します。`ws.evaluateFormula` と `formulon.evaluateFormula` は 1×1 の結果ならスカラー、それ以外なら 2 次元配列を返し、`evaluateFormulaArray` は常に 2 次元配列を返します。`ws.setValue` は同じ型を書き戻せます。`ExcelError` はセルエラーとして保存され、`Date` も渡せます。
 
-```ts
-const v = ws.getValue('A1')
-if (v instanceof formulon.ExcelError) console.log(v.code, String(v))
-else if (typeof v === 'number') console.log(v)
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setFormula('A1', '=1/0')
+ws.setNumber('A2', 42)
+for (const cell of ['A1', 'A2', 'A3']) {
+  const v = ws.getValue(cell)
+  if (v instanceof formulon.ExcelError) console.log(cell, v.code, String(v))
+  else console.log(cell, v)
+}
+// A1 1 #DIV/0!
+// A2 42
+// A3 null
 ```
 
 タグ付きの読み取りは、ネイティブ値では失われる区別（テキストのセルと数値のセル、範囲内の空白とゼロ）を保ちます。`getTypedValue`、`getTypedValues`、`evaluateTypedFormula`、`evaluateTypedFormulaArray` です。`Value` は `kind`（`ValueKind`）で判別するユニオンです。
 
-```ts
-enum ValueKind {
-  Blank,
-  Number,
-  Bool,
-  Text,
-  Error,
-  Array,
-  Ref,
-  Lambda
-}
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+console.log(JSON.stringify(formulon.ValueKind))
+// {"Blank":0,"Number":1,"Bool":2,"Text":3,"Error":4,"Array":5,"Ref":6,"Lambda":7}
 ```
 
 `kind` がペイロードを決めます。数値は `value.number`、真偽値は `value.boolean`（`0` / `1` ではなく `boolean`）、テキストは `value.text`、エラーは `ErrorCode` の序数である `value.errorCode` を使い、配列は行を持ちます。`Ref` と `Lambda` の値はペイロードを持たず、ラムダの数式テキストは `ws.getLambdaText(row, col)` で読み取ります。`Value` を受け取るメソッドは `kind` とその種類が必要とするフィールドを読み、フィールドが欠けているか型が違う場合は `TypeError` を送出します。各エラーコードの意味は [エラーモデル](/ja/compatibility/errors) を参照してください。
@@ -241,22 +289,36 @@ enum ValueKind {
 
 ## ワークブックのライフサイクル
 
-```ts
+```js run [JavaScript]
+import { readFile } from 'node:fs/promises'
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const bytes = await readFile('input.xlsx')
 const wb = formulon.Workbook.load(bytes)
 try {
-  const saved = wb.save() // Uint8Array
+  console.log(wb.sheet(0).getValues()) // [ [ 10, 20, 30 ] ]
+  const saved = wb.save()
+  console.log(saved instanceof Uint8Array) // true
 } finally {
   wb.dispose()
 }
+console.log(wb.disposed) // true
 ```
 
 ワークブックは使い終えたら `dispose()` で解放します。`dispose()` は何度呼んでも安全で、`wb.disposed` で実行済みかどうかを確認できます。明示的なリソース管理に対応したランタイムでは、`using` 宣言でも同じ解放ができます。
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+let kept
 {
   using wb = formulon.Workbook.createDefault()
   wb.sheet(0).setText('A1', 'hello')
-} // ここで wb.dispose() が実行されます
+  kept = wb
+} // wb.dispose() runs here
+console.log(kept.disposed) // true
 ```
 
 `wb.getMemoryUsage()` は、ワークブックが占めるヒープの推定バイト数（セルストア、共有文字列、パススルーパーツ、メタデータ）を返します。同じワークブックの反復計算の進捗コールバックの中や、ほかのメソッド呼び出しの実行中に `dispose()` を呼ぶと `StatusCode.GraphRecalcReentrant` の `FormulonError` を送出し、ハンドルは有効なままです。
@@ -265,14 +327,17 @@ try {
 
 `save(format?)` は `Uint8Array` を返します。`format` の既定値は `WorkbookFormat.Xlsx` です。
 
-```ts
-enum WorkbookFormat {
-  Unknown = 0,
-  Xlsx = 1,
-  Xlsb = 2
-}
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
 
+const formulon = await createFormulon()
+console.log(JSON.stringify(formulon.WorkbookFormat)) // {"Xlsx":0,"Xlsb":1}
+
+using wb = formulon.Workbook.createDefault()
+wb.sheet(0).setNumber('A1', 42)
 const xlsb = wb.save(formulon.WorkbookFormat.Xlsb)
+using reloaded = formulon.Workbook.load(xlsb)
+console.log(reloaded.sheet(0).getValue('A1')) // 42
 ```
 
 `Workbook.load(bytes)` は `Uint8Array`、`ArrayBuffer`、そのほかの型付き配列や `DataView` を受け取ります。`Blob` は `await blob.arrayBuffer()` で読みます。別のフラグなしにどちらのコンテナも受け付けます。ローダーはファイル名ではなくパッケージのバイト列そのものから `.xlsb` か `.xlsx` かを判別するため、同じ呼び出しで両方を扱えます。空の入力は `StatusCode.InvalidArgument`、破損したアーカイブは `StatusCode.Io*` のいずれかで失敗し、それ以外の種類の値は `TypeError` を送出します。JavaScript から XLSB を書くには `save(formulon.WorkbookFormat.Xlsb)` を使います。各コンテナで何が往復保存されるかは [ファイル形式のサポート](/ja/compatibility/file-format-support) を参照してください。
@@ -296,11 +361,19 @@ const xlsb = wb.save(formulon.WorkbookFormat.Xlsb)
 
 ワークブックの時計を固定していないと、`NOW()`、`TODAY()`、ピボットの相対期間フィルターはホストの時計を読みます。再計算の中で結果をそろえたいとき、またホストをまたいで再現したいときは、ワークブックを 1 つのローカル日時に固定します。`setPinnedNow` は `CivilTime` オブジェクトか `Date`（ローカルのゲッターで読みます）を受け取ります。
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setFormula('A1', '=TEXT(NOW(),"yyyy-mm-dd hh:mm")')
 wb.setPinnedNow({ year: 2026, month: 8, day: 19, hour: 12, minute: 0, second: 0 })
-const pin = wb.getPinnedNow() // CivilTime | null
 wb.recalc()
-wb.setPinnedNow(null) // ホストの時計に戻す
+console.log(ws.getValue('A1')) // 2026-08-19 12:00
+console.log(wb.getPinnedNow()) // { year: 2026, month: 8, day: 19, hour: 12, minute: 0, second: 0 }
+wb.setPinnedNow(null) // follow the host clock again
+console.log(wb.getPinnedNow()) // null
 ```
 
 `getPinnedNow()` は、固定中なら `CivilTime` オブジェクトを、ホストの時計に従っているなら `null` を返します。`setPinnedNow()` は `year` を 1900〜9999、`month` を 1〜12 に対する実在の日、`hour` を 0〜23、`minute` / `second` を 0〜59 として検証します。不正なフィールドは正規化されず、`StatusCode.InvalidArgument` の `FormulonError` を送出します。値はタイムスタンプではなくローカルの日時フィールドなので、タイムゾーンの解釈はありません。固定や解除をしてもキャッシュ済みの数式の値は再計算されないため、明示的に `recalc()` を呼んでください。固定はワークブックのモデル状態で、ファイルの状態ではありません。保存しても記録されず、読み込み直したワークブックは固定されていません。
@@ -311,21 +384,18 @@ wb.setPinnedNow(null) // ホストの時計に戻す
 
 `Workbook.createDefault()` は、Calibri 11 を含む通常の 1 シートの既定値を維持します。`Workbook.createForProfile(profileId)` は、選んだプロファイルを記録したうえで、そのプロファイルの新規ワークブック既定値を適用します。本文フォントと必要に応じた読み仮名フォント、`Normal` スタイル名と最初のシート名、セル XF の配置、読み仮名の設定、ページ余白、Mac の行高さと基本列幅です。テーマパーツは書き込まないため、作成直後のワークブックは既定の Office テーマを使うものとして読まれます。`win-*` の行・列の寸法はエンジンの既定値です。不明な ID は `StatusCode.InvalidArgument` で失敗します。
 
-```ts
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 const profile = 'mac-365-de_DE'
-const wb = formulon.Workbook.createForProfile(profile)
-try {
-  // 数式の保存形式は不変です。これらのヘルパーは UI 向けにテキストを整形します。
-  const shown = formulon.localizeFormula('=SUM(1.5,TRUE)', profile)
-  const stored = formulon.canonicalizeFormula(shown, profile)
-  const facts = formulon.getLocaleFacts(profile)
-  console.log(shown, stored, facts.decimalSeparator)
-} finally {
-  wb.dispose()
-}
+using wb = formulon.Workbook.createForProfile(profile)
+// Formula storage stays canonical; these helpers format text for a UI.
+const shown = formulon.localizeFormula('=SUM(1.5,TRUE)', profile)
+const stored = formulon.canonicalizeFormula(shown, profile)
+const facts = formulon.getLocaleFacts(profile)
+console.log(shown, stored, facts.decimalSeparator) // =SUMME(1,5;WAHR) =SUM(1.5,TRUE) ,
+console.log(wb.getProfileId()) // mac-365-de_DE
 ```
 
 `localizeFormula()` は、関数名、リストと配列の区切り、小数点、真偽値の名前、エラー名を書き換えます。文字列、引用符付きのシート名、外部ブックの修飾子、構造化参照の角括弧はそのまま残します。`canonicalizeFormula()` は逆方向の書き換えです。どちらも純粋なテキスト変換で、数式の設定はしませんが、先に文法を検査します。解析できない数式はパーサーステータスと `parseError` を持つ `FormulonError` を投げ、UTF-16 のオフセットは渡したテキスト（`localizeFormula` では正規形、`canonicalizeFormula` ではローカライズ後のテキスト）を指します。評価の挙動は `wb.setProfileId()` で切り替え、`ws.setFormula()` には保存形式（英語不変）のテキストを渡してください。
@@ -340,6 +410,8 @@ try {
 
 参照元リビジョンの `src/wasm/formulon.d.ts` から生成した一覧です。`formulon.` で始まる名前は `createFormulon()` が返すオブジェクトのメンバー、`Workbook.` で始まる名前は `formulon.Workbook` の静的ファクトリ、`wb.` で始まる名前は `Workbook` のインスタンスメソッド、`ws.` で始まる名前は `Sheet` のインスタンスメソッド、`table.`、`pivot.`、`cache.`、`drawing.`、`picture.`、`chart.`、`shape.`、`slicer.` で始まる名前はそれぞれのハンドルクラスのメンバーです。`createFormulon` はパッケージのエクスポートです。説明列は宣言に付いたドキュメントコメントの最初の 1 文で、API 自身の英語のテキストをそのまま載せています。オーバーロードや setter に固有のコメントがなければ、そのオーバーロードか対応する getter の説明を使います。`wb.ooxml` と `ws.ooxml` のメンバーは [パーツ単位のメンバー](#ooxml) にあります。
 
+各節のメソッドの表の下にある 2 つ目の表は、その節に属するエクスポートされた型の一覧です。インターフェース、クラス、列挙型のテーブル、型エイリアス、定数を載せています。行を開くと、インターフェースのフィールドや、列挙型のメンバーとその値が表示されます。フィールドの説明は、そのドキュメントコメントの最初の 1 文です。列挙型のテーブルと、その序数のユニオン型は同じ名前なので 1 行にまとめています。`Formulon`、`Workbook`、`Sheet` と各ハンドルのインターフェースにも行がありますが、メンバーは上のメソッドの表に載っています。どの節にも属さない型は [共通の型](#common-types) にあります。
+
 ::: info 参照元
 この一覧は、ドキュメント対象 {{ reference.version }} のコアソースから生成しています。<a :href="`https://github.com/libraz/formulon/commit/${reference.source.commit}`">取得元のコミット</a>を固定し、WASM・Python・C の宣言を同じリビジョンで照合しています。デモは公開済みパッケージを使い、実行バージョンを別に表示します。
 :::
@@ -348,21 +420,31 @@ try {
 
 <ApiReferenceTable surface="wasm" family="library" />
 
+<ApiReferenceTable surface="wasm" family="library" kind="types" />
+
 ### ワークブックのライフサイクルと入出力 {#lifecycle}
 
 <ApiReferenceTable surface="wasm" family="lifecycle" />
+
+<ApiReferenceTable surface="wasm" family="lifecycle" kind="types" />
 
 ### シートと構造 {#sheets}
 
 <ApiReferenceTable surface="wasm" family="sheets" />
 
+<ApiReferenceTable surface="wasm" family="sheets" kind="types" />
+
 ### セル {#cells}
 
 <ApiReferenceTable surface="wasm" family="cells" />
 
+<ApiReferenceTable surface="wasm" family="cells" kind="types" />
+
 ### 再計算 {#calculation}
 
 <ApiReferenceTable surface="wasm" family="calculation" />
+
+<ApiReferenceTable surface="wasm" family="calculation" kind="types" />
 
 ### 読み取り専用の評価 {#evaluation}
 
@@ -372,37 +454,55 @@ try {
 
 <ApiReferenceTable surface="wasm" family="profiles" />
 
+<ApiReferenceTable surface="wasm" family="profiles" kind="types" />
+
 ### 定義名 {#names}
 
 <ApiReferenceTable surface="wasm" family="names" />
+
+<ApiReferenceTable surface="wasm" family="names" kind="types" />
 
 ### テーブル {#tables}
 
 <ApiReferenceTable surface="wasm" family="tables" />
 
+<ApiReferenceTable surface="wasm" family="tables" kind="types" />
+
 ### 依存関係、スピル、外部リンク {#dependencies}
 
 <ApiReferenceTable surface="wasm" family="dependencies" />
+
+<ApiReferenceTable surface="wasm" family="dependencies" kind="types" />
 
 ### シートの表示と保護 {#view}
 
 <ApiReferenceTable surface="wasm" family="view" />
 
+<ApiReferenceTable surface="wasm" family="view" kind="types" />
+
 ### 行、列、ジオメトリ {#rows-columns}
 
 <ApiReferenceTable surface="wasm" family="rows-columns" />
+
+<ApiReferenceTable surface="wasm" family="rows-columns" kind="types" />
 
 ### 表示テキスト {#display}
 
 <ApiReferenceTable surface="wasm" family="display" />
 
+<ApiReferenceTable surface="wasm" family="display" kind="types" />
+
 ### スタイル {#styles}
 
 <ApiReferenceTable surface="wasm" family="styles" />
 
+<ApiReferenceTable surface="wasm" family="styles" kind="types" />
+
 ### テーマと色 {#themes}
 
 <ApiReferenceTable surface="wasm" family="themes" />
+
+<ApiReferenceTable surface="wasm" family="themes" kind="types" />
 
 ### セルの結合 {#merges}
 
@@ -412,41 +512,61 @@ try {
 
 <ApiReferenceTable surface="wasm" family="comments-links" />
 
+<ApiReferenceTable surface="wasm" family="comments-links" kind="types" />
+
 ### スレッド形式のコメントと人物 {#threaded-comments}
 
 <ApiReferenceTable surface="wasm" family="threaded-comments" />
+
+<ApiReferenceTable surface="wasm" family="threaded-comments" kind="types" />
 
 ### オートフィルター {#filters}
 
 <ApiReferenceTable surface="wasm" family="filters" />
 
+<ApiReferenceTable surface="wasm" family="filters" kind="types" />
+
 ### データの入力規則 {#validation}
 
 <ApiReferenceTable surface="wasm" family="validation" />
+
+<ApiReferenceTable surface="wasm" family="validation" kind="types" />
 
 ### 条件付き書式 {#conditional-formats}
 
 <ApiReferenceTable surface="wasm" family="conditional-formats" />
 
+<ApiReferenceTable surface="wasm" family="conditional-formats" kind="types" />
+
 ### 画像と描画オブジェクト {#images}
 
 <ApiReferenceTable surface="wasm" family="images" />
+
+<ApiReferenceTable surface="wasm" family="images" kind="types" />
 
 ### グラフ {#charts}
 
 <ApiReferenceTable surface="wasm" family="charts" />
 
+<ApiReferenceTable surface="wasm" family="charts" kind="types" />
+
 ### 印刷設定とページ分割 {#print}
 
 <ApiReferenceTable surface="wasm" family="print" />
+
+<ApiReferenceTable surface="wasm" family="print" kind="types" />
 
 ### ピボットテーブル {#pivots}
 
 <ApiReferenceTable surface="wasm" family="pivots" />
 
+<ApiReferenceTable surface="wasm" family="pivots" kind="types" />
+
 ### ピボットキャッシュ {#pivot-caches}
 
 <ApiReferenceTable surface="wasm" family="pivot-caches" />
+
+<ApiReferenceTable surface="wasm" family="pivot-caches" kind="types" />
 
 
 ### パーツ単位のメンバー {#ooxml}
@@ -458,6 +578,8 @@ try {
 
 <ApiReferenceTable surface="wasm" family="ooxml" />
 
+<ApiReferenceTable surface="wasm" family="ooxml" kind="types" />
+
 ### ハンドルクラス {#handle-classes}
 
 テーブル、ピボットテーブル、ピボットキャッシュ、描画オブジェクトは、他のオブジェクトが追加・削除されても自分の対象に付いたままのハンドルです。親には `add*`、`remove*`、`list*` と取得用のメソッドが残り、`add*` はどれもハンドルを返します。以下の名前は、そのクラスを普通に代入する変数名で始まります。`Picture`、`Chart`、`Shape`、`Slicer` は `Drawing` を継承してそのメンバーも持ち、メンバーは `Drawing` の下に 1 度だけ載せています。
@@ -466,17 +588,25 @@ try {
 
 <ApiReferenceTable surface="wasm" family="table" />
 
+<ApiReferenceTable surface="wasm" family="table" kind="types" />
+
 #### Pivot {#pivot-handle}
 
 <ApiReferenceTable surface="wasm" family="pivot" />
+
+<ApiReferenceTable surface="wasm" family="pivot" kind="types" />
 
 #### PivotCache {#pivot-cache-handle}
 
 <ApiReferenceTable surface="wasm" family="pivot-cache" />
 
+<ApiReferenceTable surface="wasm" family="pivot-cache" kind="types" />
+
 #### Drawing {#drawing-handle}
 
 <ApiReferenceTable surface="wasm" family="drawing" />
+
+<ApiReferenceTable surface="wasm" family="drawing" kind="types" />
 
 #### Picture {#picture-handle}
 
@@ -484,11 +614,15 @@ try {
 
 <ApiReferenceTable surface="wasm" family="picture" />
 
+<ApiReferenceTable surface="wasm" family="picture" kind="types" />
+
 #### Chart {#chart-handle}
 
 `Drawing` のメンバーも持ちます。
 
 <ApiReferenceTable surface="wasm" family="chart" />
+
+<ApiReferenceTable surface="wasm" family="chart" kind="types" />
 
 #### Shape {#shape-handle}
 
@@ -496,11 +630,27 @@ try {
 
 <ApiReferenceTable surface="wasm" family="shape" />
 
+<ApiReferenceTable surface="wasm" family="shape" kind="types" />
+
 #### Slicer {#slicer-handle}
 
 `Drawing` のメンバーも持ちます。
 
 <ApiReferenceTable surface="wasm" family="slicer" />
+
+<ApiReferenceTable surface="wasm" family="slicer" kind="types" />
+
+### エラーの型 {#error-types}
+
+ステータスコード、エラークラス、構文エラーの位置、セルエラーの序数です。各ステータスの意味は [エラーモデル](/ja/compatibility/errors) にあります。
+
+<ApiReferenceTable surface="wasm" family="errors" kind="types" />
+
+### 共通の型 {#common-types}
+
+複数の節で使う型です。値、セルのアドレスと矩形、シートの参照などがあります。
+
+<ApiReferenceTable surface="wasm" family="common-types" kind="types" />
 
 ## メソッドの補足 {#method-notes}
 

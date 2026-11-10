@@ -198,6 +198,8 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 
 ポインターを返す宣言には、その寿命を `Lifetime:` として `formulon_c.h` に記載しています。次の一覧は `src/c_api/formulon_c.h` のすべての `FM_API` 宣言から生成したものです。説明列は宣言に付いた Doxygen コメントの最初の 1 文で、API 自身の英語のテキストをそのまま載せています。1 つのコメントの下にまとめて宣言された関数は、その説明を共有します。
 
+各節の関数の表の下にある 2 つ目の表は、その節に属する型の一覧です。構造体、列挙型、不透明ハンドル、typedef、コールバック、公開の `FM_` マクロを載せています。行を開くと、構造体のフィールドがその上か横のコメントとともに表示され、列挙型なら定数とその値が表示されます。`formulon_status.h` の `FM_STATUS_*` コードは、[エラーの型](#error-types) にある `fm_status_t` の値として載せています。どの節にも属さない型は [共通の型](#common-types) にあります。
+
 ::: info 参照元
 この一覧は、ドキュメント対象 {{ reference.version }} のコアソースから生成しています。<a :href="`https://github.com/libraz/formulon/commit/${reference.source.commit}`">取得元のコミット</a>を固定し、WASM・Python・C の宣言を同じリビジョンで照合しています。デモは公開済みパッケージを使い、実行バージョンを別に表示します。
 :::
@@ -206,21 +208,31 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 
 <ApiReferenceTable surface="c" family="library" />
 
+<ApiReferenceTable surface="c" family="library" kind="types" />
+
 ### ワークブックのライフサイクルと入出力 {#lifecycle}
 
 <ApiReferenceTable surface="c" family="lifecycle" />
+
+<ApiReferenceTable surface="c" family="lifecycle" kind="types" />
 
 ### シートと構造 {#sheets}
 
 <ApiReferenceTable surface="c" family="sheets" />
 
+<ApiReferenceTable surface="c" family="sheets" kind="types" />
+
 ### セル {#cells}
 
 <ApiReferenceTable surface="c" family="cells" />
 
+<ApiReferenceTable surface="c" family="cells" kind="types" />
+
 ### 再計算 {#calculation}
 
 <ApiReferenceTable surface="c" family="calculation" />
+
+<ApiReferenceTable surface="c" family="calculation" kind="types" />
 
 ### 読み取り専用の評価 {#evaluation}
 
@@ -230,37 +242,55 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 
 <ApiReferenceTable surface="c" family="profiles" />
 
+<ApiReferenceTable surface="c" family="profiles" kind="types" />
+
 ### 定義名 {#names}
 
 <ApiReferenceTable surface="c" family="names" />
+
+<ApiReferenceTable surface="c" family="names" kind="types" />
 
 ### テーブル {#tables}
 
 <ApiReferenceTable surface="c" family="tables" />
 
+<ApiReferenceTable surface="c" family="tables" kind="types" />
+
 ### 依存関係、スピル、外部リンク {#dependencies}
 
 <ApiReferenceTable surface="c" family="dependencies" />
+
+<ApiReferenceTable surface="c" family="dependencies" kind="types" />
 
 ### シートの表示と保護 {#view}
 
 <ApiReferenceTable surface="c" family="view" />
 
+<ApiReferenceTable surface="c" family="view" kind="types" />
+
 ### 行、列、ジオメトリ {#rows-columns}
 
 <ApiReferenceTable surface="c" family="rows-columns" />
+
+<ApiReferenceTable surface="c" family="rows-columns" kind="types" />
 
 ### 表示テキスト {#display}
 
 <ApiReferenceTable surface="c" family="display" />
 
+<ApiReferenceTable surface="c" family="display" kind="types" />
+
 ### スタイル {#styles}
 
 <ApiReferenceTable surface="c" family="styles" />
 
+<ApiReferenceTable surface="c" family="styles" kind="types" />
+
 ### テーマと色 {#themes}
 
 <ApiReferenceTable surface="c" family="themes" />
+
+<ApiReferenceTable surface="c" family="themes" kind="types" />
 
 ### セルの結合 {#merges}
 
@@ -270,41 +300,73 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 
 <ApiReferenceTable surface="c" family="comments-links" />
 
+<ApiReferenceTable surface="c" family="comments-links" kind="types" />
+
 ### スレッド形式のコメントと人物 {#threaded-comments}
 
 <ApiReferenceTable surface="c" family="threaded-comments" />
+
+<ApiReferenceTable surface="c" family="threaded-comments" kind="types" />
 
 ### オートフィルター {#filters}
 
 <ApiReferenceTable surface="c" family="filters" />
 
+<ApiReferenceTable surface="c" family="filters" kind="types" />
+
 ### データの入力規則 {#validation}
 
 <ApiReferenceTable surface="c" family="validation" />
+
+<ApiReferenceTable surface="c" family="validation" kind="types" />
 
 ### 条件付き書式 {#conditional-formats}
 
 <ApiReferenceTable surface="c" family="conditional-formats" />
 
+<ApiReferenceTable surface="c" family="conditional-formats" kind="types" />
+
 ### 画像と描画オブジェクト {#images}
 
 <ApiReferenceTable surface="c" family="images" />
+
+<ApiReferenceTable surface="c" family="images" kind="types" />
 
 ### グラフ {#charts}
 
 <ApiReferenceTable surface="c" family="charts" />
 
+<ApiReferenceTable surface="c" family="charts" kind="types" />
+
 ### 印刷設定とページ分割 {#print}
 
 <ApiReferenceTable surface="c" family="print" />
+
+<ApiReferenceTable surface="c" family="print" kind="types" />
 
 ### ピボットテーブル {#pivots}
 
 <ApiReferenceTable surface="c" family="pivots" />
 
+<ApiReferenceTable surface="c" family="pivots" kind="types" />
+
 ### ピボットキャッシュ {#pivot-caches}
 
 <ApiReferenceTable surface="c" family="pivot-caches" />
+
+<ApiReferenceTable surface="c" family="pivot-caches" kind="types" />
+
+### エラーの型 {#error-types}
+
+ステータスコード、エラークラス、構文エラーの位置、セルエラーの序数です。各ステータスの意味は [エラーモデル](/ja/compatibility/errors) にあります。
+
+<ApiReferenceTable surface="c" family="errors" kind="types" />
+
+### 共通の型 {#common-types}
+
+複数の節で使う型です。値、セルのアドレスと矩形、シートの参照などがあります。
+
+<ApiReferenceTable surface="c" family="common-types" kind="types" />
 
 ## 次に読むもの
 

@@ -20,7 +20,7 @@ The error every failed engine call throws. Its `code` is a `StatusCode`, its `me
 
 ## Module
 
-```ts
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -51,14 +51,18 @@ The API has these levels. Each name in the generated tables below starts with th
 
 Cell and sheet operations take no sheet argument. They are called on the `Sheet` handle, and rows, columns, and every index are 0-based. A method with a cell argument takes either `(row, col)` or an A1 string:
 
-```ts
-const wb = formulon.Workbook.createDefault()
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0) // Sheet1; a name also works: wb.sheet('Sheet1')
 ws.setValue('A1', 2)
 ws.setValue('A2', 3)
 ws.setFormula('A3', '=SUM(A1:A2)')
 console.log(ws.getValue('A3')) // 5
-console.log(ws.getValue(2, 0), ws.name, ws.index) // same cell by row and column
+console.log(ws.getValue(2, 0), ws.name, ws.index) // 5 Sheet1 0
+console.log(wb.sheet('sheet1') === ws) // true
 ```
 
 `wb.sheet(key)` takes a `SheetRef`: a `Sheet`, a 0-based index, or a name (matched case-insensitively). The workbook keeps one handle per sheet, so `wb.sheet(0) === wb.sheet('Sheet1')`, and `for (const ws of wb)` visits the handles in sheet order. A handle follows its sheet through `addSheet`, `copySheet`, `ws.move`, `ws.rename`, and `removeSheet`. After `removeSheet`, every member of that handle except `workbook` throws `FormulonError` with `StatusCode.NotFound`; after `wb.dispose()`, every handle throws `StatusCode.BindingInvalidHandle`. The sheet-management methods on `Workbook` (`removeSheet`, `setActiveSheet`) accept any `SheetRef`. Renaming and moving a sheet are methods of the `Sheet` handle: `wb.sheet('Data').rename('Model')`, `wb.sheet(1).move(0)`.
@@ -73,7 +77,12 @@ Records take A1 strings wherever they hold a cell or a range: `PivotInput.anchor
 
 `ws.getValues(range?)` reads a block as rows of native values, with `null` for an empty cell and spilled values included; a range of more than 4,194,304 cells throws `InvalidArgument`. `ws.getTypedValues(range)` returns the same block as tagged `Value`s. An omitted or `null` `range` selects `ws.getUsedRange()` for `getValues`, `getTypedValues`, `getCellsInRange`, `iterRows` and `listCells`; a sheet with no used range yields no rows, no cells and an empty page. `ws.setValues(a1, values)` (or `setValues(row, col, values)`) writes a rectangular array of `number | string | boolean | null | Date | ExcelError | Value` with the `setValue` rules, including the leading-`=` rule in [Formulas and text](#formulas-text). Every element and the shape are validated before the first cell is written. A write the engine itself refuses part-way, such as one that overlaps a data table, leaves the earlier cells in place.
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 ws.setValues('A1', [[1, 'x'], [true, null]])
 console.log(ws.getValues('A1:B2'))
 // [ [ 1, 'x' ], [ true, null ] ]
@@ -85,7 +94,12 @@ console.log(ws.getValues('A1:B2'))
 
 A string that starts with `=` passed to `setValue` or `setValues` is entered as a formula, on the same path and with the same failures as `setFormula`. A lone `=` is a syntax error, and text that starts with `+`, `-`, `@` or the fullwidth `＝` is plain text. Text from an untrusted source goes through `ws.setText(cell, text)`, which always stores text and never reads it as a formula.
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 ws.setValue('A1', '=1+1') // formula
 ws.setText('A2', '=1+1') // the text "=1+1"
 console.log(ws.getValue('A1'), ws.getValue('A2')) // 2 =1+1
@@ -95,8 +109,14 @@ console.log(ws.getValue('A1'), ws.getValue('A2')) // 2 =1+1
 
 `ws.setValue(cell, date)` takes a JavaScript `Date` and stores its local components (`getFullYear()` to `getSeconds()`, milliseconds dropped) as a serial, honoring the workbook's date system. A General-format cell also gets a date format (`m/d/yyyy` for a whole day, `m/d/yyyy h:mm` when the time of day is not midnight). `ws.getDate(cell)` reads a number cell back as a `Date` whose local fields carry the value, so `ws.setValue(cell, ws.getDate(cell))` round-trips; it returns `null` for an empty cell and throws `InvalidArgument` for a cell that holds no number. `wb.setPinnedNow` also accepts a `Date`, and `formulon.convertCivilToSerial` takes optional `hour`, `minute` and `second`.
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 ws.setValue('A1', new Date(2026, 0, 2, 12, 30))
+console.log(ws.getValue('A1')) // 46024.520833333336
 console.log(ws.getDate('A1').getHours()) // 12
 ```
 
@@ -104,7 +124,12 @@ console.log(ws.getDate('A1').getHours()) // 12
 
 A color input is a `ColorInput`: a `'#RRGGBB'` or `'#AARRGGBB'` string, or a `Color` record. A read returns a `Color` with `kind` (a `ColorKind`), `argb` (the AARRGGBB number), `theme`, `tint` and `indexed`; `wb.resolveColor` renders a theme or indexed color. The same type is used in fonts, fills, borders, conditional formats, data bars, sparklines, shapes (`fillColor`, `lineColor`) and charts.
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 ws.updateCellFormat('A1', { fill: { foreground: '#FFF2CC' }, font: { color: '#C00000' } })
 ws.setTabColor('#FF0000')
 console.log(ws.getTabColor().kind === formulon.ColorKind.Rgb) // true
@@ -118,8 +143,11 @@ Under `CalcMode.Auto`, the default, a value read (`getValue`, `getValues`, `getT
 
 A loaded file marks its formulas dirty, so the first read or `save` recomputes them. To read the values stored in the file, call `wb.setCalcMode(formulon.CalcMode.Manual)` right after `load`, and `wb.setCalcOnSave(false)` to save them unchanged. A volatile function such as `NOW()` is re-evaluated when a change or `recalc()` recomputes it, not on every read. `recalcViewport` computes the cells in view but does not clear the dirty flag.
 
-```ts
-const wb = formulon.Workbook.createDefault()
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 ws.setValue('A1', 1)
 ws.setFormula('B1', 'A1+1')
@@ -132,9 +160,16 @@ console.log(wb.hasDirtyCells()) // false
 
 A partial update is one patch record: an omitted key keeps its value, an empty patch changes nothing, and `null` clears only a key the patch type names as clearable. These calls take a patch: `ws.updateView`, `ws.updateCellFormat`, `ws.updatePageSetup`, `ws.updatePageMargins`, `ws.updatePrintOptions`, `ws.updateHeaderFooter`, `ws.updateFormatDefaults`, `wb.updateIterative`, `wb.updateTableStyleDefaults`, `pivot.updateField`, `pivot.updateFieldItem`, `pivot.updateOptions`, `pivot.updateStyleOptions`, `cache.updateOptions`, `chart.updateLegend` and `chart.updateDisplay`. A setter also accepts the record its getter returns and ignores the fields it cannot set. A key that is not in the patch type throws `TypeError`, and so does `null` for a key that has no cleared state.
 
-```ts
-ws.updateView({ zoomPct: 125, showGridLines: false }) // other view fields keep their values
-ws.updateView({ freezeRows: 1 }) // freezeCols keeps its current value
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.updateView({ zoomPct: 125, showGridLines: false, freezeCols: 2 })
+ws.updateView({ freezeRows: 1 })
+const view = ws.getView()
+console.log(view.zoomPct, view.showGridLines, view.freezeRows, view.freezeCols) // 125 false 1 2
 ```
 
 A collection is read with one `list*` method that returns a fresh array: `listFonts()`, `listFills()`, `listBorders()`, `listCellXfs()`, `listCellStyleXfs()`, `listDxfs()`, `ws.listPivots()` (handles), `pivot.listFieldItems(field)`, `cache.listFields()`, `cache.listFieldSharedItems(field)`, and `ws.listCells()`. `cache.getRecordCount` is the only count getter left. An element getter such as `getFont(index)` stays.
@@ -145,7 +180,7 @@ A table, pivot, conditional-format rule, or protected range is addressed by numb
 
 A method that cannot complete throws `FormulonError`. Branch on `code`, a `StatusCode`; `formulon.enumName(formulon.StatusCode, code)` gives its name. There are no subclasses.
 
-```ts
+```js run [JavaScript]
 import createFormulon, { FormulonError } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -154,7 +189,8 @@ try {
 } catch (e) {
   if (e instanceof FormulonError) {
     console.log(e.code === formulon.StatusCode.InvalidArgument) // true
-    console.log(formulon.enumName(formulon.StatusCode, e.code), e.message)
+    console.log(formulon.enumName(formulon.StatusCode, e.code)) // InvalidArgument
+    console.log(e.message) // Workbook.load bytes must not be empty
   }
 }
 ```
@@ -178,7 +214,12 @@ Neither package substitutes `0`, `""`, `false`, or an empty object for a missing
 
 A formula that does not parse throws `FormulonError` whose `code` is one of the parser statuses 1000-1014 and whose `parseError` is `{ code, start, end, line, column }`. `code` is a `ParseErrorCode`, `start` and `end` are UTF-16 offsets into the text passed in (`end` exclusive), and `line` and `column` are 1-based. The same error is thrown whichever way the formula enters: a cell, a string starting with `=`, an ad-hoc evaluation, a defined name, a conditional-format or validation formula, a table column formula, a pivot calculated field, or `parseReference`. For a record argument, `context` names the field (`field=formula2`). `#NAME?` is reserved for a well-formed formula that names something unknown.
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 try {
   ws.setFormula('A1', '=1+')
 } catch (e) {
@@ -191,25 +232,32 @@ try {
 
 Reads return native values (`NativeValue`): `null` for a blank cell, a `number`, a `boolean`, a `string`, an `ExcelError` for an Excel error, and for an array result the rows as a 2-D array. `ws.getValue`, `ws.getValues`, `ws.listCells` and `ws.getCellsInRange` (the element's `value`, with its `kind`), `ws.iterRows`, `formulon.evaluateFormula` and `ws.evaluateFormula` all return them. `ws.evaluateFormula` and `formulon.evaluateFormula` give the scalar for a 1×1 result and a 2-D array otherwise, and `evaluateFormulaArray` always returns a 2-D array. `ws.setValue` accepts the same types back, `ExcelError` included (it stores a cell error), and a `Date`.
 
-```ts
-const v = ws.getValue('A1')
-if (v instanceof formulon.ExcelError) console.log(v.code, String(v))
-else if (typeof v === 'number') console.log(v)
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setFormula('A1', '=1/0')
+ws.setNumber('A2', 42)
+for (const cell of ['A1', 'A2', 'A3']) {
+  const v = ws.getValue(cell)
+  if (v instanceof formulon.ExcelError) console.log(cell, v.code, String(v))
+  else console.log(cell, v)
+}
+// A1 1 #DIV/0!
+// A2 42
+// A3 null
 ```
 
 The tagged variants keep every distinction a native value loses, such as a text cell versus a number or a range blank versus a zero: `getTypedValue`, `getTypedValues`, `evaluateTypedFormula` and `evaluateTypedFormulaArray`. A `Value` is a union discriminated by `kind` (`ValueKind`):
 
-```ts
-enum ValueKind {
-  Blank,
-  Number,
-  Bool,
-  Text,
-  Error,
-  Array,
-  Ref,
-  Lambda
-}
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+console.log(JSON.stringify(formulon.ValueKind))
+// {"Blank":0,"Number":1,"Bool":2,"Text":3,"Error":4,"Array":5,"Ref":6,"Lambda":7}
 ```
 
 `kind` selects the payload: number values use `value.number`, Booleans use `value.boolean` (a `boolean`, not `0` / `1`), text uses `value.text`, errors use `value.errorCode` (an `ErrorCode` ordinal), and an array carries its rows. `Ref` and `Lambda` values carry no payload; `ws.getLambdaText(row, col)` reads a lambda's formula text. A method that takes a `Value` reads `kind` and the field that kind needs, and throws `TypeError` when the field is missing or mistyped. See [Error model](/compatibility/errors) for what each error code means.
@@ -241,22 +289,36 @@ The filter enums follow the corresponding OOXML ordinals, and `ImageFormat` iden
 
 ## Workbook lifecycle
 
-```ts
+```js run [JavaScript]
+import { readFile } from 'node:fs/promises'
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const bytes = await readFile('input.xlsx')
 const wb = formulon.Workbook.load(bytes)
 try {
-  const saved = wb.save() // Uint8Array
+  console.log(wb.sheet(0).getValues()) // [ [ 10, 20, 30 ] ]
+  const saved = wb.save()
+  console.log(saved instanceof Uint8Array) // true
 } finally {
   wb.dispose()
 }
+console.log(wb.disposed) // true
 ```
 
 Release a workbook with `dispose()` when finished. It is idempotent, and `wb.disposed` reports whether it has run. A `using` declaration does the same on runtimes that support explicit resource management:
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+let kept
 {
   using wb = formulon.Workbook.createDefault()
   wb.sheet(0).setText('A1', 'hello')
+  kept = wb
 } // wb.dispose() runs here
+console.log(kept.disposed) // true
 ```
 
 `wb.getMemoryUsage()` returns an estimate in bytes of the heap the workbook occupies (cell store, shared strings, passthrough parts and metadata). `dispose()` throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, and leaves the handle intact, when it is called from inside the workbook's own iterative-progress callback or another active method call of the same workbook.
@@ -265,14 +327,17 @@ Release a workbook with `dispose()` when finished. It is idempotent, and `wb.dis
 
 `save(format?)` returns a `Uint8Array`; `format` defaults to `WorkbookFormat.Xlsx`.
 
-```ts
-enum WorkbookFormat {
-  Unknown = 0,
-  Xlsx = 1,
-  Xlsb = 2
-}
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
 
+const formulon = await createFormulon()
+console.log(JSON.stringify(formulon.WorkbookFormat)) // {"Xlsx":0,"Xlsb":1}
+
+using wb = formulon.Workbook.createDefault()
+wb.sheet(0).setNumber('A1', 42)
 const xlsb = wb.save(formulon.WorkbookFormat.Xlsb)
+using reloaded = formulon.Workbook.load(xlsb)
+console.log(reloaded.sheet(0).getValue('A1')) // 42
 ```
 
 `Workbook.load(bytes)` takes a `Uint8Array`, an `ArrayBuffer` or any other typed array or `DataView`; read a `Blob` with `await blob.arrayBuffer()`. It accepts either container without a separate flag: the loader detects `.xlsb` vs. `.xlsx` from the package bytes themselves, not from a file name, so the same call handles both. Empty input fails with `StatusCode.InvalidArgument`, a damaged archive with one of the `StatusCode.Io*` codes, and any other kind of value throws `TypeError`. `save(formulon.WorkbookFormat.Xlsb)` is how JavaScript writes XLSB. See [File format support](/compatibility/file-format-support) for what round-trips through each container.
@@ -296,11 +361,19 @@ const xlsb = wb.save(formulon.WorkbookFormat.Xlsb)
 
 `NOW()`, `TODAY()`, and pivot relative-period filters read the host clock when the workbook is unpinned. Pin the workbook to one local civil-time reading when those results must agree within a recalculation or be reproducible across hosts. `setPinnedNow` takes a `CivilTime` object or a `Date` (read through its local getters):
 
-```ts
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setFormula('A1', '=TEXT(NOW(),"yyyy-mm-dd hh:mm")')
 wb.setPinnedNow({ year: 2026, month: 8, day: 19, hour: 12, minute: 0, second: 0 })
-const pin = wb.getPinnedNow() // CivilTime | null
 wb.recalc()
+console.log(ws.getValue('A1')) // 2026-08-19 12:00
+console.log(wb.getPinnedNow()) // { year: 2026, month: 8, day: 19, hour: 12, minute: 0, second: 0 }
 wb.setPinnedNow(null) // follow the host clock again
+console.log(wb.getPinnedNow()) // null
 ```
 
 `getPinnedNow()` returns a `CivilTime` object when the workbook is pinned, or `null` when it follows the host clock. `setPinnedNow()` validates `year` 1900–9999, the real day range for `month` 1–12, `hour` 0–23, and `minute` / `second` 0–59; invalid fields throw `FormulonError` with `StatusCode.InvalidArgument` rather than being normalised. The values are local civil fields, not a timestamp, so they have no timezone interpretation. Setting or clearing the pin does not recalculate cached formula values; call `recalc()` explicitly. The pin is workbook model state, not file state: saving does not record it, and a reloaded workbook is unpinned.
@@ -311,21 +384,18 @@ New workbooks use the `win-365-en_US` profile; the `ProfileId` type lists the 28
 
 `Workbook.createDefault()` keeps the ordinary one-sheet defaults, including Calibri 11. `Workbook.createForProfile(profileId)` also records the selected profile and applies its new-workbook defaults: body and optional phonetic fonts, the `Normal` style and first-sheet names, cell-xf alignment, phonetic settings, page margins, and the Mac row-height and base-column-width values. It writes no theme part, so a fresh workbook reads as using the default Office theme. The `win-*` row and column metrics use the engine defaults. An unknown id fails with `StatusCode.InvalidArgument`.
 
-```ts
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 const profile = 'mac-365-de_DE'
-const wb = formulon.Workbook.createForProfile(profile)
-try {
-  // Formula storage remains invariant; these helpers format text for a UI.
-  const shown = formulon.localizeFormula('=SUM(1.5,TRUE)', profile)
-  const stored = formulon.canonicalizeFormula(shown, profile)
-  const facts = formulon.getLocaleFacts(profile)
-  console.log(shown, stored, facts.decimalSeparator)
-} finally {
-  wb.dispose()
-}
+using wb = formulon.Workbook.createForProfile(profile)
+// Formula storage stays canonical; these helpers format text for a UI.
+const shown = formulon.localizeFormula('=SUM(1.5,TRUE)', profile)
+const stored = formulon.canonicalizeFormula(shown, profile)
+const facts = formulon.getLocaleFacts(profile)
+console.log(shown, stored, facts.decimalSeparator) // =SUMME(1,5;WAHR) =SUM(1.5,TRUE) ,
+console.log(wb.getProfileId()) // mac-365-de_DE
 ```
 
 `localizeFormula()` rewrites function names, list and array separators, decimal points, Boolean names, and error names. It preserves strings, quoted sheet names, external qualifiers, and structured-reference brackets. `canonicalizeFormula()` performs the inverse rewrite. Both are pure text transforms that install nothing, and both check the grammar first: a formula that does not parse throws `FormulonError` with a parser status and `parseError`, whose UTF-16 offsets index into the text you passed (the canonical text for `localizeFormula`, the localized text for `canonicalizeFormula`). Use `wb.setProfileId()` for evaluation behavior and pass stored, en-invariant text to `ws.setFormula()`.
@@ -340,6 +410,8 @@ try {
 
 Generated from `src/wasm/formulon.d.ts` at the reference source revision. Members of `wb.ooxml` and `ws.ooxml` are listed under [Part-level members](#ooxml). Names starting with `formulon.` are on the object `createFormulon()` resolves to, names starting with `Workbook.` are the static factories on `formulon.Workbook`, names starting with `wb.` are `Workbook` instance methods, names starting with `ws.` are `Sheet` instance methods, and names starting with `table.`, `pivot.`, `cache.`, `drawing.`, `picture.`, `chart.`, `shape.` or `slicer.` are the members of that handle class; `createFormulon` is the package export. A summary is the first sentence of the declaration's doc comment; an overload or a setter without its own comment takes the summary of the overload or the paired getter.
 
+Below each method table, a second table lists the exported types of that section: interfaces, classes, enum tables, type aliases and constants. Expand a row to see an interface's fields or an enum's members with their values; a field's description is the first sentence of its doc comment. An enum table and the union of its ordinals share a name and are one row. `Formulon`, `Workbook`, `Sheet` and the handle interfaces have rows of their own, while their members are the methods above. Types that no section claims are under [Common types](#common-types).
+
 ::: info Reference source
 These tables are generated from the core source for documentation target {{ reference.version }}. The <a :href="`https://github.com/libraz/formulon/commit/${reference.source.commit}`">source commit</a> is pinned so WASM, Python, and C declarations describe the same revision. Demos use published packages and display their runtime version separately.
 :::
@@ -348,21 +420,31 @@ These tables are generated from the core source for documentation target {{ refe
 
 <ApiReferenceTable surface="wasm" family="library" />
 
+<ApiReferenceTable surface="wasm" family="library" kind="types" />
+
 ### Workbook lifecycle and I/O {#lifecycle}
 
 <ApiReferenceTable surface="wasm" family="lifecycle" />
+
+<ApiReferenceTable surface="wasm" family="lifecycle" kind="types" />
 
 ### Sheets and structure {#sheets}
 
 <ApiReferenceTable surface="wasm" family="sheets" />
 
+<ApiReferenceTable surface="wasm" family="sheets" kind="types" />
+
 ### Cells {#cells}
 
 <ApiReferenceTable surface="wasm" family="cells" />
 
+<ApiReferenceTable surface="wasm" family="cells" kind="types" />
+
 ### Recalculation {#calculation}
 
 <ApiReferenceTable surface="wasm" family="calculation" />
+
+<ApiReferenceTable surface="wasm" family="calculation" kind="types" />
 
 ### Read-only evaluation {#evaluation}
 
@@ -372,37 +454,55 @@ These tables are generated from the core source for documentation target {{ refe
 
 <ApiReferenceTable surface="wasm" family="profiles" />
 
+<ApiReferenceTable surface="wasm" family="profiles" kind="types" />
+
 ### Defined names {#names}
 
 <ApiReferenceTable surface="wasm" family="names" />
+
+<ApiReferenceTable surface="wasm" family="names" kind="types" />
 
 ### Tables {#tables}
 
 <ApiReferenceTable surface="wasm" family="tables" />
 
+<ApiReferenceTable surface="wasm" family="tables" kind="types" />
+
 ### Dependencies, spills and external links {#dependencies}
 
 <ApiReferenceTable surface="wasm" family="dependencies" />
+
+<ApiReferenceTable surface="wasm" family="dependencies" kind="types" />
 
 ### Sheet view and protection {#view}
 
 <ApiReferenceTable surface="wasm" family="view" />
 
+<ApiReferenceTable surface="wasm" family="view" kind="types" />
+
 ### Rows, columns and geometry {#rows-columns}
 
 <ApiReferenceTable surface="wasm" family="rows-columns" />
+
+<ApiReferenceTable surface="wasm" family="rows-columns" kind="types" />
 
 ### Display text {#display}
 
 <ApiReferenceTable surface="wasm" family="display" />
 
+<ApiReferenceTable surface="wasm" family="display" kind="types" />
+
 ### Styles {#styles}
 
 <ApiReferenceTable surface="wasm" family="styles" />
 
+<ApiReferenceTable surface="wasm" family="styles" kind="types" />
+
 ### Themes and colors {#themes}
 
 <ApiReferenceTable surface="wasm" family="themes" />
+
+<ApiReferenceTable surface="wasm" family="themes" kind="types" />
 
 ### Merges {#merges}
 
@@ -412,41 +512,61 @@ These tables are generated from the core source for documentation target {{ refe
 
 <ApiReferenceTable surface="wasm" family="comments-links" />
 
+<ApiReferenceTable surface="wasm" family="comments-links" kind="types" />
+
 ### Threaded comments and persons {#threaded-comments}
 
 <ApiReferenceTable surface="wasm" family="threaded-comments" />
+
+<ApiReferenceTable surface="wasm" family="threaded-comments" kind="types" />
 
 ### AutoFilter {#filters}
 
 <ApiReferenceTable surface="wasm" family="filters" />
 
+<ApiReferenceTable surface="wasm" family="filters" kind="types" />
+
 ### Data validation {#validation}
 
 <ApiReferenceTable surface="wasm" family="validation" />
+
+<ApiReferenceTable surface="wasm" family="validation" kind="types" />
 
 ### Conditional formats {#conditional-formats}
 
 <ApiReferenceTable surface="wasm" family="conditional-formats" />
 
+<ApiReferenceTable surface="wasm" family="conditional-formats" kind="types" />
+
 ### Images and drawings {#images}
 
 <ApiReferenceTable surface="wasm" family="images" />
+
+<ApiReferenceTable surface="wasm" family="images" kind="types" />
 
 ### Charts {#charts}
 
 <ApiReferenceTable surface="wasm" family="charts" />
 
+<ApiReferenceTable surface="wasm" family="charts" kind="types" />
+
 ### Print settings and pagination {#print}
 
 <ApiReferenceTable surface="wasm" family="print" />
+
+<ApiReferenceTable surface="wasm" family="print" kind="types" />
 
 ### PivotTables {#pivots}
 
 <ApiReferenceTable surface="wasm" family="pivots" />
 
+<ApiReferenceTable surface="wasm" family="pivots" kind="types" />
+
 ### Pivot caches {#pivot-caches}
 
 <ApiReferenceTable surface="wasm" family="pivot-caches" />
+
+<ApiReferenceTable surface="wasm" family="pivot-caches" kind="types" />
 
 
 ### Part-level members {#ooxml}
@@ -458,6 +578,8 @@ These tables are generated from the core source for documentation target {{ refe
 
 <ApiReferenceTable surface="wasm" family="ooxml" />
 
+<ApiReferenceTable surface="wasm" family="ooxml" kind="types" />
+
 ### Handle classes {#handle-classes}
 
 A table, PivotTable, pivot cache or drawing object is a handle that stays on its object while others are added and removed; the parent keeps `add*`, `remove*`, `list*` and the lookup, and every `add*` returns the handle. Each name below starts with the variable the class is conventionally bound to. `Picture`, `Chart`, `Shape` and `Slicer` extend `Drawing` and also have its members, which are listed once under `Drawing`.
@@ -466,17 +588,25 @@ A table, PivotTable, pivot cache or drawing object is a handle that stays on its
 
 <ApiReferenceTable surface="wasm" family="table" />
 
+<ApiReferenceTable surface="wasm" family="table" kind="types" />
+
 #### Pivot {#pivot-handle}
 
 <ApiReferenceTable surface="wasm" family="pivot" />
+
+<ApiReferenceTable surface="wasm" family="pivot" kind="types" />
 
 #### PivotCache {#pivot-cache-handle}
 
 <ApiReferenceTable surface="wasm" family="pivot-cache" />
 
+<ApiReferenceTable surface="wasm" family="pivot-cache" kind="types" />
+
 #### Drawing {#drawing-handle}
 
 <ApiReferenceTable surface="wasm" family="drawing" />
+
+<ApiReferenceTable surface="wasm" family="drawing" kind="types" />
 
 #### Picture {#picture-handle}
 
@@ -484,11 +614,15 @@ A table, PivotTable, pivot cache or drawing object is a handle that stays on its
 
 <ApiReferenceTable surface="wasm" family="picture" />
 
+<ApiReferenceTable surface="wasm" family="picture" kind="types" />
+
 #### Chart {#chart-handle}
 
 `Chart` also has the members of `Drawing`.
 
 <ApiReferenceTable surface="wasm" family="chart" />
+
+<ApiReferenceTable surface="wasm" family="chart" kind="types" />
 
 #### Shape {#shape-handle}
 
@@ -496,11 +630,27 @@ A table, PivotTable, pivot cache or drawing object is a handle that stays on its
 
 <ApiReferenceTable surface="wasm" family="shape" />
 
+<ApiReferenceTable surface="wasm" family="shape" kind="types" />
+
 #### Slicer {#slicer-handle}
 
 `Slicer` also has the members of `Drawing`.
 
 <ApiReferenceTable surface="wasm" family="slicer" />
+
+<ApiReferenceTable surface="wasm" family="slicer" kind="types" />
+
+### Error types {#error-types}
+
+Status codes, error classes, parse-error positions and the cell-error ordinals. What each status means is on [Error model](/compatibility/errors).
+
+<ApiReferenceTable surface="wasm" family="errors" kind="types" />
+
+### Common types {#common-types}
+
+Types that several sections use: values, cell addresses and rectangles, and sheet references.
+
+<ApiReferenceTable surface="wasm" family="common-types" kind="types" />
 
 ## Method notes
 

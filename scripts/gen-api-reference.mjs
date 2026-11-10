@@ -8,7 +8,8 @@
 //           _table,_pivot,_pivot_cache,_drawing,_metadata}.py: signatures and
 //           docstrings of the public module functions and of the Workbook,
 //           Sheet and handle classes
-//   c       $FORMULON_SRC/src/c_api/formulon_c.h (every FM_API declaration)
+//   c       $FORMULON_SRC/src/c_api/formulon_c.h (every FM_API declaration), and
+//           formulon_status.h, whose FM_STATUS_* codes are the members of `fm_status_t`
 //   ledger  $FORMULON_SRC/tools/api/names.yaml (the public-name ledger); the symbol
 //           index joins the JavaScript, Python and C names of one ledger entry
 //           into one row
@@ -36,6 +37,7 @@ const REPOSITORY = 'https://github.com/libraz/formulon'
 const WASM_DTS = 'src/wasm/formulon.d.ts'
 const PY_DIR = 'packages/python/formulon'
 const C_HEADER = 'src/c_api/formulon_c.h'
+const C_STATUS_HEADER = 'src/c_api/formulon_status.h'
 const LEDGER = 'tools/api/names.yaml'
 const SOURCE_FILES = {
   wasm: [WASM_DTS],
@@ -49,7 +51,7 @@ const SOURCE_FILES = {
     `${PY_DIR}/_drawing.py`,
     `${PY_DIR}/_metadata.py`
   ],
-  c: [C_HEADER]
+  c: [C_HEADER, C_STATUS_HEADER]
 }
 const REQUIRED_SURFACES = Object.keys(SOURCE_FILES)
 // Objects a WASM or Python symbol can belong to, and the variable the pages use for each.
@@ -206,9 +208,15 @@ const MATCH_ORDER = [
 if (MATCH_ORDER.includes(undefined) || new Set(MATCH_ORDER).size !== FAMILIES.length) {
   throw new Error('MATCH_ORDER must list every family exactly once')
 }
-// Every family id in page order: the matched families, then one per handle class.
+// Every family id in page order: the matched families, one per handle class, then the two
+// families only types have: errors, and the types that fit no family.
 const FAMILY_IDS = [
-  ...new Set([...FAMILIES.map((f) => f.id), ...Object.values(HANDLES).map((h) => h.family)])
+  ...new Set([
+    ...FAMILIES.map((f) => f.id),
+    ...Object.values(HANDLES).map((h) => h.family),
+    'errors',
+    'common-types'
+  ])
 ]
 
 // --- shared text helpers -----------------------------------------------------
@@ -277,7 +285,8 @@ function summarize(doc) {
     .split('\n')
   const para = []
   for (const line of body) {
-    if (/^\s*@\w/.test(line) || (!line.trim() && para.length)) break
+    // A block tag, a blank line or a list ends the opening paragraph.
+    if (/^\s*(@\w|[-*] |\d+\. )/.test(line) || (!line.trim() && para.length)) break
     if (line.trim()) para.push(line.trim())
   }
   return para.length ? firstSentence(para.join(' ')) : ''
@@ -379,7 +388,7 @@ function pyDocstringAt(lines, end) {
   for (let j = end + 1; j < lines.length; j++) {
     last = j
     text.push(j === end + 1 ? first.slice(q[0].length) : lines[j])
-    if ((j > end + 1 || first.length > q[0].length) && lines[j].includes(q[1])) break
+    if ((j > end + 1 ? lines[j] : first.slice(q[0].length)).includes(q[1])) break
   }
   return { body: text.join('\n').split(q[1])[0], last }
 }
@@ -513,6 +522,636 @@ function parseC(commit) {
   return symbols
 }
 
+// --- exported types ----------------------------------------------------------
+//
+// Every exported symbol that is not a method or a free function: records (interfaces,
+// dataclasses, C structs) with their fields, enums with their members, aliases, classes,
+// callbacks and constants. A type joins the families by its name, as a method does; one that
+// fits none lands in `common-types`.
+
+const TYPE_TEXT_LIMIT = 160
+// Families a type name decides before MATCH_ORDER, where the method patterns read a type name wrongly.
+const TYPE_FAMILIES = [
+  {
+    id: 'errors',
+    match:
+      /^(status(_code)?|error_code|error_display_name|excel_error|parse_error(_code|_info)?|\w+_error)$/
+  },
+  { id: 'library', match: /^log_|^version_|^check_version$/ },
+  { id: 'lifecycle', match: /^(save|read)_diagnostics|^workbook_format/ },
+  { id: 'sheets', match: /^cell_shift|^(add|copy)_sheet_options/ },
+  { id: 'cells', match: /^(parsed?|format)_reference|^civil_time|^date_(system|input)/ },
+  { id: 'dependencies', match: /^cell_node|^spill/ },
+  { id: 'view', match: /^sheet_selection/ },
+  { id: 'rows-columns', match: /^geometry_mode/ },
+  { id: 'display', match: /^display_status/ },
+  { id: 'profiles', match: /^date_order/ },
+  { id: 'styles', match: /^(horizontal|vertical)_align|^alignment|^reading_order|^underline_style|^gradient_/ },
+  { id: 'themes', match: /^(resolved_)?color(_|$)/ },
+  { id: 'threaded-comments', match: /^mention/ },
+  { id: 'filters', match: /^(dynamic_)?filter_|^sort_|^date_(time_grouping|group_item)/ },
+  { id: 'conditional-formats', match: /^icon_set_name|^cfvo|^date_period/ },
+  { id: 'images', match: /^anchor_/ },
+  { id: 'charts', match: /^blanks_as/ },
+  { id: 'print', match: /^page_|^paper_|^pagination|^margins_pt/ }
+]
+// The objects the method tables are called on: a type entry for each, without fields.
+const OWNER_TYPE_FAMILY = {
+  Formulon: 'library',
+  WorkbookCtor: 'lifecycle',
+  Workbook: 'lifecycle',
+  Sheet: 'sheets',
+  ...Object.fromEntries(Object.entries(HANDLES).map(([cls, h]) => [cls, h.family]))
+}
+
+/** A long type text cut at a union bar, or else at a space, below the limit. */
+function truncateType(text, limit = TYPE_TEXT_LIMIT) {
+  if (text.length <= limit) return text
+  const bar = text.lastIndexOf(' | ', limit)
+  if (bar > limit / 2) return `${text.slice(0, bar)} | …`
+  const space = text.lastIndexOf(' ', limit)
+  return `${text.slice(0, space > limit / 2 ? space : limit)} …`
+}
+
+const stripComments = (text) =>
+  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
+
+/** Bracket depth of TypeScript or C text: `([{<` open, `)]}>` close, `=>` and string literals ignored. */
+function bracketDepth(text, angles = true) {
+  let depth = 0
+  let quote = null
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (quote) {
+      if (ch === quote && text[i - 1] !== '\\') quote = null
+    } else if (ch === "'" || ch === '"' || ch === '`') quote = ch
+    else if ('([{'.includes(ch) || (angles && ch === '<')) depth++
+    else if (')]}'.includes(ch) || (angles && ch === '>' && text[i - 1] !== '=')) depth--
+  }
+  return depth
+}
+
+/** Lines from `start` until the comment-free text closes with `;` at bracket depth 0. */
+function readStatement(lines, start, angles = true) {
+  for (let i = start; i < lines.length; i++) {
+    const code = stripComments(lines.slice(start, i + 1).join('\n'))
+    if (/;\s*$/.test(code) && bracketDepth(code, angles) <= 0) return { code, end: i }
+  }
+  throw new Error(`Unterminated declaration starting at line ${start + 1}`)
+}
+
+/** The family of a type from its snake_case key. */
+function typeFamily(key) {
+  const early = TYPE_FAMILIES.find((f) => f.match.test(key))
+  if (early) return early.id
+  const id = familyOf(key)
+  return id === 'misc' ? 'common-types' : id
+}
+
+/** Drops empty optional keys so the snapshot stays compact. */
+function typeEntry({ name, kind, signature, summary, family, fields, members, handle }) {
+  return {
+    name,
+    kind,
+    signature: truncateType(oneLine(signature), 240),
+    summary: summary ?? '',
+    family,
+    anchor: `type-${name.toLowerCase()}`,
+    ...(handle ? { handle: true } : {}),
+    ...(fields?.length ? { fields } : {}),
+    ...(members?.length ? { members } : {})
+  }
+}
+
+const member = (name, value, summary) => ({ name, value, ...(summary ? { summary } : {}) })
+const field = (name, type, summary) => ({
+  name,
+  type: truncateType(oneLine(type)),
+  ...(summary ? { summary } : {})
+})
+
+/** Fields and methods of a TypeScript interface or class body, which opens on line `start`. */
+function tsBodyMembers(lines, start) {
+  const fields = []
+  let i = start + 1
+  for (; i < lines.length && !/^\}/.test(lines[i]); i++) {
+    const m = lines[i].match(/^ {2}(?:readonly )?([A-Za-z_$][\w$]*|\[[^\]]+\])(\?)?\s*([:(<])/)
+    if (!m) continue
+    const { code, end } = readStatement(lines, i)
+    const rest = oneLine(code)
+      .replace(/;$/, '')
+      .replace(/^(?:readonly )?/, '')
+      .slice(m[1].length + (m[2] ? 1 : 0))
+      .trim()
+    const type = rest.startsWith(':') ? rest.slice(1).trim() : rest
+    fields.push(field(m[1] + (m[2] ?? ''), type, summarize(commentAbove(lines, i - 1))))
+    i = end
+  }
+  return { fields, end: i }
+}
+
+function parseWasmTypes(commit) {
+  const lines = readSource(commit, WASM_DTS).split('\n')
+  const found = new Map()
+  const aliases = new Map()
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^export (const|class|interface|type) ([A-Za-z_$][\w$]*)/)
+    if (!m) continue
+    const [, kind, name] = m
+    const summary = summarize(commentAbove(lines, i - 1))
+    const key = snake(name)
+    if (kind === 'interface' || kind === 'class') {
+      const { fields, end } = tsBodyMembers(lines, i)
+      const handle = Object.hasOwn(OWNER_TYPE_FAMILY, name) && kind === 'interface'
+      found.set(name, {
+        name,
+        kind,
+        signature: lines[i].replace(/^export /, '').replace(/\s*\{\s*$/, ''),
+        summary,
+        family: handle ? OWNER_TYPE_FAMILY[name] : typeFamily(key),
+        fields: handle ? [] : fields,
+        handle
+      })
+      i = end
+      continue
+    }
+    const { code, end } = readStatement(lines, i)
+    const text = oneLine(code).replace(/^export /, '').replace(/;$/, '').replace(/= \| /, '= ')
+    if (kind === 'type') {
+      aliases.set(name, { text, summary, start: i, end })
+    } else if (/^const \w+: Readonly<\{/.test(text)) {
+      const members = []
+      for (let j = i + 1; j < end; j++) {
+        const e = lines[j].match(/^ {2}([A-Za-z_$][\w$]*): (.+?);\s*$/)
+        if (e) members.push(member(e[1], e[2], summarize(commentAbove(lines, j - 1))))
+      }
+      found.set(name, { name, kind: 'enum', signature: text, summary, family: typeFamily(key), members })
+    } else {
+      found.set(name, { name, kind: 'const', signature: text, summary, family: typeFamily(key) })
+    }
+    i = end
+  }
+  // An enum table and the union of its ordinals share a name: the entry shows the union.
+  for (const [name, { text, summary }] of aliases) {
+    const table = found.get(name)
+    if (table?.kind === 'enum') table.signature = text
+    else found.set(name, { name, kind: 'type', signature: text, summary, family: typeFamily(snake(name)) })
+  }
+  for (const [name, alias] of aliases) {
+    const patch = /^type \w+ = Patch</.test(alias.text) && patchShape(lines, alias, found)
+    if (patch) Object.assign(found.get(name), patch)
+  }
+  return [...found.values()].map(typeEntry)
+}
+
+/** `#:` comment lines directly above line `end`, joined, or ''; with `plain`, `#` lines count too. */
+function pyHashDoc(lines, end, pad = '', plain = false) {
+  const marker = plain ? /^#:?/ : /^#:/
+  const out = []
+  for (let j = end; j >= 0 && marker.test(lines[j].slice(pad.length)) && lines[j].startsWith(pad); j--)
+    out.unshift(lines[j].slice(pad.length).replace(marker, '').trim())
+  return out.join(' ')
+}
+
+/** Lines from `start` until the brackets of a Python statement balance. */
+function readPyStatement(lines, start) {
+  for (let i = start; i < lines.length; i++) {
+    const code = lines
+      .slice(start, i + 1)
+      .map((l) => l.replace(/\s+#.*$/, ''))
+      .join('\n')
+    if (bracketDepth(code, false) <= 0 && !/[\\,]\s*$/.test(code)) return { code, end: i }
+  }
+  throw new Error(`Unterminated statement starting at line ${start + 1}`)
+}
+
+const PY_ENUM_BASES = /^(?:enum\.)?(?:Int)?(?:Enum|Flag)$/
+
+/** Splits TypeScript text on `sep` at bracket depth 0. */
+function splitTopLevel(text, sep) {
+  const parts = []
+  let from = 0
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === sep && bracketDepth(text.slice(from, i)) === 0) {
+      parts.push(text.slice(from, i).trim())
+      from = i + 1
+    }
+  }
+  return [...parts, text.slice(from).trim()]
+}
+
+/** The string literals of a `'a' | 'b'` union. */
+const literalKeys = (text) => [...(text ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1])
+
+/**
+ * Members of the object literals an alias spells out (`Patch<{ ... }>`, `... & { ... }`), each with the doc
+ * comment above it: a member counts only where the innermost open bracket is a literal at the top of the alias.
+ */
+function tsLiteralMembers(lines, { start, end }) {
+  const fields = []
+  const stack = []
+  let inComment = false
+  for (let j = start; j <= end; j++) {
+    const top = stack.join('')
+    const m = lines[j].match(/^\s*(?:readonly )?([A-Za-z_$][\w$]*)(\?)?\s*:/)
+    if (!inComment && m && (top === '<{' || top === '{')) {
+      const { code } = readStatement(lines, j)
+      const type = oneLine(code).replace(/;$/, '').replace(/^.*?:\s*/, '')
+      fields.push({ name: m[1], optional: !!m[2], type, summary: summarize(commentAbove(lines, j - 1)) })
+    }
+    let quote = null
+    const line = lines[j]
+    for (let k = 0; k < line.length; k++) {
+      const ch = line[k]
+      if (inComment) {
+        if (ch === '*' && line[k + 1] === '/') inComment = false
+        continue
+      }
+      if (quote) {
+        if (ch === quote) quote = null
+        continue
+      }
+      if (ch === '/' && line[k + 1] === '*') inComment = true
+      else if (ch === '/' && line[k + 1] === '/') break
+      else if ("'\"`".includes(ch)) quote = ch
+      else if ('([{<'.includes(ch)) stack.push(ch)
+      else if (')]}'.includes(ch) || (ch === '>' && line[k - 1] !== '=')) stack.pop()
+    }
+  }
+  return fields
+}
+
+/**
+ * The fields of `type X = Patch<T, Clearable> [& { ... }]`: every key of `T` (a record, `Pick<>` / `Omit<>` of
+ * one, or an object literal) becomes optional, a clearable key also takes `null`, and an intersected literal adds
+ * its members as written. The signature folds each literal to `{ … }`. Null when `T` names no known record.
+ */
+function patchShape(lines, alias, found) {
+  const body = alias.text.replace(/^type \w+ = /, '')
+  const close = [...body].findIndex((_, i) => i > 6 && bracketDepth(body.slice(0, i + 1)) === 0)
+  const [base, clearable] = splitTopLevel(body.slice(6, close), ',')
+  const rest = body.slice(close + 1).trim()
+  const clear = new Set(literalKeys(clearable))
+  const literal = tsLiteralMembers(lines, alias)
+  let keys
+  const picked = base.match(/^(Pick|Omit)<\s*(\w+)\s*,(.*)>$/)
+  const named = picked ? picked[2] : /^\w+$/.test(base) ? base : null
+  if (named) {
+    const record = found.get(named)
+    if (!record?.fields?.length) return null
+    const only = picked ? new Set(literalKeys(picked[3])) : null
+    keys = record.fields
+      .map((f) => ({ ...f, name: f.name.replace(/\?$/, '') }))
+      .filter((f) => !only || (picked[1] === 'Pick') === only.has(f.name))
+  } else if (base.startsWith('{') && !rest) {
+    keys = literal.splice(0)
+  } else return null
+  const nullable = (f) => (clear.has(f.name) && !/\bnull\b/.test(f.type) ? `${f.type} | null` : f.type)
+  const fields = [
+    ...keys.map((f) => field(`${f.name}?`, nullable(f), f.summary)),
+    ...literal.map((f) => field(`${f.name}${f.optional ? '?' : ''}`, f.type, f.summary))
+  ]
+  const folded = (text) => (text.startsWith('{') ? '{ … }' : text)
+  const tail = rest ? ` ${rest.replace(/\{[\s\S]*\}$/, '{ … }')}` : ''
+  const signature = `type ${alias.text.match(/^type (\w+)/)[1]} = Patch<${folded(base)}${clearable ? `, ${clearable}` : ''}>${tail}`
+  return { signature: signature.replace(/<\s+/g, '<').replace(/,\s*\|\s*/g, ', '), fields }
+}
+
+/** Top-level classes and assignments of one Python module. */
+function pyModuleTypes(file, text) {
+  const lines = text.split('\n')
+  const classes = []
+  const assigns = []
+  let decorators = []
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    if (line.startsWith('@')) {
+      decorators.push(line.trim())
+      continue
+    }
+    const cls = line.match(/^class ([A-Za-z_]\w*)(?:\(([^)]*)\))?:/)
+    if (cls) {
+      const bases = (cls[2] ?? '').split(',').map((b) => b.trim()).filter(Boolean)
+      const body = pyClassBody(lines, i)
+      classes.push({ file, name: cls[1], bases, decorators, line: line.replace(/:\s*$/, ''), ...body })
+      decorators = []
+      i = body.end
+      continue
+    }
+    decorators = []
+    const assign = line.match(/^([A-Za-z_]\w*)\s*(?::\s*[^=]+?)?\s*=\s*\S/)
+    if (assign) {
+      const { code, end } = readPyStatement(lines, i)
+      // A module-level constant is documented by the comment block directly above it.
+      assigns.push({ file, name: assign[1], code: oneLine(code), doc: pyHashDoc(lines, i - 1, '', true) })
+      i = end
+    }
+  }
+  return { classes, assigns }
+}
+
+/** Docstring, fields (annotated names and properties) and constant members of the class on `start`. */
+function pyClassBody(lines, start) {
+  const doc = pyDocstringAt(lines, start)
+  const fields = []
+  const members = []
+  let i = doc ? doc.last + 1 : start + 1
+  let property = false
+  for (; i < lines.length; i++) {
+    const line = lines[i]
+    if (/^\S/.test(line) && !line.startsWith('#')) break
+    if (/^ {4}@property\b/.test(line)) {
+      property = true
+      continue
+    }
+    const def = line.match(/^ {4}def ([A-Za-z_]\w*)\(/)
+    if (def) {
+      const decl = readDeclaration(lines, i, /:\s*(\.\.\.)?\s*(#.*)?$/)
+      const ret = oneLine(decl.text).match(/->\s*(.+?):\s*$/)
+      const docstring = pyDocstringAt(lines, decl.end)
+      if (property && !def[1].startsWith('_'))
+        fields.push(
+          field(def[1], ret ? ret[1].replace(/"/g, '') : '', docstring ? rstToPlain(summarize(docstring.body)) : '')
+        )
+      property = false
+      i = docstring ? docstring.last : decl.end
+      continue
+    }
+    property = false
+    const m = line.match(/^ {4}([A-Za-z_]\w*)\s*(:\s*[^=]+?)?\s*(=\s*.*)?$/)
+    if (!m || (!m[2] && !m[3]) || m[1].startsWith('_')) continue
+    const { code, end } = readPyStatement(lines, i)
+    const stmt = oneLine(code).match(/^([A-Za-z_]\w*)\s*(?::\s*(.+?))?\s*(?:=\s*(.+))?$/)
+    const summary = rstToPlain(pyHashDoc(lines, i - 1, '    '))
+    if (stmt[2] && !/^ClassVar\b/.test(stmt[2])) {
+      const fallback = stmt[3]?.replace(/^field\(default_factory=(\w+)\)$/, '$1()')
+      fields.push(field(stmt[1], `${stmt[2].replace(/"/g, '')}${fallback ? ` = ${fallback}` : ''}`, summary))
+    } else if (!stmt[2] && /^[A-Z][A-Z0-9_]*$/.test(stmt[1])) {
+      members.push(member(stmt[1], stmt[3], summary))
+    }
+    i = end
+  }
+  return { doc: doc ? rstToPlain(summarize(doc.body)) : '', fields, members, end: i - 1 }
+}
+
+function parsePythonTypes(commit, methodNames) {
+  const exported = pyExports(commit)
+  const files = execFileSync('git', ['-C', SRC, 'ls-tree', '--name-only', commit, `${PY_DIR}/`], {
+    encoding: 'utf-8'
+  })
+    .split('\n')
+    .filter((f) => f.endsWith('.py'))
+    .sort()
+  const classes = new Map()
+  const assigns = new Map()
+  for (const file of files) {
+    const { classes: c, assigns: a } = pyModuleTypes(file, readSource(commit, file))
+    for (const x of c) if (!classes.has(x.name)) classes.set(x.name, x)
+    for (const x of a) if (!assigns.has(x.name)) assigns.set(x.name, x)
+  }
+  const isException = (name) => {
+    if (['Exception', 'BaseException'].includes(name) || /Error$/.test(name)) return true
+    return classes.get(name)?.bases.some(isException) ?? false
+  }
+  // A private base contributes its fields, which no other entry documents.
+  const inherited = (cls) =>
+    cls.bases
+      .filter((b) => b.startsWith('_') && classes.has(b))
+      .flatMap((b) => [...inherited(classes.get(b)), ...classes.get(b).fields])
+  const types = []
+  const used = new Set()
+  for (const name of [...exported].sort()) {
+    if (methodNames.has(name)) continue
+    const cls = classes.get(name)
+    if (cls) {
+      const dataclass = cls.decorators.find((d) => /^@dataclass\b/.test(d))
+      const handle = Object.hasOwn(OWNER_TYPE_FAMILY, name)
+      const kind = cls.bases.some((b) => PY_ENUM_BASES.test(b))
+        ? 'enum'
+        : cls.bases.includes('TypedDict') || cls.bases.some((b) => b.startsWith('TypedDict'))
+          ? 'typeddict'
+          : cls.bases.some(isException)
+            ? 'exception'
+            : dataclass
+              ? 'dataclass'
+              : 'class'
+      used.add(cls.file)
+      types.push(
+        typeEntry({
+          name,
+          kind,
+          signature: `${dataclass ? `${dataclass} ` : ''}${cls.line}`,
+          summary: cls.doc,
+          family: handle ? OWNER_TYPE_FAMILY[name] : typeFamily(snake(name)),
+          fields: handle ? [] : [...inherited(cls), ...cls.fields],
+          members: handle ? [] : cls.members,
+          handle
+        })
+      )
+      continue
+    }
+    const assign = assigns.get(name)
+    if (!assign) throw new Error(`${name} is in __all__ but no module of ${PY_DIR} defines it.`)
+    used.add(assign.file)
+    types.push(
+      typeEntry({
+        name,
+        kind: /^(?:[A-Z][A-Z0-9_]*|__\w+__)$/.test(name) ? 'constant' : 'alias',
+        signature: assign.code.replace(/"([A-Z]\w*)"/g, '$1'),
+        summary: rstToPlain(summarize(assign.doc)),
+        family: typeFamily(name.startsWith('__') ? name : snake(name))
+      })
+    )
+  }
+  return { types, files: [...used] }
+}
+
+/** Members of a C enum body: `NAME = value,` with a doc comment above or a trailing one. */
+function cEnumMembers(body) {
+  const members = []
+  let next = 0
+  let doc = ''
+  const lines = body.includes('\n') ? body.split('\n') : body.split(',').map((s) => `${s},`)
+  for (let j = 0; j < lines.length; j++) {
+    const t = lines[j].trim()
+    if (t.startsWith('/*')) {
+      let k = j
+      while (!lines[k].includes('*/')) k++
+      doc = summarize(commentAbove(lines, k))
+      j = k
+      continue
+    }
+    const m = t.match(/^([A-Za-z_]\w*)\s*(?:=\s*([^,/]+?))?\s*,?\s*(?:\/\*\*?<?\s*(.*?)\s*\*\/)?\s*$/)
+    if (!m) continue
+    const value = m[2] ?? String(next)
+    next = /^-?\d+$/.test(value) ? Number(value) + 1 : next + 1
+    members.push(member(m[1], value, m[3] ? summarize(m[3]) : doc))
+    doc = ''
+  }
+  return members
+}
+
+// The header states the `struct_size` contract once for every record, not on each field.
+const STRUCT_SIZE_DOC =
+  '`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`.'
+
+/** Fields of a C struct body, each with the doc above it or its trailing comment. */
+function cStructFields(body) {
+  const lines = body.split('\n')
+  const fields = []
+  let doc = ''
+  for (let j = 0; j < lines.length; j++) {
+    const t = lines[j].trim()
+    if (!t) {
+      doc = ''
+      continue
+    }
+    if (t.startsWith('//')) continue
+    if (t.startsWith('/*')) {
+      let k = j
+      while (!lines[k].includes('*/')) k++
+      doc = summarize(commentAbove(lines, k))
+      j = k
+      continue
+    }
+    const { code, end } = readStatement(lines, j, false)
+    let trailing = ''
+    const tail = lines[end].match(/;\s*\/[*/]+<?\s*(.*)$/)
+    let k = end
+    if (tail) {
+      const parts = [tail[1]]
+      while (lines[end].includes('/*') && !parts.join(' ').includes('*/') && k + 1 < lines.length)
+        parts.push(lines[++k].trim())
+      trailing = summarize(parts.join(' ').replace(/\*\/.*$/, ''))
+    }
+    const decl = oneLine(code).replace(/;$/, '')
+    const fn = decl.match(/\(\s*\*\s*([A-Za-z_]\w*)\s*\)/)
+    const nested = decl.match(/\}\s*([A-Za-z_]\w*)$/)
+    const plain = decl.match(/^(.*?)\s*\b([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)$/)
+    const [name, type] = fn
+      ? [fn[1], decl.replace(fn[0], '(*)')]
+      : nested
+        ? [nested[1], decl.slice(0, -nested[1].length).trim()]
+        : [plain[2], `${plain[1]}${plain[3]}`]
+    fields.push(field(name, type, doc || trailing || (name === 'struct_size' ? STRUCT_SIZE_DOC : '')))
+    doc = ''
+    j = k
+  }
+  return fields
+}
+
+function withContext(name, fn) {
+  try {
+    return fn()
+  } catch (error) {
+    throw new Error(`${name}: ${error.message}`)
+  }
+}
+
+function parseCTypes(commit) {
+  const lines = readSource(commit, C_HEADER).split('\n')
+  const types = []
+  const key = (name) => name.replace(/^fm_/, '').replace(/_(t|cb)$/, '')
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].startsWith('typedef ')) continue
+    const summary = summarize(commentAbove(lines, i - 1))
+    const block = lines[i].match(/^typedef (enum|struct) \{/)
+    if (block) {
+      // A one-line typedef closes on its own line; a block closes on a `}` in column 0.
+      let end = i
+      if (!/\}\s*[A-Za-z_]\w*\s*;\s*$/.test(lines[i]))
+        while (!/^\}\s*[A-Za-z_]\w*\s*;\s*$/.test(lines[end])) end++
+      const text = lines.slice(i, end + 1).join('\n')
+      const name = text.match(/\}\s*([A-Za-z_]\w*)\s*;\s*$/)[1]
+      const body = text.slice(text.indexOf('{') + 1, text.lastIndexOf('}'))
+      const isEnum = block[1] === 'enum'
+      types.push(
+        typeEntry({
+          name,
+          kind: isEnum ? 'enum' : 'struct',
+          signature: `typedef ${block[1]} { … } ${name}`,
+          summary,
+          family: typeFamily(key(name)),
+          ...(isEnum ? { members: cEnumMembers(i === end ? body : body.replace(/^\n/, '')) } : {}),
+          ...(isEnum ? {} : { fields: withContext(name, () => cStructFields(body)) })
+        })
+      )
+      i = end
+      continue
+    }
+    const decl = readDeclaration(lines, i)
+    const signature = oneLine(decl.text).replace(/;$/, '')
+    const fn = signature.match(/\(\s*\*\s*([A-Za-z_]\w*)\s*\)/)
+    const opaque = signature.match(/^typedef struct \w+ ([A-Za-z_]\w*)$/)
+    const name = fn ? fn[1] : signature.match(/([A-Za-z_]\w*)$/)[1]
+    types.push(
+      typeEntry({
+        name,
+        kind: fn ? 'callback' : opaque ? 'opaque' : 'typedef',
+        signature,
+        summary,
+        family: typeFamily(key(name))
+      })
+    )
+    i = decl.end
+  }
+  // Public macros; `FM_API` only marks exports. A redefinition (the C branch of a C++ guard) wins.
+  const macros = new Map()
+  let groupDoc = ''
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^#\s*define (FM_\w+)(\([^)]*\))?\s+(.*?)\s*$/)
+    if (!m) continue
+    if (m[1] === 'FM_API') continue
+    // A define inside a preprocessor conditional is documented above the `#if` that opens the block.
+    let above = i - 1
+    for (let j = i - 1; j >= 0 && lines[j].trim() && !/\*\/\s*$/.test(lines[j]); j--)
+      if (/^#\s*if/.test(lines[j])) above = j - 1
+    const own = summarize(commentAbove(lines, above))
+    // A define directly under another shares that group's comment; a redefinition keeps the first one.
+    const doc =
+      own ||
+      (/^#\s*define FM_/.test(lines[i - 1] ?? '') ? groupDoc : '') ||
+      (macros.get(m[1])?.summary ?? '')
+    groupDoc = doc
+    macros.set(
+      m[1],
+      typeEntry({
+        name: m[1],
+        kind: 'macro',
+        signature: `#define ${m[1]}${m[2] ?? ''} ${m[3]}`,
+        summary: doc,
+        family: typeFamily(m[1].replace(/^FM_/, '').toLowerCase())
+      })
+    )
+  }
+  // The status codes live in their own header; they are the values an `fm_status_t` takes.
+  const status = types.find((t) => t.name === 'fm_status_t')
+  if (!status) throw new Error('formulon_c.h has no fm_status_t typedef.')
+  const codes = [
+    ...readSource(commit, C_STATUS_HEADER).matchAll(/^#define (FM_STATUS_\w+) \((-?\d+)\)\s*$/gm)
+  ].map((m) => member(m[1], m[2]))
+  if (!codes.length) throw new Error(`${C_STATUS_HEADER} defines no FM_STATUS_* code.`)
+  status.members = codes
+  return [...types, ...macros.values()]
+}
+
+/**
+ * Types sorted by family in page order, then by name. Anchors are lower case; two names that differ
+ * only in case (`UNCHANGED`, `Unchanged`) each carry their kind as well.
+ */
+function finishTypes(types) {
+  const folded = new Map()
+  for (const t of types) folded.set(t.anchor, (folded.get(t.anchor) ?? 0) + 1)
+  for (const t of types) if (folded.get(t.anchor) > 1) t.anchor = `${t.anchor}-${t.kind}`
+  const rank = new Map(FAMILY_IDS.map((id, i) => [id, i]))
+  const byName = (a, b) => {
+    const x = a.name.toLowerCase()
+    const y = b.name.toLowerCase()
+    return x < y ? -1 : x > y ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+  }
+  return [...types].sort((a, b) => rank.get(a.family) - rank.get(b.family) || byName(a, b))
+}
+
 // --- assemble ----------------------------------------------------------------
 
 /**
@@ -615,6 +1254,12 @@ function generate(commit) {
       `Source ${commit} is v${version}, but src/data/facts.json docsVersion is ${docsVersion}.`
     )
   }
+  const ledger = parseLedger(commit)
+  const python = finish(parsePython(commit))
+  const pyTypes = parsePythonTypes(
+    commit,
+    new Set(python.filter((e) => e.owner === 'Formulon').map((e) => bare(e.name)))
+  )
   return {
     $comment:
       'Generated by scripts/gen-api-reference.mjs from the engine declarations; do not edit.',
@@ -623,15 +1268,26 @@ function generate(commit) {
       repository: REPOSITORY,
       version,
       commit,
-      files: SOURCE_FILES
+      files: {
+        ...SOURCE_FILES,
+        python: [...new Set([...SOURCE_FILES.python, ...pyTypes.files])].sort()
+      }
     },
     surfaces: joinLedger(
       {
         wasm: finish(parseWasm(commit)),
-        python: finish(parsePython(commit)),
+        python,
         c: finish(parseC(commit))
       },
-      parseLedger(commit)
+      ledger
+    ),
+    types: joinTypeLedger(
+      {
+        wasm: finishTypes(parseWasmTypes(commit)),
+        python: finishTypes(pyTypes.types),
+        c: finishTypes(parseCTypes(commit))
+      },
+      ledger
     )
   }
 }
@@ -681,7 +1337,17 @@ function validateSnapshot(doc) {
       )
     if (!isCommit(source.commit))
       problems.push('source commit must be a full 40-character git commit hash.')
-    if (JSON.stringify(source.files) !== JSON.stringify(SOURCE_FILES))
+    // The Python list also names every module that defines an exported type.
+    const files = source.files
+    if (
+      !files ||
+      REQUIRED_SURFACES.some(
+        (surface) =>
+          !Array.isArray(files[surface]) ||
+          files[surface].some((f) => typeof f !== 'string') ||
+          SOURCE_FILES[surface].some((f) => !files[surface].includes(f))
+      )
+    )
       problems.push('source file provenance does not match the API parser inputs.')
   }
 
@@ -719,37 +1385,110 @@ function validateSnapshot(doc) {
         )
     }
   }
+  problems.push(...validateTypes(doc.types, familyIds))
   return problems
+}
+
+const TYPE_KINDS_BY_SURFACE = {
+  wasm: ['interface', 'class', 'enum', 'type', 'const'],
+  python: ['dataclass', 'typeddict', 'class', 'exception', 'enum', 'alias', 'constant'],
+  c: ['struct', 'enum', 'opaque', 'typedef', 'callback', 'macro']
+}
+
+function validateTypes(types, familyIds) {
+  const problems = []
+  if (!types || typeof types !== 'object' || Array.isArray(types))
+    return ['snapshot has no types object.']
+  for (const surface of Object.keys(types))
+    if (!REQUIRED_SURFACES.includes(surface)) problems.push(`snapshot has unknown type surface "${surface}".`)
+  const isText = (v) => typeof v === 'string'
+  for (const surface of REQUIRED_SURFACES) {
+    const list = types[surface]
+    if (!Array.isArray(list)) {
+      problems.push(`snapshot type surface "${surface}" is missing or is not an array.`)
+      continue
+    }
+    const anchors = new Set()
+    for (const t of list) {
+      const label = `${surface} type ${t?.name ?? '(unnamed)'}`
+      if (!t || typeof t !== 'object' || !isText(t.name) || !isText(t.signature) || !isText(t.summary)) {
+        problems.push(`${label} has no name, signature or summary string.`)
+        continue
+      }
+      if (!TYPE_KINDS_BY_SURFACE[surface].includes(t.kind)) problems.push(`${label} has unknown kind "${t.kind}".`)
+      if (!familyIds.has(t.family)) problems.push(`${label} has unknown family "${t.family}".`)
+      if (![`type-${t.name.toLowerCase()}`, `type-${t.name.toLowerCase()}-${t.kind}`].includes(t.anchor))
+        problems.push(`${label} has anchor "${t.anchor}".`)
+      if (anchors.has(t.anchor)) problems.push(`${label} repeats anchor "${t.anchor}".`)
+      anchors.add(t.anchor)
+      for (const [key, value] of [['fields', 'type'], ['members', 'value']]) {
+        if (!(key in t)) continue
+        if (
+          !Array.isArray(t[key]) ||
+          t[key].some((m) => !isText(m?.name) || !isText(m?.[value]) || ('summary' in m && !isText(m.summary)))
+        )
+          problems.push(`${label} has malformed ${key}.`)
+      }
+    }
+  }
+  return problems
+}
+
+/** Human-readable differences between two type lists. */
+function diffTypes(surface, ours, theirs) {
+  const byName = (list) => new Map(list.map((t) => [t.name, t]))
+  const a = byName(theirs)
+  const b = byName(ours)
+  const out = []
+  for (const [k, t] of b) if (!a.has(k)) out.push(`+ ${surface} type: ${t.name}`)
+  for (const k of a.keys()) if (!b.has(k)) out.push(`- ${surface} type: ${k}`)
+  for (const [k, t] of b)
+    if (a.has(k) && JSON.stringify(a.get(k)) !== JSON.stringify(t)) out.push(`~ ${surface} type: ${k} changed`)
+  if (!out.length && JSON.stringify(ours) !== JSON.stringify(theirs)) out.push(`~ ${surface} types: order changed`)
+  return out
 }
 
 /** Each page must embed every non-empty family of its surface exactly once, and nothing else. */
 function checkPages(doc, surfaces) {
   const problems = []
-  for (const surface of surfaces) {
-    if (!Array.isArray(doc.surfaces?.[surface])) continue
-    const used = new Set(
-      doc.surfaces[surface]
+  const familiesOf = (list) =>
+    new Set(
+      (Array.isArray(list) ? list : [])
         .filter((entry) => entry && typeof entry === 'object')
         .map((entry) => entry.family)
     )
+  for (const surface of surfaces) {
+    if (!Array.isArray(doc.surfaces?.[surface])) continue
+    const used = { methods: familiesOf(doc.surfaces[surface]), types: familiesOf(doc.types?.[surface]) }
     for (const page of PAGES[surface]) {
       const text = fs.readFileSync(path.join(root, page), 'utf-8')
       const tags = [
-        ...text.matchAll(/<ApiReferenceTable\s+surface="(\w+)"(?:\s+family="([\w-]+)")?/g)
+        ...text.matchAll(
+          /<ApiReferenceTable\s+surface="(\w+)"(?:\s+family="([\w-]+)")?(?:\s+kind="(\w+)")?/g
+        )
       ]
-      const seen = new Map()
-      for (const [, s, f] of tags) {
+      const seen = { methods: new Map(), types: new Map() }
+      for (const [, s, f, k = 'methods'] of tags) {
+        const what = k === 'types' ? 'types' : 'symbols'
         if (s !== surface) problems.push(`${page} embeds surface "${s}"; expected "${surface}".`)
-        else if (f === undefined) for (const id of used) seen.set(id, (seen.get(id) ?? 0) + 1)
-        else if (!used.has(f))
-          problems.push(`${page} embeds family "${f}", which has no ${surface} symbols.`)
-        else seen.set(f, (seen.get(f) ?? 0) + 1)
+        else if (!Object.hasOwn(used, k)) problems.push(`${page} embeds unknown kind "${k}".`)
+        else if (f === undefined) for (const id of used[k]) seen[k].set(id, (seen[k].get(id) ?? 0) + 1)
+        else if (!used[k].has(f))
+          problems.push(`${page} embeds family "${f}", which has no ${surface} ${what}.`)
+        else seen[k].set(f, (seen[k].get(f) ?? 0) + 1)
       }
-      for (const id of used) {
-        const n = seen.get(id) ?? 0
-        if (n !== 1)
-          problems.push(`${page} embeds the ${surface} family "${id}" ${n} times; expected once.`)
-      }
+      for (const k of Object.keys(used))
+        for (const id of used[k]) {
+          const n = seen[k].get(id) ?? 0
+          if (n !== 1)
+            problems.push(
+              `${page} embeds the ${surface} ${k === 'types' ? 'types' : 'family'} "${id}" ${n} times; expected once.`
+            )
+        }
+      // A type anchor must not collide with a heading id of the page.
+      const headings = new Set([...text.matchAll(/\{#([\w-]+)\}/g)].map((m) => m[1]))
+      for (const t of doc.types?.[surface] ?? [])
+        if (headings.has(t?.anchor)) problems.push(`${page} has a heading with the type anchor "${t.anchor}".`)
     }
   }
   return problems
@@ -763,7 +1502,7 @@ const INDEX_TEXT = {
     description:
       'Every WASM, Python and C symbol of the Formulon API in one alphabetical table, with its counterparts on the other surfaces and a link to its reference section.',
     title: 'Symbol index',
-    lead: 'Every symbol of the three generated references in one alphabetical table. A row lists the JavaScript name, the Python name and the C function that do the same job, each linking to its section in the reference. A blank cell means the surface has no counterpart; a C function has a row of its own only when it is C-only. Rows are joined through the public-name ledger, so one operation is one row. The table is generated with the references from the same source revision.',
+    lead: 'Every symbol of the three generated references in one alphabetical table: the functions and methods, and the types, enums and constants they take and return. A row lists the JavaScript name, the Python name and the C name that do the same job or describe the same type, each linking to its place in the reference. A type links to its own row in the types table of its section. A blank cell means the surface has no counterpart; a C function or type has a row of its own only when it is C-only. Rows are joined through the public-name ledger, so one operation or one type is one row. The table is generated with the references from the same source revision.',
     columns: ['Symbol', 'JavaScript', 'Python', 'C', 'Description'],
     prefix: '/api'
   },
@@ -771,7 +1510,7 @@ const INDEX_TEXT = {
     description:
       'Formulon API の WASM・Python・C のシンボルを英字順の 1 つの表に並べ、他のサーフェスでの対応名と、リファレンスの該当の節へのリンクを載せた索引です。',
     title: 'シンボル索引',
-    lead: '生成される 3 つのリファレンスのシンボルを、英字順の 1 つの表にまとめています。1 行に、同じ働きをする JavaScript の名前、Python の名前、C の関数を並べ、それぞれリファレンスの該当の節にリンクしています。空欄は、そのサーフェスに対応するシンボルがないことを表し、C の関数が単独の行になるのは C 専用の場合だけです。行は公開名の台帳を通して結合するため、1 つの操作は 1 行になります。表はリファレンスと同じソースのリビジョンから生成します。',
+    lead: '生成される 3 つのリファレンスのシンボルを、英字順の 1 つの表にまとめています。関数とメソッドのほか、それらが受け取り、返す型、列挙型、定数も載せています。1 行に、同じ働きをする、または同じ型を表す JavaScript の名前、Python の名前、C の名前を並べ、それぞれリファレンスの該当箇所にリンクしています。型のリンク先は、その節の型の表にある、その型の行です。空欄は、そのサーフェスに対応するシンボルがないことを表し、C の関数や型が単独の行になるのは C 専用の場合だけです。行は公開名の台帳を通して結合するため、1 つの操作や 1 つの型は 1 行になります。表はリファレンスと同じソースのリビジョンから生成します。',
     columns: ['シンボル', 'JavaScript', 'Python', 'C', '説明'],
     prefix: '/ja/api'
   }
@@ -785,8 +1524,8 @@ function familyAnchors(surface, locale) {
   for (const line of fs.readFileSync(path.join(root, page), 'utf-8').split('\n')) {
     const id = line.match(/^#{2,6} .*\{#([\w-]+)\}\s*$/)
     if (id) heading = id[1]
-    const table = line.match(/<ApiReferenceTable\s+surface="\w+"\s+family="([\w-]+)"/)
-    if (table) anchors.set(table[1], heading)
+    const table = line.match(/<ApiReferenceTable\s+surface="\w+"\s+family="([\w-]+)"(\s+kind="types")?/)
+    if (table && !table[2]) anchors.set(table[1], heading)
   }
   return anchors
 }
@@ -816,7 +1555,7 @@ function parseLedger(commit) {
     const field = current && line.match(/^    (\w+): (.*?)\s*$/)
     if (!field) continue
     const [, key, value] = field
-    if (['kind', 'scope', 'namespace', 'c', 'js', 'py'].includes(key)) current[key] = value
+    if (['kind', 'scope', 'namespace', 'enum', 'c', 'js', 'py'].includes(key)) current[key] = value
     else if (key === 'surfaces') current.surfaces = value.replace(/[[\]\s]/g, '').split(',')
     else if (key === 'handle')
       current.handle = Object.fromEntries(
@@ -826,7 +1565,31 @@ function parseLedger(commit) {
         ])
       )
   }
-  return entries.filter((e) => ['op', 'list', 'factory', 'free'].includes(e.kind))
+  return entries.filter((e) => [...CALLABLE_KINDS, ...TYPE_KINDS].includes(e.kind))
+}
+
+const CALLABLE_KINDS = ['op', 'list', 'factory', 'free']
+// Ledger kinds that name a type; a `constant` that belongs to an enum is one of its members.
+const TYPE_KINDS = ['record', 'enum', 'typedef', 'constant']
+
+/** Tags every type with the id of the ledger entry that names it on its surface. */
+function joinTypeLedger(types, entries) {
+  const by = { wasm: new Map(), python: new Map(), c: new Map() }
+  for (const e of entries) {
+    if (!TYPE_KINDS.includes(e.kind) || e.enum) continue
+    if (e.js) by.wasm.set(e.js, e)
+    if (e.py) by.python.set(e.py, e)
+    if (e.c) by.c.set(e.c, e)
+  }
+  return Object.fromEntries(
+    Object.entries(types).map(([surface, list]) => [
+      surface,
+      list.map((t) => {
+        const entry = by[surface].get(t.name)
+        return entry ? { ...t, ledger: entry.id } : t
+      })
+    ])
+  )
 }
 
 /** The objects a ledger entry's JavaScript and Python members belong to; empty for a C-only scope. */
@@ -862,6 +1625,7 @@ function ledgerIndex(entries) {
     if (!map.has(key) || (e.c && !map.get(key).c)) map.set(key, e)
   }
   for (const e of entries) {
+    if (!CALLABLE_KINDS.includes(e.kind)) continue
     if (e.c) byC.set(e.c, e)
     if ((e.surfaces ?? []).every((x) => x === 'c')) continue
     for (const owner of ledgerOwners(e)) {
@@ -893,7 +1657,7 @@ function joinLedger(surfaces, entries) {
 function renderIndex(doc, locale) {
   const t = INDEX_TEXT[locale]
   const link = (surface, entry) => {
-    const anchor = anchors[surface].get(entry.family)
+    const anchor = entry.anchor ?? anchors[surface].get(entry.family)
     return `[\`${cell(entry.name)}\`](${t.prefix}/${surface}${anchor ? `#${anchor}` : ''})`
   }
   const anchors = Object.fromEntries(
@@ -920,6 +1684,33 @@ function renderIndex(doc, locale) {
     const row = rowOf(keyOf(e, `c:${e.name}`), e.name)
     row.c ??= e
     row.summary ||= e.summary
+  }
+  // A type links to its own row in the types table; the ledger joins the surfaces as for methods.
+  for (const surface of ['wasm', 'python', 'c']) {
+    for (const t of doc.types?.[surface] ?? []) {
+      const row = rowOf(keyOf(t, `type:${surface}:${t.name}`), t.name)
+      row[surface] ??= t
+      row.summary ||= t.summary
+    }
+  }
+  // One row per status code: the C macro and the `StatusCode` member of each binding with its value.
+  const statusOf = (surface, name) => doc.types?.[surface]?.find((t) => t.name === name)
+  const byValue = (type) => new Map((type?.members ?? []).map((m) => [m.value, m]))
+  const statusTypes = {
+    wasm: statusOf('wasm', 'StatusCode'),
+    python: statusOf('python', 'StatusCode'),
+    c: statusOf('c', 'fm_status_t')
+  }
+  const bindings = { wasm: byValue(statusTypes.wasm), python: byValue(statusTypes.python) }
+  for (const code of statusTypes.c?.members ?? []) {
+    const js = bindings.wasm.get(code.value)
+    const row = rowOf(`status:${code.value}`, js ? `StatusCode.${js.name}` : code.name)
+    row.c = { name: code.name, anchor: statusTypes.c.anchor }
+    for (const surface of ['wasm', 'python']) {
+      const m = bindings[surface].get(code.value)
+      if (m) row[surface] = { name: `StatusCode.${m.name}`, anchor: statusTypes[surface].anchor }
+    }
+    row.summary = `Status code ${code.value}.`
   }
   const lines = [
     '---',
@@ -983,6 +1774,11 @@ function runCheck(release) {
             surface,
             fresh.surfaces[surface],
             Array.isArray(committed.surfaces?.[surface]) ? committed.surfaces[surface] : []
+          ),
+          ...diffTypes(
+            surface,
+            fresh.types[surface],
+            Array.isArray(committed.types?.[surface]) ? committed.types[surface] : []
           )
         )
       }
@@ -1020,7 +1816,8 @@ function runCheck(release) {
     process.exit(1)
   }
   const counts = REQUIRED_SURFACES.map(
-    (surface) => `${surface} ${committed.surfaces[surface].length}`
+    (surface) =>
+      `${surface} ${committed.surfaces[surface].length} + ${committed.types[surface].length} types`
   )
   console.log(`API reference check passed (v${committed.version}: ${counts.join(', ')}).`)
 }
@@ -1053,7 +1850,9 @@ function runGenerate(ref) {
   fs.writeFileSync(OUT, json(doc))
   for (const locale of Object.keys(INDEX_PAGES))
     fs.writeFileSync(path.join(root, INDEX_PAGES[locale]), renderIndex(doc, locale))
-  const counts = Object.entries(doc.surfaces).map(([s, e]) => `${s} ${e.length}`)
+  const counts = Object.entries(doc.surfaces).map(
+    ([s, e]) => `${s} ${e.length} + ${doc.types[s].length} types`
+  )
   console.log(`Wrote ${path.relative(root, OUT)} (v${doc.version}: ${counts.join(', ')}).`)
 }
 

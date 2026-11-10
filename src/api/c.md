@@ -200,6 +200,8 @@ Row and column styles (`fm_sheet_set_column_xf_index()`, `fm_sheet_set_row_xf_in
 
 Every declaration in `formulon_c.h` that returns a pointer states its `Lifetime:` beside it. The tables below are generated from every `FM_API` declaration in `src/c_api/formulon_c.h`. A summary is the first sentence of the declaration's Doxygen comment; declarations grouped under one comment share its summary.
 
+Below each function table, a second table lists the types of that section: structs, enums, opaque handles, typedefs, callbacks and the public `FM_` macros. Expand a row to see a struct's fields with the comment above or beside each one, or an enum's constants with their values. The `FM_STATUS_*` codes of `formulon_status.h` are listed as the values of `fm_status_t` under [Error types](#error-types). Types that no section claims are under [Common types](#common-types).
+
 ::: info Reference source
 These tables are generated from the core source for documentation target {{ reference.version }}. The <a :href="`https://github.com/libraz/formulon/commit/${reference.source.commit}`">source commit</a> is pinned so WASM, Python, and C declarations describe the same revision. Demos use published packages and display their runtime version separately.
 :::
@@ -208,21 +210,31 @@ These tables are generated from the core source for documentation target {{ refe
 
 <ApiReferenceTable surface="c" family="library" />
 
+<ApiReferenceTable surface="c" family="library" kind="types" />
+
 ### Workbook lifecycle and I/O {#lifecycle}
 
 <ApiReferenceTable surface="c" family="lifecycle" />
+
+<ApiReferenceTable surface="c" family="lifecycle" kind="types" />
 
 ### Sheets and structure {#sheets}
 
 <ApiReferenceTable surface="c" family="sheets" />
 
+<ApiReferenceTable surface="c" family="sheets" kind="types" />
+
 ### Cells {#cells}
 
 <ApiReferenceTable surface="c" family="cells" />
 
+<ApiReferenceTable surface="c" family="cells" kind="types" />
+
 ### Recalculation {#calculation}
 
 <ApiReferenceTable surface="c" family="calculation" />
+
+<ApiReferenceTable surface="c" family="calculation" kind="types" />
 
 ### Read-only evaluation {#evaluation}
 
@@ -232,37 +244,55 @@ These tables are generated from the core source for documentation target {{ refe
 
 <ApiReferenceTable surface="c" family="profiles" />
 
+<ApiReferenceTable surface="c" family="profiles" kind="types" />
+
 ### Defined names {#names}
 
 <ApiReferenceTable surface="c" family="names" />
+
+<ApiReferenceTable surface="c" family="names" kind="types" />
 
 ### Tables {#tables}
 
 <ApiReferenceTable surface="c" family="tables" />
 
+<ApiReferenceTable surface="c" family="tables" kind="types" />
+
 ### Dependencies, spills and external links {#dependencies}
 
 <ApiReferenceTable surface="c" family="dependencies" />
+
+<ApiReferenceTable surface="c" family="dependencies" kind="types" />
 
 ### Sheet view and protection {#view}
 
 <ApiReferenceTable surface="c" family="view" />
 
+<ApiReferenceTable surface="c" family="view" kind="types" />
+
 ### Rows, columns and geometry {#rows-columns}
 
 <ApiReferenceTable surface="c" family="rows-columns" />
+
+<ApiReferenceTable surface="c" family="rows-columns" kind="types" />
 
 ### Display text {#display}
 
 <ApiReferenceTable surface="c" family="display" />
 
+<ApiReferenceTable surface="c" family="display" kind="types" />
+
 ### Styles {#styles}
 
 <ApiReferenceTable surface="c" family="styles" />
 
+<ApiReferenceTable surface="c" family="styles" kind="types" />
+
 ### Themes and colors {#themes}
 
 <ApiReferenceTable surface="c" family="themes" />
+
+<ApiReferenceTable surface="c" family="themes" kind="types" />
 
 ### Merges {#merges}
 
@@ -272,41 +302,73 @@ These tables are generated from the core source for documentation target {{ refe
 
 <ApiReferenceTable surface="c" family="comments-links" />
 
+<ApiReferenceTable surface="c" family="comments-links" kind="types" />
+
 ### Threaded comments and persons {#threaded-comments}
 
 <ApiReferenceTable surface="c" family="threaded-comments" />
+
+<ApiReferenceTable surface="c" family="threaded-comments" kind="types" />
 
 ### AutoFilter {#filters}
 
 <ApiReferenceTable surface="c" family="filters" />
 
+<ApiReferenceTable surface="c" family="filters" kind="types" />
+
 ### Data validation {#validation}
 
 <ApiReferenceTable surface="c" family="validation" />
+
+<ApiReferenceTable surface="c" family="validation" kind="types" />
 
 ### Conditional formats {#conditional-formats}
 
 <ApiReferenceTable surface="c" family="conditional-formats" />
 
+<ApiReferenceTable surface="c" family="conditional-formats" kind="types" />
+
 ### Images and drawings {#images}
 
 <ApiReferenceTable surface="c" family="images" />
+
+<ApiReferenceTable surface="c" family="images" kind="types" />
 
 ### Charts {#charts}
 
 <ApiReferenceTable surface="c" family="charts" />
 
+<ApiReferenceTable surface="c" family="charts" kind="types" />
+
 ### Print settings and pagination {#print}
 
 <ApiReferenceTable surface="c" family="print" />
+
+<ApiReferenceTable surface="c" family="print" kind="types" />
 
 ### PivotTables {#pivots}
 
 <ApiReferenceTable surface="c" family="pivots" />
 
+<ApiReferenceTable surface="c" family="pivots" kind="types" />
+
 ### Pivot caches {#pivot-caches}
 
 <ApiReferenceTable surface="c" family="pivot-caches" />
+
+<ApiReferenceTable surface="c" family="pivot-caches" kind="types" />
+
+### Error types {#error-types}
+
+Status codes, error classes, parse-error positions and the cell-error ordinals. What each status means is on [Error model](/compatibility/errors).
+
+<ApiReferenceTable surface="c" family="errors" kind="types" />
+
+### Common types {#common-types}
+
+Types that several sections use: values, cell addresses and rectangles, and sheet references.
+
+<ApiReferenceTable surface="c" family="common-types" kind="types" />
 
 ## Where to go next
 

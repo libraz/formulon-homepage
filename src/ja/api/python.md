@@ -43,7 +43,7 @@ Python ABI タグ・プラットフォームタグ・ネイティブコードの
 
 ## Workbook クラス
 
-```python
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
@@ -67,15 +67,16 @@ with Workbook.create_default() as wb:
 
 シートの操作はシート引数を取りません。行と列は 0 始まりです。セルを引数に取るメソッドは、`(row, col)` と A1 文字列のどちらでも受け取ります。
 
-```python
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
-    ws = wb[0]  # インデックスで指定。wb["Sheet1"] や wb.sheet("Sheet1") でも取得できます
+    ws = wb[0]  # by index; wb["Sheet1"] and wb.sheet("Sheet1") also work
     ws.set_value("A1", 2)
     ws.set_value("A2", 3)
     ws.set_formula("A3", "=SUM(A1:A2)")
     print(ws["A3"], ws[2, 0], ws.name, ws.index)  # 5.0 5.0 Sheet1 0
+    print(wb["sheet1"] is ws)  # True
 ```
 
 `wb[key]` と `wb.sheet(key)` は、シート名（大文字小文字を区別しない）、0 始まりのインデックス、`Sheet` のいずれかを受け取ります。`len(wb)` はシート数、`ref in wb` はシートの有無を返し、ワークブックを反復するとシート順にハンドルが得られます。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb[0] is wb["Sheet1"]` が成り立ちます。ハンドルは `add_sheet`、`copy_sheet`、`Sheet.move`、`Sheet.rename`、`remove_sheet` の後も同じシートを指し続けます。`remove_sheet` の後は、そのハンドルのすべての操作が `NotFoundError` を送出し、`close()` の後はすべての操作が `WorkbookClosedError` を送出します。`ws["A1"]` と `ws[row, col]` はセルのネイティブ値を返し、`ws["A1"] = value` と `ws[row, col] = value` は `set_value` と同じ規則で書き込みます。範囲のキー（`ws["A1:B2"]`）はブロックを行のリストとして読み書きします。整数やスライスのキーは `TypeError` です。 名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID です。`Budget` と `BUDGET` は衝突し（`AlreadyExistsError`）、`=ä` は名前 `Ä` に解決され、構造化参照とテーブルの列名も同じ規則で比較されます。GUID の ID は大文字小文字のどちらでも受け付け、大文字で保存します。
@@ -86,7 +87,7 @@ with Workbook.create_default() as wb:
 
 `ws.get_values(range)` はブロックの行をネイティブ値のリストのリストで返し、空のセルは `None`、スピルした値も含みます。4,194,304 セルを超える範囲は `InvalidArgumentError` です。`ws.get_typed_values(range)` は同じブロックをタグ付きの `Value` で返します。`ws.set_values(a1, values)`（または `set_values(row, col, values)`）は、長方形の行の並びを `set_value` と同じ規則で書き込みます。先頭が `=` の文字列の扱いは [数式とテキスト](#formulas-text) にあります。最初のセルを書く前に、すべての要素と形を検証します。エンジン自身が途中で拒否した書き込みでは、それまでに書いたセルが残ります。`ws.list_cells(range=None)` は、値を持つセルだけを `RangeCell` レコード（`row`、`col`、`formula`、`value`（ネイティブ値）、`kind`）で返します。`ws.get_used_range()` は値か数式を持つセルの外接矩形 `CellRect` を返し（なければ `None`）、`ws.iter_rows(range=None)` は範囲（既定は使用範囲）の行をネイティブ値のリストとして順に返します。
 
-```python
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
@@ -100,13 +101,13 @@ with Workbook.create_default() as wb:
 
 `set_value`、`set_values`、`ws[...] =` に渡した `=` で始まる文字列は、`set_formula` と同じ経路・同じ失敗で数式として入力されます。`=` だけの文字列は構文エラーで、`+`、`-`、`@`、全角の `＝` で始まる文字列は通常のテキストです。信頼できない文字列は `ws.set_text(cell, text)` に渡します。常にテキストとして保存します。
 
-```python
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    ws["A1"] = "=1+1"  # 数式
-    ws.set_text("A2", "=1+1")  # テキスト "=1+1"
+    ws["A1"] = "=1+1"  # formula
+    ws.set_text("A2", "=1+1")  # the text "=1+1"
     print(ws["A1"], ws["A2"])  # 2.0 =1+1
 ```
 
@@ -114,13 +115,14 @@ with Workbook.create_default() as wb:
 
 `ws.set_value(cell, value)` は `datetime.date`、`datetime.datetime`（naive はローカルの時刻表示として読みます）、`datetime.time` を受け取り、ワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには日付の書式（日付、日時、時刻）も付きます。`ws.get_date(cell)` は数値のセルを `datetime.datetime` として読み戻し、空のセルは `None`、数値でないセルは `InvalidArgumentError` です。日付を入れたセルを `ws[...]` で読むと、シリアル値の `float` が返ります。`wb.set_pinned_now`、`evaluate_cf_range(today=)`、`set_field_date_group` のグループ境界、ピボットキャッシュの値設定も naive な `datetime` と `date` を同じように受け取り（タイムゾーン付きの `datetime` はどのスロットでも `ValueError`）、日時の読み取りは naive な `datetime` を返します。
 
-```python
+```python run [Python]
 import datetime
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1"] = datetime.datetime(2026, 1, 2, 12, 30)
+    print(ws["A1"])  # 46024.520833333336
     print(ws.get_date("A1"))  # 2026-01-02 12:30:00
 ```
 
@@ -128,7 +130,7 @@ with Workbook.create_default() as wb:
 
 色の入力は `ColorInput` で、`"#RRGGBB"` または `"#AARRGGBB"` の文字列か `Color` です。読み取りは `kind`（`ColorKind`）、`argb`（AARRGGBB の整数）、`theme`、`tint`、`indexed` を持つ `Color` を返し、テーマ色やインデックス色は `wb.resolve_color` で実色にします。`ws.get_tab_color()` はタブの `Color` か `None` を返し、`ws.set_tab_color(color)` は `ColorInput` を受け取り、`None` で色を外します。
 
-```python
+```python run [Python]
 from formulon import Workbook, ColorKind
 
 with Workbook.create_default() as wb:
@@ -144,7 +146,7 @@ with Workbook.create_default() as wb:
 
 読み込んだファイルでは数式が再計算待ちとして扱われるため、最初の読み取りか `save` で再計算されます。ファイルに保存された値を読むには、`load` の直後に `wb.set_calc_mode(CalcMode.MANUAL)` を呼び、変更せずに保存するには `wb.set_calc_on_save(False)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalc_viewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
 
-```python
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
@@ -160,8 +162,15 @@ with Workbook.create_default() as wb:
 
 部分更新は、既定値が `UNCHANGED` のキーワード専用引数で行います。省略した引数は値を保ち、`None` は消去できるものを消去します。この形のメソッドは `ws.update_view`、`ws.update_cell_format`、`ws.update_page_setup`、`ws.update_page_margins`、`ws.update_print_options`、`ws.update_header_footer`、`ws.update_format_defaults`、`wb.update_iterative`、`wb.update_table_style_defaults`、`pivot.update_field`、`pivot.update_field_item`、`pivot.update_options`、`pivot.update_style_options`、`cache.update_options`、`chart.update_legend`、`chart.update_display`、`table.update`、`ws.update_sparkline_group`、`ws.update_protected_range`、`shape.update`、`slicer.update` です。`font` や `fill` のようなグループ引数は、パッチのマッピングか、対応する getter が返すレコードです。未知のキーは `TypeError` になります。背景の規則は [API の規約](/ja/guides/api-conventions) にあります。
 
-```python
-ws.update_view(zoom_pct=125, show_grid_lines=False)  # ほかのビューのフィールドは値を保ちます
+```python run [Python]
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.update_view(zoom_pct=125, show_grid_lines=False, freeze_cols=2)
+    ws.update_view(freeze_rows=1)
+    view = ws.get_view()
+    print(view.zoom_pct, view.show_grid_lines, view.freeze_rows, view.freeze_cols)  # 125 False 1 2
 ```
 
 コレクションは `list_*` メソッド 1 つで読み、毎回新しいリストを返します。`list_fonts()`、`list_fills()`、`list_borders()`、`list_cell_xfs()`、`list_cell_style_xfs()`、`list_dxfs()`、`ws.list_pivots()`（ハンドル）、`pivot.list_field_items(field)`、`cache.list_fields()`、`cache.list_field_shared_items(field)`、`ws.list_cells()` です。件数とインデックスの組はなく、残るのは `cache.get_record_count` だけです。
@@ -172,21 +181,21 @@ ws.update_view(zoom_pct=125, show_grid_lines=False)  # ほかのビューのフ�
 
 プロファイルと数式テキストのヘルパーは、ワークブックに依存しないモジュール関数で、完全なプロファイル ID を受け取ります。
 
-```python
+```python run [Python]
 import formulon
 
 profile = "mac-365-de_DE"
 shown = formulon.localize_formula("=SUM(1.5,TRUE)", profile)
 stored = formulon.canonicalize_formula(shown, profile)
 facts = formulon.get_locale_facts(profile)
-print(shown, stored, facts.decimal_separator, facts.true_name)
+print(shown, stored, facts.decimal_separator, facts.true_name)  # =SUMME(1,5;WAHR) =SUM(1.5,TRUE) , WAHR
 ```
 
 `localize_function_name()` / `canonicalize_function_name()` は 1 つの関数名を変換します。`localize_formula()` は関数名、リスト / 配列区切り、小数点、真偽値名、エラー名を変換し、文字列、引用符付きシート名、外部修飾子、構造化参照の角括弧を保持します。`canonicalize_formula()` はこの変換を戻します。これらのヘルパーは数値のロケールコードではなく完全なプロファイル ID を使い、数式の設定は行いませんが、先に文法を検査します。解析できない数式は `FormulaSyntaxError` を送出し、`parse_error` の UTF-16 オフセットは渡したテキストを指します。プロファイルのカタログは 28 個です。ロケール情報は、すべての `mac-*` と `win-365-ja_JP` で実測値、残り 13 個の Windows プロファイルでは推定値を使います。`LocaleFacts.collation_measured` は別のフラグで、`mac-*` プロファイルだけが true です。ワークブック自体のプロファイルは `wb.get_profile_id()` と `wb.set_profile_id(id)` で読み取り・設定します。`ProfileId` 型が 28 個の ID を列挙します。
 
 `formulon.compare_text(a, b, strength, profile_id)` は `-1`、`0`、`1` のいずれかを返します。`formulon.get_collation_classes(values, strength, profile_id)` は `CollationClasses(class_ids, class_count)` を返します。ID は `Value` ごとに 1 つの連番で、SORT の昇順に並び、その呼び出しの中でだけ意味を持ちます。各 `CollationStrength` の畳み込みとクラスの規則は [テキスト照合](/ja/compatibility/text-collation) にあります。
 
-```python
+```python run [Python]
 import formulon
 from formulon import CollationStrength, Value, ValueKind
 
@@ -194,12 +203,14 @@ profile = "mac-365-en_US"
 order = formulon.compare_text("a", "b", CollationStrength.COMPARE, profile)
 values = [Value(kind=ValueKind.TEXT, text="A"), Value(kind=ValueKind.TEXT, text="a")]
 classes = formulon.get_collation_classes(values, CollationStrength.DYNAMIC, profile)
-print(order, classes.class_ids, classes.class_count)
+print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 ```
 
 ## 関数とメソッド {#functions-and-methods}
 
 パッケージの Python ソース（`formulon/__init__.py`、`workbook.py`、`sheet.py`、`table.py`、`pivot.py`、`pivot_cache.py`、`drawing.py`、`metadata.py`）から生成した一覧です。シグネチャは型注釈付きの `def` から、説明は docstring から取得しています。`formulon.` で始まる名前はモジュール関数、`Workbook.` で始まる名前はクラスメソッドまたは静的メソッド、`wb.` で始まる名前は `Workbook` のインスタンスメソッド、`ws.` で始まる名前は `Sheet` のインスタンスメソッド、`table.`、`pivot.`、`cache.`、`drawing.`、`picture.`、`chart.`、`shape.`、`slicer.` で始まる名前はそれぞれのハンドルクラスのメンバーです。`closed`、`workbook`、`index`、`name` はプロパティです。オーバーロードのある関数は、オーバーロードごとに 1 行ずつ載せています。説明列は docstring の最初の 1 文です。オーバーロードや setter に固有の docstring がなければ、そのオーバーロードか対応する getter の説明を使います。`wb.ooxml` と `ws.ooxml` のメンバーは [パーツ単位のメンバー](#ooxml) にあります。`Workbook` はコンテキストマネージャーでもあり、`with` ブロックを抜けると `close()` が呼ばれます。
+
+各節のメソッドの表の下にある 2 つ目の表は、その節に属するエクスポートされた型の一覧です。データクラス、`TypedDict`、列挙型、例外クラス、型エイリアス、定数を載せています。`__all__` の各名前を定義しているモジュールから読み取ります。行を開くと、レコードのフィールドが型注釈、既定値、直前の `#:` コメントとともに表示され、列挙型ならメンバーとその値が表示されます。非公開の基底クラスを継承するデータクラスは、基底クラスのフィールドを先に並べます。`Workbook`、`Sheet` と各ハンドルクラスにも行がありますが、メンバーは上のメソッドの表に載っています。どの節にも属さない型は [共通の型](#common-types) にあります。
 
 ::: info 参照元
 この一覧は、ドキュメント対象 {{ reference.version }} のコアソースから生成しています。<a :href="`https://github.com/libraz/formulon/commit/${reference.source.commit}`">取得元のコミット</a>を固定し、WASM・Python・C の宣言を同じリビジョンで照合しています。デモは公開済みパッケージを使い、実行バージョンを別に表示します。
@@ -209,21 +220,31 @@ print(order, classes.class_ids, classes.class_count)
 
 <ApiReferenceTable surface="python" family="library" />
 
+<ApiReferenceTable surface="python" family="library" kind="types" />
+
 ### ワークブックのライフサイクルと入出力 {#lifecycle}
 
 <ApiReferenceTable surface="python" family="lifecycle" />
+
+<ApiReferenceTable surface="python" family="lifecycle" kind="types" />
 
 ### シートと構造 {#sheets}
 
 <ApiReferenceTable surface="python" family="sheets" />
 
+<ApiReferenceTable surface="python" family="sheets" kind="types" />
+
 ### セル {#cells}
 
 <ApiReferenceTable surface="python" family="cells" />
 
+<ApiReferenceTable surface="python" family="cells" kind="types" />
+
 ### 再計算 {#calculation}
 
 <ApiReferenceTable surface="python" family="calculation" />
+
+<ApiReferenceTable surface="python" family="calculation" kind="types" />
 
 ### 読み取り専用の評価 {#evaluation}
 
@@ -233,37 +254,55 @@ print(order, classes.class_ids, classes.class_count)
 
 <ApiReferenceTable surface="python" family="profiles" />
 
+<ApiReferenceTable surface="python" family="profiles" kind="types" />
+
 ### 定義名 {#names}
 
 <ApiReferenceTable surface="python" family="names" />
+
+<ApiReferenceTable surface="python" family="names" kind="types" />
 
 ### テーブル {#tables}
 
 <ApiReferenceTable surface="python" family="tables" />
 
+<ApiReferenceTable surface="python" family="tables" kind="types" />
+
 ### 依存関係、スピル、外部リンク {#dependencies}
 
 <ApiReferenceTable surface="python" family="dependencies" />
+
+<ApiReferenceTable surface="python" family="dependencies" kind="types" />
 
 ### シートの表示と保護 {#view}
 
 <ApiReferenceTable surface="python" family="view" />
 
+<ApiReferenceTable surface="python" family="view" kind="types" />
+
 ### 行、列、ジオメトリ {#rows-columns}
 
 <ApiReferenceTable surface="python" family="rows-columns" />
+
+<ApiReferenceTable surface="python" family="rows-columns" kind="types" />
 
 ### 表示テキスト {#display}
 
 <ApiReferenceTable surface="python" family="display" />
 
+<ApiReferenceTable surface="python" family="display" kind="types" />
+
 ### スタイル {#styles}
 
 <ApiReferenceTable surface="python" family="styles" />
 
+<ApiReferenceTable surface="python" family="styles" kind="types" />
+
 ### テーマと色 {#themes}
 
 <ApiReferenceTable surface="python" family="themes" />
+
+<ApiReferenceTable surface="python" family="themes" kind="types" />
 
 ### セルの結合 {#merges}
 
@@ -273,41 +312,61 @@ print(order, classes.class_ids, classes.class_count)
 
 <ApiReferenceTable surface="python" family="comments-links" />
 
+<ApiReferenceTable surface="python" family="comments-links" kind="types" />
+
 ### スレッド形式のコメントと人物 {#threaded-comments}
 
 <ApiReferenceTable surface="python" family="threaded-comments" />
+
+<ApiReferenceTable surface="python" family="threaded-comments" kind="types" />
 
 ### オートフィルター {#filters}
 
 <ApiReferenceTable surface="python" family="filters" />
 
+<ApiReferenceTable surface="python" family="filters" kind="types" />
+
 ### データの入力規則 {#validation}
 
 <ApiReferenceTable surface="python" family="validation" />
+
+<ApiReferenceTable surface="python" family="validation" kind="types" />
 
 ### 条件付き書式 {#conditional-formats}
 
 <ApiReferenceTable surface="python" family="conditional-formats" />
 
+<ApiReferenceTable surface="python" family="conditional-formats" kind="types" />
+
 ### 画像と描画オブジェクト {#images}
 
 <ApiReferenceTable surface="python" family="images" />
+
+<ApiReferenceTable surface="python" family="images" kind="types" />
 
 ### グラフ {#charts}
 
 <ApiReferenceTable surface="python" family="charts" />
 
+<ApiReferenceTable surface="python" family="charts" kind="types" />
+
 ### 印刷設定とページ分割 {#print}
 
 <ApiReferenceTable surface="python" family="print" />
+
+<ApiReferenceTable surface="python" family="print" kind="types" />
 
 ### ピボットテーブル {#pivots}
 
 <ApiReferenceTable surface="python" family="pivots" />
 
+<ApiReferenceTable surface="python" family="pivots" kind="types" />
+
 ### ピボットキャッシュ {#pivot-caches}
 
 <ApiReferenceTable surface="python" family="pivot-caches" />
+
+<ApiReferenceTable surface="python" family="pivot-caches" kind="types" />
 
 
 ### パーツ単位のメンバー {#ooxml}
@@ -319,6 +378,8 @@ print(order, classes.class_ids, classes.class_count)
 
 <ApiReferenceTable surface="python" family="ooxml" />
 
+<ApiReferenceTable surface="python" family="ooxml" kind="types" />
+
 ### ハンドルクラス {#handle-classes}
 
 テーブル、ピボットテーブル、ピボットキャッシュ、描画オブジェクトは、他のオブジェクトが追加・削除されても自分の対象に付いたままのハンドルです。親には `add_*`、`remove_*`、`list_*` と取得用のメソッドが残り、`add_*` はどれもハンドルを返します。以下の名前は、そのクラスを普通に代入する変数名で始まります。`Picture`、`Chart`、`Shape`、`Slicer` は `Drawing` のメンバーも持ち、メンバーは `Drawing` の下に 1 度だけ載せています。
@@ -327,17 +388,25 @@ print(order, classes.class_ids, classes.class_count)
 
 <ApiReferenceTable surface="python" family="table" />
 
+<ApiReferenceTable surface="python" family="table" kind="types" />
+
 #### Pivot {#pivot-handle}
 
 <ApiReferenceTable surface="python" family="pivot" />
+
+<ApiReferenceTable surface="python" family="pivot" kind="types" />
 
 #### PivotCache {#pivot-cache-handle}
 
 <ApiReferenceTable surface="python" family="pivot-cache" />
 
+<ApiReferenceTable surface="python" family="pivot-cache" kind="types" />
+
 #### Drawing {#drawing-handle}
 
 <ApiReferenceTable surface="python" family="drawing" />
+
+<ApiReferenceTable surface="python" family="drawing" kind="types" />
 
 #### Picture {#picture-handle}
 
@@ -345,11 +414,15 @@ print(order, classes.class_ids, classes.class_count)
 
 <ApiReferenceTable surface="python" family="picture" />
 
+<ApiReferenceTable surface="python" family="picture" kind="types" />
+
 #### Chart {#chart-handle}
 
 `Drawing` のメンバーも持ちます。
 
 <ApiReferenceTable surface="python" family="chart" />
+
+<ApiReferenceTable surface="python" family="chart" kind="types" />
 
 #### Shape {#shape-handle}
 
@@ -357,11 +430,27 @@ print(order, classes.class_ids, classes.class_count)
 
 <ApiReferenceTable surface="python" family="shape" />
 
+<ApiReferenceTable surface="python" family="shape" kind="types" />
+
 #### Slicer {#slicer-handle}
 
 `Drawing` のメンバーも持ちます。
 
 <ApiReferenceTable surface="python" family="slicer" />
+
+<ApiReferenceTable surface="python" family="slicer" kind="types" />
+
+### エラーの型 {#error-types}
+
+ステータスコード、エラークラス、構文エラーの位置、セルエラーの序数です。各ステータスの意味は [エラーモデル](/ja/compatibility/errors) にあります。
+
+<ApiReferenceTable surface="python" family="errors" kind="types" />
+
+### 共通の型 {#common-types}
+
+複数の節で使う型です。値、セルのアドレスと矩形、シートの参照などがあります。
+
+<ApiReferenceTable surface="python" family="common-types" kind="types" />
 
 ## メソッドの補足
 
@@ -436,14 +525,15 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 |  | `skipped_feature_count` | 参照が使えず読み飛ばした OOXML の表示オーバーレイ項目。 |
 |  | `unknown_content_type_count` | コンテンツタイプを認識できなかった OOXML のワークブックパーツ。 |
 
-```python
+```python run [Python]
 from formulon import Workbook, WorkbookFormat
 
 with Workbook.create_default() as wb:
+    wb[0]["A1"] = "=SUM(1,2)"
     saved = wb.save_with_diagnostics(format=WorkbookFormat.XLSB)
-    print(len(saved.bytes), saved.downgraded_formula_count)
+    print(saved.bytes[:2], saved.downgraded_formula_count)  # b'PK' 0
     with Workbook.load(saved.bytes) as loaded:
-        print(loaded.get_diagnostics().undecoded_formula_count)
+        print(loaded[0]["A1"], loaded.get_diagnostics().undecoded_formula_count)  # 3.0 0
 ```
 
 `dropped_part_count` と `dropped_relationship_count` は 1 つのパーツの破棄で両方が増えることがあります。失われたオブジェクトの総数として足し合わせないでください。
@@ -454,15 +544,19 @@ with Workbook.create_default() as wb:
 
 ワークブックの時計を固定していないと、`NOW()`、`TODAY()`、ピボットの相対期間フィルターはホストの時計を読みます。再計算の中で結果をそろえたいとき、またホストをまたいで再現したいときは、ワークブックを 1 つのローカル日時に固定します。
 
-```python
+```python run [Python]
 import datetime
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_formula("A1", '=TEXT(NOW(),"yyyy-mm-dd hh:mm")')
     wb.set_pinned_now(datetime.datetime(2026, 8, 19, 12, 0, 0))
     print(wb.get_pinned_now())  # 2026-08-19 12:00:00
     wb.recalc()
-    wb.set_pinned_now(None)  # ホストの時計に戻す
+    print(ws["A1"])  # 2026-08-19 12:00
+    wb.set_pinned_now(None)  # follow the host clock again
+    print(wb.get_pinned_now())  # None
 ```
 
 `get_pinned_now()` は、タイムゾーンなしの `datetime.datetime` を返し、ワークブックがホストの時計に従っているときは `None` を返します。`set_pinned_now()` は `datetime.datetime` か `datetime.date`（0 時）を受け取ります。naive な `datetime` はローカルの時刻表示として読み、タイムゾーン付きの値は `ValueError`、それ以外の型は `TypeError` になります。`year` を 1900〜9999 として検証し、範囲外は `InvalidArgumentError` を送出します。秒未満は切り捨てます。値はタイムスタンプではなくローカルの時刻表示なので、タイムゾーンの解釈はありません。固定や解除をしてもキャッシュ済みの数式の値は再計算されないため、明示的に `recalc()` を呼んでください。固定はワークブックのモデル状態で、ファイルの状態ではありません。保存しても記録されず、読み込み直したワークブックは固定されていません。
@@ -473,7 +567,7 @@ with Workbook.create_default() as wb:
 
 `ExcelError` は `code`（`ErrorCode`）を持ち、`str()` は `#DIV/0!` のような en-US の表記を返します。`ws.set_value` と `ws[...] =` は `ExcelError` をセルエラーとして書き戻します。
 
-```python
+```python run [Python]
 import formulon
 from formulon import ExcelError
 
@@ -484,7 +578,7 @@ if isinstance(v, ExcelError):
 
 タグ付きの読み取りは、ネイティブ値では失われる区別（テキストのセルと数値のセル、範囲内の空白とゼロ）を保ちます。`get_typed_value`、`get_typed_values`、`evaluate_typed_formula`、`evaluate_typed_formula_array` です。`Value` は `kind`（`ValueKind`）と、その種類が持つ 1 つのペイロードを持ちます。
 
-```python
+```python run [Python]
 import formulon
 from formulon import ValueKind
 
@@ -512,7 +606,7 @@ elif value.kind is ValueKind.ERROR:
 
 `FormulaSyntaxError` は失敗した位置を持ちます。`parse_error` は `code`（`ParseErrorCode`）、`start`、`end`、`line`、`column` を持つ `ParseError` で。エンジンが位置を記録しなかった場合は `None` です。`start` と `end` は渡したテキストの UTF-16 オフセット（`end` は含まない）、`line` と `column` は 1 始まりです。数式をどこから入力しても同じエラーになります。セル、`=` で始まる文字列、アドホックな評価、定義名、条件付き書式や入力規則の数式、テーブル列の数式、ピボットの集計フィールド、`parse_reference` が対象です。`#NAME?` は、構文が正しく未知の名前を含む数式にだけ使われます。
 
-```python
+```python run [Python]
 import formulon
 from formulon import Workbook, FormulaSyntaxError
 
@@ -526,17 +620,23 @@ with Workbook.create_default() as wb:
 
 整数引数はエンジンを呼ぶ前に検査します。`float` と `bool` は `TypeError`、負のシートまたはコレクションの位置は `IndexOutOfRangeError`、負の座標（行・列）や数量（個数・長さ）は `InvalidArgumentError`、C ABI の引数の幅を超える整数は `ValueError` です。パックされる整数引数も同じ規則で検査します。Excel のセルエラーは例外ではなく値です。
 
-```python
-import formulon
+```python run [Python]
 from formulon import Workbook, ExcelError, FormulonError
 
-try:
-    with Workbook.load(blob) as wb:
-        v = wb[0]["A1"]
-        if isinstance(v, ExcelError):
-            print("cell error", v)
-except FormulonError as e:
-    print("host failure", e)
+with Workbook.create_default() as source:
+    source[0].set_formula("A1", "=1/0")
+    saved = source.save()
+
+for blob in (saved, b""):
+    try:
+        with Workbook.load(blob) as wb:
+            v = wb[0]["A1"]
+            if isinstance(v, ExcelError):
+                print("cell error", v)
+    except FormulonError as e:
+        print("host failure", e)
+# cell error #DIV/0!
+# host failure [INVALID_ARGUMENT] Workbook.load bytes must not be empty
 ```
 
 ## 次に読むもの
