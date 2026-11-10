@@ -71,7 +71,7 @@ The C layer exposes the same model through `fm_sheet_paginate` and the `fm_pagin
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { GeometryMode } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -85,7 +85,7 @@ const pages = ws.getPagination()
 console.log(text.text, rect.widthPt, theme.colors.length, pages.pageCount) // 123.45 48 12 1
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import CellRect, GeometryMode, Workbook
 
 with Workbook.create_default() as wb:

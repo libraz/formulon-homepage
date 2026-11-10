@@ -8,7 +8,7 @@ description: セルのメモ、スレッド形式のコメント、画像、図�
 
 ## スレッド形式のコメントと人物
 
-`ws.listThreadedComments()` はファイル内の順序で平坦化したリストを返します（`ws.listThreadedComments('B2')` や `(row, col)` はそのセルのスレッドだけを返し、なければ `[]` です。Python は `list_threaded_comments(cell=None)`）。各スレッドの開始コメントの直後に返信が並びます。`ThreadedComment` は `id`（波括弧付きの GUID 文字列）、アンカー `cell`（0 始まりの `CellAddress`）、`personId`、`created` の時刻（`CivilTime`。Python は `datetime`。ファイルに値がない場合と解析できない場合は `null` で、100 分の 1 秒は切り捨てられます）、`text`、`parentId`（開始コメントでは空）、`done` の解決状態、UTF-16 単位の `mentions` の範囲を持ちます。`wb.listPeople()` はワークブックの人物リストを読み取り、`wb.addPerson(person)` で人物を追加します（`id` と `displayName` が必須で、`userId` と `providerId` の既定は `""` です）。`ws.addThreadedComment(comment)` は、`created` に `CivilTime`（UTC として読みます）、`Date`（UTC の年月日時分秒として読みます）、`null`（固定した時計、なければ現在時刻）を、`cell` に `CellAddress` か A1 形式のセル（省略すると A1）を渡せます。Python は aware な `datetime` を UTC に変換し、naive な `datetime` と `date` は UTC として読みます。`parentId` が空か省略なら `cell` にスレッドを開始し、それ以外なら `cell` を無視して返信を追加します。`ws.updateThreadedComment(id, patch)` は `text`、`mentions`、解決状態（`done`。スレッドの開始コメントにだけ指定できます）を変更し、`ws.removeThreadedComment(id)` はコメントを削除します。開始コメントを削除するとスレッド全体を削除します。コメントやメンションが参照している人物を `wb.removePerson(id)` で削除すると `StatusCode.InvalidArgument` が、存在しない ID では `StatusCode.NotFound` が投げられます。
+`ws.listThreadedComments()` はファイル内の順序で平坦化したリストを返します（`ws.listThreadedComments('B2')` や `(row, col)` はそのセルのスレッドだけを返し、なければ `[]` です。Python は `list_threaded_comments(cell=None)`）。各スレッドの開始コメントの直後に返信が並びます。`ThreadedComment` は `id`（波括弧付きの GUID 文字列）、アンカー `cell`（0 始まりの `CellAddress`）、`personId`、`created` の時刻（`CivilTime`。Python は `datetime`。ファイルに値がない場合と解析できない場合は `null` で、100 分の 1 秒は切り捨てられます）、`text`、`parentId`（開始コメントでは空）、`done` の解決状態、`mentions` の範囲（JavaScript では UTF-16 コード単位、Python ではコードポイント）を持ちます。`wb.listPeople()` はワークブックの人物リストを読み取り、`wb.addPerson(person)` で人物を追加します（`id` と `displayName` が必須で、`userId` と `providerId` の既定は `""` です）。`ws.addThreadedComment(comment)` は、`created` に `CivilTime`（UTC として読みます）、`Date`（UTC の年月日時分秒として読みます）、`null`（固定した時計、なければ現在時刻）を、`cell` に `CellAddress` か A1 形式のセル（省略すると A1）を渡せます。Python は aware な `datetime` を UTC に変換し、naive な `datetime` と `date` は UTC として読みます。`parentId` が空か省略なら `cell` にスレッドを開始し、それ以外なら `cell` を無視して返信を追加します。`ws.updateThreadedComment(id, patch)` は `text`、`mentions`、解決状態（`done`。スレッドの開始コメントにだけ指定できます）を変更し、`ws.removeThreadedComment(id)` はコメントを削除します。開始コメントを削除するとスレッド全体を削除します。コメントやメンションが参照している人物を `wb.removePerson(id)` で削除すると `StatusCode.InvalidArgument` が、存在しない ID では `StatusCode.NotFound` が投げられます。
 
 各スレッドは Excel の従来型ノートのスタブと同期します。行や列を挿入または削除すると、コメントのアンカーもセルと同じ規則で移動または削除されます。従来型ノートには `ws.getComment(row, col)`、`ws.listComments()`、`ws.setComment(row, col, comment)` を使います。`comment` は `{ text, author? }` で、`author` を省略すると `''` です（Python は `Comment(text, author="")`）。ノートの削除は `ws.setComment(row, col, null)` で行い（ノートがなければ何もしません）、`setComment` に空の `text` を渡すと、削除ではなく空のノートが書き込まれます。`ws.listComments()` は値のないセルに付いたノートも返し、`getComment()` はそのセルにノートがなければ `null`（Python は `None`）を返します。
 
@@ -37,7 +37,7 @@ C の呼び出しは `fm_get_image_info`、`fm_sheet_get_drawing_object_count`�
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -47,39 +47,35 @@ const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAA
 
 console.log(formulon.getImageInfo(png)) // { format: 1, widthPx: 1, heightPx: 1 }
 const picture = ws.addPicture(png, { name: 'dot', anchor: { fromRow: 0, fromCol: 0 } })
-console.log(ws.listDrawings().map((d) => d.getDrawingProperties().name))
-console.log(picture.getProperties().bytes.length)
+console.log(picture.getProperties().bytes.length) // 68
 const snapshot = picture.snapshot()
-picture.update({ anchor: { fromRow: 2, fromCol: 0 } })
-picture.setZOrder(0)
+picture.update({ anchor: { fromRow: 2 } }) // other anchor keys are kept
+console.log(picture.getDrawingProperties().anchor.fromRow) // 2
 ws.removeDrawing(picture)
-const restored = ws.restoreDrawing(snapshot) // same id, same position
-ws.removeDrawing(restored)
+const restored = ws.restoreDrawing(snapshot) // same id, recorded position
+console.log(restored.objectId === picture.objectId, restored.getDrawingProperties().anchor.fromRow) // true 0
 const copy = ws.restoreDrawing(snapshot, { assignNewId: true }) // a new object on top
-ws.removeDrawing(copy)
-console.log(ws.listThreadedComments().length, wb.listPeople().length) // 0 0
+console.log(copy.objectId === restored.objectId, ws.listDrawings().length) // false 2
 ```
 
-```python [Python]
+```python run [Python]
 import formulon
 from formulon import DrawingAnchorInput, DrawingPlacementInput, Workbook
 
 png = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010804000000b51c0c020000000b4944415478da6364f80f00010501012718e3660000000049454e44ae426082')
 with Workbook.create_default() as wb:
     ws = wb[0]
-    print(formulon.get_image_info(png))
+    print(formulon.get_image_info(png))  # ImageInfo(format=<ImageFormat.PNG: 1>, width_px=1, height_px=1)
     picture = ws.add_picture(png, DrawingPlacementInput(name='dot', anchor=DrawingAnchorInput(from_row=0, from_col=0)))
-    print([d.get_drawing_properties().name for d in ws.list_drawings()])
-    print(len(picture.get_properties().bytes))
+    print(len(picture.get_properties().bytes))  # 68
     snapshot = picture.snapshot()
-    picture.update(anchor=DrawingAnchorInput(from_row=2, from_col=0))
-    picture.set_z_order(0)
+    picture.update(anchor=DrawingAnchorInput(from_row=2))  # other anchor keys are kept
+    print(picture.get_drawing_properties().anchor.from_row)  # 2
     ws.remove_drawing(picture)
-    restored = ws.restore_drawing(snapshot)
-    ws.remove_drawing(restored)
-    copy = ws.restore_drawing(snapshot, assign_new_id=True)
-    ws.remove_drawing(copy)
-    print(len(ws.list_threaded_comments()), len(wb.list_people()))
+    restored = ws.restore_drawing(snapshot)  # same id, recorded position
+    print(restored.object_id == picture.object_id, restored.get_drawing_properties().anchor.from_row)  # True 0
+    copy = ws.restore_drawing(snapshot, assign_new_id=True)  # a new object on top
+    print(copy.object_id == restored.object_id, len(ws.list_drawings()))  # False 2
 ```
 
 :::
@@ -94,7 +90,7 @@ with Workbook.create_default() as wb:
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -111,7 +107,7 @@ const props = shape.getProperties()
 console.log(props.text, props.fill.color.argb.toString(16)) // Approved fffff2cc
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import ChartFill, DrawingAnchorInput, ShapeInput, Workbook
 
 with Workbook.create_default() as wb:

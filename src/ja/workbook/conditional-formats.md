@@ -16,7 +16,7 @@ Formulon は条件付き書式のルールをワークシートに保持し、�
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { CfRuleType, ComparisonOperator, FillPattern } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -24,7 +24,7 @@ using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 ws.setValues('A1', [[40], [75], [90], [60]])
 
-// 薄い赤の塗りつぶし。Excel は単色の差分書式を bgColor で塗るため、両方の色を設定します。
+// Light red fill. Set both colours: Excel paints a solid dxf fill with bgColor.
 const dxfIndex = wb.ooxml.addDxf({
   fill: { pattern: FillPattern.Solid, foreground: '#FFC7CE', background: '#FFC7CE' },
 })
@@ -43,7 +43,7 @@ for (const cell of hits) console.log(cell.row, cell.matches[0].dxfIndex)
 // 2 0
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import (CfCellIsRuleInput, ComparisonOperator, DxfInput, Fill, FillPattern,
                       Workbook)
 
@@ -51,7 +51,7 @@ with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1:A4"] = [[40], [75], [90], [60]]
 
-    # 薄い赤の塗りつぶし。Excel は単色の差分書式を bgColor で塗るため、両方の色を設定します。
+    # Light red fill. Set both colours: Excel paints a solid dxf fill with bgColor.
     dxf_index = wb.ooxml.add_dxf(DxfInput(
         fill=Fill(pattern=FillPattern.SOLID, foreground="#FFC7CE", background="#FFC7CE"),
     ))
@@ -65,8 +65,8 @@ with Workbook.create_default() as wb:
 
     for cell in ws.evaluate_cf_range("A1:A4"):
         print(cell.row, cell.matches[0].dxf_index)
-    # 1 0
-    # 2 0
+# 1 0
+# 2 0
 ```
 
 :::
@@ -126,7 +126,7 @@ Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメ�
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { CfRuleType, DatePeriod, FillPattern } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -147,7 +147,7 @@ const hits = ws.evaluateCfRange('A1:J100', { today: new Date() })
 console.log(hits.length) // 1
 ```
 
-```python [Python]
+```python run [Python]
 from datetime import date
 
 from formulon import CfTimePeriodRuleInput, DatePeriod, DxfInput, Fill, FillPattern, Workbook
@@ -176,7 +176,7 @@ with Workbook.create_default() as wb:
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, {
   CfMatchKind, CfRuleType, CfValueObjectType, IconSetName,
 } from '@libraz/formulon'
@@ -222,7 +222,7 @@ for (const cell of ws.evaluateCfRange(ranges)) {
 // 3 rgb(99,190,123) | bar 90.0% | icon 2
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import (CfColorScaleInput, CfColorScaleRuleInput, CfDataBarInput, CfDataBarRuleInput,
                       CfIconSetInput, CfIconSetRuleInput, CfMatchKind, CfValueObject, CfValueObjectType,
                       IconSetName, Workbook)
@@ -239,7 +239,7 @@ with Workbook.create_default() as wb:
     ))
     ws.add_cf_rule(CfDataBarRuleInput(
         ranges=ranges,
-        data_bar=CfDataBarInput(minimum=low, maximum=high, fill="#638EC6"),
+        data_bar=CfDataBarInput(min=low, max=high, fill="#638EC6"),
     ))
     ws.add_cf_rule(CfIconSetRuleInput(
         ranges=ranges,
@@ -250,17 +250,17 @@ with Workbook.create_default() as wb:
         color, bar, icon = (m for m in cell.matches if m.kind != CfMatchKind.DIFFERENTIAL_FORMAT)
         r, g, b = (color.color.argb >> 16) & 255, (color.color.argb >> 8) & 255, color.color.argb & 255
         print(cell.row, (r, g, b), round(bar.bar.length_pct, 1), icon.icon.icon_index)
-    # 0 (248, 105, 107) 10.0 0
-    # 1 (198, 133, 112) 36.7 1
-    # 2 (149, 162, 118) 63.3 1
-    # 3 (99, 190, 123) 90.0 2
+# 0 (248, 105, 107) 10.0 0
+# 1 (198, 133, 112) 36.7 1
+# 2 (149, 162, 118) 63.3 1
+# 3 (99, 190, 123) 90.0 2
 ```
 
 :::
 
 **カラースケール** には 2 つか 3 つのしきい値と、同じ数の色を渡します。一致結果の `color` は補間後の色です。
 
-**データバー** には `min`、`max`、`fill`（Python は `minimum`、`maximum`、`fill`）を渡し、`showValue` と `minLengthPct` / `maxLengthPct`（既定値は 10 と 90）も指定できます。`x14` 拡張の設定として `gradient`、`axisPosition`（`CfDataBarAxisPosition` の `Automatic`、`Middle`、`None`）、`negativeFill`、`border`、`negativeBorder`、`axisColor`、`direction`（`CfDataBarDirection` の `Context` はシートの表示方向に従い、`LeftToRight` は左から右、`RightToLeft` は右から左）も持ちます。省略した項目はモデルの既定値になります。既定値はグラデーション、自動の軸、負の値には正の値と同じ塗りつぶし、罫線なし、黒い軸です。一致結果は棒の長さと軸の位置をセル幅に対するパーセントで返し、どちらも左端から測った値です。`isNegative` は負の値を示します。`RightToLeft` のルールと、右から左のシートに置いた `Context` のルールでは、ホストが棒を左右反転して描きます。
+**データバー** には `min`、`max`、`fill` を渡し、`showValue` と `minLengthPct` / `maxLengthPct`（既定値は 10 と 90）も指定できます。`x14` 拡張の設定として `gradient`、`axisPosition`（`CfDataBarAxisPosition` の `Automatic`、`Middle`、`None`）、`negativeFill`、`border`、`negativeBorder`、`axisColor`、`direction`（`CfDataBarDirection` の `Context` はシートの表示方向に従い、`LeftToRight` は左から右、`RightToLeft` は右から左）も持ちます。省略した項目はモデルの既定値になります。既定値はグラデーション、自動の軸、負の値には正の値と同じ塗りつぶし、罫線なし、黒い軸です。一致結果は棒の長さと軸の位置をセル幅に対するパーセントで返し、どちらも左端から測った値です。`isNegative` は負の値を示します。`RightToLeft` のルールと、右から左のシートに置いた `Context` のルールでは、ホストが棒を左右反転して描きます。
 
 **アイコンセット** には、`IconSetName` の `name` と、N 個のアイコンを分ける、ちょうど N−1 個の `thresholds` を渡します。`ThreeArrows` なら 2 つです。個数が違うルールの追加は `StatusCode.InvalidArgument` で拒否され、読み込んだルールの N−1 を超えるしきい値は評価時に無視されます。メンバーは `ThreeArrows`、`ThreeArrowsGray`、`ThreeFlags`、`ThreeTrafficLights1`、`ThreeTrafficLights2`、`ThreeSigns`、`ThreeSymbols`、`ThreeSymbols2`、`FourArrows`、`FourArrowsGray`、`FourRedToBlack`、`FourRating`、`FourTrafficLights`、`FiveArrows`、`FiveArrowsGray`、`FiveRating`、`FiveQuarters` で、先頭の単語がレベル数です。`floor` は最も低い区分の下限で、既定値は `percent 0` です。この値を下回るセルにはアイコンが付かず、一致にも含まれません。`iconIndex` は最も低い区分を `0` として数え、`reverse` を指定すると逆順になります。`percent` フラグは保存と読み込みで保持されるだけで、評価には使われません。しきい値の解釈は、それぞれのしきい値の `type` で決まります。
 
@@ -268,7 +268,7 @@ with Workbook.create_default() as wb:
 
 ## ルールの読み出しと削除
 
-`ws.listCfRules()` / `list_cf_rules()` は、シート上のすべてのルールを 1 つの平坦な一覧として優先順位順に返します。`ws.addCfRule()` が返す番号は、この一覧での新しいルールの位置です。`ws.removeCfRule(cfRule)` は 1 つのルールを、`ws.clearCfRules()` はすべてのルールを削除します。`cfRule` は一覧での位置かルールの `id`（`ws.removeCfRule(rules[0].id)`）で、存在しない id は `StatusCode.NotFound` を投げます。ルールを追加・削除すると一覧の番号が振り直されるので、番号を使う前に一覧を読み直してください。id は動きません。`id` は波括弧付きの GUID（`'{12345678-1234-1234-1234-123456789ABC}'`）で渡します。シートがすでに使っている `id` を渡した場合、新しいルールには別の id が振られます。
+`ws.listCfRules()` / `list_cf_rules()` は、シート上のすべてのルールを 1 つの平坦な一覧として優先順位順に返します。`ws.addCfRule()` は新しいルールの `id` を文字列で返します。`ws.removeCfRule(cfRule)` は 1 つのルールを、`ws.clearCfRules()` はすべてのルールを削除します。`cfRule` は一覧での位置かルールの `id`（`ws.removeCfRule(rules[0].id)`）で、存在しない id は `StatusCode.NotFound` を投げます。ルールを追加・削除すると一覧の番号が振り直されるので、番号を使う前に一覧を読み直してください。id は動きません。`id` は波括弧付きの GUID（`'{12345678-1234-1234-1234-123456789ABC}'`）で渡します。シートがすでに使っている `id` を渡した場合、新しいルールには別の id が振られます。
 
 読み出したルールは、視覚ルールの設定も含めてそのまま `addCfRule()` / `add_cf_rule()` に渡せます。`formula1` と `formula2` は `=` の有無を問わず受け付けるため、往復しても二重になりません。Python が返す `ConditionalFormat` レコードは、`ConditionalFormatInput` と同じ項目を持ちます。
 
@@ -278,7 +278,7 @@ with Workbook.create_default() as wb:
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { CfRuleType, DatePeriod, FillPattern } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -305,7 +305,7 @@ console.log(lws.listCfRules().map((r) => formulon.enumName(CfRuleType, r.type)))
 lws.clearCfRules()
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import (CfPlainRuleInput, CfRuleType, CfTimePeriodRuleInput, DatePeriod, DxfInput, Fill,
                       FillPattern, Workbook, enum_name)
 

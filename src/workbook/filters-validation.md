@@ -52,7 +52,7 @@ Built-in number-format IDs `5`–`8` and `41`–`44` resolve to the active profi
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { FilterKind, ValidationType } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -63,7 +63,6 @@ ws.setValues('A1', [['Name'], ['Ada'], ['Bob']])
 ws.setAutoFilter({
   range: 'A1:A3',
   columns: [{ columnOffset: 0, kind: FilterKind.Values, values: ['Ada'] }],
-  sort: null,
 })
 console.log(ws.evaluateAutoFilter().match) // [ true, false ]
 ws.addValidation({
@@ -75,7 +74,7 @@ console.log(ws.validateValue('B1', 'Open').valid) // true
 console.log(ws.validateValue('B1', 'Done').valid) // false
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import AutoFilterColumn, AutoFilterInput, DataValidationInput, FilterKind, ValidationType, Workbook
 
 with Workbook.create_default() as wb:

@@ -63,7 +63,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 `ws.ooxml.getEffectiveStyle(row, col)` はセル、行、列、既定値のいずれからスタイルを採用したかを解決し、`EffectiveStyleSource`、フォント・塗りつぶし・枠線のインデックス、解決済みカラー、保護フラグ、表示形式コードを返します。この結果に条件付き書式は含まれません。条件付き書式は専用 API で別に評価します。
 
-## ページ分割
+## ページ分割 {#pagination}
 
 `ws.getPagination()` は、定義された印刷範囲、物理ページ数、用紙、余白（インチ単位、`leftIn` など）、印刷可能矩形、倍率（百分率の `scalePct`）、ページ順、印刷タイトル、各ページのレイアウト、各改ページが手動かどうかを返します。印刷範囲が定義されていない場合、`printArea` は空のままですが、ページ分割は使用範囲へフォールバックします。入力は `ws.updatePageSetup`、`updatePageMargins`、`setPrintArea`、`setPrintTitles`（`{ rows, columns }` の各軸は `{ first: 0, last: 1 }` のような範囲、`'1:2'` や `'A:B'` のような範囲文字列、繰り返さない場合の `null` のいずれかで、Python は `PrintTitlesInput`）、`setRowBreak` と `setColumnBreak` で設定します（`null` を渡すと改ページを削除し、`clearBreaks` はすべてを削除します）。設定は `getPageSetup`、`getPageMargins`、`getPrintOptions`、`getHeaderFooter`、`getPrintTitles`、`listRowBreaks`、`listColumnBreaks` で読み戻せます。詳しくは [ワークブック操作](/ja/workbook/operations#author-worksheet-print-settings) を参照してください。印刷範囲が未定義のとき、`ws.getPrintArea()` は `null` を返します。
 
@@ -71,7 +71,7 @@ C 層では `fm_sheet_paginate` と `fm_pagination_*` の読み取り関数が�
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { GeometryMode } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -85,7 +85,7 @@ const pages = ws.getPagination()
 console.log(text.text, rect.widthPt, theme.colors.length, pages.pageCount) // 123.45 48 12 1
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import CellRect, GeometryMode, Workbook
 
 with Workbook.create_default() as wb:

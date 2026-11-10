@@ -98,7 +98,7 @@ No. Power Query, DAX, live external connections, Web / OData / OLAP refresh, and
 
 Pivot cache and PivotTable structure preservation, pivot operations, layout inspection, worksheet-source access, and cache-index item filtering are available across the C API, Node addon, WASM, and Python bindings. XLSB pivots are evaluated when the record encoding is supported. See [PivotTables](/workbook/pivots).
 
-Formulon does not refresh a pivot cache from its source data or rerun external data connections; that remains Excel's job.
+`cache.refresh()` rebuilds a pivot cache from a worksheet range, defined name or table in the same workbook. Formulon does not rerun external data connections; that remains Excel's job.
 
 ### Are print settings and page breaks preserved?
 

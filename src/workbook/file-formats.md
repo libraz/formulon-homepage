@@ -55,14 +55,29 @@ XLSB shares the workbook model with XLSX, but its writer does not emit everythin
 
 ::: code-group
 
-```ts [JavaScript]
+```js run [JavaScript]
+import createFormulon, { WorkbookFormat } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValue('A1', 42)
+ws.setComment(0, 0, { text: 'Checked' }) // a note: the XLSB writer leaves it out
+
 const out = wb.saveWithDiagnostics(WorkbookFormat.Xlsb)
-console.log(out.deferredFeatureCount, out.downgradedFormulaCount)
+console.log(out.deferredFeatureCount, out.downgradedFormulaCount) // 1 0
 ```
 
-```python [Python]
-out = wb.save_with_diagnostics(format=WorkbookFormat.XLSB)
-print(out.deferred_feature_count, out.downgraded_formula_count)
+```python run [Python]
+from formulon import Comment, Workbook, WorkbookFormat
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1"] = 42
+    ws.set_comment(0, 0, Comment("Checked"))  # a note: the XLSB writer leaves it out
+
+    out = wb.save_with_diagnostics(format=WorkbookFormat.XLSB)
+    print(out.deferred_feature_count, out.downgraded_formula_count)  # 1 0
 ```
 
 :::
@@ -135,7 +150,7 @@ All ZIP entries in saved XLSX and XLSB files use the fixed timestamp `1980-01-01
 | Hyperlinks | modeled | no | modeled hyperlinks are emitted in XLSX and XLSB |
 | Print settings / breaks | typed in XLSX; opaque tails when loaded from XLSB | no | XLSX yes; XLSB modeled edits are deferred and reported; compatible retained tails may pass through |
 | Drawing references | drawing objects can be listed; picture/chart support applies | no | preserved where supported; XLSB follows the picture and chart rules |
-| Pivot tables | layout / supported cache | `pivot.getLayout()` / `GETPIVOTDATA` can aggregate or read supported cached records; no worksheet-source cache refresh | XLSX yes; XLSB unchanged compatible retained parts pass through, missing counterparts are deferred and reported, and changed retained parts fail the save |
+| Pivot tables | layout / supported cache | `pivot.getLayout()` / `GETPIVOTDATA` can aggregate or read supported cached records; `cache.refresh()` rebuilds a cache from its worksheet source | XLSX yes; XLSB unchanged compatible retained parts pass through, missing counterparts are deferred and reported, and changed retained parts fail the save |
 | Pictures | picture bytes and anchors can be read and edited in XLSX and XLSB | no | XLSX and XLSB yes |
 | Threaded comments | XLSX modeled | no | XLSX yes; omitted from XLSB and reported |
 | Charts | typed structure and data can be read; charts can be created and edited in XLSX and XLSB | resolves series against cell values; no rendering | caches refreshed in XLSX and XLSB |

@@ -21,7 +21,7 @@ Read means Formulon can parse the structure. Write means it can emit it. Preserv
 | Password-protected packages | Not decrypted. An encrypted workbook and a legacy `.xls` are both OLE compound files, and loading either fails with `StatusCode.IoZipEncrypted`; decrypt or convert to `.xlsx` first |
 | Chart structure and data | XLSX: typed reading, creation, editing, and series-data resolution. Charts loaded from XLSB are editable under the same limits. Saving refreshes chart series caches from the values currently held by the workbook; references follow row, column, and sheet edits. |
 | Engine chart/drawing rendering | Out of scope. XLSX picture bytes and anchors can be probed, read, inserted, and removed; drawing objects and shapes can be listed, and shapes can be inserted, updated, and removed, but the calculation engine does not render charts, shapes, or groups. The browser UI in [formulon-cell](/cell/) renders supported charts. |
-| Pivot cache refresh from worksheet or external source data | Out of scope; supported cached structures can be preserved and projected |
+| Pivot cache refresh | From a worksheet range, defined name or table in the workbook: supported (`cache.refresh()`). From external data connections: out of scope; supported cached structures can be preserved and projected |
 
 <DiagramLayers
   label="Support by file format: .xlsx and .xlsb are modeled, .xlsm macro bytes are preserved but never executed, and legacy .xls is out of scope."

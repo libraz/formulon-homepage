@@ -46,7 +46,7 @@ Loading a file marks every formula dirty, so the first read or `save()` in Auto 
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { CalcMode } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -71,7 +71,7 @@ loaded.setCalcMode(CalcMode.Auto)
 console.log(loaded.sheet(0).getValue('B1')) // 40
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import CalcMode, Workbook
 
 with Workbook.create_default() as wb:
@@ -145,7 +145,7 @@ The rectangle is an A1 string or a `CellRect` with inclusive bounds. For example
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -162,7 +162,7 @@ console.log(ws.getValue('D1')) // 22
 console.log(wb.hasDirtyCells()) // false
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
@@ -188,7 +188,7 @@ The pin lives on the `Workbook`. JavaScript uses `wb.getPinnedNow()` and `wb.set
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -202,7 +202,7 @@ wb.setPinnedNow(null)
 console.log(wb.getPinnedNow()) // null
 ```
 
-```python [Python]
+```python run [Python]
 import datetime
 
 from formulon import Workbook
@@ -250,7 +250,7 @@ A full calculation fills the result cells by substituting each value into the in
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -265,7 +265,7 @@ console.log(ws.getValue('B4')) // 4
 console.log(ws.getDataTable('B4')?.twoDimensional) // false
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import DataTableInput, Workbook
 
 with Workbook.create_default() as wb:
@@ -303,7 +303,7 @@ Workbooks with intentional cycles — interest accrual, goal-seek style fixed po
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -324,7 +324,7 @@ const a1 = ws.getValue('A1')
 console.log(sweeps > 0, typeof a1 === 'number' && a1.toFixed(2)) // true 2.00
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:

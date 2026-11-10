@@ -28,10 +28,11 @@ The package is ESM-only and needs Node 22 or newer outside the browser. `createF
 
 The package ships two entry points with the same API. `@libraz/formulon` is the default single-threaded build. It uses ordinary memory and loads in a browser without cross-origin isolation. `@libraz/formulon/threads` is the optional pthread build for parallel recalculation; it loads `formulon_threads.wasm`, starts a worker pool, and in a browser needs `SharedArrayBuffer`, which requires [cross-origin isolation](#cross-origin-isolation). The default `formulon-cell` loader uses the serial entry.
 
-```ts
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon/threads'
 
 const threaded = await createFormulon()
+console.log(threaded.evaluateFormula('=SUM(1,2,3)')) // 6
 ```
 
 ::: warning Hosting matters
@@ -70,9 +71,17 @@ Every sub-resource the page loads must also be allowed under `require-corp` (sam
 
 `Workbook.recalc()` is the serial, caller-thread API. `Workbook.recalcParallel(threadCount)` is synchronous and returns a `ParallelRecalcStats`; it throws `FormulonError` on failure. On the default entry it evaluates serially and reports `workerThreadsStarted === 0`; on `@libraz/formulon/threads` it starts up to `threadCount` workers (`0` for automatic detection, at most 8) and returns after they have joined. [WASM API](/api/wasm#method-notes) lists the accepted values.
 
-```ts
-const stats = wb.recalcParallel(0)
-console.log(stats.workerThreadsStarted, stats.cellsEvaluated)
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValues('A1', [[1], [2], [3]])
+ws.setFormula('B1', '=SUM(A1:A3)')
+ws.setFormula('B2', '=B1*2')
+const stats = wb.recalcParallel(0) // the default entry evaluates serially
+console.log(stats.workerThreadsStarted, stats.cellsEvaluated) // 0 2
 ```
 
 In a browser the threads entry needs ES module workers and [cross-origin isolation](#cross-origin-isolation). The scheduler may use fewer workers than requested; `workerThreadsStarted` and `workerThreadsUsed` report how many it started and used.
@@ -113,9 +122,9 @@ The WASM build has a strict size budget. Avoid adding dependencies to browser-fa
 
 ## Bundler requirements
 
-For Vite, configure ES module workers when importing `@libraz/formulon/threads`:
+For Vite, configure ES module workers when importing `@libraz/formulon/threads`. This is a Vite build configuration rather than a program, so the docs check its types instead of running it:
 
-```js no-run
+```js no-run [JavaScript]
 // vite.config.js
 export default {
   worker: { format: 'es' },

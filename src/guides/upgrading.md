@@ -37,7 +37,7 @@ The 0.19 release carries three sets of breaking changes. The first is the new na
 | `AnchorKind` and `AnchorEditAs` numbers (`OneCell` 0, `TwoCell` 1, `Absolute` 2) | `Default` is 0, so `OneCell`, `TwoCell` and `Absolute` are 1, 2 and 3; a shape without a fill or outline of its own reads `null` for `fill` and `line` (it draws its style's), where it read a paint of kind `Unset` |
 | `ChartDataSource.kind` was a string | A `ChartSourceKind` number: `None` 0, `Ref` 1, `Literal` 2 |
 | `pivot.addFieldSharedItem(field, cacheIndex, false)` | `pivot.addFieldItem(field, { cacheIndex }, { visible: false })`; Python `add_field_item(field, cache_index=..., visible=False)`. `addFieldItem` takes a label or `{ cacheIndex }`, exactly one of the two, and `addFieldSharedItem` exists only on `PivotCache` |
-| `cache.setWorksheetSource({ present: true, ref, sheet })` and `{ present: false }` | `cache.setWorksheetSource({ range, sheet, name })` and `cache.setWorksheetSource(null)`. `range` is a `SheetRect` or an A1 range, and `sheet` qualifies an unqualified one. `getWorksheetSource()` returns `null` when the cache has none, otherwise `{ range, sheet, name }` with `range` a `SheetRect` or `null` |
+| `cache.setWorksheetSource({ present: true, ref, sheet })` and `{ present: false }` | `cache.setWorksheetSource({ range, sheet, name })` and `cache.setWorksheetSource(null)`. `range` is a `SheetRect` or an A1 range, and `sheet` qualifies an unqualified one. `getWorksheetSource()` returns `null` when the cache has none, otherwise `{ range, name }`, where `range` is a `SheetRect` (the sheet index and the rectangle) or `null` |
 | `pivot.setAnchor(rect)` | `pivot.setAnchor(cell)`: one cell, a `CellAddress` or an A1 cell such as `'C3'`, as `PivotInput.anchor` takes. Python `set_anchor(cell)` |
 | `ChartSeries.index`, `ChartDataSeries.index`, `ChartUnresolved.seriesIndex` and the `seriesIndex` parameters | `seriesId`; `addSeries` returns it. A point's `index` is unchanged |
 | `ExternalLink.index`, `PivotFilterInput.axis` with `fieldName` | `ExternalLink.bookNumber`; `PivotFilterInput.fieldIndex`, a `PivotFieldRef`: the pivot field index, or the source name of the cache field |
@@ -59,7 +59,7 @@ The 0.19 release carries three sets of breaking changes. The first is the new na
 | `StatusCode.SheetIndexOutOfRange` 5050, `InvalidSheetName` 5051, `SheetCountLimitExceeded` 5053, `IndexOutOfRange` 5054; `FnOverflow`, `SecResourceLimit` | 10, 11, 12 and 13; `FunctionOverflow` and `SecurityResourceLimit`. Compare against the `StatusCode` members, not the numbers |
 | `StatusCode.ThreadedCommentInvalid` (9006), Python `ThreadedCommentInvalidError` | Retired, never reassigned: a malformed timestamp, a mention outside the text, an empty person name and `done` on a reply are `InvalidArgument` |
 
-```js
+```js run
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -67,7 +67,9 @@ const wb = formulon.Workbook.createDefault()
 try {
   const cache = wb.addPivotCache()
   cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Sheet1' })
+  console.log(JSON.stringify(cache.getWorksheetSource().range.rect)) // {"firstRow":0,"firstCol":0,"lastRow":9,"lastCol":2}
   cache.setWorksheetSource(null) // clears the source
+  console.log(cache.getWorksheetSource()) // null
 } finally {
   wb.dispose()
 }
@@ -212,18 +214,14 @@ Every named collection compares names by Unicode simple case folding, as sheet n
 
 A sheet-scoped call moves from the workbook onto a `Sheet` handle, and the sheet argument disappears:
 
-```js
-// before
-wb.setNumber(sheet, row, col, 42)
-// after
-wb.sheet(sheet).setNumber(row, col, 42)
+```diff
+- wb.setNumber(sheet, row, col, 42)
++ wb.sheet(sheet).setNumber(row, col, 42)
 ```
 
-```python
-# before
-wb.set_number(sheet, row, col, 42.0)
-# after
-wb[sheet].set_number(row, col, 42.0)  # or wb.sheet(sheet)
+```diff
+- wb.set_number(sheet, row, col, 42.0)
++ wb[sheet].set_number(row, col, 42.0)  # or wb.sheet(sheet)
 ```
 
 Calls that address the whole workbook (`save`, `recalc`, `addFont`, `setDefinedName`, `setProfileId` and the others without a sheet argument) stay on `Workbook`.

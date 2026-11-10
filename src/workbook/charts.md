@@ -90,8 +90,8 @@ The example builds a small table, inserts a column chart, restyles it, and reads
 
 ::: code-group
 
-```js [JavaScript]
-import createFormulon, { ChartBarDirection, ChartLegendPosition, ChartPlotType } from '@libraz/formulon'
+```js run [JavaScript]
+import createFormulon, { ChartAxisKind, ChartBarDirection, ChartLegendPosition, ChartPlotType } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
@@ -111,15 +111,15 @@ const chart = ws.addChart({
 const props = chart.getProperties()
 const seriesId = props.plots[0].series[0].seriesId
 chart.updateSeries(0, seriesId, { fill: { color: '#2F6FED' } })
-chart.updateAxis(props.axes[1].id, { title: 'Units', min: 0 })
+chart.updateAxis({ kind: ChartAxisKind.Value }, { title: 'Units', min: 0 })
 chart.updatePlot(0, { gapWidthPct: 80 })
 
 const data = chart.getData()
 console.log(data.categories.labels, Array.from(data.series[0].values)) // [ 'Q1', 'Q2', 'Q3', 'Q4' ] [ 120, 150, 90, 180 ]
 ```
 
-```python [Python]
-from formulon import ChartBarDirection, ChartInput, ChartLegendPosition, ChartPlotType, DrawingAnchorInput, Workbook
+```python run [Python]
+from formulon import ChartAxisKind, ChartBarDirection, ChartInput, ChartLegendPosition, ChartPlotType, DrawingAnchorInput, Workbook
 
 rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
 with Workbook.create_default() as wb:
@@ -135,7 +135,7 @@ with Workbook.create_default() as wb:
     props = chart.get_properties()
     series_id = props.plots[0].series[0].series_id
     chart.update_series(0, series_id, fill={'color': '#2F6FED'})
-    chart.update_axis(props.axes[1].id, title='Units', min=0)
+    chart.update_axis(ChartAxisKind.VALUE, title='Units', min=0)
     chart.update_plot(0, gap_width_pct=80)
 
     data = chart.get_data()

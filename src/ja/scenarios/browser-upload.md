@@ -55,7 +55,7 @@ export async function recalcUpload(file) {
 
 <RecalcDemo />
 
-## メインスレッドの外でエンジンを動かす
+## メインスレッドの外でエンジンを動かす {#running-the-engine-off-the-main-thread}
 
 大規模ワークブックは再計算中に UI を止めがちです。専用ワーカーにエンジンを切り出します。
 

@@ -56,11 +56,32 @@ The reference forms `A1:.A10`, `A1.:A10`, and `A1.:.A10` trim blank rows or colu
 
 A legacy array (CSE) formula fills a rectangle with one formula. `ws.setArrayFormula({ range, formula })` (Python `set_array_formula(ArrayFormula(range=..., formula=...))`; `range` is a `CellRect` or an A1 range on the sheet) stores it, and the next calculation distributes the result over the block. `ws.getArrayFormula(cell)` (Python `get_array_formula`) returns the same record for every cell of the block, and `null` (Python `None`) outside any block. A dynamic-array spill is not an array formula; read it through `ws.getSpill()`. The call is refused when the rectangle partially overlaps another array, crosses a merged area, a data table or a PivotTable, or, for more than one cell, a table. Writing to the top-left cell replaces the whole block, which is how a block is cleared; a write to any other cell of it is refused.
 
-```ts
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 ws.setValues('A1', [[1, 2], [3, 4]])
-ws.setArrayFormula({ range: { firstRow: 0, firstCol: 3, lastRow: 1, lastCol: 4 }, formula: '=A1:B2*2' })
-console.log(ws.getValues('D1:E2')) // [[2, 4], [6, 8]]
+ws.setArrayFormula({ range: 'D1:E2', formula: '=A1:B2*2' })
+console.log(JSON.stringify(ws.getValues('D1:E2'))) // [[2,4],[6,8]]
+console.log(ws.getArrayFormula('E2').formula, ws.getArrayFormula('F1')) // =A1:B2*2 null
 ```
+
+```python run [Python]
+from formulon import ArrayFormula, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B2"] = [[1, 2], [3, 4]]
+    ws.set_array_formula(ArrayFormula(range="D1:E2", formula="=A1:B2*2"))
+    print(ws["D1:E2"])  # [[2.0, 4.0], [6.0, 8.0]]
+    print(ws.get_array_formula("E2").formula, ws.get_array_formula("F1"))  # =A1:B2*2 None
+```
+
+:::
 
 `ws.getLambdaText(cell)` (Python `get_lambda_text`) renders a lambda value held by a cell as `=LAMBDA(p1,p2,body)` text, and returns `null` (Python `None`) when the cell is absent or holds anything else.
 
@@ -117,11 +138,11 @@ Excel errors are values, not host-language exceptions. The table below lists com
 A formula returning `#DIV/0!` is not an API failure. The host call succeeded; it produced an error *value*. `ws.getValue('B4')` returns an `ExcelError` whose `code` is an `ErrorCode` and whose `toString()` is `'#DIV/0!'` (Python: an `ExcelError` with the same shape, `str()` gives the literal); `getTypedValue` returns `{ kind: ValueKind.Error, errorCode }`. Host-side failures (bad bytes, missing handle, IO error) throw `FormulonError` (or exit non-zero in the CLI) instead.
 :::
 
-A formula that does not parse is a host failure, not an error value. `setFormula`, and `setValue` with a string that starts with `=`, throw `FormulonError` whose `code` is a parser status (1000–1014) and whose `parseError` is `{ code, start, end, line, column }`: `code` is a `ParseErrorCode`, and `start` and `end` are UTF-16 offsets into the text passed in. Python raises `FormulaSyntaxError`, a `FormulonError` and `InvalidArgumentError`, with `parse_error`, a `ParseError` of the same `code`, `start`, `end`, `line` and `column`. `#NAME?` is only for a well-formed formula that names something unknown. The command line exits with status 65 on a syntax error.
+A formula that does not parse is a host failure, not an error value. `setFormula`, and `setValue` with a string that starts with `=`, throw `FormulonError` whose `code` is a parser status (1000–1014) and whose `parseError` is `{ code, start, end, line, column }`: `code` is a `ParseErrorCode`, and `start` and `end` are UTF-16 offsets into the text passed in. Python raises `FormulaSyntaxError`, a `FormulonError` and `ValueError` but not an `InvalidArgumentError`, with `parse_error`, a `ParseError` of the same `code`, `start`, `end`, `line` and `column`. `#NAME?` is only for a well-formed formula that names something unknown. The command line exits with status 65 on a syntax error.
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { ErrorCode, ExcelError, ParseErrorCode } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -140,7 +161,7 @@ try {
 }
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import ErrorCode, ExcelError, FormulaSyntaxError, ParseErrorCode, Workbook
 
 with Workbook.create_default() as wb:

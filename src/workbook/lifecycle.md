@@ -25,7 +25,7 @@ The in-memory representation of a workbook after parsing — sheets, cells, styl
 
 ::: code-group
 
-```ts [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -33,7 +33,7 @@ using wb = formulon.Workbook.createForProfile('mac-365-ja_JP')
 console.log(wb.getProfileId(), wb.ooxml.getFont(0).name) // mac-365-ja_JP 游ゴシック
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_for_profile("mac-365-ja_JP") as wb:
@@ -52,7 +52,7 @@ Load `.xlsx` or `.xlsb` bytes with `Workbook.load`, which takes a `Uint8Array`, 
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { StatusCode } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -72,7 +72,7 @@ try {
 }
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import FormulonError, InvalidArgumentError, Workbook
 
 with Workbook.create_default() as source:
@@ -109,29 +109,42 @@ A read returns a current value without a preceding `recalc()`. `save()` computes
 
 ::: code-group
 
-```js [JavaScript]
-import createFormulon from '@libraz/formulon'
+```js run [JavaScript]
+import createFormulon, { CalcMode } from '@libraz/formulon'
 
 const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
-ws.setNumber('A1', 4)
-ws.setFormula('B1', '=A1*A1')
-console.log(ws.getValue('B1')) // 16
-const saved = wb.save() // Uint8Array
-console.log(saved.length > 0) // true
+let saved
+{
+  using wb = formulon.Workbook.createDefault()
+  const ws = wb.sheet(0)
+  ws.setNumber('A1', 4)
+  ws.setFormula('B1', '=A1*A1')
+  console.log(ws.getValue('B1')) // 16
+  ws.setNumber('A1', 5)
+  saved = wb.save() // Uint8Array; B1 is computed before writing
+}
+
+// Manual mode reads the value cached in the file instead of recomputing it.
+using reloaded = formulon.Workbook.load(saved)
+reloaded.setCalcMode(CalcMode.Manual)
+console.log(reloaded.sheet(0).getValue('B1')) // 25
 ```
 
-```python [Python]
-from formulon import Workbook
+```python run [Python]
+from formulon import CalcMode, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1"] = 4
     ws["B1"] = "=A1*A1"
     print(ws["B1"])  # 16.0
-    saved = wb.save()  # bytes
-    print(len(saved) > 0)  # True
+    ws["A1"] = 5
+    saved = wb.save()  # bytes; B1 is computed before writing
+
+# Manual mode reads the value cached in the file instead of recomputing it.
+with Workbook.load(saved) as reloaded:
+    reloaded.set_calc_mode(CalcMode.MANUAL)
+    print(reloaded[0]["B1"])  # 25.0
 ```
 
 :::

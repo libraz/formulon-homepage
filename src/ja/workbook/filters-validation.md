@@ -52,18 +52,17 @@ C の名前は `fm_sheet_get_auto_filter`、`fm_sheet_set_auto_filter`、`fm_she
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { FilterKind, ValidationType } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 ws.setValues('A1', [['Name'], ['Ada'], ['Bob']])
-// 条件が使わない項目は省略できます。0、false、空として読まれます。
+// Fields a criterion does not use may be left out; they read as zero, false or empty.
 ws.setAutoFilter({
   range: 'A1:A3',
   columns: [{ columnOffset: 0, kind: FilterKind.Values, values: ['Ada'] }],
-  sort: null,
 })
 console.log(ws.evaluateAutoFilter().match) // [ true, false ]
 ws.addValidation({
@@ -75,7 +74,7 @@ console.log(ws.validateValue('B1', 'Open').valid) // true
 console.log(ws.validateValue('B1', 'Done').valid) // false
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import AutoFilterColumn, AutoFilterInput, DataValidationInput, FilterKind, ValidationType, Workbook
 
 with Workbook.create_default() as wb:

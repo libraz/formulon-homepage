@@ -46,7 +46,7 @@ description: 編集内容を最新の計算結果に反映する再計算の仕�
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { CalcMode } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -57,7 +57,7 @@ let bytes
   ws.setNumber('A1', 10)
   ws.setFormula('B1', '=A1*2')
   wb.recalc()
-  // 再計算せずに入力を変更し、保存済みの値をそのまま保存します。
+  // Change the input without recomputing and save the stored values as they are.
   wb.setCalcMode(CalcMode.Manual)
   wb.setCalcOnSave(false)
   ws.setNumber('A1', 20)
@@ -71,7 +71,7 @@ loaded.setCalcMode(CalcMode.Auto)
 console.log(loaded.sheet(0).getValue('B1')) // 40
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import CalcMode, Workbook
 
 with Workbook.create_default() as wb:
@@ -79,7 +79,7 @@ with Workbook.create_default() as wb:
     ws["A1"] = 10
     ws["B1"] = "=A1*2"
     wb.recalc()
-    # 再計算せずに入力を変更し、保存済みの値をそのまま保存します。
+    # Change the input without recomputing and save the stored values as they are.
     wb.set_calc_mode(CalcMode.MANUAL)
     wb.set_calc_on_save(False)
     ws["A1"] = 20
@@ -143,7 +143,7 @@ with Workbook.load(data) as loaded:
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -160,7 +160,7 @@ console.log(ws.getValue('D1')) // 22
 console.log(wb.hasDirtyCells()) // false
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
@@ -186,7 +186,7 @@ with Workbook.create_default() as wb:
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -200,7 +200,7 @@ wb.setPinnedNow(null)
 console.log(wb.getPinnedNow()) // null
 ```
 
-```python [Python]
+```python run [Python]
 import datetime
 
 from formulon import Workbook
@@ -248,29 +248,29 @@ What-If データテーブル（`<f t="dataTable">`）は、値に固定され�
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-// 列入力セル B1 に A3:A5 の値が代入され、B3:B5 に =B1*2 の結果が入ります。
+// Column input B1 receives the values in A3:A5; B3:B5 holds =B1*2 results.
 ws.setNumber('B1', 10)
-ws.setFormula('B2', '=B1*2') // 数式の行
+ws.setFormula('B2', '=B1*2') // the formula row
 ws.setValues('A3', [[1], [2], [3]])
 ws.addDataTable({ range: 'B3:B5', columnInput: 'B1' })
 console.log(ws.getValue('B4')) // 4
 console.log(ws.getDataTable('B4')?.twoDimensional) // false
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import DataTableInput, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    # 列入力セル B1 に A3:A5 の値が代入され、B3:B5 に =B1*2 の結果が入ります。
+    # Column input B1 receives the values in A3:A5; B3:B5 holds =B1*2 results.
     ws["B1"] = 10
-    ws["B2"] = "=B1*2"  # 数式の行
+    ws["B2"] = "=B1*2"  # the formula row
     ws["A3:A5"] = [[1], [2], [3]]
     ws.add_data_table(DataTableInput(range="B3:B5", column_input="B1"))
     print(ws["B4"])  # 4.0
@@ -301,20 +301,20 @@ with Workbook.create_default() as wb:
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-// A1 と B1 は互いを参照します。A1 = B1 / 2 + 1 は 2 に収束します。
+// A1 and B1 read each other: A1 = B1 / 2 + 1 settles at 2.
 ws.setFormula('A1', '=B1*0.5+1')
 ws.setFormula('B1', '=A1')
 wb.updateIterative({ enabled: true, maxIterations: 100, maxChange: 0.001 })
 let sweeps = 0
 wb.setIterativeProgress(() => {
   sweeps += 1
-  return true // false で計算を中断
+  return true // false aborts the solve
 })
 wb.recalc()
 console.log(wb.getIterative()) // { enabled: true, maxIterations: 100, maxChange: 0.001 }
@@ -322,12 +322,12 @@ const a1 = ws.getValue('A1')
 console.log(sweeps > 0, typeof a1 === 'number' && a1.toFixed(2)) // true 2.00
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    # A1 と B1 は互いを参照します。A1 = B1 / 2 + 1 は 2 に収束します。
+    # A1 and B1 read each other: A1 = B1 / 2 + 1 settles at 2.
     ws["A1"] = "=B1*0.5+1"
     ws["B1"] = "=A1"
     wb.update_iterative(enabled=True, max_iterations=100, max_change=0.001)

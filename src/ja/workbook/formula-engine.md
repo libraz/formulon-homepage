@@ -56,11 +56,32 @@ Formulon は、数学、統計、論理、テキスト、日付 / 時刻、検�
 
 従来の配列数式（CSE）は、1 つの数式で矩形を埋めます。`ws.setArrayFormula({ range, formula })`（Python は `set_array_formula(ArrayFormula(range=..., formula=...))`。`range` は `CellRect` かそのシート上の A1 形式の範囲）で保存すると、次の計算で結果がブロックに配られます。`ws.getArrayFormula(cell)`（Python は `get_array_formula`）は、ブロックのどのセルでも同じレコードを返し、ブロックの外では `null`（Python は `None`）を返します。動的配列のスピルは配列数式ではないので、`ws.getSpill()` で読みます。矩形が別の配列と一部だけ重なる場合、結合範囲、データテーブル、ピボットテーブルをまたぐ場合、複数セルでテーブルをまたぐ場合は拒否されます。左上のセルへ書き込むとブロック全体が置き換わり、ブロックを消すにはこの方法を使います。ブロックのほかのセルへの書き込みは拒否されます。
 
-```ts
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
 ws.setValues('A1', [[1, 2], [3, 4]])
-ws.setArrayFormula({ range: { firstRow: 0, firstCol: 3, lastRow: 1, lastCol: 4 }, formula: '=A1:B2*2' })
-console.log(ws.getValues('D1:E2')) // [[2, 4], [6, 8]]
+ws.setArrayFormula({ range: 'D1:E2', formula: '=A1:B2*2' })
+console.log(JSON.stringify(ws.getValues('D1:E2'))) // [[2,4],[6,8]]
+console.log(ws.getArrayFormula('E2').formula, ws.getArrayFormula('F1')) // =A1:B2*2 null
 ```
+
+```python run [Python]
+from formulon import ArrayFormula, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B2"] = [[1, 2], [3, 4]]
+    ws.set_array_formula(ArrayFormula(range="D1:E2", formula="=A1:B2*2"))
+    print(ws["D1:E2"])  # [[2.0, 4.0], [6.0, 8.0]]
+    print(ws.get_array_formula("E2").formula, ws.get_array_formula("F1"))  # =A1:B2*2 None
+```
+
+:::
 
 `ws.getLambdaText(cell)`（Python は `get_lambda_text`）は、セルが持つラムダ値を `=LAMBDA(p1,p2,body)` のテキストにして返します。セルがない場合やラムダ以外の値の場合は `null`（Python は `None`）を返します。
 
@@ -117,11 +138,11 @@ Excel エラーはホスト言語の例外ではなく **値** として扱い�
 `#DIV/0!` を返す数式は API として **失敗していません**。呼び出しは成功しており、結果がエラー値なのです。`ws.getValue('B4')` は `ExcelError` を返し、`code` は `ErrorCode`、`toString()` は `'#DIV/0!'` です（Python も同じ形の `ExcelError` で、`str()` がリテラルを返します）。`getTypedValue` は `{ kind: ValueKind.Error, errorCode }` を返します。不正なバイト列、無効なハンドル、IO 失敗などのホスト側の失敗は、`FormulonError` が投げられる（CLI では非ゼロの終了コードになる）という別の経路で報告されます。
 :::
 
-解析できない数式はエラー値ではなくホスト側の失敗です。`setFormula`、および `=` で始まる文字列を渡した `setValue` は、`FormulonError` を投げます。`code` はパーサーのステータス（1000〜1014）、`parseError` は `{ code, start, end, line, column }` です。`code` は `ParseErrorCode`、`start` と `end` は渡したテキストへの UTF-16 オフセットです。Python は `FormulaSyntaxError`（`FormulonError` かつ `InvalidArgumentError`）を送出し、`parse_error`（`code`、`start`、`end`、`line`、`column` を持つ `ParseError`）を持ちます。`#NAME?` になるのは、構文は正しく未知の名前を参照している数式だけです。コマンドラインは構文エラーで終了コード 65 を返します。
+解析できない数式はエラー値ではなくホスト側の失敗です。`setFormula`、および `=` で始まる文字列を渡した `setValue` は、`FormulonError` を投げます。`code` はパーサーのステータス（1000〜1014）、`parseError` は `{ code, start, end, line, column }` です。`code` は `ParseErrorCode`、`start` と `end` は渡したテキストへの UTF-16 オフセットです。Python は `FormulaSyntaxError`（`FormulonError` かつ `ValueError` で、`InvalidArgumentError` ではありません）を送出し、`parse_error`（`code`、`start`、`end`、`line`、`column` を持つ `ParseError`）を持ちます。`#NAME?` になるのは、構文は正しく未知の名前を参照している数式だけです。コマンドラインは構文エラーで終了コード 65 を返します。
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { ErrorCode, ExcelError, ParseErrorCode } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -140,7 +161,7 @@ try {
 }
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import ErrorCode, ExcelError, FormulaSyntaxError, ParseErrorCode, Workbook
 
 with Workbook.create_default() as wb:

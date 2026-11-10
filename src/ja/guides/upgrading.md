@@ -37,7 +37,7 @@ Formulon は 1.0 より前の段階です。マイナーリリース（0.18 か�
 | `AnchorKind` と `AnchorEditAs` の数値（`OneCell` 0、`TwoCell` 1、`Absolute` 2） | `Default` が 0 になり、`OneCell`、`TwoCell`、`Absolute` は 1、2、3。固有の塗りや線がない図形は、`Unset` の塗りだったところが、`fill` と `line` が `null`（図形のスタイルで描かれる）として読める |
 | `ChartDataSource.kind` は文字列だった | `ChartSourceKind` の数値。`None` は 0、`Ref` は 1、`Literal` は 2 |
 | `pivot.addFieldSharedItem(field, cacheIndex, false)` | `pivot.addFieldItem(field, { cacheIndex }, { visible: false })`。Python は `add_field_item(field, cache_index=..., visible=False)`。`addFieldItem` はラベルか `{ cacheIndex }` のどちらか一方を取り、`addFieldSharedItem` は `PivotCache` にだけある |
-| `cache.setWorksheetSource({ present: true, ref, sheet })` と `{ present: false }` | `cache.setWorksheetSource({ range, sheet, name })` と `cache.setWorksheetSource(null)`。`range` は `SheetRect` か A1 形式の範囲で、`sheet` はシート名のない範囲を修飾する。`getWorksheetSource()` はキャッシュにソースがなければ `null`、あれば `{ range, sheet, name }` を返し、`range` は `SheetRect` か `null` |
+| `cache.setWorksheetSource({ present: true, ref, sheet })` と `{ present: false }` | `cache.setWorksheetSource({ range, sheet, name })` と `cache.setWorksheetSource(null)`。`range` は `SheetRect` か A1 形式の範囲で、`sheet` はシート名のない範囲を修飾する。`getWorksheetSource()` はキャッシュにソースがなければ `null`、あれば `{ range, name }` を返す。`range` はシート番号と矩形を合わせた `SheetRect` か `null` |
 | `pivot.setAnchor(rect)` | `pivot.setAnchor(cell)`。1 つのセル（`CellAddress` か `'C3'` のような A1 セル）を取り、`PivotInput.anchor` と同じ。Python は `set_anchor(cell)` |
 | `ChartSeries.index`、`ChartDataSeries.index`、`ChartUnresolved.seriesIndex`、`seriesIndex` 引数 | `seriesId`。`addSeries` が返す。データ点の `index` は変わらない |
 | `ExternalLink.index`、`axis` と `fieldName` を持つ `PivotFilterInput` | `ExternalLink.bookNumber`、`PivotFilterInput.fieldIndex`。`PivotFieldRef` で、ピボットフィールドのインデックスか、キャッシュフィールドのソース名 |
@@ -59,7 +59,7 @@ Formulon は 1.0 より前の段階です。マイナーリリース（0.18 か�
 | `StatusCode.SheetIndexOutOfRange` 5050、`InvalidSheetName` 5051、`SheetCountLimitExceeded` 5053、`IndexOutOfRange` 5054。`FnOverflow`、`SecResourceLimit` | 10、11、12、13。`FunctionOverflow` と `SecurityResourceLimit`。数値ではなく `StatusCode` のメンバーと比較すること |
 | `StatusCode.ThreadedCommentInvalid`（9006）、Python の `ThreadedCommentInvalidError` | 廃止され、番号は再割り当てされない。不正なタイムスタンプ、本文の外のメンション、空の人物名、返信への `done` は `InvalidArgument` |
 
-```js
+```js run
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -67,7 +67,9 @@ const wb = formulon.Workbook.createDefault()
 try {
   const cache = wb.addPivotCache()
   cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Sheet1' })
-  cache.setWorksheetSource(null) // ソースを消去する
+  console.log(JSON.stringify(cache.getWorksheetSource().range.rect)) // {"firstRow":0,"firstCol":0,"lastRow":9,"lastCol":2}
+  cache.setWorksheetSource(null) // clears the source
+  console.log(cache.getWorksheetSource()) // null
 } finally {
   wb.dispose()
 }
@@ -212,18 +214,14 @@ try {
 
 シート単位の呼び出しはワークブックから `Sheet` ハンドルに移り、シートの引数はなくなります。
 
-```js
-// before
-wb.setNumber(sheet, row, col, 42)
-// after
-wb.sheet(sheet).setNumber(row, col, 42)
+```diff
+- wb.setNumber(sheet, row, col, 42)
++ wb.sheet(sheet).setNumber(row, col, 42)
 ```
 
-```python
-# before
-wb.set_number(sheet, row, col, 42.0)
-# after
-wb[sheet].set_number(row, col, 42.0)  # or wb.sheet(sheet)
+```diff
+- wb.set_number(sheet, row, col, 42.0)
++ wb[sheet].set_number(row, col, 42.0)  # or wb.sheet(sheet)
 ```
 
 ワークブック全体を対象にする呼び出し（`save`、`recalc`、`addFont`、`setDefinedName`、`setProfileId` など、シートの引数がないもの）は `Workbook` に残ります。

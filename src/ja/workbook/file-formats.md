@@ -55,14 +55,29 @@ XLSB は XLSX と同じワークブックモデルを使いますが、モデル
 
 ::: code-group
 
-```ts [JavaScript]
+```js run [JavaScript]
+import createFormulon, { WorkbookFormat } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValue('A1', 42)
+ws.setComment(0, 0, { text: 'Checked' }) // a note: the XLSB writer leaves it out
+
 const out = wb.saveWithDiagnostics(WorkbookFormat.Xlsb)
-console.log(out.deferredFeatureCount, out.downgradedFormulaCount)
+console.log(out.deferredFeatureCount, out.downgradedFormulaCount) // 1 0
 ```
 
-```python [Python]
-out = wb.save_with_diagnostics(format=WorkbookFormat.XLSB)
-print(out.deferred_feature_count, out.downgraded_formula_count)
+```python run [Python]
+from formulon import Comment, Workbook, WorkbookFormat
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1"] = 42
+    ws.set_comment(0, 0, Comment("Checked"))  # a note: the XLSB writer leaves it out
+
+    out = wb.save_with_diagnostics(format=WorkbookFormat.XLSB)
+    print(out.deferred_feature_count, out.downgraded_formula_count)  # 1 0
 ```
 
 :::
@@ -135,7 +150,7 @@ print(out.deferred_feature_count, out.downgraded_formula_count)
 | ハイパーリンク | モデル化 | 対象外 | モデル化したリンクを XLSX と XLSB に出力 |
 | 印刷設定 / 改ページ | XLSX は型付き。XLSB から読み込んだ末尾は不透明 | 対象外 | XLSX は対応。XLSB のモデル化した変更は保留して報告し、互換性のある保持済み末尾はそのまま出力する場合があります |
 | 図形参照 | 描画オブジェクトを列挙でき、画像 / グラフの対応範囲に従う | 対象外 | 対応範囲に応じて保持。XLSB は画像 / グラフの規則に従う |
-| ピボットテーブル | レイアウト / 対応キャッシュ | `pivot.getLayout()` / `GETPIVOTDATA` で対応キャッシュを集計・取得。元シートからのキャッシュ更新はしない | XLSX は対応。XLSB は変更のない互換性のある保持済みパーツを出力。対応パーツがない場合は保留して報告し、保持済みパーツに対応するモデルを変更した場合は保存が失敗 |
+| ピボットテーブル | レイアウト / 対応キャッシュ | `pivot.getLayout()` / `GETPIVOTDATA` で対応キャッシュを集計・取得。`cache.refresh()` でワークシートソースからキャッシュを作り直す | XLSX は対応。XLSB は変更のない互換性のある保持済みパーツを出力。対応パーツがない場合は保留して報告し、保持済みパーツに対応するモデルを変更した場合は保存が失敗 |
 | 画像 | XLSX と XLSB で画像バイトとアンカーを読み取り・編集 | 対象外 | XLSX と XLSB で対応 |
 | スレッドコメント | XLSX ではモデル化 | 対象外 | XLSX は対応。XLSB では省略して報告 |
 | グラフ | 型付きの構造と系列データを読み取り、XLSX と XLSB で作成・編集も可能 | 系列をセル値に対して解決。描画はしない | XLSX と XLSB でキャッシュを更新 |

@@ -8,7 +8,7 @@ The workbook model separates cell notes, threaded discussions, people, and drawi
 
 ## Threaded comments and people
 
-`ws.listThreadedComments()` returns a flat file-order list (`ws.listThreadedComments('B2')`, or `(row, col)`, lists only the thread at that cell, and `[]` when it has none; Python `list_threaded_comments(cell=None)`): each thread opener is followed by its replies. A `ThreadedComment` carries its `id` (a GUID string in braces), anchor `cell` (a zero-based `CellAddress`), `personId`, `created` timestamp (a `CivilTime`, Python `datetime`; `null` when the file has none or it cannot be parsed, and the hundredths of a second are dropped), `text`, `parentId` (empty on an opener), `done` state, and UTF-16 `mentions` spans. `wb.listPeople()` reads the workbook person list and `wb.addPerson(person)` adds one (`id` and `displayName` are required, `userId` and `providerId` default to `""`). `ws.addThreadedComment(comment)` takes `created` as a `CivilTime` (read as UTC), a `Date` (read through its UTC getters) or `null` (the pinned clock, else now; Python converts an aware `datetime` to UTC and reads a naive `datetime` or a `date` as UTC), and `cell` as a `CellAddress` or an A1 cell (A1 when omitted); it opens a thread at `cell` when `parentId` is empty or omitted and adds a reply otherwise, ignoring `cell`; `ws.updateThreadedComment(id, patch)` changes the `text`, the `mentions` or the resolved state (`done`, accepted on a thread's opening comment only), and `ws.removeThreadedComment(id)` removes a comment. Removing an opener removes its whole thread. `wb.removePerson(id)` throws `StatusCode.InvalidArgument` while a comment or mention still names that person, and `StatusCode.NotFound` for an unknown id.
+`ws.listThreadedComments()` returns a flat file-order list (`ws.listThreadedComments('B2')`, or `(row, col)`, lists only the thread at that cell, and `[]` when it has none; Python `list_threaded_comments(cell=None)`): each thread opener is followed by its replies. A `ThreadedComment` carries its `id` (a GUID string in braces), anchor `cell` (a zero-based `CellAddress`), `personId`, `created` timestamp (a `CivilTime`, Python `datetime`; `null` when the file has none or it cannot be parsed, and the hundredths of a second are dropped), `text`, `parentId` (empty on an opener), `done` state, and `mentions` spans (UTF-16 code units in JavaScript, code points in Python). `wb.listPeople()` reads the workbook person list and `wb.addPerson(person)` adds one (`id` and `displayName` are required, `userId` and `providerId` default to `""`). `ws.addThreadedComment(comment)` takes `created` as a `CivilTime` (read as UTC), a `Date` (read through its UTC getters) or `null` (the pinned clock, else now; Python converts an aware `datetime` to UTC and reads a naive `datetime` or a `date` as UTC), and `cell` as a `CellAddress` or an A1 cell (A1 when omitted); it opens a thread at `cell` when `parentId` is empty or omitted and adds a reply otherwise, ignoring `cell`; `ws.updateThreadedComment(id, patch)` changes the `text`, the `mentions` or the resolved state (`done`, accepted on a thread's opening comment only), and `ws.removeThreadedComment(id)` removes a comment. Removing an opener removes its whole thread. `wb.removePerson(id)` throws `StatusCode.InvalidArgument` while a comment or mention still names that person, and `StatusCode.NotFound` for an unknown id.
 
 Each thread keeps Excel's legacy note stub synchronized. Row and column insertions and deletions move or remove comment anchors with their cells. Classic notes remain available through `ws.getComment(row, col)`, `ws.listComments()`, and `ws.setComment(row, col, comment)`, where `comment` is `{ text, author? }` and an omitted `author` is `''` (Python `Comment(text, author="")`); `ws.setComment(row, col, null)` removes a note (and does nothing when there is none), while an empty `text` passed to `setComment` writes an empty note. `ws.listComments()` includes notes anchored on otherwise-empty cells, and `getComment()` returns `null` (Python `None`) when no note is anchored at the cell.
 
@@ -37,7 +37,7 @@ The C calls are `fm_get_image_info`, `fm_sheet_get_drawing_object_count`, `fm_sh
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -47,39 +47,35 @@ const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAA
 
 console.log(formulon.getImageInfo(png)) // { format: 1, widthPx: 1, heightPx: 1 }
 const picture = ws.addPicture(png, { name: 'dot', anchor: { fromRow: 0, fromCol: 0 } })
-console.log(ws.listDrawings().map((d) => d.getDrawingProperties().name))
-console.log(picture.getProperties().bytes.length)
+console.log(picture.getProperties().bytes.length) // 68
 const snapshot = picture.snapshot()
-picture.update({ anchor: { fromRow: 2, fromCol: 0 } })
-picture.setZOrder(0)
+picture.update({ anchor: { fromRow: 2 } }) // other anchor keys are kept
+console.log(picture.getDrawingProperties().anchor.fromRow) // 2
 ws.removeDrawing(picture)
-const restored = ws.restoreDrawing(snapshot) // same id, same position
-ws.removeDrawing(restored)
+const restored = ws.restoreDrawing(snapshot) // same id, recorded position
+console.log(restored.objectId === picture.objectId, restored.getDrawingProperties().anchor.fromRow) // true 0
 const copy = ws.restoreDrawing(snapshot, { assignNewId: true }) // a new object on top
-ws.removeDrawing(copy)
-console.log(ws.listThreadedComments().length, wb.listPeople().length) // 0 0
+console.log(copy.objectId === restored.objectId, ws.listDrawings().length) // false 2
 ```
 
-```python [Python]
+```python run [Python]
 import formulon
 from formulon import DrawingAnchorInput, DrawingPlacementInput, Workbook
 
 png = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010804000000b51c0c020000000b4944415478da6364f80f00010501012718e3660000000049454e44ae426082')
 with Workbook.create_default() as wb:
     ws = wb[0]
-    print(formulon.get_image_info(png))
+    print(formulon.get_image_info(png))  # ImageInfo(format=<ImageFormat.PNG: 1>, width_px=1, height_px=1)
     picture = ws.add_picture(png, DrawingPlacementInput(name='dot', anchor=DrawingAnchorInput(from_row=0, from_col=0)))
-    print([d.get_drawing_properties().name for d in ws.list_drawings()])
-    print(len(picture.get_properties().bytes))
+    print(len(picture.get_properties().bytes))  # 68
     snapshot = picture.snapshot()
-    picture.update(anchor=DrawingAnchorInput(from_row=2, from_col=0))
-    picture.set_z_order(0)
+    picture.update(anchor=DrawingAnchorInput(from_row=2))  # other anchor keys are kept
+    print(picture.get_drawing_properties().anchor.from_row)  # 2
     ws.remove_drawing(picture)
-    restored = ws.restore_drawing(snapshot)
-    ws.remove_drawing(restored)
-    copy = ws.restore_drawing(snapshot, assign_new_id=True)
-    ws.remove_drawing(copy)
-    print(len(ws.list_threaded_comments()), len(wb.list_people()))
+    restored = ws.restore_drawing(snapshot)  # same id, recorded position
+    print(restored.object_id == picture.object_id, restored.get_drawing_properties().anchor.from_row)  # True 0
+    copy = ws.restore_drawing(snapshot, assign_new_id=True)  # a new object on top
+    print(copy.object_id == restored.object_id, len(ws.list_drawings()))  # False 2
 ```
 
 :::
@@ -94,7 +90,7 @@ Pictures, charts, and shapes are written to XLSB as a sheet drawing. A drawing t
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -111,7 +107,7 @@ const props = shape.getProperties()
 console.log(props.text, props.fill.color.argb.toString(16)) // Approved fffff2cc
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import ChartFill, DrawingAnchorInput, ShapeInput, Workbook
 
 with Workbook.create_default() as wb:

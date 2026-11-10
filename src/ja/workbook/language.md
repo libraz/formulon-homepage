@@ -22,7 +22,7 @@ description: ローカライズされた数式を保存用の英語表記へ変�
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -37,7 +37,7 @@ ws.setFormula('A1', stored)
 console.log(ws.getValue('A1')) // 3.5
 ```
 
-```python [Python]
+```python run [Python]
 import formulon
 from formulon import Workbook
 
@@ -72,7 +72,7 @@ CLI は保存用の英語表記で数式を受け取ります。数式全体の�
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -81,7 +81,7 @@ console.log(facts.decimalSeparator, facts.listSeparator) // , ;
 console.log(facts.trueName, facts.falseName) // WAHR FALSCH
 ```
 
-```python [Python]
+```python run [Python]
 import formulon
 
 facts = formulon.get_locale_facts("mac-365-de_DE")

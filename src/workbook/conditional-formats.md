@@ -16,7 +16,7 @@ Register the fill with `wb.ooxml.addDxf()`, then add a `cellIs` rule on the shee
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { CfRuleType, ComparisonOperator, FillPattern } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -43,7 +43,7 @@ for (const cell of hits) console.log(cell.row, cell.matches[0].dxfIndex)
 // 2 0
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import (CfCellIsRuleInput, ComparisonOperator, DxfInput, Fill, FillPattern,
                       Workbook)
 
@@ -65,8 +65,8 @@ with Workbook.create_default() as wb:
 
     for cell in ws.evaluate_cf_range("A1:A4"):
         print(cell.row, cell.matches[0].dxf_index)
-    # 1 0
-    # 2 0
+# 1 0
+# 2 0
 ```
 
 :::
@@ -126,7 +126,7 @@ A match is one of four shapes told apart by `kind`, and each carries only the fi
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { CfRuleType, DatePeriod, FillPattern } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -147,7 +147,7 @@ const hits = ws.evaluateCfRange('A1:J100', { today: new Date() })
 console.log(hits.length) // 1
 ```
 
-```python [Python]
+```python run [Python]
 from datetime import date
 
 from formulon import CfTimePeriodRuleInput, DatePeriod, DxfInput, Fill, FillPattern, Workbook
@@ -176,7 +176,7 @@ Visual rules position a cell between thresholds. Each threshold is a value objec
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, {
   CfMatchKind, CfRuleType, CfValueObjectType, IconSetName,
 } from '@libraz/formulon'
@@ -222,7 +222,7 @@ for (const cell of ws.evaluateCfRange(ranges)) {
 // 3 rgb(99,190,123) | bar 90.0% | icon 2
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import (CfColorScaleInput, CfColorScaleRuleInput, CfDataBarInput, CfDataBarRuleInput,
                       CfIconSetInput, CfIconSetRuleInput, CfMatchKind, CfValueObject, CfValueObjectType,
                       IconSetName, Workbook)
@@ -239,7 +239,7 @@ with Workbook.create_default() as wb:
     ))
     ws.add_cf_rule(CfDataBarRuleInput(
         ranges=ranges,
-        data_bar=CfDataBarInput(minimum=low, maximum=high, fill="#638EC6"),
+        data_bar=CfDataBarInput(min=low, max=high, fill="#638EC6"),
     ))
     ws.add_cf_rule(CfIconSetRuleInput(
         ranges=ranges,
@@ -250,17 +250,17 @@ with Workbook.create_default() as wb:
         color, bar, icon = (m for m in cell.matches if m.kind != CfMatchKind.DIFFERENTIAL_FORMAT)
         r, g, b = (color.color.argb >> 16) & 255, (color.color.argb >> 8) & 255, color.color.argb & 255
         print(cell.row, (r, g, b), round(bar.bar.length_pct, 1), icon.icon.icon_index)
-    # 0 (248, 105, 107) 10.0 0
-    # 1 (198, 133, 112) 36.7 1
-    # 2 (149, 162, 118) 63.3 1
-    # 3 (99, 190, 123) 90.0 2
+# 0 (248, 105, 107) 10.0 0
+# 1 (198, 133, 112) 36.7 1
+# 2 (149, 162, 118) 63.3 1
+# 3 (99, 190, 123) 90.0 2
 ```
 
 :::
 
 A **color scale** takes two or three thresholds and the same number of colours. The match reports the interpolated `color`.
 
-A **data bar** takes `min`, `max`, and `fill` (Python: `minimum`, `maximum`, `fill`), plus `showValue` and `minLengthPct` / `maxLengthPct` (defaults 10 and 90). It also carries the `x14` extension settings: `gradient`, `axisPosition` (`CfDataBarAxisPosition`: `Automatic`, `Middle`, `None`), `negativeFill`, `border`, `negativeBorder`, `axisColor`, and `direction` (`CfDataBarDirection`: `Context` follows the sheet's reading direction, `LeftToRight`, `RightToLeft`). Omitted values use the model defaults: gradient fill, automatic axis, the positive fill for negative values, no border, and a black axis. The match gives the bar's length and axis position as percentages of the cell width, stated from the left edge; `isNegative` marks a negative value. The host mirrors the bar for a `RightToLeft` rule, and for a `Context` rule on a right-to-left sheet.
+A **data bar** takes `min`, `max`, and `fill`, plus `showValue` and `minLengthPct` / `maxLengthPct` (defaults 10 and 90). It also carries the `x14` extension settings: `gradient`, `axisPosition` (`CfDataBarAxisPosition`: `Automatic`, `Middle`, `None`), `negativeFill`, `border`, `negativeBorder`, `axisColor`, and `direction` (`CfDataBarDirection`: `Context` follows the sheet's reading direction, `LeftToRight`, `RightToLeft`). Omitted values use the model defaults: gradient fill, automatic axis, the positive fill for negative values, no border, and a black axis. The match gives the bar's length and axis position as percentages of the cell width, stated from the left edge; `isNegative` marks a negative value. The host mirrors the bar for a `RightToLeft` rule, and for a `Context` rule on a right-to-left sheet.
 
 An **icon set** takes `name`, an `IconSetName`, and exactly N−1 `thresholds` between the buckets of an N-icon set; `ThreeArrows` takes two. Adding a rule with any other count is rejected with `StatusCode.InvalidArgument`, and evaluation ignores thresholds past N−1 in a loaded rule. The members are `ThreeArrows`, `ThreeArrowsGray`, `ThreeFlags`, `ThreeTrafficLights1`, `ThreeTrafficLights2`, `ThreeSigns`, `ThreeSymbols`, `ThreeSymbols2`, `FourArrows`, `FourArrowsGray`, `FourRedToBlack`, `FourRating`, `FourTrafficLights`, `FiveArrows`, `FiveArrowsGray`, `FiveRating` and `FiveQuarters`; the leading word is the level count. `floor` is the lower bound of the lowest bucket and defaults to `percent 0`; a value below it gets no icon and no match. `iconIndex` counts from `0` for the lowest bucket, and `reverse` flips it. The `percent` flag is kept for round-trip only; each threshold's own `type` decides how it is read.
 
@@ -268,7 +268,7 @@ A set can draw its own icons instead of the ones its `name` implies. Give `icons
 
 ## Read back and remove rules
 
-`ws.listCfRules()` / `list_cf_rules()` returns every rule on the sheet in one flattened list, in priority order. `ws.addCfRule()` returns the new rule's position in that list. `ws.removeCfRule(cfRule)` removes one rule, and `ws.clearCfRules()` removes all of them. `cfRule` is the rule's position in the list or its `id` (`ws.removeCfRule(rules[0].id)`), and an unknown id throws `StatusCode.NotFound`. Adding or removing a rule renumbers the list, so read it again before using an index; an id does not move. An `id` must be a GUID in braces (`'{12345678-1234-1234-1234-123456789ABC}'`), and one the sheet already uses is replaced by a fresh id for the new rule.
+`ws.listCfRules()` / `list_cf_rules()` returns every rule on the sheet in one flattened list, in priority order. `ws.addCfRule()` returns the new rule's `id` string. `ws.removeCfRule(cfRule)` removes one rule, and `ws.clearCfRules()` removes all of them. `cfRule` is the rule's position in the list or its `id` (`ws.removeCfRule(rules[0].id)`), and an unknown id throws `StatusCode.NotFound`. Adding or removing a rule renumbers the list, so read it again before using an index; an id does not move. An `id` must be a GUID in braces (`'{12345678-1234-1234-1234-123456789ABC}'`), and one the sheet already uses is replaced by a fresh id for the new rule.
 
 A rule read back can be passed to `addCfRule()` / `add_cf_rule()` unchanged, visual payloads included. A `formula1` or `formula2` is accepted with or without a leading `=`, so a round trip never doubles it. Python returns a `ConditionalFormat` record, which carries the same fields as `ConditionalFormatInput`.
 
@@ -278,7 +278,7 @@ Rules are saved in both `.xlsx` and `.xlsb`, with the differential formats they 
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { CfRuleType, DatePeriod, FillPattern } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -305,7 +305,7 @@ console.log(lws.listCfRules().map((r) => formulon.enumName(CfRuleType, r.type)))
 lws.clearCfRules()
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import (CfPlainRuleInput, CfRuleType, CfTimePeriodRuleInput, DatePeriod, DxfInput, Fill,
                       FillPattern, Workbook, enum_name)
 

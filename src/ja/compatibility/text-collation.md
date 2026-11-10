@@ -87,18 +87,32 @@ Windows プロファイルは、同じロケール表から、Windows Excel 365 
 
 ::: code-group
 
-```ts [WASM / Native Node]
-import createFormulon, { CollationStrength } from '@libraz/formulon' // native: the staged index.mjs
+```js run [JavaScript]
+import createFormulon, { CollationStrength } from '@libraz/formulon'
 
 const formulon = await createFormulon()
 console.log(formulon.compareText('straße', 'strasse', CollationStrength.Compare, 'mac-365-en_US')) // 0
+
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValues('A1', [['b'], ['B'], [1], ['1'], [null]])
+const values = ws.getTypedValues('A1:A5').flat()
+const { classIds, classCount } = formulon.getCollationClasses(values, CollationStrength.Compare, 'mac-365-en_US')
+console.log(Array.from(classIds), classCount) // [ 2, 2, 0, 1, 3 ] 4
 ```
 
-```python [Python]
+```python run [Python]
 import formulon
-from formulon import CollationStrength
+from formulon import CollationStrength, Workbook
 
 print(formulon.compare_text("straße", "strasse", CollationStrength.COMPARE, "mac-365-en_US"))  # 0
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_values("A1", [["b"], ["B"], [1], ["1"], [None]])
+    values = [value for row in ws.get_typed_values("A1:A5") for value in row]
+    classes = formulon.get_collation_classes(values, CollationStrength.COMPARE, "mac-365-en_US")
+    print(list(classes.class_ids), classes.class_count)  # [2, 2, 0, 1, 3] 4
 ```
 
 :::
@@ -111,43 +125,47 @@ Python の `get_collation_classes(values, strength, profile_id)` は `class_ids`
 
 ::: code-group
 
-```ts [WASM]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
+  for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP']) {
     wb.setProfileId(profile)
     ws.setFormula('A1', '=SORT({"coop";"co-op"})')
     wb.recalc()
-    console.log(profile, [0, 1].map(row => ws.getDisplayText(row, 0).text))
+    console.log(profile, [0, 1].map((row) => ws.getDisplayText(row, 0).text))
   }
 } finally {
   wb.dispose()
 }
+// mac-365-ja_JP [ 'co-op', 'coop' ]
+// win-365-ja_JP [ 'coop', 'co-op' ]
 ```
 
-```ts [Native Node]
-import createFormulon from './packages/npm-native/dist/index.mjs'
+```js run [Native Node]
+import createFormulon from '@libraz/formulon-native'
 
 const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 try {
   const ws = wb.sheet(0)
-  for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP'] as const) {
+  for (const profile of ['mac-365-ja_JP', 'win-365-ja_JP']) {
     wb.setProfileId(profile)
     ws.setFormula('A1', '=SORT({"coop";"co-op"})')
     wb.recalc()
-    console.log(profile, [0, 1].map(row => ws.getDisplayText(row, 0).text))
+    console.log(profile, [0, 1].map((row) => ws.getDisplayText(row, 0).text))
   }
 } finally {
   wb.dispose()
 }
+// mac-365-ja_JP [ 'co-op', 'coop' ]
+// win-365-ja_JP [ 'coop', 'co-op' ]
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_default() as wb:
@@ -157,6 +175,8 @@ with Workbook.create_default() as wb:
         ws.set_formula("A1", '=SORT({"coop";"co-op"})')
         wb.recalc()
         print(profile, [ws.get_display_text(row, 0).text for row in (0, 1)])
+# mac-365-ja_JP ['co-op', 'coop']
+# win-365-ja_JP ['coop', 'co-op']
 ```
 
 :::

@@ -12,7 +12,7 @@ These are deliberate boundaries. They keep the engine small and easier to verify
 | Legacy `.xls` (BIFF) | The target is modern Excel 365 behavior; `.xls` belongs to the pre-OOXML era. |
 | Chart and drawing rendering | Rendering belongs to a UI or document layer, not to a headless engine. |
 | Power Query and DAX | Separate languages and execution models from spreadsheet formulas. |
-| Refreshing a pivot cache from worksheet or external source data | Supported cached records can be projected and queried; rebuilding the cache requires a separate execution model. |
+| Refreshing a pivot cache from external data connections | A cache refreshes from a worksheet range, defined name or table in the workbook (`cache.refresh()`); an external source would need a live connection. |
 | Live external connections (OLE DB, Web, OData) | Production runs must stay deterministic and offline. |
 | Spreadsheet UI | Formulon is headless; UIs sit on top. [`formulon-cell`](/cell/) provides an embeddable browser UI kit. |
 

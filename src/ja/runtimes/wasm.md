@@ -28,10 +28,11 @@ console.log(formulon.evaluateFormula('=SUM(1,2,3)')) // 6
 
 パッケージは同じ API を持つ 2 つの入口を公開します。`@libraz/formulon` は単一スレッドの既定ビルドです。通常のメモリを使うため、ブラウザでオリジン間分離なしに読み込めます。`@libraz/formulon/threads` は並列再計算用の pthread ビルドで、必要な場合だけ使います。`formulon_threads.wasm` を読み込んでワーカープールを起動し、ブラウザでは `SharedArrayBuffer` が必要で、そのために[クロスオリジン分離](#cross-origin-isolation)を整える必要があります。`formulon-cell` の標準ローダーは単一スレッドの入口を使います。
 
-```ts
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon/threads'
 
 const threaded = await createFormulon()
+console.log(threaded.evaluateFormula('=SUM(1,2,3)')) // 6
 ```
 
 ::: warning ホスティングが重要
@@ -70,9 +71,17 @@ Cross-Origin-Embedder-Policy: require-corp
 
 `Workbook.recalc()` は呼び出し元スレッドで直列に実行する API です。`Workbook.recalcParallel(threadCount)` は同期 API で `ParallelRecalcStats` を返し、失敗すると `FormulonError` を送出します。既定の入口では直列に評価して `workerThreadsStarted === 0` を返し、`@libraz/formulon/threads` では最大 `threadCount` 個のワーカー（`0` は自動検出で最大 8）を起動して、すべて終了してから返ります。指定できる値は [WASM API](/ja/api/wasm#method-notes) を参照してください。
 
-```ts
-const stats = wb.recalcParallel(0)
-console.log(stats.workerThreadsStarted, stats.cellsEvaluated)
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValues('A1', [[1], [2], [3]])
+ws.setFormula('B1', '=SUM(A1:A3)')
+ws.setFormula('B2', '=B1*2')
+const stats = wb.recalcParallel(0) // the default entry evaluates serially
+console.log(stats.workerThreadsStarted, stats.cellsEvaluated) // 0 2
 ```
 
 ブラウザで threads 入口を使う場合は、ES module ワーカーと[クロスオリジン分離](#cross-origin-isolation)が必要です。スケジューラは要求より少ないワーカーで済ませることがあり、実際に起動した数と使った数は `workerThreadsStarted` と `workerThreadsUsed` で確認できます。
@@ -113,9 +122,9 @@ WASM ビルドにはサイズ上限があります。ブラウザ向けのコー
 
 ## バンドラ設定 {#bundler-requirements}
 
-`@libraz/formulon/threads` を読み込む場合、Vite では ES module ワーカーを指定します。
+`@libraz/formulon/threads` を読み込む場合、Vite では ES module ワーカーを指定します。これはプログラムではなく Vite のビルド設定なので、ドキュメントの検査では実行せず、型だけを確認しています。
 
-```js no-run
+```js no-run [JavaScript]
 // vite.config.js
 export default {
   worker: { format: 'es' },

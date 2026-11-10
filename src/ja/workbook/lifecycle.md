@@ -25,7 +25,7 @@ description: ワークブックを開いてから保存するまでの流れで�
 
 ::: code-group
 
-```ts [JavaScript]
+```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -33,7 +33,7 @@ using wb = formulon.Workbook.createForProfile('mac-365-ja_JP')
 console.log(wb.getProfileId(), wb.ooxml.getFont(0).name) // mac-365-ja_JP 游ゴシック
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import Workbook
 
 with Workbook.create_for_profile("mac-365-ja_JP") as wb:
@@ -52,7 +52,7 @@ Native Node では、ステージ済みエントリの `createFormulon()` から
 
 ::: code-group
 
-```js [JavaScript]
+```js run [JavaScript]
 import createFormulon, { StatusCode } from '@libraz/formulon'
 
 const formulon = await createFormulon()
@@ -72,7 +72,7 @@ try {
 }
 ```
 
-```python [Python]
+```python run [Python]
 from formulon import FormulonError, InvalidArgumentError, Workbook
 
 with Workbook.create_default() as source:
@@ -109,29 +109,42 @@ WASM の `Workbook` インスタンスは WASM ヒープ内の C++ メモリを�
 
 ::: code-group
 
-```js [JavaScript]
-import createFormulon from '@libraz/formulon'
+```js run [JavaScript]
+import createFormulon, { CalcMode } from '@libraz/formulon'
 
 const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
-ws.setNumber('A1', 4)
-ws.setFormula('B1', '=A1*A1')
-console.log(ws.getValue('B1')) // 16
-const saved = wb.save() // Uint8Array
-console.log(saved.length > 0) // true
+let saved
+{
+  using wb = formulon.Workbook.createDefault()
+  const ws = wb.sheet(0)
+  ws.setNumber('A1', 4)
+  ws.setFormula('B1', '=A1*A1')
+  console.log(ws.getValue('B1')) // 16
+  ws.setNumber('A1', 5)
+  saved = wb.save() // Uint8Array; B1 is computed before writing
+}
+
+// Manual mode reads the value cached in the file instead of recomputing it.
+using reloaded = formulon.Workbook.load(saved)
+reloaded.setCalcMode(CalcMode.Manual)
+console.log(reloaded.sheet(0).getValue('B1')) // 25
 ```
 
-```python [Python]
-from formulon import Workbook
+```python run [Python]
+from formulon import CalcMode, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1"] = 4
     ws["B1"] = "=A1*A1"
     print(ws["B1"])  # 16.0
-    saved = wb.save()  # bytes
-    print(len(saved) > 0)  # True
+    ws["A1"] = 5
+    saved = wb.save()  # bytes; B1 is computed before writing
+
+# Manual mode reads the value cached in the file instead of recomputing it.
+with Workbook.load(saved) as reloaded:
+    reloaded.set_calc_mode(CalcMode.MANUAL)
+    print(reloaded[0]["B1"])  # 25.0
 ```
 
 :::
@@ -140,7 +153,7 @@ JavaScript では `wb.save(formulon.WorkbookFormat.Xlsb)` で XLSB を書き出�
 
 ワークブックを反復するとシートが順に得られます（JavaScript は `for (const ws of wb)`、Python は `for ws in wb`）。`ws.getUsedRange()` / `get_used_range()` は値を持つセルを囲む矩形を返し、空のシートでは `null`（`None`）です。
 
-## スレッドと再利用
+## スレッドと再利用 {#threading-and-reuse}
 
 `recalc()` はどの実行入口でも直列に計算します。`wb.recalcParallel(threadCount)`（WASM と Native Node）は、ビルドがワーカースレッドを持っていれば同じ計算をワーカーで実行します。`threadCount` は、`0` なら自動検出（上限 8）、`1` なら呼び出し元スレッドのみ、`2`〜`8` ならその数を上限にします。どちらの経路でも結果は `recalc()` と同じです。
 
