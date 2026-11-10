@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "0c4e0bf3f3f76e55fa60a5d72fb7574a2b72244e",
+    "commit": "407e7a5cb18eb8770d9f1e10c137701f125cad93",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -14404,6 +14404,11 @@
         "family": "dependencies",
         "anchor": "type-spill",
         "fields": [
+          {
+            "name": "anchor",
+            "type": "CellAddress",
+            "summary": "The cell holding the dynamic-array formula, or the PivotTable's anchor cell (below the page-field rows that `range` includes)."
+          },
           {
             "name": "blocked",
             "type": "boolean",
@@ -30238,6 +30243,11 @@
         "anchor": "type-spill",
         "fields": [
           {
+            "name": "anchor",
+            "type": "CellAddress",
+            "summary": "The cell holding the dynamic-array formula, or the PivotTable's anchor cell (below the page-field rows that `range` includes)."
+          },
+          {
             "name": "blocked",
             "type": "bool",
             "summary": "`True` when the cell is the anchor of a spill refused with `#SPILL!`, or of a blocked PivotTable report; the region is then the rectangle it attempted. `False` for a drawn spill or report."
@@ -44135,6 +44145,11 @@
             "name": "struct_size",
             "type": "uint32_t",
             "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
+          },
+          {
+            "name": "anchor",
+            "type": "fm_cell_address_t",
+            "summary": "The cell holding the dynamic-array formula, or the PivotTable's anchor cell (below the page-field rows that `rect` includes)."
           },
           {
             "name": "rect",
