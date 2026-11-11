@@ -79,7 +79,7 @@ fm_status_t status = fm_workbook_update_iterative(wb, &p);
 
 ライブラリが最初に定めたレコードのレイアウトより小さい `struct_size` は `FM_STATUS_INVALID_ARGUMENT` を返します。それより大きい値では、ライブラリが知っているフィールドの範囲だけを読み書きし、出力レコードの `struct_size` は書き換えません。レコードにフィールドが増えるのは末尾だけです。それ以外の構造体（座標、`fm_value_t`、`fm_color_t`、矩形、配列の要素、値として埋め込まれる構造体）は値型で、固定されています。フィールドの追加、削除、並べ替えは起きません。
 
-`FM_VERSION_MAJOR`、`FM_VERSION_MINOR`、`FM_VERSION_PATCH`、`FM_VERSION_NUMBER` はヘッダーのバージョンをコンパイル時に、`fm_get_version()` と `fm_get_version_number()` はリンクしたライブラリのバージョンを実行時に返します。`FM_CHECK_VERSION()` は、リンクしたライブラリのメジャーとマイナーがヘッダーと同じとき非 0 です。このリリースで削除した関数と、シグネチャが変わった関数は、[アップグレードガイド](/ja/guides/upgrading#c-and-the-command-line)の C の表にまとめています。
+`FM_VERSION_MAJOR`、`FM_VERSION_MINOR`、`FM_VERSION_PATCH`、`FM_VERSION_NUMBER` はヘッダーのバージョンをコンパイル時に、`fm_get_version()` と `fm_get_version_number()` はリンクしたライブラリのバージョンを実行時に返します。`FM_CHECK_VERSION()` は、リンクしたライブラリのメジャーとマイナーがヘッダーと同じとき非 0 です。このリリースで削除した関数と、シグネチャが変わった関数は、[アップグレードガイド](/ja/guides/upgrading#c-abi)の C ABI の節にまとめ、そこから全体の表にリンクしています。
 
 ## シート単位の関数
 
@@ -154,6 +154,8 @@ C ABI にはシートのハンドルがありません。名前が `fm_sheet_` �
 
 テーブルやピボットのインデックスは、ほかのものを追加・削除すると変わります。`fm_sheet_get_table_runtime_id` と `fm_sheet_get_pivot_runtime_id` は、ワークブックハンドルが存在する間オブジェクトに付いて回る ID を返します（0 でなく、再利用されず、保存されません）。`fm_workbook_resolve_table_runtime_id` と `fm_sheet_resolve_pivot_runtime_id` は ID を現在のインデックスに戻し、オブジェクトが削除されていれば `FM_STATUS_NOT_FOUND` を返します。
 
+`fm_sheet_set_hyperlink()` は、矩形が完全に一致するリンクを置き換え、なければリンクを追加します。そのセルを基準にした既存のリンクは残ります。リンクに `NULL` を渡すと、そのセルを基準にしたリンクをすべて削除します。`fm_sheet_insert_hyperlink_at()` と `fm_sheet_remove_hyperlink_at()` は、シートのハイパーリンク一覧（`fm_sheet_get_hyperlink_at()` の順）での位置でリンクを 1 つ指定します。`index` が件数と等しければ末尾に追加し、挿入するリンクの `rect` の左上のセルがその基準になります。
+
 `fm_sheet_add_pivot_field_item_by_cache_index()` はキャッシュの共有項目インデックスで手動フィルター項目を指定します。空白のピボット項目を表現できる形式で、ラベル形式の `fm_sheet_add_pivot_field_item()` に空文字列を渡しても指定できません。
 
 外部ワークブック参照はメタデータとキャッシュ済み値を入力にします。XLSX と XLSB の読み込みは `[1]Sheet1!A1` のようなインデックス形式と、`[Book1.xlsx]Sheet1!A1` のような名前 / パス形式の両方を受け付けます。エンジンはパッケージに保存された値だけを使い、参照先のワークブックを開いたりネットワークへアクセスしたりしません。`fm_workbook_get_external_link_count()` と `fm_workbook_get_external_link_at()` でリンクレコードを取得し、ホスト側で互換性を確認できます。
@@ -192,7 +194,7 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 
 名前付きスタイルは、`name`、`style_xf_index`、`has_builtin_id`、`builtin_id`、`outline_level`、`hidden`、`custom_builtin` を持つ `fm_cell_style_t` で表します。`fm_workbook_get_cell_style_at()`、または名前を指定する `fm_workbook_get_cell_style()` で読み取り、`fm_workbook_set_cell_style()` で追加または置換します。`style_xf_index` は名前付きスタイルの `cellStyleXfs` テーブルを指します。`builtin_id` は `0..53` で、`has_builtin_id` が設定されているときだけ読み、設定されていなければカスタムスタイルです。`outline_level` は組み込みの `RowLevel_n` / `ColLevel_n` スタイルで `0..6`、それ以外では `0` です。読み取り結果の `name` はワークブックが所有し、setter は入力文字列をコピーします。
 
-行と列のスタイル（`fm_sheet_set_column_xf_index()`、`fm_sheet_set_row_xf_index()` と対応する `reset` 関数）、`fm_sheet_reset_cell_xf_index()`、`fm_sheet_get_range_xf_bases()` / `fm_sheet_get_range_xf_bases_excluding()` → `fm_sheet_remap_range_xfs()` による変更と、その取り消しに使う `fm_sheet_snapshot_range_xfs()` / `fm_sheet_restore_range_xfs()` は [ワークブック操作](/ja/workbook/operations) の規則に従います。スナップショットは不透明なバイト列で、`fm_buffer_destroy()` で解放します。テーマのスクリプト別フォント（`fm_workbook_get_theme_script_font_count()` / `_at()`、`fm_workbook_set_theme_script_font()`）は [表示とレイアウト](/ja/workbook/presentation) を参照してください。
+行と列のスタイル（`fm_sheet_set_column_xf_index()`、`fm_sheet_set_row_xf_index()` と対応する `reset` 関数）、`fm_sheet_reset_cell_xf_index()`、`fm_sheet_get_range_xf_bases()` / `fm_sheet_get_range_xf_bases_excluding()` → `fm_sheet_remap_range_xfs()` による変更と、その取り消しに使う `fm_sheet_snapshot_range_xfs()` / `fm_sheet_restore_range_xfs()` は [ワークブック操作](/ja/workbook/operations) の規則に従います。`fm_sheet_get_cell_xf_indices()` は、セルの XF が 0 以外の格納済みセルを行優先の順に `fm_cell_xf_index_t` で列挙します。範囲に `NULL` を渡すと、使用範囲の外にある書式だけのセルを含むシート全体が対象になり、`capacity == 0` で呼ぶと件数だけが返ります。`fm_sheet_get_show_phonetic_cells()` は、同じ方法で「ふりがなの表示」フラグが立っているセル（`fm_sheet_get_cell_show_phonetic()` が読むフラグ）を列挙します。フラグだけを持つ空白セルも含みます。スナップショットは不透明なバイト列で、`fm_buffer_destroy()` で解放します。テーマのスクリプト別フォント（`fm_workbook_get_theme_script_font_count()` / `_at()`、`fm_workbook_set_theme_script_font()`）は [表示とレイアウト](/ja/workbook/presentation) を参照してください。
 
 ## 関数群
 
