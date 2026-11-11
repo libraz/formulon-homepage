@@ -68,8 +68,8 @@ for (const page of pages) {
     })
 }
 
-// Executable fences in the start and scenario pages carry one marker: `run`, `run:node-server`
-// or `no-run`. Both languages carry the same markers in the same order, because the runner
+// Executable fences carry one marker: `run`, `run:node-server` or `no-run`. The pages about other
+// packages (cell, mcp) and the contributor pages (development) are exempt. Both languages carry the same markers in the same order, because the runner
 // executes every page under src.
 const EXECUTABLE = new Set(['js', 'mjs', 'ts', 'tsx', 'jsx', 'vue', 'html', 'python', 'py'])
 const MARKERS = new Set(['run', 'run:node-server', 'no-run'])
@@ -96,7 +96,7 @@ const markersOf = (page) => {
   return found
 }
 for (const page of english) {
-  if (!/^(start|scenarios)\//.test(page)) continue
+  if (/^(cell|mcp|development)\//.test(page)) continue
   const en = markersOf(page)
   const ja = japanese.has(page) ? markersOf(`ja/${page}`) : en
   if (en.join('|') !== ja.join('|'))
