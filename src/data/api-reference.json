@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "407e7a5cb18eb8770d9f1e10c137701f125cad93",
+    "commit": "e6d1d57fe49b12b64fc55d1325616651cc057fef",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -1163,16 +1163,16 @@
       {
         "name": "formulon.localizeFormula",
         "owner": "Formulon",
-        "signature": "localizeFormula(formula: string, profileId: ProfileId): string",
-        "summary": "Rewrites stored (en-invariant) formula text into `profileId`'s Excel spelling: function names, list / array separators, decimal points, booleans and error names.",
+        "signature": "localizeFormula(formula: string, profileId: ProfileId, options?: FormulaNotationOptions): string",
+        "summary": "Rewrites stored (en-invariant) formula text into `profileId`'s Excel spelling: function names, list / array separators, decimal points, booleans and error names; sheet qualifiers are requoted by the profile's display rule.",
         "family": "profiles",
         "ledger": "formula.localize"
       },
       {
         "name": "formulon.canonicalizeFormula",
         "owner": "Formulon",
-        "signature": "canonicalizeFormula(formula: string, profileId: ProfileId): string",
-        "summary": "Inverse of `localizeFormula`: rewrites `profileId`-spelled formula text into the en-invariant form.",
+        "signature": "canonicalizeFormula(formula: string, profileId: ProfileId, options?: FormulaNotationOptions): string",
+        "summary": "Inverse of `localizeFormula`: rewrites `profileId`-spelled formula text into the en-invariant form, reading R1C1 references back into A1 with `options.r1c1`.",
         "family": "profiles",
         "ledger": "formula.canonicalize"
       },
@@ -5493,7 +5493,7 @@
       {
         "name": "formulon.localize_formula",
         "owner": "Formulon",
-        "signature": "localize_formula(formula: str, profile_id: ProfileId) -> str",
+        "signature": "localize_formula(formula: str, profile_id: ProfileId, *, r1c1: bool = False, base_row: Optional[int] = None, base_col: Optional[int] = None) -> str",
         "summary": "Rewrite stored (en-invariant) formula text into `profile_id`'s spelling.",
         "family": "profiles",
         "ledger": "formula.localize"
@@ -5501,7 +5501,7 @@
       {
         "name": "formulon.canonicalize_formula",
         "owner": "Formulon",
-        "signature": "canonicalize_formula(formula: str, profile_id: ProfileId) -> str",
+        "signature": "canonicalize_formula(formula: str, profile_id: ProfileId, *, r1c1: bool = False, base_row: Optional[int] = None, base_col: Optional[int] = None) -> str",
         "summary": "Rewrite `profile_id`-spelled formula text into the en-invariant form.",
         "family": "profiles",
         "ledger": "formula.canonicalize"
@@ -9460,14 +9460,14 @@
       },
       {
         "name": "fm_localize_formula",
-        "signature": "fm_status_t fm_localize_formula(const char* formula, const char* profile_id, const char** out_formula)",
+        "signature": "fm_status_t fm_localize_formula(const char* formula, const char* profile_id, const fm_formula_notation_spec_t* spec, const char** out_formula)",
         "summary": "Rewrites stored (en-invariant) formula text into `profile_id`'s spelling.",
         "family": "profiles",
         "ledger": "formula.localize"
       },
       {
         "name": "fm_canonicalize_formula",
-        "signature": "fm_status_t fm_canonicalize_formula(const char* formula, const char* profile_id, const char** out_formula)",
+        "signature": "fm_status_t fm_canonicalize_formula(const char* formula, const char* profile_id, const fm_formula_notation_spec_t* spec, const char** out_formula)",
         "summary": "Rewrites `profile_id`-spelled formula text into the en-invariant form; the inverse of `fm_localize_formula`.",
         "family": "profiles",
         "ledger": "formula.canonicalize"
@@ -28467,6 +28467,32 @@
           }
         ],
         "ledger": "record.error_value"
+      },
+      {
+        "name": "FormulaNotationOptions",
+        "kind": "interface",
+        "signature": "interface FormulaNotationOptions",
+        "summary": "Options for `localizeFormula` and `canonicalizeFormula`.",
+        "family": "common-types",
+        "anchor": "type-formulanotationoptions",
+        "fields": [
+          {
+            "name": "r1c1?",
+            "type": "boolean",
+            "summary": "Spells references on the profile side in R1C1, with the profile's row / column letters and brackets (de `Z(-1)S(1)`, es `F[-1]C[1]`), when `true`; omitted keeps A1."
+          },
+          {
+            "name": "baseRow?",
+            "type": "number",
+            "summary": "The 0-based row that R1C1 relative references are measured from; given together with `baseCol`."
+          },
+          {
+            "name": "baseCol?",
+            "type": "number",
+            "summary": "The 0-based column that R1C1 relative references are measured from; given together with `baseRow`."
+          }
+        ],
+        "ledger": "type.formula_notation_options"
       },
       {
         "name": "FormulonOptions",
@@ -57121,6 +57147,42 @@
           }
         ],
         "ledger": "enum.filter_operator"
+      },
+      {
+        "name": "fm_formula_notation_spec_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_formula_notation_spec_t",
+        "summary": "Options of `fm_localize_formula` and `fm_canonicalize_formula`.",
+        "family": "common-types",
+        "anchor": "type-fm_formula_notation_spec_t",
+        "fields": [
+          {
+            "name": "struct_size",
+            "type": "uint32_t",
+            "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
+          },
+          {
+            "name": "r1c1",
+            "type": "int32_t",
+            "summary": "The reference notation of the profile-spelled side, an `fm_tristate_t`: default and false use A1, true uses R1C1 with the letters and brackets of the profile's locale."
+          },
+          {
+            "name": "has_base",
+            "type": "int32_t",
+            "summary": "1 when `base_row` and `base_col` are set; 0 means no base."
+          },
+          {
+            "name": "base_row",
+            "type": "uint32_t",
+            "summary": "The 0-based row that R1C1 relative references are measured from."
+          },
+          {
+            "name": "base_col",
+            "type": "uint32_t",
+            "summary": "The 0-based column that R1C1 relative references are measured from."
+          }
+        ],
+        "ledger": "record.formula_notation_spec"
       },
       {
         "name": "fm_patch_op_t",
