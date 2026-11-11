@@ -13,7 +13,7 @@ description: formulon-mcp で Excel 関数名のロケール変換、Workbook AP
 | 操作 | 入力 | 結果 |
 | --- | --- | --- |
 | `localize`、`canonicalize` | `name` | 関数名 1 件を、プロファイルの表記へ、またはプロファイルの表記から変換します。Excel が関数名をローカライズするのは de_DE、fr_FR、es_ES、es_MX、pt_BR、ru_RU、it_IT、nl_NL です。他のプロファイルでは英語名のままです。 |
-| `localizeFormula`、`canonicalizeFormula` | `formula` | 数式全体を、保存用の英語形式とプロファイルの表記の間で書き換えます。区切り文字や小数点も含みます。 |
+| `localizeFormula`、`canonicalizeFormula` | `formula` | 数式全体を、保存用の英語形式とプロファイルの表記の間で書き換えます。区切り文字や小数点も含みます。省略可能な `r1c1`、`baseRow`、`baseCol` で、プロファイル側を R1C1 形式にします。 |
 | `localeFacts` | なし | 区切り文字、真偽値の名前、日付の順序、通貨の配置、ローカライズされたエラー名、`measured`、`collationMeasured` を返します。 |
 
 ```json
@@ -29,6 +29,8 @@ description: formulon-mcp で Excel 関数名のロケール変換、Workbook AP
 ```
 
 `de_DE` では `=SUM(A1,1.5)` が `=SUMME(A1;1,5)` になり、`canonicalizeFormula` で元に戻ります。
+
+`r1c1: true` を付けると、プロファイル側の参照はそのプロファイルの R1C1 形式の文字と括弧で書かれ、`canonicalizeFormula` はそれを A1 形式に戻します。相対参照は、0 始まりの `baseRow`、`baseCol` のセルからの差で表します。この 2 つは一緒に指定します。基準が 4, 4（セル E5）なら、`=SUM(C3,$B$2)` は `de_DE` で `=SUMME(Z(-2)S(-2);Z2S2)`、`en_US` で `=SUM(R[-2]C[-2],R2C2)` になります。絶対参照には基準は要らず（`=$C$3` は `=R3C3`）、基準のない相対参照は失敗します。`r1c1` を付けずに基準だけ渡すと A1 形式のままです。[R1C1 形式の参照](/ja/workbook/language#r1c1)も参照してください。
 
 ## 検索、説明、呼び出し
 

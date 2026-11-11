@@ -13,7 +13,7 @@ Use `formulon_function_lookup` for function names, metadata, and locale conversi
 | Operation | Input | Result |
 | --- | --- | --- |
 | `localize`, `canonicalize` | `name` | A single function name translated to or from the profile's spelling. Excel localizes function names for de_DE, fr_FR, es_ES, es_MX, pt_BR, ru_RU, it_IT, and nl_NL; other profiles keep English names. |
-| `localizeFormula`, `canonicalizeFormula` | `formula` | A whole formula rewritten between the stored English form and the profile's spelling, including separators and decimal literals. |
+| `localizeFormula`, `canonicalizeFormula` | `formula` | A whole formula rewritten between the stored English form and the profile's spelling, including separators and decimal literals. Optional `r1c1`, `baseRow` and `baseCol` switch the profile side to R1C1. |
 | `localeFacts` | none | Separators, boolean names, date order, currency layout, localized error names, `measured`, and `collationMeasured`. |
 
 ```json
@@ -29,6 +29,8 @@ Use `formulon_function_lookup` for function names, metadata, and locale conversi
 ```
 
 With `de_DE`, `=SUM(A1,1.5)` becomes `=SUMME(A1;1,5)`, and `canonicalizeFormula` reverses it.
+
+With `r1c1: true`, references on the profile side use the profile's R1C1 letters and brackets, and `canonicalizeFormula` reads them back into A1. A relative reference is measured from the zero-based cell `baseRow`, `baseCol`, which are given together: at base 4, 4 (cell E5), `=SUM(C3,$B$2)` becomes `=SUMME(Z(-2)S(-2);Z2S2)` in `de_DE` and `=SUM(R[-2]C[-2],R2C2)` in `en_US`. An absolute reference needs no base (`=$C$3` becomes `=R3C3`), and a relative reference without one fails. A base without `r1c1` keeps A1. See [R1C1 references](/workbook/language#r1c1).
 
 ## Discover, describe, then call
 
