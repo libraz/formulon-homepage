@@ -118,7 +118,7 @@ console.log(displayed) // =SUMME(1,5;WAHR)
 console.log(formulon.canonicalizeFormula(displayed, profile)) // =SUM(1.5,TRUE)
 ```
 
-`localizeFormula()` は `formulon` オブジェクトのテキスト変換で、ワークブックは関与しません。関数名、区切り文字、小数点、論理値の名前、エラー名を変換し、文字列、引用符付きのシート名、外部参照の修飾子、構造化参照の角括弧はそのままにします。独自のエディターに必要な区切り文字、名前、日付の順序、通貨、ローカライズされたエラー名は、`formulon.getLocaleFacts(profile)` から取得できます。Python では、同じ機能がモジュール関数の `localize_formula`、`canonicalize_formula`、`get_locale_facts` として公開されています。エンジンのプロファイルカタログには 28 個の ID があります（`formulon profiles` で一覧できます）。`mac-*` プロファイルと `win-365-ja_JP` は Excel で実測したもので、ほかの Windows プロファイルは推定のロケールデータを使います。
+`localizeFormula()` は `formulon` オブジェクトのテキスト変換で、ワークブックは関与しません。関数名、区切り文字、小数点、論理値の名前、エラー名を変換し、文字列、外部参照の修飾子、構造化参照の角括弧はそのままにします。シート名の修飾子にはプロファイルの表示の規則で引用符を付け直し、`r1c1` オプションを付けると参照をプロファイルの R1C1 形式で書きます。独自のエディターに必要な区切り文字、名前、日付の順序、通貨、ローカライズされたエラー名は、`formulon.getLocaleFacts(profile)` から取得できます。Python では、同じ機能がモジュール関数の `localize_formula`、`canonicalize_formula`、`get_locale_facts` として公開されています。エンジンのプロファイルカタログには 28 個の ID があります（`formulon profiles` で一覧できます）。`mac-*` プロファイルと `win-365-ja_JP` は Excel で実測したもので、ほかの Windows プロファイルは推定のロケールデータを使います。
 
 ## 読み込み済みワークブックに対する評価 {#evaluating-against-a-loaded-workbook}
 

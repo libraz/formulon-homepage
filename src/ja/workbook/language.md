@@ -56,7 +56,40 @@ with Workbook.create_default() as wb:
 
 CLI は保存用の英語表記で数式を受け取ります。数式全体の翻訳コマンドはなく、`--profile` は計算の挙動を選びます。C ABI には `fm_localize_formula` と `fm_canonicalize_formula` があります。[C リファレンス](/ja/api/c)を参照してください。
 
-変換の対象は、関数名、小数点、引数と配列の区切り文字、真偽値リテラル、エラー名です。引用符内の文字列、引用符付きシート名、外部ワークブックの修飾子、構造化参照の角括弧内はそのまま残ります。変換は何も登録しない文字列の書き換えですが、どちらの方向でも先に構文を検査します。解析できない数式は例外になり（Python は `FormulaSyntaxError`）、位置は渡したテキスト（`canonicalizeFormula` ではローカライズ後のテキスト）に対する UTF-16 のオフセットで示されます。[エラーモデル](/ja/compatibility/errors)を参照してください。
+変換の対象は、関数名、小数点、引数と配列の区切り文字、真偽値リテラル、エラー名です。引用符内の文字列、外部ワークブックの修飾子、構造化参照の角括弧内はそのまま残ります。シート名の修飾子は、変換先に合わせて引用符を付け直します。`localizeFormula` はプロファイルの表示の規則で引用符を付けるので、`Z1S1` という名前のシートは、`Z1S1` がセル参照になる de_DE では `'Z1S1'!A1` になります。`canonicalizeFormula` は保存用の英語の規則で引用符を付けます。変換は何も登録しない文字列の書き換えですが、どちらの方向でも先に構文を検査します。解析できない数式は例外になり（Python は `FormulaSyntaxError`）、位置は渡したテキスト（`canonicalizeFormula` ではローカライズ後のテキスト）に対する UTF-16 のオフセットで示されます。[エラーモデル](/ja/compatibility/errors)を参照してください。
+
+### R1C1 形式の参照 {#r1c1}
+
+3 番目の引数に `{ r1c1: true }`（Python は `r1c1=True`）を渡すと、プロファイル側の参照をすべて R1C1 形式で書きます。行と列の文字や括弧はプロファイルのものを使います。de_DE は `Z(-1)S(1)`、fr_FR は `L(-1)C(1)`、es_ES は `F[-1]C[1]`、英語と日本語は `R[-1]C[1]` です。相対参照は `baseRow` と `baseCol`（Python は `base_row`、`base_col`）のセルからの差で表します。どちらも 0 始まりで、2 つ一緒に指定します。絶対参照には基準のセルは要りません。基準のセルがないと、相対参照は `StatusCode.ParserInvalidReference`（Python は `FormulaSyntaxError`）で失敗します。同じオプションを付けた `canonicalizeFormula` は、R1C1 形式のテキストを A1 形式に戻します。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const profile = 'mac-365-de_DE'
+const at = { r1c1: true, baseRow: 4, baseCol: 4 } // relative to E5
+const shown = formulon.localizeFormula('=SUM(C3,$B$2)', profile, at)
+console.log(shown) // =SUMME(Z(-2)S(-2);Z2S2)
+console.log(formulon.canonicalizeFormula(shown, profile, at)) // =SUM(C3,$B$2)
+console.log(formulon.localizeFormula('=SUM(C3,$B$2)', 'win-365-es_ES', at)) // =SUMA(F[-2]C[-2];F2C2)
+console.log(formulon.localizeFormula("=Z1S1!A1", profile)) // ='Z1S1'!A1
+```
+
+```python run [Python]
+import formulon
+
+profile = "mac-365-de_DE"
+at = dict(r1c1=True, base_row=4, base_col=4)  # relative to E5
+shown = formulon.localize_formula("=SUM(C3,$B$2)", profile, **at)
+print(shown)  # =SUMME(Z(-2)S(-2);Z2S2)
+print(formulon.canonicalize_formula(shown, profile, **at))  # =SUM(C3,$B$2)
+print(formulon.localize_formula("=SUM(C3,$B$2)", "win-365-es_ES", **at))  # =SUMA(F[-2]C[-2];F2C2)
+print(formulon.localize_formula("=Z1S1!A1", profile))  # ='Z1S1'!A1
+```
+
+:::
 
 ## 関数名を変換する
 

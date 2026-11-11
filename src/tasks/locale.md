@@ -62,7 +62,7 @@ The profile decides locale-dependent results: display text, the decimal and list
 
 ## Translate formulas and function names
 
-Formula text stored in a workbook is always the canonical English form, the one `setFormula` takes and `getFormula` returns. `localizeFormula(formula, profileId)` turns it into the form a user of that locale types and sees: function names, list and array separators, decimal points, booleans and error names change, and strings and sheet names do not. `canonicalizeFormula` reverses it, so text a user typed can be passed on to `setFormula`. `localizeFunctionName` and `canonicalizeFunctionName` map a single name.
+Formula text stored in a workbook is always the canonical English form, the one `setFormula` takes and `getFormula` returns. `localizeFormula(formula, profileId)` turns it into the form a user of that locale types and sees: function names, list and array separators, decimal points, booleans and error names change, strings do not, and sheet names are requoted by the locale's display rule. An `r1c1` option writes the references in the locale's R1C1 spelling ([R1C1 references](/workbook/language#r1c1)). `canonicalizeFormula` reverses it, so text a user typed can be passed on to `setFormula`. `localizeFunctionName` and `canonicalizeFunctionName` map a single name.
 
 ::: code-group
 

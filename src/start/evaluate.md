@@ -118,7 +118,7 @@ console.log(displayed) // =SUMME(1,5;WAHR)
 console.log(formulon.canonicalizeFormula(displayed, profile)) // =SUM(1.5,TRUE)
 ```
 
-`localizeFormula()` is a text transform on the `formulon` object, with no workbook involved. It changes function names, separators, decimal points, Boolean names, and error names while leaving strings, quoted sheet names, external qualifiers, and structured-reference brackets alone. `formulon.getLocaleFacts(profile)` supplies the separators, names, date order, currency, and localized error names needed by a custom editor. Python exposes the same functions at module level as `localize_formula`, `canonicalize_formula`, and `get_locale_facts`. The engine profile catalog has 28 ids (`formulon profiles` lists them); `mac-*` profiles and `win-365-ja_JP` are measured against Excel, and the other Windows profiles use estimated locale data.
+`localizeFormula()` is a text transform on the `formulon` object, with no workbook involved. It changes function names, separators, decimal points, Boolean names, and error names while leaving strings, external qualifiers, and structured-reference brackets alone; sheet qualifiers are requoted by the profile's display rule, and an `r1c1` option spells references in the profile's R1C1 form. `formulon.getLocaleFacts(profile)` supplies the separators, names, date order, currency, and localized error names needed by a custom editor. Python exposes the same functions at module level as `localize_formula`, `canonicalize_formula`, and `get_locale_facts`. The engine profile catalog has 28 ids (`formulon profiles` lists them); `mac-*` profiles and `win-365-ja_JP` are measured against Excel, and the other Windows profiles use estimated locale data.
 
 ## Evaluating against a loaded workbook
 

@@ -56,7 +56,40 @@ with Workbook.create_default() as wb:
 
 The CLI accepts stored English formulas. It has no whole-formula translation command; `--profile` selects calculation behavior. The C ABI exposes `fm_localize_formula` and `fm_canonicalize_formula`; see the [C reference](/api/c).
 
-The rewrite covers function names, decimal points, argument and array separators, boolean literals and error names. Quoted string contents, quoted sheet names, external workbook qualifiers and structured-reference brackets remain unchanged. Translation is a text rewrite that installs nothing, but both directions check the grammar first: a formula that does not parse throws (Python raises `FormulaSyntaxError`) with the position as UTF-16 offsets into the text you passed, which for `canonicalizeFormula` is the localized text. See the [error model](/compatibility/errors).
+The rewrite covers function names, decimal points, argument and array separators, boolean literals and error names. Quoted string contents, external workbook qualifiers and structured-reference brackets remain unchanged. Sheet qualifiers are requoted for the target side: `localizeFormula` quotes a sheet name by the profile's display rule, so a sheet named `Z1S1` reads `'Z1S1'!A1` in de_DE, where `Z1S1` is a cell reference, and `canonicalizeFormula` writes the stored English quoting. Translation is a text rewrite that installs nothing, but both directions check the grammar first: a formula that does not parse throws (Python raises `FormulaSyntaxError`) with the position as UTF-16 offsets into the text you passed, which for `canonicalizeFormula` is the localized text. See the [error model](/compatibility/errors).
+
+### R1C1 references {#r1c1}
+
+A third argument `{ r1c1: true }` (Python `r1c1=True`) writes every reference in R1C1 on the profile side, with the profile's row and column letters and brackets: `Z(-1)S(1)` in de_DE, `L(-1)C(1)` in fr_FR, `F[-1]C[1]` in es_ES and `R[-1]C[1]` in English and Japanese. A relative reference is measured from the cell at `baseRow` and `baseCol` (Python `base_row`, `base_col`), 0-based and given together; an absolute reference needs no base. Without a base, a relative reference fails with `StatusCode.ParserInvalidReference` (Python `FormulaSyntaxError`). `canonicalizeFormula` with the same options reads the R1C1 text back into A1.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+const profile = 'mac-365-de_DE'
+const at = { r1c1: true, baseRow: 4, baseCol: 4 } // relative to E5
+const shown = formulon.localizeFormula('=SUM(C3,$B$2)', profile, at)
+console.log(shown) // =SUMME(Z(-2)S(-2);Z2S2)
+console.log(formulon.canonicalizeFormula(shown, profile, at)) // =SUM(C3,$B$2)
+console.log(formulon.localizeFormula('=SUM(C3,$B$2)', 'win-365-es_ES', at)) // =SUMA(F[-2]C[-2];F2C2)
+console.log(formulon.localizeFormula("=Z1S1!A1", profile)) // ='Z1S1'!A1
+```
+
+```python run [Python]
+import formulon
+
+profile = "mac-365-de_DE"
+at = dict(r1c1=True, base_row=4, base_col=4)  # relative to E5
+shown = formulon.localize_formula("=SUM(C3,$B$2)", profile, **at)
+print(shown)  # =SUMME(Z(-2)S(-2);Z2S2)
+print(formulon.canonicalize_formula(shown, profile, **at))  # =SUM(C3,$B$2)
+print(formulon.localize_formula("=SUM(C3,$B$2)", "win-365-es_ES", **at))  # =SUMA(F[-2]C[-2];F2C2)
+print(formulon.localize_formula("=Z1S1!A1", profile))  # ='Z1S1'!A1
+```
+
+:::
 
 ## Translate a function name
 
