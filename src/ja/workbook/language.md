@@ -60,7 +60,7 @@ CLI は保存用の英語表記で数式を受け取ります。数式全体の�
 
 ### R1C1 形式の参照 {#r1c1}
 
-3 番目の引数に `{ r1c1: true }`（Python は `r1c1=True`）を渡すと、プロファイル側の参照をすべて R1C1 形式で書きます。行と列の文字や括弧はプロファイルのものを使います。de_DE は `Z(-1)S(1)`、fr_FR は `L(-1)C(1)`、es_ES は `F[-1]C[1]`、英語と日本語は `R[-1]C[1]` です。相対参照は `baseRow` と `baseCol`（Python は `base_row`、`base_col`）のセルからの差で表します。どちらも 0 始まりで、2 つ一緒に指定します。絶対参照には基準のセルは要りません。基準のセルがないと、相対参照は `StatusCode.ParserInvalidReference`（Python は `FormulaSyntaxError`）で失敗します。同じオプションを付けた `canonicalizeFormula` は、R1C1 形式のテキストを A1 形式に戻します。
+3 番目の引数に `{ r1c1: true }`（Python は `r1c1=True`）を渡すと、プロファイル側の参照をすべて R1C1 形式で書きます。行と列の文字や括弧はプロファイルのものを使います。de_DE は `Z(-1)S(1)`、fr_FR は `L(-1)C(1)`、es_ES は `F[-1]C[1]`、英語と日本語は `R[-1]C[1]` です。相対参照は `baseRow` と `baseCol`（Python は `base_row`、`base_col`）のセルからの差で表します。どちらも 0 始まりで、2 つ一緒に指定します。絶対参照には基準のセルは要りません。基準のセルがないと、相対参照は `StatusCode.ParserInvalidReference`（Python は `FormulaSyntaxError`）で失敗します。同じオプションを付けた `canonicalizeFormula` は、R1C1 形式のテキストを A1 形式に戻します。オプションは 1 つのレコード型 `ReferenceNotationOptions`（C は `fm_reference_notation_spec_t`）で、`wb.parseReference` も同じものを受け取ります。
 
 ::: code-group
 
@@ -90,6 +90,8 @@ print(formulon.localize_formula("=Z1S1!A1", profile))  # ='Z1S1'!A1
 ```
 
 :::
+
+ワークブックのプロファイルの R1C1 の文字で書いた参照で始まる名前は、新しい定義名やテーブル名として `StatusCode.InvalidArgument` で拒否されます。de_DE の `Z1S1x` がその例です。そう名付けられた既存のテーブルへの構造化参照を入力した場合も同じです。すでにある名前やテーブルはそのまま動き、テーブル名の大文字小文字だけを変える名前の変更もできます。
 
 ## 関数名を変換する
 
@@ -136,7 +138,50 @@ UI ライブラリの `SpreadsheetProfileId` は `mac-de_DE`・`windows-de_DE` �
 
 ## シート名の引用符とシート修飾付きの数式テキスト
 
-保存される数式は、英語の規則でシート名を引用符で囲みます。数字や `.` で始まる名前、`TRUE` / `FALSE`、セルアドレスや R1C1 参照の形をした名前、英数字・`.`・`_`・非 ASCII 文字（U+3000 を除く）以外を含む名前が対象です。`ADDRESS` は表示用のテキストを作るため、有効なプロファイルの規則で判断します。プロファイル固有の R1C1 の文字（de_DE の `Z` と `S`）と論理値名が対象になり、U+3000 で引用符が必要になるのは全角（ダブルバイト）ロケールだけです。別シートのセルに対する `CELL("address")` は、シート名をそのまま付けず、ブック間参照の規則で修飾します。
+保存される数式は、英語の規則でシート名を引用符で囲みます。数字や `.` で始まる名前、`TRUE` / `FALSE`、セルアドレスや R1C1 参照の形をした名前、英数字・`.`・`_`・非 ASCII 文字（U+3000 を除く）以外を含む名前が対象です。`ADDRESS` は表示用のテキストを作るため、有効なプロファイルの規則で判断します。プロファイル固有の R1C1 の文字（de_DE の `Z` と `S`）と論理値名が対象になり、U+3000 で引用符が必要になるのは全角（ダブルバイト）ロケールだけです。別シートのセルに対する `CELL("address")` は `Sheet2!$A$1` を返し、数式自身のシートへの参照は、修飾の有無にかかわらず `$A$1` を返します。ワークブックに保存場所があると、別シートにはファイル名が前に付きます（[ワークブックの保存場所](#workbook-location)）。
+
+3D 参照の範囲は、最初のシートから最後のシートまでのすべてのシートを指します。Excel が認める形はどれも範囲になります。`Data:Mid!A1`、`'Data':Mid!A1`、`'Data:My Sheet'!A1` です。2 番目のシートだけを別に引用符で囲んだ形（`Data:'My Sheet'!A1`、`'Data':'My Sheet'!A1`）は範囲ではなく、`Data` という名前とそのシートのセルを範囲演算子でつないだものとして扱われ、`#NAME?` になります。数式テキストは、どちらかのシートに引用符が必要なら範囲全体を 1 つにまとめて囲み（`'Data:My Sheet'!A1`、R1C1 では `'Data:My Sheet'!R[-4]C[-2]`）、引用符のない名前の後ろの修飾子は引用符を付けたまま残します（`Data:'Mid'!A1`）。シート名を変更した後も同じです。シートを移動して片方の端がもう片方を追い越すと、その端は範囲の内側で隣のシートに移り、シートが 1 つだけ残れば範囲はそのシートにまとまります。`Data` を `Mid` の後ろへ移すと、`SUM(Data:Mid!A1)` は `SUM(Mid!A1)` になります。
+
+## ワークブックの保存場所 {#workbook-location}
+
+`CELL("filename")` はワークブックの保存場所を読みます。保存場所は `wb.setLocation({ directory, fileName })`（Python は `set_location(WorkbookLocationInput(...))`）で設定し、`wb.getLocation()` で読み戻します。返す値は参照先のシート（参照がなければアクティブなシート）についての `<フォルダー>/[<ファイル>]<シート>` で、フォルダーがない間は `""` です。保存場所があると、別シートに対する `CELL("address")` にファイル名が前に付き（`[Book.xlsx]Sheet2!$A$1`）、ブック名かシート名のどちらかに引用符が必要なら `[book]sheet` 全体を囲みます（`'[Book 1.xlsx]Sheet2'!$A$1`）。保存場所はメタデータで、ファイルシステムには一切触れません。`setLocation` は何も再計算待ちにしないので、これらの値は次の再計算で変わります。Excel で「名前を付けて保存」した後と同じ動きです。`win-*` プロファイルでは `CELL("filename")` は `\` 区切りの Windows の形を返しますが、これは推定値で、Excel では実測していません。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createForProfile('mac-365-en_US')
+const ws = wb.sheet(0)
+wb.addSheet('Sheet2')
+ws.setFormula('A1', 'CELL("filename")')
+ws.setFormula('A2', 'CELL("address",Sheet2!A1)')
+console.log(ws.getValues('A1:A2')) // [ [ '' ], [ 'Sheet2!$A$1' ] ]
+wb.setLocation({ directory: '/Users/me/Documents', fileName: 'Book.xlsx' })
+wb.recalc()
+console.log(ws.getValue('A1')) // /Users/me/Documents/[Book.xlsx]Sheet1
+console.log(ws.getValue('A2')) // [Book.xlsx]Sheet2!$A$1
+```
+
+```python run [Python]
+from formulon import Workbook, WorkbookLocationInput
+
+with Workbook.create_for_profile("mac-365-en_US") as wb:
+    ws = wb[0]
+    wb.add_sheet("Sheet2")
+    ws.set_formula("A1", 'CELL("filename")')
+    ws.set_formula("A2", 'CELL("address",Sheet2!A1)')
+    print(ws.get_values("A1:A2"))  # [[''], ['Sheet2!$A$1']]
+    wb.set_location(WorkbookLocationInput(file_name="Book.xlsx", directory="/Users/me/Documents"))
+    wb.recalc()
+    print(ws["A1"])  # /Users/me/Documents/[Book.xlsx]Sheet1
+    print(ws["A2"])  # [Book.xlsx]Sheet2!$A$1
+```
+
+:::
+
+ファイル名が設定されている間、数式テキストはワークブック自身の定義名への参照を数式バーと同じように書き（`=Book.xlsx!Rate`）、その書き方や `[Book.xlsx]Sheet1!A1` を入力しても外部リンクを作らず、このワークブックを指します。
 
 `SINGLE` / `ANCHORARRAY` を `@` / `#` で表示する数式や、暗黙の `@` を補う数式は、日本語のシート名や文字列リテラルのような非 ASCII テキストを含んでいても正しく書き出されます。スピルの起点ではないセルに対する `ANCHORARRAY` は、解析できない `x#` にならず、呼び出しの表記のまま保たれます。
 

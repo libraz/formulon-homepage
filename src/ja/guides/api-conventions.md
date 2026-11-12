@@ -195,7 +195,7 @@ with formulon.Workbook.create_default() as wb:
 
 `setValue`、`setValues`、`ws[...] =` は、JavaScript の `Date`（ローカルのゲッターで読み、ミリ秒は切り捨てます。Python が naive な `datetime` を読むのと同じです）と、Python の `date`、`datetime`、`time` を受け付けます。API の `Date` 引数はどれも同じ読み方ですが、`ThreadedCommentInput.created` だけは UTC のゲッターで読みます。スレッド形式のコメントは時刻を UTC で保存するためです（[コメントと画像](/ja/workbook/comments-images) を参照）。値はブックの日付システムに従うシリアル値で保存されます。セルの実効の書式が General のときは、日付の書式も付きます。日付は組み込みの ID 14、時刻つきの日付は ID 22（ローカルの 0 時の JavaScript `Date` は日付として扱います）、時刻だけなら `h:mm:ss` です。ID 14 と 22 の中身はプロファイルによって変わり、en-US では `m/d/yy` と `m/d/yy h:mm`、ja-JP では `yyyy/m/d` と `yyyy/m/d h:mm` です。タイムゾーンつきの Python の `datetime` は `ValueError`、`timedelta` は `TypeError` です。
 
-`getDate`（Python は `get_date`）は、日付のセルを `Date`（Python は `datetime`）として読み戻します。ローカルの成分にシリアル値を載せた `Date` を返すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。空のセルは `null`、数値でないセルは `InvalidArgument` で失敗します。日付のセルを `getValue` で読むと数値のままです。日付は書式を持つ数値だからです。
+`getDate`（Python は `get_date`）は、日付のセルを `Date`（Python は `datetime`）として読み戻します。返す `Date` は、ローカルの壁時計の各フィールドがシリアル値の暦のフィールドと一致します（Python はそのフィールドを持つ naive な `datetime`）。そのため `ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。夏時間の切り替えで存在しないローカル時刻は `Date` のコンストラクターと同じように解決し、存在する時刻がずれることはありません。空のセルは `null`、数値でないセルは `InvalidArgument` で失敗します。日付のセルを `getValue` で読むと数値のままです。日付は書式を持つ数値だからです。
 
 ::: code-group
 
@@ -268,7 +268,7 @@ with formulon.Workbook.create_default() as wb:
 
 行や列のスパンはすべて、挿入と削除を含めて両端を含む閉区間 `(first, last)` です。`insertRows(first, last)` は行 `first` の前に `last - first + 1` 行を挿入し、`setRowHeight(first, last, height)` も同じ範囲を指定します。`first` が `last` より大きいと `InvalidArgument` です。どちらの形も、行なら `'3:5'`、列なら `'C:E'` のスパン文字列を受け付けます。
 
-矩形の引数は `CellRect` か `'A1:B2'` のような A1 文字列を取ります。レコードのフィールドがセルや範囲を持つ場合も、A1 文字列を受け付けます。`PivotInput.anchor: 'E1'`、検証や条件付き書式の `ranges`、印刷範囲が該当します。範囲の配列を取るフィールドは、文字列 1 つも受け付けます。`SheetRect` のフィールドは `'Sheet1!A1:B2'` を取り、シート名がなければレコード自身のシートで解決します。空白で区切った複数の領域の文字列は受け付けません。数値のままなのは、EMU のオフセットを伴うアンカー（`DrawingAnchorInput`）と、`ParseReferenceOptions` の基準セルです。
+矩形の引数は `CellRect` か `'A1:B2'` のような A1 文字列を取り、それ以外の値はどのバインディングでも `TypeError` です（`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`）。レコードのフィールドがセルや範囲を持つ場合も、A1 文字列を受け付けます。`PivotInput.anchor: 'E1'`、検証や条件付き書式の `ranges`、印刷範囲が該当します。範囲の配列を取るフィールドは、文字列 1 つも受け付けます。`SheetRect` のフィールドは `'Sheet1!A1:B2'` を取り、シート名がなければレコード自身のシートで解決します。空白で区切った複数の領域の文字列は受け付けません。数値のままなのは、EMU のオフセットを伴うアンカー（`DrawingAnchorInput`）と、`ReferenceNotationOptions` の基準セルです。
 
 矩形 1 つを持つフィールドは `range`、矩形のリストを持つフィールドは `ranges` という名前で、どのレコードでも Python のキーワード引数でも同じです（`TableInput.range`、`ArrayFormula.range`、`ParsedReference.range`、`ProtectedRangeInput.ranges`、`get_values(range)`）。自分のシート上の矩形は `CellRect`、シート名を伴う矩形は `SheetRect` です。単一のセルは `CellAddress`（`{ row, col }`）で、`cell`、`active`、`topLeft`、`location` といった名前のフィールドに入り、入力では `'B2'` のような A1 形式のセルも受け付けます。定義名の `scope` は `SheetRef`、ワークブックスコープなら `null` です。
 
@@ -410,6 +410,8 @@ Sheet.remove_validation validation 99 is out of range (0 items)
 
 真偽値の引数やフィールドは `true` と `false` だけを受け付けます。`setDate1904('yes')`、`setCalcOnSave(null)`、`parseReference(text, { r1c1: 1 })`、`updateView({ showGridLines: 1 })` は `TypeError` を投げ、Python の対応する呼び出し（`set_date1904(1)`、`format_reference(range, absolute=1)`）も同じです。値が真または偽として解釈されることはありません。
 
+文字列の引数やフィールドは JavaScript の文字列だけを受け付けます。`ArrayBuffer` や 1 バイト単位の型付き配列を渡すと、WebAssembly 版でもネイティブ版でも `TypeError`（`must be a string`）になります。
+
 `recalcParallel()` が例です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数や 8 を超える数は `InvalidArgument` です。
 
 `#DIV/0!` のような Excel エラーはどちらでもなく、読み取る値です。[数式を評価する](/ja/start/evaluate) で例を示しています。構文を解析できない数式は、位置つきで拒否される値です。[構文エラー](#syntax-errors)を参照してください。
@@ -486,7 +488,7 @@ key は `SheetRef` で、シートを対象にするワークブックのメソ�
 
 - **`add*` の戻り値は 3 通りです。** 追加したものを続けて操作するオブジェクトなら、ハンドルを返します（`addSheet`、`addTable`、`addPivot`、`addChart`、`addShape`、`addSlicer`、`addPicture`、`addPivotCache`）。以降の呼び出しがその番号でレコードを指すなら、新しいレコードのインデックスか ID を返します（`addValidation`、`addCfRule`、`addProtectedRange`、`addSparklineGroup`、`addFont`、`addCellXf`）。位置やキーのほかに識別するものがないレコードなら、作ったものを返します。`addMerge` は保存された `CellRect`、`addDataTable` は結果範囲の左上の `CellAddress`、`addPerson` は保存された ID です。
 - **Python は `get_` と `set_` のメソッドを保ちます。** 名前は JavaScript の名前の snake_case 形で、多くのゲッターがセル・範囲・キーを引数に取るためです。プロパティでは引数を渡せません。組み込み名と同じ名前の引数は、その名前のままです。
-- **`setComment` は置き換え、`setHyperlink` は同じ範囲のリンクを置き換えます。** セルに付けられるコメントは 1 つなので、`setComment(cell, comment)` は設定するか置き換えます。ハイパーリンクは 1 つのセルを起点に複数置けます。`setHyperlink(cell, link)` はまったく同じ範囲を対象とするリンクを置き換え、それ以外はリンクを追加します。`setHyperlink(cell, null)` はそのセルを起点とするリンクをすべて削除します。リンクを 1 つだけ削除するには、`listHyperlinks()` での位置を `removeHyperlinkAt(index)` に渡します。
+- **`setComment` は置き換え、`setHyperlink` は同じ範囲のリンクを置き換えます。** セルに付けられるコメントは 1 つなので、`setComment(cell, comment)` は設定するか置き換えます。ハイパーリンクは Excel と同じく重なり合えます。`setHyperlink(link)` は `link.range` とまったく同じ範囲のリンクを置き換え、それ以外は追加します。`removeHyperlink(range)` は範囲と交わるリンクをすべて削除します。リンクを 1 つだけ削除するには、`listHyperlinks()` での位置を `removeHyperlinkAt(hyperlinkIndex)` に渡します。
 - **テーブルとピボットはシートに属します。** `ws.addTable(input)`、`ws.table(ref)`、`ws.pivot(ref)` は同じ形で動き、テーブルのインデックスはシート内で通しです。テーブル名はワークブック内で一意なので、`wb.table(name)` がワークブック全体を名前で探す唯一のメソッドで、どこからでも見つかります。
 - **負の位置はエラーです。** 位置を取る呼び出しでは `StatusCode.IndexOutOfRange`（シートは `SheetIndexOutOfRange`）です。Python の `wb[-1]` だけは、シーケンスと同じく最後のシートを返します。
 - **JavaScript のエラークラスは 1 つです。** `FormulonError` が `code`、`message`、`context`、構文エラーでは `parseError` を持ちます。Python は同じステータスにサブクラスを用意しています。

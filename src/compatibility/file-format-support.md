@@ -39,14 +39,16 @@ Read means Formulon can parse the structure. Write means it can emit it. Preserv
 
 ## Load limits
 
-Loading caps how much a package may expand, so a crafted file fails with a thrown `FormulonError` instead of exhausting memory. Python spells the codes in upper snake case, for example `StatusCode.IO_ZIP_BOMB`.
+Loading caps how much a package may expand, so a crafted file fails with a thrown `FormulonError` instead of exhausting memory. Every ceiling the engine sets itself fails with `StatusCode.SecurityResourceLimit`, and the error's context names the limit and both numbers; only the compression-ratio check keeps `StatusCode.IoZipBomb`. Python spells the codes in upper snake case (`StatusCode.SECURITY_RESOURCE_LIMIT`) and raises `SecurityError` for the first and `InvalidFileError` for the second.
 
 | Limit | Value | `code` when exceeded |
 | --- | --- | --- |
-| One package part, uncompressed | 100 MiB, plus a compression-ratio check | `StatusCode.IoZipBomb` |
-| All parts read during one load, uncompressed | 256 MiB | `StatusCode.IoFileTooLarge` |
-| Stored cells in one `.xlsx` worksheet | About 2.98 million (each distinct written coordinate counts; `.xlsb` is not charged) | `StatusCode.IoFileTooLarge` |
-| Record slots in one pivot cache (records times cache fields) | 33,554,432 (2^25) | `StatusCode.IoFileTooLarge` |
+| One package part, uncompressed | 100 MiB | `StatusCode.SecurityResourceLimit` |
+| Compression ratio of one package part | 1024 to 1 | `StatusCode.IoZipBomb` |
+| Parts in one package | 2,048 | `StatusCode.SecurityResourceLimit` |
+| All parts read during one load, uncompressed | 256 MiB | `StatusCode.SecurityResourceLimit` |
+| Load budget of one worksheet, `.xlsx` and `.xlsb` alike | 256 MiB, charged 90 bytes per stored cell (about 2.98 million cells), 112 bytes per row and 16 bytes per run of formatted blanks | `StatusCode.SecurityResourceLimit` |
+| Record slots in one pivot cache (records times cache fields) | 33,554,432 (2^25) | `StatusCode.SecurityResourceLimit` |
 
 ## Preservation rule
 

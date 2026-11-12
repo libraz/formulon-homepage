@@ -94,6 +94,8 @@ with Workbook.create_default() as wb:
 
 ソースを解決できないとき、`refresh()` は `StatusCode.PreconditionFailed` を投げます。ソースがない場合、外部ソースやワークシート以外のソースの場合、シート、定義名、テーブルが見つからない場合、`#REF!` や動的な定義名の場合がこれに当たります。ソースの (行数 − 1) × 列数がレコードのセル数の上限を超える場合は `StatusCode.SecurityResourceLimit` です。
 
+更新は Excel と同じ規則で日付を判定します。すべてが日付ではなくなったフィールド（ただの数値や混在）にある日付フィルターは破棄され、すべての行が表示されます。基のフィールドがすべて日付ではなくなった日付グループは、そのグループフィールドと軸への配置ごと削除されます。日付グループの境界が欠けているか読めない場合は、自動の境界に計算し直します。グループの境界を年単位や複数日の間隔で動かすことになる更新は `StatusCode.NotImplemented` で失敗します。
+
 `cache.getWorksheetSource()` は `range` を `SheetRect` で返します。その `sheet` はシートのインデックスなので、表示するシート名は `wb.sheet(range.sheet).name` で得られます。読み取ったレコードは、そのまま `setWorksheetSource` に渡せます。
 
 ::: code-group
@@ -611,9 +613,9 @@ with Workbook.load(data) as loaded:
 
 ### 日付を明示した日数単位でグループ化する
 
-`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })`（Python は `set_field_date_group(field_index, PivotDateGroupInput(...))`）は、Excel の「グループ化」コマンドと同じように日付フィールドをグループ化します。`periods` は `PivotDatePeriod` のビット（`Seconds`、`Minutes`、`Hours`、`Days`、`Months`、`Quarters`、`Years`）の組み合わせで、各期間はグループ用のフィールドとしてピボットキャッシュの末尾に細かい順に追加されます。`PivotDatePeriod.Days` で `intervalDays` を 1 より大きくすると、Excel の日数間隔によるグループ化です。週専用の粒度はないため、7 日単位なら `intervalDays: 7` / `interval_days=7` を使います。以下のコードでは、`OrderDate` フィールドを持つキャッシュからピボットを作ります。`dateField` は、そのフィールドのキャッシュ内の位置またはソース名です。`calendar` の既定は `PivotCalendar.Gregorian`、`intervalDays` は `1` です。`start` / `end` を省略すると、フィールドのデータ最小値を開始値、データ最大値に 1 日を加えた値を終了値として自動設定します。明示する場合は `CivilTime` か `Date`（Python は `date` か `datetime`）で、ローカルの年月日時分秒として読みます。ラベルは単位区間の日付範囲になり、明示した範囲より前後の値は `<start` / `>end` と表示されます。単位が 0、`Days` 以外の期間と組み合わせた 1 より大きい日数間隔、開始値が終了値より後、空または未知のマスク、日付以外を含むフィールドは `StatusCode.InvalidArgument` で拒否されます。`pivot.setFieldDateGroup(fieldIndex, null)`（Python は `set_field_date_group(field_index, None)`）はグループ化を解除し、グループ化されていないフィールドでは何もしません。
+`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })`（Python は `set_field_date_group(field_index, PivotDateGroupInput(...))`）は、Excel の「グループ化」コマンドと同じように日付フィールドをグループ化します。`periods` は `PivotDatePeriod` のビット（`Seconds`、`Minutes`、`Hours`、`Days`、`Months`、`Quarters`、`Years`）の組み合わせで、各期間はグループ用のフィールドとしてピボットキャッシュの末尾に細かい順に追加されます。`PivotDatePeriod.Days` で `intervalDays` を 1 より大きくすると、Excel の日数間隔によるグループ化です。週専用の粒度はないため、7 日単位なら `intervalDays: 7` / `interval_days=7` を使います。以下のコードでは、`OrderDate` フィールドを持つキャッシュからピボットを作ります。`dateField` は、そのフィールドのキャッシュ内の位置またはソース名です。`calendar` の既定は `PivotCalendar.Gregorian`、`intervalDays` は `1` です。`start` / `end` を省略すると、フィールドのデータ最小値を開始値、データ最大値に 1 日を加えた値を終了値として自動設定します。明示する場合は `CivilTime` か `Date`（Python は `date` か `datetime`）で、ローカルの年月日時分秒として読みます。ラベルは単位区間の日付範囲になり、明示した範囲より前後の値は `<start` / `>end` と表示されます。`autoStart` / `autoEnd` を `true` にすると、`start` や `end` の値にかかわらず境界がフィールドのデータに追従し、`false` にするとその境界が必須になります。単位が 0、`Days` 以外の期間と組み合わせた 1 より大きい日数間隔、開始値が終了値より後、空または未知のマスクは `StatusCode.InvalidArgument` で拒否されます。フィールドは日付だけを含む必要があります。日付の書式のセルから来た値か、`Date`（Python は `date` か `datetime`）で渡した値です。ただの数値は、有効なシリアル値でも `StatusCode.PreconditionFailed` になるので、`setFieldNumericGroup` でまとめてください。`pivot.setFieldDateGroup(fieldIndex, null)`（Python は `set_field_date_group(field_index, None)`）はグループ化を解除し、グループ化されていないフィールドでは何もしません。
 
-`pivot.getFieldDateGroup(field)`（Python は `get_field_date_group`）はグループ化を読み戻します。入力と同じメンバーに加え、保存された開始値と終了値を `Date` で返し、`autoStart` と `autoEnd` はその値がフィールドのデータに追従している間 `true` です。グループ化を書き戻すときは、対応する `auto*` が `false` の側だけ開始値や終了値を渡してください。
+`pivot.getFieldDateGroup(field)`（Python は `get_field_date_group`）はグループ化を `PivotDateGroup` として読み戻します。入力と同じメンバーに加え、保存された開始値と終了値を `CivilTime` のレコード（Python は naive な `datetime`）で返し、`autoStart` と `autoEnd` はその値がフィールドのデータに追従している間 `true` です。追従している間も、境界は保存された値を保ちます。`setFieldDateGroup` はこのレコードをそのまま受け取ります。
 
 日付フィールドは、キャッシュ内の位置またはソース名で指定します。
 
@@ -684,7 +686,7 @@ with Workbook.create_default() as wb:
 
 ### 数値を範囲でグループ化する
 
-`pivot.setFieldNumericGroup(field, { interval, start, end })`（Python は `set_field_numeric_group(field, PivotNumericGroupInput(...))`）は、Excel の「グループ化」コマンドで数値を扱うときと同じように、数値フィールドを `interval` 幅の範囲にまとめます。アイテムは、`start` より小さい値がある場合の `<start`、`start` から `a` が `end` を超えない間の `a-(a+interval-1)`、最後の範囲より後ろの境界を表す `>` の順です。`start` や `end` を省略すると、フィールドの最小値や最大値に従います。0 以下や有限でない間隔、開始値が終了値より後、数値以外を含むフィールドは `StatusCode.InvalidArgument` で、整数でない開始値、終了値、間隔は `StatusCode.NotImplemented` です。`getFieldNumericGroup(field)`（Python は `get_field_numeric_group`）は `autoStart` / `autoEnd` とともにグループ化を読み戻し、`setFieldNumericGroup(field, null)` で解除します。
+`pivot.setFieldNumericGroup(field, { interval, start, end })`（Python は `set_field_numeric_group(field, PivotNumericGroupInput(...))`）は、Excel の「グループ化」コマンドで数値を扱うときと同じように、数値フィールドを `interval` 幅の範囲にまとめます。アイテムは、`start` より小さい値がある場合の `<start`、`start` から範囲の始まりが `end` を超えない間の `interval` ごとの範囲（0 から間隔 100 なら `0-99`、`100-199`）、最後の範囲より後ろの境界を表す `>` の順です。間隔と境界には小数も使え、ラベルはワークブックのロケールの小数点を使います。0 から間隔 0.5 なら `0-0.5`、`0.5-1` と続き、de_DE では `0-0,5`、`0,5-1` です。`start` や `end` を省略するとフィールドの最小値や最大値に従い、`autoStart` / `autoEnd` は日付グループと同じように働きます。0 以下や有限でない間隔や境界、開始値が終了値より後の場合は `StatusCode.InvalidArgument`、数値以外を含むフィールドは `StatusCode.PreconditionFailed` です。`getFieldNumericGroup(field)`（Python は `get_field_numeric_group`）はグループ化を `autoStart` / `autoEnd` を含む `PivotNumericGroup` として読み戻し、`setFieldNumericGroup` はそれをそのまま受け取ります。`setFieldNumericGroup(field, null)` で解除します。
 
 グループ化は、設定した時点でレポートのセルに書き込まれます。
 
@@ -705,7 +707,7 @@ pivot.setFieldAxis('Sales', PivotAxis.Row)
 pivot.addDataField({ fieldIndex: 'Region', aggregation: PivotAggregation.Count })
 
 pivot.setFieldNumericGroup('Sales', { interval: 100, start: 0, end: 199 })
-console.log(pivot.getFieldNumericGroup('Sales')) // { start: 0, end: 199, interval: 100, autoStart: false, autoEnd: false }
+console.log(pivot.getFieldNumericGroup('Sales')) // { interval: 100, start: 0, end: 199, autoStart: false, autoEnd: false }
 // The report cells hold the groups.
 console.log(JSON.stringify(ws.getValues('D1:E4')))
 // [["Row Labels","Count of Region"],["0-99",2],["100-199",2],["Grand Total",4]]

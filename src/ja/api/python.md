@@ -83,7 +83,7 @@ with Workbook.create_default() as wb:
 
 ### A1 アドレスとブロックの読み書き {#a1}
 
-セルを引数に取るメソッドは、`(row, col)` の組の代わりに A1 文字列 1 つも受け取ります（`ws.set_number("A1", 5)`、`ws.evaluate_cf_formula("B2", "A1", "=TRUE")`）。セルの組を 2 つ取るメソッドは、両方を座標で渡すか両方を A1 で渡すかのどちらかで、混在させると `TypeError` になります。座標は位置引数だけで受け付け、`row=` と `col=` は使えません。その後ろの引数はキーワードで渡せます（`ws.set_value("A1", value=1)`）。シート名の接頭辞が付いた文字列、1 セルを期待する位置の範囲、アドレスではない文字列（`"Sheet1!A1"`、`"A1:B2"`、`""`）は `InvalidArgumentError` を送出します。矩形の引数は `CellRect` に加えて `"A1:B2"` も受け取ります。レコードは、セルや範囲を持つ位置のどこでも A1 文字列を受け取ります（`PivotInput.anchor="E1"`、入力規則や条件付き書式の範囲、印刷範囲）。範囲のリストを期待する位置には文字列 1 つを渡せます。宣言より多い位置引数を渡すと `TypeError`（`formulon: takes at most 2 positional arguments with cells as A1 strings`）になります。
+セルを引数に取るメソッドは、`(row, col)` の組の代わりに A1 文字列 1 つも受け取ります（`ws.set_number("A1", 5)`、`ws.evaluate_cf_formula("B2", "A1", "=TRUE")`）。セルの組を 2 つ取るメソッドは、両方を座標で渡すか両方を A1 で渡すかのどちらかで、混在させると `TypeError` になります。座標は位置引数だけで受け付け、`row=` と `col=` は使えません。その後ろの引数はキーワードで渡せます（`ws.set_value("A1", value=1)`）。シート名の接頭辞が付いた文字列、1 セルを期待する位置の範囲、アドレスではない文字列（`"Sheet1!A1"`、`"A1:B2"`、`""`）は `InvalidArgumentError` を送出します。矩形の引数は `CellRect` に加えて `"A1:B2"` も受け取り、それ以外の値は `TypeError` です（`Sheet.get_values range must be a CellRect or an A1 string`）。レコードは、セルや範囲を持つ位置のどこでも A1 文字列を受け取ります（`PivotInput.anchor="E1"`、入力規則や条件付き書式の範囲、印刷範囲）。範囲のリストを期待する位置には文字列 1 つを渡せます。宣言より多い位置引数を渡すと `TypeError`（`formulon: takes at most 2 positional arguments with cells as A1 strings`）になります。
 
 `ws.get_values(range)` はブロックの行をネイティブ値のリストのリストで返し、空のセルは `None`、スピルした値も含みます。4,194,304 セルを超える範囲は `InvalidArgumentError` です。`ws.get_typed_values(range)` は同じブロックをタグ付きの `Value` で返します。`ws.set_values(a1, values)`（または `set_values(row, col, values)`）は、長方形の行の並びを `set_value` と同じ規則で書き込みます。先頭が `=` の文字列の扱いは [数式とテキスト](#formulas-text) にあります。最初のセルを書く前に、すべての要素と形を検証します。エンジン自身が途中で拒否した書き込みでは、それまでに書いたセルが残ります。`ws.list_cells(range=None)` は、値を持つセルだけを `RangeCell` レコード（`row`、`col`、`formula`、`value`（ネイティブ値）、`kind`）で返します。`ws.get_used_range()` は値か数式を持つセルの外接矩形 `CellRect` を返し（なければ `None`）、`ws.iter_rows(range=None)` は範囲（既定は使用範囲）の行をネイティブ値のリストとして順に返します。
 
@@ -113,7 +113,7 @@ with Workbook.create_default() as wb:
 
 ### 日付 {#dates}
 
-`ws.set_value(cell, value)` は `datetime.date`、`datetime.datetime`（naive はローカルの時刻表示として読みます）、`datetime.time` を受け取り、ワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには日付の書式（日付、日時、時刻）も付きます。`ws.get_date(cell)` は数値のセルを `datetime.datetime` として読み戻し、空のセルは `None`、数値でないセルは `InvalidArgumentError` です。日付を入れたセルを `ws[...]` で読むと、シリアル値の `float` が返ります。`wb.set_pinned_now`、`evaluate_cf_range(today=)`、`set_field_date_group` のグループ境界、ピボットキャッシュの値設定も naive な `datetime` と `date` を同じように受け取り（タイムゾーン付きの `datetime` はどのスロットでも `ValueError`）、日時の読み取りは naive な `datetime` を返します。
+`ws.set_value(cell, value)` は `datetime.date`、`datetime.datetime`（naive はローカルの時刻表示として読みます）、`datetime.time` を受け取り、ワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには日付の書式（日付、日時、時刻）も付きます。`ws.get_date(cell)` は数値のセルを、シリアル値の暦のフィールドを持つ naive な `datetime.datetime` として読み戻し、空のセルは `None`、数値でないセルは `InvalidArgumentError` です。日付を入れたセルを `ws[...]` で読むと、シリアル値の `float` が返ります。`wb.set_pinned_now`、`evaluate_cf_range(today=)`、`set_field_date_group` のグループ境界、ピボットキャッシュの値設定も naive な `datetime` と `date` を同じように受け取り（タイムゾーン付きの `datetime` はどのスロットでも `ValueError`）、日時の読み取りは naive な `datetime` を返します。
 
 ```python run [Python]
 import datetime
@@ -191,7 +191,7 @@ facts = formulon.get_locale_facts(profile)
 print(shown, stored, facts.decimal_separator, facts.true_name)  # =SUMME(1,5;WAHR) =SUM(1.5,TRUE) , WAHR
 ```
 
-`localize_function_name()` / `canonicalize_function_name()` は 1 つの関数名を変換します。`localize_formula()` は関数名、リスト / 配列区切り、小数点、真偽値名、エラー名を変換し、文字列、外部修飾子、構造化参照の角括弧を保持し、シート名の修飾子にはプロファイルの表示の規則で引用符を付け直します。キーワード引数 `r1c1=True`、`base_row=`、`base_col=` を渡すと、参照をプロファイルの R1C1 形式で書きます（[R1C1 形式の参照](/ja/workbook/language#r1c1)）。`canonicalize_formula()` はこの変換を戻し、保存用の英語の規則で引用符を付け、`r1c1=True` を付けると R1C1 形式を A1 形式に戻します。これらのヘルパーは数値のロケールコードではなく完全なプロファイル ID を使い、数式の設定は行いませんが、先に文法を検査します。解析できない数式は `FormulaSyntaxError` を送出し、`parse_error` の UTF-16 オフセットは渡したテキストを指します。プロファイルのカタログは 28 個です。ロケール情報は、すべての `mac-*` と `win-365-ja_JP` で実測値、残り 13 個の Windows プロファイルでは推定値を使います。`LocaleFacts.collation_measured` は別のフラグで、`mac-*` プロファイルだけが true です。ワークブック自体のプロファイルは `wb.get_profile_id()` と `wb.set_profile_id(id)` で読み取り・設定します。`ProfileId` 型が 28 個の ID を列挙します。
+`localize_function_name()` / `canonicalize_function_name()` は 1 つの関数名を変換します。`localize_formula()` は関数名、リスト / 配列区切り、小数点、真偽値名、エラー名を変換し、文字列、外部修飾子、構造化参照の角括弧を保持し、シート名の修飾子にはプロファイルの表示の規則で引用符を付け直します。キーワード引数 `r1c1=True`、`base_row=`、`base_col=`（`wb.parse_reference()` と同じ引数）を渡すと、参照をプロファイルの R1C1 形式で書きます（[R1C1 形式の参照](/ja/workbook/language#r1c1)）。`canonicalize_formula()` はこの変換を戻し、保存用の英語の規則で引用符を付け、`r1c1=True` を付けると R1C1 形式を A1 形式に戻します。これらのヘルパーは数値のロケールコードではなく完全なプロファイル ID を使い、数式の設定は行いませんが、先に文法を検査します。解析できない数式は `FormulaSyntaxError` を送出し、`parse_error` の UTF-16 オフセットは渡したテキストを指します。プロファイルのカタログは 28 個です。ロケール情報は、すべての `mac-*` と `win-365-ja_JP` で実測値、残り 13 個の Windows プロファイルでは推定値を使います。`LocaleFacts.collation_measured` は別のフラグで、`mac-*` プロファイルだけが true です。ワークブック自体のプロファイルは `wb.get_profile_id()` と `wb.set_profile_id(id)` で読み取り・設定します。`ProfileId` 型が 28 個の ID を列挙します。
 
 `formulon.compare_text(a, b, strength, profile_id)` は `-1`、`0`、`1` のいずれかを返します。`formulon.get_collation_classes(values, strength, profile_id)` は `CollationClasses(class_ids, class_count)` を返します。ID は `Value` ごとに 1 つの連番で、SORT の昇順に並び、その呼び出しの中でだけ意味を持ちます。各 `CollationStrength` の畳み込みとクラスの規則は [テキスト照合](/ja/compatibility/text-collation) にあります。
 
@@ -374,7 +374,7 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 `wb.ooxml` と `ws.ooxml` には、ファイルのパーツを直接読み書きするメンバーを置いています。日常の書式設定には要りません。`ws.update_cell_format(range, ...)` と `ws.get_cell_format(cell)` を使い、列や行全体には `update_cell_format("B:B", ...)` を使います。
 
 - `wb.ooxml` は、インデックスで指すスタイルレコードの表（`list_fonts`、`list_fills`、`list_borders`、`list_cell_xfs`、`list_dxfs`、`get_font`、`add_font`、`add_number_format`、`get_number_format`、`list_cell_style_xfs`、`add_cell_style_xf`、`add_cell_xf`）とパススルーパーツ（`list_passthroughs`、`has_passthrough`）を持ちます。名前付きスタイルは `wb` 自身にあります（`list_cell_styles`、`get_cell_style`、`set_cell_style`、`remove_cell_style`）。
-- `ws.ooxml` は、セル・行・列の XF インデックス（`get_cell_xf_index`、`get_cell_xf_indices`、`set_cell_xf_index`、`reset_cell_xf_index`、`get_row_xf_index`、`set_row_xf_index`、`get_column_xf_index`、`set_column_xf_index`、`set_range_xf_index`、`get_range_xf_bases`、`remap_range_xfs`）、セルの解決済みの書式（`get_effective_style(row, col)`）、保存されているワークシートの XML 断片（`get_auto_filter_xml`、`get_page_setup_xml`、`get_page_margins_xml`、`get_print_options_xml`、`get_header_footer_xml`、`get_sheet_pr_xml`。いずれも setter 付き）を持ちます。
+- `ws.ooxml` は、セル・行・列の XF インデックス（`get_cell_xf_index`、`list_cell_xf_indices`、`set_cell_xf_index`、`reset_cell_xf_index`、`get_row_xf_index`、`set_row_xf_index`、`get_column_xf_index`、`set_column_xf_index`、`set_range_xf_index`、`get_range_xf_bases`、`remap_range_xfs`）、セルの解決済みの書式（`get_effective_style(row, col)`）、保存されているワークシートの XML 断片（`get_auto_filter_xml`、`get_page_setup_xml`、`get_page_margins_xml`、`get_print_options_xml`、`get_header_footer_xml`、`get_sheet_pr_xml`。いずれも setter 付き）を持ちます。
 
 <ApiReferenceTable surface="python" family="ooxml" />
 
@@ -464,7 +464,9 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 `wb.set_calc_mode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` を呼んだときだけ計算します。`AUTO_NO_TABLE` は `AUTO` と同じですが、`wb.recalc_data_tables()` を呼ぶまでデータテーブルの結果を飛ばします。`get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ `set_` で始まる対の関数があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
-`wb.active_sheet()` / `wb.set_active_sheet(sheet)` はアクティブなタブを読み書きし、`Sheet` ハンドルを返す／受け取ります。設定したシートはタブ選択状態がそのシートだけになり、非表示のシートは拒否されます。アクティブなシートを非表示にするか削除すると、右側で最初に見えるシートが、なければ左側で最も近い見えるシートがアクティブになります。`ws.update_view(...)` は `SheetView` のフィールドをキーワードで書き込みます（スクロール起点の `top_left` と `pane_top_left`（どちらも `CellAddress` か A1 のセル）、ツイップ単位の `split_x_twips` / `split_y_twips`、`freeze_rows` / `freeze_cols`、`show_*` フラグ、`zoom_pct`、`view_mode`、`right_to_left`、`tab_selected`、`visibility`）。`ws.get_view()` はレコード全体を返します。固定と分割は排他で、両方を設定すると `TypeError` になります。分割は固定を置き換え、固定も分割を置き換え、`0` でどちらも解除します。引数はマージ後の状態に対して検査してから書き込みます。エンジンが途中で失敗を報告した場合は、すでに適用したフィールドが残ります。`ws.get_selection()` / `ws.set_selection(SheetSelectionInput(active=..., ranges=...))` はアクティブなペインの選択範囲を扱います。`active` は `CellAddress` か A1 のセルで、`ranges` は空にできます。
+`wb.get_location()` はワークブックの保存場所を `WorkbookLocation(directory, file_name)` で返します（名前だけが設定されているときは `directory` が `None`）。場所がなければ `None` で、バイト列から読み込んだ直後は未設定です。`wb.set_location(WorkbookLocationInput(file_name=..., directory=...))` で設定し、`None` で解除します。`directory` が空か絶対パスでなければ `InvalidArgumentError` です。フォルダーは POSIX（`/a/b`）、ドライブ（`C:/a`）、UNC（`//server/share/a`）のいずれかの正規形で保持します。保存場所はメタデータで、ファイルシステムには一切触れません。`CELL("filename")` と `CELL("address")`（[数式の言語](/ja/workbook/language#workbook-location)）、ワークブック自身の名前を指す `Book.xlsx!Name` という書き方、保存ファイルに書くフォルダーのパスとハイパーリンクの相対パスがこの値に従います。別の場所に保存する前には、Excel の「名前を付けて保存」と同じように保存先を設定してください。
+
+`wb.active_sheet()` / `wb.set_active_sheet(sheet)` はアクティブなタブを読み書きし、`Sheet` ハンドルを返す／受け取ります。設定したシートはタブ選択状態がそのシートだけになり、非表示のシートは拒否されます。アクティブなシートを非表示にするか削除すると、右側で最初に見えるシートが、なければ左側で最も近い見えるシートがアクティブになります。`ws.update_view(...)` は `SheetView` のフィールドをキーワードで書き込みます（スクロール起点の `top_left` と `pane_top_left`（どちらも `CellAddress` か A1 のセル）、ツイップ単位の `split_x_twips` / `split_y_twips`、`freeze_rows` / `freeze_cols`、`show_*` フラグ、`zoom_pct`、`view_mode`、`right_to_left`、`tab_selected`、`visibility`）。`ws.get_view()` はレコード全体を返します。新しいワークブックの最初のシートは `tab_selected=True` です。固定と分割は排他で、両方を設定すると `TypeError` になります。分割は固定を置き換え、固定も分割を置き換え、`0` でどちらも解除します。引数はマージ後の状態に対して検査してから書き込みます。エンジンが途中で失敗を報告した場合は、すでに適用したフィールドが残ります。`ws.get_selection()` / `ws.set_selection(SheetSelectionInput(active=..., ranges=...))` はアクティブなペインの選択範囲を扱います。`active` は `CellAddress` か A1 のセルで、`ranges` は空にできます。
 
 `ws.set_row_collapsed()` と `ws.set_column_collapsed()` は、`list_row_overrides()` と `list_column_overrides()` が報告するアウトラインの `collapsed` フラグを設定します。アウトラインレベルが 7 を超えると `FormulonError` を送出します。
 
@@ -478,11 +480,11 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 `wb.get_workbook_protection()` / `wb.set_workbook_protection()` は `<workbookProtection>` を読み書きし、`ws.list_protected_ranges()`、`ws.add_protected_range()`、`ws.update_protected_range()`、`ws.remove_protected_range()` はシートの `<protectedRange>` を管理します。パスワードのハッシュは、ホストが計算した値のまま保存します。どちらの保護もセルの編集では強制されません。
 
-`table.rename(name)` はテーブル名を変更し、セル、定義名、条件付き書式、入力規則、集計列と集計行の数式、グラフ系列にある構造化参照も書き換えます。そのテーブルを元にしたピボットキャッシュも追従します。`table.update_style_options(...)` はスタイル名と、先頭列・最終列・行縞・列縞の切り替えを設定します。`table.update(columns=[TableColumnPatch(...)])` は、i 番目の要素で i 番目の列の集計関数、ラベル、数式と、計算列の数式を変更します。集計行をオンにすると、各列の集計セルが書き込まれます。`wb.get_table_style()`、`wb.set_table_style()`、`wb.remove_table_style()`、`wb.get_table_style_defaults()`、`wb.update_table_style_defaults()` は、カスタムの `<tableStyles>` と、テーブル・ピボットテーブルの既定スタイル名を管理します。`pivot.get_style_options()` / `pivot.update_style_options(...)` はピボットテーブルのスタイルを読み書きします。`wb.set_defined_name(DefinedNameInput(...))` は、同じスコープに同名の定義名がなければ追加し、あればすべての属性を置き換えます。そのためコメントや非表示フラグを省略すると既定値に戻ります。
+`table.rename(name)` はテーブル名を変更し、セル、定義名、条件付き書式、入力規則、集計列と集計行の数式、グラフ系列にある構造化参照も書き換えます。そのテーブルを元にしたピボットキャッシュも追従します。`table.update_style_options(...)` はスタイル名と、先頭列・最終列・行縞・列縞の切り替えを設定します。`table.update(columns=[TableColumnPatch(...)])` は、i 番目の要素で i 番目の列の集計関数、ラベル、数式と、計算列の数式を変更します。拒否された要素は、その番号とフィールドがメッセージに入ります（`Table.update columns[1].totals_row_function must be an integer`）。テーブルの列数より長い `columns` は `IndexOutOfRangeError` です。`table.insert_rows(first=None, last=None)` と `insert_columns(...)` は、負の `first` や数を超える `first` に `IndexOutOfRangeError`、`first` より小さい `last` やグリッドの外の `last` に `InvalidArgumentError`、`first` のない `last` に `TypeError` を送出します。集計行をオンにすると、各列の集計セルが書き込まれます。`wb.get_table_style()`、`wb.set_table_style()`、`wb.remove_table_style()`、`wb.get_table_style_defaults()`、`wb.update_table_style_defaults()` は、カスタムの `<tableStyles>` と、テーブル・ピボットテーブルの既定スタイル名を管理します。スタイルを削除すると、それを使っていたテーブルとピボットテーブルは、スタイルの `table` / `pivot` フラグが許す範囲で既定のテーブルスタイル・ピボットテーブルスタイルに切り替わります。`pivot.get_style_options()` / `pivot.update_style_options(...)` はピボットテーブルのスタイルを読み書きします。`wb.set_defined_name(DefinedNameInput(...))` は、同じスコープに同名の定義名がなければ追加し、あればすべての属性を置き換えます。そのためコメントや非表示フラグを省略すると既定値に戻ります。
 
 `ws.get_comment_visible()` / `ws.set_comment_visible()` は、従来のメモを常時表示するかどうかを読み書きします。`ws.get_cell_show_phonetic()` / `ws.set_cell_show_phonetic()` はセルごとの「ふりがなの表示」フラグを読み書きします。保存ファイルに記録されるのは定数と空白セルだけで、数式セルには記録されません。
 
-`ws.get_show_phonetic_cells(range=None)` は、フラグが立っている格納済みのセルを行優先の順に `CellAddress` で列挙します。フラグだけを持つ空白セルも含みます。
+`ws.list_show_phonetic_cells(range=None)` は、フラグが立っている格納済みのセルを行優先の順に `CellAddress` で列挙します。フラグだけを持つ空白セルも含みます。
 
 ```python run [Python]
 from formulon import Workbook
@@ -492,15 +494,15 @@ with Workbook.create_default() as wb:
     ws.set_text("A1", "東京")
     ws.set_cell_show_phonetic("A1", True)
     ws.set_cell_show_phonetic("C3", True)
-    print(ws.get_show_phonetic_cells())  # [CellAddress(row=0, col=0), CellAddress(row=2, col=2)]
+    print(ws.list_show_phonetic_cells())  # [CellAddress(row=0, col=0), CellAddress(row=2, col=2)]
     print(len(ws.list_cells()))  # 1
 ```
 
 `wb.add_sheet()` と `ws.rename()` は、空の名前、UTF-16 で 31 文字を超える名前、`: \ / ? * [ ]` を含む名前、アポストロフィで始まるか終わる名前、大文字小文字を畳み込んだ結果がほかのシート名と一致する名前に対して、`StatusCode.INVALID_SHEET_NAME` の `FormulonError` を送出します。既定を含む `win-*` プロファイルでは、大文字小文字を問わず `History` も拒否され、`mac-*` プロファイルは受け付けます。表示中の唯一のシートを非表示にするか削除すると `FormulonError` を送出します。データテーブル、従来の配列ブロック、ピボットテーブルを横切る行・列の挿入と削除や、それらやテーブルをグリッドの端の外へ押し出す挿入も同様です。
 
-`ws.set_visibility(...)` は `SheetVisibility.VISIBLE`、`HIDDEN`、`VERY_HIDDEN` を受け取り、`ws.get_visibility()` は解決済みの 3 状態の値を返します。表示中の唯一のシートを隠すと `FormulonError`（`StatusCode.PRECONDITION_FAILED`）を送出します。`ws.ooxml.set_range_xf_index()` は、両端を含む矩形に 1 つのスタイル XF インデックスを適用し、存在しないセルを書式だけの空白セルとして作ります。
+`ws.set_visibility(...)` は `SheetVisibility.VISIBLE`、`HIDDEN`、`VERY_HIDDEN` を受け取り、`ws.get_visibility()` は解決済みの 3 状態の値を返します。表示中の唯一のシートを隠すと `FormulonError`（`StatusCode.PRECONDITION_FAILED`）を送出します。`ws.ooxml.set_range_xf_index()` は、両端を含む 134,217,728 セルまでの矩形に 1 つのスタイル XF インデックスを適用します。それより大きく、行全体でも列全体でもない矩形は `SecurityError` を送出し、何も変わりません。セル XF の表を超える XF インデックスは先に検査され、`IndexOutOfRangeError` になります。行全体や列全体は行・列の書式として書き込み、セルを増やしません。そのため `get_cell_xf_index` はそこで `None` を返し、実際のスタイルは行や列の書式に従います。
 
-`ws.ooxml.get_cell_xf_indices(range=None)` は、セルの XF が 0 以外の格納済みセルを行優先の順に `CellXfIndex` で列挙します。`get_used_range()` と `list_cells()` が含めない、使用範囲の外にある書式だけのセルも見つかります。「ふりがなの表示」フラグだけを持つ空白セルは、`ws.get_show_phonetic_cells()` で列挙します。
+`ws.ooxml.list_cell_xf_indices(range=None)` は、セルの XF が 0 以外の格納済みセルを行優先の順に `XfCell` で列挙します。`get_used_range()` と `list_cells()` が含めない、使用範囲の外にある書式だけのセルも見つかります。「ふりがなの表示」フラグだけを持つ空白セルは、`ws.list_show_phonetic_cells()` で列挙します。セル数の上限はないので、大きな矩形に書式を付けたシートは範囲ごとに読んでください。
 
 ```python run [Python]
 from formulon import Workbook
@@ -510,40 +512,42 @@ with Workbook.create_default() as wb:
     ws.set_number("A1", 1)
     ws.update_cell_format("C5", font={"bold": True})
     print(ws.get_used_range())  # CellRect(first_row=0, first_col=0, last_row=0, last_col=0)
-    print(ws.ooxml.get_cell_xf_indices())  # [CellXfIndex(row=4, col=2, xf_index=1)]
+    print(ws.ooxml.list_cell_xf_indices())  # [XfCell(row=4, col=2, xf_index=1)]
 ```
 
 `ws.add_table(TableInput(range=..., name=..., columns=[...]))` は 1 回の呼び出しでテーブルを作ります。`columns` を省略すると列名はヘッダーセルから取り、指定した場合は範囲の列ごとに 1 つの名前を持ちます。空でないヘッダーセルはその名前をすでに持っている必要があり、空のセルにはその名前が書き込まれます。`table.update()` は渡さなかったフィールドを保ち、既存のテーブル AutoFilter は範囲を付け替えても条件と拡張を保ちます。`ws.get_auto_filter_xml()` / `ws.set_auto_filter_xml()` は、ワークシートの AutoFilter を完全な不透明の `<autoFilter>` 断片として読み書きし、空文字列で削除します。行・列の挿入と削除では、AutoFilter の範囲と、モデル化された条件・並べ替えのオフセットがセルと一緒に移動します。不透明のままのワークシート XML はバイト単位で保たれます。
 
-`ws.set_hyperlink(cell, link)` は、そのセルを基準にハイパーリンクを設定します。範囲が完全に一致するリンクがあればその場で置き換え、なければ新しいリンクを追加します。そのセルを基準にした既存のリンクは残ります。`None` を渡すと、そのセルを基準にしたリンクをすべて削除します。`ws.get_hyperlink(cell)` は、それらのうちリスト順で最初のリンクを読みます。`HyperlinkInput.range` を使うと、基準セルから始まる範囲にリンクを広げられます。読み戻した `Hyperlink` は `range` を持ち、そのまま setter に渡せます。
+`ws.set_hyperlink(link)` は、`range` が必須の `HyperlinkInput` を受け取ります。`range` は `CellRect` か A1 の範囲で、1 セルなら `"B2"` です。範囲がちょうど一致するリンクはその場で置き換え、それ以外は末尾に追加します。重なり合うリンクは共存します。読み戻した `Hyperlink` は `range` を持ち、そのまま setter に渡せます。`ws.get_hyperlink(cell)` はそのセルを含むリンクのうち最も早く追加されたものを読み、`ws.remove_hyperlink(range)` は範囲と交わるリンクをすべて、それぞれ丸ごと削除します（交わるリンクがなければ `NotFoundError`）。設定すると、範囲のすべてのセルに Excel の「ハイパーリンク」セルスタイルが付きます。フォントは標準のフォントに下線とテーマ色 10 を付けたものに置き換わり、塗りつぶし、表示形式、罫線、配置、保護はそのまま残ります。左上のセルが空なら、`display`、なければ格納したリンク先、なければ `location` を文字列として書き込みます。`remove_hyperlink` と `clear_hyperlinks` は、削除したリンクの範囲のすべてのセルを書式 0 に戻します。残っているリンクが覆うセルも戻ります。書式を付ける範囲が 134,217,728 セルを超え、列全体でも行全体でもない場合は `SecurityError` を送出し、何も変わりません。リンク先は Excel と同じ形で格納します。http、https、ftp の URL はスキームとホストを小文字にし、空のパスを `/` にします。ローカルのパスは `file:///` の URL になり、相対パスは `wb.get_location()` のフォルダーを基準に解決します。
 
 ```python run [Python]
 from formulon import Workbook, HyperlinkInput
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/a"))
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/b", range="A1:B1"))
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/c"))
+    ws.set_hyperlink(HyperlinkInput(target="https://example.com/a", range="A1"))
+    ws.set_hyperlink(HyperlinkInput(target="https://example.com/b", range="A1:B1"))
+    ws.set_hyperlink(HyperlinkInput(target="https://example.com/c", range="A1"))
     print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/c', 'https://example.com/b']
-    print(ws.get_hyperlink("A1").target)  # https://example.com/c
-    ws.set_hyperlink("A1", None)
-    print(ws.list_hyperlinks())  # []
+    print(ws.get_hyperlink("B1").target)  # https://example.com/b
+    print(ws["A1"])  # https://example.com/a
+    ws.remove_hyperlink("B1")
+    print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/c']
+    print(ws.ooxml.get_cell_xf_index("A1"))  # 0
 ```
 
-1 つのセルにある複数のリンクから 1 つを指定するには、`ws.list_hyperlinks()` での位置を使います。`ws.remove_hyperlink_at(index)` はその位置のリンクを削除し、`ws.insert_hyperlink_at(index, link)` はその位置にリンクを挿入します。`index` がリストの長さと等しければ末尾に追加し、挿入するリンクには `range` が必要です。`remove_hyperlink(cell)` はありません。セルのリンクを消すには `ws.set_hyperlink(cell, None)` を使います。
+`ws.remove_hyperlink_at(hyperlink_index)` と `ws.insert_hyperlink_at(hyperlink_index, link)` は、`ws.list_hyperlinks()` での位置で 1 つのリンクを指定します。`hyperlink_index` がリストの長さと等しければ末尾に追加します。この 2 つはリストだけを編集します。セルの文字列も書式も書き込まず戻さず、挿入するリンク先はそのまま格納します。組み合わせると、リストの編集を失うものなく元に戻せます。
 
 ```python run [Python]
 from formulon import Workbook, HyperlinkInput
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/a"))
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/b", range="A1:B1"))
-    print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/a', 'https://example.com/b']
-    ws.remove_hyperlink_at(0)
-    ws.insert_hyperlink_at(0, HyperlinkInput(target="https://example.com/c", range="C1"))
-    print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/c', 'https://example.com/b']
+    ws.set_hyperlink(HyperlinkInput(target="https://Example.COM", range="A1"))
+    ws.insert_hyperlink_at(0, HyperlinkInput(target="https://Example.COM", range="C1"))
+    print([h.target for h in ws.list_hyperlinks()])  # ['https://Example.COM', 'https://example.com/']
+    print(ws["C1"], ws.ooxml.get_cell_xf_index("C1"))  # None None
+    ws.remove_hyperlink_at(1)
+    print(len(ws.list_hyperlinks()), ws.ooxml.get_cell_xf_index("A1"))  # 1 1
 ```
 
 `DataValidationInput` で `allow_blank` を省略すると `False` になります。空のセルを許可するには `allow_blank=True` を渡してください。
@@ -564,7 +568,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 
 `ws.set_formula()` は、不正な数式テキストを `FormulaSyntaxError`（[エラー処理](#error-handling) を参照）で拒否し、以前の数式とキャッシュ値を変更しません。XLSX や XLSB ファイルにすでに保存されている不正な数式は読み込みでき、`recalc()` の後のセルの値は `#NAME?` になります。ワンショットの `formulon.evaluate_formula()` も、解析できないテキストには同じエラーを送出します。
 
-`ws.list_cells(range=None)` は、値を持つセルを行優先の順に `RangeCell` レコードで列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.get_cell_xf_indices()`、「ふりがなの表示」フラグを持つセルは `ws.get_show_phonetic_cells()` で、空白セルも含めて列挙できます。`ws.get_cells_in_range()` と違い、カーソルと上限はありません。詳しくは [ワークブック操作](/ja/workbook/operations) の「範囲を調べる」を参照してください。
+`ws.list_cells(range=None)` は、値を持つセルを行優先の順に `RangeCell` レコードで列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.list_cell_xf_indices()`、「ふりがなの表示」フラグを持つセルは `ws.list_show_phonetic_cells()` で、空白セルも含めて列挙できます。`ws.get_cells_in_range()` と違い、カーソルと上限はありません。詳しくは [ワークブック操作](/ja/workbook/operations) の「範囲を調べる」を参照してください。
 
 ## 保存時の診断
 
@@ -660,6 +664,7 @@ elif value.kind is ValueKind.ERROR:
 | `InvalidArgumentError` | `ValueError` | `StatusCode.INVALID_ARGUMENT`。空のワークブックのバイト列や不明なプロファイル ID など |
 | `NotFoundError` | `KeyError` | 何にも一致しない名前やキー。削除したシートのハンドル、テーブル・ピボット・ルール・保護範囲の名前、`ws.chart()`・`ws.drawing()`・`ws.remove_drawing()` に渡した存在しない id を含む |
 | `IndexOutOfRangeError` | `IndexError` | コレクションの末尾を超えたインデックス。シートのインデックスを含む |
+| `SecurityError` | | `StatusCode.SECURITY_RESOURCE_LIMIT`（6005）。エンジン独自の上限（Excel の制限ではないもの）を超える入力や範囲。予算を超えるファイル、134,217,728 セルを超える書式付きの範囲など。メッセージには対象と 2 つの数値が入る |
 | `WorkbookClosedError` | `ValueError` | 閉じたワークブックや、その `Sheet` ハンドル、オブジェクトのハンドルに対する呼び出し |
 
 `FormulaSyntaxError` は失敗した位置を持ちます。`parse_error` は `code`（`ParseErrorCode`）、`start`、`end`、`line`、`column` を持つ `ParseError` で。エンジンが位置を記録しなかった場合は `None` です。`start` と `end` は渡したテキストの UTF-16 オフセット（`end` は含まない）、`line` と `column` は 1 始まりです。数式をどこから入力しても同じエラーになります。セル、`=` で始まる文字列、アドホックな評価、定義名、条件付き書式や入力規則の数式、テーブル列の数式、ピボットの集計フィールド、`parse_reference` が対象です。`#NAME?` は、構文が正しく未知の名前を含む数式にだけ使われます。

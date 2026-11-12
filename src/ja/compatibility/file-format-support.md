@@ -39,14 +39,16 @@ description: '.xlsx と .xlsb の機能ごとに、Formulon が読み込み、�
 
 ## 読み込みの上限
 
-読み込み時にはパッケージの展開量に上限があり、細工されたファイルはメモリを使い果たす前に、送出された `FormulonError` で失敗します。Python では `StatusCode.IO_ZIP_BOMB` のように大文字のスネークケースで綴ります。
+読み込み時にはパッケージの展開量に上限があり、細工されたファイルはメモリを使い果たす前に、送出された `FormulonError` で失敗します。エンジン自身が決めた上限はすべて `StatusCode.SecurityResourceLimit` で失敗し、エラーのコンテキストに上限の種類と両方の数値が入ります。`StatusCode.IoZipBomb` が残るのは圧縮率の検査だけです。Python ではコードを大文字のスネークケース（`StatusCode.SECURITY_RESOURCE_LIMIT`）で綴り、前者には `SecurityError`、後者には `InvalidFileError` を送出します。
 
 | 上限 | 値 | 超えたときの `code` |
 | --- | --- | --- |
-| パッケージ内の 1 パーツの展開後サイズ | 100 MiB（圧縮率の検査もあり） | `StatusCode.IoZipBomb` |
-| 1 回の読み込みで展開する全パーツの合計 | 256 MiB | `StatusCode.IoFileTooLarge` |
-| `.xlsx` の 1 ワークシートに格納するセル | 約 298 万（書き込まれた座標ごとに数える。`.xlsb` は対象外） | `StatusCode.IoFileTooLarge` |
-| 1 つのピボットキャッシュのレコードスロット（レコード数 × キャッシュフィールド数） | 33,554,432（2^25） | `StatusCode.IoFileTooLarge` |
+| パッケージ内の 1 パーツの展開後サイズ | 100 MiB | `StatusCode.SecurityResourceLimit` |
+| パッケージ内の 1 パーツの圧縮率 | 1024 対 1 | `StatusCode.IoZipBomb` |
+| 1 パッケージのパーツ数 | 2,048 | `StatusCode.SecurityResourceLimit` |
+| 1 回の読み込みで展開する全パーツの合計 | 256 MiB | `StatusCode.SecurityResourceLimit` |
+| 1 ワークシートの読み込み予算（`.xlsx` と `.xlsb` で共通） | 256 MiB。格納するセル 1 つにつき 90 バイト（約 298 万セル）、行 1 つにつき 112 バイト、書式付き空白セルの連続区間 1 つにつき 16 バイトを消費 | `StatusCode.SecurityResourceLimit` |
+| 1 つのピボットキャッシュのレコードスロット（レコード数 × キャッシュフィールド数） | 33,554,432（2^25） | `StatusCode.SecurityResourceLimit` |
 
 ## 保持ルール
 

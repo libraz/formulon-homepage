@@ -43,6 +43,8 @@ C、JavaScript、Python のすべての公開関数、型、フィールドが 1
 
 位置引数の並びはレコードになり、動詞が操作を表します。`set<X>(record)` はレコードを置き換え、`set<X>(null)` は削除します。`update<X>(patch)` はパッチに書いたキーだけを変え、`reset<X>` は既定値に戻します。そのため、`setIterative(enabled, maxIterations, maxChange)` は `updateIterative(patch)`、`clearPinnedNow()` は `setPinnedNow(null)`、`removeAutoFilter()` は `setAutoFilter(null)`、`clearRowHeight` は `resetRowHeight` になりました。パッチや入力レコードの未知のキーは、どの深さでも `TypeError` になります。`null` を受け付けるのは消去できるキーだけです。
 
+ハイパーリンクは覆う範囲をレコードに持ちます。`HyperlinkInput.range` が必須の `setHyperlink(link)` が `addHyperlink` と `addHyperlinkRange` に代わりました。範囲がちょうど一致するリンクはその場で置き換え、それ以外は追加します。`removeHyperlink(range)` は範囲と交わるリンクをすべて削除し、`setHyperlink(cell, null)` はなくなりました。設定すると範囲に Excel の「ハイパーリンク」セルスタイルが付き、削除すると既定の書式に戻ります。
+
 行と列の範囲は、挿入と削除も含めて両端を含む `(first, last)` の組です。
 
 ```diff
@@ -94,7 +96,7 @@ with Workbook.create_default() as wb:
 + ws.addChart({ type: ChartPlotType.Bar, barDirection: ChartBarDirection.Column, range: 'A1:B5' })
 ```
 
-`StatusCode.SheetIndexOutOfRange`、`InvalidSheetName`、`SheetCountLimitExceeded`、`IndexOutOfRange` は 10 から 13 に移り、どの呼び出しも返さなかった 52 個のコードは削除され、`ThreadedCommentInvalid` は廃止されました。新しい番号はガイドの [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums) にあります。
+`StatusCode.SheetIndexOutOfRange`、`InvalidSheetName`、`SheetCountLimitExceeded`、`IndexOutOfRange` は 10 から 13 に移り、どの呼び出しも返さなかった 52 個のコードは削除され、`ThreadedCommentInvalid` は廃止されました。`kIoFileTooLarge` と記されていたステータス 5002 も廃止です。予算を超える入力、大きすぎるアーカイブのエントリ、多すぎるアーカイブのパーツなど、Excel の制限ではないエンジン独自の上限はすべて `SecurityResourceLimit`（6005。Python は `SecurityError`）になり、`IoZipBomb` のままなのは圧縮率の検査だけです。新しい番号はガイドの [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums) にあります。
 
 ### 結果のフィールド
 
@@ -161,7 +163,7 @@ C から使う場合は再コンパイルが必要です。すべてのレコー
 + fm_sheet_insert_rows(wb, sheet_index, first, last);
 ```
 
-関数とレコードごとの変更はガイドの [C ABI changes](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#c-abi-changes) にあります。
+`fm_sheet_set_hyperlink(wb, sheet_index, hl)` にはセルの引数も `NULL` の形もなく、`fm_sheet_remove_hyperlink(wb, sheet_index, range)` は矩形を受け取り、`fm_localize_formula` / `fm_canonicalize_formula` は `fm_reference_notation_spec_t` を受け取ります。関数とレコードごとの変更はガイドの [C ABI changes](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#c-abi-changes) にあります。
 
 ## 追加されたもの
 
@@ -173,6 +175,9 @@ C から使う場合は再コンパイルが必要です。すべてのレコー
 - `Spill.cause`（C は `fm_spill_info_t.cause`）は、スピルやピボットのレポートを妨げているものを示します。値は `SpillCause.Occupied`、`Merged`、`BeyondEdge` のどれかで、妨げがなければ `null` です。シートの端を越えてブロックされたスピルやレポートも、範囲をシート内に切り詰めて報告するようになりました。
 - 保存した XLSX と XLSB に、`#SPILL!`、`#CALC!`、理由付きの `#VALUE!` を Excel のリッチエラー値として書き出し、読み込むときに読み戻します。そのため、ブロックされたスピルやピボットのレポートは保存後もブロックされたままです（[ファイル形式](/ja/workbook/file-formats)）。
 - `Pivot.getPageFieldOrder()` と `setPageFieldOrder(indices)`（Python は `get_page_field_order`、`set_page_field_order`、C は `fm_sheet_get_pivot_page_field_order`、`fm_sheet_set_pivot_page_field_order`）は、ページ軸の順序を読み書きします。Values レベルはここでは `InvalidArgument` です。
+- `wb.getLocation()` / `setLocation(location)`（Python は `get_location`、`set_location`。C は `fm_workbook_get_location`、`fm_workbook_set_location`）は、ワークブックの保存場所を `directory` と `fileName` を持つ `WorkbookLocation` で保持します。`CELL("filename")`、別シートに対する `CELL("address")`、`Book.xlsx!Name` という書き方がこの値に従います（[数式の言語](/ja/workbook/language#workbook-location)）。
+- `ReferenceNotationOptions` `{ r1c1, baseRow, baseCol }`（Python は `r1c1=`、`base_row=`、`base_col=`。C は `fm_reference_notation_spec_t`）が、`parseReference`、`localizeFormula`、`canonicalizeFormula` に共通のオプションの型です。
+- `ws.ooxml.listCellXfIndices(range?)` と `ws.listShowPhoneticCells(range?)`（Python は `list_cell_xf_indices`、`list_show_phonetic_cells`）は、セル XF や「ふりがなの表示」フラグを持つ格納済みのセルを、空白セルも含めて列挙します。C の `fm_sheet_get_cell_xf_indices` と `fm_sheet_get_show_phonetic_cells` は `range` が必須なので、格納済みのセルをすべて列挙するにはグリッド全体を渡します。
 - `FormulonOptions.wasm` は、モジュールのバイト列か `WebAssembly.Module` を受け取ります。Worker など、`formulon.wasm` の場所を指定できない環境向けです。
 - `convertCivilToSerial` と `convertSerialToCivil`（Python は `convert_civil_to_serial` と `convert_serial_to_civil`）は、暦の日付時刻と Excel のシリアル値を、どちらの日付システムでも相互変換します。
 - すべての描画に、名前、説明、非表示フラグ、アンカーを変更する `update(patch)` が加わりました。`Picture`、`Chart`、`Shape` には `setZOrder` と `snapshot` が、`Slicer` には `setZOrder` があります。

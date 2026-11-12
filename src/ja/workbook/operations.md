@@ -111,7 +111,7 @@ with Workbook.create_default() as wb:
 
 `ws.setValue(cell, value)`（Python は `ws["A1"] = value`）は、数値、文字列、真偽値、`null`、`Date`（Python は `date`、`datetime`、`time`）を、対応する型付きの設定メソッドで保存します。`=` で始まる文字列は数式で、`setFormula` と同じ経路で入力され、同じ失敗の仕方をします。`'='` だけの文字列は構文エラーです。`+`、`-`、`@`、全角の `＝` で始まる文字列は文字列として保存されます。信頼できないテキストは、必ず文字列として保存する `ws.setText(cell, text)` / `set_text` に渡してください。
 
-`Date` や Python の日付は、ワークブックの日付システム（`getDate1904()`）に従ったシリアル値で保存されます。セルの書式が標準のときは日付の書式も付き、0 時ちょうどの日付は組み込みの ID 14、日時は ID 22、Python の `time` は `h:mm:ss`（ID 21）になります。ID 14 と 22 の中身はプロファイルによって変わり、en-US では `m/d/yy` と `m/d/yy h:mm`、ja-JP では `yyyy/m/d` と `yyyy/m/d h:mm` です。数値書式がすでにあるセルはそれを保ちます。JavaScript は `Date` をローカルのゲッター（`getFullYear()` から `getSeconds()`。ミリ秒は切り捨て）で読みます。Python が naive な `datetime` を読むのと同じです。`ws.getDate(cell)` / `get_date` は、ローカルの成分にシリアル値を載せた `Date`（Python は `datetime`）を返すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。空のセルでは `null` を返し、数値でないセルでは `InvalidArgument` を投げます。
+`Date` や Python の日付は、ワークブックの日付システム（`getDate1904()`）に従ったシリアル値で保存されます。セルの書式が標準のときは日付の書式も付き、0 時ちょうどの日付は組み込みの ID 14、日時は ID 22、Python の `time` は `h:mm:ss`（ID 21）になります。ID 14 と 22 の中身はプロファイルによって変わり、en-US では `m/d/yy` と `m/d/yy h:mm`、ja-JP では `yyyy/m/d` と `yyyy/m/d h:mm` です。数値書式がすでにあるセルはそれを保ちます。JavaScript は `Date` をローカルのゲッター（`getFullYear()` から `getSeconds()`。ミリ秒は切り捨て）で読みます。Python が naive な `datetime` を読むのと同じです。`ws.getDate(cell)` / `get_date` は、ローカルの日時の成分がシリアル値の暦の成分と一致する `Date`（Python は `datetime`）を返すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。夏時間の切り替えで存在しないローカル時刻は `Date` コンストラクターと同じ規則で解決し、存在する時刻がずれることはありません。空のセルでは `null` を返し、数値でないセルでは `InvalidArgument` を投げます。
 
 ::: tip 数式を設定しても、その場では計算されない
 `setFormula()` はモデルを書き換えるだけで、次に値を読むまでそのセルは再計算待ちです。再計算待ちのセルがあるかどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で分かります。Manual 計算モードでは、`recalc()` を呼ぶまでセルは `null` と読まれます。
@@ -207,8 +207,8 @@ wb.setDefinedName({ name: 'Sales', formula: 'Sheet1!$A$1:$A$3' }) // workbook sc
 wb.setDefinedName({ name: 'Rate', formula: '0.1', scope: 0 }) // local to sheet 0
 ws.setFormula('B1', '=SUM(Sales)*(1+Rate)')
 ws.addMerge('A5:C5')
-ws.setHyperlink('A6', { target: 'https://formulon.libraz.net', display: 'Docs' })
-ws.setHyperlink('A7', { target: null, display: 'Back to top', location: 'Sheet1!A1' })
+ws.setHyperlink({ target: 'https://formulon.libraz.net', display: 'Docs', range: 'A6' })
+ws.setHyperlink({ target: null, display: 'Back to top', location: 'Sheet1!A1', range: 'A7' })
 ws.setRowHidden(2, 2, true) // first row, last row
 ws.setColumnOutline(3, 5, 1) // first column, last column, level
 console.log(ws.getValue('B1')) // 66
@@ -224,8 +224,8 @@ with Workbook.create_default() as wb:
     wb.set_defined_name(DefinedNameInput("Rate", "0.1", scope=0))  # local to sheet 0
     ws["B1"] = "=SUM(Sales)*(1+Rate)"
     ws.add_merge("A5:C5")
-    ws.set_hyperlink("A6", HyperlinkInput(target="https://formulon.libraz.net", display="Docs"))
-    ws.set_hyperlink("A7", HyperlinkInput(target=None, display="Back to top", location="Sheet1!A1"))
+    ws.set_hyperlink(HyperlinkInput(range="A6", target="https://formulon.libraz.net", display="Docs"))
+    ws.set_hyperlink(HyperlinkInput(range="A7", target=None, display="Back to top", location="Sheet1!A1"))
     ws.set_row_hidden(2, 2, True)
     ws.set_column_outline(3, 5, 1)
     print(ws["B1"])  # 66.0
@@ -237,7 +237,7 @@ with Workbook.create_default() as wb:
 - 名前は Unicode の単純なケースフォールディングで比較されるため、`Budget` と `BUDGET` は同じ名前で、数式の `=ä` は名前 `Ä` に解決されます。テーブル、テーブルスタイルとセルスタイル、保護範囲、ピボット、スライサー、ユーザーを含め、名前を持つすべてのコレクションが同じ規則に従います。
 - `comment` と `hidden` は同じレコードの一部です。同じスコープに既にある名前を書き込むと名前全体が置き換えられるため、省略した `comment` や `hidden` は既定値（コメントなし・表示）に戻ります。数式だけを変える場合も属性を渡し直してください。
 - `ws.listMerges()` はシート上の結合をすべて返します。`ws.removeMerge(range)`（`'A1:B2'` も可）は範囲と重なる結合をすべて削除し、重なるものがなければ `StatusCode.NotFound` を投げます。`ws.clearMerges()` はすべてを削除します。
-- `ws.setHyperlink(cell, link)`（Python は `set_hyperlink`）は、セルを起点にハイパーリンクを設定します。そのセルを起点に、まったく同じ範囲を対象とするリンクがあれば置き換え、なければ新しいリンクを追加して既存のリンクは残します。`null` を渡すと、そのセルを起点とするリンクをすべて削除し、リンクがなければ何もしません。ハイパーリンクは、外部リンクなら `target` に URL を渡し、ブック内のリンクなら `target` を `null` にして `location` に A1 形式の移動先を渡します。`ws.listHyperlinks()` で読み出し（各リンクに `range` があり、ブック内のリンクの `target` は `null` です）、`ws.getHyperlink(cell)` はそのセルを起点とする最初のリンクを返します。`ws.setHyperlink(row, col, null)`（`setHyperlink('A6', null)` も可）はそのセルを起点とするリンクを削除し、`ws.clearHyperlinks()` はすべてを削除します（`clear*` は消すものがなければ何もしません）。`ws.removeHyperlinkAt(index)` はリンクを 1 つ削除し、`ws.insertHyperlinkAt(index, link)` は指定した位置にリンクを 1 つ挿入します（Python は `remove_hyperlink_at`、`insert_hyperlink_at`）。`index` は `listHyperlinks()` が返す順序での位置です。
+- `ws.setHyperlink(link)`（Python は `set_hyperlink`）は、`link.range` とまったく同じ範囲を対象とするハイパーリンクを設定します。`range` は必須です。同じ範囲のリンクがあればその位置で置き換え、なければ末尾に追加するので、Excel と同じく範囲の重なるリンクが共存します。ハイパーリンクは、外部リンクなら `target` に URL を渡し、ブック内のリンクなら `target` を `null` にして `location` に A1 形式の移動先を渡します。`ws.listHyperlinks()` は追加した順（読み込み直後はファイルの順）にリンクを返し、各リンクに `range` があり、ブック内のリンクの `target` は `null` です。`ws.getHyperlink(cell)` はそのセルを含むリンクのうち最も早く追加されたものを返します。`ws.removeHyperlink(range)` は範囲と交わるリンクをすべて、それぞれ丸ごと削除し、交わるリンクがなければ `StatusCode.NotFound` を投げます。`ws.clearHyperlinks()` はすべてを削除します（`clear*` は消すものがなければ何もしません）。`ws.removeHyperlinkAt(index)` はリンクを 1 つ削除し、`ws.insertHyperlinkAt(index, link)` は指定した位置にリンクを 1 つ挿入します（Python は `remove_hyperlink`、`remove_hyperlink_at`、`insert_hyperlink_at`）。`index` は `listHyperlinks()` が返す順序での位置です。セルのスタイルと保存されるリンク先は [ハイパーリンクの範囲](#hyperlink-ranges) で説明します。
 - `ws.setRowHidden()` / `setColumnHidden()` と `setRowOutline()` / `setColumnOutline()` は両端を含む範囲 `(first, last, ...)` を受け取り、変えるのはレイアウトだけです。アウトラインレベルは Excel が保存できる最大の 7 までの 0〜7 で、それより大きい値は `StatusCode.InvalidArgument` で失敗します。通常の数式は上の `SUM` のように非表示行も読みます。非表示行を除くのは `SUBTOTAL` の 101〜111 です。
 - `ws.setRowCollapsed()` / `setColumnCollapsed()`（Python は `set_row_collapsed()` / `set_column_collapsed()`）は、アウトライングループを要約する行または列に `collapsed` フラグを設定し、`ws.listRowOverrides()` / `ws.listColumnOverrides()` もこの値を報告します。`<sheetFormatPr outlineLevelRow outlineLevelCol>` は保存のたびに（XLSX も XLSB も）最も深い行・列のレベルから導出されるため、Excel ではアウトラインの記号が表示されます。
 - `ws.getSheetProtection()` は `<sheetProtection>` のレコードを返し、シートが保護されていなければ `null` を返します。`ws.setSheetProtection(input)` はレコード全体を置き換え、`ws.setSheetProtection(null)` は保護を外します。`ws.updateSheetProtection(patch)` は書いたキーだけを変更します。`allow*` フラグの初期値は Excel の既定値で、ロックされたセルとロックされていないセルの選択は許可、それ以外は不許可です。そのため `ws.setSheetProtection({ allowFormatCells: true })` はシートを保護したうえで、書式設定も許可します。エンジンはフラグを保持するだけで、ロックは強制しません。
@@ -254,7 +254,7 @@ Python では各メソッドの snake_case 名を使います。
 
 `ws.ooxml.setColumnXfIndex()` / `set_column_xf_index()` と `ws.ooxml.setRowXfIndex()` / `set_row_xf_index()` は、両端を含む列または行の範囲 `(first, last, xfIndex)`、または A1 形式の範囲（`'B:D'`、`'3:5'`）とインデックスでスタイル XF を設定します。`ws.ooxml.getColumnXfIndex(col)` と `getRowXfIndex(row)` はインデックスを読み戻し、なければ `null` です。`resetColumnXfIndex()` / `resetRowXfIndex()` はそのスタイル設定だけを削除し、範囲の幅または高さ、非表示、アウトラインの属性を保持します。後から書き込む未設定セルは列または行のスタイルを受け取り、両方が範囲を覆う場合は行のスタイルが優先されます。
 
-`ws.ooxml.setCellXfIndex(row, col, 0)` は明示的な標準スタイルであり、行や列のスタイルに優先します。`ws.ooxml.resetCellXfIndex()` / `reset_cell_xf_index()` はセルの直接指定を削除し、空白セルが再び行または列のスタイルを継承できるようにします。値、数式、コメントは保持され、存在しないセルは作成されません。空白でないセルは既定 XF の所有を維持します。`ws.ooxml.getCellXfIndex(cell)`（Python は `get_cell_xf_index`）は、保存されているセル自身の XF インデックスを返します。自身の XF を持たないセルは `0` で、`null`（`None`）になるのはセルが保存されていない位置だけです。`ws.ooxml.getEffectiveStyle(row, col).source` / `get_effective_style(row, col).source` で、継承したスタイルとセルの直接指定を区別できます。
+`ws.ooxml.setCellXfIndex(row, col, 0)` は明示的な標準スタイルであり、行や列のスタイルに優先します。空白セルが存在するのは、そのセル自身の書式がある間だけです。自身の書式とは、既定以外の書式か、行または列の書式を上書きする明示的な既定の書式を指します。そのため、行や列の書式がない空白セルに `0` を設定しても何も保存されず、自身の書式を持たない空白セルに `setBlank` を使うとセルは削除されます。`ws.ooxml.resetCellXfIndex()` / `reset_cell_xf_index()` はセルの直接指定を削除し、空白セルが再び行または列のスタイルを継承できるようにします。その書式しか持たない空白セルは削除されます。値、数式、コメントは保持され、存在しないセルは作成されません。空白でないセルは既定 XF の所有を維持します。`ws.ooxml.getCellXfIndex(cell)`（Python は `get_cell_xf_index`）は、セル自身の XF インデックスを返します。内容があって自身の書式を持たないセルは `0` で、内容も自身の書式もない位置は `null`（`None`）です。行や列の書式を継承しているだけの空白セルも `null` になります。`ws.ooxml.listCellXfIndices(range?)`（Python は `list_cell_xf_indices`）は、自身の書式が `0` 以外のセルを書式付きの空白セルも含めて列挙します。`listCells` はこれらの空白セルを含みません。`ws.ooxml.getEffectiveStyle(row, col).source` / `get_effective_style(row, col).source` で、継承したスタイルとセルの直接指定を区別できます。
 
 JavaScript の `wb.setCellStyle(record)` は `CellStyleInput` を受け取ります。必須は `name` だけで、`styleXfIndex`、`builtinId`、`outlineLevel`、`hidden`、`customBuiltin` は省略できます。`getCellStyle` が返す `CellStyle` はそのまま渡せます。Python は snake_case のフィールドを持つ `CellStyle` を `wb.set_cell_style()` に渡します。XF はセル XF ではなく、名前付きスタイルの基底を指定します。`wb.removeCellStyle(name)` / `remove_cell_style(name)` で名前付きスタイルを削除できます。テーマ、解決済みの色、実効書式、表示文字列は [表示とレイアウト](/ja/workbook/presentation) を参照してください。
 
@@ -319,7 +319,7 @@ with Workbook.create_default() as wb:
 
 ### ワークブックの設定と保護
 
-`<calcPr>` の設定には `wb` の型付きアクセサがあります。`getFullPrecision()` / `setFullPrecision()`（false は「表示桁数で計算」）、`getCalcOnSave()` / `setCalcOnSave()`、`getRefMode()` / `setRefMode()`（`RefMode.A1` または `RefMode.R1C1`）です。これらはワークブックの状態を記録するだけで、評価は変わりません。その他の `<calcPr>` 属性は再保存でも保持されます。`getFileName()` / `setFileName(name)`（Python は `get_file_name()` / `set_file_name()`）は、ワークブックが表示される名前を、拡張子付き・ディレクトリなしで保持します。未設定なら `null` です。設定している間は、ワークブック自身の定義名への参照が `[0]!Name` ではなく `Book.xlsx!Name` と読まれ、数式に入力した `[Book.xlsx]Sheet1!A1` はこのワークブックを指し、外部リンクは作られません。バイト列から読み込んだ場合は未設定のままです。`wb.formatReference(range, { sheetName, absolute })`（Python は `format_reference(range, *, sheet_name=None, absolute=False)`）は、A1 文字列、`CellRect`、`ParsedReference` のいずれかの `range` を A1 形式のテキストにします。`sheetName` は修飾子を指定し（`ParsedReference` のシート名より優先されます）、`absolute` は `$` 付きで書きます。`getDate1904()` / `setDate1904()` は日付システムを読み取り、切り替えます。切り替えても保存済みのシリアル値は変換されないため、すべての日付が 1462 日ずれます。Python では `get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` と、対応する `set_` メソッドを使います。
+`<calcPr>` の設定には `wb` の型付きアクセサがあります。`getFullPrecision()` / `setFullPrecision()`（false は「表示桁数で計算」）、`getCalcOnSave()` / `setCalcOnSave()`、`getRefMode()` / `setRefMode()`（`RefMode.A1` または `RefMode.R1C1`）です。これらはワークブックの状態を記録するだけで、評価は変わりません。その他の `<calcPr>` 属性は再保存でも保持されます。`getLocation()` / `setLocation({ directory, fileName })`（Python は `get_location()` / `set_location(WorkbookLocationInput(file_name=..., directory=...))`）は、ワークブックの保存場所を `WorkbookLocation` として保持します。`fileName` は拡張子付きのファイル名、`directory` はフォルダーで、フォルダーのない名前だけなら `null` です。場所を設定するまで `getLocation()` は `null` で、バイト列から読み込んだ場合も未設定のままです。コマンドラインツールは入力パスを絶対パスにして設定し、`recalc -o` は保存の前に出力パスを設定します。場所はメタデータで、ファイルシステムには触れません。フォルダーは絶対パスで、POSIX（`/a/b`）、ドライブ（`C:\a\` は `C:/a` と読み戻されます）、UNC（`//server/share/a`）のいずれかの正規形で保存されます。相対フォルダーや、ブックの拡張子がないファイル名は `StatusCode.InvalidArgument` です。ファイル名を設定している間は、ワークブック自身の定義名への参照が `[0]!Name` ではなく `Book.xlsx!Name` と読まれ、数式に入力した `[Book.xlsx]Sheet1!A1` はこのワークブックを指し、外部リンクは作られません。フォルダーは `CELL("filename")`（フォルダーを設定するまでは `""`）、保存するファイルに書くフォルダーのパス、保存時のローカルのリンク先の相対形式に使われます。`wb.formatReference(range, { sheetName, absolute })`（Python は `format_reference(range, *, sheet_name=None, absolute=False)`）は、A1 文字列、`CellRect`、`ParsedReference` のいずれかの `range` を A1 形式のテキストにします。`sheetName` は修飾子を指定し（`ParsedReference` のシート名より優先されます）、`absolute` は `$` 付きで書きます。`getDate1904()` / `setDate1904()` は日付システムを読み取り、切り替えます。切り替えても保存済みのシリアル値は変換されないため、すべての日付が 1462 日ずれます。Python では `get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` と、対応する `set_` メソッドを使います。
 
 `getWorkbookProtection()` / `setWorkbookProtection(protection)` は `<workbookProtection>` を読み取り、置き換えます。引数は `WorkbookProtectionInput` で、どのキーも省略できます（省略したフラグは `false`、スピン回数は `0`、文字列は省略か `null` で未設定）。読み取りが返す `WorkbookProtection` はそのまま渡せます。キーは `lockStructure`、`lockWindows`、`lockRevision`、従来形式のパスワードハッシュ、`workbook*` と `revisions*` のアルゴリズム・ハッシュ・ソルト・スピン回数です。ハッシュはホストが計算した値のまま保存され、エンジンはロックを強制せず、レコードがモデル化していない属性は保持されます。すべて空のレコードを渡すと要素を削除します。Python では `get_workbook_protection()` / `set_workbook_protection()` で、`WorkbookProtectionInput` か `WorkbookProtection` を渡します。
 
@@ -329,13 +329,13 @@ with Workbook.create_default() as wb:
 
 WASM、Native Node、Python はシートでワークシートテーブルを作成できます。`ws.addTable(input)`（Python は `add_table()`）は `Table` ハンドルを返し、`ws.table(ref)` は既存のテーブルを取得し、`ws.listTables()` は一覧を返し、`ws.removeTable(ref)` は削除します。`ref` は、そのシート上のインデックス（`ws.listTables()` が返す位置）、`name`（`ws.removeTable('Sales')`）、または `Table` です。存在しない名前は `StatusCode.NotFound` を投げます。テーブル名はワークブック内で一意なので、`wb.table(name)` はどのシートのテーブルも名前で取得します。新しいテーブルは、`styleName` を省略するとワークブックの `tableStyleName` の既定値（`wb.updateTableStyleDefaults({ tableStyleName: 'TableStyleLight9' })`）を使い、未設定なら行の縞模様つきの `TableStyleMedium2` です。新しいピボットも同じ既定値から `pivotStyleName` を取ります。ハンドルは、テーブルの追加・削除、行や列の編集、テーブルの名前変更があっても対象のテーブルに追随します。テーブルを削除すると、`workbook` 以外のメンバーはすべて `StatusCode.NotFound` を投げます。テーブルの `columns` を指定する場合は `range` の列幅と一致させます。見出し行がある場合、文字が入っている見出しセルはその名前と一致している必要があり、空の見出しセルには名前が書き込まれます。`columns` を省略すると、列名は見出しセルから読み取られます。見出し行だけの `range` には下に空のデータ行が 1 行加わり、テーブルの列にある埋まったセルは下へ移動します。グリッドの最終行では `StatusCode.PreconditionFailed` を送出します。部分更新では省略したメタデータが保持され、既存テーブルの AutoFilter はテーブルの `range` だけを書き換えて追従します。
 
-テーブルの作成と名前変更では、Excel が受け付けない `displayName` に `StatusCode.InvalidArgument` を投げます。対象は `T1` のようなセル番地、`R2D2` のように R1C1 形式の参照で始まる名前、`TRUE` と `FALSE`、数字で始まる名前、空白を含む名前、ほかのテーブルや定義名がすでに使っている名前です。名前は Unicode の単純なケースフォールディングで比較するため、`Sales` と `SALES` は衝突します。作成時は、ほかのテーブル、ピボットテーブル、データテーブル、複数セルの配列数式に重なる範囲と、結合セルの途中で切れる範囲も拒否します。範囲内に収まる結合セルは、Excel と同じく結合を解除します。`table.update` でテーブルの `range` を変更する場合も同じ重なりを拒否し、新しい範囲に結合セルがあれば拒否します。先頭行は動かせず、見出し行のあるテーブルにはデータ行が 1 行以上必要です。
+テーブルの作成と名前変更では、Excel が受け付けない `displayName` に `StatusCode.InvalidArgument` を投げます。対象は `T1` のようなセル番地、`R2D2`（ドイツ語のプロファイルでは `Z1S1x`）のように、プロファイルの R1C1 表記の参照で始まる名前、`TRUE` と `FALSE`、数字で始まる名前、空白を含む名前、ほかのテーブルや定義名がすでに使っている名前です。名前は Unicode の単純なケースフォールディングで比較するため、`Sales` と `SALES` は衝突します。作成時は、ほかのテーブル、ピボットテーブル、データテーブル、複数セルの配列数式に重なる範囲と、結合セルの途中で切れる範囲も拒否します。範囲内に収まる結合セルは、Excel と同じく結合を解除します。`table.update` でテーブルの `range` を変更する場合も同じ重なりを拒否し、新しい範囲に結合セルがあれば拒否します。先頭行は動かせず、見出し行のあるテーブルにはデータ行が 1 行以上必要です。
 
 `table.name` は数式と `wb.table()` が使う名前で、`table.rename('Rev')` で変更します。`table.getProperties()` は `TableProperties` レコードを返し、真偽値の `headerRow` と `totalsRow`、各列の `totalsRowFunction`・`totalsRowLabel`・`totalsRowFormula`・`calculatedFormula` を含みます。Python の `table.get_properties()` も同じフィールドを返します。`table.getStyleOptions()` はテーブルの `<tableStyleInfo>`（`styleName`、`showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes`）を返し、`table.updateStyleOptions(patch)` は書いたキーだけを変更します。`styleName: null` でスタイルを外します。`table.renameColumn(column, name)`（Python は `rename_column`）は、0 始まりの位置で 1 列の名前を変更します。ヘッダーセルに上書き入力した場合と同じ動作で、最終的な名前を返します。空の名前にはプロファイルの `Column<N>` が付き、重複する名前には 2 以降で未使用の最小の番号が付き、その列への構造化参照は追従します。`table.update(patch)` はパッチに書いたキーだけを変更します。対象は `headerRow` / `totalsRow` フラグ、`columns`、そしてテーブルを広げ縮めする `range`（A1 文字列か、テーブル自身のシートの `SheetRect`）です。Python では既定値が `UNCHANGED` のキーワード引数です。`table.update({ headerRow: false })` は、見出しのセルを書式ごと削除して範囲から先頭の行を外し、テーブルの AutoFilter を取り除きます。列名は残ります。オフの間、`[#Headers]` を指す参照は `#REF!` になり、データ行のないテーブルでは `StatusCode.PreconditionFailed` で拒否されます。`update({ headerRow: true })` は、1 行上がテーブルの列の範囲で空いていればそこに列名を書き込んでテーブルを上へ広げ、空いていなければテーブルの列を先頭のデータ行から 1 行下へ移動して、空いた行に列名を書き込みます。`table.update({ totalsRow: true })`（Python は `update(totals_row=True)`）は、テーブルの下に集計行を追加します。範囲は 1 行広がり、データ行はそのままで、新しい行に各列の集計セルが書き込まれます。一度も集計行を表示していないテーブルと、行の削除で集計行を失ったテーブルには、Excel と同じ既定値が入ります。先頭の列にはプロファイルの言語のラベル、最後の列には、データセルがすべて日付でない数値なら `Sum`、そうでなければ `Count` です（1 列だけのテーブルには関数だけが入ります）。それ以外のテーブルでは、各列に保存された設定が戻ります。テーブルの列の下にあるセルは、`CellShift.Down` を指定した `insertCells` と同じく 1 行下へ移動します。テーブルの列の下に、列をまたぐ結合、別のテーブル、ピボット、複数セルの配列数式、データテーブルがある場合は何も移動せず、すぐ下の行が空いていればその行を使います。空いていない場合と、テーブルがグリッドの最終行で終わっている場合は `StatusCode.PreconditionFailed` を送出し、何も変更しません。`update({ totalsRow: false })` は集計行を取り除き、範囲を 1 行縮めます。結果が変わらない切り替えは何もしません。パッチは先にトグルを見出し行、集計行の順に適用し、そのあとで `range` と `columns` を切り替え後の形に照らして検証します。`range` の先頭行が切り替え後の先頭行と異なると `StatusCode.InvalidArgument` になり、どこかで拒否されるとパッチは一切適用されません。`table.update({ columns })`（Python は `update(columns=[TableColumnPatch(...)])`）は、i 番目の要素で i 番目の列を変更します。キーは `totalsRowFunction`、`totalsRowLabel`、`totalsRowFormula`、`calculatedFormula` です。省略したキーは設定のまま変わらず、`null` は設定を消し、`{}` の列は変わりません。テーブルの列数より長い配列は `StatusCode.IndexOutOfRange` を送出します。`TableTotalsRowFunction.Custom` には空でない `totalsRowFormula` が必要で、空文字列は `StatusCode.InvalidArgument` です。読み取りが返す `TableColumn` も要素として渡せます（`name` は無視されます）。`totalsRowFunction` は `TableTotalsRowFunction`（`None`（0）、`Sum`、`Min`、`Max`、`Average`、`Count`、`CountNumbers`、`StdDev`、`Var`、`Custom`（9））です。集計行が表示されている間は、その列の集計セルが設定に追随します。組み込み関数なら `SUBTOTAL(109,Table[Column])` などの 1xx コード、カスタムなら指定した数式、それ以外ならラベルのテキストです。逆に集計セルへ書き込むと列の設定が変わります。文字列や数値はラベルに、エンジン自身が書く 1xx 番台の `SUBTOTAL` の数式はその関数に、それ以外の数式は `Custom` になり、セルを空にすると `None` になります。計算列は[テーブルに行と列を挿入する](/ja/tasks/tables#insert-rows-and-columns)で説明しています。`addTable({ totalsRow: true })` の `range` は、集計行をすでに含む範囲です。`ws.deleteRows` と `ws.deleteCells` は Excel のテーブルの規則に従います。見出し行を含み、テーブル全体は含まない範囲は `StatusCode.PreconditionFailed` を送出し、すべてのデータ行を含む範囲では先頭のデータ行が空の状態で残り、集計行を含む範囲は集計行をオフにして各列の集計の設定を消します（[テーブルから行を削除する](/ja/tasks/tables#delete-rows-from-a-table)）。
 
 `table.update()` に `name` を渡すと（Python は `table.update(name=...)`、C は `fm_sheet_rename_table`）、テーブルの名前と表示名を変更し、旧名を使う構造化参照を、セルの数式、定義名、条件付き書式、入力規則、計算列と集計行の数式、グラフ系列の中で書き換えます。そのテーブルを元にしたピボットキャッシュも追随します。参照としてテーブル名だけを書いた式は書き換えず、更新は全か無かで適用されます。
 
-`table.insertRows(first?, last?)` と `table.insertColumns(first?, last?)`（Python は `insert_rows`、`insert_columns`）は、Excel のテーブル行・テーブル列の挿入と同じように、テーブルの内側に行や列を挿入します。位置はシートの行・列ではなく、データ行とテーブル列の中で数えます。引数を省くと、集計行の上に 1 行、または最後の列の後ろに 1 列を追加します。動くのはテーブル自身の列（または行）にあるセルだけなので、テーブルの横にあるデータは動かず、数式と構造化参照は追従します。新しい行には計算列の数式が入り、新しい列の名前は左隣の列名かプロファイルの `Column<N>` から決まります。集計行との関係と失敗する場合は [テーブルに行と列を挿入する](/ja/tasks/tables#insert-rows-and-columns) を参照してください。
+`table.insertRows(first?, last?)` と `table.insertColumns(first?, last?)`（Python は `insert_rows`、`insert_columns`）は、Excel のテーブル行・テーブル列の挿入と同じように、テーブルの内側に行や列を挿入します。位置はシートの行・列ではなく、データ行とテーブル列の中で数えます。引数を省くと、集計行の上に 1 行、または最後の列の後ろに 1 列を追加します。動くのはテーブル自身の列（または行）にあるセルだけなので、テーブルの横にあるデータは動かず、数式と構造化参照は追従します。新しい行には計算列の数式が入り、新しい列の名前は左隣の列名かプロファイルの `Column<N>` から決まります。`first` が負か件数を超えると `StatusCode.IndexOutOfRange`、`last` が `first` より前かグリッドの外なら `StatusCode.InvalidArgument`、`first` を指定せずに `last` を渡すと `TypeError` です。集計行との関係と失敗する場合は [テーブルに行と列を挿入する](/ja/tasks/tables#insert-rows-and-columns) を参照してください。
 
 ::: code-group
 
@@ -368,7 +368,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-ユーザー定義のテーブルスタイルとピボットテーブルスタイルは、`wb.listTableStyles()` で列挙し、`getTableStyle(name)` で名前を指定して読み、`setTableStyle(style)` で名前を指定して追加または置換し、`removeTableStyle(name)` で削除します。Python は `list_table_styles()`、`get_table_style()`、`set_table_style()`、`remove_table_style()` です。スタイルは、名前、使用できる対象を示す `table` / `pivot` フラグ（省略するとどちらも `true`）、書式を付けた領域ごとの `elements` の要素 `{ type, size?, dxfIndex? }` で構成されます。`type` は `TableStyleElementType`（`WholeTable`、`HeaderRow`、`FirstRowStripe` など）、`size` は縞の幅（省略すると 1）、`dxfIndex` は差分書式の指定です（`null` か省略は書式なしで領域だけを列挙します）。`setTableStyle` は `TableStyleInput` を受け取り、`getTableStyle` が返す `TableStyle` はそのまま渡せます。名前は組み込みスタイル名にできず、同じ種類の要素は 1 つまでです。`getTableStyleDefaults()` / `updateTableStyleDefaults({ tableStyleName, pivotStyleName })` はワークブックの既定のテーブルスタイル名とピボットテーブルスタイル名を読み書きし、`null` か空文字列を渡すとその指定を削除します。
+ユーザー定義のテーブルスタイルとピボットテーブルスタイルは、`wb.listTableStyles()` で列挙し、`getTableStyle(name)` で名前を指定して読み、`setTableStyle(style)` で名前を指定して追加または置換し、`removeTableStyle(name)` で削除します。Python は `list_table_styles()`、`get_table_style()`、`set_table_style()`、`remove_table_style()` です。スタイルは、名前、使用できる対象を示す `table` / `pivot` フラグ（省略するとどちらも `true`）、書式を付けた領域ごとの `elements` の要素 `{ type, size?, dxfIndex? }` で構成されます。`type` は `TableStyleElementType`（`WholeTable`、`HeaderRow`、`FirstRowStripe` など）、`size` は縞の幅（省略すると 1）、`dxfIndex` は差分書式の指定です（`null` か省略は書式なしで領域だけを列挙します）。`setTableStyle` は `TableStyleInput` を受け取り、`getTableStyle` が返す `TableStyle` はそのまま渡せます。名前は組み込みスタイル名にできず、同じ種類の要素は 1 つまでです。スタイルを削除すると、そのスタイルを使っていたテーブルは既定のテーブルスタイルに、ピボットテーブルは既定のピボットテーブルスタイルに切り替わります。どちらも、スタイルの `table` / `pivot` フラグがその種類を許している場合に限ります。そのスタイルを指していた既定の指定は `TableStyleMedium2` / `PivotStyleLight16` に戻ります。`getTableStyleDefaults()` / `updateTableStyleDefaults({ tableStyleName, pivotStyleName })` はワークブックの既定のテーブルスタイル名とピボットテーブルスタイル名を読み書きし、`null` か空文字列を渡すとその指定を削除します。
 
 ワークシート単位の AutoFilter XML は、完全な `<autoFilter>` 要素を不透明な値として扱えます。`ws.ooxml.getAutoFilterXml()` / `ws.ooxml.setAutoFilterXml()`（Python は `ws.ooxml.get_auto_filter_xml()` / `set_auto_filter_xml()`）で読み書きします。フィルター条件、並べ替え状態、拡張ペイロードはそのまま保持されます。空の値を渡すと AutoFilter を削除し、空でない値は完全な `<autoFilter>` 要素である必要があります。
 
@@ -384,13 +384,13 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 
 各セッターには設定を読み戻すゲッターがあります。`getPageSetup()`、`getPageMargins()`、`getPrintOptions()`、`getHeaderFooter()`、`getPrintTitles()`（未設定なら `null`）で、Python では `get_page_setup()`、`get_page_margins()`、`get_print_options()`、`get_header_footer()`、`get_print_titles()` です。`ws.listRowBreaks()` と `ws.listColumnBreaks()` は改ページを `{ row, first, last, manual }` と `{ col, first, last, manual }` として列挙します（`first` と `last` は改ページが及ぶ範囲です）。`clearBreaks()` はすべてを削除します（Python は `list_row_breaks()`、`list_column_breaks()`、`clear_breaks()`）。型付きセッターが扱うワークシート要素の生の XML には、`ws.ooxml` に対応する読み取りメソッド `getPageMarginsXml()`、`getPrintOptionsXml()`、`getHeaderFooterXml()`、`getSheetPrXml()` があり、要素がなければ `null` を返します。書き込みは `set…Xml()` です（Python は `get_page_margins_xml()` など）。
 
-`ws.ooxml.setRangeXfIndex(range, xfIndex)`（Python は `ws.ooxml.set_range_xf_index(range, xf_index)`）は、セルスタイルの XF インデックスを両端を含む矩形へ 1 回で適用します。存在しないセルは書式付きの空白セルとして作成されるため、空の帳票領域にも罫線を設定できます。
+`ws.ooxml.setRangeXfIndex(range, xfIndex)`（Python は `ws.ooxml.set_range_xf_index(range, xf_index)`）は、セルスタイルの XF インデックスを両端を含む矩形へ 1 回で適用します。空白セルはそれを自身の書式として持つため、空の帳票領域にも罫線を設定できます。書式付きの空白セルは行ごとに列の連続区間として保持するので、矩形が使うメモリは行数に比例します。行全体または列全体は行や列の書式として書き込み、セルは増えません。そのため、そこでの `getCellXfIndex` は `null` を返し、有効なスタイルにはその書式が出ます。`0` を設定すると、空白セルが残るのは行または列の書式を上書きする位置だけです。セル XF 表の範囲を超えるインデックスは `StatusCode.IndexOutOfRange` で、これが最初に検査されます。134,217,728 セルまでの矩形はどれも受け付け、それを超える矩形は、行全体または列全体の選択でなければ `StatusCode.SecurityResourceLimit`（Python は `SecurityError`）で失敗し、何も変更しません。
 
 ### 属性だけを変更する範囲スタイル
 
 `ws.ooxml.getRangeXfBases(range)` / `get_range_xf_bases(range)` は、選択範囲のいずれかのセルが実際に解決するセル XF を昇順で返します。独自の XF を持つセルはその XF、それ以外のセルは行・列のスタイルまたは既定（`0`）のスタイルに解決します。選択範囲がすべて書式付きセルで覆われていれば `0` は含まれず、全域で行スタイルに隠れる列スタイルも含まれません。属性だけを変更する場合は、まずこの一覧を読み、`wb.ooxml.addFont()` / `wb.ooxml.addCellXf()`（Python は `add_font()` / `add_cell_xf()`）で変更後の XF を作り、変更前の XF から変更後の XF への `Map` を `ws.ooxml.remapRangeXfs(range, mapping)` に渡します（プレーンなオブジェクトは `TypeError` です）。Python の `remap_range_xfs(range, mapping)` は `{変更前の xf: 変更後の xf}` の辞書を受け取ります。取り消しが必要な操作では先に `snapshotRangeXfs()` / `snapshot_range_xfs()` を取得し、そのバイト列を `restoreRangeXfs()` / `restore_range_xfs()` に渡して書式状態を戻します。`ws.ooxml.getRangeXfBasesExcluding(range, excluded)`（Python は `get_range_xf_bases_excluding()`）は、`excluded` のセル（`CellAddress` か A1 形式のセル）を除いた基底の一覧を返します。そのセルをホスト側で解決する場合に使います。
 
-再マッピングは対象となる行・列のスタイルと既存セルの XF を書き換えますが、値と数式は変更しません。通常の有限範囲ではすべてのセルが実体化され、行・列またはワークシート全体の選択では、行が列より優先される関係が変わるセルだけが実体化され、対象軸の空白セルは列挙されません。変換先がセル XF 表の範囲外の場合、書き込みセル数が `1,048,576` を超える場合は、状態を変更せず失敗します。
+再マッピングは対象となる行・列のスタイルと既存セルの XF を書き換えますが、値と数式は変更しません。通常の有限範囲では空白セルもすべて自身の書式を持ちます。行・列またはワークシート全体の選択は行や列の書式として書き込み、空白セルが自身の書式を持つのは、行が列より優先される関係で解決結果が変わる位置だけです。`0` に変換された空白セルは、行または列の書式を上書きする位置にだけ残ります。変換先がセル XF 表の範囲外なら `StatusCode.IndexOutOfRange`（最初に検査します）、範囲が 134,217,728 セルを超え、行全体または列全体の選択でもなければ `StatusCode.SecurityResourceLimit` で、どちらも状態を変更せずに失敗します。`snapshotRangeXfs`、`restoreRangeXfs`、`listCellXfIndices` にはセル数の上限がありません。大きな矩形の面積に比例する結果は、範囲を分けて読みます。`snapshotRangeXfs` が書くのはバージョン 2 の取得データで、書式付き空白セルの連続区間を記録します。`restoreRangeXfs` はバージョン 1 も受け付け、取得データとして正しくないバイト列は `StatusCode.InvalidArgument` です。
 
 ### 入力規則の既定値
 
@@ -402,9 +402,9 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 
 `ws.addCfRule()` / `add_cf_rule()` でルールを追加し、`ws.evaluateCfRange()` / `evaluate_cf_range()` で一致するセルを調べます。ルールの種類、差分書式、データバー、カラースケール、アイコンセット、`today` オプションについては [条件付き書式](/ja/workbook/conditional-formats) を参照してください。
 
-### ハイパーリンクの範囲
+### ハイパーリンクの範囲 {#hyperlink-ranges}
 
-ハイパーリンクの範囲は `link.range` で指定します。`ws.setHyperlink('A1', { target, range: 'A1:C1' })`（Python は `ws.set_hyperlink('A1', HyperlinkInput(target=..., range='A1:C1'))`）は、両端を含む矩形に 1 つのハイパーリンクを設定します。基準セルを起点とするリンクを置き換えるのは、そのリンクが同じ範囲を対象とする場合だけで、範囲が違うリンクは並べて追加されます。`range` は `CellRect` か、基準セルから始まる A1 形式の範囲で、それ以外の始点は `StatusCode.InvalidArgument` になります。`range` を省略すると基準セルだけが対象です。読み出した `Hyperlink` は `range` を持ち、そのまま setter に渡せます。OOXML と XLSB のどちらでも範囲全体を保持します。
+ハイパーリンクは `link.range` に指定した両端を含む矩形を対象とします。`range` は `CellRect` か A1 形式の範囲（1 セルなら `'B2'`）で、省略すると `TypeError` です。`ws.setHyperlink({ target, range: 'A1:C1' })`（Python は `ws.set_hyperlink(HyperlinkInput(range='A1:C1', target=...))`）は、まったく同じ範囲のリンクを置き換え、それ以外は末尾に追加するので、範囲が違っていて重なるリンクは共存します。読み出した `Hyperlink` は `range` を持ち、そのまま setter に渡せます。OOXML と XLSB のどちらでも範囲全体を保持します。
 
 ::: code-group
 
@@ -416,12 +416,12 @@ using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 const links = () => ws.listHyperlinks().map((link) => `${link.target} ${wb.formatReference(link.range)}`)
 
-ws.setHyperlink('A1', { target: 'https://a.example' })
-ws.setHyperlink('A1', { target: 'https://b.example' }) // same range: replaced
-ws.setHyperlink('A1', { target: 'https://c.example', range: 'A1:C1' }) // another range: added
-console.log(links()) // [ 'https://b.example A1', 'https://c.example A1:C1' ]
-console.log(ws.getHyperlink('A1').target) // https://b.example
-ws.setHyperlink('A1', null) // removes both
+ws.setHyperlink({ target: 'https://example.com/a', range: 'A1' })
+ws.setHyperlink({ target: 'https://example.com/b', range: 'A1' }) // same range: replaced
+ws.setHyperlink({ target: 'https://example.com/c', range: 'A1:C1' }) // another range: appended
+console.log(links()) // [ 'https://example.com/b A1', 'https://example.com/c A1:C1' ]
+console.log(ws.getHyperlink('A1').target) // https://example.com/b
+ws.removeHyperlink('A1') // removes both
 console.log(ws.listHyperlinks().length) // 0
 ```
 
@@ -434,18 +434,30 @@ with Workbook.create_default() as wb:
     def links():
         return [f"{link.target} {wb.format_reference(link.range)}" for link in ws.list_hyperlinks()]
 
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://a.example"))
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://b.example"))  # same range: replaced
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://c.example", range="A1:C1"))  # another range: added
-    print(links())  # ['https://b.example A1', 'https://c.example A1:C1']
-    print(ws.get_hyperlink("A1").target)  # https://b.example
-    ws.set_hyperlink("A1", None)  # removes both
+    ws.set_hyperlink(HyperlinkInput(range="A1", target="https://example.com/a"))
+    ws.set_hyperlink(HyperlinkInput(range="A1", target="https://example.com/b"))  # same range: replaced
+    ws.set_hyperlink(HyperlinkInput(range="A1:C1", target="https://example.com/c"))  # another range: appended
+    print(links())  # ['https://example.com/b A1', 'https://example.com/c A1:C1']
+    print(ws.get_hyperlink("A1").target)  # https://example.com/b
+    ws.remove_hyperlink("A1")  # removes both
     print(len(ws.list_hyperlinks()))  # 0
 ```
 
 :::
 
-1 つのセルを起点とする複数のリンクから 1 つだけを削除するには、`listHyperlinks()` でその位置を調べて `removeHyperlinkAt` に渡します。`insertHyperlinkAt(index, link)` は何も置き換えず、`link.range` を必須とし、件数と同じ `index` を渡すと末尾に追加するので、削除したリンクを元の位置にそのまま戻せます。元に戻す操作に使えます。
+`setHyperlink` は範囲内のすべてのセルに Excel のハイパーリンクのセルスタイルを適用します。フォントは標準のフォントに下線とテーマの色 10 を付けたものに置き換わり、塗りつぶし、表示形式、罫線、配置、保護は保たれます。空白セルと結合で隠れたセルにも書式が付き、列全体の範囲なら列に書式が付きます。左上のセルが空なら、`display`、なければ保存したリンク先、それもなければ `location` がテキストとして入ります。値のあるセルはその値を保ちます。`display` を指定せず、左上のセルに別のテキストがある場合は、保存したリンク先がリンクの `display` になり、`location` だけのリンクではその `location` が `display` になります。`removeHyperlink` と `clearHyperlinks` は、削除したリンクの範囲のすべてのセルを既定の書式（セル書式 0）に戻します。残っている別のリンクが覆うセルも戻り、値はそのままです。134,217,728 セルを超え、列全体でも行全体でもない範囲では、この 3 つは `StatusCode.SecurityResourceLimit`（Python は `SecurityError`）で失敗し、何も変更しません。2,600,000 セルの `A1:Z100000` には書式が付きます。
+
+`setHyperlink` はリンク先を Excel と同じ形で保存します。
+
+- ユーザー情報を含まない http、https、ftp の URL は、スキームとホストを小文字にし、空のパスを `/` にし、予約されていない文字のパーセントエスケープを戻し、`#fragment` を `location` に移します（`HTTPS://Example.COM#Top` は `https://example.com/` と、`location` の `Top` として保存されます）。
+- `mailto:` のリンク先は、スキームだけを小文字にします。
+- POSIX のパスは `file:///...`、ドライブのパスは `file:///C:/...`、UNC のパスは `file:////server/...` になり、どれも `#fragment` を `location` に分けます。`%` を含む POSIX のパスは通常のパスのまま残し、`%20` だけを空白に戻します。
+- 相対パスは、`wb.getLocation()` のフォルダーが設定されていればそれを基準に解決します。フォルダーを初めて設定したときは、保存済みの相対パスのリンク先もその時点で解決します。
+- それ以外のリンク先は書いたとおりに保存し、ファイルを読み込んでもリンク先は変わりません。
+
+保存時には、場所のフォルダーとフォルダーを共有するローカルのリンク先を相対形式で書きます。[保存したファイルのハイパーリンク](/ja/workbook/file-formats#hyperlinks-in-a-saved-file) を参照してください。
+
+重なる複数のリンクから 1 つだけを削除するには、`listHyperlinks()` でその位置を調べて `removeHyperlinkAt` に渡します。`insertHyperlinkAt(index, link)` は何も置き換えず、`link.range` を必須とし、件数と同じ `index` を渡すと末尾に追加するので、削除したリンクを元の位置にそのまま戻せます。元に戻す操作に使えます。どちらもリストを編集するだけです。`insertHyperlinkAt` はリンク先を書いたとおりに保存してセルのテキストも書式も書かず、`removeHyperlinkAt` は書式を戻しません。そのため、`removeHyperlink` を元に戻す側でセルの書式を復元します。
 
 ::: code-group
 
@@ -455,15 +467,15 @@ import createFormulon from '@libraz/formulon'
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-ws.setHyperlink('A1', { target: 'https://b.example' })
-ws.setHyperlink('A1', { target: 'https://c.example', range: 'A1:C1' })
+ws.setHyperlink({ target: 'https://example.com/b', range: 'A1' })
+ws.setHyperlink({ target: 'https://example.com/c', range: 'A1:C1' })
 
-const index = ws.listHyperlinks().findIndex((link) => link.target === 'https://c.example')
+const index = ws.listHyperlinks().findIndex((link) => link.target === 'https://example.com/c')
 const removed = ws.listHyperlinks()[index]
 ws.removeHyperlinkAt(index)
-console.log(ws.listHyperlinks().map((link) => link.target)) // [ 'https://b.example' ]
+console.log(ws.listHyperlinks().map((link) => link.target)) // [ 'https://example.com/b' ]
 ws.insertHyperlinkAt(index, removed)
-console.log(ws.listHyperlinks().map((link) => link.target)) // [ 'https://b.example', 'https://c.example' ]
+console.log(ws.listHyperlinks().map((link) => link.target)) // [ 'https://example.com/b', 'https://example.com/c' ]
 ```
 
 ```python run [Python]
@@ -471,15 +483,15 @@ from formulon import HyperlinkInput, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://b.example"))
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://c.example", range="A1:C1"))
+    ws.set_hyperlink(HyperlinkInput(range="A1", target="https://example.com/b"))
+    ws.set_hyperlink(HyperlinkInput(range="A1:C1", target="https://example.com/c"))
 
-    index = [link.target for link in ws.list_hyperlinks()].index("https://c.example")
+    index = [link.target for link in ws.list_hyperlinks()].index("https://example.com/c")
     removed = ws.list_hyperlinks()[index]
     ws.remove_hyperlink_at(index)
-    print([link.target for link in ws.list_hyperlinks()])  # ['https://b.example']
+    print([link.target for link in ws.list_hyperlinks()])  # ['https://example.com/b']
     ws.insert_hyperlink_at(index, removed)
-    print([link.target for link in ws.list_hyperlinks()])  # ['https://b.example', 'https://c.example']
+    print([link.target for link in ws.list_hyperlinks()])  # ['https://example.com/b', 'https://example.com/c']
 ```
 
 :::

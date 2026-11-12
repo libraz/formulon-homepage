@@ -30,7 +30,7 @@ pnpm add --save-exact @libraz/formulon@{{ DOCS_VERSION }}
 
 :::
 
-ブラウザ、ワーカー、Node サービスで WASM ビルドを使う場合はこのパッケージを使います。ESM 専用で、Node で使う場合は Node 22 以降が必要です。TypeScript で使う場合は TypeScript 5.2 以降が必要です。型定義が `esnext.disposable` の lib を参照しており、それより古いコンパイラーにはないためです。
+ブラウザ、ワーカー、Node サービスで WASM ビルドを使う場合はこのパッケージを使います。ESM 専用で、Node で使う場合は Node 22 以降が必要です。TypeScript で使う場合は TypeScript 5.7 以降が必要です。型定義が `Uint8Array<ArrayBuffer>` を使い、`esnext.disposable` の lib を参照しており、それより古いコンパイラーはこれらを扱えないためです。ネイティブアドオンの型定義も同じ最低バージョンです。
 
 既定の WASM 入口と `formulon-cell` の標準ローダーは単一スレッドで動作し、オリジン間分離を必要としません。並列版の `@libraz/formulon/threads` にはオリジン間分離されたページが必要です。ヘッダーは [オリジン間分離](/ja/runtimes/wasm#cross-origin-isolation) を参照してください。
 

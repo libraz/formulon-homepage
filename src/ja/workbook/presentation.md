@@ -33,6 +33,8 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 | 描画する要素 | `showGridLines`、`showRowColumnHeaders`、`showZeros`、`showFormulas`、`showOutlineSymbols` |
 | タブ | `tabSelected`（タブの表示状態は `getVisibility()` で読みます） |
 
+新しいワークブックでは、Excel で作ったワークブックと同じく最初のシートが選択されたタブです。そのシートの `getView().tabSelected` は `true` を返し、追加したシートでは `false` です。`ws.updateView({ tabSelected: false })` で選択を外せます。
+
 `ws.updateView({ zoomPct: 125, showGridLines: false })` はその 2 項目だけを変更し、`{}` は何も変更せず、キーに `null` を渡すと `TypeError` です。どのビューフィールドにも消去の形がないためです。Python では `ws.update_view(zoom_pct=125, show_grid_lines=False)` と書きます。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
 
 `topLeft` はスクロール起点を設定します。読み取りは `CellAddress`（`{ row, col }`）を返し、パッチは `CellAddress` か `'C5'` のような A1 形式のセルを受け取ります。固定または分割されたビューでは、`paneTopLeft` が右下ペインの最初の表示セルを同じ形式で設定します。このセルは固定した行と列より後ろにある必要があり、ペインのないビューにこれを設定するパッチは `StatusCode.InvalidArgument` で拒否されます。検査はマージ後の状態に対して行うため、ペインがまだないビューでも `updateView({ freezeRows: 1, paneTopLeft: 'A4' })` は受け付けられます。固定を変更すると、ペイン起点は固定されていない最初のセルに戻ります。

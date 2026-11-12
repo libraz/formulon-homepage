@@ -89,7 +89,7 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 
 `setIterativeProgress` に渡すような、関数でないコールバックは `TypeError` になります。型は正しくてもエンジンが拒否する引数（たとえば 7 を超えるアウトラインレベル）は、どちらの JavaScript パッケージでも `StatusCode.InvalidArgument`（2）の `FormulonError` を送出します。Python も整数に同じ規則を適用します。整数が必要な所に `float` や `bool` を渡すと `TypeError`、負の位置は `IndexOutOfRangeError`、負の座標や数量は `InvalidArgumentError`、引数の幅を超える整数は `ValueError` です。`Value` はペイロードが種類に合わないとき `ValueError` または `TypeError` を送出します。
 
-`Workbook.load` や画像 API などのバイト入力は `ArrayBuffer` と任意の型付き配列を受け取ります（Node の `Buffer` は `Uint8Array` です）。これ以外は文字列も含めて、メソッド名・引数名・受け取った型を示す `TypeError` になります。`Blob` は先に `await blob.arrayBuffer()` で読みます。ネストした文字列項目は JavaScript の文字列または 1 バイトバッファーを受け取り、Native Node では `Buffer` も該当します。バインディングが拒否した入力（`TypeError`、`RangeError`）は、`FormulonError` とも Excel のセルエラー値とも別のものです。
+`Workbook.load` や画像 API などのバイト入力は `ArrayBuffer` と任意の型付き配列を受け取ります（Node の `Buffer` は `Uint8Array` です）。これ以外は文字列も含めて、メソッド名・引数名・受け取った型を示す `TypeError` になります。`Blob` は先に `await blob.arrayBuffer()` で読みます。文字列の引数と項目は、ネストしたものも含めて JavaScript の文字列だけを受け取ります。`ArrayBuffer` や型付き配列は `TypeError`（`Sheet.setText text must be a string`）です。A1 形式の文字列でも `CellRect` でもない範囲の引数は、どのバインディングでも `TypeError`（`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`）になります。バインディングが拒否した入力（`TypeError`、`RangeError`）は、`FormulonError` とも Excel のセルエラー値とも別のものです。
 
 ## 引数と構造の検査が返すステータス {#statuses-returned-by-argument-and-structure-checks}
 
@@ -97,14 +97,14 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 
 | ステータス | 返る場合 |
 | --- | --- |
-| `InvalidArgument`（2） | 個数やアウトラインレベル（7 超）が範囲外、行・列・個数・長さが負、シートハンドルに渡した A1 アドレスにシート名が付いている・複数セルにまたがっている・アドレスではない、ブロックの読み取りが 4,194,304 セルを超える、または条件付き書式のルールをシートがすでに使っている id で追加した。 |
-| `IndexOutOfRange`（13） | コレクションのインデックスが末尾を超えている（たとえばセル XF テーブルの外の `xf_index`）。 |
+| `InvalidArgument`（2） | 個数やアウトラインレベル（7 超）が範囲外、行・列・個数・長さが負、シートハンドルに渡した A1 アドレスにシート名が付いている・複数セルにまたがっている・アドレスではない、ブロックの読み取りが 4,194,304 セルを超える、条件付き書式のルールをシートがすでに使っている id で追加した、またはグラフの系列の点数が Excel の 1 列に入る数を超える。 |
+| `IndexOutOfRange`（13） | コレクションのインデックスが末尾を超えている（たとえばセル XF テーブルの外の `xf_index` や `remapRangeXfs` の変換先）。 |
 | `SheetIndexOutOfRange`（10） | シートのインデックスが最後のシートを超えている。 |
 | `AlreadyExists`（7） | シート、定義名、テーブル、テーブルスタイル、セルスタイル、人物、スレッドコメント、スライサー、保護範囲、ピボットキャッシュ id、ピボットフィールド、ピボットアイテムに、すでに使われている名前または id を付けた。 |
 | `PreconditionFailed`（9） | 最後のシートまたは表示中の唯一のシートを削除・非表示にしようとした、非表示のシートをアクティブにしようとした、テーブルの範囲や新しいピボットテーブルの範囲が別のオブジェクトと重なる、ピボットテーブルを別のピボットテーブルの上へ移動しようとした、ピボットテーブルが使っているピボットキャッシュを削除しようとした、行・列の挿入と削除がデータテーブル、従来の配列ブロック、ピボットテーブルを横切る、またはそれらやテーブルをグリッドの端より先へ押し出す。データテーブルの結果範囲へセルを書き込む。 |
 | `InvalidSheetName`（11） | シート名が空、長すぎる、使えない文字を含む、アポストロフィで始まるまたは終わる。`win-*` プロファイルでは、大文字小文字を問わず `History` も該当する。 |
 | `IoSheetCorrupt`（5012） | 読み込んだ `.xlsx` または `.xlsb` に、アポストロフィで始まるまたは終わるシート名がある。 |
-| `IoFileTooLarge`（5002） | ファイルから読んだサイズが読み込み時の上限を超える（たとえば 2^25 レコードスロットを超えるピボットキャッシュ）。 |
+| `SecurityResourceLimit`（6005） | Excel の制限ではない、エンジン自身の上限を超えた。ファイルが [読み込みの上限](/ja/compatibility/file-format-support#読み込みの上限) を超える場合（大きすぎるパーツ、多すぎるパーツ、2^25 レコードスロットを超えるピボットキャッシュなど）と、範囲に書式を付ける呼び出し（`setRangeXfIndex`、`remapRangeXfs`、`setHyperlink`、`removeHyperlink`、`clearHyperlinks`）が、行全体でも列全体でもない 134,217,728 セル超の範囲を受けた場合です。コンテキストに両方の数値が入ります（`cells=135266175 limit=134217728`）。Python は `SecurityError` を送出します。ステータス 5002 は廃止され、番号は再利用しません。 |
 | `GraphRecalcReentrant`（4005） | `Workbook` のメソッドを、そのワークブック自身の反復計算の進捗コールバックから呼んだ。JS パッケージでは `FormulonError` として送出し、何も変更しない。 |
 | `BindingUtf8EncodingError`（7002） | C ABI のテキスト引数が整形式の UTF-8 でない。 |
 

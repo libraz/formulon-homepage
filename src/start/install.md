@@ -30,7 +30,7 @@ pnpm add --save-exact @libraz/formulon@{{ DOCS_VERSION }}
 
 :::
 
-Use this for browsers, workers, and Node-based services that should run the WASM build. The package is ESM-only and requires Node 22 or newer when used in Node. TypeScript users need TypeScript 5.2 or newer: the type declarations reference the `esnext.disposable` lib, which older compilers do not have.
+Use this for browsers, workers, and Node-based services that should run the WASM build. The package is ESM-only and requires Node 22 or newer when used in Node. TypeScript users need TypeScript 5.7 or newer: the type declarations use `Uint8Array<ArrayBuffer>` and reference the `esnext.disposable` lib, which older compilers do not have. The native addon's declarations have the same floor.
 
 The default WASM entry and the standard `formulon-cell` loader run serially without cross-origin isolation. The parallel build at `@libraz/formulon/threads` needs a cross-origin isolated page; see [Cross-origin isolation](/runtimes/wasm#cross-origin-isolation) for the headers.
 

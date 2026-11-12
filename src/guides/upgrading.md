@@ -43,6 +43,8 @@ Calls that address the whole workbook (`save`, `recalc`, `addFont`, `setDefinedN
 
 Positional argument lists became records, and the verb says what the call does to them. `set<X>(record)` replaces a record and `set<X>(null)` removes it, `update<X>(patch)` changes only the keys the patch names, and `reset<X>` restores the default. So `setIterative(enabled, maxIterations, maxChange)` is `updateIterative(patch)`, `clearPinnedNow()` is `setPinnedNow(null)`, `removeAutoFilter()` is `setAutoFilter(null)`, and `clearRowHeight` is `resetRowHeight`. An unknown key in a patch or an input record throws `TypeError` at any depth, and `null` is accepted only for a key that can be cleared.
 
+A hyperlink carries the range it covers: `setHyperlink(link)`, whose `HyperlinkInput.range` is required, replaces `addHyperlink` and `addHyperlinkRange`. A link on exactly that range is replaced in place and any other is appended, `removeHyperlink(range)` removes every link that intersects the range, and `setHyperlink(cell, null)` is gone. Setting applies Excel's Hyperlink cell style to the range, and removing resets it to the default format.
+
 Row and column spans are inclusive `(first, last)` pairs, inserts and deletes included:
 
 ```diff
@@ -94,7 +96,7 @@ A member that stood for "absent" is gone, and the field reads `null` (Python `No
 + ws.addChart({ type: ChartPlotType.Bar, barDirection: ChartBarDirection.Column, range: 'A1:B5' })
 ```
 
-`StatusCode.SheetIndexOutOfRange`, `InvalidSheetName`, `SheetCountLimitExceeded` and `IndexOutOfRange` moved to 10 to 13, 52 codes that no call returned are removed, and `ThreadedCommentInvalid` is retired. The new numbers are in [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums).
+`StatusCode.SheetIndexOutOfRange`, `InvalidSheetName`, `SheetCountLimitExceeded` and `IndexOutOfRange` moved to 10 to 13, 52 codes that no call returned are removed, and `ThreadedCommentInvalid` is retired. Status 5002, documented as `kIoFileTooLarge`, is retired too: every engine ceiling that is not an Excel limit, such as an over-budget input, an oversized archive entry or too many archive parts, is `SecurityResourceLimit` (6005; Python `SecurityError`), and only the compression-ratio check stays `IoZipBomb`. The new numbers are in [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums).
 
 ### Result fields
 
@@ -161,7 +163,7 @@ A C caller recompiles. Every record starts with `uint32_t struct_size`, set by `
 + fm_sheet_insert_rows(wb, sheet_index, first, last);
 ```
 
-[C ABI changes](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#c-abi-changes) lists each function and record.
+`fm_sheet_set_hyperlink(wb, sheet_index, hl)` has no cell arguments and no `NULL` form, `fm_sheet_remove_hyperlink(wb, sheet_index, range)` takes a rectangle, and `fm_localize_formula` / `fm_canonicalize_formula` take an `fm_reference_notation_spec_t`. [C ABI changes](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#c-abi-changes) lists each function and record.
 
 ## What was added
 
@@ -173,6 +175,9 @@ A C caller recompiles. Every record starts with `uint32_t struct_size`, set by `
 - `Spill.cause` (C `fm_spill_info_t.cause`) says what blocks a spill or a pivot report: `SpillCause.Occupied`, `Merged` or `BeyondEdge`, and `null` when nothing does. A spill or report blocked past the sheet edge is now reported, its range clipped to the grid.
 - Saved XLSX and XLSB files carry Excel's rich error values for `#SPILL!`, `#CALC!` and a `#VALUE!` with a reason, and loading reads them back, so a blocked spill or pivot report stays blocked across a save ([File formats](/workbook/file-formats)).
 - `Pivot.getPageFieldOrder()` and `setPageFieldOrder(indices)` (Python `get_page_field_order`, `set_page_field_order`; C `fm_sheet_get_pivot_page_field_order`, `fm_sheet_set_pivot_page_field_order`) read and write the page-axis order; the Values level is `InvalidArgument` there.
+- `wb.getLocation()` / `setLocation(location)` (Python `get_location`, `set_location`; C `fm_workbook_get_location`, `fm_workbook_set_location`) hold where the workbook is saved, a `WorkbookLocation` with `directory` and `fileName`. It drives `CELL("filename")`, `CELL("address")` for other sheets and the `Book.xlsx!Name` spelling ([Formula language](/workbook/language#workbook-location)).
+- `ReferenceNotationOptions` `{ r1c1, baseRow, baseCol }` (Python `r1c1=`, `base_row=`, `base_col=`; C `fm_reference_notation_spec_t`) is the one options type of `parseReference`, `localizeFormula` and `canonicalizeFormula`.
+- `ws.ooxml.listCellXfIndices(range?)` and `ws.listShowPhoneticCells(range?)` (Python `list_cell_xf_indices`, `list_show_phonetic_cells`) list the stored cells with a cell XF or the Show Phonetic flag, blanks included. Their C functions, `fm_sheet_get_cell_xf_indices` and `fm_sheet_get_show_phonetic_cells`, take a required `range`; pass the whole grid to list every stored cell.
 - `FormulonOptions.wasm` takes the module bytes or a `WebAssembly.Module`, for Workers and other hosts that cannot locate `formulon.wasm`.
 - `convertCivilToSerial` and `convertSerialToCivil` (Python `convert_civil_to_serial` and `convert_serial_to_civil`) convert between a calendar date and time and an Excel serial, for either date system.
 - Every drawing has `update(patch)` for its name, description, hidden flag and anchor; `Picture`, `Chart` and `Shape` have `setZOrder` and `snapshot`, and `Slicer` has `setZOrder`.

@@ -89,7 +89,7 @@ The WASM and Native Node JavaScript bindings check every positional argument bef
 
 A callback argument that is not a function, such as the one given to `setIterativeProgress`, raises `TypeError`. An argument of the right type that the engine rejects, such as an outline level above 7, throws `FormulonError` with `StatusCode.InvalidArgument` (2) on both JavaScript packages. Python applies the same rule to integers: a `float` or a `bool` where an integer is expected raises `TypeError`; a negative position raises `IndexOutOfRangeError`, a negative coordinate or quantity raises `InvalidArgumentError`, and an integer wider than the parameter raises `ValueError`. `Value` raises `ValueError` or `TypeError` when its payload does not match its kind.
 
-Byte inputs such as `Workbook.load` and image APIs accept an `ArrayBuffer` or any typed array (a Node `Buffer` is a `Uint8Array`); anything else, a string included, raises `TypeError` naming the method, the parameter and the type received, and a `Blob` is read first with `await blob.arrayBuffer()`. Nested string fields accept a JavaScript string or a one-byte buffer, including a `Buffer` on Native Node. A rejected binding input (`TypeError`, `RangeError`) is separate from a `FormulonError` and from Excel cell-error values.
+Byte inputs such as `Workbook.load` and image APIs accept an `ArrayBuffer` or any typed array (a Node `Buffer` is a `Uint8Array`); anything else, a string included, raises `TypeError` naming the method, the parameter and the type received, and a `Blob` is read first with `await blob.arrayBuffer()`. A string argument or field, nested ones included, takes a JavaScript string only: an `ArrayBuffer` or a typed array raises `TypeError` (`Sheet.setText text must be a string`). A range argument that is neither an A1 string nor a `CellRect` raises `TypeError` in every binding (`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`). A rejected binding input (`TypeError`, `RangeError`) is separate from a `FormulonError` and from Excel cell-error values.
 
 ## Statuses returned by argument and structure checks
 
@@ -97,14 +97,14 @@ These are the `code` of the thrown `FormulonError`, written as `StatusCode` memb
 
 | Status | Returned when |
 | --- | --- |
-| `InvalidArgument` (2) | A count or outline level (above 7) is out of range, a negative row, column, count or length, an A1 address passed to a sheet handle carries a sheet name, spans more than one cell, or is not an address, a block read exceeds 4,194,304 cells, or a conditional-format rule is added with an id the sheet already uses. |
-| `IndexOutOfRange` (13) | An index into a collection, such as an `xf_index` outside the cell-XF table, is past its end. |
+| `InvalidArgument` (2) | A count or outline level (above 7) is out of range, a negative row, column, count or length, an A1 address passed to a sheet handle carries a sheet name, spans more than one cell, or is not an address, a block read exceeds 4,194,304 cells, a conditional-format rule is added with an id the sheet already uses, or a chart series has more points than an Excel column holds. |
+| `IndexOutOfRange` (13) | An index into a collection, such as an `xf_index` outside the cell-XF table or a `remapRangeXfs` target, is past its end. |
 | `SheetIndexOutOfRange` (10) | A sheet index is past the last sheet. |
 | `AlreadyExists` (7) | A sheet, defined name, table, table style, cell style, person, threaded comment, slicer, protected range, pivot cache id, pivot field or pivot item takes a name or id that is already in use. |
 | `PreconditionFailed` (9) | The last sheet or the only visible sheet would be removed or hidden, a hidden sheet would become the active one, a table range or a new PivotTable's range overlaps another object, a PivotTable is moved onto another one, a pivot cache that a PivotTable uses would be removed; a row or column insert or delete cuts through a data table, a legacy array block, or a PivotTable, or would push one of them or a table past the grid edge; a cell write targets a data table's result range. |
 | `InvalidSheetName` (11) | A sheet name is empty, too long, contains a forbidden character, or begins or ends with an apostrophe; under `win-*` profiles, `History` in any case. |
 | `IoSheetCorrupt` (5012) | A loaded `.xlsx` or `.xlsb` carries a sheet name that begins or ends with an apostrophe. |
-| `IoFileTooLarge` (5002) | A size read from a file exceeds its load bound, such as a pivot cache above 2^25 record slots. |
+| `SecurityResourceLimit` (6005) | An engine ceiling that is not an Excel limit is exceeded: a file over a [load limit](/compatibility/file-format-support#load-limits), such as an oversized part, too many parts or a pivot cache above 2^25 record slots, or a range-formatting call (`setRangeXfIndex`, `remapRangeXfs`, `setHyperlink`, `removeHyperlink`, `clearHyperlinks`) over 134,217,728 cells that is not a whole row or column. The context names both numbers (`cells=135266175 limit=134217728`). Python raises `SecurityError`. The status 5002 is retired and never reused. |
 | `GraphRecalcReentrant` (4005) | A `Workbook` method is called from its own iterative progress callback; the JS packages throw it as a `FormulonError` and change nothing. |
 | `BindingUtf8EncodingError` (7002) | A C ABI text argument is not well-formed UTF-8. |
 

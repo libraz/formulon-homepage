@@ -71,7 +71,7 @@ console.log(wb.sheet('sheet1') === ws) // true
 
 ### A1 アドレスとブロックの読み書き {#a1}
 
-セルを引数に取るメソッドは、`(row, col)` の組の代わりに A1 文字列 1 つも受け取ります（`ws.setNumber('A1', 5)`、`ws.evaluateCfFormula('B2', 'A1', '=TRUE')`）。セルの組を 2 つ取るメソッドは、両方を座標で渡すか両方を A1 で渡すかのどちらかで、混在させると `TypeError` になります。シート名の接頭辞が付いた文字列、1 セルを期待する位置の範囲、アドレスではない文字列（`'Sheet1!A1'`、`'A1:B2'`、`''`、`'R1C1'`）は `StatusCode.InvalidArgument` の `FormulonError` を送出します。`$A$1`、小文字、先頭のゼロ付き（`'A01'`）は受け付けます。矩形の引数は `CellRect` に加えて `'A1:B2'` も受け取り、`'A1'` のような 1 セルは 1×1 の矩形として扱います。
+セルを引数に取るメソッドは、`(row, col)` の組の代わりに A1 文字列 1 つも受け取ります（`ws.setNumber('A1', 5)`、`ws.evaluateCfFormula('B2', 'A1', '=TRUE')`）。セルの組を 2 つ取るメソッドは、両方を座標で渡すか両方を A1 で渡すかのどちらかで、混在させると `TypeError` になります。シート名の接頭辞が付いた文字列、1 セルを期待する位置の範囲、アドレスではない文字列（`'Sheet1!A1'`、`'A1:B2'`、`''`、`'R1C1'`）は `StatusCode.InvalidArgument` の `FormulonError` を送出します。`$A$1`、小文字、先頭のゼロ付き（`'A01'`）は受け付けます。矩形の引数は `CellRect` に加えて `'A1:B2'` も受け取り、`'A1'` のような 1 セルは 1×1 の矩形として扱います。それ以外の値は `TypeError` です（`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`）。文字列の引数やフィールドは JavaScript の文字列だけを受け取り、`ArrayBuffer` や型付き配列を渡すと `TypeError`（`must be a string`）になります。
 
 レコードは、セルや範囲を取る位置のどこでも A1 文字列を受け取ります。`PivotInput.anchor` は `'E1'`、入力規則や条件付き書式の範囲は `'A1:B10'`、印刷範囲は文字列で、範囲の配列を期待する位置には文字列 1 つを渡せます。宣言された個数を超える位置引数は `TypeError("Sheet.setNumber takes at most 2 arguments")` になります。
 
@@ -107,7 +107,7 @@ console.log(ws.getValue('A1'), ws.getValue('A2')) // 2 =1+1
 
 ### 日付 {#dates}
 
-`ws.setValue(cell, date)` は JavaScript の `Date` を受け取り、ローカルの各成分（`getFullYear()` から `getSeconds()`。ミリ秒は切り捨て）をワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには、組み込みの短い日付の書式も付きます。1 日単位なら ID 14、時刻を含むなら ID 22 で、書式の中身はプロファイルによって変わります（en-US では `m/d/yy` と `m/d/yy h:mm`、ja-JP では `yyyy/m/d` と `yyyy/m/d h:mm`）。`ws.getDate(cell)` は数値のセルを、ローカルの各フィールドが値を表す `Date` として読み戻すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。空のセルは `null`、数値でないセルは `InvalidArgument` です。`wb.setPinnedNow` も `Date` を受け取り、`formulon.convertCivilToSerial` の `hour`、`minute`、`second` は省略できます。
+`ws.setValue(cell, date)` は JavaScript の `Date` を受け取り、ローカルの各成分（`getFullYear()` から `getSeconds()`。ミリ秒は切り捨て）をワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには、組み込みの短い日付の書式も付きます。1 日単位なら ID 14、時刻を含むなら ID 22 で、書式の中身はプロファイルによって変わります（en-US では `m/d/yy` と `m/d/yy h:mm`、ja-JP では `yyyy/m/d` と `yyyy/m/d h:mm`）。`ws.getDate(cell)` は数値のセルを、ローカルの壁時計の各フィールドがシリアル値の暦のフィールドと一致する `Date` として読み戻すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。夏時間の切り替えで存在しないローカル時刻は `new Date(y, m, d, h, mi, s)` と同じように解決し、存在する時刻がずれることはありません。空のセルは `null`、数値でないセルは `InvalidArgument` です。`wb.setPinnedNow` も `Date` を受け取り、`formulon.convertCivilToSerial` の `hour`、`minute`、`second` は省略できます。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -207,6 +207,7 @@ try {
 | 自然キーの検索で見つからなかった場合（`getDefinedName`、`getComment`、`getDataTable`） | 例外ではなく `null` |
 | 参照として解釈できないテキストでの `parseReference` | パーサーの `code` と `parseError` を持つ `FormulonError` |
 | 名前や id が何にも解決されない場合（`removeTable('Missing')`、存在しない id での `ws.removeDrawing`、`ws.chart`） | `StatusCode.NotFound` の `FormulonError` |
+| エンジン独自の上限（Excel の制限ではないもの）を超える入力や範囲（予算を超えるファイル、134,217,728 セルを超える書式付きの範囲） | `StatusCode.SecurityResourceLimit`（6005）の `FormulonError`。メッセージには対象と 2 つの数値が入ります |
 
 どちらのパッケージも、欠落した引数を `0`、`""`、`false`、空オブジェクトで補いません。したがって `ws.setNumber(0, 0)` は `TypeError` になります。Excel のセルエラーは値です。`ws.getValue('A1')` は `code`（`ErrorCode`）と、`'#DIV/0!'` のような文字列を返す `toString()` を持つ `ExcelError` を返します。`ErrorDisplayName[formulon.ErrorCode.Div0]` でもワークブックなしに同じ表記を取得できます。未知のコードにはエントリがなく、`undefined` を読みます。`getTypedValue` は同じセルを `{ kind: ValueKind.Error, errorCode }` で報告します。
 
@@ -398,7 +399,7 @@ console.log(shown, stored, facts.decimalSeparator) // =SUMME(1,5;WAHR) =SUM(1.5,
 console.log(wb.getProfileId()) // mac-365-de_DE
 ```
 
-`localizeFormula()` は、関数名、リストと配列の区切り、小数点、真偽値の名前、エラー名を書き換えます。文字列、外部ブックの修飾子、構造化参照の角括弧はそのまま残し、シート名の修飾子にはプロファイルの表示の規則で引用符を付け直します。3 番目の引数 `FormulaNotationOptions` `{ r1c1, baseRow, baseCol }` を渡すと、参照をプロファイルの R1C1 形式で書きます（[R1C1 形式の参照](/ja/workbook/language#r1c1)）。`canonicalizeFormula()` は逆方向の書き換えで、保存用の英語の規則で引用符を付け、`r1c1` を付けると R1C1 形式を A1 形式に戻します。どちらも純粋なテキスト変換で、数式の設定はしませんが、先に文法を検査します。解析できない数式はパーサーステータスと `parseError` を持つ `FormulonError` を投げ、UTF-16 のオフセットは渡したテキスト（`localizeFormula` では正規形、`canonicalizeFormula` ではローカライズ後のテキスト）を指します。評価の挙動は `wb.setProfileId()` で切り替え、`ws.setFormula()` には保存形式（英語不変）のテキストを渡してください。
+`localizeFormula()` は、関数名、リストと配列の区切り、小数点、真偽値の名前、エラー名を書き換えます。文字列、外部ブックの修飾子、構造化参照の角括弧はそのまま残し、シート名の修飾子にはプロファイルの表示の規則で引用符を付け直します。3 番目の引数 `ReferenceNotationOptions` `{ r1c1, baseRow, baseCol }`（`wb.parseReference` と同じオプション）を渡すと、参照をプロファイルの R1C1 形式で書きます（[R1C1 形式の参照](/ja/workbook/language#r1c1)）。`canonicalizeFormula()` は逆方向の書き換えで、保存用の英語の規則で引用符を付け、`r1c1` を付けると R1C1 形式を A1 形式に戻します。どちらも純粋なテキスト変換で、数式の設定はしませんが、先に文法を検査します。解析できない数式はパーサーステータスと `parseError` を持つ `FormulonError` を投げ、UTF-16 のオフセットは渡したテキスト（`localizeFormula` では正規形、`canonicalizeFormula` ではローカライズ後のテキスト）を指します。評価の挙動は `wb.setProfileId()` で切り替え、`ws.setFormula()` には保存形式（英語不変）のテキストを渡してください。
 
 `formulon.getLocaleFacts()` は、選んだプロファイルの区切り文字、真偽値の名前、日付の順序、通貨、ローカライズされたエラー名を返します。`collationMeasured` は `mac-*` プロファイルで true、`win-365-ja_JP` を含むすべての Windows プロファイルで false です。
 
@@ -574,7 +575,7 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 `wb.ooxml` と `ws.ooxml` には、ファイルのパーツを直接読み書きするメンバーを置いています。日常の書式設定には要りません。`ws.updateCellFormat(range, patch)` と `ws.getCellFormat(cell)` を使い、列や行全体には `updateCellFormat('B:B', ...)` を使います。
 
 - `wb.ooxml` は、インデックスで指すスタイルレコードの表（`listFonts`、`listFills`、`listBorders`、`listCellXfs`、`listDxfs`、`getFont`、`addFont`、`addNumberFormat`、`getNumberFormat`、`listCellStyleXfs`、`addCellStyleXf`、`addCellXf`）とパススルーパーツ（`listPassthroughs`、`hasPassthrough`）を持ちます。名前付きスタイルは `wb` 自身にあります（`listCellStyles`、`getCellStyle`、`setCellStyle`、`removeCellStyle`）。
-- `ws.ooxml` は、セル・行・列の XF インデックス（`getCellXfIndex`、`getCellXfIndices`、`setCellXfIndex`、`getRowXfIndex`、`setRowXfIndex`、`getColumnXfIndex`、`setColumnXfIndex`、`setRangeXfIndex`、`getRangeXfBases`、`remapRangeXfs`）、セルの解決済みの書式（`getEffectiveStyle(row, col)`）、保存されているワークシートの XML 断片（`getAutoFilterXml`、`getPageSetupXml`、`getPageMarginsXml`、`getPrintOptionsXml`、`getHeaderFooterXml`、`getSheetPrXml`。いずれも setter 付き）を持ちます。
+- `ws.ooxml` は、セル・行・列の XF インデックス（`getCellXfIndex`、`listCellXfIndices`、`setCellXfIndex`、`getRowXfIndex`、`setRowXfIndex`、`getColumnXfIndex`、`setColumnXfIndex`、`setRangeXfIndex`、`getRangeXfBases`、`remapRangeXfs`）、セルの解決済みの書式（`getEffectiveStyle(row, col)`）、保存されているワークシートの XML 断片（`getAutoFilterXml`、`getPageSetupXml`、`getPageMarginsXml`、`getPrintOptionsXml`、`getHeaderFooterXml`、`getSheetPrXml`。いずれも setter 付き）を持ちます。
 
 <ApiReferenceTable surface="wasm" family="ooxml" />
 
@@ -654,7 +655,7 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 ## メソッドの補足 {#method-notes}
 
-`ws.listCells(range?)` は、値を持つセルを行優先の順に `RangeCell[]` で列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.getCellXfIndices()`、「ふりがなの表示」フラグを持つセルは `ws.getShowPhoneticCells()` で、空白セルも含めて列挙できます。カーソルと上限を持つページ読みの `ws.getCellsInRange()` とは別です。詳しくは [ワークブック操作](/ja/workbook/operations)を参照してください。
+`ws.listCells(range?)` は、値を持つセルを行優先の順に `RangeCell[]` で列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.listCellXfIndices()`、「ふりがなの表示」フラグを持つセルは `ws.listShowPhoneticCells()` で、空白セルも含めて列挙できます。カーソルと上限を持つページ読みの `ws.getCellsInRange()` とは別です。詳しくは [ワークブック操作](/ja/workbook/operations)を参照してください。
 
 `ws.setCellPhoneticRuns()` は、注釈を付けるセルテキストを UTF-16 で重ならないように順に分割した読みを受け取ります。`ws.setCellPhoneticProperties()` は、読みとは独立にフォント、かな種別、配置を変更します。値を書き込むメソッドはすべて、読みの run とそのプロパティの両方を消すため、セルのテキストを書いた後で呼んでください。
 
@@ -666,7 +667,9 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 `wb.setCalcMode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` を呼んだときだけ計算します。`AutoNoTable` は `Auto` と同じですが、`wb.recalcDataTables()` を呼ぶまでデータテーブルの結果を飛ばします。`getFullPrecision()`、`getCalcOnSave()`、`getRefMode()`、`getDate1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ setter があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
-`wb.activeSheet()` / `wb.setActiveSheet(sheet)` はアクティブなタブを読み書きし、`Sheet` ハンドルを返す／受け取ります。設定したシートはタブ選択状態がそのシートだけになり、非表示のシートは拒否されます。アクティブなシートを非表示にするか削除すると、右側で最初に見えるシートが、なければ左側で最も近い見えるシートがアクティブになります。`ws.updateView(patch)` は `SheetView` のフィールド（スクロール起点の `topLeft` と `paneTopLeft`（どちらも `CellAddress` か A1 のセル）、ツイップ単位の `splitXTwips` / `splitYTwips`、`freezeRows` / `freezeCols`、`show*` フラグ、`zoomPct`、`viewMode`、`rightToLeft`、`tabSelected`、`visibility`）のどれでも書き込み、`ws.getView()` はレコード全体を返します。固定と分割は排他で、両方を設定するパッチは `TypeError` になります。分割は固定を置き換え、固定も分割を置き換え、`0` でどちらも解除します。パッチはマージ後の状態に対して検査してから書き込みます。エンジンが途中で失敗を報告した場合は、すでに適用したフィールドが残ります。`ws.getSelection()` / `ws.setSelection({ active, ranges? })` はアクティブなペインの選択範囲を扱います。`active` は `CellAddress` か A1 のセルで、`ranges` は空にも省略にもできます。
+`wb.getLocation()` はワークブックの保存場所を `WorkbookLocation` `{ directory, fileName }` で返します（名前だけが設定されているときは `directory` が `null`）。場所がなければ `null` で、バイト列から読み込んだ直後は未設定です。`wb.setLocation({ directory, fileName })` で設定し、`null` で解除します。`directory` が空か絶対パスでなければ `InvalidArgument` です。フォルダーは POSIX（`/a/b`）、ドライブ（`C:/a`）、UNC（`//server/share/a`）のいずれかの正規形で保持します。保存場所はメタデータで、ファイルシステムには一切触れません。`CELL("filename")` と `CELL("address")`（[数式の言語](/ja/workbook/language#workbook-location)）、ワークブック自身の名前を指す `Book.xlsx!Name` という書き方、保存ファイルに書くフォルダーのパスとハイパーリンクの相対パスがこの値に従います。別の場所に保存する前には、Excel の「名前を付けて保存」と同じように保存先を設定してください。
+
+`wb.activeSheet()` / `wb.setActiveSheet(sheet)` はアクティブなタブを読み書きし、`Sheet` ハンドルを返す／受け取ります。設定したシートはタブ選択状態がそのシートだけになり、非表示のシートは拒否されます。アクティブなシートを非表示にするか削除すると、右側で最初に見えるシートが、なければ左側で最も近い見えるシートがアクティブになります。`ws.updateView(patch)` は `SheetView` のフィールド（スクロール起点の `topLeft` と `paneTopLeft`（どちらも `CellAddress` か A1 のセル）、ツイップ単位の `splitXTwips` / `splitYTwips`、`freezeRows` / `freezeCols`、`show*` フラグ、`zoomPct`、`viewMode`、`rightToLeft`、`tabSelected`、`visibility`）のどれでも書き込み、`ws.getView()` はレコード全体を返します。新しいワークブックの最初のシートは `tabSelected: true` です。固定と分割は排他で、両方を設定するパッチは `TypeError` になります。分割は固定を置き換え、固定も分割を置き換え、`0` でどちらも解除します。パッチはマージ後の状態に対して検査してから書き込みます。エンジンが途中で失敗を報告した場合は、すでに適用したフィールドが残ります。`ws.getSelection()` / `ws.setSelection({ active, ranges? })` はアクティブなペインの選択範囲を扱います。`active` は `CellAddress` か A1 のセルで、`ranges` は空にも省略にもできます。
 
 `ws.setRowCollapsed()` と `ws.setColumnCollapsed()` は、`listRowOverrides()` と `listColumnOverrides()` が報告するアウトラインの `collapsed` フラグを設定します。アウトラインレベルが 7 を超えると `StatusCode.InvalidArgument` で失敗します。
 
@@ -680,9 +683,9 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 `wb.getWorkbookProtection()` / `wb.setWorkbookProtection()` は `<workbookProtection>` を読み書きし、`ws.listProtectedRanges()`、`ws.addProtectedRange()`、`ws.updateProtectedRange()`、`ws.removeProtectedRange()` はシートの `<protectedRange>` を管理します。パスワードのハッシュは、ホストが計算した値のまま保存します。どちらの保護もセルの編集では強制されません。
 
-`ws.listTables()` はシートの `Table` ハンドルを返し、`table.getProperties()` はテーブルの名前、範囲、`headerRow` と `totalsRow` のフラグ、列を読み取ります。スタイル名とストライプの切り替えは `table.getStyleOptions()` で読み取ります。配列内の位置がシート内のテーブルインデックスで、`ws.table` と `ws.removeTable` は、このインデックス、テーブル名、ハンドルのいずれかを受け取ります。どのシートのテーブルでも `wb.table(name)` で取得できます。`table.update`、`rename`、`renameColumn`、テーブル AutoFilter のメソッドはハンドルのメンバーです。`table.update({ columns })` は、キー `totalsRowFunction`、`totalsRowLabel`、`totalsRowFormula`、`calculatedFormula` を持つ i 番目の要素で i 番目の列を変更します。集計行が表示されている間は、そのセルも合わせて書き込まれます。`wb.getTableStyle()`、`setTableStyle()`、`removeTableStyle()`、`getTableStyleDefaults()`、`updateTableStyleDefaults()` は、カスタムの `<tableStyles>` と、テーブル・ピボットテーブルの既定スタイル名を管理します。`pivot.getStyleOptions()` / `pivot.updateStyleOptions(patch)` はピボットテーブルのスタイルを読み書きします。`wb.setDefinedName({ name, formula, scope?, comment?, hidden? })`（`scope` は `SheetRef` で、省略か `null` ならワークブックスコープ）は、同じスコープに同名の定義名がなければ追加し、あればすべての属性を置き換えます。そのため `comment` や `hidden` を省略すると既定値に戻ります。
+`ws.listTables()` はシートの `Table` ハンドルを返し、`table.getProperties()` はテーブルの名前、範囲、`headerRow` と `totalsRow` のフラグ、列を読み取ります。スタイル名とストライプの切り替えは `table.getStyleOptions()` で読み取ります。配列内の位置がシート内のテーブルインデックスで、`ws.table` と `ws.removeTable` は、このインデックス、テーブル名、ハンドルのいずれかを受け取ります。どのシートのテーブルでも `wb.table(name)` で取得できます。`table.update`、`rename`、`renameColumn`、テーブル AutoFilter のメソッドはハンドルのメンバーです。`table.update({ columns })` は、キー `totalsRowFunction`、`totalsRowLabel`、`totalsRowFormula`、`calculatedFormula` を持つ i 番目の要素で i 番目の列を変更します。集計行が表示されている間は、そのセルも合わせて書き込まれます。拒否された要素は、その番号とフィールドがメッセージに入ります（`Table.update patch.columns[1].totalsRowFunction must be a number`）。テーブルの列数より長い `columns` 配列は `IndexOutOfRange` です。`table.insertRows(first?, last?)` と `insertColumns(first?, last?)` は、負の `first` や数を超える `first` を `IndexOutOfRange`、`first` より小さい `last` やグリッドの外の `last` を `InvalidArgument`、`first` のない `last` を `TypeError` で拒否します。`wb.getTableStyle()`、`setTableStyle()`、`removeTableStyle()`、`getTableStyleDefaults()`、`updateTableStyleDefaults()` は、カスタムの `<tableStyles>` と、テーブル・ピボットテーブルの既定スタイル名を管理します。スタイルを削除すると、それを使っていたテーブルとピボットテーブルは、スタイルの `table` / `pivot` フラグが許す範囲で既定のテーブルスタイル・ピボットテーブルスタイルに切り替わります。`pivot.getStyleOptions()` / `pivot.updateStyleOptions(patch)` はピボットテーブルのスタイルを読み書きします。`wb.setDefinedName({ name, formula, scope?, comment?, hidden? })`（`scope` は `SheetRef` で、省略か `null` ならワークブックスコープ）は、同じスコープに同名の定義名がなければ追加し、あればすべての属性を置き換えます。そのため `comment` や `hidden` を省略すると既定値に戻ります。
 
-`ws.setHyperlink(cell, link)` は、そのセルを基準にハイパーリンクを設定します。範囲が完全に一致するリンクがあればその場で置き換え、なければ新しいリンクを追加します。そのセルを基準にした既存のリンクは残ります。`null` を渡すと、そのセルを基準にしたリンクをすべて削除します。`ws.getHyperlink(cell)` は、それらのうちリスト順で最初のリンクを読みます。
+`ws.setHyperlink(link)` は、`range` が必須の `HyperlinkInput` を受け取ります。`range` は `CellRect` か A1 の範囲で、1 セルなら `'B2'` です。範囲がちょうど一致するリンクはその場で置き換え、それ以外は末尾に追加します。重なり合うリンクは共存します。`ws.getHyperlink(cell)` はそのセルを含むリンクのうち最も早く追加されたものを読み、`ws.removeHyperlink(range)` は範囲と交わるリンクをすべて、それぞれ丸ごと削除します（交わるリンクがなければ `StatusCode.NotFound`）。設定すると、範囲のすべてのセルに Excel の「ハイパーリンク」セルスタイルが付きます。フォントは標準のフォントに下線とテーマ色 10 を付けたものに置き換わり、塗りつぶし、表示形式、罫線、配置、保護はそのまま残ります。左上のセルが空なら、`display`、なければ格納したリンク先、なければ `location` を文字列として書き込みます。`removeHyperlink` と `clearHyperlinks` は、削除したリンクの範囲のすべてのセルを書式 0 に戻します。残っているリンクが覆うセルも戻ります。書式を付ける範囲が 134,217,728 セルを超え、列全体でも行全体でもない場合は `StatusCode.SecurityResourceLimit` で失敗し、何も変わりません。リンク先は Excel と同じ形で格納します。http、https、ftp の URL はスキームとホストを小文字にし、空のパスを `/` にします。ローカルのパスは `file:///` の URL になり、相対パスは `wb.getLocation()` のフォルダーを基準に解決します。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -690,16 +693,18 @@ import createFormulon from '@libraz/formulon'
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-ws.setHyperlink('A1', { target: 'https://example.com/a' })
-ws.setHyperlink('A1', { target: 'https://example.com/b', range: 'A1:B1' })
-ws.setHyperlink('A1', { target: 'https://example.com/c' })
+ws.setHyperlink({ target: 'https://example.com/a', range: 'A1' })
+ws.setHyperlink({ target: 'https://example.com/b', range: 'A1:B1' })
+ws.setHyperlink({ target: 'https://example.com/c', range: 'A1' })
 console.log(ws.listHyperlinks().map((h) => h.target)) // [ 'https://example.com/c', 'https://example.com/b' ]
-console.log(ws.getHyperlink('A1').target) // https://example.com/c
-ws.setHyperlink('A1', null)
-console.log(ws.listHyperlinks()) // []
+console.log(ws.getHyperlink('B1').target) // https://example.com/b
+console.log(ws.getValue('A1')) // https://example.com/a
+ws.removeHyperlink('B1')
+console.log(ws.listHyperlinks().map((h) => h.target)) // [ 'https://example.com/c' ]
+console.log(ws.ooxml.getCellXfIndex('A1')) // 0
 ```
 
-1 つのセルにある複数のリンクから 1 つを指定するには、`ws.listHyperlinks()` での位置を使います。`ws.removeHyperlinkAt(index)` はその位置のリンクを削除し、`ws.insertHyperlinkAt(index, link)` はその位置にリンクを挿入します。`index` がリストの長さと等しければ末尾に追加し、挿入するリンクには `range` が必要です。`removeHyperlink(cell)` はありません。セルのリンクを消すには `ws.setHyperlink(cell, null)` を使います。
+`ws.removeHyperlinkAt(hyperlinkIndex)` と `ws.insertHyperlinkAt(hyperlinkIndex, link)` は、`ws.listHyperlinks()` での位置で 1 つのリンクを指定します。`hyperlinkIndex` がリストの長さと等しければ末尾に追加します。この 2 つはリストだけを編集します。セルの文字列も書式も書き込まず戻さず、挿入するリンク先はそのまま格納します。組み合わせると、リストの編集を失うものなく元に戻せます。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -707,17 +712,17 @@ import createFormulon from '@libraz/formulon'
 const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
-ws.setHyperlink('A1', { target: 'https://example.com/a' })
-ws.setHyperlink('A1', { target: 'https://example.com/b', range: 'A1:B1' })
-console.log(ws.listHyperlinks().map((h) => h.target)) // [ 'https://example.com/a', 'https://example.com/b' ]
-ws.removeHyperlinkAt(0)
-ws.insertHyperlinkAt(0, { target: 'https://example.com/c', range: 'C1' })
-console.log(ws.listHyperlinks().map((h) => h.target)) // [ 'https://example.com/c', 'https://example.com/b' ]
+ws.setHyperlink({ target: 'https://Example.COM', range: 'A1' })
+ws.insertHyperlinkAt(0, { target: 'https://Example.COM', range: 'C1' })
+console.log(ws.listHyperlinks().map((h) => h.target)) // [ 'https://Example.COM', 'https://example.com/' ]
+console.log(ws.getValue('C1'), ws.ooxml.getCellXfIndex('C1')) // null null
+ws.removeHyperlinkAt(1)
+console.log(ws.listHyperlinks().length, ws.ooxml.getCellXfIndex('A1')) // 1 1
 ```
 
 `ws.getCommentVisible()` / `ws.setCommentVisible()` は、従来のメモを常時表示するかどうかを読み書きします。`ws.getCellShowPhonetic()` / `ws.setCellShowPhonetic()` はセルごとの「ふりがなの表示」フラグを読み書きします。保存ファイルに記録されるのは定数と空白セルだけで、数式セルには記録されません。
 
-`ws.getShowPhoneticCells(range?)` は、フラグが立っている格納済みのセルを行優先の順に `CellAddress` で列挙します。フラグだけを持つ空白セルも含みます。
+`ws.listShowPhoneticCells(range?)` は、フラグが立っている格納済みのセルを行優先の順に `CellAddress` で列挙します。フラグだけを持つ空白セルも含みます。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -728,7 +733,7 @@ const ws = wb.sheet(0)
 ws.setText('A1', '東京')
 ws.setCellShowPhonetic('A1', true)
 ws.setCellShowPhonetic('C3', true)
-console.log(ws.getShowPhoneticCells()) // [ { row: 0, col: 0 }, { row: 2, col: 2 } ]
+console.log(ws.listShowPhoneticCells()) // [ { row: 0, col: 0 }, { row: 2, col: 2 } ]
 console.log(ws.listCells().length) // 1
 ```
 
@@ -738,9 +743,9 @@ console.log(ws.listCells().length) // 1
 
 ワークシートの印刷設定は `ws.updatePageSetup()`、`ws.updatePageMargins()`、`ws.updatePrintOptions()`、`ws.updateHeaderFooter()`、`ws.setPrintArea()`、`ws.setPrintTitles()`、`ws.setRowBreak()`、`ws.setColumnBreak()` で組み立てます。`setPrintTitles({ rows, columns })` は軸ごとに `Span` か `'1:2'` のような A1 文字列を受け取り、`null` で印刷タイトルを削除します。`setRowBreak(row, input)` と `setColumnBreak(col, input)` はその位置の改ページを置き換え、`null` で削除します。`*Xml` の getter と setter は、モデル化されていない断片を読み書きし、`null` を渡すとその断片を削除します。ヘッダー／フッターの入力はデコード済みの Excel のセクション文字列を使うため、アンパサンドそのものは `&&` と書きます。
 
-`ws.ooxml.setRangeXfIndex(range, xfIndex)` は、両端を含む矩形に 1 つのセルスタイル XF インデックスを適用し、存在しないセルを書式だけの空白セルとして作ります。
+`ws.ooxml.setRangeXfIndex(range, xfIndex)` は、両端を含む 134,217,728 セルまでの矩形に 1 つのセルスタイル XF インデックスを適用します。それより大きく、行全体でも列全体でもない矩形は `StatusCode.SecurityResourceLimit` で失敗し、何も変わりません。セル XF の表を超える `xfIndex` は先に検査され、`StatusCode.IndexOutOfRange` になります。行全体や列全体は行・列の書式として書き込み、セルを増やしません。そのため `getCellXfIndex` はそこで `null` を返し、実際のスタイルは行や列の書式に従います。
 
-`ws.ooxml.getCellXfIndices(range?)` は、セルの XF が 0 以外の格納済みセルを行優先の順に `CellXfIndex` で列挙します。`getUsedRange()` と `listCells()` が含めない、使用範囲の外にある書式だけのセルも見つかります。「ふりがなの表示」フラグだけを持つ空白セルは、`ws.getShowPhoneticCells()` で列挙します。
+`ws.ooxml.listCellXfIndices(range?)` は、セルの XF が 0 以外の格納済みセルを行優先の順に `XfCell` で列挙します。`getUsedRange()` と `listCells()` が含めない、使用範囲の外にある書式だけのセルも見つかります。「ふりがなの表示」フラグだけを持つ空白セルは、`ws.listShowPhoneticCells()` で列挙します。セル数の上限はないので、大きな矩形に書式を付けたシートは範囲ごとに読んでください。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -751,7 +756,7 @@ const ws = wb.sheet(0)
 ws.setNumber('A1', 1)
 ws.updateCellFormat('C5', { font: { bold: true } })
 console.log(ws.getUsedRange()) // { firstRow: 0, firstCol: 0, lastRow: 0, lastCol: 0 }
-console.log(ws.ooxml.getCellXfIndices()) // [ { row: 4, col: 2, xfIndex: 1 } ]
+console.log(ws.ooxml.listCellXfIndices()) // [ { row: 4, col: 2, xfIndex: 1 } ]
 ```
 
 行と列のスタイル、`ws.ooxml.resetCellXfIndex()` と `ws.ooxml.setCellXfIndex(..., 0)` の違い、`ws.ooxml.getRangeXfBases()` / `ws.ooxml.getRangeXfBasesExcluding(range, excluded)` → `ws.ooxml.remapRangeXfs(range, mapping)` による属性だけの編集と、`ws.ooxml.snapshotRangeXfs()` / `ws.ooxml.restoreRangeXfs()` による元に戻す用の記録は [ワークブック操作](/ja/workbook/operations) に記載があります。`ws.ooxml.getEffectiveStyle().source` は、スタイルが `Cell`、`Row`、`Column`、`Default` のどれ由来かを報告します。

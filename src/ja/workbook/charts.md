@@ -32,7 +32,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 
 `ChartProperties` には、名前、説明、タイトル、凡例、`blanksAs`、`plotVisibleOnly`、`plots`、`axes`、`filter`、`source` が含まれます。`filter` はグラフフィルターが隠す `{ hiddenSeries, hiddenCategories }` で、フィルターがなければ 2 つの空リストです。`source` は `ChartSource` で、すべての系列の元になった `range`（`SheetRect`）、方向、見出しのフラグを記録し、系列が共通の範囲を持たない場合は `null` です。各プロットは種類、グループ化、系列ごとの参照、塗りつぶし、線、マーカー、データ要素、データラベルを持ちます。作成できる 7 種類以外のグラフ（レーダー、株価、サーフェスなど）も読み取れます。`ChartPlotType` はすべてのプロットグループを表し、`isExtended`、`isPivotChart`、`onChartsheet` で特殊な形式を判別できます。
 
-`data` は Excel の規則で各系列を数値に解決したものです。`domain` は `ChartDomain`（`Category` または `Xy`）です。`categories` にラベルが入り、`series` の `values` には要素ごとに `states`（`ChartPointState` の `Value`、`Gap`、`Connect`）が対応します。解決できなかった参照は `unresolved` に並びます。解決済み系列は x 値の数値書式 `xNumberFormat`（Python は `x_number_format`）も持ちます（XY ドメイン以外では空です）。`getPreview` は `range`、`direction`、`headerRow`、`headerColumn`、`blanksAs`、`plotVisibleOnly`、`naAsBlank` を受け取るので、エディターは別のソース範囲を確定する前に、何がプロットされるかを表示できます。
+`data` は Excel の規則で各系列を数値に解決したものです。`domain` は `ChartDomain`（`Category` または `Xy`）です。`categories` にラベルが入り、`series` の `values` には要素ごとに `states`（`ChartPointState` の `Value`、`Gap`、`Connect`）が対応します。解決できなかった参照は `unresolved` に並びます。解決済み系列は x 値の数値書式 `xNumberFormat`（Python は `x_number_format`）も持ちます（XY ドメイン以外では `null`、Python では `None` です）。`getPreview` は `range`、`direction`、`headerRow`、`headerColumn`、`blanksAs`、`plotVisibleOnly`、`naAsBlank` を受け取るので、エディターは別のソース範囲を確定する前に、何がプロットされるかを表示できます。
 
 ## グラフの作成
 

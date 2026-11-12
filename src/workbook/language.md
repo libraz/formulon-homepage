@@ -60,7 +60,7 @@ The rewrite covers function names, decimal points, argument and array separators
 
 ### R1C1 references {#r1c1}
 
-A third argument `{ r1c1: true }` (Python `r1c1=True`) writes every reference in R1C1 on the profile side, with the profile's row and column letters and brackets: `Z(-1)S(1)` in de_DE, `L(-1)C(1)` in fr_FR, `F[-1]C[1]` in es_ES and `R[-1]C[1]` in English and Japanese. A relative reference is measured from the cell at `baseRow` and `baseCol` (Python `base_row`, `base_col`), 0-based and given together; an absolute reference needs no base. Without a base, a relative reference fails with `StatusCode.ParserInvalidReference` (Python `FormulaSyntaxError`). `canonicalizeFormula` with the same options reads the R1C1 text back into A1.
+A third argument `{ r1c1: true }` (Python `r1c1=True`) writes every reference in R1C1 on the profile side, with the profile's row and column letters and brackets: `Z(-1)S(1)` in de_DE, `L(-1)C(1)` in fr_FR, `F[-1]C[1]` in es_ES and `R[-1]C[1]` in English and Japanese. A relative reference is measured from the cell at `baseRow` and `baseCol` (Python `base_row`, `base_col`), 0-based and given together; an absolute reference needs no base. Without a base, a relative reference fails with `StatusCode.ParserInvalidReference` (Python `FormulaSyntaxError`). `canonicalizeFormula` with the same options reads the R1C1 text back into A1. The options are one record type, `ReferenceNotationOptions` (C `fm_reference_notation_spec_t`), which `wb.parseReference` also takes.
 
 ::: code-group
 
@@ -90,6 +90,8 @@ print(formulon.localize_formula("=Z1S1!A1", profile))  # ='Z1S1'!A1
 ```
 
 :::
+
+A new defined name or table name that opens with a reference in the workbook profile's R1C1 letters is refused with `StatusCode.InvalidArgument`, such as `Z1S1x` under de_DE. So is a typed structured reference to an existing table so named. Names and tables that already exist keep working, and a table may still be renamed by case.
 
 ## Translate a function name
 
@@ -136,7 +138,50 @@ The UI library uses names such as `mac-de_DE` and `windows-de_DE` for its `Sprea
 
 ## Sheet-name quoting and formula text
 
-Stored formulas quote a sheet name by English rules: names that start with a digit or `.`, `TRUE` / `FALSE`, names shaped like a cell address or an R1C1 reference, and names with characters outside letters, digits, `.`, `_` and non-ASCII text (U+3000 included). `ADDRESS` instead quotes by the active profile, because it produces display text: the profile's own R1C1 letters (`Z` and `S` in de_DE) and boolean names count, and U+3000 forces quotes only in double-byte locales. `CELL("address")` on a cell of another sheet qualifies the name by the cross-workbook rule instead of appending it bare.
+Stored formulas quote a sheet name by English rules: names that start with a digit or `.`, `TRUE` / `FALSE`, names shaped like a cell address or an R1C1 reference, and names with characters outside letters, digits, `.`, `_` and non-ASCII text (U+3000 included). `ADDRESS` instead quotes by the active profile, because it produces display text: the profile's own R1C1 letters (`Z` and `S` in de_DE) and boolean names count, and U+3000 forces quotes only in double-byte locales. `CELL("address")` on a cell of another sheet prints `Sheet2!$A$1`, and a reference to the formula's own sheet prints `$A$1`, qualified or not; once the workbook has a location, another sheet is prefixed with the file name ([Workbook location](#workbook-location)).
+
+A 3-D span names every sheet from its first sheet to its last. The shapes Excel recognises are spans: `Data:Mid!A1`, `'Data':Mid!A1` and `'Data:My Sheet'!A1`. A separately quoted second sheet (`Data:'My Sheet'!A1`, `'Data':'My Sheet'!A1`) is not one: it ranges the name `Data` with that sheet's cell and evaluates to `#NAME?`. Formula text quotes a span as one unit when either sheet needs quotes (`'Data:My Sheet'!A1`, in R1C1 `'Data:My Sheet'!R[-4]C[-2]`), and keeps the quotes of a qualifier after an unqualified name (`Data:'Mid'!A1`), also after a sheet rename. Moving a sheet so that one endpoint passes the other moves that endpoint to its neighbour inside the span, and a span left with one sheet collapses to it: with `Data` moved after `Mid`, `SUM(Data:Mid!A1)` reads `SUM(Mid!A1)`.
+
+## Workbook location {#workbook-location}
+
+`CELL("filename")` reads where the workbook is saved, which `wb.setLocation({ directory, fileName })` (Python `set_location(WorkbookLocationInput(...))`) sets and `wb.getLocation()` reads back. It returns `<folder>/[<file>]<sheet>` for the referenced sheet, or the active sheet without a reference, and `""` while the workbook has no folder. With a location set, `CELL("address")` on another sheet is prefixed with the file name (`[Book.xlsx]Sheet2!$A$1`), and the whole `[book]sheet` is quoted when either part needs it (`'[Book 1.xlsx]Sheet2'!$A$1`). The location is metadata only and never touches a file system; `setLocation` marks nothing dirty, so these values change at the next recalculation, as Excel's do after Save As. Under a `win-*` profile `CELL("filename")` writes the Windows form with `\` separators, which is an estimate, not measured against Excel.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createForProfile('mac-365-en_US')
+const ws = wb.sheet(0)
+wb.addSheet('Sheet2')
+ws.setFormula('A1', 'CELL("filename")')
+ws.setFormula('A2', 'CELL("address",Sheet2!A1)')
+console.log(ws.getValues('A1:A2')) // [ [ '' ], [ 'Sheet2!$A$1' ] ]
+wb.setLocation({ directory: '/Users/me/Documents', fileName: 'Book.xlsx' })
+wb.recalc()
+console.log(ws.getValue('A1')) // /Users/me/Documents/[Book.xlsx]Sheet1
+console.log(ws.getValue('A2')) // [Book.xlsx]Sheet2!$A$1
+```
+
+```python run [Python]
+from formulon import Workbook, WorkbookLocationInput
+
+with Workbook.create_for_profile("mac-365-en_US") as wb:
+    ws = wb[0]
+    wb.add_sheet("Sheet2")
+    ws.set_formula("A1", 'CELL("filename")')
+    ws.set_formula("A2", 'CELL("address",Sheet2!A1)')
+    print(ws.get_values("A1:A2"))  # [[''], ['Sheet2!$A$1']]
+    wb.set_location(WorkbookLocationInput(file_name="Book.xlsx", directory="/Users/me/Documents"))
+    wb.recalc()
+    print(ws["A1"])  # /Users/me/Documents/[Book.xlsx]Sheet1
+    print(ws["A2"])  # [Book.xlsx]Sheet2!$A$1
+```
+
+:::
+
+While a file name is set, formula text spells a reference to the workbook's own defined name as the formula bar does (`=Book.xlsx!Rate`), and that spelling, like `[Book.xlsx]Sheet1!A1`, can be entered for this workbook without creating an external link.
 
 Formula text that shows `SINGLE` / `ANCHORARRAY` as `@` / `#`, or places an implied `@`, is written correctly when the formula also holds non-ASCII text, such as a Japanese sheet name or a string literal. `ANCHORARRAY` of a cell that is not a spill anchor keeps its call spelling rather than an unparsable `x#`.
 

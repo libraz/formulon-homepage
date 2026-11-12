@@ -41,13 +41,34 @@ Print settings have typed setters (see [Workbook operations](/workbook/operation
 
 Phonetic runs and rendering properties round-trip through XLSX and XLSB. The per-cell Show Phonetic flag is read and written with `ws.getCellShowPhonetic(row, col)` / `ws.setCellShowPhonetic(row, col, show)` (`get_cell_show_phonetic` / `set_cell_show_phonetic` in Python). It lives on constants and blanks only: Excel does not keep it on formula cells, so a formula cell's flag is neither saved nor read from a file. Font theme `scheme` values also round-trip, so a theme-linked Normal font remains linked after save.
 
-Attributes and children the model does not interpret on comments, conditional formats, styles, pivot caches and tables are kept across a resave. Sizes read from a file are bounded on load, recalculation and save; a pivot cache above 2^25 record slots fails the load with `StatusCode.IoFileTooLarge`. A sheet name that begins or ends with an apostrophe makes the file fail to load with `StatusCode.IoSheetCorrupt`, since Excel refuses such a name too.
+Attributes and children the model does not interpret on comments, conditional formats, styles, pivot caches and tables are kept across a resave. Sizes read from a file are bounded on load, recalculation and save; a pivot cache above 2^25 record slots fails the load with `StatusCode.SecurityResourceLimit` (see [Load limits](/compatibility/file-format-support#load-limits)). Every saved worksheet carries `<sheetViews>`, a default view as `<sheetView workbookViewId="0"/>`, as Excel writes it; Mac Excel opens a worksheet without that element with every custom row height scaled by 4/3. A sheet name that begins or ends with an apostrophe makes the file fail to load with `StatusCode.IoSheetCorrupt`, since Excel refuses such a name too.
 
 `wb.ooxml.getNumberFormat(numFmtId)` (`wb.ooxml.get_number_format` in Python) also resolves built-in ids that have no ECMA-376 format code, such as the East Asian date ids 31 and 55–58, the Thai-digit ids 59–81 and the currency ids 5–8. It returns the code the workbook's Excel profile renders them with, so a cell saved by a Japanese, Chinese or Korean desktop spreadsheet reports its date format. Ids with an ECMA-376 code return that code.
 
 ::: tip Caching behavior
 On load, formula cells keep both the formula text and the cached value found in the file, and the formulas are marked dirty. In the default Auto calc mode the first read or save replaces the cached values with the engine's computed values, so the file written contains coherent formula / value pairs. To read the cached values as the file stores them, set `CalcMode.Manual` right after the load (see [Recalculation](/workbook/recalculation#reading-the-values-stored-in-a-file)).
 :::
+
+### Formatted blank cells
+
+A blank cell that carries only a format is held as a run of columns in its row. A save writes such cells in the form the desktop application saves:
+
+- a blank whose format equals the row or column format it would inherit is not written;
+- an explicit default format (cell format 0) is written as a bare `<c r="A1"/>`, and only where it overrides a row or column format;
+- a row whose default-format blanks cover every styled column, three or more, is written as a row format of XF 0 with no cells, and a row format of XF 0 is written without `s`;
+- `<dimension>` spans the written rows (row 1 when there are none) by the written cell columns plus the styled columns (column A when there are none), and `.xlsb` writes its dimension record for every sheet, an empty one included.
+
+Loading reads the same forms back: a bare `<c r="A1"/>` under a row or column format is an explicit default format, and a `<c s="0"/>` with no row or column format under it is not a cell.
+
+::: info Saving does not change the open workbook
+The writer drops and folds blanks in the file only. Until the file is reloaded, `getRowXfIndex` reports no format for a row saved as a row format, `getCellXfIndex` and `listCellXfIndices` still report the blanks that were not written, and `getEffectiveStyle` names the cell as the source. Display, `getUsedRange`, pagination and the saved file are unaffected.
+:::
+
+### Hyperlinks in a saved file
+
+A save writes a local hyperlink target relative to the folder of `wb.getLocation()` when the two share at least one folder, compared case-sensitively. With the location's folder at `/Users/me/Reports/2026`, the target `/Users/me/Documents/f.xlsx` is written `../../Documents/f.xlsx`, and that relative text is also the saved `display` (followed by ` - <location>` when there is one) unless the link has its own. In the relative form a `%` is written `%25`. Other local targets stay absolute, and a space in an external target is written `%20`. The model keeps the absolute target.
+
+The folder of `getLocation` is written as the file's absolute folder path in `.xlsx` and `.xlsb`, and left out when there is none. The folder path in a loaded file is not kept and does not set the location.
 
 ## XLSB
 

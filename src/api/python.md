@@ -83,7 +83,7 @@ with Workbook.create_default() as wb:
 
 ### A1 addresses and block access {#a1}
 
-Every method with a cell argument takes either `(row, col)` or one A1 string (`ws.set_number("A1", 5)`, `ws.evaluate_cf_formula("B2", "A1", "=TRUE")`). A method with two cell pairs takes both as coordinates or both as A1; mixing the forms raises `TypeError`. The coordinates are positional only: `row=` and `col=` are not accepted, while the arguments after them can be passed by keyword (`ws.set_value("A1", value=1)`). A string with a sheet prefix, a range where one cell is expected, or text that is not an address (`"Sheet1!A1"`, `"A1:B2"`, `""`) raises `InvalidArgumentError`. A rectangle argument takes `"A1:B2"` as well as a `CellRect`. Records take A1 strings wherever they hold a cell or a range (`PivotInput.anchor="E1"`, validation and conditional-format ranges, print areas), and a single string stands in where a list of ranges is expected. A call with more positional arguments than the method declares raises `TypeError` (`formulon: takes at most 2 positional arguments with cells as A1 strings`).
+Every method with a cell argument takes either `(row, col)` or one A1 string (`ws.set_number("A1", 5)`, `ws.evaluate_cf_formula("B2", "A1", "=TRUE")`). A method with two cell pairs takes both as coordinates or both as A1; mixing the forms raises `TypeError`. The coordinates are positional only: `row=` and `col=` are not accepted, while the arguments after them can be passed by keyword (`ws.set_value("A1", value=1)`). A string with a sheet prefix, a range where one cell is expected, or text that is not an address (`"Sheet1!A1"`, `"A1:B2"`, `""`) raises `InvalidArgumentError`. A rectangle argument takes `"A1:B2"` as well as a `CellRect`; any other value raises `TypeError` (`Sheet.get_values range must be a CellRect or an A1 string`). Records take A1 strings wherever they hold a cell or a range (`PivotInput.anchor="E1"`, validation and conditional-format ranges, print areas), and a single string stands in where a list of ranges is expected. A call with more positional arguments than the method declares raises `TypeError` (`formulon: takes at most 2 positional arguments with cells as A1 strings`).
 
 `ws.get_values(range)` returns the rows of a block as a list of lists of native values, with `None` for an empty cell and spilled values included; a range of more than 4,194,304 cells raises `InvalidArgumentError`. `ws.get_typed_values(range)` returns the same block as tagged `Value`s. `ws.set_values(a1, values)` (or `set_values(row, col, values)`) writes a rectangular sequence of rows with the `set_value` rules, including the leading-`=` rule in [Formulas and text](#formulas-text). Every element and the shape are validated before the first cell is written; a write the engine itself refuses part-way leaves the earlier cells in place. `ws.list_cells(range=None)` returns only the cells that hold a value, as `RangeCell` records with `row`, `col`, `formula`, `value` (native) and `kind`. `ws.get_used_range()` returns the bounding `CellRect` of the cells that hold a value or a formula, or `None`, and `ws.iter_rows(range=None)` iterates the rows of a range (default: the used range) as lists of native values.
 
@@ -113,7 +113,7 @@ with Workbook.create_default() as wb:
 
 ### Dates {#dates}
 
-`ws.set_value(cell, value)` takes a `datetime.date`, `datetime.datetime` (naive, read as the local wall clock) or `datetime.time` and stores a serial, honoring the workbook's date system. A General-format cell also gets a date format (a date, a date with time, or a time). `ws.get_date(cell)` reads a number cell back as a `datetime.datetime`; it returns `None` for an empty cell and raises `InvalidArgumentError` for a cell that holds no number. A cell holding a date reads back as a `float` serial through `ws[...]`. `wb.set_pinned_now`, `evaluate_cf_range(today=)`, the group bounds of `set_field_date_group` and the pivot-cache value setters take a naive `datetime` or `date` the same way (an aware `datetime` raises `ValueError` in every slot), and reads of a date-time return a naive `datetime`.
+`ws.set_value(cell, value)` takes a `datetime.date`, `datetime.datetime` (naive, read as the local wall clock) or `datetime.time` and stores a serial, honoring the workbook's date system. A General-format cell also gets a date format (a date, a date with time, or a time). `ws.get_date(cell)` reads a number cell back as a naive `datetime.datetime` holding the serial's calendar fields; it returns `None` for an empty cell and raises `InvalidArgumentError` for a cell that holds no number. A cell holding a date reads back as a `float` serial through `ws[...]`. `wb.set_pinned_now`, `evaluate_cf_range(today=)`, the group bounds of `set_field_date_group` and the pivot-cache value setters take a naive `datetime` or `date` the same way (an aware `datetime` raises `ValueError` in every slot), and reads of a date-time return a naive `datetime`.
 
 ```python run [Python]
 import datetime
@@ -191,7 +191,7 @@ facts = formulon.get_locale_facts(profile)
 print(shown, stored, facts.decimal_separator, facts.true_name)  # =SUMME(1,5;WAHR) =SUM(1.5,TRUE) , WAHR
 ```
 
-`localize_function_name()` / `canonicalize_function_name()` map one function name. `localize_formula()` rewrites function names, list and array separators, decimal points, Boolean names, and error names while preserving strings, external qualifiers, and structured-reference brackets, and requotes sheet qualifiers by the profile's display rule. The keyword arguments `r1c1=True`, `base_row=` and `base_col=` spell references in the profile's R1C1 form ([R1C1 references](/workbook/language#r1c1)). `canonicalize_formula()` reverses that text rewrite, writing the stored English quoting and, with `r1c1=True`, reading R1C1 back into A1. These helpers use the full profile id, not a numeric locale code, and they install nothing. They check the grammar first: a formula that does not parse raises `FormulaSyntaxError`, whose `parse_error` offsets (UTF-16) index into the text you passed. The profile catalog has 28 ids; locale facts are measured for every `mac-*` profile and `win-365-ja_JP`, while the other 13 Windows profiles use estimated locale data. `LocaleFacts.collation_measured` is separate and is true only for `mac-*` profiles. A workbook's own profile is read and set with `wb.get_profile_id()` and `wb.set_profile_id(id)`; the `ProfileId` type lists the 28 ids.
+`localize_function_name()` / `canonicalize_function_name()` map one function name. `localize_formula()` rewrites function names, list and array separators, decimal points, Boolean names, and error names while preserving strings, external qualifiers, and structured-reference brackets, and requotes sheet qualifiers by the profile's display rule. The keyword arguments `r1c1=True`, `base_row=` and `base_col=`, the same ones `wb.parse_reference()` takes, spell references in the profile's R1C1 form ([R1C1 references](/workbook/language#r1c1)). `canonicalize_formula()` reverses that text rewrite, writing the stored English quoting and, with `r1c1=True`, reading R1C1 back into A1. These helpers use the full profile id, not a numeric locale code, and they install nothing. They check the grammar first: a formula that does not parse raises `FormulaSyntaxError`, whose `parse_error` offsets (UTF-16) index into the text you passed. The profile catalog has 28 ids; locale facts are measured for every `mac-*` profile and `win-365-ja_JP`, while the other 13 Windows profiles use estimated locale data. `LocaleFacts.collation_measured` is separate and is true only for `mac-*` profiles. A workbook's own profile is read and set with `wb.get_profile_id()` and `wb.set_profile_id(id)`; the `ProfileId` type lists the 28 ids.
 
 `formulon.compare_text(a, b, strength, profile_id)` returns `-1`, `0`, or `1`. `formulon.get_collation_classes(values, strength, profile_id)` returns `CollationClasses(class_ids, class_count)`: one dense id per `Value`, ascending in SORT order and meaningful only within that call. [Text collation](/compatibility/text-collation) defines each `CollationStrength` fold and the class rules.
 
@@ -374,7 +374,7 @@ These tables are generated from the core source for documentation target {{ refe
 `wb.ooxml` and `ws.ooxml` hold the members that read and write the parts of the file directly. Everyday formatting does not need them: use `ws.update_cell_format(range, ...)` and `ws.get_cell_format(cell)`, and `update_cell_format("B:B", ...)` for a whole column or row.
 
 - `wb.ooxml` holds the style record tables addressed by index (`list_fonts`, `list_fills`, `list_borders`, `list_cell_xfs`, `list_dxfs`, `get_font`, `add_font`, `add_number_format`, `get_number_format`, `list_cell_style_xfs`, `add_cell_style_xf`, `add_cell_xf`) and the passthrough parts (`list_passthroughs`, `has_passthrough`). The named styles are on `wb` itself (`list_cell_styles`, `get_cell_style`, `set_cell_style`, `remove_cell_style`).
-- `ws.ooxml` holds the XF indexes of cells, rows and columns (`get_cell_xf_index`, `get_cell_xf_indices`, `set_cell_xf_index`, `reset_cell_xf_index`, `get_row_xf_index`, `set_row_xf_index`, `get_column_xf_index`, `set_column_xf_index`, `set_range_xf_index`, `get_range_xf_bases`, `remap_range_xfs`), the resolved format of a cell (`get_effective_style(row, col)`) and the stored worksheet XML fragments (`get_auto_filter_xml`, `get_page_setup_xml`, `get_page_margins_xml`, `get_print_options_xml`, `get_header_footer_xml`, `get_sheet_pr_xml`, each with a setter).
+- `ws.ooxml` holds the XF indexes of cells, rows and columns (`get_cell_xf_index`, `list_cell_xf_indices`, `set_cell_xf_index`, `reset_cell_xf_index`, `get_row_xf_index`, `set_row_xf_index`, `get_column_xf_index`, `set_column_xf_index`, `set_range_xf_index`, `get_range_xf_bases`, `remap_range_xfs`), the resolved format of a cell (`get_effective_style(row, col)`) and the stored worksheet XML fragments (`get_auto_filter_xml`, `get_page_setup_xml`, `get_page_margins_xml`, `get_print_options_xml`, `get_header_footer_xml`, `get_sheet_pr_xml`, each with a setter).
 
 <ApiReferenceTable surface="python" family="ooxml" />
 
@@ -464,7 +464,9 @@ Row and column styles, `ws.ooxml.reset_cell_xf_index()` versus `ws.ooxml.set_cel
 
 `wb.set_calc_mode(mode)` takes a `CalcMode`, a setting saved in the file. `AUTO` computes dirty cells before a read or a save, `MANUAL` only when `recalc()` is called, and `AUTO_NO_TABLE` behaves as `AUTO` but skips data-table results until `wb.recalc_data_tables()` runs. `get_full_precision()`, `get_calc_on_save()`, `get_ref_mode()`, and `get_date1904()` read the corresponding `<calcPr>` and `<workbookPr>` settings, and each has a `set_` counterpart. Other `<calcPr>` attributes are kept across a resave.
 
-`wb.active_sheet()` / `wb.set_active_sheet(sheet)` read and write the active tab and return or take `Sheet` handles; setting it makes the sheet the only tab-selected one and rejects a hidden sheet. Hiding or removing the active sheet activates the next visible sheet to the right, otherwise the nearest visible one on the left. `ws.update_view(...)` writes any of the `SheetView` fields by keyword (`top_left` and `pane_top_left` for the scroll origins, each a `CellAddress` or an A1 cell, `split_x_twips` / `split_y_twips`, `freeze_rows` / `freeze_cols`, the `show_*` flags, `zoom_pct`, `view_mode`, `right_to_left`, `tab_selected`, `visibility`), and `ws.get_view()` returns the whole record. A freeze and a split are exclusive: setting both raises `TypeError`, a split replaces a freeze and the other way round, and `0` removes either. The arguments are checked against the merged state before anything is written; a failure the engine reports part-way leaves the fields it already applied. `ws.get_selection()` / `ws.set_selection(SheetSelectionInput(active=..., ranges=...))` address the selection of the active pane; `active` is a `CellAddress` or an A1 cell, and `ranges` may be empty.
+`wb.get_location()` returns where the workbook is saved as a `WorkbookLocation(directory, file_name)` (`directory` is `None` when only a name is set), or `None` when it has none; loading from bytes leaves it unset. `wb.set_location(WorkbookLocationInput(file_name=..., directory=...))` sets it, `None` unsets it, and a `directory` that is empty or not absolute raises `InvalidArgumentError`. The folder is stored in a canonical POSIX (`/a/b`), drive (`C:/a`) or UNC (`//server/share/a`) form. The location is metadata only and never touches a file system. It drives `CELL("filename")` and `CELL("address")` ([Formula language](/workbook/language#workbook-location)), the `Book.xlsx!Name` spelling of the workbook's own names, and the folder path and relative hyperlink targets written into a saved file. Set it to the destination before saving to a new place, as Excel's Save As does.
+
+`wb.active_sheet()` / `wb.set_active_sheet(sheet)` read and write the active tab and return or take `Sheet` handles; setting it makes the sheet the only tab-selected one and rejects a hidden sheet. Hiding or removing the active sheet activates the next visible sheet to the right, otherwise the nearest visible one on the left. `ws.update_view(...)` writes any of the `SheetView` fields by keyword (`top_left` and `pane_top_left` for the scroll origins, each a `CellAddress` or an A1 cell, `split_x_twips` / `split_y_twips`, `freeze_rows` / `freeze_cols`, the `show_*` flags, `zoom_pct`, `view_mode`, `right_to_left`, `tab_selected`, `visibility`), and `ws.get_view()` returns the whole record. A new workbook's first sheet reads `tab_selected=True`. A freeze and a split are exclusive: setting both raises `TypeError`, a split replaces a freeze and the other way round, and `0` removes either. The arguments are checked against the merged state before anything is written; a failure the engine reports part-way leaves the fields it already applied. `ws.get_selection()` / `ws.set_selection(SheetSelectionInput(active=..., ranges=...))` address the selection of the active pane; `active` is a `CellAddress` or an A1 cell, and `ranges` may be empty.
 
 `ws.set_row_collapsed()` and `ws.set_column_collapsed()` set the outline `collapsed` flag that `list_row_overrides()` and `list_column_overrides()` report. An outline level above 7 raises `FormulonError`.
 
@@ -478,11 +480,11 @@ Row and column styles, `ws.ooxml.reset_cell_xf_index()` versus `ws.ooxml.set_cel
 
 `wb.get_workbook_protection()` / `wb.set_workbook_protection()` read and write `<workbookProtection>`, and `ws.list_protected_ranges()`, `ws.add_protected_range()`, `ws.update_protected_range()`, and `ws.remove_protected_range()` manage a sheet's `<protectedRange>` entries. Password hashes are stored as the host computes them. Neither protection is enforced on cell edits.
 
-`table.rename(name)` renames a table and rewrites structured references to it in cells, defined names, conditional formats, data validations, calculated-column and totals-row formulas, and chart series; a pivot cache sourced from the table follows. `table.update_style_options(...)` sets the style name and the first-column, last-column, row-stripe, and column-stripe toggles, and `table.update(columns=[TableColumnPatch(...)])` patches column `i` with element `i`: its totals function, label, and formula, and its calculated-column formula. Turning the totals row on writes each column's totals cell. `wb.get_table_style()`, `wb.set_table_style()`, `wb.remove_table_style()`, `wb.get_table_style_defaults()`, and `wb.update_table_style_defaults()` manage custom `<tableStyles>` and the default table and PivotTable style names; `pivot.get_style_options()` / `pivot.update_style_options(...)` read and write a PivotTable's style. `wb.set_defined_name(DefinedNameInput(...))` adds a name or replaces every attribute of the existing one in the same scope, so an omitted comment or hidden flag returns to its default.
+`table.rename(name)` renames a table and rewrites structured references to it in cells, defined names, conditional formats, data validations, calculated-column and totals-row formulas, and chart series; a pivot cache sourced from the table follows. `table.update_style_options(...)` sets the style name and the first-column, last-column, row-stripe, and column-stripe toggles, and `table.update(columns=[TableColumnPatch(...)])` patches column `i` with element `i`: its totals function, label, and formula, and its calculated-column formula. A refused element names its index and field (`Table.update columns[1].totals_row_function must be an integer`), and a `columns` list longer than the table raises `IndexOutOfRangeError`. `table.insert_rows(first=None, last=None)` and `insert_columns(...)` raise `IndexOutOfRangeError` for a `first` that is negative or past the count, `InvalidArgumentError` for a `last` below `first` or outside the grid, and `TypeError` for a `last` without `first`. Turning the totals row on writes each column's totals cell. `wb.get_table_style()`, `wb.set_table_style()`, `wb.remove_table_style()`, `wb.get_table_style_defaults()`, and `wb.update_table_style_defaults()` manage custom `<tableStyles>` and the default table and PivotTable style names; removing a style moves the tables and PivotTables that used it to the default table or PivotTable style, as the style's `table` / `pivot` flags allow; `pivot.get_style_options()` / `pivot.update_style_options(...)` read and write a PivotTable's style. `wb.set_defined_name(DefinedNameInput(...))` adds a name or replaces every attribute of the existing one in the same scope, so an omitted comment or hidden flag returns to its default.
 
 `ws.get_comment_visible()` / `ws.set_comment_visible()` read and write whether a legacy note is shown. `ws.get_cell_show_phonetic()` / `ws.set_cell_show_phonetic()` read and write the per-cell Show Phonetic flag; saved files carry it on constants and blanks only, not on formula cells.
 
-`ws.get_show_phonetic_cells(range=None)` lists the stored cells whose flag is on, row-major, as `CellAddress` records, including blanks that carry only the flag:
+`ws.list_show_phonetic_cells(range=None)` lists the stored cells whose flag is on, row-major, as `CellAddress` records, including blanks that carry only the flag:
 
 ```python run [Python]
 from formulon import Workbook
@@ -492,15 +494,15 @@ with Workbook.create_default() as wb:
     ws.set_text("A1", "東京")
     ws.set_cell_show_phonetic("A1", True)
     ws.set_cell_show_phonetic("C3", True)
-    print(ws.get_show_phonetic_cells())  # [CellAddress(row=0, col=0), CellAddress(row=2, col=2)]
+    print(ws.list_show_phonetic_cells())  # [CellAddress(row=0, col=0), CellAddress(row=2, col=2)]
     print(len(ws.list_cells()))  # 1
 ```
 
 `wb.add_sheet()` and `ws.rename()` raise `FormulonError` with `StatusCode.INVALID_SHEET_NAME` for an empty name, a name over 31 UTF-16 units, one with `: \ / ? * [ ]`, one that begins or ends with an apostrophe, and one that matches another sheet's name under case folding. Under the `win-*` profiles, the default included, `History` in any case is refused as well; `mac-*` profiles accept it. Hiding or removing the only visible sheet raises `FormulonError`, as does a row or column insert or delete that cuts through a data table, a legacy array block, or a PivotTable, or would push one of them or a table past the grid edge.
 
-`ws.set_visibility(...)` accepts `SheetVisibility.VISIBLE`, `HIDDEN`, or `VERY_HIDDEN`, and `ws.get_visibility()` returns the resolved three-state value; hiding the only visible sheet raises `FormulonError` with `StatusCode.PRECONDITION_FAILED`. `ws.ooxml.set_range_xf_index()` applies one style XF index over an inclusive rectangle and materializes missing cells as styled blanks.
+`ws.set_visibility(...)` accepts `SheetVisibility.VISIBLE`, `HIDDEN`, or `VERY_HIDDEN`, and `ws.get_visibility()` returns the resolved three-state value; hiding the only visible sheet raises `FormulonError` with `StatusCode.PRECONDITION_FAILED`. `ws.ooxml.set_range_xf_index()` applies one style XF index over an inclusive rectangle of up to 134,217,728 cells. A larger rectangle that is not a whole row or column selection raises `SecurityError` and changes nothing; an XF index past the cell-XF table is checked first and raises `IndexOutOfRangeError`. Whole rows or whole columns are written as row or column formats and add no cells, so `get_cell_xf_index` reads `None` there while the effective style follows the row or column.
 
-`ws.ooxml.get_cell_xf_indices(range=None)` lists every stored cell whose cell XF is not 0, row-major, as `CellXfIndex` records. It also finds the format-only cells outside the used range, which `get_used_range()` and `list_cells()` leave out; a blank that carries only the Show Phonetic flag is listed by `ws.get_show_phonetic_cells()` instead:
+`ws.ooxml.list_cell_xf_indices(range=None)` lists every stored cell whose cell XF is not 0, row-major, as `XfCell` records. It also finds the format-only cells outside the used range, which `get_used_range()` and `list_cells()` leave out; a blank that carries only the Show Phonetic flag is listed by `ws.list_show_phonetic_cells()` instead. It has no cell ceiling, so read a sheet formatted over a large rectangle range by range:
 
 ```python run [Python]
 from formulon import Workbook
@@ -510,40 +512,42 @@ with Workbook.create_default() as wb:
     ws.set_number("A1", 1)
     ws.update_cell_format("C5", font={"bold": True})
     print(ws.get_used_range())  # CellRect(first_row=0, first_col=0, last_row=0, last_col=0)
-    print(ws.ooxml.get_cell_xf_indices())  # [CellXfIndex(row=4, col=2, xf_index=1)]
+    print(ws.ooxml.list_cell_xf_indices())  # [XfCell(row=4, col=2, xf_index=1)]
 ```
 
 `ws.add_table(TableInput(range=..., name=..., columns=[...]))` creates the table in one call. Omitted `columns` take their names from the header cells; given, `columns` holds one name per column of the range, a non-empty header cell must already hold that name, and an empty one receives it. `table.update()` keeps fields it is not given, and an existing table AutoFilter keeps its criteria and extensions when its range is retargeted. `ws.get_auto_filter_xml()` / `ws.set_auto_filter_xml()` read and write the worksheet AutoFilter as a complete opaque `<autoFilter>` fragment; an empty string removes it. Row and column inserts and deletes move an AutoFilter's range and its modeled criteria and sort offsets with the cells; worksheet XML that stays opaque is preserved byte-for-byte.
 
-`ws.set_hyperlink(cell, link)` sets a hyperlink anchored at the cell. A link whose range matches the new one exactly is replaced in place; otherwise the new link is appended and the links already anchored at the cell stay. `None` removes every link anchored at the cell, and `ws.get_hyperlink(cell)` reads the first of them in list order. `HyperlinkInput.range` widens the link over a range that starts at the key cell, and a read-back `Hyperlink` carries its `range` and passes back to the setter as is.
+`ws.set_hyperlink(link)` takes a `HyperlinkInput` whose `range` is required: a `CellRect` or an A1 range, `"B2"` for one cell. A link on exactly that range is replaced in place; any other is appended, and overlapping links coexist. A read-back `Hyperlink` carries its `range` and passes back to the setter as is. `ws.get_hyperlink(cell)` reads the earliest-added link that covers the cell, and `ws.remove_hyperlink(range)` removes every link that intersects the range, each one whole (`NotFoundError` when none does). Setting applies Excel's Hyperlink cell style to every cell of the range: the font becomes the Normal font underlined in theme colour 10, while fill, number format, border, alignment and protection stay. An empty top-left cell receives `display`, else the stored target, else `location`, as text. `remove_hyperlink` and `clear_hyperlinks` reset every cell of each removed link's range to format 0, including cells that a remaining link covers. A range to format that exceeds 134,217,728 cells and is not a whole column or row raises `SecurityError` and changes nothing. A target is stored the way Excel stores it: an http, https or ftp URL gets a lowercase scheme and host and `/` for an empty path, and a local path becomes a `file:///` URL, resolved against the folder of `wb.get_location()` when it is relative.
 
 ```python run [Python]
 from formulon import Workbook, HyperlinkInput
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/a"))
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/b", range="A1:B1"))
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/c"))
+    ws.set_hyperlink(HyperlinkInput(target="https://example.com/a", range="A1"))
+    ws.set_hyperlink(HyperlinkInput(target="https://example.com/b", range="A1:B1"))
+    ws.set_hyperlink(HyperlinkInput(target="https://example.com/c", range="A1"))
     print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/c', 'https://example.com/b']
-    print(ws.get_hyperlink("A1").target)  # https://example.com/c
-    ws.set_hyperlink("A1", None)
-    print(ws.list_hyperlinks())  # []
+    print(ws.get_hyperlink("B1").target)  # https://example.com/b
+    print(ws["A1"])  # https://example.com/a
+    ws.remove_hyperlink("B1")
+    print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/c']
+    print(ws.ooxml.get_cell_xf_index("A1"))  # 0
 ```
 
-To address one link among several at a cell, use its position in `ws.list_hyperlinks()`: `ws.remove_hyperlink_at(index)` removes that link and `ws.insert_hyperlink_at(index, link)` inserts one at that position; an `index` equal to the list length appends, and the inserted link must carry its `range`. There is no `remove_hyperlink(cell)`; `ws.set_hyperlink(cell, None)` clears the cell.
+`ws.remove_hyperlink_at(hyperlink_index)` and `ws.insert_hyperlink_at(hyperlink_index, link)` address one link by its position in `ws.list_hyperlinks()`; a `hyperlink_index` equal to the list length appends. They edit the list only: no cell text or format is written or reset, and an inserted target is stored verbatim. Together they undo a list edit losslessly.
 
 ```python run [Python]
 from formulon import Workbook, HyperlinkInput
 
 with Workbook.create_default() as wb:
     ws = wb[0]
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/a"))
-    ws.set_hyperlink("A1", HyperlinkInput(target="https://example.com/b", range="A1:B1"))
-    print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/a', 'https://example.com/b']
-    ws.remove_hyperlink_at(0)
-    ws.insert_hyperlink_at(0, HyperlinkInput(target="https://example.com/c", range="C1"))
-    print([h.target for h in ws.list_hyperlinks()])  # ['https://example.com/c', 'https://example.com/b']
+    ws.set_hyperlink(HyperlinkInput(target="https://Example.COM", range="A1"))
+    ws.insert_hyperlink_at(0, HyperlinkInput(target="https://Example.COM", range="C1"))
+    print([h.target for h in ws.list_hyperlinks()])  # ['https://Example.COM', 'https://example.com/']
+    print(ws["C1"], ws.ooxml.get_cell_xf_index("C1"))  # None None
+    ws.remove_hyperlink_at(1)
+    print(len(ws.list_hyperlinks()), ws.ooxml.get_cell_xf_index("A1"))  # 1 1
 ```
 
 A `DataValidationInput` with omitted `allow_blank` defaults to `False`; pass `allow_blank=True` to accept empty cells.
@@ -564,7 +568,7 @@ AutoFilter criteria are stored separately from row visibility. Use `ws.evaluate_
 
 `ws.set_formula()` rejects malformed formula text with `FormulaSyntaxError` (see [Errors](#error-handling)) and leaves the previous formula and cached value unchanged. A malformed formula already stored in an XLSX or XLSB file remains loadable; after `recalc()` its cell value is `#NAME?`. The one-shot `formulon.evaluate_formula()` helper raises the same error for text that does not parse.
 
-`ws.list_cells(range=None)` lists the cells that hold a value in row-major order, as `RangeCell` records: formula cells, non-blank values, and spill phantoms. Styled blanks are not listed: `ws.ooxml.get_cell_xf_indices()` lists the styled cells and `ws.get_show_phonetic_cells()` the cells carrying the Show Phonetic flag, blanks included. Unlike `ws.get_cells_in_range()` it has no cursor or limit; see [Inspect a range](/workbook/operations#inspect-a-range).
+`ws.list_cells(range=None)` lists the cells that hold a value in row-major order, as `RangeCell` records: formula cells, non-blank values, and spill phantoms. Styled blanks are not listed: `ws.ooxml.list_cell_xf_indices()` lists the styled cells and `ws.list_show_phonetic_cells()` the cells carrying the Show Phonetic flag, blanks included. Unlike `ws.get_cells_in_range()` it has no cursor or limit; see [Inspect a range](/workbook/operations#inspect-a-range).
 
 ## Serialization diagnostics
 
@@ -660,6 +664,7 @@ elif value.kind is ValueKind.ERROR:
 | `InvalidArgumentError` | `ValueError` | `StatusCode.INVALID_ARGUMENT`, such as empty workbook bytes or an unknown profile id |
 | `NotFoundError` | `KeyError` | A name or key that matches nothing, including a removed sheet's handle, a table, pivot, rule or protected-range name, and a missing id passed to `ws.chart()`, `ws.drawing()` or `ws.remove_drawing()` |
 | `IndexOutOfRangeError` | `IndexError` | An index past the end of a collection, including a sheet index |
+| `SecurityError` | | `StatusCode.SECURITY_RESOURCE_LIMIT` (6005): an input or range past one of the engine's own ceilings, not an Excel limit, such as an over-budget file or a styled range above 134,217,728 cells; the message names the part and both numbers |
 | `WorkbookClosedError` | `ValueError` | Any call on a closed workbook or on one of its `Sheet` handles and object handles |
 
 A `FormulaSyntaxError` records where the formula failed: `parse_error` is a `ParseError` with `code` (a `ParseErrorCode`), `start`, `end`, `line` and `column`, and it is `None` when the engine recorded no position. `start` and `end` are UTF-16 offsets into the text passed in (`end` exclusive); `line` and `column` are 1-based. The same error is raised whichever way the formula enters: a cell, a string starting with `=`, an ad-hoc evaluation, a defined name, a conditional-format or validation formula, a table column formula, a pivot calculated field, or `parse_reference`. `#NAME?` is reserved for a well-formed formula that names something unknown.
