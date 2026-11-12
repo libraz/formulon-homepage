@@ -10,9 +10,9 @@ The core API separates the spreadsheet surface from the surrounding application.
 Before mounting, import the package stylesheet and give the host a height. See [Install](/cell/install) for the CSS import, sizing example, and disposal contract.
 
 ```ts
-const instance = await Spreadsheet.mount(host, {
+const instance = await mount(host, {
   workbook,
-  ui: { profile: 'standard', theme: 'paper' },
+  ui: { profile: 'standard' },
   policy,
   viewport,
   contextMenu,
@@ -20,34 +20,25 @@ const instance = await Spreadsheet.mount(host, {
 })
 ```
 
-The address types used in these options are zero-based. A cell is `{ sheet, row, col }`; a range is `{ sheet, r0, c0, r1, c1 }`, with both ends included.
+Cells and ranges in these options are A1 text, such as `'B2'`, `'B2:D20'`, or the sheet-qualified `'Input!B2:D20'`. Where an option or event reports a cell as an object, it is zero-based: a cell is `{ row, col }` with a separate `sheet` index.
 
 ## Use case: report viewer
 
 For a report page, keep the grid compact and make every mutation unavailable:
 
 ```ts
-import {
-  Spreadsheet,
-  viewerPolicy,
-  WorkbookHandle
-} from '@libraz/formulon-cell'
+import { mount, viewerPolicy, Workbook } from '@libraz/formulon-cell'
 import '@libraz/formulon-cell/styles.css'
 
-const workbook = await WorkbookHandle.loadBytes(reportBytes)
-const instance = await Spreadsheet.mount(host, {
+const workbook = await Workbook.load(reportBytes)
+const instance = await mount(host, {
   workbook,
   ui: {
     profile: 'embedded',
-    theme: 'paper',
     features: { clipboard: true, shortcuts: true }
   },
-  toolbar: false,
   policy: viewerPolicy(),
-  viewport: {
-    range: { sheet: 0, r0: 0, c0: 0, r1: 40, c1: 8 },
-    tabBoundary: 'stop'
-  },
+  viewport: { mode: 'fixed', range: 'A1:I41' },
   contextMenu: { mode: 'disabled' }
 })
 ```
@@ -61,68 +52,58 @@ const instance = await Spreadsheet.mount(host, {
 For a form, declare the input cells and guide Tab through them:
 
 ```ts
-import {
-  fixedFormPolicy,
-  Spreadsheet,
-  WorkbookHandle
-} from '@libraz/formulon-cell'
+import { fixedFormPolicy, mount, Workbook } from '@libraz/formulon-cell'
 
-const workbook = await WorkbookHandle.createDefault()
-const instance = await Spreadsheet.mount(host, {
+const workbook = await Workbook.createDefault()
+const instance = await mount(host, {
   workbook,
   ui: {
     profile: 'embedded',
     features: { clipboard: true, shortcuts: true }
   },
-  policy: fixedFormPolicy([
-    { sheet: 0, r0: 2, c0: 1, r1: 20, c1: 3 }
-  ]),
-  viewport: {
-    range: { sheet: 0, r0: 0, c0: 0, r1: 24, c1: 5 },
-    tabNavigation: 'editable',
-    tabBoundary: 'stop'
-  }
+  policy: fixedFormPolicy(['B3:D21']),
+  viewport: { mode: 'fixed', range: 'A1:F25', tabNavigation: 'editable' }
 })
 
-// Host-owned prefill or refresh. This is not a user editing command.
-instance.applyChanges([
-  { addr: { sheet: 0, row: 2, col: 1 }, input: 'Ada Lovelace' }
-])
+// Host-owned prefill through the facade. The policy does not gate it.
+workbook.sheet(0).setValue('B3', 'Ada Lovelace')
 ```
 
 `fixedFormPolicy()` accepts a range list, an `EditableCells` predicate, or an object containing `ranges` or `predicate`. The helper allows value entry, clearing, paste, and fill in the declared cells. Use an explicit `InteractionPolicy` when the form needs a different set of operations; [Options](/cell/options#interaction-policy) lists the fields and explains how a policy also limits the built-in UI.
 
 <CellEmbedDemo scenario="form" />
 
-## Host-owned updates and user commands
+## Host-owned updates and user commands {#host-owned-updates-and-user-commands}
 
-`instance.applyChanges()` is a trusted host update. It is useful for prefilled values, server refreshes, and imports that the host has authorized. It addresses the workbook, including cells outside the current viewport, and the default history mode resets user history after a successful update.
+Two write paths reach the same workbook, and they differ in who authorizes them.
 
-Use `instance.commands.execute()` for user cell edits that must follow the active interaction policy. Check each low-level helper's contract: direct store or workbook mutations require host authorization, while helpers routed through the interaction controller enforce its policy. The Mac ribbon actions for Goal Seek, Consolidate, and Subtotal authorize changes through the instance before applying them. If a host update should be recorded as an undoable operation, pass `history: 'record'` and handle a rejected `ChangeBatchResult`:
+The `Workbook` and `Sheet` facade (`instance.workbook.sheet(ref).setValue(...)`, `workbook.batch(fn)`, `Sheet.importCsv()`) is host code. Neither the interaction policy nor sheet protection gates it, so it suits prefilled values, server refreshes, and imports the host has already authorized. On a mounted workbook, a facade write lands in the instance's undo history, and `workbook.batch(fn)` makes several writes one operation with one recalculation.
+
+`instance.applyChanges(changes, { history })` writes the way a user edit does: the interaction policy and sheet protection decide the batch in every history mode, all or nothing. A refused change writes nothing and is reported in `rejections`; nothing throws for it. `history: 'record'` makes the batch one undo step, and `'reset'` clears the undo history afterwards. Each change names a cell as A1 text (sheet-qualified, or on `sheet`, the active sheet when omitted) or a `{ row, col }` address, and carries either `input` text or a `value` with an optional `formula`:
 
 ```ts
 const result = instance.applyChanges(
-  [{ addr: { sheet: 0, row: 4, col: 2 }, input: 'Approved' }],
-  { history: 'record', origin: 'server-refresh' }
+  [{ at: 'C5', input: 'Approved' }],
+  { history: 'record', origin: 'host:server-refresh' }
 )
 
-if (result.status === 'rejected') showUpdateError(result.rejected)
+if (result.status === 'refused') showUpdateError(result.rejections)
 ```
+
+`origin` is an interaction origin or any `host:`-prefixed label; it is reported on the `change` and `cell` events. `instance.importCsv(text, { at })` is the policy-checked counterpart of `Sheet.importCsv()`.
+
+To run a ribbon command from host UI, call `instance.commands.execute(id)`; it throws `policy-denied` or `protected` when the command may not run, and `instance.commands.can(id)` asks first. The Mac ribbon actions for Goal Seek, Consolidate, and Subtotal authorize their changes through the instance before applying them.
 
 ## Use case: host-owned toolbar and menu {#host-owned-toolbar}
 
 Start with a small UI profile and let the application own the surrounding controls:
 
 ```ts
-import {
-  presets,
-  Spreadsheet
-} from '@libraz/formulon-cell'
+import { mount } from '@libraz/formulon-cell'
 
-const instance = await Spreadsheet.mount(host, {
+const instance = await mount(host, {
   workbook,
-  features: presets.minimal(),
-  toolbar: false,
+  ui: { profile: 'minimal' },
   contextMenu: {
     mode: 'host',
     onOpen: ({ cell, selection, permission }) => {
@@ -140,7 +121,7 @@ const instance = await Spreadsheet.mount(host, {
 })
 ```
 
-The `host` context-menu mode suppresses the browser and built-in menu and hands the current cell, selection, and permission query to the application. A host menu can call a public command helper or open a host modal.
+The `host` context-menu mode suppresses the browser and built-in menu and hands the current cell, selection, and permission query to the application. A host menu can run a command with `instance.commands.execute()`, open a built-in dialog with `instance.dialogs.open()`, or open a host modal.
 
 For a built-in menu with one host action, use `mode: 'builtIn'` and a `transform` callback to change the current item snapshot:
 
@@ -164,12 +145,12 @@ Use `{ mode: 'disabled' }` when the host supplies another interaction surface or
 
 ## Runtime changes and lifecycle
 
-Every option above can change after mount without replacing the workbook, for example `instance.setPolicy(viewerPolicy())` when a user's role changes. The setters are listed in [Options](/cell/options#runtime-changes).
+Every option above can change after mount without replacing the workbook, for example `instance.update({ policy: viewerPolicy() })` when a user's role changes. [Options](/cell/options#runtime-changes) describes `update()`.
 
 Keep the instance and the workbook under the same view owner and dispose both when the view is removed:
 
 ```ts
-const instance = await Spreadsheet.mount(host, { workbook })
+const instance = await mount(host, { workbook })
 
 function closeView() {
   instance.dispose()
@@ -177,4 +158,4 @@ function closeView() {
 }
 ```
 
-For asynchronous mounts, keep the unmount path safe when initialization rejects. [Install](/cell/install#host-sizing) explains which workbook the instance disposes for you; React and Vue adapters dispose the instance with the component.
+For asynchronous mounts, pass a `signal` so a view that closes early cancels the mount; see [Install](/cell/install#errors-and-cancellation). [Install](/cell/install#host-sizing) explains which workbook the instance disposes for you; React and Vue adapters dispose the instance with the component.

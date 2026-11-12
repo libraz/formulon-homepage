@@ -21,10 +21,7 @@ description: formulon-cell のオーバーレイをネイティブダイアロ�
 ```
 
 ```ts
-import {
-  Spreadsheet,
-  WorkbookHandle
-} from '@libraz/formulon-cell'
+import { mount, type SpreadsheetInstance } from '@libraz/formulon-cell'
 import '@libraz/formulon-cell/styles.css'
 
 const dialog = document.querySelector<HTMLDialogElement>('#sheet-dialog')!
@@ -35,46 +32,27 @@ async function openSheet() {
   if (opening || dialog.open) return
   opening = true
   dialog.showModal()
-  let workbook: WorkbookHandle | undefined
-  let instance: Awaited<ReturnType<typeof Spreadsheet.mount>> | undefined
-  let mounting = false
-  let closed = false
-  const disposeWorkbook = () => {
-    const current = workbook
-    workbook = undefined
-    current?.dispose()
-  }
-  const onClose = () => {
-    closed = true
-    instance?.dispose()
-    instance = undefined
-    if (!mounting) disposeWorkbook()
-  }
-  dialog.addEventListener('close', onClose, { once: true })
+  const controller = new AbortController()
+  let instance: SpreadsheetInstance | undefined
+  dialog.addEventListener(
+    'close',
+    () => {
+      controller.abort()
+      instance?.dispose()
+      instance = undefined
+    },
+    { once: true }
+  )
 
   try {
-    const nextWorkbook = await WorkbookHandle.createDefault()
-    workbook = nextWorkbook
-    if (closed) {
-      disposeWorkbook()
-      return
-    }
-    mounting = true
-    instance = await Spreadsheet.mount(host, {
-      workbook: nextWorkbook,
+    // workbook を省略すると、インスタンスが作成し、インスタンスと一緒に破棄します。
+    instance = await mount(host, {
       ui: { profile: 'standard' },
-      overlays: { root: dialog }
+      overlays: { root: dialog },
+      signal: controller.signal
     })
-    mounting = false
-    if (closed || !dialog.open) {
-      instance.dispose()
-      instance = undefined
-      disposeWorkbook()
-    }
   } catch (error) {
-    mounting = false
-    disposeWorkbook()
-    if (!closed) {
+    if (!controller.signal.aborted) {
       dialog.close()
       showSpreadsheetError(error)
     }
@@ -95,7 +73,7 @@ document.querySelector('#open-sheet')!.addEventListener('click', () => {
 フレームワークのモーダルコンポーネントは、スプレッドシートと同じドキュメント内に残るモーダル表示要素を提供することが一般的です。要素を直接渡すか、モーダル要素が作り直される場合は、その要素を返す関数を渡します。
 
 ```ts
-const instance = await Spreadsheet.mount(sheetHost, {
+const instance = await mount(sheetHost, {
   workbook,
   overlays: {
     root: () => modalSurfaceElement
@@ -106,7 +84,7 @@ const instance = await Spreadsheet.mount(sheetHost, {
 モーダルが変わったときは配置先を更新します。
 
 ```ts
-instance.setOverlayOptions({ root: nextModalSurface })
+instance.update({ overlays: { root: nextModalSurface } })
 ```
 
 `root` はマウント先の `ownerDocument` に属する `HTMLElement` である必要があります。組み込みダイアログやメニューが開いている間は、オーバーレイの配置先を DOM に残します。
@@ -117,76 +95,73 @@ instance.setOverlayOptions({ root: nextModalSurface })
 
 ```ts
 await fullscreenSurface.requestFullscreen()
-instance.setOverlayOptions({ root: fullscreenSurface })
+instance.update({ overlays: { root: fullscreenSurface } })
 ```
 
 配置先を返す関数を使うと、境界の変化にも追従できます。
 
 ```ts
-instance.setOverlayOptions({
-  root: () => {
-    const current = document.fullscreenElement
-    return current instanceof HTMLElement ? current : fullscreenSurface
+instance.update({
+  overlays: {
+    root: () => {
+      const current = document.fullscreenElement
+      return current instanceof HTMLElement ? current : fullscreenSurface
+    }
   }
 })
 ```
 
-通常のページレイアウトへ戻り、既定のポータル配置を使う場合は `instance.setOverlayOptions(undefined)` を呼びます。
+通常のページレイアウトへ戻り、既定のポータル配置を使う場合は `instance.update({ overlays: null })` を呼びます。
 
 ## ホスト UI から組み込みダイアログを開く {#open-a-built-in-dialog-from-host-ui}
 
-マウントしたインスタンスには、組み込みダイアログを起動するメソッドがあります。ダイアログを持つ機能が無効な場合、起動メソッドは何もしません。
+`instance.dialogs` は、組み込みダイアログを ID で現在の選択範囲に対して開閉します。
 
 ```ts
 openFormatButton.addEventListener('click', () => {
-  instance.openFormatDialog('number')
+  instance.dialogs.open('format', { tab: 'number' })
 })
 
 findButton.addEventListener('click', () => {
-  instance.openFindReplace('find')
+  instance.dialogs.open('findReplace', { tab: 'find' })
 })
 
 commentButton.addEventListener('click', () => {
-  instance.openCommentDialog()
-})
-
-validationButton.addEventListener('click', () => {
-  instance.openDataValidationDialog()
+  instance.dialogs.open('comment')
 })
 
 namesButton.addEventListener('click', () => {
-  instance.openNamedRangeDialog()
+  if (instance.dialogs.canOpen('namedRange')) instance.dialogs.open('namedRange')
 })
 ```
 
-| 起動メソッド | 有効にする機能 |
-| --- | --- |
-| `openFormatDialog(tab?)`、`openDataValidationDialog()` | `formatDialog` |
-| `openFindReplace(tab?)`、`closeFindReplace()` | `findReplace` |
-| `openCommentDialog({ mode? })` | `commentDialog`（`ui.features.comments`） |
-| `openNamedRangeDialog()`、`openDefineNameDialog()` | `namedRanges` |
-| `openHyperlinkDialog()` | `hyperlink` |
-| `openConditionalDialog()` | `conditional`（`ui.features.conditionalFormatting`） |
-| `openPasteSpecial()`、`pasteSpecial(options)` | `pasteSpecial` |
-| `openPageSetup(tab?)` | `pageSetup` |
-| `openGoTo()`、`openGoToSpecial()` | `gotoSpecial` |
-| `openIterativeDialog()` | `iterative` |
-| `openFunctionArguments(name?, { category? })` | `fxDialog` |
-| `openQuickAnalysis()` | `quickAnalysis` |
-| `openChartSettings(tab?)` | `charts`。グラフが選択されていなければ `false` を返します。 |
-| `openWorkbookObjects()`、`openPivotFieldList(sheetIndex, pivotIndex)`、`openActivePivotFieldList()` | `workbookObjects` |
-| `openPivotTableDialog({ placement? })` | `pivotTableDialog`（`ui.features.pivotTable`） |
-| `openInsertCopiedCells()` | なし |
-| `openEvaluateFormulaDialog()`、`openExternalLinksDialog()`、`openCfRulesDialog()`、`openCellStylesGallery()`、`openFilterDropdown()` | なし |
+`open(id, options?)` は、ダイアログの機能が無効なら `feature-disabled` を、操作ポリシーやシートの保護が妨げるなら `policy-denied` または `protected` を送出します。判定は、同じダイアログを開くリボンのコマンドと同じ基準です。`canOpen(id)` で事前に確かめられ、`close(id)` はダイアログを閉じます（開いていなければ何もしません）。
 
-`openPivotFieldList(sheetIndex, pivotIndex)` は指定したピボットテーブルのフィールド一覧を開きます。`openActivePivotFieldList()` はアクティブセルの位置にあるピボットテーブルを探し、見つからない場合は `false` を返します。
+| ダイアログ ID | オプション | 有効にする機能 |
+| --- | --- | --- |
+| `format`、`dataValidation` | `format`: `{ tab? }`。`number`、`align`、`font`、`border`、`fill`、`protection`、`more` のいずれか | `formatDialog` |
+| `findReplace` | `{ tab? }`: `find` または `replace` | `findReplace` |
+| `comment` | `{ mode? }`: `note` または `thread` | `commentDialog`（`ui.features.comments`） |
+| `namedRange`、`defineName` | なし | `namedRanges` |
+| `hyperlink` | なし | `hyperlink` |
+| `conditional` | 条件付き書式ダイアログのオプション | `conditional`（`ui.features.conditionalFormatting`） |
+| `pasteSpecial` | 形式を選択して貼り付けのオプション | `pasteSpecial` |
+| `pageSetup` | `{ tab? }`: `page`、`margins`、`headerFooter`、`sheet` のいずれか | `pageSetup` |
+| `goTo`、`goToSpecial` | なし | `gotoSpecial` |
+| `iterative` | なし | `iterative` |
+| `functionArguments` | `{ name?, category? }` | `fxDialog` |
+| `quickAnalysis` | なし | `quickAnalysis` |
+| `chartSettings` | `{ tab? }`: `elements`、`styles`、`filters` のいずれか。グラフが選択されていなければ何もしません。 | `charts` |
+| `workbookObjects`、`pivotFieldList`、`activePivotFieldList`、`pivotFieldSettings`、`pivotOptions` | `pivotFieldList` と `pivotOptions`: `{ sheet?, pivotIndex? }` | `workbookObjects` |
+| `pivotTable` | `{ placement? }`: `new` または `existing` | `pivotTableDialog`（`ui.features.pivotTable`） |
+| `spelling`、`autoCorrect`、`insertCopiedCells`、`evaluateFormula`、`externalLinks`、`cfRules`、`cellStylesGallery`、`filterDropdown`、`watchWindow`、`accessibilityChecker` | `filterDropdown`: `{ range?, col? }` | なし |
 
-操作ポリシーが有効な間は、対応する機能が無効になるため、ほとんどの起動メソッドは動作しません。詳しくは [オプション](/ja/cell/options#operation-policy) を参照してください。Mac リボンからは、ゴール シーク、統合、小計、スパークライン、スライサー、ブック統計も開けます。ホスト側のツールバーから呼ぶためのコマンド ID は [プラットフォームと Mac UI](/ja/cell/platform#mac-ribbon-dialogs) にあります。
+`sheet` と `pivotIndex` を指定した `pivotFieldList` はそのピボットテーブルのフィールド一覧を開きます。指定しない場合と `activePivotFieldList` は、アクティブセルの位置にあるピボットテーブルを探します。Mac リボンからは、ゴール シーク、統合、小計、スパークライン、スライサー、ブック統計も開けます。`instance.commands.execute()` に渡すコマンド ID は [プラットフォームと Mac UI](/ja/cell/platform#mac-ribbon-dialogs) にあります。
 
-対応する機能が無効な場合は、プロファイルまたは機能フラグで有効にします。
+対応する機能が無効な場合は、プロファイルまたは `ui.features` のスイッチで有効にします。
 
 ```ts
-const instance = await Spreadsheet.mount(host, {
+const instance = await mount(host, {
   workbook,
   ui: {
     profile: 'embedded',
@@ -198,18 +173,18 @@ const instance = await Spreadsheet.mount(host, {
 })
 ```
 
-ホスト側で作るダイアログにも同じオーバーレイの配置先を使えます。コンテキストメニューの `action`、ツールバーのコールバック、アプリケーションのコマンドから開き、周囲のビューが閉じるときにスプレッドシートのインスタンスを破棄します。
+ホスト側で作るダイアログにも同じオーバーレイの配置先を使えます。コンテキストメニューの `action`、リボンのフック、アプリケーションのコマンドから開き、周囲のビューが閉じるときにスプレッドシートのインスタンスを破棄します。
 
-`extensions` でダイアログを置き換えても、ほとんどの起動メソッドは組み込みのダイアログを対象にします。例外と、置き換えたダイアログの開き方は [拡張](/ja/cell/extensions#replace-a-built-in-surface) を参照してください。
+`extensions` でダイアログを置き換えても、ほとんどの ID で `dialogs.open()` は組み込みのダイアログを対象にします。例外と、置き換えたダイアログの開き方は [拡張](/ja/cell/extensions#replace-a-built-in-surface) を参照してください。
 
 ## ダイアログの動作 {#dialog-behavior}
 
 ワークブックのデータに影響する組み込みダイアログの動作です。
 
-- **名前の管理**（`openNamedRangeDialog()`）: 名前には日本語などの ASCII 以外の文字を使えます。セル参照、`TRUE` / `FALSE`、句読点の判定の前に、全角 ASCII は半角へ揃えられます。新規作成では、同じスコープに既にある名前を拒否し、無効な名前と重複した名前で別のメッセージを出します。編集での名前の変更は 1 回の Undo で戻り、編集中はスコープを変更できません。新規作成には、選択範囲が絶対参照のシート参照として入力されます。`openDefineNameDialog()` は新規作成だけを開きます。名前ボックスはシート名付きの参照と複数領域の参照を受け付け、数式のオートコンプリートは関数と並べて定義名とテーブル名を候補にします。
-- **ジャンプ**（`openGoTo()`）: 範囲名と直近 4 回のジャンプ先を一覧にし、名前、シート名付きの参照、複数領域の参照を受け付けます。「セル選択」ボタンから選択オプションを開けます。
-- **選択オプション**（`openGoToSpecial()`）: アクティブセル領域、アクティブな配列、行内容の相違セル、列内容の相違セル、参照元、参照先、最後のセル、可視セル、条件付き書式と入力規則の「すべて」/「同じ」の選択など、デスクトップ版と同じ項目を備えます。単一セルを選択している場合は使用範囲を、複数セルを選択している場合はその内側だけを検索します。一致したセルは長方形にまとめられます。一致がない場合や 100,000 セルを超える場合は警告を表示し、選択は変わりません。リボンのクイック操作も同じ検索を使います。
+- **名前の管理**（`dialogs.open('namedRange')`）: 名前には日本語などの ASCII 以外の文字を使えます。セル参照、`TRUE` / `FALSE`、句読点の判定の前に、全角 ASCII は半角へ揃えられます。新規作成では、同じスコープに既にある名前を拒否し、無効な名前と重複した名前で別のメッセージを出します。編集での名前の変更は 1 回の Undo で戻り、編集中はスコープを変更できません。新規作成には、選択範囲が絶対参照のシート参照として入力されます。`dialogs.open('defineName')` は新規作成だけを開きます。名前ボックスはシート名付きの参照と複数領域の参照を受け付け、数式のオートコンプリートは関数と並べて定義名とテーブル名を候補にします。
+- **ジャンプ**（`dialogs.open('goTo')`）: 範囲名と直近 4 回のジャンプ先を一覧にし、名前、シート名付きの参照、複数領域の参照を受け付けます。「セル選択」ボタンから選択オプションを開けます。
+- **選択オプション**（`dialogs.open('goToSpecial')`）: アクティブセル領域、アクティブな配列、行内容の相違セル、列内容の相違セル、参照元、参照先、最後のセル、可視セル、条件付き書式と入力規則の「すべて」/「同じ」の選択など、デスクトップ版と同じ項目を備えます。単一セルを選択している場合は使用範囲を、複数セルを選択している場合はその内側だけを検索します。一致したセルは長方形にまとめられます。一致がない場合や 100,000 セルを超える場合は警告を表示し、選択は変わりません。リボンのクイック操作も同じ検索を使います。
 - **ふりがなの設定**: 両方のリボンのホームタブにあるフォントグループから開きます。ふりがなの文字種（ひらがな、全角カタカナ、半角カタカナ）と配置（左揃え、中央揃え、均等割り付け）はセルごとにワークブックへ保存され、指定のないセルは全角カタカナの左揃えです。ふりがなの表示と、そのための行の高さの確保は、「ふりがなの表示」がオンのセルだけで行われます。
 - **ピボットテーブル**: 既存のレポートを保存された定義（フィールド、順序、データフィールド、表示形式、アイテムの表示、総計）から編集でき、レポート全体の削除は 1 回の Undo で戻ります。「行ラベル」や「総計」などの見出しは UI の言語に従い、レポート上への入力、貼り付け、クリア、削除は拒否されます。レポートのセルを右クリックすると、ピボットテーブル用のメニューが開きます。新しいワークシートへのレポート作成は 1 回の Undo です。
-- **範囲の編集を許可**（校閲 → 保護）: 保護したシートでも編集できる範囲を管理します。マネージャーはシートが保護されている間は使えず、その場合 `addAllowedEditRange()` は `null` を返します。パスワードを設定した範囲は、貼り付け、フィル、クリア、並べ替え、検索と置換、書式コマンド、セルの結合、コメント、数式バーなど、その範囲へ書き込み得るすべての編集経路で、セッションごとに 1 回パスワードを確認します。許可範囲の外にあるロック済みセルにも触れる編集は、確認の前に拒否されます。
-- **計算方法の設定**（`openIterativeDialog()`、機能 `iterative`）: 計算モード、反復計算、R1C1 参照形式、表示桁数で計算、1904 年から計算、保存前の再計算を設定します。これらの設定はワークブックに保存されます。
+- **範囲の編集を許可**（校閲 → 保護）: 保護したシートでも編集できる範囲を管理します。マネージャーはシートが保護されている間は使えません。パスワードを設定した範囲は、貼り付け、フィル、クリア、並べ替え、検索と置換、書式コマンド、セルの結合、コメント、数式バーなど、その範囲へ書き込み得るすべての編集経路で、セッションごとに 1 回パスワードを確認します。許可範囲の外にあるロック済みセルにも触れる編集は、確認の前に拒否されます。
+- **計算方法の設定**（`dialogs.open('iterative')`、機能 `iterative`）: 計算モード、反復計算、R1C1 参照形式、表示桁数で計算、1904 年から計算、保存前の再計算を設定します。これらの設定はワークブックに保存されます。

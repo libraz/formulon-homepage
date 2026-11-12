@@ -11,7 +11,7 @@ description: Embed an Excel-like spreadsheet UI in a browser application.
 formulon-cell targets desktop-spreadsheet behavior, but it is still beta. Basic workbook workflows work; dialogs, detailed control behavior, keyboard interaction, and accessibility are not yet guaranteed to match a desktop spreadsheet, and bugs may remain. Treat it as an integration surface to evaluate, not as a drop-in replacement or a finished end-user product.
 :::
 
-The current release is `0.14.0`. Install the core and adapter packages at the same version; the release depends on `@libraz/formulon` and requires Node.js 22 or later. See [Install](/cell/install) for the commands and a first mount.
+Install the core and adapter packages at the same version. The packages depend on `@libraz/formulon` and require Node.js 22 or later. See [Install](/cell/install) for the commands and a first mount.
 
 ## Packages
 
@@ -21,7 +21,7 @@ The current release is `0.14.0`. Install the core and adapter packages at the sa
 | `@libraz/formulon-cell-react` | The host application uses React 18 or later. |
 | `@libraz/formulon-cell-vue` | The host application uses Vue 3.3 or later. |
 
-The adapters install the core package as a dependency. They re-export its types and the common runtime helpers (`WorkbookHandle`, `presets`, the policy helpers, extension factories); lower-level command helpers such as `exportCSV()` are imported from `@libraz/formulon-cell`.
+The adapters install the core package as a dependency and export only their components, hooks, and composables. `Workbook`, the policy helpers, and the types are imported from `@libraz/formulon-cell`, ribbon pieces from `@libraz/formulon-cell/toolbar`, and extension factories from `@libraz/formulon-cell/extensions`.
 
 ## Choose a starting point
 
@@ -32,24 +32,22 @@ The three demos below configure the same grid differently. The UI controls, the 
 Use the embedded UI profile with `viewerPolicy()` when the application displays a workbook and lets readers select or copy cells:
 
 ```ts
-import { Spreadsheet, viewerPolicy, WorkbookHandle } from '@libraz/formulon-cell'
+import { mount, viewerPolicy, Workbook } from '@libraz/formulon-cell'
 import '@libraz/formulon-cell/styles.css'
 
-const workbook = await WorkbookHandle.loadBytes(reportBytes)
-const instance = await Spreadsheet.mount(host, {
+const workbook = await Workbook.load(reportBytes)
+const instance = await mount(host, {
   workbook,
   ui: {
     profile: 'embedded',
-    theme: 'paper',
     features: { clipboard: true, shortcuts: true }
   },
-  toolbar: false,
   policy: viewerPolicy(),
   contextMenu: { mode: 'disabled' }
 })
 ```
 
-Add a `viewport.range` when the page shows one bounded report area. The range uses zero-based, inclusive row and column coordinates; see [Options](/cell/options).
+Add a fixed `viewport` when the page shows one bounded report area, such as `{ mode: 'fixed', range: 'A1:I41' }`; see [Options](/cell/options#viewport).
 
 <CellEmbedDemo scenario="viewer" />
 
@@ -58,30 +56,24 @@ Add a `viewport.range` when the page shows one bounded report area. The range us
 Use `fixedFormPolicy()` when an application pre-fills a sheet and accepts values only in declared cells:
 
 ```ts
-const instance = await Spreadsheet.mount(host, {
+const instance = await mount(host, {
   workbook,
   ui: {
     profile: 'embedded',
     features: { clipboard: true, shortcuts: true }
   },
-  policy: fixedFormPolicy([
-    { sheet: 0, r0: 2, c0: 1, r1: 20, c1: 3 }
-  ]),
-  viewport: {
-    range: { sheet: 0, r0: 0, c0: 0, r1: 24, c1: 5 },
-    tabNavigation: 'editable',
-    tabBoundary: 'stop'
-  }
+  policy: fixedFormPolicy(['B3:D21']),
+  viewport: { mode: 'fixed', range: 'A1:F25', tabNavigation: 'editable' }
 })
 ```
 
-The host can fill initial values with `instance.applyChanges()` and keep user editing under the policy. See [Embedding](/cell/embedding) for the distinction between host updates and user-facing commands.
+The host fills initial values through the `Workbook` and `Sheet` facade, which the policy does not gate, while user editing stays under the policy. See [Embedding](/cell/embedding#host-owned-updates-and-user-commands) for the distinction between host writes and policy-checked changes.
 
 <CellEmbedDemo scenario="form" />
 
 ### Application-owned controls
 
-Use `presets.minimal()` or the `embedded` profile when the surrounding application already has its own toolbar and menus. The host can add a context menu, call a command helper, or open a built-in dialog from an application button; see [Embedding](/cell/embedding#host-owned-toolbar).
+Use the `minimal` or `embedded` profile when the surrounding application already has its own toolbar and menus. The host can add a context menu, run a command, or open a built-in dialog from an application button; see [Embedding](/cell/embedding#host-owned-toolbar).
 
 <CellEmbedDemo scenario="profiles" />
 
@@ -94,9 +86,9 @@ Use `presets.minimal()` or the `embedded` profile when the surrounding applicati
 - [Language switching](/cell/language-switching) — coordinate UI dictionaries, workbook profiles, formula text, and host controls.
 - [Embedding](/cell/embedding) — viewer, form, host-owned controls, and host-owned updates.
 - [Modals and dialogs](/cell/modals) — overlay placement and direct dialog entry points.
-- [Ribbon toolbar](/cell/toolbar) — the inline or separate ribbon, tab sets, dropdown handlers, and commands.
+- [Ribbon toolbar](/cell/toolbar) — the inline or separate ribbon, tab sets, host hooks, and commands.
 - [Charts](/cell/charts) — create charts, map workbook cells to series, and configure supported settings.
-- [Custom cells and host functions](/cell/custom-cells) — display formatters and host functions for autocomplete.
+- [Custom cells and formula hints](/cell/custom-cells) — display formatters and the names autocomplete offers.
 - [Framework adapters](/cell/frameworks) — React and Vue component usage.
 - [Hooks and composables](/cell/hooks) — host controls that follow selection, edits, and locale.
 - [API surface](/cell/api) — public exports and events.

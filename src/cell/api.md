@@ -5,223 +5,196 @@ description: Choose the package entry point, mount a spreadsheet, and connect th
 
 # API surface
 
-Most applications use three pieces from `@libraz/formulon-cell`: `WorkbookHandle` for file and workbook data, `Spreadsheet.mount()` for the UI, and the returned `SpreadsheetInstance` for host actions. React and Vue re-export the same core types and add framework components.
+Most applications use three pieces from `@libraz/formulon-cell`: `Workbook` for file and workbook data, `mount()` for the UI, and the `SpreadsheetInstance` it resolves with for host actions. React and Vue add framework components and hooks over the same instance.
 
 ## Import map
 
 | Need | Import |
 | --- | --- |
-| Mount the vanilla DOM component | `@libraz/formulon-cell` → `Spreadsheet` |
-| Load or save workbook data | `@libraz/formulon-cell` → `WorkbookHandle` |
-| Select a UI profile or platform | `@libraz/formulon-cell` → `presets`, `resolveSpreadsheetUiOptions`, `resolveSpreadsheetPlatform` |
-| Mount a separate ribbon or read its model | `@libraz/formulon-cell` → `Spreadsheet.mountToolbar`, `buildRibbonModel`, `RibbonProfile`; see [Ribbon toolbar](/cell/toolbar) |
+| Mount the vanilla DOM component | `@libraz/formulon-cell` → `mount` |
+| Load, edit, or save workbook data | `@libraz/formulon-cell` → `Workbook`, `Sheet`, `SAVE_FORMATS` |
+| Resolve a platform | `@libraz/formulon-cell` → `resolveSpreadsheetPlatform` |
+| Read what a UI profile turns on | `@libraz/formulon-cell/extensions` → `resolveSpreadsheetUiOptions`, `isFeatureDefaultOff` |
+| Mount a ribbon or read its model | `@libraz/formulon-cell/toolbar` → `ribbon`, `mountToolbar`, `buildRibbonModel`; see [Ribbon toolbar](/cell/toolbar) |
 | Restrict a viewer or form | `@libraz/formulon-cell` → `viewerPolicy`, `fixedFormPolicy` |
-| Add or replace optional UI | `@libraz/formulon-cell` or `@libraz/formulon-cell/extensions` → extension factories and `Extension` types |
+| Add or replace optional UI | `@libraz/formulon-cell/extensions` → extension factories and the `Extension` types |
+| Tell a formulon-cell refusal from other errors | `@libraz/formulon-cell` → `spreadsheetFailureOf` |
 | Load one locale dictionary | `@libraz/formulon-cell/i18n/en` (also `ja`, `de`, `fr`, `zh`, `ko`, `th`) |
 | Lay out chart drawing elements without a spreadsheet | `@libraz/formulon-cell/charts` → `layoutChart`; see [Charts](#charts) |
 | React component and hooks | `@libraz/formulon-cell-react` |
 | Vue component and composables | `@libraz/formulon-cell-vue` |
 | Styles | `@libraz/formulon-cell/styles.css` (grid, dialogs, ribbon, all themes) |
 
-The root entry point also exports the command helpers and public types these pages document, along with the types their signatures refer to. It does not export internal modules or re-export the engine's types; import those from `@libraz/formulon`, listed as a direct dependency at the engine version the cell release uses. Keep the generated type declarations beside the version you install for the complete symbol list; this page explains how the main pieces fit together.
+The root entry point exports `mount`, the `Workbook` facade, the policy helpers, and the types their signatures use. It does not export internal modules or re-export the engine's types; import those from `@libraz/formulon`, listed as a direct dependency at the engine version the cell release uses. Keep the generated type declarations beside the version you install for the complete symbol list; this page explains how the main pieces fit together.
 
-## WorkbookHandle
+## Workbook {#workbook}
 
-`WorkbookHandle` is the object shared by the file layer and the spreadsheet UI.
+`Workbook` is the object shared by the file layer and the spreadsheet UI.
 
 ```ts
-import { WorkbookHandle, Spreadsheet } from '@libraz/formulon-cell'
+import { mount, Workbook } from '@libraz/formulon-cell'
 
-const workbook = await WorkbookHandle.createDefault()
-const instance = await Spreadsheet.mount(host, { workbook })
+const workbook = await Workbook.createDefault()
+const instance = await mount(host, { workbook })
 
-const bytes = instance.workbook.save()
-const loaded = await WorkbookHandle.loadBytes(new Uint8Array(fileBytes))
-await instance.setWorkbook(loaded)
+const { bytes } = instance.workbook.save()
+const loaded = await Workbook.load(new Uint8Array(fileBytes))
+instance.update({ workbook: loaded })
 workbook.dispose()
 
 function closeView() {
   instance.dispose()
+  loaded.dispose()
 }
 ```
 
-Use `createDefault()` for a new workbook and `loadBytes()` for `.xlsx` bytes obtained from a file or an API. Pass the handle to `Spreadsheet.mount()` when the host must prepare or load data first. `save()` returns `.xlsx` bytes for the host to download or upload; [Host integration](/cell/host-integration#saved-state) lists what the file keeps and how to read load and save loss reports or write `.xlsb`. `createDefault({ locale, platform })` creates a workbook with the defaults of the `default` or `mac` platform; see [Platform and Mac UI](/cell/platform#sheet-geometry). Wrap a multi-cell write in `workbook.withBatchedRecalc(() => { … })` to recalculate once at the end instead of after every cell. [Install](/cell/install#host-sizing) explains which handles the instance disposes.
+Use `Workbook.createDefault()` for a new workbook and `Workbook.load()` for `.xlsx` or `.xlsb` bytes obtained from a file or an API. Pass the workbook to `mount()` when the host must prepare or load data first. `save()` returns `{ bytes, format, losses }`, written in the format the workbook was loaded from unless `format` says otherwise; [Host integration](/cell/host-integration#saved-state) lists what the file keeps, how to read load and save losses, and how to write `.xlsb`. `createDefault({ locale, platform })` creates a workbook with the defaults of the `default` or `mac` platform; see [Platform and Mac UI](/cell/platform#sheet-geometry).
+
+`workbook.sheet(ref)` returns a `Sheet` by position, name, or facade; its cell members take A1 text, as in `sheet.setValue('B4', 100)` and `sheet.getValue('B4')`, and are the engine's `Sheet` members of the same name. Wrap a multi-cell write in `workbook.batch(() => { … })` to recalculate once and record one undo step instead of one per cell. `workbook.on('change', listener)` reports the cells and other parts each operation changed. [Install](/cell/install#host-sizing) explains which workbook the instance disposes.
 
 ## Mounting and the live instance
 
 ```ts
-import { Spreadsheet, presets } from '@libraz/formulon-cell'
+import { mount } from '@libraz/formulon-cell'
 
-const instance = await Spreadsheet.mount(host, {
+const instance = await mount(host, {
   ui: {
     profile: 'standard',
-    theme: 'paper',
     features: { comments: true },
   },
   locale: 'en',
 })
 
-instance.setTheme('ink')
-instance.openFindReplace('find')
+instance.update({ theme: 'ink' })
+instance.dialogs.open('findReplace', { tab: 'find' })
 instance.dispose()
 ```
 
-The host element is taken over by the mount. Give it a height in the surrounding layout and import `@libraz/formulon-cell/styles.css`. The mount options cover UI profile, feature switches, policies, viewport bounds, context menus, overlay roots, locale, extensions, toolbar, and host callbacks. The [Embedding guide](/cell/embedding) shows those choices in application-shaped examples.
+The host element's children are replaced by the mount. Give it a height in the surrounding layout and import `@libraz/formulon-cell/styles.css`. The options cover the UI profile and feature switches, policies, the viewport, context menus, overlay roots, locale, extensions, the ribbon, and host providers; [Options](/cell/options) lists them, and the [Embedding guide](/cell/embedding) shows them in application-shaped examples.
 
-The returned `SpreadsheetInstance` is the main host API:
+The `SpreadsheetInstance` is the main host API:
 
 | Member | Use it for |
 | --- | --- |
-| `workbook`, `setWorkbook()` | Read, modify, recalculate, or save workbook data; swap in another workbook. |
-| `applyChanges()` | Apply a trusted batch from a server, import, or form. |
-| `commands` | Run policy-checked user edits (`execute()`), ask `canExecute()`, and `subscribe()` to every batch result, including rejections. |
-| `undo()`, `redo()`, `history` | Drive the undo stack from host buttons. Both methods return `false` when no step was applied. |
-| `recalc()` | Recalculate the workbook and repaint. |
-| `setPolicy()`, `setViewportOptions()`, `setContextMenu()`, `setOverlayOptions()`, `setUi()`, `setFeatures()`, `setExtensions()`, `setToolbar()`, `setTheme()` | Change mount options after mount; see [Options](/cell/options#runtime-changes). |
-| `locale`, `setLocale()`, `i18n` | Read or change the UI locale and Excel profile; register and extend dictionaries. `setLocale()` returns `false` when the change is rolled back. |
-| `open…Dialog()`, `openFindReplace()`, `openFormatDialog()`, `openPageSetup()`, … | Open a built-in dialog from host UI; see [Modals and dialogs](/cell/modals#open-a-built-in-dialog-from-host-ui). |
-| `openChartSettings(tab?)` | Open the settings of the selected chart; returns `false` when no chart is selected. |
-| `followActiveHyperlink()` | Follow the hyperlink on the active cell as Ctrl/Cmd+click does; returns `false` when there is none. |
-| `openWatchWindow()`, `closeWatchWindow()`, `toggleWatchWindow()` | Show the Watch Window panel. |
-| `tracePrecedents()`, `traceDependents()`, `clearTraces()` | Draw or clear formula trace arrows from the active cell. The trace methods return the count of arrows added. |
-| `setSheetProtected()`, `toggleSheetProtection()`, `isSheetProtected()` | Protect the active sheet, optionally with a password and permission set. |
-| `addSlicer()`, `removeSlicer()` | Add a slicer for a table column. Requires the opt-in `slicer` feature. |
-| `print()`, `captureScreenClip()`, `setUploadStatus()`, `setMacroRecording()` | Host-facing print, capture, and status actions; see [Host integration](/cell/host-integration). |
-| `formula`, `cells` | Host function registry and custom cell formatters; see [Custom cells and host functions](/cell/custom-cells). |
-| `toolbar`, `features`, `use()`, `remove()` | The mounted ribbon (see [Ribbon toolbar](/cell/toolbar#toolbarinstance)), extension handles, and extension registration. |
-| `store` | Per-instance reactive state (selection, layout, cells). |
-| `on()`, `off()` | Subscribe to named events. |
-| `dispose()` | Release the mounted UI and event subscriptions. |
+| `host`, `workbook`, `options` | The mounted element, the workbook shown, and the current effective options. |
+| `update(patch)` | Change any option except `seed` and `signal`; see [Options](/cell/options#runtime-changes). |
+| `applyChanges(changes, { history })` | Write cells as a user edit would: decided by the policy and sheet protection, all or nothing. |
+| `importCsv(text, { at })` | Import CSV as the user's import does, decided by the policy, one undo step. |
+| `selection` | `get()` the current selection, `set(ref)` or `extend(ref)` it with A1 text, and `on('change')`. |
+| `viewport` | `scrollTo(ref)`, the active sheet's `zoomPercent`, and the current `options`. |
+| `history` | `undo()`, `redo()`, `repeat()` (F4), `clear()`, the `canUndo` / `canRedo` / `canRepeat` flags, and `on('change')`. Facade writes on the workbook land here too. |
+| `commands` | `execute(id)` a ribbon or cell command, and `can(id)` or `can(intent)` to ask whether it, a selection, a copy, or an edit would be allowed. |
+| `dialogs` | `open(id, options?)`, `close(id)`, and `canOpen(id)` for the built-in dialogs; see [Modals and dialogs](/cell/modals#open-a-built-in-dialog-from-host-ui). |
+| `audit` | `tracePrecedents(at)`, `traceDependents(at)`, `clear()`, and `list()` for formula trace arrows. |
+| `watches` | The Watch Window's cells: `add`, `remove`, `has`, `list`, `clear`, and `on('change')`. Watches are a view of the spreadsheet and are not saved. |
+| `extensions` | `add(extension)`, `remove(id)`, `get(id)`, and `list()`; see [Extensions](/cell/extensions). |
+| `i18n` | The UI `locale` and `strings`, `override(locale, strings)`, and `on('change')`; see [Internationalization](/cell/i18n). |
+| `cells`, `formulaHints` | Display formatters and the names autocomplete offers; see [Custom cells and formula hints](/cell/custom-cells). |
+| `clipboard`, `formatPainter`, `borderDraw` | The copy and paste, Format Painter, and Draw Borders handles; `null` when the matching feature is off. |
+| `toolbar` | The ribbon `update({ toolbar: ribbon() })` placed above the grid, or `null`; see [Ribbon toolbar](/cell/toolbar#toolbarinstance). |
+| `measureColumnWidths(range)`, `measureRowHeights(range)` | Fitted sizes of the columns or rows of an A1 range, in pixels, without resizing the sheet. |
+| `print(mode?)`, `printDocument()`, `refreshPrinterProfiles()`, `captureScreenClip()` | Host-facing print and capture actions; see [Host integration](/cell/host-integration). |
+| `on(event, listener)` | Subscribe to instance events; the returned function unsubscribes. |
+| `disposed`, `dispose()` | Release the mounted UI; after `dispose()` every other member throws `disposed`. The instance also implements `Symbol.dispose`. |
 
-## Presets and extensions {#extensions}
+A refused call throws a `FormulonError`; `spreadsheetFailureOf(error)` returns its kind: `feature-disabled` when the feature the call needs is off, `policy-denied` or `protected` when the policy or protection blocks it, `limit-exceeded`, `workbook-in-use`, or `disposed`.
 
-`presets.minimal()`, `presets.standard()`, and `presets.full()` return `FeatureFlags` objects for the top-level `features` option; the `minimal`, `standard`, and `full` UI profiles use the same sets. [Options](/cell/options#ui-profile-and-feature-switches) lists what each one turns on and how `ui.features` and `features` combine. [Extensions](/cell/extensions) covers the factories, custom extensions, and replacing a built-in.
+## Extensions {#extensions}
 
-## Host functions {#host-functions}
-
-The `functions` and `seed` mount options and the `instance.formula` registry are covered in [Custom cells and host functions](/cell/custom-cells#host-functions).
+`ui.profile` chooses the starting set of built-in features and `ui.features` switches individual ones; [Options](/cell/options#ui-profile-and-feature-switches) lists what each profile turns on. [Extensions](/cell/extensions) covers the factories, custom extensions, and replacing a built-in.
 
 ## Events
 
-`instance.on(name, handler)` returns an unsubscribe function. The event payloads are typed in TypeScript.
+`instance.on(name, listener)` returns an unsubscribe function. The event payloads are typed in TypeScript.
 
 | Event | Payload | Use it for |
 | --- | --- | --- |
-| `changeBatch` | `ChangeBatchResult`: `status`, `applied`, `rejected`, `revision` | React to an applied cell batch. Rejected user edits reach `instance.commands.subscribe()` instead. |
-| `cellChange` | `{ addr, value, formula }` | Mirror a changed value or formula. |
-| `selectionChange` | `{ active, anchor, range }` | Update an inspector or host command state. |
-| `workbookChange` | `{ workbook }` | React to a workbook replacement. |
-| `localeChange` | `{ locale, strings }` | Persist a locale selection. |
-| `themeChange` | `{ theme }` | Persist or coordinate a theme selection. |
-| `recalc` | `{ dirty }`: `sheet:row:col` keys of the cells edited since the previous pass | Refresh host content that depends on calculated cells. Recomputed dependents are not listed. |
+| `change` | `ChangeBatchResult` (`status`, `applied`, `rejections`, `range`) plus `origin` | React to an applied batch of user edits or `applyChanges()` writes. A refused `applyChanges()` call reports its refusal in the returned result instead. Facade writes are reported by `workbook.on('change')`. |
+| `cell` | `{ sheet, at, value, origin }` | Mirror one changed value. |
+| `workbook` | `{ workbook }` | React to a workbook swap. |
+| `recalc` | `{ cells }`: the writes the recalculation answered | Refresh host content that depends on calculated cells. Recomputed dependents are not listed. |
+| `update` | `{ keys, source }` | Persist an option the API or the user changed; `source` is `'api'` or `'user'`. |
+| `error` | `{ error, source }` | Report a failure no call could throw: `'extension'`, `'host'`, `'engine'`, or `'workbook'`. |
+
+Selection and language changes have their own subscriptions:
 
 ```ts
-const unsubscribe = instance.on('selectionChange', ({ active, range }) => {
-  inspector.show({ active, range })
+const offSelection = instance.selection.on('change', ({ sheet, active, ranges }) => {
+  inspector.show({ sheet, active, ranges })
 })
+const offLocale = instance.i18n.on('change', ({ locale }) => savePreference(locale))
 
-unsubscribe()
+offSelection()
+offLocale()
 ```
 
-The `selectionChange` event contains `active`, `anchor`, and the primary `range`. It does not include disjoint ranges. Framework `useSelection()` / `useSpreadsheet()` subscriptions and `instance.store.getState().selection.extraRanges` expose the additional ranges to host panels.
+The selection state carries the active sheet index, the `active` cell, the `range` it is in, and every selected range in `ranges`, the active one first. Ranges are `CellRect` objects (`firstRow`, `firstCol`, `lastRow`, `lastCol`).
 
 For save flows and trusted updates, see [Host integration](/cell/host-integration).
 
-## Command helpers
+## Commands and dialogs {#commands}
 
-The root package exports focused helpers for applications that provide their own buttons or dialogs. Common groups include formatting, clipboard and CSV/TSV, find and replace, comments, hyperlinks, validation, filters, tables (including Table Design: `renameActiveTable()`, `toggleTableOption()`, `setTableColumnFunction()`), sheet views, page setup, charts (including Chart Design and chart copy, paste, and duplicate), shapes and pictures (including shape fill and outline), slicers, phonetic settings, Go To Special, and protection (including allowed edit ranges and password checks). Each helper works with the instance store or workbook state described by its type signature.
+`instance.commands.execute(id)` runs a ribbon command, or a cell command such as `openHyperlink`, on the current selection. It throws `policy-denied` or `protected` when the command may not run; `commands.can(id)` answers first. `commands.can()` also takes an intent: `{ kind: 'select' }`, `{ kind: 'copy' }`, or `{ kind: 'edit', operation, sheet?, at }`, decided as `applyChanges()` decides a batch over the same cells. The answer follows the policy, the protection, and the selection, so ask again after an `update`, a `change`, or a selection change. `buildRibbonModel()` from `@libraz/formulon-cell/toolbar` lists the command IDs; see [Ribbon toolbar](/cell/toolbar#tabs-and-display).
 
-Use an instance method when the action opens one of the built-in dialogs, for example `openFormatDialog()` or `openPageSetup()`. Use a command helper when the host owns the surrounding control and wants to supply its own UI. On Mac, `openFunctionArguments(seedName?, { category })` opens the nonmodal picker; `category` is ignored when a seed function name is supplied.
+Use `instance.dialogs.open(id, options?)` when the action opens one of the built-in dialogs, for example `'format'` or `'pageSetup'`. On Mac, `dialogs.open('functionArguments', { name?, category? })` opens the nonmodal picker; `category` is ignored when `name` names a function.
 
 ```ts
-instance.openFunctionArguments()
-instance.openFunctionArguments(undefined, { category: 'math' })
-instance.openFunctionArguments('SUM', { category: 'text' }) // category is ignored
+instance.dialogs.open('functionArguments')
+instance.dialogs.open('functionArguments', { category: 'math' })
+instance.dialogs.open('functionArguments', { name: 'SUM', category: 'text' }) // category is ignored
 ```
 
-Ribbon commands run through `ToolbarInstance.applyCommand(id)`, and `buildRibbonModel()` lists their IDs; see [Ribbon toolbar](/cell/toolbar#tabs-and-display).
+Formatting commands include every selected area. Named styles apply their `includedGroups` across all selected areas. The Format Cells dialog exposes the underline style selector. Policy authorization checks every area before applying the formatting action; a denial aborts the whole action. Cell protection can separately limit which cells receive formatting.
 
-Formatting commands include the selected range and every `selection.extraRanges`. Named styles apply their `includedGroups` across all selected areas. The Format Cells dialog exposes the underline style selector. Policy authorization checks every area before applying the formatting action; a denial aborts the whole action. Cell protection can separately limit which cells receive formatting.
+Ribbon AutoFit commands use every selected area. Each area keeps its own cross-axis span. When a row or column appears in more than one area, the largest measured size wins, and the complete command is one undo step.
 
-Ribbon AutoFit commands use every selected area, including disjoint `selection.extraRanges`. Each area keeps its own cross-axis span. When a row or column appears in more than one area, the largest measured size wins, and the complete command is one undo step.
-
-`formatA1Cell()` formats a zero-based row and column for host labels:
+`formatA1Cell(row, col, absolute?)` formats a zero-based row and column for host labels:
 
 ```ts
 import { formatA1Cell } from '@libraz/formulon-cell'
 
 const label = formatA1Cell(3, 1) // B4
-```
-
-`autofitColWidth()` and `autofitRowHeight()` measure one column or row in its rendered font and return pixel measurements without resizing the sheet. Column measurement also reserves width for filter and table-header controls. The instance measurement helpers use the positional arguments below; scan bounds are zero-based and inclusive.
-
-```ts
-import { autofitColWidth, autofitRowHeight } from '@libraz/formulon-cell'
-
-const width = autofitColWidth(instance, 1, 0, 8, instance.i18n.locale)
-const height = autofitRowHeight(instance, 3, 0, 3, instance.i18n.locale)
-```
-
-`autofitColsWidth()` and `autofitRowsHeight()` resize a range of columns or rows. They accept the public `AutofitOptions` type: `span` limits the inclusive rows scanned for columns, or columns scanned for rows; `locale` selects number-format display; `theme` supplies the default cell font. Pass the workbook to mirror sizes to the engine, and the instance history to make the change undoable. These low-level layout mutations require host authorization; see [Embedding](/cell/embedding#host-owned-updates-and-user-commands).
-
-```ts
-import { autofitColsWidth, type AutofitOptions } from '@libraz/formulon-cell'
-
-const options: AutofitOptions = {
-  span: { from: 0, to: 8 },
-  locale: instance.i18n.locale,
-}
-autofitColsWidth(instance.store, instance.history, 1, 3, instance.workbook, options)
+const pinned = formatA1Cell(3, 1, true) // $B$4
 ```
 
 ## Units for cell and sheet layout
 
-`CellFormat.fontSize`, `WorkbookHandle.setRowHeight()`, `WorkbookHandle.setColumnWidth()`, and AutoFit results use CSS pixels. Native `FontRecord.size` values and ribbon font-size controls use typographic points. The conversion is `px = pt * 96 / 72`. Formulon stores row heights in points and column widths in characters; the cell layer converts those values at the engine boundary, using the workbook's `geometryPlatform` column-width model (`default` or `mac`). Pixels here are canonical sheet pixels. On screen they are multiplied by the sheet zoom (10% to 400%) and the platform's screen scale; see [Platform and Mac UI](/cell/platform#sheet-geometry). The ribbon's Row Height and Column Width commands take points and characters.
+`instance.measureColumnWidths()`, `measureRowHeights()`, and AutoFit results use CSS pixels. Column measurement reserves width for filter and table-header controls. Font sizes in the ribbon and in the workbook are typographic points; the conversion is `px = pt * 96 / 72`. Formulon stores row heights in points and column widths in characters; the cell layer converts those values at the engine boundary, using the workbook platform's column-width model (`default` or `mac`). Pixels here are canonical sheet pixels. On screen they are multiplied by the sheet zoom (10% to 400%) and the platform's screen scale; see [Platform and Mac UI](/cell/platform#sheet-geometry). The ribbon's Row Height and Column Width commands take points and characters.
 
 ## CSV import and export
 
-The package root exports `exportCSV()` and `importCSV()` with the `ExportOptions` and `ImportCSVOptions` types:
+`Sheet.exportCsv()` and `Sheet.importCsv()` read and write CSV text on one sheet:
 
 ```ts
-import {
-  exportCSV,
-  importCSV,
-  type ExportOptions,
-  type ImportCSVOptions,
-} from '@libraz/formulon-cell'
-
-const exportOptions: ExportOptions = { locale: 'de-DE', delimiter: ';' }
-const csv = exportCSV(instance.store.getState(), exportOptions)
-const importOptions: ImportCSVOptions = { locale: 'de-DE', delimiter: ';' }
-importCSV(instance.store.getState(), instance.workbook, csv, undefined, instance.history, importOptions)
+const sheet = instance.workbook.sheet(0)
+const csv = sheet.exportCsv({ locale: 'de-DE', delimiter: ';' })
+sheet.importCsv(csv, { at: 'A1', locale: 'de-DE', delimiter: ';' })
 ```
 
-`delimiter` accepts `,` or `;` and defaults to `,`. When `locale` is omitted, import uses the workbook's active profile. Export keeps canonical text when `locale` is omitted; pass a locale to format editable numbers and booleans for a regional CSV file.
+`delimiter` accepts `,` or `;` and defaults to `,`. Export writes the sheet's used range unless `range` names another, and defaults to the workbook's locale; pass a locale to format numbers and booleans for a regional CSV file. Import reads from `at` the way typing each field would, in `locale` or the workbook's locale. `Sheet.importCsv()` is host code and writes every field, protected sheet or not; `instance.importCsv(text, { at })` is the import the user's policy and protection decide. Both throw `limit-exceeded` above 100,000 cells. To export what the user has selected, pass `instance.selection.get().range` as `range`.
 
-## Store access
-
-`instance.store` is available for integrations that need a reactive view of selection, layout, or cell state. It is a per-instance store; there is no global spreadsheet store. Framework users normally prefer `useSelection()` or `useSpreadsheet()` from the adapter package so subscription cleanup follows component lifetime.
-
-## i18n controller
+## Language and strings {#i18n-controller}
 
 ```ts
-if (!instance.setLocale('ja')) {
+try {
+  instance.update({ locale: 'ja' })
+} catch {
   showLanguageError()
 }
-instance.i18n.extend('ja', {
+instance.i18n.override('ja', {
   contextMenu: { copy: 'コピー' },
 })
 ```
 
-`instance.locale` is the committed locale. `instance.setLocale()` is the host-facing runtime path: it synchronizes the workbook profile and returns whether the change was accepted. `i18n` exposes the lower-level dictionary operations `setLocale()`, `extend()`, `register()`, `subscribe()`, and the resolved `strings`; use it from dictionary or extension code when you do not need the profile result. See [Language switching](/cell/language-switching) for the selector, formula text, edit commit, and rollback behavior, and [Internationalization](/cell/i18n) for dictionary registration and subscriptions.
+`instance.i18n.locale` is the committed locale, and `instance.i18n.strings` the resolved labels. `update({ locale })` is the runtime path: it synchronizes the workbook profile and throws a `FormulonError` when the change is rejected, keeping the current locale. `i18n.override(locale, strings)` layers label overrides over a locale's dictionary, and `i18n.on('change')` reports every locale or label change. See [Language switching](/cell/language-switching) for the selector, formula text, edit commit, and rejection behavior, and [Internationalization](/cell/i18n) for overrides and subscriptions.
 
-## Theme controller
+## Theme {#theme-controller}
 
 ```ts
-instance.setTheme('paper')
-instance.setTheme('ink')
-instance.setTheme('contrast')
-instance.setTheme('brand') // requires a full custom palette
+instance.update({ theme: 'paper' })
+instance.update({ theme: 'ink' })
+instance.update({ theme: 'contrast' })
+instance.update({ theme: 'brand' }) // requires a full custom palette
 ```
 
 Built-in themes are `paper`, `ink`, and `contrast`. A custom name selects host CSS rules scoped to `data-fc-theme`; it requires a complete custom palette and does not inherit a built-in theme. See [Theming](/cell/theming) for token overrides.
@@ -237,7 +210,7 @@ Formulon-cell reads chart series from workbook cells and renders supported chart
 - [Embedding](/cell/embedding) — choose options for a full, minimal, or embedded surface.
 - [Platform and Mac UI](/cell/platform) — platform resolution, Mac dialogs, and argument help.
 - [Ribbon toolbar](/cell/toolbar) — the inline and separate ribbon, tab sets, and command dispatch.
-- [Custom cells and host functions](/cell/custom-cells) — display formatters and the host function registry.
+- [Custom cells and formula hints](/cell/custom-cells) — display formatters and autocomplete names.
 - [React and Vue adapters](/cell/frameworks) — component props, events, hooks, and composables.
 - [Host integration](/cell/host-integration) — files, save state, printing, and native hooks.
 - [Extensions](/cell/extensions) — add, replace, and remove optional UI.

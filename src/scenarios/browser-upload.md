@@ -83,7 +83,7 @@ self.onmessage = (event) => {
 ```js no-run
 // main.js
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
-worker.onmessage = (event) => updateUi(event.data)
+worker.onmessage = (/** @type {MessageEvent} */ event) => updateUi(event.data)
 
 /** @param {File} file */
 export async function recalcInWorker(file) {
@@ -118,7 +118,7 @@ Listing a buffer in the transfer list moves it to the receiver instead of copyin
 | File is not a valid `.xlsx` | `Workbook.load()` throws `FormulonError` (`e.code`, `e.message`) | Show "this file is not a supported Excel workbook" |
 | Cell-level Excel error | the read value is an `ExcelError` (`cell instanceof formulon.ExcelError`) | Render `String(cell)`, for example `#DIV/0!`; the upload itself succeeded |
 | Save failed | `wb.save()` throws `FormulonError` | Surface the message; keep the original bytes available |
-| Stub engine active (only when using `formulon-cell`'s `WorkbookHandle` with `preferStub: true`) | `isUsingStub()` returns true | Warn the user that calculations are disabled |
+| Stub engine active (only when using `formulon-cell`'s `Workbook.createDefault({ engine: 'stub' })`) | `workbook.engine` is `'stub'` | Warn the user that calculations are disabled |
 
 ## UX checklist
 

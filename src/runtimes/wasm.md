@@ -63,7 +63,7 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-Two things need the isolation: the `@libraz/formulon/threads` entry, whose pthread pool shares the WASM heap through `SharedArrayBuffer`, and any other pthread-backed integration. The default `@libraz/formulon` entry, Node, and Python do not. Without the headers, the `/threads` factory cannot create its pool and its promise rejects. The raw WASM loader has no fallback, so code that calls a pthread-backed factory directly must handle the rejection. `formulon-cell` can opt into a stub engine with `preferStub: true` for tests and demos; that behavior belongs to `formulon-cell`, see [formulon-cell](/cell/) for its setup.
+Two things need the isolation: the `@libraz/formulon/threads` entry, whose pthread pool shares the WASM heap through `SharedArrayBuffer`, and any other pthread-backed integration. The default `@libraz/formulon` entry, Node, and Python do not. Without the headers, the `/threads` factory cannot create its pool and its promise rejects. The raw WASM loader has no fallback, so code that calls a pthread-backed factory directly must handle the rejection. `formulon-cell` can opt into a stub engine with `Workbook.createDefault({ engine: 'stub' })` for tests and demos; that behavior belongs to `formulon-cell`, see [formulon-cell](/cell/) for its setup.
 
 Every sub-resource the page loads must also be allowed under `require-corp` (same origin, or served with a `Cross-Origin-Resource-Policy` header). Check `crossOriginIsolated` in the page console to confirm the headers took effect.
 

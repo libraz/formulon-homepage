@@ -7,65 +7,60 @@ description: Select, replace, and compose optional formulon-cell UI features wit
 
 An extension is an object with an `id` and a `setup()` function. The spreadsheet calls `setup()` during mount, and the returned handle is disposed with the spreadsheet. Built-in dialogs and panels are extensions too, which is why the same mechanism can add, replace, or remove them.
 
-Three options work together: a `ui.profile` or preset chooses the starting surface, `features` turns built-in pieces on or off, and `extensions` mounts additional extension objects. The profiles and the full switch list are in [Options](/cell/options#ui-profile-and-feature-switches).
+Two options work together: `ui` chooses the starting surface with a profile and turns built-in pieces on or off with `ui.features`, and `extensions` mounts additional extension objects. The profiles and the full switch list are in [Options](/cell/options#ui-profile-and-feature-switches). The factories and the extension types are exported from `@libraz/formulon-cell/extensions`.
 
 ## Turn built-in features on or off
 
 ```ts
-import { presets, Spreadsheet } from '@libraz/formulon-cell'
+import { mount } from '@libraz/formulon-cell'
 
-const instance = await Spreadsheet.mount(host, {
-  features: {
-    ...presets.standard(),
-    formatDialog: true,
-    contextMenu: false,
+const instance = await mount(host, {
+  ui: {
+    profile: 'standard',
+    features: { formatDialog: true, contextMenu: false },
   },
 })
 
 // A role change can update the running surface.
-instance.setFeatures({ ...presets.standard(), clipboard: false })
+instance.update({ ui: { profile: 'standard', features: { clipboard: false } } })
 ```
 
-`setFeatures()` replaces the whole flag set, so spread the preset again rather than passing only the changed key. Use `ui.features` for readable profile configuration and `features` when an already-built `FeatureFlags` object is convenient; the explicit `features` option wins for keys supplied in both places. An active [interaction policy](/cell/options#interaction-policy) turns most built-ins off regardless of these flags.
+`update({ ui })` replaces `ui` as a whole, so pass the profile and every switch again rather than only the changed key. `resolveSpreadsheetUiOptions(ui)` from `@libraz/formulon-cell/extensions` returns the feature flags a `ui` value resolves to, for a host panel that shows the current switches. An [interaction policy](/cell/options#interaction-policy) limits what users may do whatever these switches say.
 
 ## Add a built-in extension selectively
 
 Each replaceable built-in has a factory. This is useful when the default profile is small but one dialog or panel is needed.
 
 ```ts
-import {
-  Spreadsheet,
-  findReplace,
-  formatDialog,
-  presets,
-} from '@libraz/formulon-cell'
+import { mount } from '@libraz/formulon-cell'
+import { findReplace, formatDialog } from '@libraz/formulon-cell/extensions'
 
-const instance = await Spreadsheet.mount(host, {
-  features: {
-    ...presets.minimal(),
-    findReplace: false,
-    formatDialog: false,
+const instance = await mount(host, {
+  ui: {
+    profile: 'minimal',
+    features: { findReplace: false, formatDialog: false },
   },
   extensions: [findReplace(), formatDialog()],
 })
 ```
 
-Most factories share their name with the feature flag they replace. The public factories are:
+Each factory is named after the feature id it provides. The public factories are:
 
-- Navigation and review: `contextMenu`, `findReplace`, `goToSpecialDialog`, `quickAnalysis`, `watchWindow`, `viewToolbar`.
-- Editing and formatting: `clipboard`, `pasteSpecial`, `formatDialog`, `formatPainter`, `borderDraw`, `validationList`.
-- Workbook authoring: `conditionalDialog`, `namedRangeDialog`, `hyperlinkDialog`, `commentDialog`, `hoverComment`, `iterativeDialog` (calculation options), `pageSetupDialog`.
+- Navigation and review: `contextMenu`, `findReplace`, `gotoSpecial`, `quickAnalysis`, `watchWindow`, `viewToolbar`.
+- Editing and formatting: `clipboard`, `pasteSpecial`, `formatDialog`, `formatPainter`, `borderDraw`, `validation`.
+- Workbook authoring: `conditional`, `namedRanges`, `hyperlink`, `commentDialog`, `hoverComment`, `iterative` (calculation options), `pageSetup`.
 - Visual objects and summaries: `charts`, `illustrations`, `pivotTableDialog`, `slicer`, `workbookObjects`.
 - Host-facing controls: `statusBar`, `wheel`.
 
-`allBuiltIns()` returns the default-on factories as one array, for a mount that turns every flag off and composes the surface from extensions instead. The formula bar, sheet tabs, language selector, autocomplete, and error indicators have flags but no factory. The package root exports these factories; they are also available from `@libraz/formulon-cell/extensions`.
+`conditionalDialog`, `goToSpecialDialog`, `hyperlinkDialog`, `iterativeDialog`, `namedRangeDialog`, `pageSetupDialog`, and `validationList` are the same factories under longer names. `allBuiltIns()` returns the default-on factories as one array, for a mount that turns every feature off and composes the surface from extensions instead. The formula bar, sheet tabs, language selector, autocomplete, and error indicators have switches but no factory.
 
 ## Write a small host extension
 
 Use a custom extension when an application needs a listener or control that should be mounted and disposed with the spreadsheet.
 
 ```ts
-import type { Extension } from '@libraz/formulon-cell'
+import { mount } from '@libraz/formulon-cell'
+import type { Extension } from '@libraz/formulon-cell/extensions'
 
 const saveShortcut: Extension = {
   id: 'hostSaveShortcut',
@@ -86,49 +81,51 @@ const saveShortcut: Extension = {
   },
 }
 
-await Spreadsheet.mount(host, { extensions: [saveShortcut] })
+await mount(host, { extensions: [saveShortcut] })
 ```
 
-The `setup()` context includes the host element and its chrome elements (`grid`, `formulabar`, `statusbar`, `canvas`, a polite `a11y` live region), `getWb()`, `store`, `history`, `i18n`, `refreshCells()`, `invalidate()`, `resolve(id)` for another extension's handle, and `onWorkbookChange()`. Always read the workbook through `getWb()`, because `setWorkbook()` swaps it. Return `dispose()` for anything the extension registers. A handle may also implement `rebindWorkbook()` (called after `setWorkbook()`) and `setStrings()` (called after a locale change), and expose application methods such as `open()`; it is available as `instance.features[id]`. An optional `priority` orders setup (lower runs first, default 50).
+The `setup()` context includes the host element and its chrome elements (`grid`, `formulabar`, `viewbar`, `statusbar`, `canvas`, a polite `a11y` live region), the current `workbook`, `i18n`, `spreadsheet` (the undo `history` and `on('workbook')` for workbook swaps), `refreshCells()`, `invalidate()`, and `resolve(id)` for another extension's handle. Read `workbook` from the context each time, because `update({ workbook })` swaps it; an extension that holds a reference rebinds in its `spreadsheet.on('workbook')` listener. Return `dispose()` for anything the extension registers. A handle may also implement `setStrings()` (called after a locale change) and expose application methods such as `open()`; it is available as `instance.extensions.get(id)`. An optional `priority` orders setup (lower runs first, default 50).
 
-## Replace a built-in surface
+## Replace a built-in surface {#replace-a-built-in-surface}
 
-To provide an application-specific implementation, disable the built-in flag and register an extension using the same id. The host can then keep the rest of the default surface.
+To provide an application-specific implementation, turn the built-in feature off and register an extension using the same id. The host can then keep the rest of the default surface.
 
 ```ts
 const customMenu: Extension = {
   id: 'contextMenu',
-  setup({ host, store }) {
-    const menu = attachApplicationMenu(host, store)
+  setup({ host }) {
+    const menu = attachApplicationMenu(host)
     return { dispose: () => menu.dispose() }
   },
 }
 
-await Spreadsheet.mount(host, {
-  features: { ...presets.standard(), contextMenu: false },
+await mount(host, {
+  ui: { profile: 'standard', features: { contextMenu: false } },
   extensions: [customMenu],
 })
 ```
 
-Keep custom extensions focused on the host's UI. Use `contextMenu` mount options when only menu items need to change, and use [Modal and overlay options](/cell/modals) when an existing dialog should own the placement.
+Keep custom extensions focused on the host's UI. Use the `contextMenu` option when only menu items need to change, and use [Modal and overlay options](/cell/modals) when an existing dialog should own the placement.
 
-Most instance openers, such as `openFindReplace()`, target the built-in feature and do nothing once it is disabled; open a replacement through its own handle, `instance.features[id]`. Four openers look for a replacement first: `openQuickAnalysis()`, `openWorkbookObjects()` (also `openPivotFieldList()`), and `openPivotTableDialog()` call the `open()` (or `openPivotFieldList()`) method of an extension registered with id `quickAnalysis`, `workbookObjects`, or `pivotTableDialog`, and `openChartSettings()` calls the `openSettings(tab)` method of one registered with id `charts`.
+`instance.dialogs.open()` decides by the feature id, and a replacement registered under that id counts as the feature being present. For most ids it targets the built-in dialog, which does nothing while the built-in feature is off, so open a replacement through its own handle, `instance.extensions.get(id)`. Four look for a replacement first: `quickAnalysis`, `workbookObjects` (also `pivotFieldList`), and `pivotTable` call the `open()` (or `openPivotFieldList()`) method of an extension registered with id `quickAnalysis`, `workbookObjects`, or `pivotTableDialog`, and `chartSettings` calls the `openSettings(tab)` method of one registered with id `charts`.
 
 ## Update and remove extensions
 
-The live instance can add or remove a feature after mount:
+The live instance can add or remove an extension after mount:
 
 ```ts
-instance.use(findReplace())
-instance.remove('findReplace')
-instance.setExtensions([formatDialog()])
+import { findReplace, formatDialog } from '@libraz/formulon-cell/extensions'
+
+const removeFind = instance.extensions.add(findReplace())
+instance.extensions.remove('findReplace')
+instance.update({ extensions: [formatDialog()] })
 ```
 
-`use()` mounts one more extension; an extension with an id that is already mounted replaces it. `remove(id)` disposes the matching extension and returns `true`, or returns `false` when no extension has that id. `setExtensions()` disposes every extension added through `extensions` or `use()` and mounts the new list. None of them enables or disables a built-in feature; use `setFeatures()` for that.
+`extensions.add()` mounts one more extension and returns a function that removes it; adding an id already in use replaces that extension. `extensions.remove(id)` disposes the matching extension and throws `NotFound` when none has that id. `extensions.get(id)` returns the handle of a mounted extension, built-in features included, and `extensions.list()` their ids. `update({ extensions })` disposes every extension added through `extensions` or `add()` and mounts the new list. None of them enables or disables a built-in feature; use `update({ ui })` for that.
 
 ## Read next
 
-- [API surface](/cell/api#extensions) — mount options and presets.
+- [API surface](/cell/api#extensions) — the instance members and profiles.
 - [Embedding](/cell/embedding) — compose options for a concrete application layout.
 - [Theming](/cell/theming) — style the grid and whichever extensions are enabled.
 - [Language switching](/cell/language-switching) — use the selector extension or a host-owned locale control.

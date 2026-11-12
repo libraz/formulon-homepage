@@ -63,7 +63,7 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-分離が必要なのは 2 つです。pthread プールが `SharedArrayBuffer` で WASM ヒープを共有する `@libraz/formulon/threads` 入口と、そのほかの pthread 統合です。既定の `@libraz/formulon` 入口、Node、Python には必要ありません。ヘッダーがない場合、`/threads` のファクトリはプールを作成できず、Promise が失敗します。生の WASM ローダーにフォールバックはないため、pthread 入口を直接呼ぶコードは失敗を処理してください。`formulon-cell` の `preferStub: true` はテストやデモで簡易エンジンを選ぶためのオプションです。この挙動は `formulon-cell` 側のもので、設定は [formulon-cell](/ja/cell/) を参照してください。
+分離が必要なのは 2 つです。pthread プールが `SharedArrayBuffer` で WASM ヒープを共有する `@libraz/formulon/threads` 入口と、そのほかの pthread 統合です。既定の `@libraz/formulon` 入口、Node、Python には必要ありません。ヘッダーがない場合、`/threads` のファクトリはプールを作成できず、Promise が失敗します。生の WASM ローダーにフォールバックはないため、pthread 入口を直接呼ぶコードは失敗を処理してください。`formulon-cell` の `Workbook.createDefault({ engine: 'stub' })` はテストやデモで簡易エンジンを選ぶためのオプションです。この挙動は `formulon-cell` 側のもので、設定は [formulon-cell](/ja/cell/) を参照してください。
 
 `require-corp` の下では、ページが読み込むサブリソースも許可されている必要があります（同一オリジン、または `Cross-Origin-Resource-Policy` ヘッダー付きで配信）。ヘッダーが効いたかどうかは、ページのコンソールで `crossOriginIsolated` を見て確認できます。
 

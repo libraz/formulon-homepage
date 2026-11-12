@@ -17,15 +17,15 @@ Use the resolver when the host needs the result before mounting:
 
 ```ts
 import {
+  mount,
   resolveSpreadsheetPlatform,
-  Spreadsheet,
   type SpreadsheetPlatform,
 } from '@libraz/formulon-cell'
 
 const requested: SpreadsheetPlatform = 'auto'
 const resolved = resolveSpreadsheetPlatform(requested)
-const instance = await Spreadsheet.mount(host, {
-  ui: { profile: 'excel365', platform: requested },
+const instance = await mount(host, {
+  ui: { profile: 'full', platform: requested },
 })
 
 console.log(resolved) // 'mac' or 'default'
@@ -34,20 +34,20 @@ console.log(resolved) // 'mac' or 'default'
 `ui.platform` does not change the selected `ui.profile`. For example, `{ profile: 'embedded', platform: 'mac' }` keeps an embedded surface while opting into the Mac platform behavior. A host can change both values after mount:
 
 ```ts
-instance.setUi({ profile: 'excel365', platform: 'mac', theme: 'paper' })
+instance.update({ ui: { profile: 'full', platform: 'mac' } })
 ```
 
-`setUi()` does not replace the workbook. Pass the complete desired UI configuration, because omitted fields return to their defaults. Changing away from Mac closes an open formula palette and discards its suspended draft. See [Options](/cell/options#ui-profile-and-feature-switches) for how `setUi()` interacts with the top-level options.
+`update({ ui })` does not replace the workbook. Pass the complete desired UI configuration, because `ui` is replaced as a whole and omitted fields return to their defaults. Changing away from Mac closes an open formula palette and discards its suspended draft. See [Options](/cell/options#ui-profile-and-feature-switches) for the profile and feature switches.
 
 ## Sheet geometry and render scale {#sheet-geometry}
 
 The platform also decides how the grid is sized. The grid is laid out at a screen scale that multiplies the sheet zoom: 1 on `default`, 0.75 on `mac` (one point per screen pixel). Column widths and row heights snap to whole screen pixels, a row can be at most 409 pt tall, and the row-header column is 32 px wide on `default` and 26 px on `mac`. The cell editor, charts, pictures, and shapes are placed at the same scale. `--fc-cell-text-size` sets the cell text size and defaults to `--fc-text-cell`; see [Theming](/cell/theming#public-grid-tokens).
 
-A workbook created by the mount follows the platform. A Mac workbook comes from the engine's Mac profile (font, default row height, base column width); a `default` workbook states the locale font and the Windows default row height. Create the same workbook yourself with `WorkbookHandle.createDefault({ locale, platform })`, where `platform` is `default` or `mac`. A workbook you pass in or load keeps the sizes stored in the file, and the mount applies the platform's column-width model to it: Mac column widths follow the Mac digit-width rule, so the same stored width can differ in pixels between the two platforms.
+A workbook created by the mount follows the platform. A Mac workbook comes from the engine's Mac profile (font, default row height, base column width); a `default` workbook states the locale font and the Windows default row height. Create the same workbook yourself with `Workbook.createDefault({ locale, platform })`, where `platform` is `default` or `mac`. A workbook you pass in or load keeps the sizes stored in the file, and the mount applies the platform's column-width model to it: Mac column widths follow the Mac digit-width rule, so the same stored width can differ in pixels between the two platforms.
 
 A row without an explicit height grows to fit the largest font size in it, so a larger font does not clip and a smaller one leaves no extra space. The height follows font changes, including those made in the workbook, and is used for layout, painting, and hit-testing. A height stored in the file or set by the user is kept as is.
 
-`setUi()` re-reads row heights and column widths when the platform changes and clears the undo history, because recorded sizes were computed under the previous platform. A theme-only change keeps sizes and history.
+`update({ ui })` re-reads row heights and column widths when the platform changes and clears the undo history, because recorded sizes were computed under the previous platform. A change that keeps the platform, and a theme change, keep sizes and history.
 
 ## Mac ribbon
 
@@ -63,18 +63,18 @@ With the shortcuts feature enabled, the grid supports these Mac bindings:
 | `Command+Control+V` | Open Paste Special when that feature is enabled. |
 | `Option+Left` / `Option+Right` | Move to the previous or next sheet. |
 
-## Function Arguments palette
+## Function Arguments palette {#function-arguments-palette}
 
 The Mac Function Arguments palette is nonmodal. Opening it suspends an inline or formula-bar draft. Cancel restores the draft text, focus, and caret or selection, including when the caret is inside a function call in a compound formula. Editing a function argument changes that call while preserving the surrounding formula. The picker reads the live workbook catalog and groups functions into families. Recent records successfully inserted functions for the mounted spreadsheet store.
 
-Use `openFunctionArguments(seedName?, { category })` to open it from host UI. `category` is ignored when `seedName` names a function; supported categories include `all`, `recent`, `logical`, `lookup`, `text`, `datetime`, `math`, `financial`, `dynamicArray`, `statistical`, `engineering`, `information`, `database`, `compatibility`, `cube`, and `web`.
+Use `instance.dialogs.open('functionArguments', { name?, category? })` to open it from host UI. `category` is ignored when `name` names a function; supported categories include `all`, `recent`, `logical`, `lookup`, `text`, `datetime`, `math`, `financial`, `dynamicArray`, `statistical`, `engineering`, `information`, `database`, `compatibility`, `cube`, and `web`.
 
-`getFunctionArgumentHelp` receives the canonical function name, a zero-based argument index, and the active locale. An omitted `label` uses the catalog argument label. Descriptions and reference links come from the host provider. The palette reads the help link from the result for argument index `0`; object property order has no effect. Reference URLs must use an allowed scheme (`http:`, `https:`, `mailto:`, or `tel:`); relative paths are not shown as links.
+`host.functionArgumentHelp` receives the canonical function name, a zero-based argument index, and the active locale. An omitted `label` uses the catalog argument label. Descriptions and reference links come from the host provider. The palette reads the help link from the result for argument index `0`; object property order has no effect. Reference URLs must use an allowed scheme (`http:`, `https:`, `mailto:`, or `tel:`); relative paths are not shown as links.
 
 ```ts
-import { Spreadsheet, type FunctionArgumentHelpProvider } from '@libraz/formulon-cell'
+import { mount, type FunctionArgumentHelpProvider } from '@libraz/formulon-cell'
 
-const getFunctionArgumentHelp: FunctionArgumentHelpProvider = (
+const functionArgumentHelp: FunctionArgumentHelpProvider = (
   functionName,
   argumentIndex,
   locale,
@@ -90,13 +90,13 @@ const getFunctionArgumentHelp: FunctionArgumentHelpProvider = (
   }
 }
 
-const instance = await Spreadsheet.mount(host, {
-  ui: { profile: 'excel365', platform: 'mac' },
-  getFunctionArgumentHelp,
+const instance = await mount(host, {
+  ui: { profile: 'full', platform: 'mac' },
+  host: { functionArgumentHelp },
 })
 ```
 
-The React and Vue adapters export `FunctionArgumentHelp` and `FunctionArgumentHelpProvider` and pass the callback through to the core mount. The Vue example receives the callback as a component prop:
+The React and Vue components pass `host` through to the core mount. Import the `FunctionArgumentHelpProvider` type from `@libraz/formulon-cell`. The Vue example receives the provider as a component prop:
 
 ::: code-group
 
@@ -104,37 +104,37 @@ The React and Vue adapters export `FunctionArgumentHelp` and `FunctionArgumentHe
 import { Spreadsheet } from '@libraz/formulon-cell-react'
 
 <Spreadsheet
-  ui={{ profile: 'excel365', platform: 'mac' }}
-  getFunctionArgumentHelp={getFunctionArgumentHelp}
+  ui={{ profile: 'full', platform: 'mac' }}
+  host={{ functionArgumentHelp }}
 />
 ```
 
 ```vue [Vue]
 <script setup lang="ts">
+import type { FunctionArgumentHelpProvider } from '@libraz/formulon-cell'
 import { Spreadsheet } from '@libraz/formulon-cell-vue'
-import type { FunctionArgumentHelpProvider } from '@libraz/formulon-cell-vue'
 
-defineProps<{ getFunctionArgumentHelp: FunctionArgumentHelpProvider }>()
+defineProps<{ functionArgumentHelp: FunctionArgumentHelpProvider }>()
 </script>
 
 <template>
   <Spreadsheet
-    :ui="{ profile: 'excel365', platform: 'mac' }"
-    :get-function-argument-help="getFunctionArgumentHelp"
+    :ui="{ profile: 'full', platform: 'mac' }"
+    :host="{ functionArgumentHelp }"
   />
 </template>
 ```
 
 :::
 
-## Mac ribbon dialogs
+## Mac ribbon dialogs {#mac-ribbon-dialogs}
 
-The Mac ribbon opens these dialogs. A host can open one by passing its command ID to `ToolbarInstance.applyCommand(id)`; see [Ribbon toolbar](/cell/toolbar#toolbarinstance). Goal Seek, Consolidate, and Subtotal check the instance policy before changing workbook data.
+The Mac ribbon opens these dialogs. A host can open one by passing its command ID to `instance.commands.execute(id)`, or to the ribbon's `execute(id)`; see [Ribbon toolbar](/cell/toolbar#toolbarinstance). Goal Seek, Consolidate, and Subtotal check the instance policy before changing workbook data.
 
 | Ribbon route | Command ID | Supported behavior and limits |
 | --- | --- | --- |
 | Data → What-If Analysis → Goal Seek | `mac.data.goalSeek` | Iterative solve with at most 100 iterations. |
-| Data → What-If Analysis → Data Table | `mac.data.dataTable` | Row and column input cells; the engine must support data tables. Results are read-only `{=TABLE()}` cells, and edits into a result block are refused. `openDataTableDialog(instance)` opens the same dialog. |
+| Data → What-If Analysis → Data Table | `mac.data.dataTable` | Row and column input cells; the engine must support data tables. Results are read-only `{=TABLE()}` cells, and edits into a result block are refused. |
 | Data → Consolidate | `mac.data.consolidate` | `sum`, `average`, `count`, `min`, or `max`; the combined source area is limited to 100,000 cells. |
 | Data → Subtotal | `mac.data.subtotal` | Active sheet only; up to 100,000 input rows, 100,000 output cells, and 1,000 groups. The engine must support `SUBTOTAL`, objects that the operation cannot process are rejected, and the output needs room. |
 | Insert → Sparkline | `mac.insert.sparkline` | Rectangular source range, one-cell destination, and `line`, `column`, or `win-loss` kinds. |

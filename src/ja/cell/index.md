@@ -11,7 +11,7 @@ description: ブラウザアプリケーションに Excel 風の表計算 UI �
 formulon-cell はデスクトップの表計算ソフトと同じ挙動を目指していますが、まだベータ版です。基本的なワークブック操作は使えます。一方、ダイアログ、コントロールの細かな挙動、キーボード操作、アクセシビリティはデスクトップ版と同等であることを保証しておらず、不具合が残っている可能性があります。そのまま置き換えられる製品や完成したエンドユーザー向け製品としてではなく、評価用の組み込み部品として扱ってください。
 :::
 
-現行リリースは `0.14.0` です。コアとアダプターは同じバージョンでインストールしてください。このリリースは `@libraz/formulon` に依存し、Node.js 22 以降が必要です。インストールコマンドと最初のマウント例は [インストール](/ja/cell/install) にあります。
+コアとアダプターは同じバージョンでインストールしてください。パッケージは `@libraz/formulon` に依存し、Node.js 22 以降が必要です。インストールコマンドと最初のマウント例は [インストール](/ja/cell/install) にあります。
 
 ## パッケージ
 
@@ -21,7 +21,7 @@ formulon-cell はデスクトップの表計算ソフトと同じ挙動を目指
 | `@libraz/formulon-cell-react` | React 18 以降のアプリケーションで使います。 |
 | `@libraz/formulon-cell-vue` | Vue 3.3 以降のアプリケーションで使います。 |
 
-アダプターはコアパッケージを依存関係としてインストールします。コアの型と、よく使う実行時ヘルパー（`WorkbookHandle`、`presets`、ポリシーヘルパー、拡張ファクトリー）はアダプターから再エクスポートされます。`exportCSV()` のような低レベルのコマンドヘルパーは `@libraz/formulon-cell` から読み込みます。
+アダプターはコアパッケージを依存関係としてインストールし、自身のコンポーネント、フック、コンポーザブルだけをエクスポートします。`Workbook`、ポリシーヘルパー、型は `@libraz/formulon-cell` から、リボンの部品は `@libraz/formulon-cell/toolbar` から、拡張ファクトリーは `@libraz/formulon-cell/extensions` から読み込みます。
 
 ## 目的に合わせた始め方
 
@@ -32,24 +32,22 @@ formulon-cell はデスクトップの表計算ソフトと同じ挙動を目指
 ワークブックを表示し、セルの選択とコピーだけを許可する場合は、`embedded` UI プロファイルと `viewerPolicy()` を使います。
 
 ```ts
-import { Spreadsheet, viewerPolicy, WorkbookHandle } from '@libraz/formulon-cell'
+import { mount, viewerPolicy, Workbook } from '@libraz/formulon-cell'
 import '@libraz/formulon-cell/styles.css'
 
-const workbook = await WorkbookHandle.loadBytes(reportBytes)
-const instance = await Spreadsheet.mount(host, {
+const workbook = await Workbook.load(reportBytes)
+const instance = await mount(host, {
   workbook,
   ui: {
     profile: 'embedded',
-    theme: 'paper',
     features: { clipboard: true, shortcuts: true }
   },
-  toolbar: false,
   policy: viewerPolicy(),
   contextMenu: { mode: 'disabled' }
 })
 ```
 
-レポートの一部だけを表示する場合は `viewport.range` を追加します。範囲の行と列は 0 始まりで、両端を含みます。詳しくは [オプション](/ja/cell/options) を参照してください。
+レポートの一部だけを表示する場合は、`{ mode: 'fixed', range: 'A1:I41' }` のような固定の `viewport` を追加します。詳しくは [オプション](/ja/cell/options#viewport) を参照してください。
 
 <CellEmbedDemo scenario="viewer" />
 
@@ -58,30 +56,24 @@ const instance = await Spreadsheet.mount(host, {
 シートを事前入力し、指定したセルだけに値を入力できるようにする場合は `fixedFormPolicy()` を使います。
 
 ```ts
-const instance = await Spreadsheet.mount(host, {
+const instance = await mount(host, {
   workbook,
   ui: {
     profile: 'embedded',
     features: { clipboard: true, shortcuts: true }
   },
-  policy: fixedFormPolicy([
-    { sheet: 0, r0: 2, c0: 1, r1: 20, c1: 3 }
-  ]),
-  viewport: {
-    range: { sheet: 0, r0: 0, c0: 0, r1: 24, c1: 5 },
-    tabNavigation: 'editable',
-    tabBoundary: 'stop'
-  }
+  policy: fixedFormPolicy(['B3:D21']),
+  viewport: { mode: 'fixed', range: 'A1:F25', tabNavigation: 'editable' }
 })
 ```
 
-初期値はホストから `instance.applyChanges()` で入力し、ユーザーの編集はポリシーで制御できます。ホスト更新とユーザー操作の違いは [埋め込み](/ja/cell/embedding) で説明します。
+初期値はポリシーの対象外である `Workbook` と `Sheet` のファサードからホストが入力し、ユーザーの編集はポリシーで制御します。ホストの書き込みとポリシーで判定される変更の違いは [埋め込み](/ja/cell/embedding#host-owned-updates-and-user-commands) で説明します。
 
 <CellEmbedDemo scenario="form" />
 
 ### アプリケーションがツールバーを所有する場合
 
-周囲のツールバーやメニューをアプリケーション側で用意する場合は、`presets.minimal()` または `embedded` プロファイルから始めます。ホスト側のコンテキストメニュー、コマンドヘルパー、組み込みダイアログの起動メソッドを組み合わせられます。詳しくは [埋め込み](/ja/cell/embedding#host-owned-toolbar) を参照してください。
+周囲のツールバーやメニューをアプリケーション側で用意する場合は、`minimal` または `embedded` プロファイルから始めます。ホスト側のコンテキストメニュー、コマンドの実行、組み込みダイアログの起動を組み合わせられます。詳しくは [埋め込み](/ja/cell/embedding#host-owned-toolbar) を参照してください。
 
 <CellEmbedDemo scenario="profiles" />
 
@@ -94,9 +86,9 @@ const instance = await Spreadsheet.mount(host, {
 - [言語を切り替える](/ja/cell/language-switching) — UI 辞書、ワークブックプロファイル、数式文字列、ホスト側コントロールを同期します。
 - [埋め込み](/ja/cell/embedding) — ビューアー、フォーム、カスタム UI、ホスト更新。
 - [モーダルとダイアログ](/ja/cell/modals) — オーバーレイの配置とダイアログ起動メソッド。
-- [リボンツールバー](/ja/cell/toolbar) — インラインまたは独立したリボン、タブ構成、ドロップダウンの処理、コマンド。
+- [リボンツールバー](/ja/cell/toolbar) — インラインまたは独立したリボン、タブ構成、ホスト側のフック、コマンド。
 - [グラフ](/ja/cell/charts) — グラフの作成、セルと系列の対応、設定できる項目。
-- [セルの独自表示とホスト関数](/ja/cell/custom-cells) — 表示フォーマッターと、入力候補に出すホスト関数。
+- [セルの独自表示と数式ヒント](/ja/cell/custom-cells) — 表示フォーマッターと、入力候補に出す名前。
 - [フレームワークアダプター](/ja/cell/frameworks) — React と Vue の利用方法。
 - [フックとコンポーザブル](/ja/cell/hooks) — 選択、編集、言語設定に連動するホスト UI の例です。
 - [API 一覧](/ja/cell/api) — 公開 API とイベント。

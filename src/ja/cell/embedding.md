@@ -10,9 +10,9 @@ description: ホスト側のポリシー、コマンド、ライフサイクル�
 マウント前にパッケージのスタイルシートを読み込み、ホスト要素に高さを指定します。CSS の読み込み、サイズ指定、破棄方法は [インストール](/ja/cell/install) を参照してください。
 
 ```ts
-const instance = await Spreadsheet.mount(host, {
+const instance = await mount(host, {
   workbook,
-  ui: { profile: 'standard', theme: 'paper' },
+  ui: { profile: 'standard' },
   policy,
   viewport,
   contextMenu,
@@ -20,34 +20,25 @@ const instance = await Spreadsheet.mount(host, {
 })
 ```
 
-これらのオプションで使うアドレスは 0 始まりです。セルは `{ sheet, row, col }`、範囲は `{ sheet, r0, c0, r1, c1 }` で表し、範囲の両端を含みます。
+これらのオプションのセルと範囲は、`'B2'`、`'B2:D20'`、シート名付きの `'Input!B2:D20'` のような A1 形式の文字列です。オプションやイベントがセルをオブジェクトで返す場合は 0 始まりで、セルは `{ row, col }`、シートは別の `sheet` 番号で表します。
 
 ## 利用例: レポートビューアー
 
 レポートページではグリッドをコンパクトにし、すべての変更操作を無効にします。
 
 ```ts
-import {
-  Spreadsheet,
-  viewerPolicy,
-  WorkbookHandle
-} from '@libraz/formulon-cell'
+import { mount, viewerPolicy, Workbook } from '@libraz/formulon-cell'
 import '@libraz/formulon-cell/styles.css'
 
-const workbook = await WorkbookHandle.loadBytes(reportBytes)
-const instance = await Spreadsheet.mount(host, {
+const workbook = await Workbook.load(reportBytes)
+const instance = await mount(host, {
   workbook,
   ui: {
     profile: 'embedded',
-    theme: 'paper',
     features: { clipboard: true, shortcuts: true }
   },
-  toolbar: false,
   policy: viewerPolicy(),
-  viewport: {
-    range: { sheet: 0, r0: 0, c0: 0, r1: 40, c1: 8 },
-    tabBoundary: 'stop'
-  },
+  viewport: { mode: 'fixed', range: 'A1:I41' },
   contextMenu: { mode: 'disabled' }
 })
 ```
@@ -58,71 +49,61 @@ const instance = await Spreadsheet.mount(host, {
 
 ## 利用例: 入力セルを限定したフォーム
 
-フォームでは入力セルを宣言し、Tab 移動をそのセルに合わせます。
+フォームでは入力セルを宣言し、Tab キーでそのセルを順に移動できるようにします。
 
 ```ts
-import {
-  fixedFormPolicy,
-  Spreadsheet,
-  WorkbookHandle
-} from '@libraz/formulon-cell'
+import { fixedFormPolicy, mount, Workbook } from '@libraz/formulon-cell'
 
-const workbook = await WorkbookHandle.createDefault()
-const instance = await Spreadsheet.mount(host, {
+const workbook = await Workbook.createDefault()
+const instance = await mount(host, {
   workbook,
   ui: {
     profile: 'embedded',
     features: { clipboard: true, shortcuts: true }
   },
-  policy: fixedFormPolicy([
-    { sheet: 0, r0: 2, c0: 1, r1: 20, c1: 3 }
-  ]),
-  viewport: {
-    range: { sheet: 0, r0: 0, c0: 0, r1: 24, c1: 5 },
-    tabNavigation: 'editable',
-    tabBoundary: 'stop'
-  }
+  policy: fixedFormPolicy(['B3:D21']),
+  viewport: { mode: 'fixed', range: 'A1:F25', tabNavigation: 'editable' }
 })
 
-// ホストが行う事前入力または更新です。ユーザーの編集操作ではありません。
-instance.applyChanges([
-  { addr: { sheet: 0, row: 2, col: 1 }, input: 'Ada Lovelace' }
-])
+// ファサードからのホスト側の事前入力。ポリシーの対象外です。
+workbook.sheet(0).setValue('B3', 'Ada Lovelace')
 ```
 
-`fixedFormPolicy()` は範囲の配列、`EditableCells` の判定関数、または `ranges` / `predicate` を持つオブジェクトを受け取ります。ヘルパーは宣言したセルへの値入力、値の消去、貼り付け、オートフィルを許可します。フォームに別の操作を許可する場合は `InteractionPolicy` を明示します。フィールドの一覧と、ポリシーが組み込み UI も制限する点は [オプション](/ja/cell/options#operation-policy) で説明しています。
+`fixedFormPolicy()` は範囲の配列、`EditableCells` の判定関数、または `ranges` / `predicate` を持つオブジェクトを受け取ります。ヘルパーは宣言したセルへの値入力、値の消去、貼り付け、オートフィルを許可します。フォームに別の操作を許可する場合は `InteractionPolicy` を明示します。フィールドの一覧と、ポリシーが組み込み UI も制限する点は [オプション](/ja/cell/options#interaction-policy) で説明しています。
 
 <CellEmbedDemo scenario="form" />
 
-## ホスト更新とユーザー操作 {#host-updates-and-user-actions}
+## ホスト更新とユーザー操作 {#host-owned-updates-and-user-commands}
 
-`instance.applyChanges()` はホストが信頼して実行する更新です。事前入力、サーバーからの更新、ホスト側で適用を許可したインポートに使います。現在のビューポートの外側にあるワークブック内のセルも対象にでき、成功時の既定の履歴モードではユーザーの履歴をリセットします。
+同じワークブックに届く書き込みの経路は 2 つあり、誰が認可するかが異なります。
 
-ポリシーに従う必要があるユーザーのセル編集には `instance.commands.execute()` を使います。低レベルのヘルパーを使う場合は、それぞれの仕様を確認してください。ストアやワークブックを直接変更する処理はホスト側で認可し、操作コントローラーを経由するヘルパーはそのポリシーに従います。Mac リボンのゴール シーク、統合、小計も、インスタンスを通じて変更を認可してから適用します。ホスト更新を元に戻せる操作として記録する場合は `history: 'record'` を渡し、拒否された `ChangeBatchResult` を処理します。
+`Workbook` と `Sheet` のファサード（`instance.workbook.sheet(ref).setValue(...)`、`workbook.batch(fn)`、`Sheet.importCsv()`）はホストのコードです。操作ポリシーもシートの保護も適用されないため、事前入力、サーバーからの更新、ホスト側で許可済みのインポートに向いています。マウント中のワークブックでは、ファサードからの書き込みもインスタンスの元に戻す履歴に入ります。`workbook.batch(fn)` は複数の書き込みを 1 つの操作にまとめ、再計算も 1 回にします。
+
+`instance.applyChanges(changes, { history })` はユーザーの編集と同じように書き込みます。どの履歴モードでも操作ポリシーとシートの保護がまとめて判定し、全部か無しかで適用します。拒否された変更は何も書き込まず、`rejections` で通知されます。このとき例外は送出されません。`history: 'record'` はまとめて 1 つの元に戻す単位にし、`'reset'` は書き込み後に元に戻す履歴を消去します。各変更はセルを A1 形式の文字列（シート名付き、または `sheet` 上で、省略時はアクティブシート）か `{ row, col }` で指定し、`input` の文字列か、`value` と省略可能な `formula` を持ちます。
 
 ```ts
 const result = instance.applyChanges(
-  [{ addr: { sheet: 0, row: 4, col: 2 }, input: 'Approved' }],
-  { history: 'record', origin: 'server-refresh' }
+  [{ at: 'C5', input: 'Approved' }],
+  { history: 'record', origin: 'host:server-refresh' }
 )
 
-if (result.status === 'rejected') showUpdateError(result.rejected)
+if (result.status === 'refused') showUpdateError(result.rejections)
 ```
+
+`origin` には操作の発生元か、`host:` で始まる任意のラベルを指定します。この値は `change` と `cell` のイベントで通知されます。`instance.importCsv(text, { at })` は、`Sheet.importCsv()` をポリシーで判定する版です。
+
+ホスト UI からリボンのコマンドを実行するには `instance.commands.execute(id)` を呼びます。実行できない場合は `policy-denied` または `protected` を送出し、事前に確かめるには `instance.commands.can(id)` を使います。Mac リボンのゴール シーク、統合、小計も、インスタンスを通じて変更を認可してから適用します。
 
 ## 利用例: ホスト側のツールバーとメニュー {#host-owned-toolbar}
 
 小さい UI プロファイルから始め、周囲のコントロールをアプリケーション側で管理します。
 
 ```ts
-import {
-  presets,
-  Spreadsheet
-} from '@libraz/formulon-cell'
+import { mount } from '@libraz/formulon-cell'
 
-const instance = await Spreadsheet.mount(host, {
+const instance = await mount(host, {
   workbook,
-  features: presets.minimal(),
-  toolbar: false,
+  ui: { profile: 'minimal' },
   contextMenu: {
     mode: 'host',
     onOpen: ({ cell, selection, permission }) => {
@@ -140,7 +121,7 @@ const instance = await Spreadsheet.mount(host, {
 })
 ```
 
-`host` モードはブラウザと組み込みのメニューを抑止し、現在のセル、選択範囲、権限を問い合わせる関数をアプリケーションへ渡します。ホスト側のメニューから公開のコマンドヘルパーを呼ぶことも、ホストのモーダルを開くこともできます。
+`host` モードはブラウザと組み込みのメニューを抑止し、現在のセル、選択範囲、権限を問い合わせる関数をアプリケーションへ渡します。ホスト側のメニューからは、`instance.commands.execute()` でコマンドを実行したり、`instance.dialogs.open()` で組み込みダイアログを開いたり、ホストのモーダルを開いたりできます。
 
 組み込みメニューにホストの項目を 1 つ追加する場合は、`mode: 'builtIn'` と `transform` コールバックを使います。
 
@@ -164,12 +145,12 @@ const contextMenu: ContextMenuOptions = {
 
 ## 実行時の変更とライフサイクル
 
-ここまでのオプションは、ワークブックを置き換えずにマウント後も変更できます。たとえばユーザーの権限が変わったら `instance.setPolicy(viewerPolicy())` を呼びます。変更用のメソッドは [オプション](/ja/cell/options#runtime-changes) にまとめています。
+ここまでのオプションは、ワークブックを置き換えずにマウント後も変更できます。たとえばユーザーの権限が変わったら `instance.update({ policy: viewerPolicy() })` を呼びます。`update()` の動作は [オプション](/ja/cell/options#runtime-changes) で説明しています。
 
 インスタンスとワークブックを同じビューの所有者で管理し、ビューを外すときに両方を破棄します。
 
 ```ts
-const instance = await Spreadsheet.mount(host, { workbook })
+const instance = await mount(host, { workbook })
 
 function closeView() {
   instance.dispose()
@@ -177,4 +158,4 @@ function closeView() {
 }
 ```
 
-非同期マウントが失敗した場合も、アンマウント処理が安全に動くようにします。インスタンスがどのワークブックを破棄するかは [インストール](/ja/cell/install#host-sizing) で説明しています。React と Vue のアダプターは、コンポーネントと一緒にインスタンスを破棄します。
+非同期のマウントでは `signal` を渡し、早く閉じたビューがマウントを中止できるようにします。詳しくは [インストール](/ja/cell/install#errors-and-cancellation) を参照してください。インスタンスが破棄するワークブックは [インストール](/ja/cell/install#host-sizing) で説明しています。React と Vue のアダプターは、コンポーネントと一緒にインスタンスを破棄します。

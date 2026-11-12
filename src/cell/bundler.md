@@ -39,15 +39,15 @@ When initialization fails in the deployed application, inspect the browser netwo
 
 ## Serve the WASM from another URL {#locate-file}
 
-To serve the `.wasm` file from a CDN or a sub-path, create the workbook yourself and pass a resolver to `WorkbookHandle.createDefault()` or `WorkbookHandle.loadBytes()`:
+To serve the `.wasm` file from a CDN or a sub-path, create the workbook yourself and pass a `locateFile` resolver to `Workbook.createDefault()` or `Workbook.load()`:
 
 ```ts
-import { Spreadsheet, WorkbookHandle } from '@libraz/formulon-cell'
+import { mount, Workbook } from '@libraz/formulon-cell'
 
-const workbook = await WorkbookHandle.createDefault({
+const workbook = await Workbook.createDefault({
   locateFile: (path) => `https://cdn.example.com/formulon/${path}`,
 })
-await Spreadsheet.mount(host, { workbook })
+await mount(host, { workbook })
 ```
 
 The engine loads once per page, so the first load's resolver decides the URL and later loads reuse that module.

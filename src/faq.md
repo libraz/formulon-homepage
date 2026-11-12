@@ -114,7 +114,7 @@ The Formulon engine is headless. Grid rendering and interactive spreadsheet UI a
 
 ### Can I change the language without rebuilding the sheet?
 
-Yes. Cell provides seven built-in UI dictionaries and `instance.setLocale()` switches the mounted UI and its Excel profile together. The [language switching demo](/cell/language-switching) shows the stored and displayed formulas on the same workbook. Engine hosts can convert formula text for all supported profiles through [the formula language APIs](/workbook/language).
+Yes. Cell provides seven built-in UI dictionaries and `instance.update({ locale })` switches the mounted UI and its Excel profile together. The [language switching demo](/cell/language-switching) shows the stored and displayed formulas on the same workbook. Engine hosts can convert formula text for all supported profiles through [the formula language APIs](/workbook/language).
 
 ### Can I safely run arbitrary `.xlsx` files from users?
 

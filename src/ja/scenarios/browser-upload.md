@@ -83,7 +83,7 @@ self.onmessage = (event) => {
 ```js no-run
 // main.js
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
-worker.onmessage = (event) => updateUi(event.data)
+worker.onmessage = (/** @type {MessageEvent} */ event) => updateUi(event.data)
 
 /** @param {File} file */
 export async function recalcInWorker(file) {
@@ -118,7 +118,7 @@ function updateUi(result) {
 | `.xlsx` として不正 | `Workbook.load()` が `FormulonError` を送出（`e.code`、`e.message`） | 「対応していない Excel ファイルです」と表示 |
 | セルの Excel エラー | 読み取った値が `ExcelError`（`cell instanceof formulon.ExcelError`） | `String(cell)` で `#DIV/0!` などの表示文字列にして表示。アップロード自体は成功扱い |
 | 保存失敗 | `wb.save()` が `FormulonError` を送出 | メッセージを出し、元のバイト列を保持 |
-| 簡易エンジンが有効（`formulon-cell` の `WorkbookHandle` を `preferStub: true` で使った場合） | `isUsingStub()` が true | 計算機能が無効である旨をユーザーに通知 |
+| 簡易エンジンが有効（`formulon-cell` の `Workbook.createDefault({ engine: 'stub' })` を使った場合） | `workbook.engine` が `'stub'` | 計算機能が無効である旨をユーザーに通知 |
 
 ## UX チェックリスト
 

@@ -1,11 +1,11 @@
 ---
 title: React and Vue adapters
-description: Use formulon-cell from React or Vue with the same UI options, host hooks, and events as the core package.
+description: Use formulon-cell from React or Vue with the same UI options, host providers, and events as the core package.
 ---
 
 # React and Vue adapters
 
-`@libraz/formulon-cell-react` and `@libraz/formulon-cell-vue` provide the `Spreadsheet` component and small state hooks or composables. React exports `SpreadsheetToolbar` from its package root; Vue exposes the toolbar as the `@libraz/formulon-cell-vue/toolbar.vue` subpath. They mount the same core spreadsheet surface, so the options described in [Embedding](/cell/embedding) also apply here.
+`@libraz/formulon-cell-react` and `@libraz/formulon-cell-vue` each export a `Spreadsheet` component, a `SpreadsheetToolbar` component, and four hooks or composables. They mount the same core spreadsheet surface, so the options described in [Options](/cell/options) and [Embedding](/cell/embedding) apply here. The adapters export nothing else: import `Workbook`, the policy helpers, and the types from `@libraz/formulon-cell`, and ribbon pieces from `@libraz/formulon-cell/toolbar`.
 
 ## A complete React mount
 
@@ -16,26 +16,20 @@ Set `locale` explicitly so the UI dictionary and workbook Excel profile match th
 ```tsx
 import '@libraz/formulon-cell/styles.css'
 import {
-  Spreadsheet,
   fixedFormPolicy,
   type ContextMenuOptions,
   type SpreadsheetUiOptions,
-  type ViewportOptions,
-} from '@libraz/formulon-cell-react'
+  type ViewportConfig,
+} from '@libraz/formulon-cell'
+import { Spreadsheet } from '@libraz/formulon-cell-react'
 
-// Module constants keep the prop references stable across renders.
-const formRange = { sheet: 0, r0: 0, c0: 0, r1: 20, c1: 3 }
+// Module constants keep the props stable; structurally equal objects are not re-applied either.
 const ui: SpreadsheetUiOptions = {
   profile: 'embedded',
-  theme: 'paper',
   features: { shortcuts: true, clipboard: true },
 }
-const policy = fixedFormPolicy([formRange])
-const viewport: ViewportOptions = {
-  range: formRange,
-  tabNavigation: 'editable',
-  tabBoundary: 'stop',
-}
+const policy = fixedFormPolicy(['A1:D21'])
+const viewport: ViewportConfig = { mode: 'fixed', range: 'A1:D21', tabNavigation: 'editable' }
 const contextMenu: ContextMenuOptions = { mode: 'disabled' }
 
 export function OrderForm() {
@@ -47,9 +41,9 @@ export function OrderForm() {
         policy={policy}
         viewport={viewport}
         contextMenu={contextMenu}
-        onReady={(instance) => console.log('spreadsheet ready', instance)}
-        onChangeBatch={(event) => console.log('applied batch', event.revision)}
-        onCellChange={(event) => console.log('draft changed', event.addr, event.value)}
+        onReady={(spreadsheet) => console.log('spreadsheet ready', spreadsheet)}
+        onChange={(event) => console.log('applied batch', event.applied.length)}
+        onCell={(event) => console.log('draft changed', event.at, event.value)}
       />
     </div>
   )
@@ -67,40 +61,39 @@ export function OrderForm() {
 }
 ```
 
-`onReady` receives the live `SpreadsheetInstance`. Keep it when an outer button, save action, or host dialog needs to call methods such as `applyChanges()`, `print()`, or `openFindReplace()`. `policy` controls what a user may edit, while `viewport` controls the visible and navigable area; using both is useful for forms embedded in a larger screen.
+`onReady` receives the live `SpreadsheetInstance`. Keep it when an outer button, save action, or host dialog needs to call methods such as `applyChanges()`, `print()`, or `dialogs.open()`. `policy` controls what a user may edit, while `viewport` controls the visible and navigable area; using both is useful for forms embedded in a larger screen.
 
-The adapter applies prop changes to the mounted instance by calling the matching setter, so changing `workbook`, `ui`, `toolbar`, `theme`, `locale`, `strings`, `features`, `extensions`, `policy`, `viewport`, `contextMenu`, `overlays`, the printer props, or the status props does not remount. Pass stable object references (state, `useMemo`, or a module constant): a new object literal on every render counts as a change and re-applies the setting.
+The component mounts once. Every option prop except `seed` and `signal` is applied to the live instance with `update()` when it changes, so changing `workbook`, `ui`, `toolbar`, `theme`, `locale`, `policy`, `viewport`, `host`, or any other option does not remount. Props are compared structurally: arrays element by element and plain objects key by key, while functions, class instances such as a `Workbook`, DOM nodes, and `AbortSignal` compare by identity. An inline object literal with the same content is therefore not re-applied, but an inline function is a new value on every render. A prop that goes back to `undefined` resets that option to its default.
 
-A changed `locale` prop calls `instance.setLocale()`. When that call is rejected, for example because an edit or dialog is open, React reports it through `onError` and `onLocaleChange` with the locale that stayed active; see [Language switching](/cell/language-switching#change-language-from-the-host).
+Each changed key is applied with its own `update()` call, so a key the instance refuses does not hold back the others. A refused change, such as a `locale` the spreadsheet rejects while an edit or dialog is open, is reported through `onError` and the current value stays; see [Language switching](/cell/language-switching#change-language-from-the-host).
+
 ## A complete Vue mount
 
-The Vue package exposes the same options as props and the same lifecycle surface as kebab-case events.
+The Vue package exposes the same options as props and the same events as emits.
 
 ```vue
 <script setup lang="ts">
 import '@libraz/formulon-cell/styles.css'
 import {
   fixedFormPolicy,
-  Spreadsheet,
-  type CellChangeEvent,
+  type CellEvent,
   type ContextMenuOptions,
   type SpreadsheetUiOptions,
-  type ViewportOptions,
-} from '@libraz/formulon-cell-vue'
+  type ViewportConfig,
+} from '@libraz/formulon-cell'
+import { Spreadsheet } from '@libraz/formulon-cell-vue'
 
 // Constants in setup keep the prop references stable across re-renders.
-const formRange = { sheet: 0, r0: 0, c0: 0, r1: 20, c1: 3 }
 const ui: SpreadsheetUiOptions = {
   profile: 'embedded',
-  theme: 'paper',
   features: { shortcuts: true, clipboard: true },
 }
-const policy = fixedFormPolicy([formRange])
-const viewport: ViewportOptions = { range: formRange, tabNavigation: 'editable', tabBoundary: 'stop' }
+const policy = fixedFormPolicy(['A1:D21'])
+const viewport: ViewportConfig = { mode: 'fixed', range: 'A1:D21', tabNavigation: 'editable' }
 const contextMenu: ContextMenuOptions = { mode: 'disabled' }
 
-function saveDraft(event: CellChangeEvent) {
-  console.log('draft changed', event.addr, event.value)
+function saveDraft(event: CellEvent) {
+  console.log('draft changed', event.at, event.value)
 }
 </script>
 
@@ -112,8 +105,8 @@ function saveDraft(event: CellChangeEvent) {
       :policy="policy"
       :viewport="viewport"
       :context-menu="contextMenu"
-      @cell-change="saveDraft"
-      @change-batch="(event) => console.log(event.status)"
+      @cell="saveDraft"
+      @change="(event) => console.log(event.status)"
     />
   </div>
 </template>
@@ -130,33 +123,28 @@ function saveDraft(event: CellChangeEvent) {
 </style>
 ```
 
-`ref` on the component exposes `{ instance }`. Use it when a parent action must call the imperative API. The `ready` event is the convenient place to store the instance for application state.
+A template ref on the component exposes `{ spreadsheet }`, the mounted instance or `null`. Use it when a parent action must call the imperative API. The `ready` event is the convenient place to store the instance for application state.
 
 ## Component options
 
-Both adapters forward these options to `Spreadsheet.mount()`:
+Both components take one prop per `SpreadsheetOptions` key, so the [option reference](/cell/options#option-reference) is also the prop list. `seed` and `signal` are read when the component mounts; the others follow the update rule above. Typical uses:
 
-| Option | Typical use |
+| Prop | Typical use |
 | --- | --- |
-| `ui` | Choose `embedded`, `minimal`, `standard`, `excel365`, or `full`, set a theme, and choose a `platform` of `default`, `mac`, or `auto`. |
-| `theme` | Override `ui.theme` with `paper`, `ink`, `contrast`, or a custom name. |
-| `toolbar` | Mount the ribbon in the component, or pass toolbar options. Omitted follows the `ui` profile; with no `ui`, no ribbon. See [Ribbon toolbar](/cell/toolbar). |
-| `policy` | Create a read-only viewer or restrict edits to form cells. |
-| `viewport` | Limit the visible area and configure Tab navigation. |
-| `contextMenu` | Keep the built-in menu, transform its items, or hand it to the host. |
-| `overlays` | Keep menus and dialogs inside a modal or fullscreen root. |
 | `workbook` | Mount a workbook loaded or prepared by the host. |
-| `getWorkbookName` | Return the current workbook name for the Watch Window; the callback is read live and may return `string`, `null`, or `undefined`. |
+| `ui` | Choose `embedded`, `minimal`, `standard`, or `full`, switch features, and choose a `platform` of `default`, `mac`, or `auto`. |
+| `theme` | `paper`, `ink`, `contrast`, or a custom name. |
+| `toolbar` | `ribbon()` from `@libraz/formulon-cell/toolbar` to mount the ribbon in the component. See [Ribbon toolbar](/cell/toolbar). |
+| `policy`, `viewport` | Create a read-only viewer or restrict edits to form cells; limit the visible area and configure Tab navigation. |
+| `contextMenu`, `overlays` | Keep, transform, or hand over the menu; keep menus and dialogs inside a modal or fullscreen root. |
 | `locale`, `strings` | Set the UI language and override labels. Use `ui.features.localeSwitcher` for the optional built-in selector. |
-| `features`, `extensions` | Toggle built-in UI and add selected extensions. |
-| `getFunctionArgumentHelp` | Supply typed argument labels, descriptions, or reference URLs to the Mac palette. |
-| `functions` | Register host functions for formula autocomplete and `instance.formula`; see [Custom cells and host functions](/cell/custom-cells#host-functions). |
-| `seed` | Fill a component-created workbook before the first render. |
-| `printerProfiles`, `printerProfileId`, `refreshPrinterProfiles` | Connect printing to native or Electron printer data. |
-| `captureScreenClip` | Supply a host screenshot picker for Screen Clipping. |
+| `extensions`, `formulaHints` | Add extensions; describe extra names for formula autocomplete. |
+| `host` | Workbook name for the Watch Window, printer profiles, screen capture, and Mac argument help. |
+| `spelling`, `autoCorrect`, `showAllNotes` | Proofing services and Show All Notes. |
 | `uploadStatus`, `macroRecording` | Drive optional status-bar indicators. |
+| `seed`, `signal` | Fill a component-created workbook before the first render; cancel the mount. |
 
-The React component additionally accepts `className`, `style`, `onReady`, `onError`, `errorFallback`, a `ref` (a `SpreadsheetRef` with `instance`), and `children` (nodes, or a function that receives the live instance). Vue accepts `class`, `style`, the `ready` and `error` events, and an `error-fallback` function.
+The React component additionally accepts `className`, `style`, `errorFallback`, a `ref` (a `SpreadsheetRef` whose `spreadsheet` is the instance), and `children` (nodes, or a function that receives the live instance). Vue accepts `class`, `style`, an `errorFallback` function, and a default slot that receives `{ spreadsheet }` once it is mounted.
 
 ## Events and hooks
 
@@ -164,25 +152,27 @@ React event props and Vue emits cover the same events:
 
 | React | Vue | Use it for |
 | --- | --- | --- |
-| `onChangeBatch` | `change-batch` | React to an applied cell batch from a host update or user action. |
-| `onCellChange` | `cell-change` | Mirror a changed cell into draft state or analytics. |
+| `onReady` | `ready` | Store the mounted instance. |
+| `onChange` | `change` | React to an applied batch of user edits or `applyChanges()` writes. |
+| `onCell` | `cell` | Mirror a changed cell into draft state or analytics. |
 | `onSelectionChange` | `selection-change` | Update a side panel or field inspector. |
-| `onWorkbookChange` | `workbook-change` | Refresh host state after a workbook replacement. |
-| `onLocaleChange` | `locale-change` | Persist the selected UI locale. |
-| `onThemeChange` | `theme-change` | Persist or coordinate the host theme. |
+| `onWorkbook` | `workbook` | Refresh host state after a workbook swap. |
+| `onLocaleChange` | `locale-change` | Follow the UI locale and strings. |
+| `onUpdate` | `update` | Persist an option the user changed, such as the theme (`source: 'user'`). |
 | `onRecalc` | `recalc` | Update a save indicator or derived host view. |
+| `onError` | `error` | A mount rejection, a refused option change, or an instance `error` event's `error`. |
 
-React hooks and Vue composables connect selection, derived display values, change events, and language settings to host controls. The [Hooks and composables guide](/cell/hooks) includes a selection inspector, edit indicators, shared language controls, and rejected-edit feedback.
+React hooks and Vue composables connect selection, derived display values, events, and language settings to host controls. The [Hooks and composables guide](/cell/hooks) includes a selection inspector, edit indicators, shared language controls, and refused-change feedback.
 
-The `selection-change` event contains only the active cell, anchor, and primary range. Use `useSelection()` or `useSpreadsheet()` to read `state.selection.extraRanges` when a host panel needs all disjoint ranges.
+The selection state lists every selected range in `ranges`, the active one first, so a host panel can total across disjoint ranges.
 
 ## The toolbar component {#toolbar-component}
 
 `SpreadsheetToolbar` mounts the ribbon outside the `Spreadsheet` component; [Ribbon toolbar](/cell/toolbar) covers its props, the inline `toolbar` option, and styling.
 
-## Mount errors and framework fallbacks
+## Mount errors and framework fallbacks {#mount-errors-and-framework-fallbacks}
 
-`onError`/`error` runs when an instance cannot be mounted. React can render a node or render function with `errorFallback`; Vue can return a VNode from `error-fallback`. The host can use this to show a mount failure message with a retry control without querying the generated DOM.
+`onError` / `error` runs when an instance cannot be mounted. React renders `errorFallback`, a node or a render function, in place of the grid; Vue calls its `errorFallback` function and renders the VNode it returns. The host can use this to show a mount failure message with a retry control without querying the generated DOM.
 
 ```tsx
 <Spreadsheet
@@ -194,9 +184,9 @@ The `selection-change` event contains only the active cell, anchor, and primary 
 ## Read next
 
 - [Hooks and composables](/cell/hooks) — selection, edit notifications, and shared language controls.
-- [Language switching](/cell/language-switching) — the host API, optional selector, formula profile, and rollback behavior.
+- [Language switching](/cell/language-switching) — the host API, optional selector, formula profile, and rejection behavior.
 - [Embedding](/cell/embedding) — vanilla mounting, options, and modal placement.
 - [Platform and Mac UI](/cell/platform) — platform selection, Mac ribbon, and argument help.
-- [Ribbon toolbar](/cell/toolbar) — `SpreadsheetToolbar`, the inline ribbon, and dropdown handlers.
-- [Host integration](/cell/host-integration) — saving, status indicators, printing, and host callbacks.
+- [Ribbon toolbar](/cell/toolbar) — `SpreadsheetToolbar`, the inline ribbon, and host hooks.
+- [Host integration](/cell/host-integration) — saving, status indicators, printing, and host providers.
 - [Internationalization](/cell/i18n) — runtime locale and string overrides.

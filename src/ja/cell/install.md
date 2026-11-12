@@ -5,22 +5,22 @@ description: formulon-cell の表計算 UI キットをインストールして�
 
 # インストール
 
-cell の各パッケージは `@libraz/formulon` に依存し、Node.js 22 以降が必要です。
+Cell のパッケージは `@libraz/formulon` に依存し、Node.js 22 以降が必要です。
 
-コアパッケージと、そのピア依存関係である `zustand` をインストールします。
-
-```sh
-npm install @libraz/formulon-cell@0.14.0 zustand
-```
-
-フレームワークを使う場合は、対応するアダプターもインストールします。
+コアパッケージをインストールします。
 
 ```sh
-npm install @libraz/formulon-cell-react@0.14.0 react react-dom
-npm install @libraz/formulon-cell-vue@0.14.0 vue
+npm install @libraz/formulon-cell
 ```
 
-ブラウザのエントリーポイントでコアのスタイルシートを 1 回読み込みます。`@libraz/formulon-cell/styles.css` には、グリッド、ダイアログ、オーバーレイ、リボン、3 つの組み込みテーマがすべて含まれます。`@libraz/formulon-cell/styles/` 以下の個別ファイル（`tokens.css`、`paper.css`、`ink.css`、`contrast.css`、`toolbar.css`）は、スタイルシートを自分で組み立てる場合に使います。
+フレームワークを使うアプリケーションでは、アダプターも 1 つ、コアパッケージと同じバージョンでインストールします。
+
+```sh
+npm install @libraz/formulon-cell-react react react-dom
+npm install @libraz/formulon-cell-vue vue
+```
+
+ブラウザーのエントリーポイントでコアのスタイルシートを 1 回だけ読み込みます。`@libraz/formulon-cell/styles.css` には、グリッド、ダイアログ、オーバーレイ、リボン、3 つの組み込みテーマがすべて含まれます。`@libraz/formulon-cell/styles/` 以下の個別ファイル（`tokens.css`、`paper.css`、`ink.css`、`contrast.css`、`toolbar.css`）は、スタイルシートを自分で組み立てる構成向けです。
 
 ```ts
 import '@libraz/formulon-cell/styles.css'
@@ -28,65 +28,64 @@ import '@libraz/formulon-cell/styles.css'
 
 ## クイックスタート
 
-スプレッドシートをマウントする要素に高さを指定します。`Spreadsheet.mount()` は要素の子要素を管理し、ホストが所有するインスタンスを返します。
+スプレッドシートには高さを決めたホスト要素を用意します。`mount()` はホストの子要素を置き換え、ホストが所有する `SpreadsheetInstance` を返します。
 
 ```html
 <div id="sheet" style="height: 480px; min-height: 320px"></div>
 ```
 
 ```ts
-import {
-  Spreadsheet,
-  WorkbookHandle,
-  presets
-} from '@libraz/formulon-cell'
+import { mount, Workbook, type SpreadsheetInstance } from '@libraz/formulon-cell'
 import '@libraz/formulon-cell/styles.css'
 
 const host = document.querySelector<HTMLElement>('#sheet')!
-let workbook: WorkbookHandle | undefined
-let instance: Awaited<ReturnType<typeof Spreadsheet.mount>> | undefined
-function disposeView() {
-  instance?.dispose()
-  instance = undefined
-  workbook?.dispose()
-  workbook = undefined
-}
+let instance: SpreadsheetInstance | undefined
 
 try {
-  const nextWorkbook = await WorkbookHandle.createDefault({ locale: 'ja' })
-  workbook = nextWorkbook
-  instance = await Spreadsheet.mount(host, {
-    workbook: nextWorkbook,
-    features: presets.standard(),
-    locale: 'ja'
+  const workbook = await Workbook.createDefault({ locale: 'en' })
+  instance = await mount(host, {
+    workbook,
+    ui: { profile: 'standard' },
+    locale: 'en'
   })
 } catch (error) {
   showSpreadsheetError(error)
-  disposeView()
 }
 
-// disposeView を周囲のビューの終了処理に登録します。
+// 周囲のビューの後始末フックに登録します。
+function disposeView() {
+  instance?.dispose()
+  instance?.workbook.dispose()
+  instance = undefined
+}
 ```
 
-::: tip 2 か所の locale 指定
-`createDefault()` に渡す `locale` は、新しいワークブックのフォントや既定の行高などを設定します。`platform: 'mac'` を指定すると、対応する Mac の実測プロファイルからワークブックを作成し、最初のシート名なども設定します。`mount()` に渡す `locale` は UI の言語と Excel プロファイル（数値書式、区切り文字、ローカライズされた関数名）を選びます。`mount()` に `locale` を渡さないと UI は日本語で始まるため、アプリケーションの言語を指定してください。
+::: tip 2 つの locale 引数
+`Workbook.createDefault()` に渡す `locale` は、新しいワークブックのフォントや既定の行の高さなど、ロケールに依存する既定値を決めます。`platform: 'mac'` を指定すると、対応する計測済みの Mac プロファイルからワークブックを作成し、最初のシート名などの既定値もそのプロファイルに従います。`mount()` に渡す `locale` は、UI の言語と Excel プロファイル（表示形式、区切り文字、ローカライズされた関数名）を選びます。どちらも既定は `en` です。
 :::
 
-`WorkbookHandle.createDefault()` は Formulon の標準 WASM パッケージを読み込みます。現在の標準ローダーは `SharedArrayBuffer` や COOP/COEP ヘッダーを必要としません。WASM または WebAssembly の初期化に失敗すると Promise が拒否されるため、ホスト側でエラーを処理してください。
+`workbook` を指定しないマウントは、マウントの `locale` と `ui.platform` を使って自分でワークブックを作成し、インスタンスと一緒に破棄します。
 
-`Spreadsheet.mount()` の `onError` でもエラーを受け取れます。標準ではコアのエラーパネルが表示されます。フレームワークやホスト側でフォールバックを描画する場合は `renderError: false` を指定します。
+## エラーと中止 {#errors-and-cancellation}
+
+`Workbook.createDefault()` は既定の Formulon WASM パッケージを読み込みます。既定のローダーには `SharedArrayBuffer` も COOP/COEP ヘッダーも不要です。WASM や WebAssembly の初期化に失敗すると Promise はリジェクトされ、別のエンジンに黙って切り替わることはありません。`mount()` もマウントできないときはリジェクトされるため、どちらもホストの境界で処理し、空の画面を残さないようにしてください。React と Vue はマウントの失敗を `onError` と `error` イベントで通知し、代わりの表示を描画できます。詳しくは [React / Vue アダプター](/ja/cell/frameworks#mount-errors-and-framework-fallbacks) を参照してください。
+
+`workbook` と `seed` を同時に指定した場合、`mount()` は `TypeError` でリジェクトされます。別の生存中のインスタンスがすでにそのワークブックを表示している場合は、`workbook-in-use` の失敗でリジェクトされます。`spreadsheetFailureOf(error)` は失敗の種類（`disposed`、`feature-disabled`、`policy-denied`、`protected`、`limit-exceeded`、`workbook-in-use`）を返し、それ以外のエラーには `null` を返します。
+
+完了前にビューが閉じた場合などにマウントを中止するには、`signal` を渡します。中止されたシグナルはマウントをその理由でリジェクトし、マウントが作成したものを解放します。
 
 ```ts
-const instance = await Spreadsheet.mount(host, {
-  workbook,
-  onError: (error) => showSpreadsheetError(error),
-  renderError: false
-})
+const controller = new AbortController()
+onViewClose(() => controller.abort())
+
+const instance = await mount(host, { workbook, signal: controller.signal })
 ```
+
+マウント後に起きた、どの呼び出しからも送出できない失敗（拡張のセットアップ、ホストのプロバイダーのリジェクト、遅れて起きたエンジンの失敗、実行できなかったワークブックの差し替え）は、インスタンスの `error` イベントで通知されます。`source` は `'extension'`、`'host'`、`'engine'`、`'workbook'` のいずれかです。
 
 ## ホストのサイズ {#host-sizing}
 
-グリッドはマウント先の要素いっぱいに表示されます。ホスト要素、または高さが確定している親レイアウトに高さを指定します。flex レイアウトでは、ホストを含むパネルに `min-height: 0` が必要になる場合があります。
+グリッドはマウント先の要素いっぱいに広がります。ホスト要素か、高さが確定している親レイアウトに高さを指定してください。flex レイアウトでは、ホストを含むパネルに `min-height: 0` が必要になることがよくあります。
 
 ```css
 .sheet-panel {
@@ -101,12 +100,12 @@ const instance = await Spreadsheet.mount(host, {
 }
 ```
 
-ホストがページから外れるときは `instance.dispose()` を呼びます。アプリケーションが所有する `WorkbookHandle` も不要になった時点で破棄します。React と Vue のアダプターはコンポーネントのライフサイクルに合わせてマウントと破棄を行います。
+ホストがページから外れるときは `instance.dispose()` を呼びます。`dispose()` の後は、インスタンスの他のメンバーはすべて `disposed` を送出します。`dispose()` 自体は何度呼んでもよく、例外も送出しません。React と Vue のアダプターは、コンポーネントのライフサイクルに合わせてマウントと破棄を行います。
 
-初回の `mount()` に渡したワークブックは呼び出し元が管理します。`mount()` が作成したワークブックと、`setWorkbook()` に渡した差し替え先はインスタンスが管理します。差し替え後、最初に渡したワークブックが不要になった時点で呼び出し元が破棄してください。
+`mount()` に渡したワークブックは呼び出し側の所有のままです。アプリケーションで不要になったら破棄してください。インスタンスが作成したワークブックは、インスタンスと一緒に破棄されます。`update({ workbook })` は呼び出し側が所有する別のワークブックに差し替えます。差し替え前のワークブックをインスタンスが作成していた場合は、差し替え時に破棄されます。1 つのワークブックを同時に表示できる生存中のインスタンスは 1 つだけです。
 
 ## スタブエンジンの明示的な利用
 
-`WorkbookHandle.createDefault({ preferStub: true })` は、テストや小さなデモで使うメモリー上の簡易エンジン（スタブ）を明示的に選択します。WASM を読み込まない確認に使えますが、対応するワークブック機能は標準エンジンより少なくなります。自動フォールバックにはせず、テストやデモのコードで選択を明示してください。
+`Workbook.createDefault({ engine: 'stub' })` は、テストや小さなデモ向けにメモリ上のエンジンを明示的に選ぶ方法です。WASM を読み込みたくない場合に便利ですが、既定のエンジンと同じワークブック機能は備えていません。`workbook.engine` は `'stub'` を返します。自動的な代替手段にはせず、テストやデモのコードで選択が見えるようにしてください。
 
-UI プロファイルと機能の選び方は [オプション](/ja/cell/options)、Vite の設定は [バンドラ設定](/ja/cell/bundler) を参照してください。
+UI プロファイルと機能の選択は [オプション](/ja/cell/options)、小さな Vite 設定は [バンドラ設定](/ja/cell/bundler) を参照してください。

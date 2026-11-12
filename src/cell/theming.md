@@ -16,18 +16,18 @@ Import `@libraz/formulon-cell/styles.css` once, then choose a built-in theme or 
 | `contrast` | High-contrast layouts with stronger boundaries. |
 
 ```ts
-instance.setTheme('paper')
-instance.setTheme('ink')
-instance.setTheme('contrast')
+instance.update({ theme: 'paper' })
+instance.update({ theme: 'ink' })
+instance.update({ theme: 'contrast' })
 ```
 
-`themeChange` fires after `setTheme()`. Persist the name in the host when the user's choice should survive the next mount.
+`update()` emits `update` with `keys: ['theme']`. When the user picks a theme from the UI, `instance.options.theme` follows and `update` fires with `source: 'user'`; persist the name in the host when the user's choice should survive the next mount, and pass it as the `theme` option.
 
 <CellEmbedDemo scenario="theme-locale" />
 
 ## Application and workbook themes
 
-`paper`, `ink`, and `contrast` are application themes. `instance.setTheme()` changes the grid, ribbon, formula bar, menus, and dialogs for the mounted surface; it does not edit workbook metadata.
+`paper`, `ink`, and `contrast` are application themes. `update({ theme })` changes the grid, ribbon, formula bar, menus, and dialogs for the mounted surface; it does not edit workbook metadata.
 
 The Page Layout ribbon has separate workbook theme presets, `office` and `gray`. They edit the workbook's theme colors and major/minor fonts, persist through workbook save, and each preset action has its own undo/redo entry. A workbook theme therefore can change while the application remains on `paper`, `ink`, or `contrast`.
 
@@ -47,16 +47,16 @@ Any string can be used as a theme name. A custom name requires a complete CSS pa
 ```
 
 ```ts
-const instance = await Spreadsheet.mount(host, {
+const instance = await mount(host, {
   workbook,
-  ui: { theme: 'paper' },
+  theme: 'paper',
   overlays: { root: overlayPortal },
 })
 ```
 
 Place `overlayPortal` inside the same `.report-editor` wrapper. This applies the overrides to menus and dialogs outside the grid subtree while keeping them scoped to this spreadsheet.
 
-## Public grid tokens
+## Public grid tokens {#public-grid-tokens}
 
 The supported token names are declared in `styles/tokens.css`. Common groups are:
 

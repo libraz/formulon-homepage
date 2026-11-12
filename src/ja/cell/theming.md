@@ -16,18 +16,18 @@ description: formulon-cell の組み込みテーマと、グリッドや浮動 U
 | `contrast` | 境界を強くした高コントラストの配色です。 |
 
 ```ts
-instance.setTheme('paper')
-instance.setTheme('ink')
-instance.setTheme('contrast')
+instance.update({ theme: 'paper' })
+instance.update({ theme: 'ink' })
+instance.update({ theme: 'contrast' })
 ```
 
-`setTheme()` の後に `themeChange` が発生します。ユーザーの選択を次のマウントにも使う場合は、ホスト側で名前を保存します。
+`update()` は `keys: ['theme']` の `update` を発行します。ユーザーが UI からテーマを選ぶと `instance.options.theme` が追従し、`source: 'user'` の `update` が発行されます。ユーザーの選択を次のマウントにも使う場合は、ホスト側で名前を保存し、`theme` オプションに渡します。
 
 <CellEmbedDemo scenario="theme-locale" />
 
 ## アプリケーションテーマとワークブックテーマ
 
-`paper`、`ink`、`contrast` はアプリケーションテーマです。`instance.setTheme()` は、マウントした画面のグリッド、リボン、数式バー、メニュー、ダイアログを変更します。ワークブックのメタデータは変更しません。
+`paper`、`ink`、`contrast` はアプリケーションテーマです。`update({ theme })` は、マウントした画面のグリッド、リボン、数式バー、メニュー、ダイアログを変更します。ワークブックのメタデータは変更しません。
 
 ページ レイアウトのリボンには、`office` と `gray` のワークブックテーマプリセットがあります。ワークブックのテーマ色と major / minor フォントを変更し、保存したファイルにも反映します。各プリセットの操作は個別の Undo / Redo 履歴になります。ワークブックテーマを変えても、アプリケーションテーマは `paper`、`ink`、`contrast` のままです。
 
@@ -47,9 +47,9 @@ instance.setTheme('contrast')
 ```
 
 ```ts
-const instance = await Spreadsheet.mount(host, {
+const instance = await mount(host, {
   workbook,
-  ui: { theme: 'paper' },
+  theme: 'paper',
   overlays: { root: overlayPortal },
 })
 ```

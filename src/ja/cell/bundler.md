@@ -39,15 +39,15 @@ webpack、esbuild などを使う場合も、パッケージをブラウザ向�
 
 ## WASM を別の URL から配信する {#locate-file}
 
-`.wasm` ファイルを CDN やサブパスから配信する場合は、ワークブックを自分で作り、`WorkbookHandle.createDefault()` または `WorkbookHandle.loadBytes()` に URL の解決関数を渡します。
+`.wasm` ファイルを CDN やサブパスから配信する場合は、ワークブックを自分で作り、`Workbook.createDefault()` または `Workbook.load()` に URL の解決関数 `locateFile` を渡します。
 
 ```ts
-import { Spreadsheet, WorkbookHandle } from '@libraz/formulon-cell'
+import { mount, Workbook } from '@libraz/formulon-cell'
 
-const workbook = await WorkbookHandle.createDefault({
+const workbook = await Workbook.createDefault({
   locateFile: (path) => `https://cdn.example.com/formulon/${path}`,
 })
-await Spreadsheet.mount(host, { workbook })
+await mount(host, { workbook })
 ```
 
 エンジンはページごとに一度だけ読み込まれます。URL は最初の読み込みで渡した解決関数で決まり、以降の読み込みは同じモジュールを使います。

@@ -35,7 +35,7 @@ Each demo runs the real engine in your browser; nothing is sent to a server. Eac
 - [Full spreadsheet demo](/cell/demo): edit a seeded workbook, open menus and dialogs, switch themes and platform UI, and change which controls are visible.
 - [Read-only report viewer](/cell/embedding): a fixed viewport that allows only selection and copy.
 - [Fixed-input form](/cell/embedding): a sheet where only designated cells accept input.
-- [UI profiles](/cell/options): switch chrome and density with `setUi()` without remounting.
+- [UI profiles](/cell/options): switch chrome and density with `update({ ui })` without remounting.
 - [Host updates and events](/cell/host-integration): push values from the host and watch the events the sheet emits.
 - [Theme and locale switching](/cell/theming): change theme and UI dictionary on a mounted sheet.
 - [Overlays inside a native dialog](/cell/modals): keep the sheet and its floating UI inside one dialog boundary.

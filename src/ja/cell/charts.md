@@ -26,24 +26,28 @@ formulon-cell はグラフのデータ参照をワークブックと一緒に保
 
 UI では縦棒、横棒、折れ線、面、円、ドーナツ、散布図を作成できます。参照元のセルを再計算すると、グラフにも新しい値が反映されます。「要素」から既存グラフの種類を変えられます。「おすすめグラフ」は選択範囲の形状から種類を選びます。グラフの移動、サイズ変更、削除は元に戻す操作とやり直しに対応します。
 
-グラフはブックに保存されます。読み込んだ XLSX ファイルのグラフは表示・編集でき、UI で作成・編集したグラフもブックと一緒に保存されます。グラフのコマンドは `WorkbookHandle` を `wb` として受け取ります。エンジンがグラフに対応していない場合、シートが保護されている場合、ホストのポリシーが編集を拒否した場合、エンジンが処理を受け付けなかった場合は何も変更せず、`null`（削除用のヘルパーでは `false` または `0`）を返します。`createSessionChart` で省略した設定には、Excel のグラフテンプレートが書き込む値を使います。`title` を省略すると Excel の自動タイトルになり、`''` を指定するとタイトルを表示しません。
+グラフはブックに保存されます。読み込んだ XLSX ファイルのグラフは表示・編集でき、UI で作成・編集したグラフもブックと一緒に保存されます。グラフの作成時に省略した設定には、Excel のグラフテンプレートが書き込む値を使います。`title` を省略すると Excel の自動タイトルになり、`''` を指定するとタイトルを表示しません。UI では、シートが保護されている場合や操作ポリシーが拒否する場合、グラフの編集は拒否されます。
 
 このモジュールで描画できないグラフは、タイトルを示すプレースホルダーとして表示します。対象は 3D、バブル、レーダー、株価、等高線、補助円グラフ付き円グラフ、複数のプロットを持つ複合グラフ、ウォーターフォールやヒストグラムなどの新しいグラフの種類です。プレースホルダーは移動、サイズ変更、削除ができますが、設定は編集できません。ピボットグラフの系列とデータ範囲はピボットテーブルに従うため、系列の方向、系列の一覧、フィルターは変更できません。
 
 ## ホストからグラフを操作する
 
-以降の例は、マウント済みの `SpreadsheetInstance` を `instance` とし、最初のシートの `A1:C9` に元データがあるものとします。同じ UI と元に戻す履歴を使うため、インスタンスのワークブック、ストア、履歴を渡します。
+ホストのコードでは、グラフは `Sheet` ファサードの `Chart` ハンドルです。例では、マウント済みの `SpreadsheetInstance` を `instance` とし、最初のシートの `A1:C9` に元データがあるものとします。ファサードからの書き込みはインスタンスの元に戻す履歴に入り、グリッドはグラフを再描画します。
 
 ```ts
-import {
-  addSessionChartSeries, createSessionChart, removeSessionChartSeries
-} from '@libraz/formulon-cell'
+import { ChartAxisKind, ChartBarDirection, ChartPlotType } from '@libraz/formulon'
 
-const { store, history, workbook: wb } = instance
-const range = { sheet: 0, r0: 0, c0: 0, r1: 8, c1: 2 }
+const sheet = instance.workbook.sheet(0)
+const chart = sheet.addChart({
+  type: ChartPlotType.Bar,
+  barDirection: ChartBarDirection.Column,
+  range: 'A1:C9',
+  title: 'Sales and costs',
+})
+chart.updateAxis({ kind: ChartAxisKind.Value }, { min: 0, majorUnit: 20 })
 ```
 
-範囲の座標は 0 始まりで終端を含みます。操作が拒否されると `null` が返る場合があります。作成したグラフの `id` を使う前に結果を確認してください。
+`sheet.addChart(input)` は範囲からグラフを作って返し、`sheet.listCharts()` はシートのグラフを一覧し、`sheet.chart(id)` は 1 つを取得します。`Chart` のメンバーはエンジンの `Chart` の同名メンバーです。読み取りには `getProperties()` と `getData()`、編集には `setType`、`setSource`、`setTitle`、`setLegend`、`setFilter`、`addSeries`、`updateSeries`、`removeSeries`、`setPoint`、`updateAxis`、`updateDisplay`、`updatePlot` を使います。編集に失敗すると `FormulonError` を送出します。ファサードからの書き込みはホストのコードなので、操作ポリシーとシートの保護は適用されません。作成時のオプションと各編集メソッドは [ワークブックのグラフモデル](/ja/workbook/charts) で説明しています。
 
 ### 種類変更とドーナツグラフ
 
@@ -52,14 +56,15 @@ const range = { sheet: 0, r0: 0, c0: 0, r1: 8, c1: 2 }
 ドーナツは表示する系列ごとに同心円のリングを描き、最初の系列を内側に配置します。各リングの扇形と割合ラベルには、その系列の合計を使います。系列フィルターはリングを、項目フィルターは全リングの該当する扇形を非表示にします。`holeSize` は 10〜90% で、このモジュールの既定値は 50 です。`firstSliceAngle` は全リングをまとめて回転します。扇形が1つのリングでも中央の穴は透明です。ドーナツのラベルは各扇形のリング幅の中央に自動配置します。円とドーナツには軸がありません。ラベルは重なりを減らす位置に自動配置しますが、内側のリングが小さい場合や文字が大きい場合は重なることがあります。グラフを広げるか、ラベルの文字サイズを小さくしてください。
 
 ```ts
-createSessionChart(store, range, {
-  wb,
+import type { ChartSpec } from '@libraz/formulon-cell/charts'
+
+const spec: ChartSpec = {
   kind: 'doughnut',
   seriesDirection: 'columns',
   holeSize: 65,
   firstSliceAngle: 90,
   dataLabels: { visible: true, showPercentage: true },
-}, history);
+}
 ```
 
 穴サイズの範囲は Excel の [DoughnutHoleSize](https://learn.microsoft.com/en-us/office/vba/api/excel.chartgroup.doughnutholesize)に従います。
@@ -81,7 +86,7 @@ createSessionChart(store, range, {
 
 ### グラフの設定
 
-設定は `createSessionChart(store, range, options, history)` に渡すか、`updateSessionChart(store, id, patch, history, wb)` の patch として渡します。patch には、別の範囲から系列を分け直す `source` や、グラフを移動・サイズ変更する `anchor` も指定できます。`kind` で種類を選びます。縦棒、横棒、折れ線、面では `grouping` に `'clustered'`、`'stacked'`、`'percent-stacked'` を指定できます。円、ドーナツ、散布図では grouping を使いません。積み上げは正と負の値を別々に加算し、100% 積み上げは符号ごとの合計で正規化します。
+このページの設定は `ChartSpec` のフィールドです。`ChartSpec` は設定パネルが編集し、`@libraz/formulon-cell/charts` の `layoutChart()` が描画するグラフのモデルです。エンジンはこれらをワークブックのグラフに独自の名前で保存します。名前の一覧は [ワークブックのグラフモデル](/ja/workbook/charts) にあります。`kind` で種類を選びます。縦棒、横棒、折れ線、面では `grouping` に `'clustered'`、`'stacked'`、`'percent-stacked'` を指定できます。円、ドーナツ、散布図では grouping を使いません。積み上げは正と負の値を別々に加算し、100% 積み上げは符号ごとの合計で正規化します。
 
 `scatterStyle` には `'marker'`（既定値）、`'line'`、`'lineMarker'` を指定できます。「要素」では「マーカーのみ」「直線」「直線とマーカー」として選択できます。線はフィルター適用後の参照元の順序で接続し、X 値では並べ替えません。各線分はプロット領域で切り取り、両端が軸範囲外でも領域を横切る部分を描画します。系列の線設定で色・幅・透明度・線種を変更でき、幅 0 では接続線を非表示にします。系列・点に明示したマーカーの表示設定は、種類の既定値より優先します。点の線設定は引き続きマーカーの枠線に使います。3種類の意味は Microsoft の[散布図スタイルの定義](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oe376/eb0dca58-7fcf-45be-88cd-b3b50aa91020)に従います。`seriesStyles` で `smooth: true` を指定した系列は Excel の平滑線で描画します。「スタイル」では「スムージング」として設定できます。
 
@@ -130,8 +135,7 @@ createSessionChart(store, range, {
 スタイルでは配色プリセットと個別の色を指定できます。`varyColors` は点ごとに配色を変える設定で、円とドーナツでは既定で有効です。`seriesStyles` の `seriesId` で系列を選び、`points` の `pointId` で個別の点を上書きします。塗りと線には色・透明度（0〜100%）、線には幅・線種、マーカーには表示・形・サイズ・塗り・線を指定できます。系列ごとの `dataLabels` は、グラフ全体のラベル設定より優先します。点の設定は系列から継承する設定より優先します。系列の凡例は系列のスタイル、円・ドーナツの凡例は最初の表示系列の各点のスタイルを使います。
 
 ```ts
-createSessionChart(store, range, {
-  wb,
+const styled: ChartSpec = {
   kind: 'column',
   filter: { hiddenSeriesIds: ['series-1'] },
   yAxis: { min: 0, max: 100, majorUnit: 20, numberFormat: '0.0', majorGridlines: true },
@@ -141,36 +145,30 @@ createSessionChart(store, range, {
     fill: { color: '#4472c4' },
     points: [{ pointId: 'category-2', fill: { color: '#ed7d31' } }],
   }],
-}, history);
+}
 ```
 
-これらの設定はブックに保存されます。`palette` は各系列の色として書き込むため、ブックから読み直したグラフでは色を `palette` ではなく `seriesStyles` で返します。React と Vue は共通のコマンドと設定UIを使います。
+設定パネルで行った設定はブックに保存されます。`palette` は各系列の色として書き込むため、ブックから読み直したグラフでは色を `palette` ではなく `seriesStyles` で返します。React と Vue は共通の設定UIを使います。
 
 ### 系列の追加と削除
 
 「スタイル」の「系列の追加」を押すと、系列名、系列の値、軸ラベルの範囲をセル参照で入力するフォームを開きます。散布図では代わりに Y の値と X の値を入力します。必須なのは値だけです。「系列の削除」は選択中の系列を削除します。どちらも「適用」を待たずにブック内のグラフをすぐに変更し、それぞれ履歴1件として記録します。下書きでグラフの種類や系列の方向を変更している間は使えず、系列は最低1つ残ります。
 
-ホストのコードからは `addSessionChartSeries` と `removeSessionChartSeries` で同じ操作ができます。各範囲は別のシートにあっても構いません。どちらも更新後のグラフを返します。グラフがプレースホルダーの場合、編集が拒否された場合、エンジンが参照を受け付けなかった場合は `null` を返し、最後の系列を削除しようとした場合も `null` です。React と Vue のパッケージもこの2つを再エクスポートします。
+ホストのコードからは `chart.addSeries(plot, patch)` と `chart.removeSeries(plot, seriesId)` で同じ操作ができます。patch には `values`（散布図では `y`）を指定する必要があり、各参照は別のシートにあっても構いません。エンジンが編集を受け付けない場合は、どちらも `FormulonError` を送出します。
 
 ```ts
-// chart は createSessionChart() が返した null ではない結果です。
-// nameCell、valueRange、labelRange は上の range と同じ形式の範囲です。
-addSessionChartSeries(store, chart.id, {
-  name: nameCell,        // optional
-  values: valueRange,    // Y values on a scatter chart
-  categories: labelRange // optional; scatter charts take `x` instead
-}, history, wb);
-
-removeSessionChartSeries(store, chart.id, 'series-1', history, wb);
+// chart は上の sheet.addChart() が返した Chart です。
+const seriesId = chart.addSeries(0, { values: 'Sheet1!$D$2:$D$9' })
+chart.removeSeries(0, seriesId)
 ```
 
 ### グラフモジュールを単独で使う
 
-`@libraz/formulon-cell/charts` から `layoutChart`、`layoutUnsupportedChart`、値の書式と目盛の補助関数、グラフの型を読み込めます。この入口はスプレッドシートのストア、計算エンジン、React、Vue、ブラウザに依存しません。
+`@libraz/formulon-cell/charts` から `layoutChart`、`layoutUnsupportedChart`、値の書式と目盛の補助関数、グラフの型を読み込めます。この入口はスプレッドシート、計算エンジン、React、Vue、ブラウザに依存しません。
 
 `layoutChart({ spec, data, width, height })` はカテゴリまたは XY のグラフデータと `ChartSpec` を受け取り、SVG に対応する要素の一覧を返します。各要素には属性、テキスト、系列・点の識別情報があります。省略可能な `accents` には、系列の自動配色に使うテーマの色を渡します。`layoutUnsupportedChart` は、描画できないグラフに使うプレースホルダーの枠を生成します。
 
-`layoutChart` は `locale` と `formatValue(value, formatCode, locale)` コールバックも受け取ります。単独のフォーマッターは General と一般的な小数・桁区切り・割合の書式に対応し、コールバックが null または undefined を返すと既定処理を使います。セッションUIではスプレッドシートのフォーマッターで Excel のカスタム書式を処理します。関数を `ChartSpec` の外で渡すため、設定を JSON として扱え、グラフモジュールが計算エンジンに依存しません。
+`layoutChart` は `locale` と `formatValue(value, formatCode, locale)` コールバックも受け取ります。単独のフォーマッターは General と一般的な小数・桁区切り・割合の書式に対応し、コールバックが null または undefined を返すと既定処理を使います。スプレッドシートの UI は、自身のフォーマッターで Excel のカスタム書式を処理します。関数を `ChartSpec` の外で渡すため、設定を JSON として扱え、グラフモジュールが計算エンジンに依存しません。
 
 エンジンはグラフのモデルと保存内容を担当します。スプレッドシート側はそれを `ChartSpec` に対応付け、保護、履歴、オブジェクトの位置を担当します。DOM 側は要素一覧を SVG に変換し、操作を担当します。
 
@@ -183,6 +181,6 @@ removeSessionChartSeries(store, chart.id, 'series-1', history, wb);
 ## 次に読むページ
 
 - [ワークブックのグラフモデル](/ja/workbook/charts) — エンジンが保存するデータとセルからの系列の読み取り方。
-- [API 一覧](/ja/cell/api) — グラフのコマンドとホスト API。
+- [API 一覧](/ja/cell/api) — `Workbook` ファサードとホスト API。
 - [埋め込み](/ja/cell/embedding) — full、minimal、embedded の各シート設定。
 

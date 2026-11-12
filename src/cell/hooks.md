@@ -11,16 +11,16 @@ The React and Vue adapters expose the same four subscriptions for UI around a sp
 
 | Need | React | Vue |
 | --- | --- | --- |
-| Show the active cell or range | `useSelection(instance)` | `useSelection(instanceRef)` |
-| Derive a value for a host panel | `useSpreadsheet(instance, selector, fallback)` | `useSpreadsheet(instanceRef, selector, fallback)` |
-| Follow the active locale and labels | `useI18n(instance)` | `useI18n(instanceRef)` |
-| React to a named spreadsheet event | `useSpreadsheetEvent(instance, event, handler)` | `useSpreadsheetEvent(instanceRef, event, handler)` |
+| Show the active cell or range | `useSelection(spreadsheet)` | `useSelection(spreadsheetRef)` |
+| Derive a value for a host panel | `useSpreadsheet(spreadsheet, selector)` | `useSpreadsheet(spreadsheetRef, selector)` |
+| Follow the active locale and labels | `useI18n(spreadsheet)` | `useI18n(spreadsheetRef)` |
+| React to a named spreadsheet event | `useSpreadsheetEvent(spreadsheet, event, handler)` | `useSpreadsheetEvent(spreadsheetRef, event, handler)` |
 
 </div>
 
-These hooks subscribe to the instance that the adapter mounted. Pass `null` in React, or the same `shallowRef<SpreadsheetInstance | null>` in Vue, while the spreadsheet is mounting. The hooks return fallback values until an instance is ready and switch subscriptions when the instance changes.
+These hooks subscribe to the instance that the adapter mounted. Pass `null` in React while the spreadsheet is mounting; in Vue, pass a ref, a getter, or a plain value of `SpreadsheetInstance | null`. React hooks return `null` until an instance is ready, Vue composables return a shallow ref holding `null`, and both switch subscriptions when the instance changes or is disposed.
 
-The hooks observe state and events. They do not own the spreadsheet or call `dispose()`. The `<Spreadsheet>` adapter disposes its instance when its component leaves the tree. A host that calls `Spreadsheet.mount()` owns that instance and must dispose it at the end of the host view.
+The hooks observe state and events. They do not own the spreadsheet or call `dispose()`. The `<Spreadsheet>` adapter disposes its instance when its component leaves the tree. A host that calls `mount()` owns that instance and must dispose it at the end of the host view.
 
 <CellEmbedDemo scenario="host-sync" />
 
@@ -28,21 +28,20 @@ The hooks observe state and events. They do not own the spreadsheet or call `dis
 
 This example puts a spreadsheet and a host-owned inspector in the same component. It combines all four hooks:
 
-- `useSelection` supplies the active cell and the primary selection rectangle.
-- `useSpreadsheet` derives the number of cells in that rectangle.
+- `useSelection` supplies the active cell and the selected ranges.
+- `useSpreadsheet` derives the name of the active sheet.
 - `useI18n` supplies the locale and the status-bar label for the inspector.
-- `useSpreadsheetEvent` updates the inspector after an applied `changeBatch`.
+- `useSpreadsheetEvent` updates the inspector after an applied `change`.
 
 ```tsx
 import { useState } from 'react'
+import { formatA1Cell, type SpreadsheetInstance, type SpreadsheetUiOptions } from '@libraz/formulon-cell'
 import {
   Spreadsheet,
   useI18n,
   useSelection,
   useSpreadsheet,
   useSpreadsheetEvent,
-  type SpreadsheetInstance,
-  type SpreadsheetUiOptions,
 } from '@libraz/formulon-cell-react'
 import '@libraz/formulon-cell/styles.css'
 
@@ -50,55 +49,60 @@ import '@libraz/formulon-cell/styles.css'
 const ui: SpreadsheetUiOptions = { profile: 'embedded', features: { shortcuts: true, clipboard: true } }
 
 export function SheetWithInspector() {
-  const [instance, setInstance] = useState<SpreadsheetInstance | null>(null)
+  const [spreadsheet, setSpreadsheet] = useState<SpreadsheetInstance | null>(null)
   const [lastEdit, setLastEdit] = useState<string | null>(null)
   const [mountError, setMountError] = useState<string | null>(null)
 
-  // Hooks stay above the render branches. They also work while instance is null.
-  const selection = useSelection(instance)
-  const selectedCellCount = useSpreadsheet(
-    instance,
-    (state) => {
-      const range = state.selection.range
-      return (range.r1 - range.r0 + 1) * (range.c1 - range.c0 + 1)
-    },
-    1,
+  // Hooks stay above the render branches. They also work while spreadsheet is null.
+  const selection = useSelection(spreadsheet)
+  const sheetName = useSpreadsheet(spreadsheet, (s) =>
+    s.workbook.sheet(s.selection.get().sheet).name,
   )
-  const { locale, strings } = useI18n(instance)
-  useSpreadsheetEvent(instance, 'changeBatch', (result) => {
-    if (result.status !== 'applied') return
-    const label = strings?.statusBar.cells ?? 'cells'
-    setLastEdit(`${result.applied.length} ${label} · revision ${result.revision}`)
+  const i18n = useI18n(spreadsheet)
+  useSpreadsheetEvent(spreadsheet, 'change', (event) => {
+    if (event.status !== 'applied') return
+    const label = i18n?.strings.statusBar.cells ?? 'cells'
+    setLastEdit(`${event.applied.length} ${label} (${event.origin})`)
   })
 
-  const readyLabel = strings?.statusBar.ready ?? 'Loading spreadsheet…'
-  const activeCell = `${selection.active.row + 1}:${selection.active.col + 1}`
+  const cellCount = (selection?.ranges ?? []).reduce(
+    (sum, r) => sum + (r.lastRow - r.firstRow + 1) * (r.lastCol - r.firstCol + 1),
+    0,
+  )
 
   return (
     <section className="sheet-layout">
       <div className="sheet-host">
         <Spreadsheet
           ui={ui}
-          toolbar={false}
           locale="en"
-          onReady={setInstance}
+          onReady={setSpreadsheet}
           onError={(error) => setMountError(error instanceof Error ? error.message : String(error))}
           style={{ width: '100%', height: 420 }}
         />
       </div>
       <aside className="sheet-inspector" aria-live="polite">
-        {instance && strings ? (
+        {spreadsheet && selection && i18n ? (
           <>
-            <strong>{readyLabel}</strong>
+            <strong>{i18n.strings.statusBar.ready}</strong>
             <label>
               Language
-              <select value={locale} onChange={(event) => instance.setLocale(event.target.value)}>
+              <select
+                value={i18n.locale}
+                onChange={(event) => {
+                  try {
+                    spreadsheet.update({ locale: event.target.value })
+                  } catch {
+                    // The spreadsheet kept its language; the select re-renders from i18n.locale.
+                  }
+                }}
+              >
                 <option value="en">English</option>
                 <option value="ja">日本語</option>
               </select>
             </label>
-            <span>Active cell: {activeCell}</span>
-            <span>Primary rectangle: {selectedCellCount} cells</span>
+            <span>Active cell: {sheetName}!{formatA1Cell(selection.active.row, selection.active.col)}</span>
+            <span>Selected: {cellCount} cells</span>
             <span>{lastEdit ?? 'No applied edit yet'}</span>
           </>
         ) : !mountError ? (
@@ -134,81 +138,61 @@ Give the spreadsheet host a real height. The imported core stylesheet supplies t
 
 The hook calls remain unconditional even before `onReady` fires. Keep the spreadsheet component mounted while the inspector changes; conditionally render the inspector contents instead of replacing the `<Spreadsheet>` element after the instance becomes ready.
 
-The count above describes the primary rectangle in `selection.range`. A disjoint selection can also have `selection.extraRanges`; add those ranges explicitly when the host panel needs a total across every selected rectangle (users add an area by holding `Ctrl` or `Cmd` while dragging). The `selectionChange` event reports only the active cell, anchor, and primary range; the adapter hooks and store state carry `extraRanges`.
+The count above sums every rectangle in `selection.ranges`, so a disjoint selection (users add an area by holding `Ctrl` or `Cmd` while dragging) is counted in full. `selection.range` is the rectangle the active cell is in.
 
 ## Vue: the same inspector as an SFC
 
-Vue composables receive the instance ref itself. Pass `instance` to every composable, never `instance.value`; the composable watches the ref and replaces its subscription when the adapter becomes ready or a new instance is installed.
+Vue composables receive the ref itself. Pass `spreadsheet` to every composable, never `spreadsheet.value`; the composable watches the ref and replaces its subscription when the adapter becomes ready or a new instance is installed. Each composable returns a shallow ref.
 
 ```vue
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watchEffect } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
+import { formatA1Cell, type SpreadsheetInstance, type SpreadsheetUiOptions } from '@libraz/formulon-cell'
 import {
   Spreadsheet,
   useI18n,
   useSelection,
   useSpreadsheet,
   useSpreadsheetEvent,
-  type SpreadsheetInstance,
-  type SpreadsheetUiOptions,
 } from '@libraz/formulon-cell-vue'
 import '@libraz/formulon-cell/styles.css'
 
 const ui: SpreadsheetUiOptions = { profile: 'embedded', features: { shortcuts: true, clipboard: true } }
-const instance = shallowRef<SpreadsheetInstance | null>(null)
+const spreadsheet = shallowRef<SpreadsheetInstance | null>(null)
 const lastEdit = ref<string | null>(null)
-const rejection = ref<string | null>(null)
 const mountError = ref<string | null>(null)
 
-const selection = useSelection(instance)
-const selectedCellCount = useSpreadsheet(
-  instance,
-  (state) => {
-    const range = state.selection.range
-    return (range.r1 - range.r0 + 1) * (range.c1 - range.c0 + 1)
-  },
-  1,
+const selection = useSelection(spreadsheet)
+const sheetName = useSpreadsheet(spreadsheet, (s) => s.workbook.sheet(s.selection.get().sheet).name)
+const i18n = useI18n(spreadsheet)
+useSpreadsheetEvent(spreadsheet, 'change', (event) => {
+  if (event.status !== 'applied') return
+  const label = i18n.value?.strings.statusBar.cells ?? 'cells'
+  lastEdit.value = `${event.applied.length} ${label} (${event.origin})`
+})
+
+const activeCell = computed(() =>
+  selection.value
+    ? `${sheetName.value}!${formatA1Cell(selection.value.active.row, selection.value.active.col)}`
+    : '',
 )
-const { locale, strings } = useI18n(instance)
-useSpreadsheetEvent(instance, 'changeBatch', (result) => {
-  if (result.status !== 'applied') return
-  const label = strings.value.statusBar?.cells ?? 'cells'
-  lastEdit.value = `${result.applied.length} ${label} · revision ${result.revision}`
-})
+const cellCount = computed(() =>
+  (selection.value?.ranges ?? []).reduce(
+    (sum, r) => sum + (r.lastRow - r.firstRow + 1) * (r.lastCol - r.firstCol + 1),
+    0,
+  ),
+)
 
-// Rejections are command results. They are separate from the applied batch event.
-watchEffect((onCleanup) => {
-  const current = instance.value
-  rejection.value = null
-  if (!current) return
-  const off = current.commands.subscribe((result) => {
-    if (result.status !== 'rejected') {
-      if (result.status === 'applied') rejection.value = null
-      return
-    }
-    const first = result.rejected[0]
-    rejection.value = first
-      ? `${first.code}${first.reason ? `: ${first.reason}` : ''}`
-      : 'Edit rejected'
-  })
-  onCleanup(off)
-})
-
-const onReady = (next: SpreadsheetInstance) => {
-  instance.value = next
-}
 const onError = (error: unknown) => {
   mountError.value = error instanceof Error ? error.message : String(error)
 }
 const changeLocale = (event: Event) => {
-  instance.value?.setLocale((event.target as HTMLSelectElement).value)
+  try {
+    spreadsheet.value?.update({ locale: (event.target as HTMLSelectElement).value })
+  } catch {
+    // The spreadsheet kept its language.
+  }
 }
-const readyLabel = computed(() => strings.value.statusBar?.ready ?? 'Loading spreadsheet…')
-
-// Clear the owner-side reference when this view is removed. The adapter still disposes the instance.
-onBeforeUnmount(() => {
-  instance.value = null
-})
 </script>
 
 <template>
@@ -216,27 +200,25 @@ onBeforeUnmount(() => {
     <div class="sheet-host">
       <Spreadsheet
         :ui="ui"
-        :toolbar="false"
         locale="en"
         style="width: 100%; height: 420px"
-        @ready="onReady"
+        @ready="spreadsheet = $event"
         @error="onError"
       />
     </div>
     <aside class="sheet-inspector" aria-live="polite">
-      <template v-if="instance">
-        <strong>{{ readyLabel }}</strong>
+      <template v-if="spreadsheet && i18n">
+        <strong>{{ i18n.strings.statusBar.ready }}</strong>
         <label>
           Language
-          <select :value="locale" @change="changeLocale">
+          <select :value="i18n.locale" @change="changeLocale">
             <option value="en">English</option>
             <option value="ja">日本語</option>
           </select>
         </label>
-        <span>Active cell: {{ selection.active.row + 1 }}:{{ selection.active.col + 1 }}</span>
-        <span>Primary rectangle: {{ selectedCellCount }} cells</span>
+        <span>Active cell: {{ activeCell }}</span>
+        <span>Selected: {{ cellCount }} cells</span>
         <span>{{ lastEdit ?? 'No applied edit yet' }}</span>
-        <span v-if="rejection" role="alert">{{ rejection }}</span>
       </template>
       <span v-else-if="!mountError">Loading spreadsheet…</span>
       <span v-if="mountError" role="alert">{{ mountError }}</span>
@@ -264,81 +246,86 @@ onBeforeUnmount(() => {
 </style>
 ```
 
-Vue templates use kebab-case for component events such as `@change-batch` and `@selection-change`. The event names passed to `useSpreadsheetEvent` are the typed instance names, such as `changeBatch` and `selectionChange`.
+Vue templates use kebab-case for component events such as `@selection-change` and `@locale-change`. The event names passed to `useSpreadsheetEvent` are the instance event names: `change`, `cell`, `workbook`, `recalc`, `update`, and `error`.
 
-## Use case: show rejected edits
+## Use case: show refused changes
 
-`useSpreadsheetEvent(instance, 'changeBatch', handler)` is suitable for an indicator that follows an applied batch. A policy rejection does not become an applied batch. Subscribe to `instance.commands` when the host must show the reason for a denied edit or distinguish `rejected`, `noop`, and `applied` results.
+`useSpreadsheetEvent(spreadsheet, 'change', handler)` follows applied batches. A change the policy or sheet protection refuses is not an applied batch. For an edit the user makes in the grid, the spreadsheet shows the refusal itself, with the reason in the UI language. For a write the host issues, `applyChanges()` returns the `ChangeBatchResult`: `status` is `'refused'`, nothing was written, and `rejections` holds the refusal that decided it.
 
-React can bind that subscription to the current instance with an effect:
+React can show that result next to the host control that issued it, and ask `commands.can()` first to disable the control when the write would be refused:
 
 ```tsx
-import { useEffect, useState } from 'react'
-import type { SpreadsheetInstance } from '@libraz/formulon-cell-react'
+import { useState } from 'react'
+import type { SpreadsheetInstance } from '@libraz/formulon-cell'
+import { useSelection } from '@libraz/formulon-cell-react'
 
-export function RejectionNotice({ instance }: { instance: SpreadsheetInstance | null }) {
+export function ApproveButton({ spreadsheet }: { spreadsheet: SpreadsheetInstance | null }) {
   const [message, setMessage] = useState<string | null>(null)
+  // Re-render on selection changes so the permission check below stays current.
+  useSelection(spreadsheet)
+  const allowed =
+    spreadsheet?.commands.can({ kind: 'edit', operation: 'valueEdit', at: 'E2' }) ?? false
 
-  useEffect(() => {
-    setMessage(null)
-    if (!instance) return
-    return instance.commands.subscribe((result) => {
-      if (result.status !== 'rejected') {
-        if (result.status === 'applied') setMessage(null)
-        return
-      }
-      const first = result.rejected[0]
-      setMessage(first ? `${first.code}: ${first.reason ?? 'Edit rejected'}` : 'Edit rejected')
-    })
-  }, [instance])
+  const approve = () => {
+    if (!spreadsheet) return
+    const result = spreadsheet.applyChanges([{ at: 'E2', input: 'Approved' }], { history: 'record' })
+    const first = result.rejections[0]
+    setMessage(result.status === 'refused' ? `${first?.code}: ${first?.reason}` : null)
+  }
 
-  return message ? <p role="alert">{message}</p> : null
+  return (
+    <>
+      <button disabled={!allowed} onClick={approve}>Approve</button>
+      {message && <p role="alert">{message}</p>}
+    </>
+  )
 }
 ```
 
-The Vue equivalent uses `watchEffect` and `onCleanup`, as shown in the complete SFC above. If the host issues a command itself, inspect the returned `ChangeBatchResult` from `instance.commands.execute(command)` and use the same `status` and `rejected` fields.
+`commands.can()` follows the policy, the protection, and the selection, so ask again after an `update`, a `change`, or a selection change. The `reason` of a refusal is English text paired with its `code`; the spreadsheet's own UI shows the localized reason.
 
 ## Use case: localized host controls
 
-Use `useI18n` when a host-owned panel should follow `instance.setLocale()` or label extensions. The returned dictionary is the same dictionary used by the spreadsheet UI, so a host control can share the active locale without maintaining a second locale subscription. Check the boolean returned by `setLocale()` and keep the old selection when a profile or active edit rejects the change; [Language switching](/cell/language-switching) shows the complete flow.
+Use `useI18n` when a host-owned panel should follow the UI language or label overrides. The returned strings are the same dictionary the spreadsheet UI uses, so a host control can share the active locale without maintaining a second locale subscription. `update({ locale })` throws and keeps the current locale when the change is rejected; [Language switching](/cell/language-switching) shows the complete flow.
 
 ```tsx
-const { locale, strings } = useI18n(instance)
+const i18n = useI18n(spreadsheet)
 
 return (
   <label>
-    {locale === 'ja' ? '言語' : 'Language'}
+    {i18n?.locale === 'ja' ? '言語' : 'Language'}
     <select
-      disabled={!instance}
-      value={locale}
-      onChange={(event) => instance?.setLocale(event.target.value)}
+      disabled={!spreadsheet}
+      value={i18n?.locale ?? 'en'}
+      onChange={(event) => {
+        try {
+          spreadsheet?.update({ locale: event.target.value })
+        } catch {
+          showLanguageError()
+        }
+      }}
     >
       <option value="en">English</option>
       <option value="ja">日本語</option>
     </select>
-    <span>{strings?.statusBar.ready}</span>
+    <span>{i18n?.strings.statusBar.ready}</span>
   </label>
 )
 ```
 
-Use a fallback while `strings` is `null` in React. In Vue, the composable returns an empty fallback dictionary until the instance is ready, so guard nested labels in a template or computed value. In both adapters `locale` reads `'ja'` until the instance is ready, so disable a locale-bound control until then, as above.
+The result is `null` in React, and the Vue ref holds `null`, until the instance is ready; guard nested labels in a template or computed value, and disable a locale-bound control until then, as above.
 
 ## Use case: derive a host view from spreadsheet state
 
-Use `useSpreadsheet` when the panel needs a small derived value rather than the whole store. The selector runs again when the spreadsheet store changes, and the fallback is used while no instance is available.
+Use `useSpreadsheet` when the panel needs a small derived value rather than the whole instance. The selector receives the instance and runs again after every applied change, cell change, workbook swap, recalculation, option update, selection change, and locale change. The result is `null` while no instance is available.
 
 ```tsx
-const activeSheet = useSpreadsheet(instance, (state) => state.data.sheetIndex, 0)
-const primaryRange = useSpreadsheet(instance, (state) => state.selection.range, {
-  sheet: 0,
-  r0: 0,
-  c0: 0,
-  r1: 0,
-  c1: 0,
-})
+const activeSheet = useSpreadsheet(spreadsheet, (s) => s.selection.get().sheet)
+const zoom = useSpreadsheet(spreadsheet, (s) => s.viewport.zoomPercent)
+const canUndo = useSpreadsheet(spreadsheet, (s) => s.history.canUndo)
 ```
 
-Select only what the panel renders. Keep formula values and workbook operations on `SpreadsheetInstance`; use the hook for a reactive display value.
+Select only what the panel renders. Keep workbook operations on `SpreadsheetInstance`; use the hook for a reactive display value.
 
 ## Which subscription should own the work?
 
@@ -347,15 +334,15 @@ Use the narrowest boundary that matches the task:
 - Use `useSelection`, `useSpreadsheet`, or `useI18n` when a host component must re-render from current spreadsheet state.
 - Use `useSpreadsheetEvent` for a named event that triggers a side effect in the component, such as an applied edit counter or a recalculation notice.
 - Use `onReady`, `onError`, and the adapter's event props for a small mount-boundary callback. In Vue templates, use the adapter's kebab-case event spelling.
-- Use `instance.on(event, handler)` for a service or host controller that lives outside a React or Vue component. Keep the returned disposer and call it when that service stops.
+- Use `instance.on(event, listener)`, `instance.selection.on('change', listener)`, or `instance.i18n.on('change', listener)` for a service or host controller that lives outside a React or Vue component. Keep the returned disposer and call it when that service stops.
 
 Do not wire the same event through both a hook and an adapter prop unless two independent consumers need it. Hooks clean up their own subscriptions when the component scope ends or when the instance changes. They never replace the owner-side `instance.dispose()` call.
 
 Outside a component, call the disposer when the observer stops:
 
 ```ts
-const offSelection = instance.on('selectionChange', (event) => {
-  console.log('selection changed', event.range)
+const offSelection = instance.selection.on('change', (state) => {
+  console.log('selection changed', state.range)
 })
 
 function stopWatching() {

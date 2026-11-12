@@ -26,24 +26,28 @@ The demo opens the spreadsheet in an overlay. For the chart data layout and host
 
 The UI supports column, bar, line, area, pie, doughnut, and scatter charts. Source changes appear after recalculation. Use Elements to change an existing chart's type; Recommended charts chooses a type from the selection shape. Charts can be moved, resized, and removed, and those edits support undo and redo.
 
-Charts live in the workbook. Charts in a loaded XLSX file are shown and editable, and charts created or edited in the UI are saved with the workbook. Chart commands take the `WorkbookHandle` as `wb` and change nothing when the engine has no chart support, the sheet is protected, the host policy refuses the edit, or the engine rejects a step; they then return `null` (`false` or `0` from the delete helpers). Options left out of `createSessionChart` take the values Excel's chart template writes; an omitted `title` is Excel's automatic title, and `''` removes it.
+Charts live in the workbook. Charts in a loaded XLSX file are shown and editable, and charts created or edited in the UI are saved with the workbook. Options left out when a chart is created take the values Excel's chart template writes; an omitted `title` is Excel's automatic title, and `''` removes it. In the UI, chart edits are refused while the sheet is protected or the interaction policy denies them.
 
 A chart the module cannot draw appears as a placeholder showing its title: 3D, bubble, radar, stock, surface, and pie-of-pie charts, combination charts with more than one plot, and Excel's newer chart types such as waterfall and histogram. A placeholder can be moved, resized, and deleted, but its settings cannot be edited. A PivotChart's series and data range follow its PivotTable, so its series direction, series list, and filters are locked.
 
 ## Call chart commands from host code
 
-The examples below assume a mounted `SpreadsheetInstance` named `instance`, with source data in its first sheet's `A1:C9`. Reuse the instance's workbook, store, and history so chart edits participate in the same UI and undo stack:
+In host code a chart is a `Chart` handle of the `Sheet` facade. The example assumes a mounted `SpreadsheetInstance` named `instance`, with source data in its first sheet's `A1:C9`. Writes through the facade land in the instance's undo history, and the grid redraws the chart:
 
 ```ts
-import {
-  addSessionChartSeries, createSessionChart, removeSessionChartSeries
-} from '@libraz/formulon-cell'
+import { ChartAxisKind, ChartBarDirection, ChartPlotType } from '@libraz/formulon'
 
-const { store, history, workbook: wb } = instance
-const range = { sheet: 0, r0: 0, c0: 0, r1: 8, c1: 2 }
+const sheet = instance.workbook.sheet(0)
+const chart = sheet.addChart({
+  type: ChartPlotType.Bar,
+  barDirection: ChartBarDirection.Column,
+  range: 'A1:C9',
+  title: 'Sales and costs',
+})
+chart.updateAxis({ kind: ChartAxisKind.Value }, { min: 0, majorUnit: 20 })
 ```
 
-All range coordinates are zero-based and inclusive. A command may return `null` when the edit is refused; check the result before using a created chart's `id`.
+`sheet.addChart(input)` builds a chart over a range and returns it, `sheet.listCharts()` lists a sheet's charts, and `sheet.chart(id)` looks one up. The `Chart` members are the engine's `Chart` members of the same name: `getProperties()` and `getData()` to read, and `setType`, `setSource`, `setTitle`, `setLegend`, `setFilter`, `addSeries`, `updateSeries`, `removeSeries`, `setPoint`, `updateAxis`, `updateDisplay`, and `updatePlot` to edit. Every edit throws a `FormulonError` on failure. Facade writes are host code, so the interaction policy and sheet protection do not gate them. The [Workbook chart model](/workbook/charts) documents the creation options and each edit method.
 
 ### Changing chart type and doughnut charts
 
@@ -52,14 +56,15 @@ Changing the type or series direction reinterprets the source data for the draft
 Doughnut charts draw one concentric ring per visible series, with the first series on the inside. Each ring uses its own total for slice proportions and percentage labels. Series filters remove rings; category filters remove slices from every ring. `holeSize` accepts 10–90 percent, with a module default of 50. `firstSliceAngle` rotates all rings together. The center remains transparent, including single-slice rings. Doughnut labels use automatic placement at each slice's radial midpoint. Pie and doughnut charts have no axes. Automatic label placement reduces overlap, but small inner rings and large fonts can still overlap; increase the chart size or reduce the label font size.
 
 ```ts
-createSessionChart(store, range, {
-  wb,
+import type { ChartSpec } from '@libraz/formulon-cell/charts'
+
+const spec: ChartSpec = {
   kind: 'doughnut',
   seriesDirection: 'columns',
   holeSize: 65,
   firstSliceAngle: 90,
   dataLabels: { visible: true, showPercentage: true },
-}, history);
+}
 ```
 
 The hole-size range follows Excel's [DoughnutHoleSize](https://learn.microsoft.com/en-us/office/vba/api/excel.chartgroup.doughnutholesize) definition.
@@ -81,7 +86,7 @@ Scatter charts take the first column (the first row when reading rows) as shared
 
 ### Chart options
 
-Pass chart options to `createSessionChart(store, range, options, history)` or as the patch of `updateSessionChart(store, id, patch, history, wb)`; a patch can also carry `source` to re-split the series from another range and `anchor` to move or resize the chart. `kind` selects the family. `grouping` selects `'clustered'`, `'stacked'`, or `'percent-stacked'` for column, bar, line, and area charts. Pie, doughnut, and scatter ignore grouping. Positive and negative values stack independently; percent stacks normalize each sign separately.
+The settings on this page are the fields of `ChartSpec`, the chart model that the settings panel edits and that `layoutChart()` from `@libraz/formulon-cell/charts` draws; the engine stores them in the workbook chart under its own names, listed in the [Workbook chart model](/workbook/charts). `kind` selects the family. `grouping` selects `'clustered'`, `'stacked'`, or `'percent-stacked'` for column, bar, line, and area charts. Pie, doughnut, and scatter ignore grouping. Positive and negative values stack independently; percent stacks normalize each sign separately.
 
 `scatterStyle` selects `'marker'` (the default), `'line'`, or `'lineMarker'`. Elements exposes these as Markers, Straight lines, and Straight lines with markers. Connecting lines follow source order after filtering; X values are not sorted. Each segment is clipped to the plot, including a crossing segment whose endpoints are both outside the axis bounds. Series line settings control color, width, transparency, and dash; width 0 hides the connector. Explicit series and point marker visibility overrides the subtype default. Point line settings still style marker borders. The three modes follow Microsoft's [scatter style definitions](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oe376/eb0dca58-7fcf-45be-88cd-b3b50aa91020); a series with `smooth: true` in `seriesStyles` draws Excel's smoothed line, shown in Styles as Smoothed line.
 
@@ -130,8 +135,7 @@ Filters show or hide series and categories without editing the source cells. `fi
 Styles supplies palette presets and custom colors. `varyColors` assigns palette colors to individual points; pie and doughnut charts enable it by default. `seriesStyles` targets a `seriesId`, with optional `points` overrides keyed by `pointId`. Fill and line settings include color and transparency (0–100%). Lines also accept width and dash style; markers accept visibility, shape, size, fill, and line settings. A series' own `dataLabels` overrides the chart-wide labels. Point overrides take precedence over inherited series settings. Series legend swatches use series styles; pie and doughnut legend swatches use point styles from the first visible series.
 
 ```ts
-createSessionChart(store, range, {
-  wb,
+const styled: ChartSpec = {
   kind: 'column',
   filter: { hiddenSeriesIds: ['series-1'] },
   yAxis: { min: 0, max: 100, majorUnit: 20, numberFormat: '0.0', majorGridlines: true },
@@ -141,36 +145,30 @@ createSessionChart(store, range, {
     fill: { color: '#4472c4' },
     points: [{ pointId: 'category-2', fill: { color: '#ed7d31' } }],
   }],
-}, history);
+}
 ```
 
-These settings are saved with the workbook. `palette` is written as each series' own color, so a chart read back from the workbook reports its colors in `seriesStyles` rather than `palette`. Both framework adapters use the same commands and settings UI.
+Settings made in the panel are saved with the workbook. `palette` is written as each series' own color, so a chart read back from the workbook reports its colors in `seriesStyles` rather than `palette`. Both framework adapters use the same settings UI.
 
 ### Adding and removing series
 
 In Styles, Add series opens a form for the series name, values, and axis labels as cell references; scatter charts ask for Y and X values instead. Only the values are required. Remove series deletes the selected series. Both change the workbook chart immediately as their own undo step, without waiting for Apply. They are unavailable while the draft changes the chart type or series direction, and a chart keeps at least one series.
 
-`addSessionChartSeries` and `removeSessionChartSeries` do the same from host code. Each range may be on any sheet. Both return the updated chart, or `null` when the chart is a placeholder, the edit is refused, or the engine rejects the references; removing the last series also returns `null`. The React and Vue packages re-export both.
+`chart.addSeries(plot, patch)` and `chart.removeSeries(plot, seriesId)` do the same from host code. The patch must set `values` (`y` on a scatter plot), and each reference may be on any sheet. Both throw a `FormulonError` when the engine refuses the edit.
 
 ```ts
-// chart is a non-null result from createSessionChart().
-// nameCell, valueRange, and labelRange are Range objects like range above.
-addSessionChartSeries(store, chart.id, {
-  name: nameCell,        // optional
-  values: valueRange,    // Y values on a scatter chart
-  categories: labelRange // optional; scatter charts take `x` instead
-}, history, wb);
-
-removeSessionChartSeries(store, chart.id, 'series-1', history, wb);
+// chart is the Chart from sheet.addChart() above.
+const seriesId = chart.addSeries(0, { values: 'Sheet1!$D$2:$D$9' })
+chart.removeSeries(0, seriesId)
 ```
 
 ### Using the chart module separately
 
-Import `layoutChart`, `layoutUnsupportedChart`, the value-formatting and scale helpers, and the chart types from `@libraz/formulon-cell/charts`. This entry point has no spreadsheet store, calculation engine, React, Vue, or browser dependency.
+Import `layoutChart`, `layoutUnsupportedChart`, the value-formatting and scale helpers, and the chart types from `@libraz/formulon-cell/charts`. This entry point has no spreadsheet, calculation engine, React, Vue, or browser dependency.
 
 `layoutChart({ spec, data, width, height })` takes category or XY chart data and a `ChartSpec`. It returns a scene of SVG-compatible elements with attributes, text, and series/point identifiers. The optional `accents` supplies the theme colors used for automatic series colors. `layoutUnsupportedChart` draws the placeholder frame used for charts the module cannot draw.
 
-`layoutChart` also accepts `locale` and a `formatValue(value, formatCode, locale)` callback. The standalone formatter supports General and common decimal, grouped, and percent codes; null or undefined callback results fall back to it. The session UI uses the spreadsheet number formatter for custom Excel format codes. Keeping the formatter outside `ChartSpec` makes settings JSON-compatible and keeps the chart module independent of the engine.
+`layoutChart` also accepts `locale` and a `formatValue(value, formatCode, locale)` callback. The standalone formatter supports General and common decimal, grouped, and percent codes; null or undefined callback results fall back to it. The spreadsheet UI uses its number formatter for custom Excel format codes. Keeping the formatter outside `ChartSpec` makes settings JSON-compatible and keeps the chart module independent of the engine.
 
 The engine owns the chart model and what is saved. The spreadsheet layer maps it to `ChartSpec` and owns protection, history, and object placement. The DOM layer maps the scene elements to SVG and owns interactions.
 
@@ -183,6 +181,6 @@ Data arrangement follows [Microsoft's chart creation guide](https://support.micr
 ## Read next
 
 - [Workbook chart model](/workbook/charts) — the data the engine stores and how it reads series from cells.
-- [API surface](/cell/api) — chart commands and the rest of the host API.
+- [API surface](/cell/api) — the `Workbook` facade and the rest of the host API.
 - [Embedding](/cell/embedding) — choose options for a full, minimal, or embedded sheet.
 

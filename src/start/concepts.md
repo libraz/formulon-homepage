@@ -28,7 +28,7 @@ Human-readable A1 addresses start at row 1 and column A. Numeric API coordinates
 | `Sheet1!B2` | 0 | 1 | 1 |
 | `Sheet1!A1:B2` | 0 | 0 through 1 | 0 through 1 |
 
-Range bounds are inclusive. The last range above contains four cells. When an API accepts a range object, use the field names in that API: engine ranges and Cell viewport options do not use identical property names. See [Workbook operations](/workbook/operations) and [Cell options](/cell/options).
+Range bounds are inclusive. The last range above contains four cells. When an API accepts a range object, use the field names in that API: engine ranges and Cell interaction-policy ranges do not use identical property names. Cell's viewport and policy options also accept A1 text such as `'B2:D20'`. See [Workbook operations](/workbook/operations) and [Cell options](/cell/options).
 
 ## Workbook and Sheet handles
 
@@ -115,7 +115,7 @@ Loading a file marks its formulas dirty, so the first read or `save` recomputes 
 | Setting | What it changes |
 | --- | --- |
 | [Excel profile](/glossary), such as `win-365-en_US` | Calculation behavior, text comparison, and locale-sensitive formatting |
-| Cell UI locale, such as `en` or `ja` | Translated controls; `setLocale()` also coordinates the mounted workbook's Excel profile |
+| Cell UI locale, such as `en` or `ja` | Translated controls; `update({ locale })` also coordinates the mounted workbook's Excel profile |
 | Cell UI profile, such as `embedded` or `full` | Which spreadsheet controls and features are shown |
 
 These settings do not select the host language or package. A UI profile selects controls independently of calculation compatibility and translation.
