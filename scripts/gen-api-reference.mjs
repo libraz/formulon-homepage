@@ -104,7 +104,7 @@ const FAMILIES = [
   {
     id: 'lifecycle',
     match:
-      /^(create|create_default|create_empty|create_for_profile|load|load_bytes|destroy|delete|close|is_valid|memory_usage|get_memory_usage|save|save_as|save_with_diagnostics|read_diagnostics|get_diagnostics|(get_|list_|iter_|has_)?passthroughs?(_\w+)?|dispose|disposed|closed|(get|set)_file_name)$/
+      /^(create|create_default|create_empty|create_for_profile|load|load_bytes|destroy|delete|close|is_valid|memory_usage|get_memory_usage|save|save_as|save_with_diagnostics|read_diagnostics|get_diagnostics|(get_|list_|iter_|has_)?passthroughs?(_\w+)?|dispose|disposed|closed|(get|set)_(file_name|location))$/
   },
   {
     id: 'sheets',

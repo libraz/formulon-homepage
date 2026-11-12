@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "e6d1d57fe49b12b64fc55d1325616651cc057fef",
+    "commit": "88deb4810f9710e11b9b3832d83e57727f5dbe5d",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -140,20 +140,20 @@
         "ledger": "diagnostics.get"
       },
       {
-        "name": "wb.getFileName",
+        "name": "wb.getLocation",
         "owner": "Workbook",
-        "signature": "getFileName(): string | null",
-        "summary": "File name the workbook is shown under, extension included and without a directory; `null` when unset.",
+        "signature": "getLocation(): WorkbookLocation | null",
+        "summary": "Where the workbook is saved, its folder and file name; `null` when the workbook has no location, as for a book that has not been saved.",
         "family": "lifecycle",
-        "ledger": "file_name.get"
+        "ledger": "location.get"
       },
       {
-        "name": "wb.setFileName",
+        "name": "wb.setLocation",
         "owner": "Workbook",
-        "signature": "setFileName(name: string | null): void",
-        "summary": "Sets `getFileName()`; `null` (or `\"\"`) unsets it.",
+        "signature": "setLocation(location: WorkbookLocationInput | null): void",
+        "summary": "Sets `getLocation()`; `null` unsets it.",
         "family": "lifecycle",
-        "ledger": "file_name.set"
+        "ledger": "location.set"
       },
       {
         "name": "wb.getMemoryUsage",
@@ -427,7 +427,7 @@
       {
         "name": "wb.parseReference",
         "owner": "Workbook",
-        "signature": "parseReference(text: string, options?: ParseReferenceOptions): ParsedReference",
+        "signature": "parseReference(text: string, options?: ReferenceNotationOptions): ParsedReference",
         "summary": "Parses `text` as `INDIRECT` reads a reference under the workbook's Excel profile: A1, or R1C1 with the Excel profile's letters when `options.r1c1` is set.",
         "family": "cells",
         "ledger": "reference.parse"
@@ -668,7 +668,7 @@
         "name": "ws.getDate",
         "owner": "Sheet",
         "signature": "getDate(row: number, col: number): Date | null",
-        "summary": "Reads the cell as a date: the serial's calendar date under the workbook's date system, its fraction rounded to the millisecond, as a `Date` whose local fields carry it (the wall clock a `Date` input means).",
+        "summary": "Reads the cell as a date: the serial's calendar date under the workbook's date system, its fraction rounded to the millisecond, as a `Date` whose local wall-clock fields equal it (the wall clock a `Date` input means).",
         "family": "cells",
         "ledger": "binding.get_date"
       },
@@ -1163,7 +1163,7 @@
       {
         "name": "formulon.localizeFormula",
         "owner": "Formulon",
-        "signature": "localizeFormula(formula: string, profileId: ProfileId, options?: FormulaNotationOptions): string",
+        "signature": "localizeFormula(formula: string, profileId: ProfileId, options?: ReferenceNotationOptions): string",
         "summary": "Rewrites stored (en-invariant) formula text into `profileId`'s Excel spelling: function names, list / array separators, decimal points, booleans and error names; sheet qualifiers are requoted by the profile's display rule.",
         "family": "profiles",
         "ledger": "formula.localize"
@@ -1171,7 +1171,7 @@
       {
         "name": "formulon.canonicalizeFormula",
         "owner": "Formulon",
-        "signature": "canonicalizeFormula(formula: string, profileId: ProfileId, options?: FormulaNotationOptions): string",
+        "signature": "canonicalizeFormula(formula: string, profileId: ProfileId, options?: ReferenceNotationOptions): string",
         "summary": "Inverse of `localizeFormula`: rewrites `profileId`-spelled formula text into the en-invariant form, reading R1C1 references back into A1 with `options.r1c1`.",
         "family": "profiles",
         "ledger": "formula.canonicalize"
@@ -1292,7 +1292,7 @@
         "name": "wb.removeTableStyle",
         "owner": "Workbook",
         "signature": "removeTableStyle(name: string): void",
-        "summary": "Removes the custom table style `name`.",
+        "summary": "Removes the custom table style `name` (by name identity, see `Workbook`).",
         "family": "tables",
         "ledger": "table_style.remove"
       },
@@ -1449,9 +1449,9 @@
         "ledger": "cell_show_phonetic.get"
       },
       {
-        "name": "ws.getShowPhoneticCells",
+        "name": "ws.listShowPhoneticCells",
         "owner": "Sheet",
-        "signature": "getShowPhoneticCells(range?: CellRect | string | null): readonly CellAddress[]",
+        "signature": "listShowPhoneticCells(range?: CellRect | string | null): readonly CellAddress[]",
         "summary": "Lists, row-major (row, then column, ascending), every stored cell inside `range` whose \"Show Phonetic\" flag is set, the flag `getCellShowPhonetic` reads.",
         "family": "view",
         "ledger": "show_phonetic_cells.get"
@@ -2147,56 +2147,16 @@
       {
         "name": "ws.setHyperlink",
         "owner": "Sheet",
-        "signature": "setHyperlink(row: number, col: number, link: HyperlinkInput | null): void",
-        "summary": "Sets a hyperlink anchored at the cell `(row, col)`: one covering exactly the same range is replaced in place, otherwise the link is appended and those already anchored there are kept.",
+        "signature": "setHyperlink(link: HyperlinkInput): void",
+        "summary": "Sets the hyperlink covering exactly `link.range`: a link on that same range is replaced in place, otherwise `link` is appended.",
         "family": "comments-links",
         "ledger": "hyperlink.set"
-      },
-      {
-        "name": "ws.setHyperlink",
-        "owner": "Sheet",
-        "signature": "setHyperlink(a1: string, link: HyperlinkInput | null): void",
-        "summary": "`setHyperlink` at the A1 address `a1`.",
-        "family": "comments-links",
-        "ledger": "hyperlink.set"
-      },
-      {
-        "name": "ws.clearHyperlinks",
-        "owner": "Sheet",
-        "signature": "clearHyperlinks(): void",
-        "summary": "Drops every hyperlink on the sheet.",
-        "family": "comments-links",
-        "ledger": "hyperlinks.clear"
-      },
-      {
-        "name": "ws.listHyperlinks",
-        "owner": "Sheet",
-        "signature": "listHyperlinks(): readonly Hyperlink[]",
-        "summary": "Returns every hyperlink on the sheet.",
-        "family": "comments-links",
-        "ledger": "hyperlinks.list"
-      },
-      {
-        "name": "ws.insertHyperlinkAt",
-        "owner": "Sheet",
-        "signature": "insertHyperlinkAt(index: number, link: HyperlinkInput): void",
-        "summary": "Inserts `link` at position `index` of the list `listHyperlinks()` returns, in that same order so a host can map a list entry to its index, replacing nothing: a link covering the same range is kept (unlike `setHyperlink`).",
-        "family": "comments-links",
-        "ledger": "hyperlink.insert_at"
-      },
-      {
-        "name": "ws.removeHyperlinkAt",
-        "owner": "Sheet",
-        "signature": "removeHyperlinkAt(index: number): void",
-        "summary": "Removes the hyperlink at position `index` of the list `listHyperlinks()` returns, in that same order, so a host can map a list entry to its index.",
-        "family": "comments-links",
-        "ledger": "hyperlink.remove_at"
       },
       {
         "name": "ws.getHyperlink",
         "owner": "Sheet",
         "signature": "getHyperlink(row: number, col: number): Hyperlink | null",
-        "summary": "Reads the hyperlink whose range starts at `(row, col)`, the first in list order when several do; `null` when none does.",
+        "summary": "Reads the earliest-added hyperlink whose range contains the cell `(row, col)`; `null` when none does.",
         "family": "comments-links",
         "ledger": "hyperlink.get"
       },
@@ -2207,6 +2167,46 @@
         "summary": "`getHyperlink` at the A1 address `a1`.",
         "family": "comments-links",
         "ledger": "hyperlink.get"
+      },
+      {
+        "name": "ws.listHyperlinks",
+        "owner": "Sheet",
+        "signature": "listHyperlinks(): readonly Hyperlink[]",
+        "summary": "Returns every hyperlink on the sheet in the order they were added (file order after a load); a link's place in this list is its `hyperlinkIndex` for `insertHyperlinkAt` and `removeHyperlinkAt`.",
+        "family": "comments-links",
+        "ledger": "hyperlinks.list"
+      },
+      {
+        "name": "ws.insertHyperlinkAt",
+        "owner": "Sheet",
+        "signature": "insertHyperlinkAt(hyperlinkIndex: number, link: HyperlinkInput): void",
+        "summary": "Inserts `link` at position `hyperlinkIndex` of the list `listHyperlinks()` returns.",
+        "family": "comments-links",
+        "ledger": "hyperlink.insert_at"
+      },
+      {
+        "name": "ws.removeHyperlink",
+        "owner": "Sheet",
+        "signature": "removeHyperlink(range: CellRect | string): void",
+        "summary": "Removes every hyperlink whose range intersects `range` (inclusive), each one whole; `StatusCode.NotFound` when none does.",
+        "family": "comments-links",
+        "ledger": "hyperlink.remove"
+      },
+      {
+        "name": "ws.removeHyperlinkAt",
+        "owner": "Sheet",
+        "signature": "removeHyperlinkAt(hyperlinkIndex: number): void",
+        "summary": "Removes the hyperlink at position `hyperlinkIndex` of the list `listHyperlinks()` returns.",
+        "family": "comments-links",
+        "ledger": "hyperlink.remove_at"
+      },
+      {
+        "name": "ws.clearHyperlinks",
+        "owner": "Sheet",
+        "signature": "clearHyperlinks(): void",
+        "summary": "Drops every hyperlink on the sheet.",
+        "family": "comments-links",
+        "ledger": "hyperlinks.clear"
       },
       {
         "name": "wb.listPeople",
@@ -3304,10 +3304,10 @@
         "ledger": "range_style_bases.get"
       },
       {
-        "name": "ws.ooxml.getCellXfIndices",
+        "name": "ws.ooxml.listCellXfIndices",
         "owner": "SheetOoxml",
-        "signature": "getCellXfIndices(range?: CellRect | string | null): readonly CellXfIndex[]",
-        "summary": "Lists, row-major (row, then column, ascending), every stored cell inside `range` whose own cell XF is not 0: styled blank cells and cells with content alike.",
+        "signature": "listCellXfIndices(range?: CellRect | string | null): readonly XfCell[]",
+        "summary": "Lists, row-major (row, then column, ascending), every cell inside `range` whose own cell XF is not 0: styled blank cells and cells with content alike.",
         "family": "ooxml",
         "ledger": "cell_xf_indices.get"
       },
@@ -3331,7 +3331,7 @@
         "name": "ws.ooxml.snapshotRangeXfs",
         "owner": "SheetOoxml",
         "signature": "snapshotRangeXfs(range: CellRect | string): Uint8Array<ArrayBuffer>",
-        "summary": "Captures the XF state of a selection (covered column or row XFs and every stored cell's XF) as opaque, versioned bytes for `restoreRangeXfs`; use it to undo a `remapRangeXfs`.",
+        "summary": "Captures the XF state of a selection (covered column or row XFs and the XF of every cell with its own format) as opaque, versioned bytes for `restoreRangeXfs`; use it to undo a `remapRangeXfs`.",
         "family": "ooxml",
         "ledger": "range_style.snapshot"
       },
@@ -3339,7 +3339,7 @@
         "name": "ws.ooxml.restoreRangeXfs",
         "owner": "SheetOoxml",
         "signature": "restoreRangeXfs(bytes: Uint8Array): void",
-        "summary": "Puts a `snapshotRangeXfs` capture back exactly.",
+        "summary": "Puts a `snapshotRangeXfs` capture back; captures of earlier versions are accepted.",
         "family": "ooxml",
         "ledger": "range_style.restore"
       },
@@ -3363,7 +3363,7 @@
         "name": "ws.ooxml.getCellXfIndex",
         "owner": "SheetOoxml",
         "signature": "getCellXfIndex(row: number, col: number): number | null",
-        "summary": "Returns the cell XF index of the cell at `(row, col)`; `null` when no cell is stored at the address.",
+        "summary": "Returns the cell XF index of the cell at `(row, col)`; `null` when the address has neither content nor a format of its own (a blank cell that only inherits a row or column format is `null`).",
         "family": "ooxml",
         "ledger": "cell_xf_index.get"
       },
@@ -3379,7 +3379,7 @@
         "name": "ws.ooxml.setCellXfIndex",
         "owner": "SheetOoxml",
         "signature": "setCellXfIndex(row: number, col: number, xfIndex: number): void",
-        "summary": "Persists `xfIndex` on the cell at `(row, col)`.",
+        "summary": "Persists `xfIndex` on the cell at `(row, col)`; a cell without content takes it as its own format.",
         "family": "ooxml",
         "ledger": "cell_xf_index.set"
       },
@@ -3395,7 +3395,7 @@
         "name": "ws.ooxml.resetCellXfIndex",
         "owner": "SheetOoxml",
         "signature": "resetCellXfIndex(row: number, col: number): void",
-        "summary": "Resets the cell at `(row, col)` to its inherited XF by removing its direct assignment, so a blank cell inherits its row / column XF again.",
+        "summary": "Resets the cell at `(row, col)` to its inherited XF by removing its direct assignment, so a blank cell inherits its row / column XF again and stops being counted.",
         "family": "ooxml",
         "ledger": "cell_xf_index.reset"
       },
@@ -3411,7 +3411,7 @@
         "name": "ws.ooxml.setRangeXfIndex",
         "owner": "SheetOoxml",
         "signature": "setRangeXfIndex(range: CellRect | string, xfIndex: number): void",
-        "summary": "Applies `xfIndex` across the cells of `range`, materialising blank cells so an empty ruled box renders.",
+        "summary": "Applies `xfIndex` across the cells of `range`; blank cells take it as their own format so an empty ruled box renders, and cells with content keep their content.",
         "family": "ooxml",
         "ledger": "range_xf_index.set"
       },
@@ -4566,20 +4566,20 @@
         "ledger": "diagnostics.get"
       },
       {
-        "name": "wb.get_file_name",
+        "name": "wb.get_location",
         "owner": "Workbook",
-        "signature": "get_file_name() -> Optional[str]",
-        "summary": "Return the file name the workbook is shown under, or `None` when unset.",
+        "signature": "get_location() -> Optional[WorkbookLocation]",
+        "summary": "Return where the workbook is saved; `None` when it has no location.",
         "family": "lifecycle",
-        "ledger": "file_name.get"
+        "ledger": "location.get"
       },
       {
-        "name": "wb.set_file_name",
+        "name": "wb.set_location",
         "owner": "Workbook",
-        "signature": "set_file_name(name: Optional[str]) -> None",
-        "summary": "Set `get_file_name`, extension included and without a directory; `None` (or `\"\"`) unsets it.",
+        "signature": "set_location(location: Union[WorkbookLocationInput, WorkbookLocation, None]) -> None",
+        "summary": "Set `get_location`; `None` unsets it.",
         "family": "lifecycle",
-        "ledger": "file_name.set"
+        "ledger": "location.set"
       },
       {
         "name": "wb.sheet",
@@ -5630,7 +5630,7 @@
         "name": "wb.remove_table_style",
         "owner": "Workbook",
         "signature": "remove_table_style(name: str) -> None",
-        "summary": "Remove the custom table style `name`.",
+        "summary": "Remove the custom table style `name` (Unicode simple case folding).",
         "family": "tables",
         "ledger": "table_style.remove"
       },
@@ -5771,9 +5771,9 @@
         "ledger": "cell_show_phonetic.get"
       },
       {
-        "name": "ws.get_show_phonetic_cells",
+        "name": "ws.list_show_phonetic_cells",
         "owner": "Sheet",
-        "signature": "get_show_phonetic_cells(range: Union[CellRect, str, None] = None) -> List[CellAddress]",
+        "signature": "list_show_phonetic_cells(range: Union[CellRect, str, None] = None) -> List[CellAddress]",
         "summary": "List every stored cell of `range` whose Show Phonetic flag is set, row-major.",
         "family": "view",
         "ledger": "show_phonetic_cells.get"
@@ -6397,32 +6397,32 @@
       {
         "name": "ws.set_hyperlink",
         "owner": "Sheet",
-        "signature": "set_hyperlink(row: int, col: int, link: Union[HyperlinkInput, Hyperlink, None]) -> None",
-        "summary": "Set a hyperlink anchored at the cell `(row, col)`; `None` removes every link anchored there.",
-        "family": "comments-links",
-        "ledger": "hyperlink.set"
-      },
-      {
-        "name": "ws.set_hyperlink",
-        "owner": "Sheet",
-        "signature": "set_hyperlink(a1: str, link: Union[HyperlinkInput, Hyperlink, None]) -> None",
-        "summary": "Set a hyperlink anchored at the cell `(row, col)`; `None` removes every link anchored there.",
+        "signature": "set_hyperlink(link: Union[HyperlinkInput, Hyperlink]) -> None",
+        "summary": "Set the hyperlink covering exactly `link.range`.",
         "family": "comments-links",
         "ledger": "hyperlink.set"
       },
       {
         "name": "ws.insert_hyperlink_at",
         "owner": "Sheet",
-        "signature": "insert_hyperlink_at(index: int, link: Union[HyperlinkInput, Hyperlink]) -> None",
-        "summary": "Insert `link` at position `index` of `list_hyperlinks`, replacing nothing.",
+        "signature": "insert_hyperlink_at(hyperlink_index: int, link: Union[HyperlinkInput, Hyperlink]) -> None",
+        "summary": "Insert `link` at position `hyperlink_index` of `list_hyperlinks`, replacing nothing.",
         "family": "comments-links",
         "ledger": "hyperlink.insert_at"
       },
       {
+        "name": "ws.remove_hyperlink",
+        "owner": "Sheet",
+        "signature": "remove_hyperlink(range: Union[CellRect, str]) -> None",
+        "summary": "Remove every hyperlink on the sheet whose range intersects `range`, each one whole.",
+        "family": "comments-links",
+        "ledger": "hyperlink.remove"
+      },
+      {
         "name": "ws.remove_hyperlink_at",
         "owner": "Sheet",
-        "signature": "remove_hyperlink_at(index: int) -> None",
-        "summary": "Remove the hyperlink at position `index` of `list_hyperlinks`.",
+        "signature": "remove_hyperlink_at(hyperlink_index: int) -> None",
+        "summary": "Remove the hyperlink at position `hyperlink_index` of `list_hyperlinks`.",
         "family": "comments-links",
         "ledger": "hyperlink.remove_at"
       },
@@ -6438,7 +6438,7 @@
         "name": "ws.list_hyperlinks",
         "owner": "Sheet",
         "signature": "list_hyperlinks() -> List[Hyperlink]",
-        "summary": "Return every hyperlink on the sheet.",
+        "summary": "Return every hyperlink on the sheet, in the order added (file order after a load).",
         "family": "comments-links",
         "ledger": "hyperlinks.list"
       },
@@ -6446,7 +6446,7 @@
         "name": "ws.get_hyperlink",
         "owner": "Sheet",
         "signature": "get_hyperlink(row: int, col: int) -> Optional[Hyperlink]",
-        "summary": "Return the hyperlink whose range starts at `(row, col)` (the first when several do), or `None`.",
+        "summary": "Return the earliest-added hyperlink whose range contains `(row, col)`, or `None`.",
         "family": "comments-links",
         "ledger": "hyperlink.get"
       },
@@ -6454,7 +6454,7 @@
         "name": "ws.get_hyperlink",
         "owner": "Sheet",
         "signature": "get_hyperlink(a1: str) -> Optional[Hyperlink]",
-        "summary": "Return the hyperlink whose range starts at `(row, col)` (the first when several do), or `None`.",
+        "summary": "Return the earliest-added hyperlink whose range contains `(row, col)`, or `None`.",
         "family": "comments-links",
         "ledger": "hyperlink.get"
       },
@@ -7634,10 +7634,10 @@
         "ledger": "range_style_bases.get"
       },
       {
-        "name": "ws.ooxml.get_cell_xf_indices",
+        "name": "ws.ooxml.list_cell_xf_indices",
         "owner": "SheetOoxml",
-        "signature": "get_cell_xf_indices(range: Union[CellRect, str, None] = None) -> List[CellXfIndex]",
-        "summary": "List every stored cell of `range` whose own cell XF is not 0, row-major.",
+        "signature": "list_cell_xf_indices(range: Union[CellRect, str, None] = None) -> List[XfCell]",
+        "summary": "List every cell of `range` whose own cell XF is not 0, row-major.",
         "family": "ooxml",
         "ledger": "cell_xf_indices.get"
       },
@@ -7661,7 +7661,7 @@
         "name": "ws.ooxml.get_cell_xf_index",
         "owner": "SheetOoxml",
         "signature": "get_cell_xf_index(row: int, col: int) -> Optional[int]",
-        "summary": "Return the xf (style record) index of a cell; `None` when no cell is stored at the address.",
+        "summary": "Return the xf (style record) index of a cell; `None` when it has no content or format of its own.",
         "family": "ooxml",
         "ledger": "cell_xf_index.get"
       },
@@ -7669,7 +7669,7 @@
         "name": "ws.ooxml.get_cell_xf_index",
         "owner": "SheetOoxml",
         "signature": "get_cell_xf_index(a1: str) -> Optional[int]",
-        "summary": "Return the xf (style record) index of a cell; `None` when no cell is stored at the address.",
+        "summary": "Return the xf (style record) index of a cell; `None` when it has no content or format of its own.",
         "family": "ooxml",
         "ledger": "cell_xf_index.get"
       },
@@ -8054,7 +8054,7 @@
       {
         "name": "pivot.set_field_date_group",
         "owner": "Pivot",
-        "signature": "set_field_date_group(field_index: PivotFieldRef, group: Optional[PivotDateGroupInput]) -> None",
+        "signature": "set_field_date_group(field_index: PivotFieldRef, group: Optional[Union[PivotDateGroupInput, PivotDateGroup]]) -> None",
         "summary": "Group the date field `field_index` by the periods of `group.periods`, or ungroup it with `None`.",
         "family": "pivot",
         "ledger": "pivot_field_date_group.set"
@@ -8078,7 +8078,7 @@
       {
         "name": "pivot.set_field_numeric_group",
         "owner": "Pivot",
-        "signature": "set_field_numeric_group(field_index: PivotFieldRef, group: Optional[PivotNumericGroupInput]) -> None",
+        "signature": "set_field_numeric_group(field_index: PivotFieldRef, group: Optional[Union[PivotNumericGroupInput, PivotNumericGroup]]) -> None",
         "summary": "Group the number field `field_index` into ranges of `group.interval`, or ungroup it with `None`.",
         "family": "pivot",
         "ledger": "pivot_field_numeric_group.set"
@@ -8850,18 +8850,18 @@
         "ledger": "passthrough.get"
       },
       {
-        "name": "fm_workbook_get_file_name",
-        "signature": "fm_status_t fm_workbook_get_file_name(const fm_workbook_t* wb, int32_t* out_present, const char** out_name)",
-        "summary": "Reads the file name the workbook is shown under, extension included and without a directory.",
+        "name": "fm_workbook_get_location",
+        "signature": "fm_status_t fm_workbook_get_location(const fm_workbook_t* wb, int32_t* out_present, fm_workbook_location_t* out)",
+        "summary": "Reads the workbook's location.",
         "family": "lifecycle",
-        "ledger": "file_name.get"
+        "ledger": "location.get"
       },
       {
-        "name": "fm_workbook_set_file_name",
-        "signature": "fm_status_t fm_workbook_set_file_name(fm_workbook_t* wb, const char* name)",
-        "summary": "Sets the file name `fm_workbook_get_file_name` reads; `\"\"` unsets it.",
+        "name": "fm_workbook_set_location",
+        "signature": "fm_status_t fm_workbook_set_location(fm_workbook_t* wb, const fm_workbook_location_t* location)",
+        "summary": "Sets the location `fm_workbook_get_location` reads; `location == NULL` unsets it.",
         "family": "lifecycle",
-        "ledger": "file_name.set"
+        "ledger": "location.set"
       },
       {
         "name": "fm_workbook_get_sheet_count",
@@ -9117,7 +9117,7 @@
       },
       {
         "name": "fm_workbook_parse_reference",
-        "signature": "fm_status_t fm_workbook_parse_reference(const fm_workbook_t* wb, const char* text, const fm_parse_reference_spec_t* spec, fm_parsed_reference_info_t* out)",
+        "signature": "fm_status_t fm_workbook_parse_reference(const fm_workbook_t* wb, const char* text, const fm_reference_notation_spec_t* spec, fm_parsed_reference_info_t* out)",
         "summary": "Parses `text` as `INDIRECT` reads a reference under the workbook's profile: A1 unless `spec->r1c1` is `FM_TRISTATE_TRUE`, then R1C1 (letters and brackets of the profile's locale).",
         "family": "cells",
         "ledger": "reference.parse"
@@ -9460,14 +9460,14 @@
       },
       {
         "name": "fm_localize_formula",
-        "signature": "fm_status_t fm_localize_formula(const char* formula, const char* profile_id, const fm_formula_notation_spec_t* spec, const char** out_formula)",
+        "signature": "fm_status_t fm_localize_formula(const char* formula, const char* profile_id, const fm_reference_notation_spec_t* spec, const char** out_formula)",
         "summary": "Rewrites stored (en-invariant) formula text into `profile_id`'s spelling.",
         "family": "profiles",
         "ledger": "formula.localize"
       },
       {
         "name": "fm_canonicalize_formula",
-        "signature": "fm_status_t fm_canonicalize_formula(const char* formula, const char* profile_id, const fm_formula_notation_spec_t* spec, const char** out_formula)",
+        "signature": "fm_status_t fm_canonicalize_formula(const char* formula, const char* profile_id, const fm_reference_notation_spec_t* spec, const char** out_formula)",
         "summary": "Rewrites `profile_id`-spelled formula text into the en-invariant form; the inverse of `fm_localize_formula`.",
         "family": "profiles",
         "ledger": "formula.canonicalize"
@@ -10125,8 +10125,8 @@
       },
       {
         "name": "fm_sheet_get_cell_xf_indices",
-        "signature": "fm_status_t fm_sheet_get_cell_xf_indices(const fm_workbook_t* wb, size_t sheet_index, const fm_cell_rect_t* range, fm_cell_xf_index_t* out, size_t capacity, size_t* out_count)",
-        "summary": "Lists every stored cell of `range` whose own cell-XF index is not 0, in row-major order (row, then column, ascending).",
+        "signature": "fm_status_t fm_sheet_get_cell_xf_indices(const fm_workbook_t* wb, size_t sheet_index, const fm_cell_rect_t* range, fm_xf_cell_t* out, size_t capacity, size_t* out_count)",
+        "summary": "Lists every cell of `range` whose own cell-XF index is not 0, in row-major order (row, then column, ascending).",
         "family": "styles",
         "ledger": "cell_xf_indices.get"
       },
@@ -10140,7 +10140,7 @@
       {
         "name": "fm_sheet_snapshot_range_xfs",
         "signature": "fm_status_t fm_sheet_snapshot_range_xfs(const fm_workbook_t* wb, size_t sheet_index, const fm_cell_rect_t* range, uint8_t** out_bytes, size_t* out_len)",
-        "summary": "Captures the style state of a selection as an opaque, versioned byte string: the covered column styles (column selection), row styles (row selection), and every stored cell's XF and explicit-assignment mark.",
+        "summary": "Captures the style state of a selection as an opaque, versioned byte string: the covered column styles (column selection), row styles (row selection), and the XF and explicit-assignment mark of every cell with its own format.",
         "family": "styles",
         "ledger": "range_style.snapshot"
       },
@@ -10552,17 +10552,24 @@
       },
       {
         "name": "fm_sheet_set_hyperlink",
-        "signature": "fm_status_t fm_sheet_set_hyperlink(fm_workbook_t* wb, size_t sheet_index, uint32_t row, uint32_t col, const fm_hyperlink_t* hl)",
-        "summary": "Sets or removes the hyperlink anchored at `(row, col)` on `sheet_index`.",
+        "signature": "fm_status_t fm_sheet_set_hyperlink(fm_workbook_t* wb, size_t sheet_index, const fm_hyperlink_t* hl)",
+        "summary": "Sets the hyperlink covering exactly `hl->rect` on `sheet_index`.",
         "family": "comments-links",
         "ledger": "hyperlink.set"
       },
       {
         "name": "fm_sheet_insert_hyperlink_at",
         "signature": "fm_status_t fm_sheet_insert_hyperlink_at(fm_workbook_t* wb, size_t sheet_index, size_t index, const fm_hyperlink_t* hl)",
-        "summary": "Inserts `hl` at list position `index` of the hyperlinks on `sheet_index`, replacing nothing (duplicates are allowed).",
+        "summary": "Inserts `hl` at list position `index` of the hyperlinks on `sheet_index`, replacing nothing (a hyperlink on the same rectangle is kept).",
         "family": "comments-links",
         "ledger": "hyperlink.insert_at"
+      },
+      {
+        "name": "fm_sheet_remove_hyperlink",
+        "signature": "fm_status_t fm_sheet_remove_hyperlink(fm_workbook_t* wb, size_t sheet_index, const fm_cell_rect_t* range)",
+        "summary": "Removes every hyperlink on `sheet_index` whose rectangle intersects `range` (inclusive), each one whole: a hyperlink is not split or trimmed, and one only partly inside `range` goes entirely.",
+        "family": "comments-links",
+        "ledger": "hyperlink.remove"
       },
       {
         "name": "fm_sheet_remove_hyperlink_at",
@@ -10602,21 +10609,21 @@
       {
         "name": "fm_sheet_get_hyperlink_at",
         "signature": "fm_status_t fm_sheet_get_hyperlink_at(const fm_workbook_t* wb, size_t sheet_index, size_t index, fm_hyperlink_t* out)",
-        "summary": "Reads the `index`-th hyperlink on `sheet_index` into `out`.",
+        "summary": "Reads the `index`-th hyperlink on `sheet_index` into `out`, in the order the hyperlinks were added (file order after a load).",
         "family": "comments-links",
         "ledger": "hyperlink.get_at"
       },
       {
         "name": "fm_sheet_get_hyperlink",
         "signature": "fm_status_t fm_sheet_get_hyperlink(const fm_workbook_t* wb, size_t sheet_index, uint32_t row, uint32_t col, int32_t* out_present, fm_hyperlink_t* out)",
-        "summary": "Reads the hyperlink anchored at `(row, col)` — the top-left cell of its range, the cell `fm_sheet_set_hyperlink` keys on — on `sheet_index`.",
+        "summary": "Reads the earliest-added hyperlink whose rectangle contains `(row, col)` on `sheet_index`.",
         "family": "comments-links",
         "ledger": "hyperlink.get"
       },
       {
         "name": "fm_sheet_get_hyperlink_count",
         "signature": "fm_status_t fm_sheet_get_hyperlink_count(const fm_workbook_t* wb, size_t sheet_index, size_t* out_count)",
-        "summary": "Returns the number of hyperlinks attached to `sheet_index`.",
+        "summary": "Returns the number of hyperlinks attached to `sheet_index`, the positions `fm_sheet_get_hyperlink_at` enumerates.",
         "family": "comments-links",
         "ledger": "hyperlink.get_count"
       },
@@ -11854,28 +11861,28 @@
       },
       {
         "name": "fm_sheet_set_pivot_field_date_group",
-        "signature": "fm_status_t fm_sheet_set_pivot_field_date_group(fm_workbook_t* wb, size_t sheet_index, size_t pivot_index, size_t field_index, const fm_pivot_date_group_spec_t* group)",
+        "signature": "fm_status_t fm_sheet_set_pivot_field_date_group(fm_workbook_t* wb, size_t sheet_index, size_t pivot_index, size_t field_index, const fm_pivot_date_group_t* group)",
         "summary": "Groups the date field `field_index` (a source field, or one of its group fields) by `group->periods`, as Excel's Group command does, replacing any grouping it has; a `NULL` `group` removes the grouping.",
         "family": "pivots",
         "ledger": "pivot_field_date_group.set"
       },
       {
         "name": "fm_sheet_get_pivot_field_date_group",
-        "signature": "fm_status_t fm_sheet_get_pivot_field_date_group(const fm_workbook_t* wb, size_t sheet_index, size_t pivot_index, size_t field_index, int32_t* out_present, fm_pivot_date_group_spec_t* out)",
+        "signature": "fm_status_t fm_sheet_get_pivot_field_date_group(const fm_workbook_t* wb, size_t sheet_index, size_t pivot_index, size_t field_index, int32_t* out_present, fm_pivot_date_group_t* out)",
         "summary": "Reads the date grouping over the field `field_index` (a source field, or one of its group fields) into `*out`.",
         "family": "pivots",
         "ledger": "pivot_field_date_group.get"
       },
       {
         "name": "fm_sheet_set_pivot_field_numeric_group",
-        "signature": "fm_status_t fm_sheet_set_pivot_field_numeric_group(fm_workbook_t* wb, size_t sheet_index, size_t pivot_index, size_t field_index, const fm_pivot_numeric_group_spec_t* group)",
+        "signature": "fm_status_t fm_sheet_set_pivot_field_numeric_group(fm_workbook_t* wb, size_t sheet_index, size_t pivot_index, size_t field_index, const fm_pivot_numeric_group_t* group)",
         "summary": "Groups the number field `field_index` (a source field, or its group field) into ranges of `group->interval`, replacing any grouping it has; a `NULL` `group` removes the grouping.",
         "family": "pivots",
         "ledger": "pivot_field_numeric_group.set"
       },
       {
         "name": "fm_sheet_get_pivot_field_numeric_group",
-        "signature": "fm_status_t fm_sheet_get_pivot_field_numeric_group(const fm_workbook_t* wb, size_t sheet_index, size_t pivot_index, size_t field_index, int32_t* out_present, fm_pivot_numeric_group_spec_t* out)",
+        "signature": "fm_status_t fm_sheet_get_pivot_field_numeric_group(const fm_workbook_t* wb, size_t sheet_index, size_t pivot_index, size_t field_index, int32_t* out_present, fm_pivot_numeric_group_t* out)",
         "summary": "Reads the numeric grouping over the field `field_index` (a source field, or its group field) into `*out`.",
         "family": "pivots",
         "ledger": "pivot_field_numeric_group.get"
@@ -12162,7 +12169,7 @@
       },
       {
         "name": "fm_workbook_get_pivot_cache_field_types",
-        "signature": "fm_status_t fm_workbook_get_pivot_cache_field_types(const fm_workbook_t* wb, uint32_t cache_id, size_t field_index, fm_pivot_cache_field_types_t* out)",
+        "signature": "fm_status_t fm_workbook_get_pivot_cache_field_types(const fm_workbook_t* wb, uint32_t cache_id, size_t field_index, fm_pivot_cache_field_types_info_t* out)",
         "summary": "Reads the content flags of the cache field at `field_index` into `*out`.",
         "family": "pivot-caches",
         "ledger": "pivot_cache_field_types.get"
@@ -12891,32 +12898,6 @@
           }
         ],
         "ledger": "record.reference"
-      },
-      {
-        "name": "ParseReferenceOptions",
-        "kind": "interface",
-        "signature": "interface ParseReferenceOptions",
-        "summary": "Options for `parseReference`.",
-        "family": "cells",
-        "anchor": "type-parsereferenceoptions",
-        "fields": [
-          {
-            "name": "r1c1?",
-            "type": "boolean",
-            "summary": "Parses the text as R1C1 when `true`; omitted parses A1."
-          },
-          {
-            "name": "baseRow?",
-            "type": "number",
-            "summary": "The 0-based row that R1C1 relative axes are measured from; given together with `baseCol`."
-          },
-          {
-            "name": "baseCol?",
-            "type": "number",
-            "summary": "The 0-based column that R1C1 relative axes are measured from; given together with `baseRow`."
-          }
-        ],
-        "ledger": "type.parse_reference_options"
       },
       {
         "name": "PhoneticAlignment",
@@ -15075,7 +15056,7 @@
           {
             "name": "tabSelected",
             "type": "boolean",
-            "summary": "`true` when the sheet's tab is selected; the default is `false`."
+            "summary": "`true` when the sheet's tab is selected: `false` when a loaded file leaves it unset and on an added sheet, `true` on the first sheet of a new workbook."
           },
           {
             "name": "viewMode",
@@ -15184,7 +15165,7 @@
           {
             "name": "tabSelected?",
             "type": "boolean",
-            "summary": "`true` when the sheet's tab is selected; the default is `false`."
+            "summary": "`true` when the sheet's tab is selected: `false` when a loaded file leaves it unset and on an added sheet, `true` on the first sheet of a new workbook."
           },
           {
             "name": "viewMode?",
@@ -16404,32 +16385,6 @@
         "ledger": "record.cell_xf"
       },
       {
-        "name": "CellXfIndex",
-        "kind": "interface",
-        "signature": "interface CellXfIndex",
-        "summary": "One stored cell and its own non-default cell XF, as `SheetOoxml.getCellXfIndices` returns it.",
-        "family": "styles",
-        "anchor": "type-cellxfindex",
-        "fields": [
-          {
-            "name": "row",
-            "type": "number",
-            "summary": "The 0-based row."
-          },
-          {
-            "name": "col",
-            "type": "number",
-            "summary": "The 0-based column."
-          },
-          {
-            "name": "xfIndex",
-            "type": "number",
-            "summary": "The cell's own cell-XF index into `Workbook.ooxml.listCellXfs()`; never 0."
-          }
-        ],
-        "ledger": "record.cell_xf_index"
-      },
-      {
         "name": "CellXfInput",
         "kind": "interface",
         "signature": "interface CellXfInput",
@@ -17588,6 +17543,32 @@
         "ledger": "enum.vertical_align"
       },
       {
+        "name": "XfCell",
+        "kind": "interface",
+        "signature": "interface XfCell",
+        "summary": "One cell and its own non-default cell XF, as `SheetOoxml.listCellXfIndices` returns it.",
+        "family": "styles",
+        "anchor": "type-xfcell",
+        "fields": [
+          {
+            "name": "row",
+            "type": "number",
+            "summary": "The 0-based row."
+          },
+          {
+            "name": "col",
+            "type": "number",
+            "summary": "The 0-based column."
+          },
+          {
+            "name": "xfIndex",
+            "type": "number",
+            "summary": "The cell's own cell-XF index into `Workbook.ooxml.listCellXfs()`; never 0."
+          }
+        ],
+        "ledger": "record.xf_cell"
+      },
+      {
         "name": "Color",
         "kind": "interface",
         "signature": "interface Color",
@@ -17976,7 +17957,7 @@
         "name": "HyperlinkInput",
         "kind": "interface",
         "signature": "interface HyperlinkInput",
-        "summary": "Argument of `Sheet.setHyperlink`.",
+        "summary": "Argument of `Sheet.setHyperlink` and `Sheet.insertHyperlinkAt`.",
         "family": "comments-links",
         "anchor": "type-hyperlinkinput",
         "fields": [
@@ -18001,9 +17982,9 @@
             "summary": "The tooltip text; omitted or `null` is none."
           },
           {
-            "name": "range?",
-            "type": "CellRect | string | null",
-            "summary": "The cells the link covers, a `CellRect` or an A1 range starting at the key cell; a range that does not start there fails with `StatusCode.InvalidArgument`."
+            "name": "range",
+            "type": "CellRect | string",
+            "summary": "The cells the link covers, a `CellRect` or an A1 range (`'B2'` for one cell)."
           }
         ],
         "ledger": "record.hyperlink_input"
@@ -21664,8 +21645,8 @@
           },
           {
             "name": "presetGeometry",
-            "type": "string",
-            "summary": "Name of the preset geometry; empty for custom geometry or a group."
+            "type": "string | null",
+            "summary": "Name of the preset geometry; `null` for custom geometry or a group."
           },
           {
             "name": "text",
@@ -22897,8 +22878,8 @@
           },
           {
             "name": "xNumberFormat",
-            "type": "string",
-            "summary": "The number format code of the x values; empty outside the XY domain."
+            "type": "string | null",
+            "summary": "The number format code of the x values; `null` outside the XY domain."
           },
           {
             "name": "filtered",
@@ -25972,7 +25953,7 @@
         "name": "PivotDateGroup",
         "kind": "interface",
         "signature": "interface PivotDateGroup",
-        "summary": "A date grouping as `Pivot.getFieldDateGroup` returns it: the members of `PivotDateGroupInput` with the stored bounds as `Date`s.",
+        "summary": "A date grouping as `Pivot.getFieldDateGroup` returns it: the members of `PivotDateGroupInput` with the stored bounds as `CivilTime`s (the serial's calendar fields, time of day included).",
         "family": "pivots",
         "anchor": "type-pivotdategroup",
         "fields": [
@@ -25993,12 +25974,12 @@
           },
           {
             "name": "start",
-            "type": "Date",
+            "type": "CivilTime",
             "summary": "The first bound as stored."
           },
           {
             "name": "end",
-            "type": "Date",
+            "type": "CivilTime",
             "summary": "The last bound as stored."
           },
           {
@@ -26046,6 +26027,16 @@
             "name": "end?",
             "type": "DateInput",
             "summary": "The last bound of the grouping, a `DateInput`; the field's last value when not given."
+          },
+          {
+            "name": "autoStart?",
+            "type": "boolean",
+            "summary": "`true` makes the first bound follow the field's data whatever `start` holds; `false` requires `start`."
+          },
+          {
+            "name": "autoEnd?",
+            "type": "boolean",
+            "summary": "`true` makes the last bound follow the field's data whatever `end` holds; `false` requires `end`."
           }
         ],
         "ledger": "record.pivot_date_group_input"
@@ -26818,6 +26809,16 @@
             "name": "end?",
             "type": "number",
             "summary": "The last bound; the field's largest value when not given."
+          },
+          {
+            "name": "autoStart?",
+            "type": "boolean",
+            "summary": "`true` makes the first bound follow the field's data whatever `start` holds; `false` requires `start`."
+          },
+          {
+            "name": "autoEnd?",
+            "type": "boolean",
+            "summary": "`true` makes the last bound follow the field's data whatever `end` holds; `false` requires `end`."
           }
         ],
         "ledger": "record.pivot_numeric_group_input"
@@ -28022,7 +28023,7 @@
       {
         "name": "StatusCode",
         "kind": "enum",
-        "signature": "type StatusCode = 0 | 2 | 3 | 4 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 1000 | 1001 | 1003 | 1004 | 1005 | 1006 | 1007 | 1009 | 1010 | 1013 | 1014 | 2009 | 2010 | 3004 | 4003 | 4005 | 5000 | 5002 | 5003 | 5004 | 5005 | 5006 | 5007 | 5010 | …",
+        "signature": "type StatusCode = 0 | 2 | 3 | 4 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 1000 | 1001 | 1003 | 1004 | 1005 | 1006 | 1007 | 1009 | 1010 | 1013 | 1014 | 2009 | 2010 | 3004 | 4003 | 4005 | 5000 | 5003 | 5004 | 5005 | 5006 | 5007 | 5010 | 5011 | …",
         "summary": "Engine status codes, as carried by `FormulonError.code`; each key is the code name in PascalCase.",
         "family": "errors",
         "anchor": "type-statuscode",
@@ -28142,10 +28143,6 @@
           {
             "name": "IoFileNotFound",
             "value": "5000"
-          },
-          {
-            "name": "IoFileTooLarge",
-            "value": "5002"
           },
           {
             "name": "IoZipCorrupt",
@@ -28469,32 +28466,6 @@
         "ledger": "record.error_value"
       },
       {
-        "name": "FormulaNotationOptions",
-        "kind": "interface",
-        "signature": "interface FormulaNotationOptions",
-        "summary": "Options for `localizeFormula` and `canonicalizeFormula`.",
-        "family": "common-types",
-        "anchor": "type-formulanotationoptions",
-        "fields": [
-          {
-            "name": "r1c1?",
-            "type": "boolean",
-            "summary": "Spells references on the profile side in R1C1, with the profile's row / column letters and brackets (de `Z(-1)S(1)`, es `F[-1]C[1]`), when `true`; omitted keeps A1."
-          },
-          {
-            "name": "baseRow?",
-            "type": "number",
-            "summary": "The 0-based row that R1C1 relative references are measured from; given together with `baseCol`."
-          },
-          {
-            "name": "baseCol?",
-            "type": "number",
-            "summary": "The 0-based column that R1C1 relative references are measured from; given together with `baseRow`."
-          }
-        ],
-        "ledger": "type.formula_notation_options"
-      },
-      {
         "name": "FormulonOptions",
         "kind": "interface",
         "signature": "interface FormulonOptions",
@@ -28615,6 +28586,32 @@
           }
         ],
         "ledger": "record.range_cell"
+      },
+      {
+        "name": "ReferenceNotationOptions",
+        "kind": "interface",
+        "signature": "interface ReferenceNotationOptions",
+        "summary": "Options for `parseReference`, `localizeFormula` and `canonicalizeFormula`.",
+        "family": "common-types",
+        "anchor": "type-referencenotationoptions",
+        "fields": [
+          {
+            "name": "r1c1?",
+            "type": "boolean",
+            "summary": "Reads (`parseReference`) or spells (`localizeFormula`, `canonicalizeFormula`) references in R1C1, with the profile's row / column letters and brackets (de `Z(-1)S(1)`, es `F[-1]C[1]`), when `true`; omitted uses A1."
+          },
+          {
+            "name": "baseRow?",
+            "type": "number",
+            "summary": "The 0-based row that R1C1 relative axes are measured from; given together with `baseCol`."
+          },
+          {
+            "name": "baseCol?",
+            "type": "number",
+            "summary": "The 0-based column that R1C1 relative axes are measured from; given together with `baseRow`."
+          }
+        ],
+        "ledger": "record.reference_notation_spec"
       },
       {
         "name": "RefValue",
@@ -28755,6 +28752,48 @@
           }
         ],
         "ledger": "enum.value_kind"
+      },
+      {
+        "name": "WorkbookLocation",
+        "kind": "interface",
+        "signature": "interface WorkbookLocation",
+        "summary": "Where a workbook is saved, read back from `Workbook.getLocation`.",
+        "family": "common-types",
+        "anchor": "type-workbooklocation",
+        "fields": [
+          {
+            "name": "directory",
+            "type": "string | null",
+            "summary": "The folder in canonical form; `null` when the workbook has a name but no folder."
+          },
+          {
+            "name": "fileName",
+            "type": "string",
+            "summary": "The file name, extension included."
+          }
+        ],
+        "ledger": "record.workbook_location"
+      },
+      {
+        "name": "WorkbookLocationInput",
+        "kind": "interface",
+        "signature": "interface WorkbookLocationInput",
+        "summary": "The location `Workbook.setLocation` takes; a `WorkbookLocation` is accepted as is.",
+        "family": "common-types",
+        "anchor": "type-workbooklocationinput",
+        "fields": [
+          {
+            "name": "directory?",
+            "type": "string | null",
+            "summary": "The folder, absolute in one of the forms `WorkbookLocation` lists; omitted or `null` is no folder."
+          },
+          {
+            "name": "fileName",
+            "type": "string",
+            "summary": "The file name, extension included; required."
+          }
+        ],
+        "ledger": "record.workbook_location_input"
       }
     ],
     "python": [
@@ -29783,7 +29822,7 @@
           {
             "name": "name",
             "type": "str",
-            "summary": "The new table's name; it must not be one another table already uses."
+            "summary": "The new table's name; it must not be one another table already uses, nor be or start with a reference in the profile locale's R1C1 letters (de `Z1S1`)."
           },
           {
             "name": "columns",
@@ -30777,7 +30816,7 @@
           {
             "name": "tab_selected",
             "type": "bool = False",
-            "summary": "`True` when the sheet's tab is selected; the default is `False`. Plain metadata: it does not by itself make the sheet the active one."
+            "summary": "`True` when the sheet's tab is selected: `False` when a loaded file leaves it unset and on an added sheet, `True` on the first sheet of a new workbook. Plain metadata: it does not by itself make the sheet the active one."
           },
           {
             "name": "view_mode",
@@ -31824,32 +31863,6 @@
         "ledger": "record.cell_xf"
       },
       {
-        "name": "CellXfIndex",
-        "kind": "dataclass",
-        "signature": "@dataclass(frozen=True) class CellXfIndex",
-        "summary": "One stored cell and its own non-default cell XF, as `SheetOoxml.get_cell_xf_indices` returns it.",
-        "family": "styles",
-        "anchor": "type-cellxfindex",
-        "fields": [
-          {
-            "name": "row",
-            "type": "int",
-            "summary": "The 0-based row."
-          },
-          {
-            "name": "col",
-            "type": "int",
-            "summary": "The 0-based column."
-          },
-          {
-            "name": "xf_index",
-            "type": "int",
-            "summary": "The cell's own cell-XF index into `WorkbookOoxml.list_cell_xfs()`; never 0."
-          }
-        ],
-        "ledger": "record.cell_xf_index"
-      },
-      {
         "name": "CellXfInput",
         "kind": "dataclass",
         "signature": "@dataclass class CellXfInput",
@@ -32824,6 +32837,32 @@
         "ledger": "enum.vertical_align"
       },
       {
+        "name": "XfCell",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class XfCell",
+        "summary": "One stored cell and its own non-default cell XF, as `SheetOoxml.list_cell_xf_indices` returns it.",
+        "family": "styles",
+        "anchor": "type-xfcell",
+        "fields": [
+          {
+            "name": "row",
+            "type": "int",
+            "summary": "The 0-based row."
+          },
+          {
+            "name": "col",
+            "type": "int",
+            "summary": "The 0-based column."
+          },
+          {
+            "name": "xf_index",
+            "type": "int",
+            "summary": "The cell's own cell-XF index into `WorkbookOoxml.list_cell_xfs()`; never 0."
+          }
+        ],
+        "ledger": "record.xf_cell"
+      },
+      {
         "name": "Color",
         "kind": "dataclass",
         "signature": "@dataclass(frozen=True) class Color",
@@ -33177,10 +33216,15 @@
         "name": "HyperlinkInput",
         "kind": "dataclass",
         "signature": "@dataclass class HyperlinkInput",
-        "summary": "A hyperlink `Sheet.set_hyperlink` sets.",
+        "summary": "A hyperlink `Sheet.set_hyperlink` and `Sheet.insert_hyperlink_at` take.",
         "family": "comments-links",
         "anchor": "type-hyperlinkinput",
         "fields": [
+          {
+            "name": "range",
+            "type": "Union[CellRect, str]",
+            "summary": "The cells the link covers, a `CellRect` or an A1 range (`\"B2\"` for one cell). Required: it is the key `Sheet.set_hyperlink` replaces on."
+          },
           {
             "name": "target",
             "type": "Optional[str]",
@@ -33200,11 +33244,6 @@
             "name": "tooltip",
             "type": "Optional[str] = None",
             "summary": "The tooltip text; omitted or `None` is none."
-          },
-          {
-            "name": "range",
-            "type": "Union[CellRect, str, None] = None",
-            "summary": "The cells the link covers, a `CellRect` or an A1 range starting at the key cell; `None` covers the key cell alone."
           }
         ],
         "ledger": "record.hyperlink_input"
@@ -36233,8 +36272,8 @@
           },
           {
             "name": "preset_geometry",
-            "type": "str",
-            "summary": "Name of the preset geometry; empty for custom geometry or a group."
+            "type": "Optional[str]",
+            "summary": "Name of the preset geometry; `None` for custom geometry or a group."
           },
           {
             "name": "text",
@@ -37284,8 +37323,8 @@
           },
           {
             "name": "x_number_format",
-            "type": "str",
-            "summary": "The number format code of the x values; empty outside the XY domain."
+            "type": "Optional[str]",
+            "summary": "The number format code of the x values; `None` outside the XY domain."
           },
           {
             "name": "filtered",
@@ -39999,6 +40038,16 @@
             "name": "end",
             "type": "Optional[Union[datetime.datetime, datetime.date]] = None",
             "summary": "The last bound of the grouping, a `date` or a `datetime` (a naive local wall clock); the field's last value when not given."
+          },
+          {
+            "name": "auto_start",
+            "type": "Optional[bool] = None",
+            "summary": "`True` makes the first bound follow the field's data whatever `start` holds; `False` requires `start`."
+          },
+          {
+            "name": "auto_end",
+            "type": "Optional[bool] = None",
+            "summary": "`True` makes the last bound follow the field's data whatever `end` holds; `False` requires `end`."
           }
         ],
         "ledger": "record.pivot_date_group_input"
@@ -40656,6 +40705,16 @@
             "name": "end",
             "type": "Optional[float] = None",
             "summary": "The last bound; the field's largest value when not given."
+          },
+          {
+            "name": "auto_start",
+            "type": "Optional[bool] = None",
+            "summary": "`True` makes the first bound follow the field's data whatever `start` holds; `False` requires `start`."
+          },
+          {
+            "name": "auto_end",
+            "type": "Optional[bool] = None",
+            "summary": "`True` makes the last bound follow the field's data whatever `end` holds; `False` requires `end`."
           }
         ],
         "ledger": "record.pivot_numeric_group_input"
@@ -41878,10 +41937,6 @@
             "value": "5000"
           },
           {
-            "name": "IO_FILE_TOO_LARGE",
-            "value": "5002"
-          },
-          {
             "name": "IO_ZIP_CORRUPT",
             "value": "5003"
           },
@@ -42319,6 +42374,48 @@
           }
         ],
         "ledger": "enum.value_kind"
+      },
+      {
+        "name": "WorkbookLocation",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class WorkbookLocation",
+        "summary": "Where a workbook is saved (`Workbook.get_location`).",
+        "family": "common-types",
+        "anchor": "type-workbooklocation",
+        "fields": [
+          {
+            "name": "directory",
+            "type": "Optional[str]",
+            "summary": "The folder in canonical form; `None` when the workbook has a name but no folder."
+          },
+          {
+            "name": "file_name",
+            "type": "str",
+            "summary": "The file name, extension included."
+          }
+        ],
+        "ledger": "record.workbook_location"
+      },
+      {
+        "name": "WorkbookLocationInput",
+        "kind": "dataclass",
+        "signature": "@dataclass class WorkbookLocationInput",
+        "summary": "The location `Workbook.set_location` takes; a `WorkbookLocation` is accepted as is.",
+        "family": "common-types",
+        "anchor": "type-workbooklocationinput",
+        "fields": [
+          {
+            "name": "file_name",
+            "type": "str",
+            "summary": "The file name, extension included; required."
+          },
+          {
+            "name": "directory",
+            "type": "Optional[str] = None",
+            "summary": "The folder, absolute in one of the forms `WorkbookLocation` lists; omitted or `None` is no folder."
+          }
+        ],
+        "ledger": "record.workbook_location_input"
       }
     ],
     "c": [
@@ -42608,42 +42705,6 @@
           }
         ],
         "ledger": "record.civil_time"
-      },
-      {
-        "name": "fm_parse_reference_spec_t",
-        "kind": "struct",
-        "signature": "typedef struct { … } fm_parse_reference_spec_t",
-        "summary": "Options of `fm_workbook_parse_reference`.",
-        "family": "cells",
-        "anchor": "type-fm_parse_reference_spec_t",
-        "fields": [
-          {
-            "name": "struct_size",
-            "type": "uint32_t",
-            "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
-          },
-          {
-            "name": "r1c1",
-            "type": "int32_t",
-            "summary": "The notation, an `fm_tristate_t`: default and false parse A1, true parses R1C1."
-          },
-          {
-            "name": "has_base",
-            "type": "int32_t",
-            "summary": "1 when `base_row` and `base_col` are set; 0 means no base."
-          },
-          {
-            "name": "base_row",
-            "type": "uint32_t",
-            "summary": "The 0-based row that R1C1 relative axes are measured from."
-          },
-          {
-            "name": "base_col",
-            "type": "uint32_t",
-            "summary": "The 0-based column that R1C1 relative axes are measured from."
-          }
-        ],
-        "ledger": "record.parse_reference_spec"
       },
       {
         "name": "fm_parsed_reference_info_t",
@@ -44740,7 +44801,7 @@
           {
             "name": "tab_selected",
             "type": "int32_t",
-            "summary": "`1` when the sheet's tab is selected; the default is `0`."
+            "summary": "`1` when the sheet's tab is selected: `0` when a loaded file leaves it unset and on an added sheet, `1` on the first sheet of a new workbook."
           },
           {
             "name": "view_mode",
@@ -45687,32 +45748,6 @@
         "ledger": "record.cell_style_record"
       },
       {
-        "name": "fm_cell_xf_index_t",
-        "kind": "struct",
-        "signature": "typedef struct { … } fm_cell_xf_index_t",
-        "summary": "One stored cell and its non-default cell-XF index, as `fm_sheet_get_cell_xf_indices` writes it.",
-        "family": "styles",
-        "anchor": "type-fm_cell_xf_index_t",
-        "fields": [
-          {
-            "name": "row",
-            "type": "uint32_t",
-            "summary": "The 0-based row."
-          },
-          {
-            "name": "col",
-            "type": "uint32_t",
-            "summary": "The 0-based column."
-          },
-          {
-            "name": "xf_index",
-            "type": "uint32_t",
-            "summary": "The cell's own cell-XF index; never 0."
-          }
-        ],
-        "ledger": "record.cell_xf_index"
-      },
-      {
         "name": "fm_cell_xf_t",
         "kind": "struct",
         "signature": "typedef struct { … } fm_cell_xf_t",
@@ -45939,12 +45974,12 @@
           {
             "name": "alignment_xml",
             "type": "const char*",
-            "summary": "The serialized `<alignment/>` element as UTF-8; empty when the format sets no alignment, never NULL."
+            "summary": "The serialized `<alignment/>` element as UTF-8; `NULL` when the format sets no alignment."
           },
           {
             "name": "protection_xml",
             "type": "const char*",
-            "summary": "The serialized `<protection/>` element as UTF-8; empty when the format sets no protection, never NULL."
+            "summary": "The serialized `<protection/>` element as UTF-8; `NULL` when the format sets no protection."
           }
         ],
         "ledger": "record.dxf_record"
@@ -46733,6 +46768,32 @@
         "ledger": "enum.vertical_align"
       },
       {
+        "name": "fm_xf_cell_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_xf_cell_t",
+        "summary": "One cell and its own non-default cell-XF index, as `fm_sheet_get_cell_xf_indices` writes it.",
+        "family": "styles",
+        "anchor": "type-fm_xf_cell_t",
+        "fields": [
+          {
+            "name": "row",
+            "type": "uint32_t",
+            "summary": "The 0-based row."
+          },
+          {
+            "name": "col",
+            "type": "uint32_t",
+            "summary": "The 0-based column."
+          },
+          {
+            "name": "xf_index",
+            "type": "uint32_t",
+            "summary": "The cell's own cell-XF index; never 0."
+          }
+        ],
+        "ledger": "record.xf_cell"
+      },
+      {
         "name": "fm_xf_remap_t",
         "kind": "struct",
         "signature": "typedef struct { … } fm_xf_remap_t",
@@ -46992,7 +47053,7 @@
           {
             "name": "author",
             "type": "const char*",
-            "summary": "The comment's author; the empty string when none."
+            "summary": "The comment's author; `NULL` when none."
           },
           {
             "name": "text",
@@ -47018,7 +47079,7 @@
           {
             "name": "rect",
             "type": "fm_cell_rect_t",
-            "summary": "The cells the hyperlink covers."
+            "summary": "The cells the hyperlink covers; the key `fm_sheet_set_hyperlink` replaces on."
           },
           {
             "name": "target",
@@ -47656,12 +47717,12 @@
           {
             "name": "val_iso",
             "type": "const char*",
-            "summary": "The ISO date text of the dynamic filter's lower bound, kept as written; empty when absent."
+            "summary": "The ISO date text of the dynamic filter's lower bound, kept as written; `NULL` when none."
           },
           {
             "name": "max_val_iso",
             "type": "const char*",
-            "summary": "The ISO date text of the dynamic filter's upper bound, kept as written; empty when absent."
+            "summary": "The ISO date text of the dynamic filter's upper bound, kept as written; `NULL` when none."
           },
           {
             "name": "has_dxf_index",
@@ -47809,7 +47870,7 @@
           {
             "name": "custom_list",
             "type": "const char*",
-            "summary": "The custom sort list, as comma-separated items; empty when the condition uses none."
+            "summary": "The custom sort list, as comma-separated items; `NULL` when the condition uses none."
           },
           {
             "name": "dxf_index",
@@ -49988,7 +50049,7 @@
           {
             "name": "preset_geometry",
             "type": "const char*",
-            "summary": "The `prst` name of the preset geometry, an ECMA-376 `ST_ShapeType` name; empty for custom geometry or a group."
+            "summary": "The `prst` name of the preset geometry, an ECMA-376 `ST_ShapeType` name; `NULL` for custom geometry or a group."
           },
           {
             "name": "text",
@@ -51383,7 +51444,7 @@
           {
             "name": "category_number_format",
             "type": "const char*",
-            "summary": "The number format code of numeric category values; empty when not numeric."
+            "summary": "The number format code of numeric category values; `NULL` when not numeric."
           },
           {
             "name": "categories_generated",
@@ -51505,7 +51566,7 @@
           {
             "name": "x_number_format",
             "type": "const char*",
-            "summary": "The number format code of the x values; empty outside the XY domain."
+            "summary": "The number format code of the x values; `NULL` outside the XY domain."
           }
         ],
         "ledger": "record.chart_data_series"
@@ -54755,12 +54816,12 @@
         "ledger": "record.pivot_data_field_spec"
       },
       {
-        "name": "fm_pivot_date_group_spec_t",
+        "name": "fm_pivot_date_group_t",
         "kind": "struct",
-        "signature": "typedef struct { … } fm_pivot_date_group_spec_t",
-        "summary": "A date grouping to apply (`fm_sheet_set_pivot_field_date_group`).",
+        "signature": "typedef struct { … } fm_pivot_date_group_t",
+        "summary": "A date grouping, as `fm_sheet_set_pivot_field_date_group` takes it and `fm_sheet_get_pivot_field_date_group` returns it.",
         "family": "pivots",
-        "anchor": "type-fm_pivot_date_group_spec_t",
+        "anchor": "type-fm_pivot_date_group_t",
         "fields": [
           {
             "name": "struct_size",
@@ -54783,27 +54844,27 @@
             "summary": "The length in days of each group when grouping by days alone; 1 groups by single days."
           },
           {
-            "name": "has_start",
+            "name": "auto_start",
             "type": "int32_t",
-            "summary": "1 when `start` is given; 0 takes the field's first value."
+            "summary": "An `fm_tristate_t`: default and true make the first bound follow the field's first value (`start` is then not read on input); false takes `start`."
           },
           {
             "name": "start",
             "type": "double",
-            "summary": "The first bound of the grouping as a date serial, read only when `has_start` is 1; with 0 the grouping takes the field's first value."
+            "summary": "The first bound as a date serial: read when `auto_start` is false; on a read always the stored bound."
           },
           {
-            "name": "has_end",
+            "name": "auto_end",
             "type": "int32_t",
-            "summary": "1 when `end` is given; 0 takes the field's last value."
+            "summary": "As `auto_start`, for the last bound: it follows the field's last value (the midnight after it for a date without a time)."
           },
           {
             "name": "end",
             "type": "double",
-            "summary": "The last bound of the grouping as a date serial, read only when `has_end` is 1; with 0 the grouping takes the field's last value (the midnight after it for a date without a time)."
+            "summary": "As `start`, for the last bound."
           }
         ],
-        "ledger": "record.pivot_date_group_input"
+        "ledger": "record.pivot_date_group"
       },
       {
         "name": "fm_pivot_field_info_t",
@@ -55558,12 +55619,12 @@
         "ledger": "record.pivot_item_patch"
       },
       {
-        "name": "fm_pivot_numeric_group_spec_t",
+        "name": "fm_pivot_numeric_group_t",
         "kind": "struct",
-        "signature": "typedef struct { … } fm_pivot_numeric_group_spec_t",
+        "signature": "typedef struct { … } fm_pivot_numeric_group_t",
         "summary": "A numeric grouping, as `fm_sheet_set_pivot_field_numeric_group` takes it and `fm_sheet_get_pivot_field_numeric_group` returns it.",
         "family": "pivots",
-        "anchor": "type-fm_pivot_numeric_group_spec_t",
+        "anchor": "type-fm_pivot_numeric_group_t",
         "fields": [
           {
             "name": "struct_size",
@@ -55571,24 +55632,24 @@
             "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
           },
           {
-            "name": "has_start",
+            "name": "auto_start",
             "type": "int32_t",
-            "summary": "1 when `start` is given; 0 takes the field's smallest value."
+            "summary": "An `fm_tristate_t`: default and true make the first bound follow the field's smallest value (`start` is then not read on input); false takes `start`."
           },
           {
             "name": "start",
             "type": "double",
-            "summary": "The first bound; the field's smallest value when not given."
+            "summary": "The first bound: read when `auto_start` is false; on a read always the stored bound."
           },
           {
-            "name": "has_end",
+            "name": "auto_end",
             "type": "int32_t",
-            "summary": "1 when `end` is given; 0 takes the field's largest value."
+            "summary": "As `auto_start`, for the last bound, which follows the field's largest value."
           },
           {
             "name": "end",
             "type": "double",
-            "summary": "The last bound; the field's largest value when not given."
+            "summary": "As `start`, for the last bound."
           },
           {
             "name": "interval",
@@ -55596,7 +55657,7 @@
             "summary": "The width of each group."
           }
         ],
-        "ledger": "record.pivot_numeric_group_input"
+        "ledger": "record.pivot_numeric_group"
       },
       {
         "name": "fm_pivot_options_patch_t",
@@ -56024,7 +56085,7 @@
         "name": "FM_PIVOT_PERIOD_DAYS",
         "kind": "macro",
         "signature": "#define FM_PIVOT_PERIOD_DAYS 8u",
-        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_spec_t`.",
+        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_t`.",
         "family": "pivots",
         "anchor": "type-fm_pivot_period_days",
         "ledger": "constant.fm_pivot_period_days"
@@ -56033,7 +56094,7 @@
         "name": "FM_PIVOT_PERIOD_HOURS",
         "kind": "macro",
         "signature": "#define FM_PIVOT_PERIOD_HOURS 4u",
-        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_spec_t`.",
+        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_t`.",
         "family": "pivots",
         "anchor": "type-fm_pivot_period_hours",
         "ledger": "constant.fm_pivot_period_hours"
@@ -56042,7 +56103,7 @@
         "name": "FM_PIVOT_PERIOD_MINUTES",
         "kind": "macro",
         "signature": "#define FM_PIVOT_PERIOD_MINUTES 2u",
-        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_spec_t`.",
+        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_t`.",
         "family": "pivots",
         "anchor": "type-fm_pivot_period_minutes",
         "ledger": "constant.fm_pivot_period_minutes"
@@ -56051,7 +56112,7 @@
         "name": "FM_PIVOT_PERIOD_MONTHS",
         "kind": "macro",
         "signature": "#define FM_PIVOT_PERIOD_MONTHS 16u",
-        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_spec_t`.",
+        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_t`.",
         "family": "pivots",
         "anchor": "type-fm_pivot_period_months",
         "ledger": "constant.fm_pivot_period_months"
@@ -56060,7 +56121,7 @@
         "name": "FM_PIVOT_PERIOD_QUARTERS",
         "kind": "macro",
         "signature": "#define FM_PIVOT_PERIOD_QUARTERS 32u",
-        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_spec_t`.",
+        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_t`.",
         "family": "pivots",
         "anchor": "type-fm_pivot_period_quarters",
         "ledger": "constant.fm_pivot_period_quarters"
@@ -56069,7 +56130,7 @@
         "name": "FM_PIVOT_PERIOD_SECONDS",
         "kind": "macro",
         "signature": "#define FM_PIVOT_PERIOD_SECONDS 1u",
-        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_spec_t`.",
+        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_t`.",
         "family": "pivots",
         "anchor": "type-fm_pivot_period_seconds",
         "ledger": "constant.fm_pivot_period_seconds"
@@ -56078,7 +56139,7 @@
         "name": "FM_PIVOT_PERIOD_YEARS",
         "kind": "macro",
         "signature": "#define FM_PIVOT_PERIOD_YEARS 64u",
-        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_spec_t`.",
+        "summary": "Calendar periods of a date group, as bits of the `periods` of `fm_pivot_date_group_t`.",
         "family": "pivots",
         "anchor": "type-fm_pivot_period_years",
         "ledger": "constant.fm_pivot_period_years"
@@ -56428,12 +56489,12 @@
         "ledger": "record.pivot_worksheet_source"
       },
       {
-        "name": "fm_pivot_cache_field_types_t",
+        "name": "fm_pivot_cache_field_types_info_t",
         "kind": "struct",
-        "signature": "typedef struct { … } fm_pivot_cache_field_types_t",
+        "signature": "typedef struct { … } fm_pivot_cache_field_types_info_t",
         "summary": "The `<sharedItems>` content flags of one cache field (`fm_workbook_get_pivot_cache_field_types`).",
         "family": "pivot-caches",
-        "anchor": "type-fm_pivot_cache_field_types_t",
+        "anchor": "type-fm_pivot_cache_field_types_info_t",
         "fields": [
           {
             "name": "struct_size",
@@ -56922,10 +56983,6 @@
             "value": "5000"
           },
           {
-            "name": "FM_STATUS_IO_FILE_TOO_LARGE",
-            "value": "5002"
-          },
-          {
             "name": "FM_STATUS_IO_ZIP_CORRUPT",
             "value": "5003"
           },
@@ -57149,42 +57206,6 @@
         "ledger": "enum.filter_operator"
       },
       {
-        "name": "fm_formula_notation_spec_t",
-        "kind": "struct",
-        "signature": "typedef struct { … } fm_formula_notation_spec_t",
-        "summary": "Options of `fm_localize_formula` and `fm_canonicalize_formula`.",
-        "family": "common-types",
-        "anchor": "type-fm_formula_notation_spec_t",
-        "fields": [
-          {
-            "name": "struct_size",
-            "type": "uint32_t",
-            "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
-          },
-          {
-            "name": "r1c1",
-            "type": "int32_t",
-            "summary": "The reference notation of the profile-spelled side, an `fm_tristate_t`: default and false use A1, true uses R1C1 with the letters and brackets of the profile's locale."
-          },
-          {
-            "name": "has_base",
-            "type": "int32_t",
-            "summary": "1 when `base_row` and `base_col` are set; 0 means no base."
-          },
-          {
-            "name": "base_row",
-            "type": "uint32_t",
-            "summary": "The 0-based row that R1C1 relative references are measured from."
-          },
-          {
-            "name": "base_col",
-            "type": "uint32_t",
-            "summary": "The 0-based column that R1C1 relative references are measured from."
-          }
-        ],
-        "ledger": "record.formula_notation_spec"
-      },
-      {
         "name": "fm_patch_op_t",
         "kind": "enum",
         "signature": "typedef enum { … } fm_patch_op_t",
@@ -57206,6 +57227,42 @@
           }
         ],
         "ledger": "enum.chart_patch_op"
+      },
+      {
+        "name": "fm_reference_notation_spec_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_reference_notation_spec_t",
+        "summary": "The reference notation of `fm_workbook_parse_reference`, `fm_localize_formula` and `fm_canonicalize_formula`.",
+        "family": "common-types",
+        "anchor": "type-fm_reference_notation_spec_t",
+        "fields": [
+          {
+            "name": "struct_size",
+            "type": "uint32_t",
+            "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
+          },
+          {
+            "name": "r1c1",
+            "type": "int32_t",
+            "summary": "The notation, an `fm_tristate_t`: default and false use A1, true uses R1C1 with the letters and brackets of the profile's locale."
+          },
+          {
+            "name": "has_base",
+            "type": "int32_t",
+            "summary": "1 when `base_row` and `base_col` are set; 0 means no base."
+          },
+          {
+            "name": "base_row",
+            "type": "uint32_t",
+            "summary": "The 0-based row that R1C1 relative axes are measured from."
+          },
+          {
+            "name": "base_col",
+            "type": "uint32_t",
+            "summary": "The 0-based column that R1C1 relative axes are measured from."
+          }
+        ],
+        "ledger": "record.reference_notation_spec"
       },
       {
         "name": "fm_sheet_rect_t",
@@ -57350,6 +57407,32 @@
           }
         ],
         "ledger": "record.value"
+      },
+      {
+        "name": "fm_workbook_location_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_workbook_location_t",
+        "summary": "Where the workbook is saved: its folder and its file name.",
+        "family": "common-types",
+        "anchor": "type-fm_workbook_location_t",
+        "fields": [
+          {
+            "name": "struct_size",
+            "type": "uint32_t",
+            "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
+          },
+          {
+            "name": "directory",
+            "type": "const char*",
+            "summary": "The folder, in canonical form; `NULL` when the book has a name but no folder."
+          },
+          {
+            "name": "file_name",
+            "type": "const char*",
+            "summary": "The file name, extension included; required."
+          }
+        ],
+        "ledger": "record.workbook_location"
       }
     ]
   }
