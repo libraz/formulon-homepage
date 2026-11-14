@@ -96,7 +96,7 @@ A member that stood for "absent" is gone, and the field reads `null` (Python `No
 + ws.addChart({ type: ChartPlotType.Bar, barDirection: ChartBarDirection.Column, range: 'A1:B5' })
 ```
 
-`StatusCode.SheetIndexOutOfRange`, `InvalidSheetName`, `SheetCountLimitExceeded` and `IndexOutOfRange` moved to 10 to 13, 52 codes that no call returned are removed, and `ThreadedCommentInvalid` is retired. Status 5002, documented as `kIoFileTooLarge`, is retired too: every engine ceiling that is not an Excel limit, such as an over-budget input, an oversized archive entry or too many archive parts, is `SecurityResourceLimit` (6005; Python `SecurityError`), and only the compression-ratio check stays `IoZipBomb`. The new numbers are in [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums).
+`StatusCode.SheetIndexOutOfRange` and `InvalidSheetName` moved to 10 and 11, `IndexOutOfRange` (13) is new, `SheetCountLimitExceeded` is retired (a workbook past the sheet cap is `SecurityResourceLimit`), 52 codes that no call returned are removed, and `ThreadedCommentInvalid` is retired. Status 5002, documented as `kIoFileTooLarge`, is retired too: every engine ceiling that is not an Excel limit, such as an over-budget input, an oversized archive entry or too many archive parts, is `SecurityResourceLimit` (6005; Python `SecurityError`), and only the compression-ratio check stays `IoZipBomb`. The new numbers are in [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums).
 
 ### Result fields
 
@@ -111,7 +111,7 @@ A field that holds one rectangle is `range` and a list of them `ranges` (`rect` 
 
 ### Keyword-only arguments (Python)
 
-The optional parameters of many Python methods can no longer be passed by position, among them `add_picture`, `add_shape`, `Chart.update_legend`, `Pivot.add_field_item`, `Table.update` and `Workbook.update_iterative`. A partial update takes keyword-only arguments that default to `UNCHANGED`, and `None` clears a key that can be cleared. A method that takes a record takes a dataclass (`HyperlinkInput`, `TableInput`, `SheetSelection`):
+The optional parameters of many Python methods can no longer be passed by position, among them `Chart.update_legend`, `Pivot.add_field_item`, `Table.update` and `Workbook.update_iterative`. A partial update takes keyword-only arguments that default to `UNCHANGED`, and `None` clears a key that can be cleared. A method that takes a record takes a dataclass (`HyperlinkInput`, `TableInput`, `SheetSelection`):
 
 ```diff
 - wb.set_iterative(True, 100, 0.001)
@@ -130,8 +130,8 @@ Some calls kept their name and changed what they do. The ones most programs meet
 
 - Formula text read back carries a leading `=` where Excel shows one (`getFormulaR1C1`, conditional-format and validation formulas, totals-row and calculated-item formulas, `getLambdaText`). Input accepts the text with or without it.
 - A formula that does not parse fails with a parser status and a `parseError` position; Python raises `FormulaSyntaxError`, a `FormulonError` and `ValueError` but not an `InvalidArgumentError`, and `parse_reference` raises instead of returning `None`.
-- A name or id that is taken throws `StatusCode.AlreadyExists`, a refusal that depends on the workbook's state throws `StatusCode.PreconditionFailed`, and an unknown object id is `NotFound`. A negative position is `IndexOutOfRange`.
-- Every named collection compares names by Unicode simple case folding, as sheet names did, so `Budget` and `BUDGET` collide. `addSheet()` without a name takes the smallest free number, `Sheet2`, `Tabelle2` and so on.
+- A name or id that is taken throws `StatusCode.AlreadyExists`, a refusal that depends on the workbook's state throws `StatusCode.PreconditionFailed`, and an unknown object id is `NotFound`. A negative or past-the-end position is `IndexOutOfRange` (`SheetIndexOutOfRange` for a sheet).
+- A name added, renamed or copied into any named collection collides with an existing one under Excel's text comparison, which folds letter case, full- and half-width forms and hiragana / katakana, so `Budget` and `BUDGET` collide, and so do `データ` and `ﾃﾞｰﾀ`. `addSheet()` without a name takes the smallest free number, `Sheet2`, `Tabelle2` and so on.
 - Data validation `allowBlank`, `showInputMessage` and `showErrorMessage` default to `true`, sheet protection starts from Excel's `allow*` defaults, and a new table or pivot takes the workbook's table-style defaults.
 - Setters refuse what Excel refuses with `InvalidArgument`: a row height above 409 pt, a column width above 255 characters, cell text over 32,767 characters. `table.update({ totalsRow: true })` grows the table by one row instead of overwriting the last data row.
 - `table.update({ headerRow: false })` deletes the header cells, shrinks the range by its top row and drops the AutoFilter, where it used to flip the flag only, and `headerRow: true` writes the names back. A patch with `range` and a toggle applies the toggle first and checks `range` against the toggled shape, where `range` used to be final; pass the toggled shape's range or omit `range`. See [Turn the header row off and on](/tasks/tables#header-row).
@@ -161,7 +161,7 @@ See [Command line](https://github.com/libraz/formulon/blob/main/docs/releases/up
 A C caller recompiles. Every record starts with `uint32_t struct_size`, set by `FM_STRUCT_INIT(T)` (`fm_struct_init<T>()` in C++). Every sheet function takes `size_t sheet_index`, a count getter writes the count through an out-parameter, input records go by `const` pointer, and an optional read reports `out_present`. Records are named by role: `_spec_t` is input, `_info_t` output, `_t` both and `_patch_t` a partial update whose fields carry an `fm_patch_op_t`. One `fm_cell_rect_t` replaces the per-feature range records, collisions and state conflicts return `FM_STATUS_ALREADY_EXISTS` and `FM_STATUS_PRECONDITION_FAILED`, and every function that returns a pointer states how long it stays valid:
 
 ```diff
-- fm_sheet_insert_rows(wb, sheet, row, count);
+- fm_workbook_insert_rows(wb, sheet, row, count);
 + fm_sheet_insert_rows(wb, sheet_index, first, last);
 ```
 

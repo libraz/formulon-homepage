@@ -96,7 +96,7 @@ with Workbook.create_default() as wb:
 + ws.addChart({ type: ChartPlotType.Bar, barDirection: ChartBarDirection.Column, range: 'A1:B5' })
 ```
 
-`StatusCode.SheetIndexOutOfRange`、`InvalidSheetName`、`SheetCountLimitExceeded`、`IndexOutOfRange` は 10 から 13 に移り、どの呼び出しも返さなかった 52 個のコードは削除され、`ThreadedCommentInvalid` は廃止されました。`kIoFileTooLarge` と記されていたステータス 5002 も廃止です。予算を超える入力、大きすぎるアーカイブのエントリ、多すぎるアーカイブのパーツなど、Excel の制限ではないエンジン独自の上限はすべて `SecurityResourceLimit`（6005。Python は `SecurityError`）になり、`IoZipBomb` のままなのは圧縮率の検査だけです。新しい番号はガイドの [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums) にあります。
+`StatusCode.SheetIndexOutOfRange` と `InvalidSheetName` は 10 と 11 に移り、`IndexOutOfRange`（13）が新設され、`SheetCountLimitExceeded` は廃止されました（シート数の上限を超えると `SecurityResourceLimit` になります）。どの呼び出しも返さなかった 52 個のコードは削除され、`ThreadedCommentInvalid` は廃止されました。`kIoFileTooLarge` と記されていたステータス 5002 も廃止です。予算を超える入力、大きすぎるアーカイブのエントリ、多すぎるアーカイブのパーツなど、Excel の制限ではないエンジン独自の上限はすべて `SecurityResourceLimit`（6005。Python は `SecurityError`）になり、`IoZipBomb` のままなのは圧縮率の検査だけです。新しい番号はガイドの [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums) にあります。
 
 ### 結果のフィールド
 
@@ -111,7 +111,7 @@ with Workbook.create_default() as wb:
 
 ### キーワード専用の引数（Python）
 
-多くの Python メソッドで、省略できる引数を位置で渡せなくなりました。`add_picture`、`add_shape`、`Chart.update_legend`、`Pivot.add_field_item`、`Table.update`、`Workbook.update_iterative` などです。部分更新は既定値が `UNCHANGED` のキーワード専用引数を取り、消去できるキーには `None` を渡すと消去されます。レコードを取るメソッドは dataclass（`HyperlinkInput`、`TableInput`、`SheetSelection`）を取ります。
+多くの Python メソッドで、省略できる引数を位置で渡せなくなりました。`Chart.update_legend`、`Pivot.add_field_item`、`Table.update`、`Workbook.update_iterative` などです。部分更新は既定値が `UNCHANGED` のキーワード専用引数を取り、消去できるキーには `None` を渡すと消去されます。レコードを取るメソッドは dataclass（`HyperlinkInput`、`TableInput`、`SheetSelection`）を取ります。
 
 ```diff
 - wb.set_iterative(True, 100, 0.001)
@@ -130,8 +130,8 @@ with Workbook.create_default() as wb:
 
 - 読み戻した数式のテキストは、Excel が `=` を表示する場所では先頭に `=` が付きます（`getFormulaR1C1`、条件付き書式と入力規則の数式、集計行と計算アイテムの数式、`getLambdaText`）。入力は `=` があってもなくても受け付けます。
 - 解析できない数式は、パーサーのステータスと位置を示す `parseError` で失敗します。Python は `FormulaSyntaxError` を送出します。これは `FormulonError` かつ `ValueError` で、`InvalidArgumentError` ではありません。`parse_reference` も `None` を返す代わりに例外を送出します。
-- 使用済みの名前や ID は `StatusCode.AlreadyExists`、ワークブックの状態による拒否は `StatusCode.PreconditionFailed`、未知のオブジェクト ID は `NotFound` です。負の位置は `IndexOutOfRange` です。
-- 名前を持つすべてのコレクションが、シート名と同じく Unicode の単純な大文字小文字の畳み込みで名前を比較するので、`Budget` と `BUDGET` は衝突します。名前なしの `addSheet()` は `Sheet2`、`Tabelle2` のように未使用の最小の番号を使います。
+- 使用済みの名前や ID は `StatusCode.AlreadyExists`、ワークブックの状態による拒否は `StatusCode.PreconditionFailed`、未知のオブジェクト ID は `NotFound` です。負の位置や末尾を越える位置は `IndexOutOfRange`（シートの位置は `SheetIndexOutOfRange`）です。
+- 名前を持つコレクションに名前を追加、変更、コピーすると、Excel の文字列比較で既存の名前と衝突するかを判定します。この比較は大文字と小文字、全角と半角、ひらがなとカタカナを区別しないので、`Budget` と `BUDGET` も、`データ` と `ﾃﾞｰﾀ` も衝突します。名前なしの `addSheet()` は `Sheet2`、`Tabelle2` のように未使用の最小の番号を使います。
 - 入力規則の `allowBlank`、`showInputMessage`、`showErrorMessage` の既定は `true` になり、シートの保護は Excel の `allow*` の既定値から始まり、新しいテーブルとピボットはワークブックのテーブルスタイルの既定値を使います。
 - Excel が拒否する値は、セッターも `InvalidArgument` で拒否します。409 pt を超える行の高さ、255 文字を超える列幅、32,767 文字を超えるセルの文字列などです。`table.update({ totalsRow: true })` は最後のデータ行を上書きせず、テーブルを 1 行広げます。
 - `table.update({ headerRow: false })` は、以前はフラグを切り替えるだけでしたが、見出しのセルを削除し、範囲から先頭の行を外し、AutoFilter を取り除くようになりました。`headerRow: true` は列名を書き戻します。`range` とトグルを同じパッチで指定すると、以前は `range` がそのまま最終的な範囲でしたが、先にトグルを適用し、切り替え後の形に照らして `range` を検証します。切り替え後の形の範囲を渡すか、`range` を省いてください。[見出し行をオフ・オンにする](/ja/tasks/tables#header-row)を参照してください。
@@ -161,7 +161,7 @@ with Workbook.create_default() as wb:
 C から使う場合は再コンパイルが必要です。すべてのレコードは `uint32_t struct_size` で始まり、`FM_STRUCT_INIT(T)`（C++ は `fm_struct_init<T>()`）で設定します。シートを扱う関数はすべて `size_t sheet_index` を取り、件数を返す関数は出力引数に書き込み、入力レコードは `const` ポインターで渡し、省略できる値の読み取りは `out_present` で有無を返します。レコードは役割で名前が決まり、`_spec_t` は入力、`_info_t` は出力、`_t` はその両方、`_patch_t` は部分更新で、そのフィールドは `fm_patch_op_t` を持ちます。機能ごとの範囲レコードは `fm_cell_rect_t` 1 つに置き換わり、名前の衝突と状態による拒否は `FM_STATUS_ALREADY_EXISTS` と `FM_STATUS_PRECONDITION_FAILED` を返します。ポインターを返す関数は、それがいつまで有効かを明記しています。
 
 ```diff
-- fm_sheet_insert_rows(wb, sheet, row, count);
+- fm_workbook_insert_rows(wb, sheet, row, count);
 + fm_sheet_insert_rows(wb, sheet_index, first, last);
 ```
 
