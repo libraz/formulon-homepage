@@ -348,7 +348,7 @@ console.log(reloaded.sheet(0).getValue('A1')) // 42
 | Result | Fields | Meaning |
 | --- | --- | --- |
 | `saveWithDiagnostics` | `downgradedFormulaCount` | Formula cells emitted as cached literals; always zero for XLSX. |
-|  | `deferredFeatureCount` | Features the writer left out: in XLSB, sheet features not lowered to records; in either format, a rich-data layout the model cannot carry, written verbatim with no cell pointing at it. |
+|  | `deferredFeatureCount` | Features the writer left out or kept only verbatim (for XLSB, sheet features not lowered to records; for XLSX, a rich-data layout the model cannot carry). |
 |  | `droppedPartCount` | Passthrough parts dropped by either writer. |
 |  | `droppedRelationshipCount` | Relationships dropped because their target part was dropped; this can describe the same loss as `droppedPartCount`. |
 |  | `renumberedPartCount` | Tables emitted under a writer-assigned part id; always zero for XLSB. |

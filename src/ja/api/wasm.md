@@ -348,7 +348,7 @@ console.log(reloaded.sheet(0).getValue('A1')) // 42
 | 結果 | フィールド | 意味 |
 | --- | --- | --- |
 | `saveWithDiagnostics` | `downgradedFormulaCount` | キャッシュ値のリテラルとして出力した数式セル。XLSX では常にゼロ。 |
-|  | `deferredFeatureCount` | 書き出しで省いた機能。XLSB ではレコードに落とし込めなかったシート機能、どちらの形式でも、モデルで表せずそのまま書き出し、どのセルからも参照されないリッチデータの構成。 |
+|  | `deferredFeatureCount` | 書き出しで省いた機能、またはそのままの形でだけ保った機能（XLSB ではレコードに落とし込めなかったシート機能、XLSX ではモデルで表せないリッチデータの構成）。 |
 |  | `droppedPartCount` | どちらのライターでも破棄したパススルーパーツ。 |
 |  | `droppedRelationshipCount` | 参照先パーツを破棄したために破棄したリレーションシップ。`droppedPartCount` と同じ損失を指す場合があります。 |
 |  | `renumberedPartCount` | ライターが割り当てたパーツ ID で出力したテーブル。XLSB では常にゼロ。 |

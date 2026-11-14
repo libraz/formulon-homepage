@@ -581,7 +581,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 | 結果 | フィールド | 意味 |
 | --- | --- | --- |
 | `SaveDiagnostics` | `downgraded_formula_count` | キャッシュ値のリテラルとして出力した数式セル。XLSX では常にゼロ。 |
-|  | `deferred_feature_count` | 書き出しで省いた機能。XLSB ではレコードに落とし込めなかったシート機能、どちらの形式でも、モデルで表せずそのまま書き出し、どのセルからも参照されないリッチデータの構成。 |
+|  | `deferred_feature_count` | 書き出しで省いた機能、またはそのままの形でだけ保った機能（XLSB ではレコードに落とし込めなかったシート機能、XLSX ではモデルで表せないリッチデータの構成）。 |
 |  | `dropped_part_count` | どちらのライターでも破棄したパススルーパーツ。 |
 |  | `dropped_relationship_count` | 参照先パーツを破棄したために破棄したリレーションシップ。`dropped_part_count` と同じ損失を指す場合があります。 |
 |  | `renumbered_part_count` | ライターが割り当てたパーツ ID で出力したテーブル。XLSB では常にゼロ。 |

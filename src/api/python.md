@@ -581,7 +581,7 @@ AutoFilter criteria are stored separately from row visibility. Use `ws.evaluate_
 | Result | Fields | Meaning |
 | --- | --- | --- |
 | `SaveDiagnostics` | `downgraded_formula_count` | Formula cells emitted as cached literals; always zero for XLSX. |
-|  | `deferred_feature_count` | Features the writer left out: in XLSB, sheet features not lowered to records; in either format, a rich-data layout the model cannot carry, written verbatim with no cell pointing at it. |
+|  | `deferred_feature_count` | Features the writer left out or kept only verbatim (for XLSB, sheet features not lowered to records; for XLSX, a rich-data layout the model cannot carry). |
 |  | `dropped_part_count` | Passthrough parts dropped by either writer. |
 |  | `dropped_relationship_count` | Relationships dropped because their target part was dropped; this can describe the same loss as `dropped_part_count`. |
 |  | `renumbered_part_count` | Tables emitted under a writer-assigned part id; always zero for XLSB. |
