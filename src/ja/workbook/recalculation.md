@@ -291,7 +291,7 @@ Excel の互換性バージョンは、`LEN`、`MID`、`FIND`、`SEARCH`、`REPL
 | `=MID(A1,2,3)` | `😀b😁` | `😀b` |
 | `=LEFT(A1,3)` | `a😀b` | `a😀b` |
 
-`wb.getCompatibilityVersion()`（Python は `get_compatibility_version()`）は `CompatibilityVersion` を返します。値は `Version1`、`Version2`、`Version3`（Python は `VERSION_1` から `VERSION_3`）で、1 から 3 の値はファイルに保存される番号そのものです。新しいワークブックはバージョン 2 です。バージョンを持たないファイルから読み込んだワークブックは、Excel と同じくバージョン 1 で、`getCompatibilityVersion()` は `Version1` を返します。ほかのツールが書いたファイルや、Excel がバージョン 1 で保存したファイルがこれにあたります。2 より大きい番号を持つファイルは、計算はバージョン 2 として行い、番号はそのまま保ちます。バージョン 3 は入れ子の配列を加えるもので、Formulon は実装していません。`setCompatibilityVersion(version)` がすべての数式を再計算待ちにするのは、バージョン 1 とほかの 2 つの間で切り替えたときだけです。現在と同じ値を設定しても何も変わらず、enum にない値は `StatusCode.InvalidArgument` で失敗し、ワークブックは変更されません。`.xlsx` と `.xlsb` のどちらもバージョンを読み書きします。保存時はワークブックが持つ値をそのまま書きます。読み込んだファイルは持っていたバージョンを保ち、持っていなければ持たないままです。新しいワークブックはバージョン 2 として保存されます。
+`wb.getCompatibilityVersion()`（Python は `get_compatibility_version()`）は `CompatibilityVersion` を返します。値は `Version1`、`Version2`、`Version3`（Python は `VERSION_1` から `VERSION_3`）で、1 から 3 の値はファイルに保存される番号そのものです。新しいワークブックはバージョン 2 です。バージョンを持たないファイルから読み込んだワークブックは、Excel と同じくバージョン 1 で、`getCompatibilityVersion()` は `Version1` を返します。ほかのツールが書いたファイルや、Excel がバージョン 1 で保存したファイルがこれにあたります。バージョン 3 は入れ子の配列を加えるもので、Formulon は実装しておらず、バージョン 2 として計算します。後の Excel が書いた 3 より大きい番号は、そのまま返し（JavaScript では数値、Python では `VERSION_<n>` という名前の `CompatibilityVersion` の値）、バージョン 2 として計算し、保存時もそのまま書きます。`setCompatibilityVersion(version)` がすべての数式を再計算待ちにするのは、バージョン 1 とほかの 2 つの間で切り替えたときだけです。現在と同じ値を設定しても何も変わらず、enum にない値（ゲッターから返った 3 より大きい番号を含む）は `StatusCode.InvalidArgument` で失敗し、ワークブックは変更されません。`.xlsx` と `.xlsb` のどちらもバージョンを読み書きします。保存時はワークブックが持つ値をそのまま書きます。読み込んだファイルは持っていたバージョンを保ち、持っていなければ持たないままです。新しいワークブックはバージョン 2 として保存されます。
 
 ::: code-group
 
@@ -322,7 +322,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-バージョン 1 で `MID` や `REPLACE` が 2 単位の文字の途中で切る場合、Excel はその文字の半分を返しますが、Formulon は文字全体を含めます。また、バージョンを持たずキャッシュ値もないファイルを開くと、Excel は次に全体を再計算するまでバージョン 2 で計算しますが、Formulon は常にバージョン 1 で計算します（[残っている差分](/ja/compatibility/edge-cases#differences-that-remain)）。
+バージョン 1 で `MID` や `REPLACE` が 2 単位の文字の途中で切る場合、Excel はその文字の半分を返しますが、Formulon は文字全体を含めます。また、バージョンを持たずキャッシュ値もないファイルを開くと、Mac の Excel は次に全体を再計算するまでバージョン 2 で計算します。Formulon は開くときに再計算しないのでキャッシュ値は書かれたまま残り、最初の再計算でバージョン 1 として計算します（[残っている差分](/ja/compatibility/edge-cases#differences-that-remain)）。
 
 ## What-If データテーブル {#what-if-data-tables}
 
