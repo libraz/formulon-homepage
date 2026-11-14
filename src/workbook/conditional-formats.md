@@ -274,7 +274,7 @@ A rule read back can be passed to `addCfRule()` / `add_cf_rule()` unchanged, vis
 
 ## Saving and loading
 
-Rules are saved in both `.xlsx` and `.xlsb`, with the differential formats they use, data-bar `x14` settings, icon-set floors and custom icons, and the theme or indexed colours of a loaded rule. A rule edited after load is written from the model. Inserting or deleting rows and columns moves rule ranges and formulas.
+Rules are saved in both `.xlsx` and `.xlsb`, with the differential formats they use, data-bar `x14` settings, icon-set floors and custom icons, and the theme or indexed colours of a loaded rule. A rule edited after load is written from the model. An `.xlsb` save of a data bar whose minimum or maximum is a formula fails with `StatusCode.IoFeatureNotWritable` and writes nothing. Inserting or deleting rows and columns moves rule ranges and formulas.
 
 Opening `.xlsx` or `.xlsb` merges rules as Excel does on open. Two rules combine into one when all of these hold:
 
