@@ -447,7 +447,7 @@ const ws = wb.sheet(0)
 ws.setFormula('C2', '=A1')
 ws.setFormula('A1', '=B3')
 ws.setFormula('B3', '=C2')
-ws.setFormula('D1', '=A1+1') // 循環を読むが、循環には含まれない
+ws.setFormula('D1', '=A1+1') // reads the cycle, is not part of it
 console.log(ws.listCircularReferences().map(({ row, col }) => [row, col])) // [[0, 0], [1, 2], [2, 1]]
 wb.updateIterative({ enabled: true })
 console.log(ws.listCircularReferences().length) // 0
@@ -461,7 +461,7 @@ with Workbook.create_default() as wb:
     ws["C2"] = "=A1"
     ws["A1"] = "=B3"
     ws["B3"] = "=C2"
-    ws["D1"] = "=A1+1"  # 循環を読むが、循環には含まれない
+    ws["D1"] = "=A1+1"  # reads the cycle, is not part of it
     print([(c.row, c.col) for c in ws.list_circular_references()])  # [(0, 0), (1, 2), (2, 1)]
     wb.update_iterative(enabled=True)
     print(len(ws.list_circular_references()))  # 0
