@@ -84,7 +84,7 @@ with Workbook.create_default() as wb:
 
 ### セル内の画像 {#pictures-in-cells}
 
-Excel の「セルに配置」のようにセルに置いた画像は、値ではなくセルの属性です。`ws.getCellPicture(row, col)`（A1 形式のアドレスも可）は `CellPicture` を返します。これは画像の `PictureProperties`（`format`、`width`、`height` など）に `altText` を加えたもので、セルに画像がなければ `null` です。`ws.setCellPicture(row, col, { bytes, altText? })` で画像を置き、`ws.setCellPicture(row, col, null)` で取り除きます。PNG と JPEG は渡したとおりに保存します。ほかの形式や空のバイト列は `StatusCode.IoImageUnsupported`、32 MiB を超える画像は `StatusCode.SecurityResourceLimit`、空の `altText` は `StatusCode.InvalidArgument`（代替テキストがない場合は `null` を渡します）で失敗します。数式の中では、画像のセルはキャッシュされた `#VALUE!` として評価されます。Excel では `=A1` が画像を返し、`TYPE` が 128 を返します（[残っている差分](/ja/compatibility/edge-cases#differences-that-remain)）。
+Excel の「セルに配置」のようにセルに置いた画像は、値ではなくセルの属性です。`ws.getCellPicture(row, col)`（A1 形式のアドレスも可）は `CellPicture` を返します。これは画像の `PictureProperties`（`format`、`width`、`height` など）に `altText` を加えたもので、セルに画像がなければ `null` です。`ws.setCellPicture(row, col, { bytes, altText? })` で画像を置き、`ws.setCellPicture(row, col, null)` で取り除きます。PNG と JPEG は渡したとおりに保存します。ほかの形式や空のバイト列は `StatusCode.IoImageUnsupported`、32 MiB を超える画像は `StatusCode.SecurityResourceLimit`、空の `altText` は `StatusCode.InvalidArgument`（代替テキストがない場合は `null` を渡します）で失敗します。Python では `get_cell_picture()` と `set_cell_picture()` で、辞書 `{"bytes": ..., "alt_text": ...}` か `None` を渡し、フィールド名は `bytes`、`alt_text`、`format`、`width`、`height` です。数式の中では、画像のセルはキャッシュされた `#VALUE!` として評価されます。Excel では `=A1` が画像を返し、`TYPE` が 128 を返します（[残っている差分](/ja/compatibility/edge-cases#differences-that-remain)）。
 
 ## 描画の図形
 
