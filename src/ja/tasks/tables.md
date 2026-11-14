@@ -447,7 +447,7 @@ with Workbook.create_default() as wb:
 
 E 列の数式はテーブルの行の右側にあったので、行と一緒に F 列へ移動しています。
 
-`first` がテーブルの末尾を越える場合、`last` が `first` より前の場合、`first` なしで `last` を渡した場合は `StatusCode.InvalidArgument` が送出されます。小数の位置は `RangeError`（Python は `TypeError`）です。値、配列数式、テーブル自身をシートの最終行より先に押し出す挿入や、ピボットテーブルやデータテーブルを分断する挿入は `StatusCode.PreconditionFailed` を送出し、何も変えません。
+`first` が負の場合やテーブルの末尾を越える場合は `StatusCode.IndexOutOfRange`（Python は `IndexOutOfRangeError`）、`last` が `first` より前の場合は `StatusCode.InvalidArgument` が送出されます。`first` なしで `last` を渡すと `TypeError`、小数の位置は `RangeError`（Python は `TypeError`）です。値、配列数式、テーブル自身をシートの最終行より先に押し出す挿入や、ピボットテーブルやデータテーブルを分断する挿入は `StatusCode.PreconditionFailed` を送出し、何も変えません。
 
 ::: code-group
 
@@ -472,13 +472,13 @@ try {
 } finally {
   wb.dispose()
 }
-// InvalidArgument
+// IndexOutOfRange
 // RangeError
 // 2
 ```
 
 ```python run [Python]
-from formulon import InvalidArgumentError, TableInput, Workbook
+from formulon import IndexOutOfRangeError, TableInput, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
@@ -488,10 +488,10 @@ with Workbook.create_default() as wb:
     for attempt in (lambda: table.insert_rows(5), lambda: table.insert_rows(1.5)):
         try:
             attempt()
-        except (InvalidArgumentError, TypeError) as e:
+        except (IndexOutOfRangeError, TypeError) as e:
             print(type(e).__name__)
     print(table.get_properties().range.rect.last_row)
-# InvalidArgumentError
+# IndexOutOfRangeError
 # TypeError
 # 2
 ```

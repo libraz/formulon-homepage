@@ -447,7 +447,7 @@ with Workbook.create_default() as wb:
 
 The formulas in column E sat to the right of the table's rows, so they moved with them into column F.
 
-A `first` past the end of the table, a `last` below `first` and a `last` without `first` throw `StatusCode.InvalidArgument`; a fractional position throws `RangeError` (Python `TypeError`). An insert that would push a value, an array formula or the table itself past the last sheet row, or that cuts through a PivotTable or a data table, throws `StatusCode.PreconditionFailed` and changes nothing.
+A `first` that is negative or past the end of the table throws `StatusCode.IndexOutOfRange` (Python `IndexOutOfRangeError`), and a `last` below `first` throws `StatusCode.InvalidArgument`. A `last` without `first` is a `TypeError`, and a fractional position throws `RangeError` (Python `TypeError`). An insert that would push a value, an array formula or the table itself past the last sheet row, or that cuts through a PivotTable or a data table, throws `StatusCode.PreconditionFailed` and changes nothing.
 
 ::: code-group
 
@@ -472,13 +472,13 @@ try {
 } finally {
   wb.dispose()
 }
-// InvalidArgument
+// IndexOutOfRange
 // RangeError
 // 2
 ```
 
 ```python run [Python]
-from formulon import InvalidArgumentError, TableInput, Workbook
+from formulon import IndexOutOfRangeError, TableInput, Workbook
 
 with Workbook.create_default() as wb:
     ws = wb[0]
@@ -488,10 +488,10 @@ with Workbook.create_default() as wb:
     for attempt in (lambda: table.insert_rows(5), lambda: table.insert_rows(1.5)):
         try:
             attempt()
-        except (InvalidArgumentError, TypeError) as e:
+        except (IndexOutOfRangeError, TypeError) as e:
             print(type(e).__name__)
     print(table.get_properties().range.rect.last_row)
-# InvalidArgumentError
+# IndexOutOfRangeError
 # TypeError
 # 2
 ```
