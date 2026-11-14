@@ -36,7 +36,7 @@ Python ABI タグ・プラットフォームタグ・ネイティブコードの
 | 画像と描画 | `ImageFormat`、`DrawingObjectKind`、`AnchorKind`、`AnchorEditAs` |
 | ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind` |
 | テキスト照合 | `CollationStrength`（`COMPARE = 0`、`DYNAMIC = 1`、`CLASSIC_EXACT = 2`） |
-| ワークブック状態 | `CalcMode`（`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` のときだけ計算し、`AUTO_NO_TABLE` はデータテーブルを除いた `AUTO`）、`RefMode`、`SheetVisibility`、`WorkbookFormat`、`ExternalLinkKind` |
+| ワークブック状態 | `CalcMode`（`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` のときだけ計算し、`AUTO_NO_TABLE` はデータテーブルを除いた `AUTO`）、`CompatibilityVersion`、`RefMode`、`SheetVisibility`、`WorkbookFormat`、`ExternalLinkKind` |
 | ログ | `LogLevel`（`DEBUG = 0`、`INFO = 1`、`WARN = 2`、`ERROR = 3`、`OFF = 4`） |
 
 関数カタログは責務ごとに分かれています。`formulon.get_function_metadata(name)` が返すのは構造情報（正規名、引数の個数、利用可否）だけで、人間向けのシグネチャと説明は `None` です。Excel での表示名と数式テキストにはプロファイル指定のヘルパーを使い、翻訳済みの説明には、ホストが持つ BCP-47 の UI ロケールとともに `formulon.merge_function_metadata()` を使います。
@@ -463,6 +463,10 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 `wb.get_iterative()` は `IterativeSettings(enabled, max_iterations, max_change)` を返します。`max_iterations` は `1..32767` でなければならず、それ以外は `InvalidArgumentError` になります。`wb.update_iterative(enabled=..., max_iterations=..., max_change=...)` はキーワード引数を受け取り、省略した引数は保存済みの値を保ちます。
 
 `wb.set_calc_mode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` を呼んだときだけ計算します。`AUTO_NO_TABLE` は `AUTO` と同じですが、`wb.recalc_data_tables()` を呼ぶまでデータテーブルの結果を飛ばします。`get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ `set_` で始まる対の関数があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
+
+`wb.get_compatibility_version()` と `wb.set_compatibility_version(version)` は、Excel の互換性バージョンを読み取り、設定します。値は `CompatibilityVersion` で、ファイルに保存されます。`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` が文字単位で数えるか（既定の `VERSION_2`）、UTF-16 単位で数えるか（`VERSION_1`）がこれで決まります。詳しくは[互換性バージョン](/ja/workbook/recalculation#compatibility-version)を参照してください。
+
+`ws.is_cell_stale(row, col)`（A1 形式のアドレスも可）は、`MANUAL` または `AUTO_NO_TABLE` のもとで、数式セルの値が入力の変更より古いままかどうかを、再計算せずに返します。`AUTO` では常に `False` です。`ws.list_circular_references()` は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `CellAddress` で返します。`AUTO` では先に計算し、反復計算が有効な間は何も返しません。詳しくは[再計算](/ja/workbook/recalculation#circular-references)を参照してください。
 
 `wb.get_location()` はワークブックの保存場所を `WorkbookLocation(directory, file_name)` で返します（名前だけが設定されているときは `directory` が `None`）。場所がなければ `None` で、バイト列から読み込んだ直後は未設定です。`wb.set_location(WorkbookLocationInput(file_name=..., directory=...))` で設定し、`None` で解除します。`directory` が空か絶対パスでなければ `InvalidArgumentError` です。フォルダーは POSIX（`/a/b`）、ドライブ（`C:/a`）、UNC（`//server/share/a`）のいずれかの正規形で保持します。保存場所はメタデータで、ファイルシステムには一切触れません。`CELL("filename")` と `CELL("address")`（[数式の言語](/ja/workbook/language#workbook-location)）、ワークブック自身の名前を指す `Book.xlsx!Name` という書き方、保存ファイルに書くフォルダーのパスとハイパーリンクの相対パスがこの値に従います。別の場所に保存する前には、Excel の「名前を付けて保存」と同じように保存先を設定してください。
 

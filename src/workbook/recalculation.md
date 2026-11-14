@@ -94,6 +94,45 @@ with Workbook.load(data) as loaded:
 
 :::
 
+### Telling which values are stale {#stale-values}
+
+Under `Manual` or `AutoNoTable`, a formula cell can hold a value that its inputs have since outdated. `ws.isCellStale(row, col)` (or an A1 address; Python `is_cell_stale()`) tells whether it does, without recalculating, so a host can draw those cells differently. Under `Auto` it is always `false`, because a read computes the cell first. A cell without a formula, an empty cell and a member of a spill read `false`; ask the spill's anchor instead.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon, { CalcMode } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+wb.setCalcMode(CalcMode.Manual)
+ws.setValue('A1', 1)
+ws.setFormula('B1', '=A1')
+wb.recalc()
+ws.setValue('A1', 2)
+console.log(ws.isCellStale('B1'), ws.isCellStale('A1')) // true false
+wb.recalc()
+console.log(ws.isCellStale('B1')) // false
+```
+
+```python run [Python]
+from formulon import CalcMode, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    wb.set_calc_mode(CalcMode.MANUAL)
+    ws["A1"] = 1
+    ws["B1"] = "=A1"
+    wb.recalc()
+    ws["A1"] = 2
+    print(ws.is_cell_stale("B1"), ws.is_cell_stale("A1"))  # True False
+    wb.recalc()
+    print(ws.is_cell_stale("B1"))  # False
+```
+
+:::
+
 ### Volatile functions
 
 `NOW`, `TODAY`, `RAND` and the other volatile functions re-evaluate when an edit or a `recalc()` calculates them. A read does not re-evaluate them: two reads of `=RAND()` with no edit in between return the same number.
@@ -237,10 +276,55 @@ The other `<calcPr>` settings have typed accessors too, and every attribute of t
 | Recalculate before saving under Manual mode (`calcOnSave`, default on) | `getCalcOnSave()` / `setCalcOnSave(value)` | `get_calc_on_save()` / `set_calc_on_save(value)` |
 | Reference notation (`refMode`) | `getRefMode()` / `setRefMode(RefMode.A1 \| RefMode.R1C1)` | `get_ref_mode()` / `set_ref_mode(mode)` |
 | 1904 date system (`<workbookPr date1904>`) | `getDate1904()` / `setDate1904(value)` | `get_date1904()` / `set_date1904(value)` |
+| [Compatibility Version](#compatibility-version) | `getCompatibilityVersion()` / `setCompatibilityVersion(version)` | `get_compatibility_version()` / `set_compatibility_version(version)` |
 
 The flag getters return `boolean` (`bool` in Python), and the reference-notation getter returns a `RefMode`. `setDate1904()` switches the date system without converting stored serials, so every date shifts by 1462 days.
 
 XLSX stores these in `<calcPr>` and `<workbookPr>`. The XLSB writer emits them as `BrtCalcProp` and `BrtWbProp`, so manual calculation and iteration settings survive a binary save. See [File formats](/workbook/file-formats) for what XLSB leaves out.
+
+### Compatibility Version {#compatibility-version}
+
+Excel's Compatibility Version decides how `LEN`, `MID`, `FIND`, `SEARCH` and `REPLACE` count positions in text. Under version 2 they count characters, so a character outside the Basic Multilingual Plane, such as an emoji or a rare CJK ideograph, is one position. Under version 1 they count UTF-16 units, and such a character is two. `LEFT` and `RIGHT` count it as one position under every version, as Excel does. The rule is the same on every profile, Mac and Windows alike.
+
+| Formula, with `A1` holding `a😀b😁c` | Version 2 | Version 1 |
+| --- | --- | --- |
+| `=LEN(A1)` | `5` | `7` |
+| `=FIND("b",A1)` | `3` | `4` |
+| `=MID(A1,2,3)` | `😀b😁` | `😀b` |
+| `=LEFT(A1,3)` | `a😀b` | `a😀b` |
+
+`wb.getCompatibilityVersion()` (Python `get_compatibility_version()`) returns a `CompatibilityVersion`: `Version1`, `Version2` or `Version3` (Python `VERSION_1` to `VERSION_3`), whose values 1 to 3 are the numbers the file stores. A new workbook, and a loaded one whose file carries no version, is version 2. Version 3 adds nested arrays, which Formulon does not implement: it is stored and written as given and evaluates as version 2. `setCompatibilityVersion(version)` marks every formula dirty only when the change crosses between version 1 and the other two; setting the current value changes nothing, and a value outside the enum fails with `StatusCode.InvalidArgument` and leaves the workbook unchanged. Both `.xlsx` and `.xlsb` read and write the version. A loaded file keeps the version it carries, or stays without one; a new workbook is saved with version 2.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon, { CompatibilityVersion } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValue('A1', 'a😀b😁c')
+ws.setFormula('B1', '=LEN(A1)')
+console.log(wb.getCompatibilityVersion(), ws.getValue('B1')) // 2 5
+wb.setCompatibilityVersion(CompatibilityVersion.Version1)
+console.log(ws.getValue('B1')) // 7
+```
+
+```python run [Python]
+from formulon import CompatibilityVersion, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1"] = "a😀b😁c"
+    ws["B1"] = "=LEN(A1)"
+    print(int(wb.get_compatibility_version()), ws["B1"])  # 2 5.0
+    wb.set_compatibility_version(CompatibilityVersion.VERSION_1)
+    print(ws["B1"])  # 7.0
+```
+
+:::
+
+Under version 1, a `MID` or `REPLACE` cut that falls inside a two-unit character takes the whole character, where Excel returns half of it ([Differences that remain](/compatibility/edge-cases#differences-that-remain)).
 
 ## What-If data tables
 
@@ -348,6 +432,43 @@ A `maxChange` that is not finite throws `FormulonError` with `StatusCode.Invalid
 
 ::: warning Cycles outside iteration need inspection
 If iterative calculation is **off**, a cycle containing a single formula cell (for example, `=A1+1` in `A1`) holds `0`; a cycle involving multiple cells produces `#REF!`. A cycle that closes through dynamic references such as `OFFSET` or `INDIRECT` may retain its prior cached values instead. These results are not host exceptions: `recalc()` returns normally. Turn iteration on explicitly when cycles are intentional.
+:::
+
+### Finding the cells in a cycle {#circular-references}
+
+`ws.listCircularReferences()` (Python `list_circular_references()`) returns the cells of the sheet that sit in an unresolved circular reference, as `{ row, col }` in row-major order, and an empty list when there are none. Excel's status bar names one cell of a cycle, and which one depends on the order the formulas were entered, which a workbook does not record, so Formulon lists every member. A cell that only reads a cycle is not listed. A cycle that crosses sheets is listed on each sheet for that sheet's own cells. Under `Auto` the call calculates first; while iterative calculation is on, nothing is listed. Call it when the list is shown rather than on every render.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setFormula('C2', '=A1')
+ws.setFormula('A1', '=B3')
+ws.setFormula('B3', '=C2')
+ws.setFormula('D1', '=A1+1') // reads the cycle, is not part of it
+console.log(ws.listCircularReferences().map(({ row, col }) => [row, col])) // [[0, 0], [1, 2], [2, 1]]
+wb.updateIterative({ enabled: true })
+console.log(ws.listCircularReferences().length) // 0
+```
+
+```python run [Python]
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["C2"] = "=A1"
+    ws["A1"] = "=B3"
+    ws["B3"] = "=C2"
+    ws["D1"] = "=A1+1"  # reads the cycle, is not part of it
+    print([(c.row, c.col) for c in ws.list_circular_references()])  # [(0, 0), (1, 2), (2, 1)]
+    wb.update_iterative(enabled=True)
+    print(len(ws.list_circular_references()))  # 0
+```
+
 :::
 
 The panel below solves a two-cell cycle with those same three arguments exposed. Tighten `maxChange` and the solve takes more sweeps to get under it; set an iteration cap below what the tolerance needs and the solve stops early, reporting the run as not converged with its last residual still above the guide line.

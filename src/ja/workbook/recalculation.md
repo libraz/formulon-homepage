@@ -94,6 +94,45 @@ with Workbook.load(data) as loaded:
 
 :::
 
+### 古くなった値を見分ける {#stale-values}
+
+`Manual` または `AutoNoTable` では、数式セルが入力の変更より古い値を持ったままになることがあります。`ws.isCellStale(row, col)`（A1 形式のアドレスも可。Python は `is_cell_stale()`）は、そうなっているかどうかを再計算せずに返すので、ホストはそのセルを区別して表示できます。`Auto` では読み取りの前にセルを計算するため、常に `false` です。数式のないセル、空のセル、スピル範囲のメンバーは `false` を返すので、スピルはアンカーのセルに問い合わせてください。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon, { CalcMode } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+wb.setCalcMode(CalcMode.Manual)
+ws.setValue('A1', 1)
+ws.setFormula('B1', '=A1')
+wb.recalc()
+ws.setValue('A1', 2)
+console.log(ws.isCellStale('B1'), ws.isCellStale('A1')) // true false
+wb.recalc()
+console.log(ws.isCellStale('B1')) // false
+```
+
+```python run [Python]
+from formulon import CalcMode, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    wb.set_calc_mode(CalcMode.MANUAL)
+    ws["A1"] = 1
+    ws["B1"] = "=A1"
+    wb.recalc()
+    ws["A1"] = 2
+    print(ws.is_cell_stale("B1"), ws.is_cell_stale("A1"))  # True False
+    wb.recalc()
+    print(ws.is_cell_stale("B1"))  # False
+```
+
+:::
+
 ### 揮発性関数
 
 `NOW`、`TODAY`、`RAND` などの揮発性関数は、編集や `recalc()` が計算するときに再評価されます。読み出しでは再評価されません。編集を挟まずに `=RAND()` を 2 回読むと、同じ数値が返ります。
@@ -235,10 +274,55 @@ with Workbook.create_default() as wb:
 | Manual モードで保存前に再計算（`calcOnSave`。既定はオン） | `getCalcOnSave()` / `setCalcOnSave(value)` | `get_calc_on_save()` / `set_calc_on_save(value)` |
 | 参照形式（`refMode`） | `getRefMode()` / `setRefMode(RefMode.A1 \| RefMode.R1C1)` | `get_ref_mode()` / `set_ref_mode(mode)` |
 | 1904 日付システム（`<workbookPr date1904>`） | `getDate1904()` / `setDate1904(value)` | `get_date1904()` / `set_date1904(value)` |
+| [互換性バージョン](#compatibility-version) | `getCompatibilityVersion()` / `setCompatibilityVersion(version)` | `get_compatibility_version()` / `set_compatibility_version(version)` |
 
 フラグの getter は `boolean`（Python は `bool`）を、参照形式の getter は `RefMode` を返します。`setDate1904()` は保存済みのシリアル値を変換せずに日付システムを切り替えるため、すべての日付が 1462 日ずれます。
 
 XLSX はこれらを `<calcPr>` と `<workbookPr>` に保存します。XLSB ライターは `BrtCalcProp` と `BrtWbProp` として出力するので、手動計算や反復計算の設定はバイナリ保存でも残ります。XLSB が省略するものは [ファイル形式](/ja/workbook/file-formats) を参照してください。
+
+### 互換性バージョン {#compatibility-version}
+
+Excel の互換性バージョンは、`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` が文字列の位置をどう数えるかを決めます。バージョン 2 では文字単位で数えるので、絵文字や一部の CJK 漢字のような基本多言語面の外の文字も 1 文字です。バージョン 1 では UTF-16 単位で数えるので、こうした文字は 2 文字になります。`LEFT` と `RIGHT` は、Excel と同じくどのバージョンでも 1 文字と数えます。この規則は Mac と Windows を含むすべてのプロファイルで共通です。
+
+| `A1` が `a😀b😁c` のときの数式 | バージョン 2 | バージョン 1 |
+| --- | --- | --- |
+| `=LEN(A1)` | `5` | `7` |
+| `=FIND("b",A1)` | `3` | `4` |
+| `=MID(A1,2,3)` | `😀b😁` | `😀b` |
+| `=LEFT(A1,3)` | `a😀b` | `a😀b` |
+
+`wb.getCompatibilityVersion()`（Python は `get_compatibility_version()`）は `CompatibilityVersion` を返します。値は `Version1`、`Version2`、`Version3`（Python は `VERSION_1` から `VERSION_3`）で、1 から 3 の値はファイルに保存される番号そのものです。新しいワークブックと、バージョンを持たないファイルから読み込んだワークブックはバージョン 2 です。バージョン 3 は入れ子の配列を加えるもので、Formulon は実装していません。指定どおりに保持して書き出し、計算はバージョン 2 として行います。`setCompatibilityVersion(version)` がすべての数式を再計算待ちにするのは、バージョン 1 とほかの 2 つの間で切り替えたときだけです。現在と同じ値を設定しても何も変わらず、enum にない値は `StatusCode.InvalidArgument` で失敗し、ワークブックは変更されません。`.xlsx` と `.xlsb` のどちらもバージョンを読み書きします。読み込んだファイルは持っていたバージョンを保ち、持っていなければ持たないままです。新しいワークブックはバージョン 2 として保存されます。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon, { CompatibilityVersion } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValue('A1', 'a😀b😁c')
+ws.setFormula('B1', '=LEN(A1)')
+console.log(wb.getCompatibilityVersion(), ws.getValue('B1')) // 2 5
+wb.setCompatibilityVersion(CompatibilityVersion.Version1)
+console.log(ws.getValue('B1')) // 7
+```
+
+```python run [Python]
+from formulon import CompatibilityVersion, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1"] = "a😀b😁c"
+    ws["B1"] = "=LEN(A1)"
+    print(int(wb.get_compatibility_version()), ws["B1"])  # 2 5.0
+    wb.set_compatibility_version(CompatibilityVersion.VERSION_1)
+    print(ws["B1"])  # 7.0
+```
+
+:::
+
+バージョン 1 で `MID` や `REPLACE` が 2 単位の文字の途中で切る場合、Excel はその文字の半分を返しますが、Formulon は文字全体を含めます（[残っている差分](/ja/compatibility/edge-cases#differences-that-remain)）。
 
 ## What-If データテーブル {#what-if-data-tables}
 
@@ -346,6 +430,43 @@ with Workbook.create_default() as wb:
 
 ::: warning 反復計算を無効にした循環は要確認
 反復計算が無効な場合、数式セルが 1 つだけの循環（例: `A1` に `=A1+1`）は `0` を保持し、複数セルを含む循環は `#REF!` になります。`OFFSET` や `INDIRECT` などの動的参照を通る循環では、直前のキャッシュ値が残る場合があります。これらはホスト側の例外ではなく、`recalc()` は例外を投げずに戻ります。循環参照を意図する場合は反復計算を明示的に有効にしてください。
+:::
+
+### 循環に含まれるセルを調べる {#circular-references}
+
+`ws.listCircularReferences()`（Python は `list_circular_references()`）は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `{ row, col }` で返します。該当するセルがなければ空のリストです。Excel のステータスバーは循環のセルを 1 つだけ示しますが、どのセルになるかは数式を入力した順序で決まり、その順序はワークブックに記録されません。そのため Formulon は循環のセルをすべて返します。循環を読むだけのセルは含みません。シートをまたぐ循環は、各シートでそのシートのセルだけを返します。`Auto` では先に計算し、反復計算が有効な間は何も返しません。描画のたびではなく、一覧を表示するときに呼んでください。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setFormula('C2', '=A1')
+ws.setFormula('A1', '=B3')
+ws.setFormula('B3', '=C2')
+ws.setFormula('D1', '=A1+1') // 循環を読むが、循環には含まれない
+console.log(ws.listCircularReferences().map(({ row, col }) => [row, col])) // [[0, 0], [1, 2], [2, 1]]
+wb.updateIterative({ enabled: true })
+console.log(ws.listCircularReferences().length) // 0
+```
+
+```python run [Python]
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["C2"] = "=A1"
+    ws["A1"] = "=B3"
+    ws["B3"] = "=C2"
+    ws["D1"] = "=A1+1"  # 循環を読むが、循環には含まれない
+    print([(c.row, c.col) for c in ws.list_circular_references()])  # [(0, 0), (1, 2), (2, 1)]
+    wb.update_iterative(enabled=True)
+    print(len(ws.list_circular_references()))  # 0
+```
+
 :::
 
 下のパネルは、ここで説明した 3 つの引数をそのまま操作できる形で、2 セルの循環を解きます。`maxChange` を小さくするほど、そこへ収まるまでの走査回数は増えます。収束に必要な回数より小さい上限を選ぶと解が途中で打ち切られ、最終残差が判定線の上にあるまま未収束として報告されます。
