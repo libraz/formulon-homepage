@@ -92,6 +92,7 @@ Use the `minimal` or `embedded` profile when the surrounding application already
 - [Framework adapters](/cell/frameworks) — React and Vue component usage.
 - [Hooks and composables](/cell/hooks) — host controls that follow selection, edits, and locale.
 - [API surface](/cell/api) — public exports and events.
+- [Upgrading](/cell/upgrading) — what to change when moving to a new release.
 - [Demo](/cell/demo) — an interactive example.
 - [Extensions](/cell/extensions) — add, replace, and remove optional UI.
 - [Theming](/cell/theming) — built-in themes and CSS token overrides.

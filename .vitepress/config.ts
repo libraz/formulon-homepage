@@ -324,7 +324,10 @@ const cellSidebar = [
   },
   {
     text: 'Reference',
-    items: [{ text: 'API surface', link: '/cell/api' }]
+    items: [
+      { text: 'API surface', link: '/cell/api' },
+      { text: 'Upgrading', link: '/cell/upgrading' }
+    ]
   }
 ]
 
@@ -577,7 +580,10 @@ const jaCellSidebar = [
   },
   {
     text: 'リファレンス',
-    items: [{ text: 'API 一覧', link: '/ja/cell/api' }]
+    items: [
+      { text: 'API 一覧', link: '/ja/cell/api' },
+      { text: 'アップグレード', link: '/ja/cell/upgrading' }
+    ]
   }
 ]
 

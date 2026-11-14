@@ -92,6 +92,7 @@ const instance = await mount(host, {
 - [フレームワークアダプター](/ja/cell/frameworks) — React と Vue の利用方法。
 - [フックとコンポーザブル](/ja/cell/hooks) — 選択、編集、言語設定に連動するホスト UI の例です。
 - [API 一覧](/ja/cell/api) — 公開 API とイベント。
+- [アップグレード](/ja/cell/upgrading) — 新しいリリースへ移行するときに変更する点。
 - [デモ](/ja/cell/demo) — 操作できるサンプル。
 - [拡張](/ja/cell/extensions) — 任意 UI の追加、置換、削除。
 - [テーマ](/ja/cell/theming) — 組み込みテーマと CSS トークンの上書き。
