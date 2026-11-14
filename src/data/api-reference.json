@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "f02608b9a9bbf1aae08878ec507c2283aa42347a",
+    "commit": "4ab2a5a2d4ff7ff0dd3f078a23ee4e1e873f21a9",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -2063,6 +2063,22 @@
         "summary": "Restores the default Office theme by removing the theme part, so the workbook reports the default theme (`source` is `Default`).",
         "family": "themes",
         "ledger": "theme.reset"
+      },
+      {
+        "name": "wb.applyTheme",
+        "owner": "Workbook",
+        "signature": "applyTheme(bytes: BytesInput): void",
+        "summary": "Applies a theme file (`.thmx`) as Excel's Page Layout > Themes > Browse does: the theme part is replaced together with the images the theme uses, and the previous theme's images are dropped.",
+        "family": "themes",
+        "ledger": "theme.apply"
+      },
+      {
+        "name": "wb.saveTheme",
+        "owner": "Workbook",
+        "signature": "saveTheme(): Uint8Array",
+        "summary": "Writes the current theme as a theme file (`.thmx`) that `applyTheme` accepts: the theme part (the default Office theme when the workbook has none) and the images it uses, without a thumbnail.",
+        "family": "themes",
+        "ledger": "theme.save"
       },
       {
         "name": "wb.resolveColor",
@@ -6435,6 +6451,22 @@
         "ledger": "theme.reset"
       },
       {
+        "name": "wb.apply_theme",
+        "owner": "Workbook",
+        "signature": "apply_theme(bytes: Union[bytes, bytearray, memoryview]) -> None",
+        "summary": "Apply a theme file (`.thmx`) as Excel's Page Layout > Themes > Browse does.",
+        "family": "themes",
+        "ledger": "theme.apply"
+      },
+      {
+        "name": "wb.save_theme",
+        "owner": "Workbook",
+        "signature": "save_theme() -> bytes",
+        "summary": "Write the current theme as a theme file (`.thmx`) that `apply_theme` accepts.",
+        "family": "themes",
+        "ledger": "theme.save"
+      },
+      {
         "name": "wb.resolve_color",
         "owner": "Workbook",
         "signature": "resolve_color(spec: Color, context: ColorContext) -> ResolvedColor",
@@ -10624,6 +10656,20 @@
         "summary": "Returns the workbook to the state of having no theme part, so `fm_workbook_get_theme_colors` reports `FM_THEME_SOURCE_DEFAULT` and the default theme's colours and faces.",
         "family": "themes",
         "ledger": "theme.reset"
+      },
+      {
+        "name": "fm_workbook_apply_theme",
+        "signature": "fm_status_t fm_workbook_apply_theme(fm_workbook_t* wb, const uint8_t* bytes, size_t len)",
+        "summary": "Applies a theme file (`.thmx`) to the workbook, as Excel's Page Layout > Themes > Browse does.",
+        "family": "themes",
+        "ledger": "theme.apply"
+      },
+      {
+        "name": "fm_workbook_save_theme",
+        "signature": "fm_status_t fm_workbook_save_theme(const fm_workbook_t* wb, uint8_t** out_bytes, size_t* out_len)",
+        "summary": "Writes the workbook's current theme as a theme file (`.thmx`).",
+        "family": "themes",
+        "ledger": "theme.save"
       },
       {
         "name": "fm_workbook_resolve_color",
