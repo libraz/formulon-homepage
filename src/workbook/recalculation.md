@@ -18,7 +18,7 @@ If `A1` changes to `12`, `B1` and `C1` become dirty: their cached values stay `2
 
 A cell is dirty when an edit or a load has left its calculated value out of date; the dirty cells are what a calculation computes. (A pivot whose sheet cells are out of date after a cache change is called pending instead; see [Pivot tables](/workbook/pivots).)
 
-`wb.hasDirtyCells()` (Python `has_dirty_cells()`) tells whether edits have been made since the last full calculation. It covers cells, names, the profile, and row, column and sheet edits, but not volatile functions: a workbook whose only formula is `=NOW()` reports `false` after a calculation. A workbook that has formulas reports `true` right after `load()`, since loaded formulas start dirty. `recalcViewport` computes the cells it needs but does not shrink the dirty set, so a dependent left outside the requested rectangle keeps the flag `true`; a failed calculation leaves it set. Calling `recalc()` from inside the iterative-progress callback throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, like every other `Workbook` method.
+`wb.hasDirtyCells()` (Python `has_dirty_cells()`) tells whether edits have been made since the last full calculation. It covers cells, names, the profile, and row, column and sheet edits, but not volatile functions: a workbook whose only formula is `=NOW()` reports `false` after a calculation. A workbook that has formulas reports `true` right after `load()`, since loaded formulas start dirty; a file saved in Manual mode starts with fewer, as [Reading the values stored in a file](#stored-values) describes. `recalcViewport` computes the cells it needs but does not shrink the dirty set, so a dependent left outside the requested rectangle keeps the flag `true`; a failed calculation leaves it set. Calling `recalc()` from inside the iterative-progress callback throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, like every other `Workbook` method.
 
 ## When calculation runs
 
@@ -40,9 +40,9 @@ Call `recalc()` when:
 
 `recalcViewport` computes the cells one rectangle needs and nothing more; see [Full vs partial recalculation](#full-vs-partial-recalculation).
 
-### Reading the values stored in a file
+### Reading the values stored in a file {#stored-values}
 
-Loading a file marks every formula dirty, so the first read or `save()` in Auto mode recomputes them and replaces the values the file carried. To read the stored values as they are, switch to Manual mode right after the load. `wb.setCalcOnSave(false)` additionally makes a Manual-mode `save()` write the stored values unchanged; in Auto mode `save()` always computes first.
+Loading a file marks every formula dirty, so the first read or `save()` in Auto mode recomputes them and replaces the values the file carried. A file saved in Manual mode is read the way Excel opens it: it stays in Manual mode and keeps its cached values, and only two kinds of formula start dirty. These are the formulas the file marks for recalculation and the formulas without a cached value. The first `recalc()` computes those and the cells that read them. To read the stored values of a file saved in Auto mode as they are, switch to Manual mode right after the load. `wb.setCalcOnSave(false)` additionally makes a Manual-mode `save()` write the stored values unchanged; in Auto mode `save()` always computes first.
 
 ::: code-group
 
@@ -96,7 +96,7 @@ with Workbook.load(data) as loaded:
 
 ### Telling which values are stale {#stale-values}
 
-Under `Manual` or `AutoNoTable`, a formula cell can hold a value that its inputs have since outdated. `ws.isCellStale(row, col)` (or an A1 address; Python `is_cell_stale()`) tells whether it does, without recalculating, so a host can draw those cells differently. Under `Auto` it is always `false`, because a read computes the cell first. A cell without a formula, an empty cell and a member of a spill read `false`; ask the spill's anchor instead. While any edit is pending, every volatile formula (`NOW`, `RAND`, `OFFSET`, `INDIRECT` and the like) and every formula that reads one, directly or through other cells, is stale too, as Excel marks them.
+Under `Manual` or `AutoNoTable`, a formula cell can hold a value that its inputs have since outdated. `ws.isCellStale(row, col)` (or an A1 address; Python `is_cell_stale()`) tells whether it does, without recalculating, so a host can draw those cells differently. Under `Auto` it is always `false`, because a read computes the cell first. A cell without a formula, an empty cell and a member of a spill read `false`; ask the spill's anchor instead. While any edit is pending, every volatile formula (`NOW`, `RAND`, `OFFSET`, `INDIRECT` and the like) and every formula that reads one, directly or through other cells, is stale too, as Excel marks them. A save records every stale formula, every volatile formula and every formula that reads one as needing recalculation, as Excel does. While any stale formula is left, the save also marks the workbook as not fully calculated; a `recalc()` that leaves nothing stale clears that mark. When the file is saved in Manual mode, loading it reports the same formulas as stale again.
 
 ::: code-group
 
