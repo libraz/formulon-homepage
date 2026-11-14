@@ -82,6 +82,10 @@ with Workbook.create_default() as wb:
 
 画像・グラフ・図形は XLSB にシートの描画として書き出します。スライサーのフレーム、SmartArt などグラフ以外のグラフィックフレームを含む描画は関連付けません。ノートとその描画、スレッドコメント、人物はシートごとに書き出し、読み込み時にも読み取ります。ノートの書式付きの run はフォントを保ちます。リビジョン ID のないノートには、1 シート目では Excel が割り当てる ID を付け、2 シート目では 1 シート目にもノートがある場合に付けます。それ以外のシートでは書き出さずに省略して報告します。API で作ったノートはリビジョン ID を持たず、読み込んだノートを編集した場合は ID を保ちます。`wb.saveWithDiagnostics(WorkbookFormat.Xlsb)` の結果の `deferredFeatureCount`（Python は `save_with_diagnostics(format=...)` の `deferred_feature_count`）で省略を報告しますが、関連付けない描画は画像ごとではなくシートごとに 1 件と数えます。XLSB から読み込んだ描画は XLSX の描画と同じく列挙・編集できます。リーダーが取り込めない描画はバイト列のまま保持し、保存時にそのまま出力します。詳しい制限は [ファイル形式](/ja/workbook/file-formats) を参照してください。従来型ノートの本文と再生成されるコメント VML のジオメトリは Excel に近似します。
 
+### セル内の画像 {#pictures-in-cells}
+
+Excel の「セルに配置」のようにセルに置いた画像は、値ではなくセルの属性です。`ws.getCellPicture(row, col)`（A1 形式のアドレスも可）は `CellPicture` を返します。これは画像の `PictureProperties`（`format`、`width`、`height` など）に `altText` を加えたもので、セルに画像がなければ `null` です。`ws.setCellPicture(row, col, { bytes, altText? })` で画像を置き、`ws.setCellPicture(row, col, null)` で取り除きます。PNG と JPEG は渡したとおりに保存します。ほかの形式や空のバイト列は `StatusCode.IoImageUnsupported`、32 MiB を超える画像は `StatusCode.SecurityResourceLimit`、空の `altText` は `StatusCode.InvalidArgument`（代替テキストがない場合は `null` を渡します）で失敗します。数式の中では、画像のセルはキャッシュされた `#VALUE!` として評価されます。Excel では `=A1` が画像を返し、`TYPE` が 128 を返します（[残っている差分](/ja/compatibility/edge-cases#differences-that-remain)）。
+
 ## 描画の図形
 
 `ws.listShapes()` は、シートの描画に含まれる `xdr:sp` の図形とテキストボックス、`xdr:cxnSp` の線とコネクタ、`xdr:grpSp` のグループを、背面から順に、ハンドルとして列挙します。グループの子は列挙されません。`shape.getProperties()` は `ShapeProperties` を返し、`objectId`、`kind`（`DrawingObjectKind`）、`presetGeometry`（プリセット図形。カスタム図形やグループでは `null`）、`text`（段落を `\n` で連結）、`textBox`、`fill`（`ChartFill`）、`line`（`ChartLine`。幅は `widthPt`）、`rotationDeg` を持ちます。`fill` と `line` は、図形に固有の塗りや線がなければ `null` で、図形のスタイルの塗りや線で描かれます。どちらも `color`、`transparencyPct`、明示的な塗りなし・線なしを表す `none` を持ち、`other` はレコードで表現できない塗り（グラデーション、パターン、画像）で `true` になり、読み取り専用です。名前、説明、表示状態、アンカーは、どの種類でも `getDrawingProperties()` で読みます。
