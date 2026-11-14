@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "0f9b1c074abb45207594928e24f4b7ed80152fc2",
+    "commit": "db71877b575b147734127818cd5dcacca88a32c7",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -12816,7 +12816,7 @@
           {
             "name": "deferredFeatureCount",
             "type": "number",
-            "summary": "The number of sheet features not lowered to records."
+            "summary": "The number of features the writer left out or kept only verbatim (for XLSB, sheet features not lowered to records; for XLSX, a rich-data layout the model cannot carry)."
           },
           {
             "name": "droppedPartCount",
@@ -29218,7 +29218,7 @@
           {
             "name": "deferred_feature_count",
             "type": "int",
-            "summary": "The number of sheet features not lowered to records. Always 0 for XLSX."
+            "summary": "The number of features the writer left out or kept only verbatim (for XLSB, sheet features not lowered to records; for XLSX, a rich-data layout the model cannot carry)."
           },
           {
             "name": "dropped_part_count",
@@ -42963,7 +42963,7 @@
           {
             "name": "deferred_feature_count",
             "type": "uint32_t",
-            "summary": "The number of sheet features not lowered to records."
+            "summary": "The number of features the writer left out or kept only verbatim (for XLSB, sheet features not lowered to records; for XLSX, a rich-data layout the model cannot carry)."
           },
           {
             "name": "dropped_part_count",
