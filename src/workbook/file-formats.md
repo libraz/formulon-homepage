@@ -74,6 +74,18 @@ A save compacts the cell format table (`<cellXfs>`, and its counterpart in the `
 
 Every cell, row and column style index in the file is renumbered to match, so a workbook saved and reopened can report different `getCellXfIndex` values for the same cells. The formats and cell style names they resolve to are unchanged, and the open workbook is not modified. An `.xlsb` whose styles part is written back unchanged keeps its cell formats as stored, and so does a workbook that holds a macro sheet, a dialog sheet or a shared-workbook revision log.
 
+### Fonts and named styles in a saved file {#fonts-and-styles-in-a-saved-file}
+
+A save writes fonts and named cell styles the way Excel does under the workbook profile's locale. The workbook in memory keeps what it stored; only the written file differs.
+
+- A font linked to the theme (`scheme` `Minor` or `Major`) is written under the theme's face for the script of the profile's locale. A minor font stored as `ＭＳ Ｐゴシック` in a workbook whose theme has a Calibri minor Latin face is saved as `Calibri` under an `en_US` profile and stays `ＭＳ Ｐゴシック` under `ja_JP`. A workbook without a theme part uses the built-in Office theme. Fonts without a scheme are written as stored.
+- Under a `ja_JP`, `zh_CN`, `zh_TW` or `ko_KR` profile, each sheet that has no `<phoneticPr>` gets the locale's phonetic font: font 0's face and theme link at the locale's phonetic size (6 pt with charset 128 for `ja_JP`; 9 pt, 9 pt and 8 pt with `type="noConversion"` for the others). An equal font already in the table is reused, and a sheet that states its own `<phoneticPr>` is written as it is. A workbook whose font 0 has no theme link gets no phonetic font, because Excel picks that face from the fonts installed on the machine.
+- A built-in cell style is written under its name in the profile's UI language (`Comma` becomes `桁区切り [0.00]` under `ja_JP`). It is dropped unless a cell, row or column format uses it, or it is Normal, hidden or marked `customBuiltin`; custom styles are always kept.
+- Styles whose saved names are equal under the profile's collation are written as one: the first keeps its name and flags and takes the last one's format, and the cell formats that pointed at any of them point at it. `<cellStyles>` is sorted by name under the same collation, and `<cellStyleXfs>` lists Normal first, then the outline styles, then the rest.
+- A table or table column keeps a cell style name only when it names a style the workbook holds; an English built-in spelling is removed under another language.
+
+A new workbook of any profile saves its fonts and styles unchanged, and so does a workbook whose styles are already in that form. An Excel file saved under a profile of another language has its styles part rewritten, except an `.xlsb` saved without a style edit, which writes its styles part back byte for byte.
+
 ### Hyperlinks in a saved file
 
 A save writes a local hyperlink target relative to the folder of `wb.getLocation()` when the two share at least one folder, compared case-sensitively. With the location's folder at `/Users/me/Reports/2026`, the target `/Users/me/Documents/f.xlsx` is written `../../Documents/f.xlsx`, and that relative text is also the saved `display` (followed by ` - <location>` when there is one) unless the link has its own. In the relative form a `%` is written `%25`. Other local targets stay absolute, and a space in an external target is written `%20`. The model keeps the absolute target.
