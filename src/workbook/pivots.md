@@ -94,7 +94,7 @@ The pivot `anchor` is the top-left cell of the report: an A1 cell such as `'E1'`
 
 `refresh()` throws `StatusCode.PreconditionFailed` when the source does not resolve: no source, an external or non-worksheet source, a missing sheet, name or table, or a `#REF!` or dynamic name. It throws `StatusCode.SecurityResourceLimit` when (rows − 1) × columns of the source exceeds the record cell limit.
 
-A refresh types dates as Excel does. A date filter on a field that is no longer all dates (plain numbers, or a mix) is discarded, and every row shows. A date group whose base field is no longer all dates is removed together with its group fields and their axis placements, and a missing or unreadable date-group bound is recomputed to the automatic one. A refresh that would move the bounds of a group by years or by a multi-day interval fails with `StatusCode.NotImplemented`.
+A refresh types dates as Excel does. A date filter on a field that is no longer all dates (plain numbers, or a mix) is discarded, and every row shows. A date group whose base field is no longer all dates is removed together with its group fields and their axis placements, and a missing or unreadable date-group bound is recomputed to the automatic one. When the dates move past the bounds of a group by years or by days in intervals longer than one day, a refresh rebuilds the group's items as grouping does, and the pivot field keeps the items whose label survives, in their order, followed by the new ones.
 
 `cache.getWorksheetSource()` returns the source with `range` as a `SheetRect`, whose `sheet` is a sheet index, so `wb.sheet(range.sheet).name` gives the name to show. The record a read returns passes back to `setWorksheetSource` as is:
 
@@ -250,6 +250,16 @@ with Workbook.create_default() as wb:
 ```
 
 :::
+
+### Where the source resolves now {#source-range}
+
+`cache.getWorksheetSourceRange()` (Python `get_worksheet_source_range()`) returns the sheet and rectangle the source resolves to now, which is the range `refresh()` reads: a table's header row through its last data row, without the totals row, a defined name's current range, or the range as written. It returns `null` when the source does not resolve: no source, a source of another kind or in another workbook, a table or name that is missing or does not name one rectangle on one sheet, or a missing sheet. A deleted table or name leaves the source as that name, so `getWorksheetSource().name` still reports it while this call returns `null`.
+
+Deleting the sheet a cache reads keeps the cache, its records and every pivot on it, as Excel does. The source still names the deleted sheet, and `refresh()` fails with `StatusCode.PreconditionFailed`.
+
+### Refresh on open {#refresh-on-load}
+
+A cache whose `refreshOnLoad` option (`cache.getOptions()`) is on in an opened `.xlsx` or `.xlsb` is refreshed from its source before the workbook is first read, edited, calculated or saved, as Excel refreshes it on open. A profile set right after the load (`setProfileId`, Python `set_profile_id`) applies first, so blank-header field names and date-group labels follow it. A cache whose refresh fails, for example because its source sheet is gone, keeps the records the file stored. A cache built through the API is saved with `refreshOnLoad` on unless a refresh filled its records, so the reopened book shows what its source holds rather than records written by hand.
 
 ## Build a cache by hand
 
