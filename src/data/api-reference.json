@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "f8496fd1b968dcc74e61553dea62156aeb985b95",
+    "commit": "b930f3007fc3c461a823b9745649eb3e51c063a0",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -15834,12 +15834,12 @@
           {
             "name": "defaultRowHeightPt",
             "type": "number | null",
-            "summary": "The stored default row height in points, 0 to 409; `null` when the sheet stores none (on update, `null` clears it)."
+            "summary": "The stored default row height in points, 0 to 409.6; `null` when the sheet stores none (on update, `null` clears it)."
           },
           {
             "name": "baseColumnWidthChars",
             "type": "number",
-            "summary": "The base column width in characters, from which Excel derives the default column width when none is stored; the OOXML default is 8."
+            "summary": "The base column width in characters, a whole number from 0 to 255, from which Excel derives the default column width when none is stored; the OOXML default is 8."
           },
           {
             "name": "customHeight",
@@ -15870,12 +15870,12 @@
           {
             "name": "defaultRowHeightPt?",
             "type": "number | null",
-            "summary": "The stored default row height in points, 0 to 409; `null` when the sheet stores none (on update, `null` clears it)."
+            "summary": "The stored default row height in points, 0 to 409.6; `null` when the sheet stores none (on update, `null` clears it)."
           },
           {
             "name": "baseColumnWidthChars?",
             "type": "number",
-            "summary": "The base column width in characters, from which Excel derives the default column width when none is stored; the OOXML default is 8."
+            "summary": "The base column width in characters, a whole number from 0 to 255, from which Excel derives the default column width when none is stored; the OOXML default is 8."
           },
           {
             "name": "customHeight?",
@@ -45795,7 +45795,7 @@
           {
             "name": "default_column_width_chars",
             "type": "double",
-            "summary": "The default column width in characters to set, finite and non-negative."
+            "summary": "The default column width in characters to set, 0 to 255."
           },
           {
             "name": "default_row_height_pt_op",
@@ -45805,7 +45805,7 @@
           {
             "name": "default_row_height_pt",
             "type": "double",
-            "summary": "The default row height in points to set, finite and non-negative."
+            "summary": "The default row height in points to set, 0 to 409.6; Excel reads an `.xlsb` default above 409.5 as 409.5."
           },
           {
             "name": "base_column_width_chars_op",
@@ -45815,7 +45815,7 @@
           {
             "name": "base_column_width_chars",
             "type": "double",
-            "summary": "The base column width in characters to set, finite and non-negative."
+            "summary": "The base column width in characters to set, a whole number from 0 to 255."
           },
           {
             "name": "custom_height_op",
