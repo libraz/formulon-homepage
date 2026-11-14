@@ -96,7 +96,7 @@ with Workbook.load(data) as loaded:
 
 ### Telling which values are stale {#stale-values}
 
-Under `Manual` or `AutoNoTable`, a formula cell can hold a value that its inputs have since outdated. `ws.isCellStale(row, col)` (or an A1 address; Python `is_cell_stale()`) tells whether it does, without recalculating, so a host can draw those cells differently. Under `Auto` it is always `false`, because a read computes the cell first. A cell without a formula, an empty cell and a member of a spill read `false`; ask the spill's anchor instead.
+Under `Manual` or `AutoNoTable`, a formula cell can hold a value that its inputs have since outdated. `ws.isCellStale(row, col)` (or an A1 address; Python `is_cell_stale()`) tells whether it does, without recalculating, so a host can draw those cells differently. Under `Auto` it is always `false`, because a read computes the cell first. A cell without a formula, an empty cell and a member of a spill read `false`; ask the spill's anchor instead. While any edit is pending, every volatile formula (`NOW`, `RAND`, `OFFSET`, `INDIRECT` and the like) and every formula that reads one, directly or through other cells, is stale too, as Excel marks them.
 
 ::: code-group
 
