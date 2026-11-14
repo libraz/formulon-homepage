@@ -78,7 +78,7 @@ The Python exceptions are subclasses of `FormulonError`, chosen by `code`. Each 
 | `WorkbookClosedError` | `BINDING_INVALID_HANDLE`, any use after `close()` | `ValueError` |
 | `FormulaSyntaxError` | a parser status, 1000 to 1014 (`PARSER_UNEXPECTED_TOKEN` and the rest); not an `InvalidArgumentError` | `ValueError` |
 | `InvalidFileError` | the bytes cannot be opened as a workbook package: `IO_ZIP_CORRUPT`, `IO_ZIP_BOMB`, `IO_ZIP_SLIP`, `IO_XML_*`, `IO_RELATIONSHIP_BROKEN`, `IO_CONTENT_TYPE_INVALID`, `IO_SHEET_CORRUPT`, `IO_XLSB_*` record and part corruption; an `IoError` | `ValueError` |
-| `IoError` | any other I/O status (5000 to 5999), such as `IO_IMAGE_UNSUPPORTED` | none |
+| `IoError` | any other I/O status (5000 to 5999), such as `IO_IMAGE_UNSUPPORTED`, and the save refusals `IO_WRITE_FAILED`, `IO_XLSB_RETAINED_PART_STALE` and `IO_FEATURE_NOT_WRITABLE` | none |
 | `EvaluationError`, `FunctionError`, `RecalcError`, `SecurityError`, `BindingError`, `PivotError`, `PrintError` | a status in the range of that name that has no narrower class | none |
 
 A status without a narrower class raises the class of its range. A status outside every range raises `FormulonError` itself. `FormulaSyntaxError` is the exception a failed `ws["A1"] = "=SUM("` or `set_formula` raises, and `Workbook.load` raises `InvalidFileError` for a corrupt archive. `str(e)` is `[CODE_NAME] message` (for example `[INVALID_ARGUMENT] unknown function`); the structured details are in `e.context`. In JavaScript, `FormulonError` is a single class: compare `e.code` with `StatusCode.*`, and use `formulon.enumName(formulon.StatusCode, code)` for the name (`'InvalidArgument'`).

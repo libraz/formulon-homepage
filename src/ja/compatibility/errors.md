@@ -78,7 +78,7 @@ Python の例外はすべて `FormulonError` のサブクラスで、`code` に�
 | `WorkbookClosedError` | `BINDING_INVALID_HANDLE`、`close()` 後の操作すべて | `ValueError` |
 | `FormulaSyntaxError` | 1000 から 1014 のパーサーステータス（`PARSER_UNEXPECTED_TOKEN` など）。`InvalidArgumentError` ではない | `ValueError` |
 | `InvalidFileError` | バイト列をワークブックのパッケージとして開けない場合。`IO_ZIP_CORRUPT`、`IO_ZIP_BOMB`、`IO_ZIP_SLIP`、`IO_XML_*`、`IO_RELATIONSHIP_BROKEN`、`IO_CONTENT_TYPE_INVALID`、`IO_SHEET_CORRUPT`、`IO_XLSB_*` のレコードやパートの破損。`IoError` の一種 | `ValueError` |
-| `IoError` | それ以外の I/O ステータス（5000 から 5999）。`IO_IMAGE_UNSUPPORTED` など | なし |
+| `IoError` | それ以外の I/O ステータス（5000 から 5999）。`IO_IMAGE_UNSUPPORTED` などと、保存を拒否する `IO_WRITE_FAILED`、`IO_XLSB_RETAINED_PART_STALE`、`IO_FEATURE_NOT_WRITABLE` | なし |
 | `EvaluationError`、`FunctionError`、`RecalcError`、`SecurityError`、`BindingError`、`PivotError`、`PrintError` | その名前の範囲のステータスのうち、より狭いクラスがないもの | なし |
 
 より狭いクラスがないステータスは、その範囲のクラスが送出されます。どの範囲にも属さないステータスは `FormulonError` 自体が送出されます。`ws["A1"] = "=SUM("` や `set_formula` が失敗すると `FormulaSyntaxError` が、壊れたアーカイブを `Workbook.load` に渡すと `InvalidFileError` が送出されます。`str(e)` は `[CODE_NAME] message` の形（例: `[INVALID_ARGUMENT] unknown function`）で、構造化された詳細は `e.context` にあります。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.enumName(formulon.StatusCode, code)` で取得します（`'InvalidArgument'` など）。
