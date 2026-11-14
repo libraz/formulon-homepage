@@ -450,7 +450,7 @@ ws.setFormula('C2', '=A1')
 ws.setFormula('A1', '=B3')
 ws.setFormula('B3', '=C2')
 ws.setFormula('D1', '=A1+1') // reads the cycle, is not part of it
-console.log(ws.listCircularReferences().map(({ row, col }) => [row, col])) // [[0, 0], [1, 2], [2, 1]]
+console.log(ws.listCircularReferences().map(({ row, col }) => [row, col])) // [ [ 0, 0 ], [ 1, 2 ], [ 2, 1 ] ]
 wb.updateIterative({ enabled: true })
 console.log(ws.listCircularReferences().length) // 0
 ```

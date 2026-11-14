@@ -307,7 +307,7 @@ let bytes
 using loaded = formulon.Workbook.load(bytes)
 const lws = loaded.sheet(0)
 const rules = lws.listCfRules()
-console.log(rules.map((r) => `${formulon.enumName(CfRuleType, r.type)}:${r.priority}:${r.dxfIndex}`)) // [ 'TimePeriod:1:0', 'DuplicateValues:2:1' ]
+console.log(rules.map((r) => `${formulon.enumName(CfRuleType, r.type)}:${r.priority}:${r.dxfIndex}`)) // [ 'TimePeriod:1:1', 'DuplicateValues:2:0' ]
 console.log(loaded.ooxml.getDxf(rules[0].dxfIndex).fill.background.argb.toString(16)) // ffc6efce
 
 lws.removeCfRule(0)
@@ -331,7 +331,7 @@ with Workbook.create_default() as wb:
 with Workbook.load(data) as loaded:
     lws = loaded[0]
     rules = lws.list_cf_rules()
-    print([(enum_name(CfRuleType, r.type), r.priority, r.dxf_index) for r in rules])  # [('TIME_PERIOD', 1, 0), ('DUPLICATE_VALUES', 2, 1)]
+    print([(enum_name(CfRuleType, r.type), r.priority, r.dxf_index) for r in rules])  # [('TIME_PERIOD', 1, 1), ('DUPLICATE_VALUES', 2, 0)]
     print(hex(loaded.ooxml.get_dxf(rules[0].dxf_index).fill.background.argb))  # 0xffc6efce
 
     lws.remove_cf_rule(0)
