@@ -59,10 +59,9 @@ For XLSX, Formulon semantically owns the typed AutoFilter, picture, and chart op
 - an AutoFilter date-group criterion in the rich-data form, and a top-ten or dynamic criterion without the bounds Excel computed when it last applied the filter;
 - a note without a revision id outside the sheets where Excel's id is assigned: the first sheet, and the second when the first also has notes;
 - a custom style usable by both tables and PivotTables;
-- table slicers and PivotTables from an `.xlsx` source;
-- security descriptors of protected ranges, and sparkline groups whose references cannot be encoded.
+- table slicers and PivotTables from an `.xlsx` source.
 
-`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` count these through `deferredFeatureCount` / `deferred_feature_count`; see [File formats](/workbook/file-formats#xlsb). A feature the XLSB writer cannot write at all is not deferred: the save fails with `StatusCode.IoFeatureNotWritable` and writes nothing. Workbook settings that Excel itself drops from an `.xlsb` save, such as `workbookPr` `dateCompatibility` and `allowRefreshQuery`, are left out without a report. Table slicers loaded from an `.xlsb` file survive an `.xlsb` resave. Other features that Formulon does not semantically own are preserved as package structure where practical, so another tool can continue to own authoring or rendering.
+`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` count these through `deferredFeatureCount` / `deferred_feature_count`; see [File formats](/workbook/file-formats#xlsb). A feature the XLSB writer cannot write at all is not deferred: the save fails with `StatusCode.IoFeatureNotWritable` and writes nothing; protected ranges and sparkline sources the binary records cannot hold are such features. Workbook settings that Excel itself drops from an `.xlsb` save, such as `workbookPr` `dateCompatibility` and `allowRefreshQuery`, are left out without a report. Table slicers loaded from an `.xlsb` file survive an `.xlsb` resave. Other features that Formulon does not semantically own are preserved as package structure where practical, so another tool can continue to own authoring or rendering.
 
 ## Calculation rule
 
