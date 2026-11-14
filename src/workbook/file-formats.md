@@ -157,7 +157,7 @@ with Workbook.create_default() as wb:
 | Unrepresentable sheet defaults | reported when omitted |
 | Unsupported formulas | may downgrade to cached literals; downgrade count is reported |
 
-A nonzero `deferredFeatureCount` after a save means the XLSB differs from the model. Both containers keep the source file's sheet ids instead of renumbering them by position.
+A nonzero `deferredFeatureCount` after a save means the XLSB differs from the model. A feature the XLSB writer cannot write at all fails the whole save instead: `save` and `saveWithDiagnostics` (Python `save` and `save_with_diagnostics`, raised as `IoError`) throw `StatusCode.IoFeatureNotWritable`, nothing is written, and the error's `context` names the feature with `kind=` and, for a sheet-scoped one, the sheet with `sheet_index=`. The CLI's `recalc -o` to an `.xlsb` path exits with status 1 in the same case. Both containers keep the source file's sheet ids instead of renumbering them by position.
 
 Print area and print titles are defined names and are emitted to XLSB. Do not infer pivot preservation from the tail-preservation rule. Keep a source workbook and verify the emitted package when those features matter.
 

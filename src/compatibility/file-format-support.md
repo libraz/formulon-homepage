@@ -62,7 +62,7 @@ For XLSX, Formulon semantically owns the typed AutoFilter, picture, and chart op
 - table slicers and PivotTables from an `.xlsx` source;
 - security descriptors of protected ranges, and sparkline groups whose references cannot be encoded.
 
-`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` count these through `deferredFeatureCount` / `deferred_feature_count`; see [File formats](/workbook/file-formats#xlsb). Workbook settings that Excel itself drops from an `.xlsb` save, such as `workbookPr` `dateCompatibility` and `allowRefreshQuery`, are left out without a report. Table slicers loaded from an `.xlsb` file survive an `.xlsb` resave. Other features that Formulon does not semantically own are preserved as package structure where practical, so another tool can continue to own authoring or rendering.
+`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` count these through `deferredFeatureCount` / `deferred_feature_count`; see [File formats](/workbook/file-formats#xlsb). A feature the XLSB writer cannot write at all is not deferred: the save fails with `StatusCode.IoFeatureNotWritable` and writes nothing. Workbook settings that Excel itself drops from an `.xlsb` save, such as `workbookPr` `dateCompatibility` and `allowRefreshQuery`, are left out without a report. Table slicers loaded from an `.xlsb` file survive an `.xlsb` resave. Other features that Formulon does not semantically own are preserved as package structure where practical, so another tool can continue to own authoring or rendering.
 
 ## Calculation rule
 

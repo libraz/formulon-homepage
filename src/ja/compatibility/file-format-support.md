@@ -62,7 +62,7 @@ XLSX では、上の表に示した型付き AutoFilter、画像操作、グラ�
 - `.xlsx` 由来のテーブルスライサーとピボットテーブル。
 - 保護範囲のセキュリティ記述子と、参照を符号化できないスパークライングループ。
 
-`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` の `deferredFeatureCount` / `deferred_feature_count` でこれらの件数を確認できます。詳しくは [ファイル形式](/ja/workbook/file-formats#xlsb) を参照してください。`workbookPr` の `dateCompatibility` と `allowRefreshQuery` のように、Excel 自身が `.xlsb` 保存で落とすブックの設定は、報告せずに省略します。`.xlsb` から読み込んだテーブルスライサーは、`.xlsb` で再保存しても残ります。そのほか、Formulon が意味を解釈しない機能は可能な範囲でパッケージ構造を保持するため、作成や描画は別のツールが担当できます。
+`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` の `deferredFeatureCount` / `deferred_feature_count` でこれらの件数を確認できます。詳しくは [ファイル形式](/ja/workbook/file-formats#xlsb) を参照してください。XLSB ライターがまったく書けない機能は省略の対象ではなく、保存が `StatusCode.IoFeatureNotWritable` で失敗し、何も書き込みません。`workbookPr` の `dateCompatibility` と `allowRefreshQuery` のように、Excel 自身が `.xlsb` 保存で落とすブックの設定は、報告せずに省略します。`.xlsb` から読み込んだテーブルスライサーは、`.xlsb` で再保存しても残ります。そのほか、Formulon が意味を解釈しない機能は可能な範囲でパッケージ構造を保持するため、作成や描画は別のツールが担当できます。
 
 ## 計算ルール
 

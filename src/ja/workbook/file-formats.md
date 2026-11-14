@@ -157,7 +157,7 @@ with Workbook.create_default() as wb:
 | 表現できないシート既定値 | 省略時に報告 |
 | 非対応数式 | キャッシュ済みリテラルへ置き換える場合があり、件数を報告 |
 
-保存後の `deferredFeatureCount` が 0 でなければ、XLSB の内容はモデルと異なります。どちらのコンテナも、シート ID をシートの位置で振り直さず、元のファイルのものを保持します。
+保存後の `deferredFeatureCount` が 0 でなければ、XLSB の内容はモデルと異なります。XLSB ライターがまったく書けない機能があると、保存全体が失敗します。`save` と `saveWithDiagnostics`（Python は `save` と `save_with_diagnostics` で、`IoError` として送出）は `StatusCode.IoFeatureNotWritable` を投げ、何も書き込みません。エラーの `context` の `kind=` が機能を、シート単位の機能では `sheet_index=` がシートを示します。CLI の `recalc -o` で `.xlsb` のパスを指定した場合も、同じ状況では終了ステータス 1 で終わります。どちらのコンテナも、シート ID をシートの位置で振り直さず、元のファイルのものを保持します。
 
 印刷範囲と印刷タイトルは定義名として XLSB に出力されます。ワークシート末尾の保持からピボットの保存を推測しないでください。これらが重要な場合は、入力ファイルを保持したうえで出力パッケージを確認してください。
 
