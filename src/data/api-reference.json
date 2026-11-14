@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "4ab2a5a2d4ff7ff0dd3f078a23ee4e1e873f21a9",
+    "commit": "81b07b9149c6c9c18eeecc2ead018aa04299308d",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -14742,7 +14742,7 @@
           {
             "name": "name",
             "type": "string",
-            "summary": "The range's name; it must be non-empty and unused by the sheet's other protected ranges."
+            "summary": "The range's name, 1..255 UTF-16 units (an astral character counts 2), unused by the sheet's other protected ranges."
           },
           {
             "name": "ranges",
@@ -14793,7 +14793,7 @@
           {
             "name": "name?",
             "type": "string",
-            "summary": "The range's name; it must be non-empty and unused by the sheet's other protected ranges."
+            "summary": "The range's name, 1..255 UTF-16 units (an astral character counts 2), unused by the sheet's other protected ranges."
           },
           {
             "name": "ranges?",
@@ -44557,7 +44557,7 @@
           {
             "name": "name",
             "type": "const char*",
-            "summary": "The new name; it must be non-empty and unused by the sheet's other protected ranges."
+            "summary": "The new name: 1..255 UTF-16 units, unused by the sheet's other protected ranges."
           },
           {
             "name": "ranges_op",
@@ -44648,7 +44648,7 @@
           {
             "name": "name",
             "type": "const char*",
-            "summary": "The range's name, unique among the sheet's protected ranges."
+            "summary": "The range's name, 1..255 UTF-16 units, unique among the sheet's protected ranges."
           },
           {
             "name": "ranges",
