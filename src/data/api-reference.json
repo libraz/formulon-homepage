@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "437fa539aaec50804255bf509f025ca0d81e9920",
+    "commit": "0ad6c625f35c65e8b307f9e889dfc1fcc1b94ce7",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -887,6 +887,22 @@
         "summary": "Sets the calc mode.",
         "family": "calculation",
         "ledger": "calc_mode.set"
+      },
+      {
+        "name": "wb.getCompatibilityVersion",
+        "owner": "Workbook",
+        "signature": "getCompatibilityVersion(): CompatibilityVersion",
+        "summary": "The Compatibility Version the workbook evaluates under: its stored value, or `Version2` for a workbook whose file carries none and for a new workbook.",
+        "family": "calculation",
+        "ledger": "compatibility_version.get"
+      },
+      {
+        "name": "wb.setCompatibilityVersion",
+        "owner": "Workbook",
+        "signature": "setCompatibilityVersion(version: CompatibilityVersion): void",
+        "summary": "Sets the Compatibility Version.",
+        "family": "calculation",
+        "ledger": "compatibility_version.set"
       },
       {
         "name": "wb.getFullPrecision",
@@ -5259,6 +5275,22 @@
         "ledger": "calc_mode.set"
       },
       {
+        "name": "wb.get_compatibility_version",
+        "owner": "Workbook",
+        "signature": "get_compatibility_version() -> CompatibilityVersion",
+        "summary": "Return the Compatibility Version the workbook evaluates under.",
+        "family": "calculation",
+        "ledger": "compatibility_version.get"
+      },
+      {
+        "name": "wb.set_compatibility_version",
+        "owner": "Workbook",
+        "signature": "set_compatibility_version(version: CompatibilityVersion) -> None",
+        "summary": "Set the Compatibility Version (see `CompatibilityVersion`).",
+        "family": "calculation",
+        "ledger": "compatibility_version.set"
+      },
+      {
         "name": "wb.get_full_precision",
         "owner": "Workbook",
         "signature": "get_full_precision() -> bool",
@@ -9355,6 +9387,20 @@
         "ledger": "calc_mode.set"
       },
       {
+        "name": "fm_workbook_get_compatibility_version",
+        "signature": "fm_status_t fm_workbook_get_compatibility_version(const fm_workbook_t* wb, int32_t* out_version)",
+        "summary": "Returns the Compatibility Version the workbook evaluates under.",
+        "family": "calculation",
+        "ledger": "compatibility_version.get"
+      },
+      {
+        "name": "fm_workbook_set_compatibility_version",
+        "signature": "fm_status_t fm_workbook_set_compatibility_version(fm_workbook_t* wb, int32_t version)",
+        "summary": "Sets the workbook's Compatibility Version.",
+        "family": "calculation",
+        "ledger": "compatibility_version.set"
+      },
+      {
         "name": "fm_workbook_get_full_precision",
         "signature": "fm_status_t fm_workbook_get_full_precision(const fm_workbook_t* wb, int32_t* out)",
         "summary": "Reads `<calcPr fullPrecision>`: 1 for full precision (the default), 0 for \"set precision as displayed\".",
@@ -13135,6 +13181,29 @@
           }
         ],
         "ledger": "enum.calc_mode"
+      },
+      {
+        "name": "CompatibilityVersion",
+        "kind": "enum",
+        "signature": "type CompatibilityVersion = 1 | 2 | 3",
+        "summary": "Excel's Compatibility Version of a workbook.",
+        "family": "calculation",
+        "anchor": "type-compatibilityversion",
+        "members": [
+          {
+            "name": "Version1",
+            "value": "1"
+          },
+          {
+            "name": "Version2",
+            "value": "2"
+          },
+          {
+            "name": "Version3",
+            "value": "3"
+          }
+        ],
+        "ledger": "enum.compatibility_version"
       },
       {
         "name": "DataTable",
@@ -29268,6 +29337,29 @@
         "ledger": "enum.calc_mode"
       },
       {
+        "name": "CompatibilityVersion",
+        "kind": "enum",
+        "signature": "class CompatibilityVersion(IntEnum)",
+        "summary": "Excel's Compatibility Version of a workbook.",
+        "family": "calculation",
+        "anchor": "type-compatibilityversion",
+        "members": [
+          {
+            "name": "VERSION_1",
+            "value": "1"
+          },
+          {
+            "name": "VERSION_2",
+            "value": "2"
+          },
+          {
+            "name": "VERSION_3",
+            "value": "3"
+          }
+        ],
+        "ledger": "enum.compatibility_version"
+      },
+      {
         "name": "DataTable",
         "kind": "dataclass",
         "signature": "@dataclass(frozen=True) class DataTable",
@@ -42981,6 +43073,29 @@
           }
         ],
         "ledger": "enum.calc_mode"
+      },
+      {
+        "name": "fm_compatibility_version_t",
+        "kind": "enum",
+        "signature": "typedef enum { … } fm_compatibility_version_t",
+        "summary": "Excel's Compatibility Version of a workbook.",
+        "family": "calculation",
+        "anchor": "type-fm_compatibility_version_t",
+        "members": [
+          {
+            "name": "FM_COMPATIBILITY_VERSION_1",
+            "value": "1"
+          },
+          {
+            "name": "FM_COMPATIBILITY_VERSION_2",
+            "value": "2"
+          },
+          {
+            "name": "FM_COMPATIBILITY_VERSION_3",
+            "value": "3"
+          }
+        ],
+        "ledger": "enum.compatibility_version"
       },
       {
         "name": "fm_data_table_t",
