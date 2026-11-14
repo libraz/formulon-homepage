@@ -355,7 +355,7 @@ console.log(reloaded.sheet(0).getValue('A1')) // 42
 | `getDiagnostics` | `undecodedFormulaCount` | デコードできなかった保存済み数式。XLSB のみ。 |
 |  | `undecodedDefinedNameCount` | デコードできずに読み飛ばした定義名。XLSB のみ。 |
 |  | `undecodedPartCount` | コンテンツタイプを解決できなかった XLSB のパッケージパーツ。 |
-|  | `skippedFeatureCount` | 参照が使えず読み飛ばした OOXML の表示オーバーレイ項目。 |
+|  | `skippedFeatureCount` | 読み込み時に捨てた項目。参照が使えない結合、ハイパーリンク、データの入力規則、条件付き書式のブロック（XLSX）、Excel が開けない見出しの書式を持つテーブル列、ないウィンドウのシートビューや範囲外の既定の書式など Excel が開かない XLSB のレコード。 |
 |  | `unknownContentTypeCount` | コンテンツタイプを認識できなかった OOXML のワークブックパーツ。 |
 
 ## 固定する時計

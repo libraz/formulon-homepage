@@ -61,7 +61,7 @@ XLSX では、上の表に示した型付き AutoFilter、画像操作、グラ�
 - テーブルとピボットテーブルの両方で使えるユーザー定義スタイル。
 - `.xlsx` 由来のテーブルスライサーとピボットテーブル。
 
-`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` の `deferredFeatureCount` / `deferred_feature_count` でこれらの件数を確認できます。詳しくは [ファイル形式](/ja/workbook/file-formats#xlsb) を参照してください。XLSB ライターがまったく書けない機能は省略の対象ではなく、保存が `StatusCode.IoFeatureNotWritable` で失敗し、何も書き込みません。バイナリのレコードに収まらない保護範囲やスパークラインのデータ範囲がこれにあたります。`workbookPr` の `dateCompatibility` と `allowRefreshQuery` のように、Excel 自身が `.xlsb` 保存で落とすブックの設定は、報告せずに省略します。`.xlsb` から読み込んだテーブルスライサーは、`.xlsb` で再保存しても残ります。そのほか、Formulon が意味を解釈しない機能は可能な範囲でパッケージ構造を保持するため、作成や描画は別のツールが担当できます。
+`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` の `deferredFeatureCount` / `deferred_feature_count` でこれらの件数を確認できます。詳しくは [ファイル形式](/ja/workbook/file-formats#xlsb) を参照してください。XLSB ライターがまったく書けない機能は省略の対象ではなく、保存が `StatusCode.IoFeatureNotWritable` で失敗し、何も書き込みません。バイナリのレコードに収まらない保護範囲やスパークラインのデータ範囲、Excel が開かないシートの既定の幅・高さや 8 以上のアウトラインレベル、未知の表示モードのシートビューやブックにないウィンドウのシートビューがこれにあたります。`workbookPr` の `dateCompatibility` と `allowRefreshQuery` のように、Excel 自身が `.xlsb` 保存で落とすブックの設定は、報告せずに省略します。`.xlsb` から読み込んだテーブルスライサーは、`.xlsb` で再保存しても残ります。そのほか、Formulon が意味を解釈しない機能は可能な範囲でパッケージ構造を保持するため、作成や描画は別のツールが担当できます。
 
 ## 計算ルール
 

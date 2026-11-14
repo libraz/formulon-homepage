@@ -355,7 +355,7 @@ console.log(reloaded.sheet(0).getValue('A1')) // 42
 | `getDiagnostics` | `undecodedFormulaCount` | Stored formulas that could not be decoded; XLSB only. |
 |  | `undecodedDefinedNameCount` | Defined names skipped because they could not be decoded; XLSB only. |
 |  | `undecodedPartCount` | XLSB package parts whose content type could not be resolved. |
-|  | `skippedFeatureCount` | OOXML presentation-overlay entries skipped because their references were unusable. |
+|  | `skippedFeatureCount` | Entries dropped on load: a merge, hyperlink, data validation or conditional-format block with an unusable reference (XLSX), a table column whose header format Excel refuses to open, and XLSB records Excel would not open, such as a sheet view of a missing window or an out-of-range default format. |
 |  | `unknownContentTypeCount` | OOXML workbook parts with an unrecognised content type. |
 
 ## Pinned clock

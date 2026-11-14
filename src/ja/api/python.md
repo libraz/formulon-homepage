@@ -588,7 +588,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 | `ReadDiagnostics` | `undecoded_formula_count` | デコードできなかった保存済み数式。XLSB のみ。 |
 |  | `undecoded_defined_name_count` | デコードできずに読み飛ばした定義名。XLSB のみ。 |
 |  | `undecoded_part_count` | コンテンツタイプを解決できなかった XLSB のパッケージパーツ。 |
-|  | `skipped_feature_count` | 参照が使えず読み飛ばした OOXML の表示オーバーレイ項目。 |
+|  | `skipped_feature_count` | 読み込み時に捨てた項目。参照が使えない結合、ハイパーリンク、データの入力規則、条件付き書式のブロック（XLSX）、Excel が開けない見出しの書式を持つテーブル列、ないウィンドウのシートビューや範囲外の既定の書式など Excel が開かない XLSB のレコード。 |
 |  | `unknown_content_type_count` | コンテンツタイプを認識できなかった OOXML のワークブックパーツ。 |
 
 ```python run [Python]

@@ -588,7 +588,7 @@ AutoFilter criteria are stored separately from row visibility. Use `ws.evaluate_
 | `ReadDiagnostics` | `undecoded_formula_count` | Stored formulas that could not be decoded; XLSB only. |
 |  | `undecoded_defined_name_count` | Defined names skipped because they could not be decoded; XLSB only. |
 |  | `undecoded_part_count` | XLSB package parts whose content type could not be resolved. |
-|  | `skipped_feature_count` | OOXML presentation-overlay entries skipped because their references were unusable. |
+|  | `skipped_feature_count` | Entries dropped on load: a merge, hyperlink, data validation or conditional-format block with an unusable reference (XLSX), a table column whose header format Excel refuses to open, and XLSB records Excel would not open, such as a sheet view of a missing window or an out-of-range default format. |
 |  | `unknown_content_type_count` | OOXML workbook parts with an unrecognised content type. |
 
 ```python run [Python]
