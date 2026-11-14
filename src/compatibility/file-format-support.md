@@ -57,7 +57,7 @@ For XLSX, Formulon semantically owns the typed AutoFilter, picture, and chart op
 - a drawing that also holds slicer frames, SmartArt, or other non-chart graphic frames, which is not linked and counts once per sheet;
 - `<sheetPr>` settings beyond fit-to-page and the outline settings, and a printer-settings part;
 - an AutoFilter date-group criterion in the rich-data form, and a top-ten or dynamic criterion without the bounds Excel computed when it last applied the filter;
-- a note without a revision id on the third sheet or later;
+- a note without a revision id outside the sheets where Excel's id is assigned: the first sheet, and the second when the first also has notes;
 - a custom style usable by both tables and PivotTables;
 - table slicers and PivotTables from an `.xlsx` source;
 - security descriptors of protected ranges, and sparkline groups whose references cannot be encoded.
