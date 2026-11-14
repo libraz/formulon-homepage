@@ -276,6 +276,16 @@ A rule read back can be passed to `addCfRule()` / `add_cf_rule()` unchanged, vis
 
 Rules are saved in both `.xlsx` and `.xlsb`, with the differential formats they use, data-bar `x14` settings, icon-set floors and custom icons, and the theme or indexed colours of a loaded rule. A rule edited after load is written from the model. Inserting or deleting rows and columns moves rule ranges and formulas.
 
+Opening `.xlsx` or `.xlsb` merges rules as Excel does on open. Two rules combine into one when all of these hold:
+
+- they match in type, operator, stop-if-true, formula (compared relative to each rule's range) and differential-format content;
+- their ranges together form one rectangle, or cover the same cells;
+- no rule with a priority between theirs overlaps the range of the later one.
+
+The merged rule keeps the lower priority number and takes the combined range, and merging repeats until no pair is left. Only formula-based rules merge: expression, cell value, text, blank and error rules, and date periods. Top/bottom, above-average, duplicate and unique values, colour scales, data bars and icon sets never merge. A loaded workbook can therefore list fewer rules than the file holds, matching what Excel shows; evaluation results do not change. Rules added through the API are kept as added, and a sheet whose conditional formats Formulon keeps only verbatim is not merged.
+
+A save writes the rules in Excel's layout. Rules with the same ranges share one `<conditionalFormatting>` block, in priority order, and blocks are ordered by their first area: left column, then top row, right column and bottom row. Each rule gets a differential format record of its own in the file, even when rules share one in the workbook. A workbook saved and reloaded can therefore list its rules in a different order, with different `dxfIndex` values, as the example below shows.
+
 ::: code-group
 
 ```js run [JavaScript]
@@ -297,7 +307,7 @@ let bytes
 using loaded = formulon.Workbook.load(bytes)
 const lws = loaded.sheet(0)
 const rules = lws.listCfRules()
-console.log(rules.map((r) => `${formulon.enumName(CfRuleType, r.type)}:${r.priority}:${r.dxfIndex}`)) // [ 'TimePeriod:1:0', 'DuplicateValues:2:0' ]
+console.log(rules.map((r) => `${formulon.enumName(CfRuleType, r.type)}:${r.priority}:${r.dxfIndex}`)) // [ 'TimePeriod:1:0', 'DuplicateValues:2:1' ]
 console.log(loaded.ooxml.getDxf(rules[0].dxfIndex).fill.background.argb.toString(16)) // ffc6efce
 
 lws.removeCfRule(0)
@@ -321,7 +331,7 @@ with Workbook.create_default() as wb:
 with Workbook.load(data) as loaded:
     lws = loaded[0]
     rules = lws.list_cf_rules()
-    print([(enum_name(CfRuleType, r.type), r.priority, r.dxf_index) for r in rules])  # [('TIME_PERIOD', 1, 0), ('DUPLICATE_VALUES', 2, 0)]
+    print([(enum_name(CfRuleType, r.type), r.priority, r.dxf_index) for r in rules])  # [('TIME_PERIOD', 1, 0), ('DUPLICATE_VALUES', 2, 1)]
     print(hex(loaded.ooxml.get_dxf(rules[0].dxf_index).fill.background.argb))  # 0xffc6efce
 
     lws.remove_cf_rule(0)

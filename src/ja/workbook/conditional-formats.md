@@ -276,6 +276,16 @@ with Workbook.create_default() as wb:
 
 ルールは `.xlsx` と `.xlsb` のどちらにも保存されます。ルールが使う差分書式、データバーの `x14` 設定、アイコンセットの下限と独自アイコン、読み込んだルールのテーマ色やインデックス色も一緒に保存されます。読み込み後に編集したルールはモデルから書き出されます。行や列を挿入・削除すると、ルールの範囲と数式も移動します。
 
+`.xlsx` や `.xlsb` を開くと、Excel が開くときと同じ規則でルールをまとめます。次の条件をすべて満たす 2 つのルールは 1 つになります。
+
+- 種類、演算子、条件を満たす場合は停止、数式（それぞれのルールの範囲からの相対位置で比べます）、差分書式の内容が一致する。
+- 2 つの範囲を合わせると 1 つの矩形になる、または同じセルを覆う。
+- 優先順位が 2 つの間にあるルールが、後のルールの範囲と重ならない。
+
+まとめたルールは小さいほうの優先順位の番号と、合わせた範囲を持ちます。まとめられる組がなくなるまで繰り返します。まとめるのは数式で判定するルール（数式、セルの値、文字列、空白、エラー、日付の期間）だけで、上位 / 下位、平均より上 / 下、重複する値 / 一意の値、カラースケール、データバー、アイコンセットはまとめません。このため、読み込んだワークブックのルールの数はファイルより少なくなることがあり、それは Excel の表示と一致します。評価の結果は変わりません。API で追加したルールは追加したとおりに保ち、Formulon がバイト列のままでしか保持しない条件付き書式を持つシートはまとめません。
+
+保存時は Excel と同じ配置でルールを書きます。範囲が同じルールは 1 つの `<conditionalFormatting>` ブロックに優先順位の順で入り、ブロックは最初の範囲の左端の列、上端の行、右端の列、下端の行の順に並びます。ワークブックの中で差分書式を共有していても、ファイルではルールごとに別の差分書式のレコードを持ちます。そのため、保存して読み込み直したワークブックでは、下の例のように、ルールの順序や `dxfIndex` が保存前と変わることがあります。
+
 ::: code-group
 
 ```js run [JavaScript]
@@ -297,7 +307,7 @@ let bytes
 using loaded = formulon.Workbook.load(bytes)
 const lws = loaded.sheet(0)
 const rules = lws.listCfRules()
-console.log(rules.map((r) => `${formulon.enumName(CfRuleType, r.type)}:${r.priority}:${r.dxfIndex}`)) // [ 'TimePeriod:1:0', 'DuplicateValues:2:0' ]
+console.log(rules.map((r) => `${formulon.enumName(CfRuleType, r.type)}:${r.priority}:${r.dxfIndex}`)) // [ 'TimePeriod:1:0', 'DuplicateValues:2:1' ]
 console.log(loaded.ooxml.getDxf(rules[0].dxfIndex).fill.background.argb.toString(16)) // ffc6efce
 
 lws.removeCfRule(0)
@@ -321,7 +331,7 @@ with Workbook.create_default() as wb:
 with Workbook.load(data) as loaded:
     lws = loaded[0]
     rules = lws.list_cf_rules()
-    print([(enum_name(CfRuleType, r.type), r.priority, r.dxf_index) for r in rules])  # [('TIME_PERIOD', 1, 0), ('DUPLICATE_VALUES', 2, 0)]
+    print([(enum_name(CfRuleType, r.type), r.priority, r.dxf_index) for r in rules])  # [('TIME_PERIOD', 1, 0), ('DUPLICATE_VALUES', 2, 1)]
     print(hex(loaded.ooxml.get_dxf(rules[0].dxf_index).fill.background.argb))  # 0xffc6efce
 
     lws.remove_cf_rule(0)
