@@ -118,7 +118,8 @@ const FAMILIES = [
   },
   {
     id: 'calculation',
-    match: /recalc|iterative|calc_mode|pinned_now|data_table|full_precision|calc_on_save|ref_mode|date1904|dirty_cells/
+    match:
+      /recalc|iterative|calc_mode|pinned_now|data_table|full_precision|calc_on_save|ref_mode|date1904|dirty_cells|circular_reference|cell_stale|compatibility_version/
   },
   {
     id: 'evaluation',

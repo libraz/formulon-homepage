@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "88deb4810f9710e11b9b3832d83e57727f5dbe5d",
+    "commit": "437fa539aaec50804255bf509f025ca0d81e9920",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -223,7 +223,7 @@
         "name": "wb.activeSheet",
         "owner": "Workbook",
         "signature": "activeSheet(): Sheet",
-        "summary": "Returns the sheet the first `<workbookView>` marks active (`activeTab`); without workbook views (an XLSB load) the first tab-selected sheet; the first sheet when neither is recorded.",
+        "summary": "Returns the sheet the first `<workbookView>` marks active (`activeTab`); the first sheet without workbook views.",
         "family": "sheets",
         "ledger": "active_sheet.get"
       },
@@ -977,6 +977,22 @@
         "ledger": "data_tables.recalc"
       },
       {
+        "name": "ws.isCellStale",
+        "owner": "Sheet",
+        "signature": "isCellStale(row: number, col: number): boolean",
+        "summary": "Whether the formula cell at (`row`, `col`) holds a value that has not been computed since its inputs changed, under manual or automatic-except-tables calculation.",
+        "family": "calculation",
+        "ledger": "cell_stale.is"
+      },
+      {
+        "name": "ws.isCellStale",
+        "owner": "Sheet",
+        "signature": "isCellStale(a1: string): boolean",
+        "summary": "`isCellStale` at the A1 address `a1`.",
+        "family": "calculation",
+        "ledger": "cell_stale.is"
+      },
+      {
         "name": "ws.recalcViewport",
         "owner": "Sheet",
         "signature": "recalcViewport(viewport: CellRect | string): number",
@@ -1023,6 +1039,14 @@
         "summary": "`removeDataTable` at the A1 address `a1`.",
         "family": "calculation",
         "ledger": "data_table.remove"
+      },
+      {
+        "name": "ws.listCircularReferences",
+        "owner": "Sheet",
+        "signature": "listCircularReferences(): readonly CellAddress[]",
+        "summary": "The cells on this sheet that sit in an unresolved circular reference, in row-major order; a sheet with no unresolved cycle gives an empty list.",
+        "family": "calculation",
+        "ledger": "circular_references.list"
       },
       {
         "name": "formulon.evaluateFormula",
@@ -1852,7 +1876,7 @@
         "name": "ws.convertColumnCharsToPt",
         "owner": "Sheet",
         "signature": "convertColumnCharsToPt(chars: number, mode?: GeometryMode): number",
-        "summary": "Converts a stored column width (padding included) to points under `mode` (default `Display`), snapped to whole screen pixels.",
+        "summary": "Converts a stored column width (padding included) to points under `mode` (default `Display`), snapped to whole screen pixels (whole points under a Mac profile).",
         "family": "rows-columns",
         "ledger": "column_chars_to_pt.convert"
       },
@@ -1916,7 +1940,7 @@
         "name": "wb.getCellStyle",
         "owner": "Workbook",
         "signature": "getCellStyle(name: string): CellStyle | null",
-        "summary": "Reads the named cell style `name` (resolved by name identity, see `Workbook`); `null` when there is none.",
+        "summary": "Reads the named cell style `name` (resolved by name identity, see `Workbook`; a built-in style also answers to its name in the workbook profile's locale); `null` when there is none.",
         "family": "styles",
         "ledger": "cell_style.get"
       },
@@ -1924,7 +1948,7 @@
         "name": "wb.setCellStyle",
         "owner": "Workbook",
         "signature": "setCellStyle(record: CellStyleInput): void",
-        "summary": "Adds or replaces the `<cellStyle>` entry named `record.name` (names collide by name identity, see `Workbook`).",
+        "summary": "Adds or replaces the `<cellStyle>` entry named `record.name` (names collide by name identity, see `Workbook`; a built-in style also answers to its name in the workbook profile's locale).",
         "family": "styles",
         "ledger": "cell_style.set"
       },
@@ -1932,7 +1956,7 @@
         "name": "wb.removeCellStyle",
         "owner": "Workbook",
         "signature": "removeCellStyle(name: string): void",
-        "summary": "Removes the `<cellStyle>` named `name`; cell formats that used it are repointed at the Normal style.",
+        "summary": "Removes the `<cellStyle>` named `name` (resolved as `Workbook.getCellStyle` does); cell formats that used it are repointed at the Normal style.",
         "family": "styles",
         "ledger": "cell_style.remove"
       },
@@ -2588,7 +2612,7 @@
         "name": "ws.addSparklineGroup",
         "owner": "Sheet",
         "signature": "addSparklineGroup(spec: SparklineGroupInput): SparklineGroupId",
-        "summary": "Appends a group and returns its id; `spec.sparklines` must hold at least one sparkline.",
+        "summary": "Appends a group and returns its id; `spec.sparklines` must hold at least one sparkline, and more than 65536 fail with `StatusCode.SecurityResourceLimit`.",
         "family": "images",
         "ledger": "sparkline_group.add"
       },
@@ -3003,7 +3027,7 @@
         "name": "wb.ooxml.addDxf",
         "owner": "WorkbookOoxml",
         "signature": "addDxf(input: DxfInput): number",
-        "summary": "Adds a `<dxf> differential-format record for conditional formats and returns its `dxfIndex`.",
+        "summary": "Adds a `<dxf> differential-format record for conditional formats and returns its `dxfIndex`. More than 1024 gradient stops in its fill fail with `StatusCode.SecurityResourceLimit`. A dxf no reference uses is not saved; indices are stable only within the live workbook.",
         "family": "ooxml",
         "ledger": "dxf.add"
       },
@@ -3990,6 +4014,14 @@
         "summary": "Reads the cache's worksheet source range / defined-name metadata; `null` when the cache has no worksheet source.",
         "family": "pivot-cache",
         "ledger": "pivot_cache_worksheet_source.get"
+      },
+      {
+        "name": "cache.getWorksheetSourceRange",
+        "owner": "PivotCache",
+        "signature": "getWorksheetSourceRange(): SheetRect | null",
+        "summary": "The sheet and rectangle the cache's worksheet source resolves to now: the current range of its table (header row through the last data row, without the totals row) or defined name, or its range as written; the one `refresh()` reads.",
+        "family": "pivot-cache",
+        "ledger": "pivot_cache_worksheet_source_range.get"
       },
       {
         "name": "cache.setWorksheetSource",
@@ -5315,12 +5347,36 @@
         "ledger": "data_tables.recalc"
       },
       {
+        "name": "ws.is_cell_stale",
+        "owner": "Sheet",
+        "signature": "is_cell_stale(row: int, col: int) -> bool",
+        "summary": "Whether the formula cell holds a value not computed since its inputs changed.",
+        "family": "calculation",
+        "ledger": "cell_stale.is"
+      },
+      {
+        "name": "ws.is_cell_stale",
+        "owner": "Sheet",
+        "signature": "is_cell_stale(a1: str) -> bool",
+        "summary": "Whether the formula cell holds a value not computed since its inputs changed.",
+        "family": "calculation",
+        "ledger": "cell_stale.is"
+      },
+      {
         "name": "ws.recalc_viewport",
         "owner": "Sheet",
         "signature": "recalc_viewport(viewport: Union[CellRect, str]) -> int",
         "summary": "Recalc the dependency closure for the viewport `viewport`; return cell count.",
         "family": "calculation",
         "ledger": "partial.recalc"
+      },
+      {
+        "name": "ws.list_circular_references",
+        "owner": "Sheet",
+        "signature": "list_circular_references() -> List[CellAddress]",
+        "summary": "Return the cells on the sheet that sit in an unresolved circular reference.",
+        "family": "calculation",
+        "ledger": "circular_references.list"
       },
       {
         "name": "ws.add_data_table",
@@ -6014,7 +6070,7 @@
         "name": "ws.convert_column_chars_to_pt",
         "owner": "Sheet",
         "signature": "convert_column_chars_to_pt(chars: float, mode: GeometryMode = GeometryMode.DISPLAY) -> float",
-        "summary": "Convert a stored column width (padding included) to points, snapped to whole screen pixels.",
+        "summary": "Convert a stored column width (padding included) to points.",
         "family": "rows-columns",
         "ledger": "column_chars_to_pt.convert"
       },
@@ -6238,7 +6294,7 @@
         "name": "wb.get_cell_style",
         "owner": "Workbook",
         "signature": "get_cell_style(name: str) -> Optional[CellStyle]",
-        "summary": "Return the named cell style `name` (Unicode simple case folding), or `None`.",
+        "summary": "Return the named cell style `name`, or `None`.",
         "family": "styles",
         "ledger": "cell_style.get"
       },
@@ -6925,7 +6981,7 @@
       {
         "name": "ws.update_sparkline_group",
         "owner": "Sheet",
-        "signature": "update_sparkline_group(sparkline_group: SparklineGroupRef, *, type: Union[SparklineType, Unchanged] = UNCHANGED, color_series: Union[ColorInput, None, Unchanged] = UNCHANGED, color_negative: Union[ColorInput, None, Unchanged] = UNCHANGED, color_axis: Union[ColorInput, None, Unchanged] = UNCHANGED, color_markers: Union[ColorInput, None, Unchanged] = UNCHANGED, color_first: Union[ColorInput, None, Unchanged] = UNCHANGED, color_last: Union[ColorInput, None, Unchanged] = UNCHANGED, color_high: Union[ColorInput, None, Unchanged] = UNCHANGED, color_low: Union[ColorInput, None, Unchanged] = UNCHANGED, markers: Union[bool, Unchanged] = UNCHANGED, high: Union[bool, Unchanged] = UNCHANGED, low: Union[bool, Unchanged] = UNCHANGED, first: Union[bool, Unchanged] = UNCHANGED, last: Union[bool, Unchanged] = UNCHANGED, negative: Union[bool, Unchanged] = UNCHANGED, display_x_axis: Union[bool, Unchanged] = UNCHANGED, display_hidden: Union[bool, Unchanged] = UNCHANGED, min_axis_type: Union[SparklineAxisType, Unchanged] = UNCHANGED, max_axis_type: Union[SparklineAxisType, Unchanged] = UNCHANGED, manual_min: Union[float, None, Unchanged] = UNCHANGED, manual_max: Union[float, None, Unchanged] = UNCHANGED, date_axis: Union[bool, Unchanged] = UNCHANGED, date_axis_range: Union[SheetRect, str, None, Unchanged] = UNCHANGED, line_width_pt: Union[float, Unchanged] = UNCHANGED, empty_cells_as: Union[BlanksAs, Unchanged] = UNCHANGED, sparklines: Union[Sequence[Union[SparklineInput, Sparkline]], Unchanged] = UNCHANGED) -> None",
+        "signature": "update_sparkline_group(sparkline_group: SparklineGroupRef, *, type: Union[SparklineType, Unchanged] = UNCHANGED, color_series: Union[ColorInput, None, Unchanged] = UNCHANGED, color_negative: Union[ColorInput, None, Unchanged] = UNCHANGED, color_axis: Union[ColorInput, None, Unchanged] = UNCHANGED, color_markers: Union[ColorInput, None, Unchanged] = UNCHANGED, color_first: Union[ColorInput, None, Unchanged] = UNCHANGED, color_last: Union[ColorInput, None, Unchanged] = UNCHANGED, color_high: Union[ColorInput, None, Unchanged] = UNCHANGED, color_low: Union[ColorInput, None, Unchanged] = UNCHANGED, markers: Union[bool, Unchanged] = UNCHANGED, high: Union[bool, Unchanged] = UNCHANGED, low: Union[bool, Unchanged] = UNCHANGED, first: Union[bool, Unchanged] = UNCHANGED, last: Union[bool, Unchanged] = UNCHANGED, negative: Union[bool, Unchanged] = UNCHANGED, display_x_axis: Union[bool, Unchanged] = UNCHANGED, display_hidden: Union[bool, Unchanged] = UNCHANGED, right_to_left: Union[bool, Unchanged] = UNCHANGED, min_axis_type: Union[SparklineAxisType, Unchanged] = UNCHANGED, max_axis_type: Union[SparklineAxisType, Unchanged] = UNCHANGED, manual_min: Union[float, None, Unchanged] = UNCHANGED, manual_max: Union[float, None, Unchanged] = UNCHANGED, date_axis: Union[bool, Unchanged] = UNCHANGED, date_axis_range: Union[SheetRect, str, None, Unchanged] = UNCHANGED, line_width_pt: Union[float, Unchanged] = UNCHANGED, empty_cells_as: Union[BlanksAs, Unchanged] = UNCHANGED, sparklines: Union[Sequence[Union[SparklineInput, Sparkline]], Unchanged] = UNCHANGED) -> None",
         "summary": "Update `sparkline_group`, a `SparklineGroupId` or a position in `list_sparkline_groups`; an omitted argument keeps the group's value.",
         "family": "images",
         "ledger": "sparkline_group.update"
@@ -7381,7 +7437,7 @@
         "name": "wb.ooxml.set_cell_style_xf",
         "owner": "WorkbookOoxml",
         "signature": "set_cell_style_xf(cell_style_xf_index: int, record: Union[CellXfInput, CellXf]) -> None",
-        "summary": "Overwrite an existing `<cellStyleXfs>` slot in place, as `set_cell_xf` does for a cell xf: every named style naming `cell_style_xf_index` takes the record.",
+        "summary": "Overwrite an existing `<cellStyleXfs>` slot in place, as `set_cell_xf` does for a cell xf.",
         "family": "ooxml",
         "ledger": "cell_style_xf.set"
       },
@@ -8288,6 +8344,14 @@
         "summary": "Return the cache's worksheet-source record, or `None` when absent.",
         "family": "pivot-cache",
         "ledger": "pivot_cache_worksheet_source.get"
+      },
+      {
+        "name": "cache.get_worksheet_source_range",
+        "owner": "PivotCache",
+        "signature": "get_worksheet_source_range() -> Optional[SheetRect]",
+        "summary": "Return the sheet and rectangle the cache's worksheet source resolves to now, or `None`.",
+        "family": "pivot-cache",
+        "ledger": "pivot_cache_worksheet_source_range.get"
       },
       {
         "name": "cache.set_worksheet_source",
@@ -9233,6 +9297,27 @@
         "summary": "Writes `1` to `*out_has_dirty` when the workbook holds a change that no full recalc (`fm_workbook_recalc` / `fm_workbook_recalc_parallel`) has applied yet, else `0`.",
         "family": "calculation",
         "ledger": "dirty_cells.has"
+      },
+      {
+        "name": "fm_sheet_get_circular_reference_count",
+        "signature": "fm_status_t fm_sheet_get_circular_reference_count(const fm_workbook_t* wb, size_t sheet_index, size_t* out_count)",
+        "summary": "Returns the number of cells on `sheet_index` that sit in an unresolved circular reference, the positions `fm_sheet_get_circular_reference_at` enumerates.",
+        "family": "calculation",
+        "ledger": "circular_reference.get_count"
+      },
+      {
+        "name": "fm_sheet_get_circular_reference_at",
+        "signature": "fm_status_t fm_sheet_get_circular_reference_at(const fm_workbook_t* wb, size_t sheet_index, size_t index, fm_cell_address_t* out)",
+        "summary": "Reads the `index`-th cell of `fm_sheet_get_circular_reference_count`, in row-major order (row, then column).",
+        "family": "calculation",
+        "ledger": "circular_reference.get_at"
+      },
+      {
+        "name": "fm_sheet_is_cell_stale",
+        "signature": "fm_status_t fm_sheet_is_cell_stale(const fm_workbook_t* wb, size_t sheet_index, uint32_t row, uint32_t col, int32_t* out_stale)",
+        "summary": "Writes `1` to `*out_stale` when the cell at (`row`, `col`) holds a formula whose value has not been computed since its inputs changed, under manual or automatic-except-tables calculation, else `0`.",
+        "family": "calculation",
+        "ledger": "cell_stale.is"
       },
       {
         "name": "fm_workbook_recalc_parallel",
@@ -10301,7 +10386,7 @@
       {
         "name": "fm_workbook_get_cell_style",
         "signature": "fm_status_t fm_workbook_get_cell_style(const fm_workbook_t* wb, const char* name, int32_t* out_present, fm_cell_style_t* out)",
-        "summary": "Reads the named cell style `name` (Unicode simple case folding, as `fm_workbook_remove_cell_style` matches).",
+        "summary": "Reads the named cell style `name`, resolved as the name identity notes above describe.",
         "family": "styles",
         "ledger": "cell_style.get"
       },
@@ -10399,7 +10484,7 @@
       {
         "name": "fm_workbook_set_cell_style_xf",
         "signature": "fm_status_t fm_workbook_set_cell_style_xf(fm_workbook_t* wb, uint32_t cell_style_xf_index, const fm_cell_xf_t* record)",
-        "summary": "Overwrites the `cell_style_xf_index`-th named-style xf (`<cellStyleXfs>`) in place, with the bulk-restyle and no-dedup semantics of `fm_workbook_set_font`: every named style naming this slot takes the new record.",
+        "summary": "Overwrites the `cell_style_xf_index`-th named-style xf (`<cellStyleXfs>`) in place, with the bulk-restyle and no-dedup semantics of `fm_workbook_set_font`: every named style naming this slot takes the new record, and when the record changes the slot each built-in style naming it is marked changed (`fm_cell_style_t.custom_builtin`).",
         "family": "styles",
         "ledger": "cell_style_xf.set"
       },
@@ -10413,7 +10498,7 @@
       {
         "name": "fm_workbook_remove_cell_style",
         "signature": "fm_status_t fm_workbook_remove_cell_style(fm_workbook_t* wb, const char* name)",
-        "summary": "Removes the named `<cellStyle>` record `name`.",
+        "summary": "Removes the named `<cellStyle>` record `name`, resolved as the name identity notes above describe.",
         "family": "styles",
         "ledger": "cell_style.remove"
       },
@@ -12147,6 +12232,13 @@
         "ledger": "pivot_cache_worksheet_source.set"
       },
       {
+        "name": "fm_workbook_get_pivot_cache_worksheet_source_range",
+        "signature": "fm_status_t fm_workbook_get_pivot_cache_worksheet_source_range(const fm_workbook_t* wb, uint32_t cache_id, int32_t* out_present, fm_sheet_rect_t* out)",
+        "summary": "Reads the range the cache's worksheet source resolves to now.",
+        "family": "pivot-caches",
+        "ledger": "pivot_cache_worksheet_source_range.get"
+      },
+      {
         "name": "fm_workbook_refresh_pivot_cache",
         "signature": "fm_status_t fm_workbook_refresh_pivot_cache(fm_workbook_t* wb, uint32_t cache_id)",
         "summary": "Rebuilds the cache from its worksheet source and re-projects every PivotTable drawing from it, as Excel's Refresh does.",
@@ -12523,7 +12615,7 @@
           {
             "name": "skippedFeatureCount",
             "type": "number",
-            "summary": "The number of presentation-overlay entries dropped for an unusable reference: one per merge, hyperlink or data validation, and one per conditional-format block."
+            "summary": "The number of entries dropped on load: one per merge, hyperlink or data validation and one per conditional-format block with an unusable reference (XLSX only), and one per table column whose header dxf or header cell style was dropped, which Excel refuses to open (XLSX and XLSB), and one per XLSB table part dropped whole because its header slots could not be cleared."
           },
           {
             "name": "unknownContentTypeCount",
@@ -13897,12 +13989,12 @@
           {
             "name": "pivot",
             "type": "boolean",
-            "summary": "Whether PivotTables may use the style."
+            "summary": "Whether PivotTables may use the style; a PivotTable given a style that excludes them is refused at entry."
           },
           {
             "name": "table",
             "type": "boolean",
-            "summary": "Whether tables may use the style."
+            "summary": "Whether tables may use the style; a table given a style that excludes them is refused at entry."
           },
           {
             "name": "elements",
@@ -15425,7 +15517,7 @@
         "name": "GeometryMode",
         "kind": "enum",
         "signature": "type GeometryMode = 0 | 1",
-        "summary": "Which Windows column-width figure a geometry call uses.",
+        "summary": "Which column-width figure a geometry call uses.",
         "family": "rows-columns",
         "anchor": "type-geometrymode",
         "members": [
@@ -15523,7 +15615,7 @@
           {
             "name": "effectiveDefaultColumnWidthChars",
             "type": "number",
-            "summary": "Stored width in characters the sheet lays columns out with: the stated default column width when set, else the width Excel derives from the base column width and the Normal font (Calibri 11, base 8: 9.140625, shown as 8.43)."
+            "summary": "Stored width in characters the sheet lays columns out with: the stated default column width when set, else the width Excel derives from the base column width and the Normal font (Windows, Calibri 11, base 8: 9.140625, shown as 8.43; Mac, Calibri 11, base 10: 10.83203125, shown as 10)."
           },
           {
             "name": "effectiveDefaultRowHeightPt",
@@ -15631,12 +15723,12 @@
           {
             "name": "calibrated",
             "type": "boolean",
-            "summary": "`false` when the Normal font is not a measured calibration point and the Calibri 11 figure was extrapolated."
+            "summary": "`false` when the Normal font is not a measured column-width calibration point of the platform and that platform's Calibri 11 figure was extrapolated."
           },
           {
             "name": "normalFontName",
             "type": "string",
-            "summary": "The name of the Normal font."
+            "summary": "The name of the Normal font the metrics were looked up for."
           },
           {
             "name": "platform",
@@ -16212,7 +16304,7 @@
           {
             "name": "customBuiltin",
             "type": "boolean",
-            "summary": "Whether this is a built-in style the workbook has changed."
+            "summary": "Whether this is a built-in style the workbook has changed; `setCellStyleXf` sets it on every built-in style naming the edited slot."
           }
         ],
         "ledger": "record.cell_style_record"
@@ -22004,6 +22096,11 @@
             "summary": "`true` to plot data in hidden rows and columns."
           },
           {
+            "name": "rightToLeft",
+            "type": "boolean",
+            "summary": "`true` to plot the group right to left; the default is `false`."
+          },
+          {
             "name": "minAxisType",
             "type": "SparklineAxisType",
             "summary": "How the vertical axis minimum is chosen: per sparkline, shared by the group, or the custom value."
@@ -22154,6 +22251,11 @@
             "summary": "`true` to plot data in hidden rows and columns."
           },
           {
+            "name": "rightToLeft?",
+            "type": "boolean",
+            "summary": "`true` to plot the group right to left; the default is `false`."
+          },
+          {
             "name": "minAxisType?",
             "type": "SparklineAxisType",
             "summary": "How the vertical axis minimum is chosen: per sparkline, shared by the group, or the custom value."
@@ -22293,6 +22395,11 @@
             "name": "displayHidden?",
             "type": "boolean",
             "summary": "`true` to plot data in hidden rows and columns."
+          },
+          {
+            "name": "rightToLeft?",
+            "type": "boolean",
+            "summary": "`true` to plot the group right to left; the default is `false`."
           },
           {
             "name": "minAxisType?",
@@ -28023,7 +28130,7 @@
       {
         "name": "StatusCode",
         "kind": "enum",
-        "signature": "type StatusCode = 0 | 2 | 3 | 4 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 1000 | 1001 | 1003 | 1004 | 1005 | 1006 | 1007 | 1009 | 1010 | 1013 | 1014 | 2009 | 2010 | 3004 | 4003 | 4005 | 5000 | 5003 | 5004 | 5005 | 5006 | 5007 | 5010 | 5011 | …",
+        "signature": "type StatusCode = 0 | 2 | 3 | 4 | 6 | 7 | 8 | 9 | 10 | 11 | 13 | 1000 | 1001 | 1003 | 1004 | 1005 | 1006 | 1007 | 1009 | 1010 | 1013 | 1014 | 2009 | 2010 | 3004 | 4003 | 4005 | 5000 | 5003 | 5004 | 5005 | 5006 | 5007 | 5010 | 5011 | 5012 | …",
         "summary": "Engine status codes, as carried by `FormulonError.code`; each key is the code name in PascalCase.",
         "family": "errors",
         "anchor": "type-statuscode",
@@ -28067,10 +28174,6 @@
           {
             "name": "InvalidSheetName",
             "value": "11"
-          },
-          {
-            "name": "SheetCountLimitExceeded",
-            "value": "12"
           },
           {
             "name": "IndexOutOfRange",
@@ -28255,10 +28358,6 @@
           {
             "name": "PrintInvalidArea",
             "value": "9002"
-          },
-          {
-            "name": "PrintPageCountOverflow",
-            "value": "9005"
           }
         ],
         "ledger": "enum.status_code"
@@ -28854,7 +28953,7 @@
           {
             "name": "skipped_feature_count",
             "type": "int",
-            "summary": "The number of presentation-overlay entries dropped for an unusable reference: one per merge, hyperlink or data validation, and one per conditional-format block. XLSX only."
+            "summary": "The number of entries dropped on load: one per merge, hyperlink or data validation and one per conditional-format block with an unusable reference (XLSX only), and one per table column whose header dxf or header cell style was dropped, which Excel refuses to open (XLSX and XLSB), and one per XLSB table part dropped whole because its header slots could not be cleared."
           },
           {
             "name": "unknown_content_type_count",
@@ -29832,7 +29931,7 @@
           {
             "name": "style_name",
             "type": "Optional[str] = None",
-            "summary": "The built-in or custom table style to apply; omitted or `None` is the workbook's table-style default (`Workbook.get_table_style_defaults`), else `TableStyleMedium2`; an empty string is invalid."
+            "summary": "The built-in or custom table style to apply; omitted or `None` is the workbook's table-style default (`Workbook.get_table_style_defaults`), else `TableStyleMedium2`; an empty string is invalid. A custom style that does not apply to tables, and a built-in slicer style (`SlicerStyleLight1`, ...), raise `InvalidArgumentError`; when the default is used and does not apply to tables, the call fails with `StatusCode.PRECONDITION_FAILED`."
           },
           {
             "name": "styled",
@@ -29933,12 +30032,12 @@
           {
             "name": "pivot",
             "type": "bool = True",
-            "summary": "Whether PivotTables may use the style."
+            "summary": "Whether PivotTables may use the style; a PivotTable given a style that excludes them is refused at entry."
           },
           {
             "name": "table",
             "type": "bool = True",
-            "summary": "Whether tables may use the style."
+            "summary": "Whether tables may use the style; a table given a style that excludes them is refused at entry."
           },
           {
             "name": "elements",
@@ -31099,7 +31198,7 @@
         "name": "GeometryMode",
         "kind": "enum",
         "signature": "class GeometryMode(IntEnum)",
-        "summary": "Which Windows column-width figure a geometry call uses.",
+        "summary": "Which column-width figure a geometry call uses.",
         "family": "rows-columns",
         "anchor": "type-geometrymode",
         "members": [
@@ -31212,7 +31311,7 @@
           {
             "name": "effective_default_column_width_chars",
             "type": "float = 0.0",
-            "summary": "Stored width in characters the sheet lays columns out with: the stated default column width when set, else the width Excel derives from the base column width and the Normal font (Calibri 11, base 8: 9.140625, shown as 8.43). Read-only."
+            "summary": "Stored width in characters the sheet lays columns out with: the stated default column width when set, else the width Excel derives from the base column width and the Normal font (Windows, Calibri 11, base 8: 9.140625, shown as 8.43; Mac, Calibri 11, base 10: 10.83203125, shown as 10). Under a Mac profile a sheet that stores no default row height (no `<sheetFormatPr>`) derives it from base 10, although `base_column_width_chars` still reads 8. Read-only."
           },
           {
             "name": "effective_default_row_height_pt",
@@ -31258,17 +31357,17 @@
           {
             "name": "calibrated",
             "type": "bool",
-            "summary": "`False` when the Normal font is not a measured calibration point and the Calibri 11 figure was extrapolated."
+            "summary": "`False` when the Normal font is not a measured column-width calibration point of the platform and that platform's Calibri 11 figure was extrapolated."
           },
           {
             "name": "normal_font_name",
             "type": "str",
-            "summary": "The name of the Normal font."
+            "summary": "The name of the Normal font the metrics were looked up for. Under a Mac profile a Normal font that follows the theme reports the theme's font."
           },
           {
             "name": "platform",
             "type": "WidthPlatform",
-            "summary": "The `WidthPlatform` whose metrics the model uses."
+            "summary": "The `WidthPlatform` whose metrics the model uses. `PRINT` mode always reports Windows."
           }
         ],
         "ledger": "record.width_model"
@@ -31731,7 +31830,7 @@
           {
             "name": "custom_builtin",
             "type": "bool = False",
-            "summary": "Whether this is a built-in style the workbook has changed."
+            "summary": "Whether this is a built-in style the workbook has changed; `WorkbookOoxml.set_cell_style_xf` sets it on every built-in style naming the edited slot."
           }
         ],
         "ledger": "record.cell_style_record"
@@ -32480,7 +32579,7 @@
           {
             "name": "name",
             "type": "Optional[str]",
-            "summary": "The typeface name; omitted keeps it, `None` resets it to the Normal style's font name."
+            "summary": "The typeface name; omitted keeps it, `None` resets it to the Normal style's font name. A different name with `scheme` omitted also sets `scheme` to `FontScheme.NONE`, as Excel unlinks a font from the theme when its name changes: a theme-linked font is drawn with the theme's face whatever name it stores."
           },
           {
             "name": "size_pt",
@@ -32540,7 +32639,7 @@
           {
             "name": "charset",
             "type": "Optional[int]",
-            "summary": "The charset codepage id; omitted keeps it, `None` removes the `<charset>` element."
+            "summary": "The charset codepage id; omitted keeps it, `None` removes the `<charset>` element. A name change keeps it: Excel derives it from the new face, so a caller that knows the face's charset states it."
           },
           {
             "name": "scheme",
@@ -32642,7 +32741,7 @@
           {
             "name": "stops",
             "type": "List[GradientStop] = list()",
-            "summary": "The gradient's colour stops."
+            "summary": "The gradient's colour stops; writing more than 1024 raises `SecurityError`."
           }
         ],
         "ledger": "record.gradient_fill"
@@ -36590,6 +36689,11 @@
             "summary": "`True` to plot data in hidden rows and columns."
           },
           {
+            "name": "right_to_left",
+            "type": "bool = False",
+            "summary": "`True` to plot the group right to left; the default is `False`."
+          },
+          {
             "name": "min_axis_type",
             "type": "SparklineAxisType = SparklineAxisType.INDIVIDUAL",
             "summary": "How the vertical axis minimum is chosen: per sparkline, shared by the group, or the custom value."
@@ -36738,6 +36842,11 @@
             "name": "display_hidden",
             "type": "bool = False",
             "summary": "`True` to plot data in hidden rows and columns."
+          },
+          {
+            "name": "right_to_left",
+            "type": "bool = False",
+            "summary": "`True` to plot the group right to left; the default is `False`."
           },
           {
             "name": "min_axis_type",
@@ -41861,10 +41970,6 @@
             "value": "11"
           },
           {
-            "name": "SHEET_COUNT_LIMIT_EXCEEDED",
-            "value": "12"
-          },
-          {
             "name": "INDEX_OUT_OF_RANGE",
             "value": "13"
           },
@@ -42047,10 +42152,6 @@
           {
             "name": "PRINT_INVALID_AREA",
             "value": "9002"
-          },
-          {
-            "name": "PRINT_PAGE_COUNT_OVERFLOW",
-            "value": "9005"
           }
         ],
         "ledger": "enum.status_code"
@@ -42533,7 +42634,7 @@
           {
             "name": "skipped_feature_count",
             "type": "uint32_t",
-            "summary": "The number of presentation-overlay entries dropped for an unusable reference: one per merge, hyperlink or data validation, and one per conditional-format block."
+            "summary": "The number of entries dropped on load: one per merge, hyperlink or data validation and one per conditional-format block with an unusable reference (XLSX only), and one per table column whose header dxf or header cell style was dropped, which Excel refuses to open (XLSX and XLSB), and one per XLSB table part dropped whole because its header slots could not be cleared."
           },
           {
             "name": "unknown_content_type_count",
@@ -44009,12 +44110,12 @@
           {
             "name": "pivot",
             "type": "int32_t",
-            "summary": "Whether PivotTables may use the style (an `fm_tristate_t`): default or true is usable, false is not; a read returns true or false."
+            "summary": "Whether PivotTables may use the style (an `fm_tristate_t`): default or true is usable, false is not and is refused at entry for a PivotTable; a read returns true or false."
           },
           {
             "name": "table",
             "type": "int32_t",
-            "summary": "Whether tables may use the style (an `fm_tristate_t`): default or true is usable, false is not; a read returns true or false."
+            "summary": "Whether tables may use the style (an `fm_tristate_t`): default or true is usable, false is not and is refused at entry for a table; a read returns true or false."
           },
           {
             "name": "elements",
@@ -45235,7 +45336,7 @@
         "name": "fm_geometry_mode_t",
         "kind": "enum",
         "signature": "typedef enum { … } fm_geometry_mode_t",
-        "summary": "Which Windows column-width figure a geometry call uses.",
+        "summary": "Which column-width figure a geometry call uses.",
         "family": "rows-columns",
         "anchor": "type-fm_geometry_mode_t",
         "members": [
@@ -45469,7 +45570,7 @@
           {
             "name": "effective_default_column_width_chars",
             "type": "double",
-            "summary": "Stored width in characters the sheet lays columns out with: the stated default column width when set, else the width Excel derives from the base column width and the Normal font (Calibri 11, base 8: 9.140625, shown as 8.43)."
+            "summary": "Stored width in characters the sheet lays columns out with: the stated default column width when set, else the width Excel derives from the base column width and the Normal font (Windows, Calibri 11, base 8: 9.140625, shown as 8.43; Mac, Calibri 11, base 10: 10.83203125, shown as 10)."
           },
           {
             "name": "effective_default_row_height_pt",
@@ -45510,7 +45611,7 @@
           {
             "name": "calibrated",
             "type": "int32_t",
-            "summary": "`0` when the Normal font is not a measured calibration point and the Calibri 11 figure was extrapolated."
+            "summary": "`0` when the Normal font is not a measured column-width calibration point of the platform and that platform's Calibri 11 figure was extrapolated."
           },
           {
             "name": "platform",
@@ -45520,7 +45621,7 @@
           {
             "name": "normal_font_name",
             "type": "const char*",
-            "summary": "The name of the Normal font, a read-scratch-backed view."
+            "summary": "The name of the Normal font the metrics were looked up for, a read-scratch-backed view."
           }
         ],
         "ledger": "record.width_model"
@@ -45742,7 +45843,7 @@
           {
             "name": "custom_builtin",
             "type": "int32_t",
-            "summary": "Whether this is a built-in style the workbook has changed."
+            "summary": "Whether this is a built-in style the workbook has changed; `fm_workbook_set_cell_style_xf` sets it on every built-in style naming the edited slot."
           }
         ],
         "ledger": "record.cell_style_record"
@@ -46255,7 +46356,7 @@
           {
             "name": "gradient_stops",
             "type": "const fm_gradient_stop_t*",
-            "summary": "The gradient's colour stops; at most 1024 are kept and a non-finite number is stored as 0."
+            "summary": "The gradient's colour stops; a non-finite number is stored as 0, and a write with more than 1024 stops fails with `FM_STATUS_SECURITY_RESOURCE_LIMIT` (context `part=gradient_stops requested=<n> limit=1024`)."
           },
           {
             "name": "gradient_stop_count",
@@ -50648,6 +50749,16 @@
             "summary": "`1` to plot data in hidden rows and columns."
           },
           {
+            "name": "right_to_left_op",
+            "type": "fm_patch_op_t",
+            "summary": "Patch operation for `right_to_left`: leave it unchanged, set it, or (where it can be cleared) remove it."
+          },
+          {
+            "name": "right_to_left",
+            "type": "int32_t",
+            "summary": "`1` to plot the group right to left."
+          },
+          {
             "name": "min_axis_type_op",
             "type": "fm_patch_op_t",
             "summary": "Patch operation for `min_axis_type`: leave it unchanged, set it, or (where it can be cleared) remove it."
@@ -50832,6 +50943,11 @@
             "name": "display_hidden",
             "type": "int32_t",
             "summary": "`1` to plot data in hidden rows and columns."
+          },
+          {
+            "name": "right_to_left",
+            "type": "int32_t",
+            "summary": "`1` to plot the group right to left; the default is `0`."
           },
           {
             "name": "min_axis_type",
@@ -56907,10 +57023,6 @@
             "value": "11"
           },
           {
-            "name": "FM_STATUS_SHEET_COUNT_LIMIT_EXCEEDED",
-            "value": "12"
-          },
-          {
             "name": "FM_STATUS_INDEX_OUT_OF_RANGE",
             "value": "13"
           },
@@ -57093,10 +57205,6 @@
           {
             "name": "FM_STATUS_PRINT_INVALID_AREA",
             "value": "9002"
-          },
-          {
-            "name": "FM_STATUS_PRINT_PAGE_COUNT_OVERFLOW",
-            "value": "9005"
           }
         ],
         "ledger": "type.status"
