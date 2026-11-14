@@ -107,8 +107,8 @@ const ws = wb.sheet(0)
 ws.setValue('A1', 42)
 console.log(wb.saveWithDiagnostics(WorkbookFormat.Xlsb).deferredFeatureCount) // 0
 
-// A custom style usable by both tables and PivotTables: the XLSB writer leaves it out.
-wb.setTableStyle({ name: 'Ledger' })
+// A custom style usable by neither tables nor PivotTables: the XLSB writer leaves it out.
+wb.setTableStyle({ name: 'Ledger', table: false, pivot: false })
 const out = wb.saveWithDiagnostics(WorkbookFormat.Xlsb)
 console.log(out.deferredFeatureCount, out.downgradedFormulaCount) // 1 0
 ```
@@ -121,8 +121,8 @@ with Workbook.create_default() as wb:
     ws["A1"] = 42
     print(wb.save_with_diagnostics(format=WorkbookFormat.XLSB).deferred_feature_count)  # 0
 
-    # A custom style usable by both tables and PivotTables: the XLSB writer leaves it out.
-    wb.set_table_style(TableStyle(name="Ledger"))
+    # A custom style usable by neither tables nor PivotTables: the XLSB writer leaves it out.
+    wb.set_table_style(TableStyle(name="Ledger", table=False, pivot=False))
     out = wb.save_with_diagnostics(format=WorkbookFormat.XLSB)
     print(out.deferred_feature_count, out.downgraded_formula_count)  # 1 0
 ```
@@ -154,7 +154,7 @@ with Workbook.create_default() as wb:
 | What-If データテーブル | 起点セルの値レコードの前に `BrtTable` として、常に計算するフラグ付きで出力 |
 | スパークライングループ | XLSX と同様に列挙・編集でき、書き出される。`.xlsx` から読んだデータ範囲や日付の範囲が和集合、構造化参照、式のいずれかなら、保存は `StatusCode.IoFeatureNotWritable` で失敗する |
 | テーブルスライサー | XLSB の再保存でも保持。XLSX 由来のものは書き出さず、報告 |
-| ユーザー定義のテーブル / ピボットテーブルスタイル、既定のスタイル名 | 要素が使う差分書式とともにモデル化して出力し、読み込み時にも読み取る。テーブルとピボットテーブルの両方で使えるスタイルは省略して報告 |
+| ユーザー定義のテーブル / ピボットテーブルスタイル、既定のスタイル名 | 要素が使う差分書式とともにモデル化して出力し、読み込み時にも読み取る。テーブルとピボットテーブルのどちらでも使えないスタイルは省略して報告 |
 | 表現できないシート既定値 | 省略時に報告 |
 | 非対応数式 | キャッシュ済みリテラルへ置き換える場合があり、件数を報告 |
 

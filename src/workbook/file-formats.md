@@ -107,8 +107,8 @@ const ws = wb.sheet(0)
 ws.setValue('A1', 42)
 console.log(wb.saveWithDiagnostics(WorkbookFormat.Xlsb).deferredFeatureCount) // 0
 
-// A custom style usable by both tables and PivotTables: the XLSB writer leaves it out.
-wb.setTableStyle({ name: 'Ledger' })
+// A custom style usable by neither tables nor PivotTables: the XLSB writer leaves it out.
+wb.setTableStyle({ name: 'Ledger', table: false, pivot: false })
 const out = wb.saveWithDiagnostics(WorkbookFormat.Xlsb)
 console.log(out.deferredFeatureCount, out.downgradedFormulaCount) // 1 0
 ```
@@ -121,8 +121,8 @@ with Workbook.create_default() as wb:
     ws["A1"] = 42
     print(wb.save_with_diagnostics(format=WorkbookFormat.XLSB).deferred_feature_count)  # 0
 
-    # A custom style usable by both tables and PivotTables: the XLSB writer leaves it out.
-    wb.set_table_style(TableStyle(name="Ledger"))
+    # A custom style usable by neither tables nor PivotTables: the XLSB writer leaves it out.
+    wb.set_table_style(TableStyle(name="Ledger", table=False, pivot=False))
     out = wb.save_with_diagnostics(format=WorkbookFormat.XLSB)
     print(out.deferred_feature_count, out.downgraded_formula_count)  # 1 0
 ```
@@ -154,7 +154,7 @@ with Workbook.create_default() as wb:
 | What-If data tables | emitted as `BrtTable` ahead of the anchor cell's value record, with the always-calculate flag |
 | Sparkline groups | read, listed and edited the same way as from XLSX, and written; a source or date range loaded from `.xlsx` that is a union, a structured reference or an expression fails the save with `StatusCode.IoFeatureNotWritable` |
 | Table slicers | kept across an XLSB resave; those from an XLSX source are not written and are reported |
-| Custom table and PivotTable styles, default style names | modeled and emitted with the differential formats their elements use, and read on load; a style usable by both tables and PivotTables is left out and reported |
+| Custom table and PivotTable styles, default style names | modeled and emitted with the differential formats their elements use, and read on load; a style usable by neither tables nor PivotTables is left out and reported |
 | Unrepresentable sheet defaults | reported when omitted |
 | Unsupported formulas | may downgrade to cached literals; downgrade count is reported |
 
