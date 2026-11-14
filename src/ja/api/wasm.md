@@ -667,7 +667,7 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 `wb.setCalcMode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` を呼んだときだけ計算します。`AutoNoTable` は `Auto` と同じですが、`wb.recalcDataTables()` を呼ぶまでデータテーブルの結果を飛ばします。`getFullPrecision()`、`getCalcOnSave()`、`getRefMode()`、`getDate1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ setter があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
-`wb.getCompatibilityVersion()` と `wb.setCompatibilityVersion(version)` は、Excel の互換性バージョンを読み取り、設定します。値は `CompatibilityVersion` で、ファイルに保存されます。`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` が文字単位で数えるか（既定の `Version2`）、UTF-16 単位で数えるか（`Version1`）がこれで決まります。詳しくは[互換性バージョン](/ja/workbook/recalculation#compatibility-version)を参照してください。
+`wb.getCompatibilityVersion()` と `wb.setCompatibilityVersion(version)` は、Excel の互換性バージョンを読み取り、設定します。値は `CompatibilityVersion` で、ファイルに保存されます。`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` が文字単位で数えるか（新しいワークブックの `Version2`）、UTF-16 単位で数えるか（`Version1`。バージョンを持たないファイルから読み込んだワークブックもこれです）がこれで決まります。詳しくは[互換性バージョン](/ja/workbook/recalculation#compatibility-version)を参照してください。
 
 `ws.isCellStale(row, col)`（A1 形式のアドレスも可）は、`Manual` または `AutoNoTable` のもとで、数式セルの値が入力の変更より古いままかどうかを、再計算せずに返します。`Auto` では常に `false` です。`ws.listCircularReferences()` は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `CellAddress` で返します。`Auto` では先に計算し、反復計算が有効な間は何も返しません。詳しくは[再計算](/ja/workbook/recalculation#circular-references)を参照してください。
 

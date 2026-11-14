@@ -140,7 +140,7 @@ with Workbook.create_default() as wb:
 - ピボットの軸に置いたフィールドはその時点で項目を並べ、並んでいる項目に `addFieldItem` を呼ぶと `AlreadyExists` を投げます。項目を隠すには `updateFieldItem(field, item, { visible: false })` を使います。独自の順序にするには、`clearFieldItems(field)` のあと、その順に `addFieldItem` を呼びます。
 - General のセルに書き込んだ JavaScript の `Date` は、ローカルの 0 時なら組み込みの短い日付（ID 14。ja-JP では `yyyy/m/d`）、それ以外は日付と時刻（ID 22）になります。Python の `date` は 14、`datetime` は 22、`time` は `h:mm:ss`（21）です。
 - `.xlsb` から読み込んだ描画は `.xlsx` のものと同じように編集できます。テーブルの作成や名前の変更では、Excel が拒否する名前と範囲を拒否します。
-- `LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` は、絵文字のような基本多言語面の外の文字を、すべてのプロファイルで 1 文字と数えます。ワークブックが[互換性バージョン](/ja/workbook/recalculation#compatibility-version) 1 を宣言している場合だけ 2 文字です。以前は Windows のプロファイル（既定の `win-365-en_US` を含む）で 2 文字と数えていました。
+- `LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` は、絵文字のような基本多言語面の外の文字を、プロファイルではなくワークブックの[互換性バージョン](/ja/workbook/recalculation#compatibility-version)に従って数えます。新しいワークブックと、バージョン 2 を持つファイルでは 1 文字です。バージョンを持たないファイル（ほかのツールが書いたものや、Excel がバージョン 1 で保存したもの）と、バージョン 1 を持つファイルでは 2 文字です。以前は Windows のプロファイル（既定の `win-365-en_US` を含む）ではどこでも 2 文字、Mac のプロファイルではどこでも 1 文字と数えていました。
 - 保存時に、セル書式のインデックスを Excel と同じ規則で振り直します。同じ書式は 1 つにまとめ、使われていない書式は除くので、保存して開き直したワークブックでは、同じセルの `getCellXfIndex` が以前と違う値を返すことがあります。インデックスが指す書式そのものは変わりません（[保存されるファイルのセル書式](/ja/workbook/file-formats#cell-formats-in-a-saved-file)）。
 
 すべての変更はガイドの [Behaviour changes under an unchanged name](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#behaviour-changes-under-an-unchanged-name) にあります。

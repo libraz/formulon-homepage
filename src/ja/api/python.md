@@ -464,7 +464,7 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 `wb.set_calc_mode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` を呼んだときだけ計算します。`AUTO_NO_TABLE` は `AUTO` と同じですが、`wb.recalc_data_tables()` を呼ぶまでデータテーブルの結果を飛ばします。`get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ `set_` で始まる対の関数があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
-`wb.get_compatibility_version()` と `wb.set_compatibility_version(version)` は、Excel の互換性バージョンを読み取り、設定します。値は `CompatibilityVersion` で、ファイルに保存されます。`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` が文字単位で数えるか（既定の `VERSION_2`）、UTF-16 単位で数えるか（`VERSION_1`）がこれで決まります。詳しくは[互換性バージョン](/ja/workbook/recalculation#compatibility-version)を参照してください。
+`wb.get_compatibility_version()` と `wb.set_compatibility_version(version)` は、Excel の互換性バージョンを読み取り、設定します。値は `CompatibilityVersion` で、ファイルに保存されます。`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` が文字単位で数えるか（新しいワークブックの `VERSION_2`）、UTF-16 単位で数えるか（`VERSION_1`。バージョンを持たないファイルから読み込んだワークブックもこれです）がこれで決まります。詳しくは[互換性バージョン](/ja/workbook/recalculation#compatibility-version)を参照してください。
 
 `ws.is_cell_stale(row, col)`（A1 形式のアドレスも可）は、`MANUAL` または `AUTO_NO_TABLE` のもとで、数式セルの値が入力の変更より古いままかどうかを、再計算せずに返します。`AUTO` では常に `False` です。`ws.list_circular_references()` は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `CellAddress` で返します。`AUTO` では先に計算し、反復計算が有効な間は何も返しません。詳しくは[再計算](/ja/workbook/recalculation#circular-references)を参照してください。
 

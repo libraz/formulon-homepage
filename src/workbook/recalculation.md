@@ -293,7 +293,7 @@ Excel's Compatibility Version decides how `LEN`, `MID`, `FIND`, `SEARCH` and `RE
 | `=MID(A1,2,3)` | `😀b😁` | `😀b` |
 | `=LEFT(A1,3)` | `a😀b` | `a😀b` |
 
-`wb.getCompatibilityVersion()` (Python `get_compatibility_version()`) returns a `CompatibilityVersion`: `Version1`, `Version2` or `Version3` (Python `VERSION_1` to `VERSION_3`), whose values 1 to 3 are the numbers the file stores. A new workbook, and a loaded one whose file carries no version, is version 2. Version 3 adds nested arrays, which Formulon does not implement: it is stored and written as given and evaluates as version 2. `setCompatibilityVersion(version)` marks every formula dirty only when the change crosses between version 1 and the other two; setting the current value changes nothing, and a value outside the enum fails with `StatusCode.InvalidArgument` and leaves the workbook unchanged. Both `.xlsx` and `.xlsb` read and write the version. A loaded file keeps the version it carries, or stays without one; a new workbook is saved with version 2.
+`wb.getCompatibilityVersion()` (Python `get_compatibility_version()`) returns a `CompatibilityVersion`: `Version1`, `Version2` or `Version3` (Python `VERSION_1` to `VERSION_3`), whose values 1 to 3 are the numbers the file stores. A new workbook is version 2. A loaded workbook whose file carries no version is version 1, as in Excel, and `getCompatibilityVersion()` returns `Version1` for it; such files include those written by other tools and those Excel saved under version 1. A file that stores a number above 2 evaluates as version 2 and keeps the number it stores; version 3 adds nested arrays, which Formulon does not implement. `setCompatibilityVersion(version)` marks every formula dirty only when the change crosses between version 1 and the other two; setting the current value changes nothing, and a value outside the enum fails with `StatusCode.InvalidArgument` and leaves the workbook unchanged. Both `.xlsx` and `.xlsb` read and write the version. A save writes what the workbook holds: a loaded file keeps the version it carries, a file without one stays without one, and a new workbook is saved with version 2.
 
 ::: code-group
 
@@ -324,7 +324,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-Under version 1, a `MID` or `REPLACE` cut that falls inside a two-unit character takes the whole character, where Excel returns half of it ([Differences that remain](/compatibility/edge-cases#differences-that-remain)).
+Under version 1, a `MID` or `REPLACE` cut that falls inside a two-unit character takes the whole character, where Excel returns half of it. When Excel opens a file that carries no version and has no cached values, it calculates under version 2 until the next full recalculation; Formulon uses version 1 throughout ([Differences that remain](/compatibility/edge-cases#differences-that-remain)).
 
 ## What-If data tables
 

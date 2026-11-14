@@ -91,7 +91,7 @@ Excel は「何もない」状態を 3 種類区別します。一度も書き�
 
 近似検索では、型が混在する範囲や未整列の範囲を含むプローブから、Excel の検索経路を確認しています。`A1:A3` が `30`、`10`、`20` のとき、Excel の `=MATCH(15,A1:A3,1)` は `2` を返します（[golden: `match_unsorted_with_approx`](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/lookup.golden.json)、許容誤差 0）。これは 1 つの実測上の検索経路を固定する例です。近似検索で必要な整列済みの入力を、未整列でもよいとする保証ではありません。
 
-文字位置は、プロファイルではなくワークブックの[互換性バージョン](/ja/workbook/recalculation#compatibility-version)で決まります。Mac ja-JP の[文字列の golden](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/text.golden.json)では、バージョン 2 のワークブックで `=LEN("😀")` が `1`（`supp_len_emoji`）、`=FIND("b","a😀b𐐨c𠀀d")` が `3`（`supp_find_after_astral`）です。新しいワークブックはすべてバージョン 2 です。バージョン 1 を宣言したワークブックでは、`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` がこうした文字を 2 文字分と数えます。バージョン 1 と 2 は Mac の Excel で実測し、Windows 側はバージョン 2 のワークブックの Windows ja-JP の golden に基づいています。比較時に同一視する文字は[文字列の照合](/ja/compatibility/text-collation)、実測の範囲は[ロケールプロファイル](/ja/compatibility/locale-profiles)を参照してください。
+文字位置は、プロファイルではなくワークブックの[互換性バージョン](/ja/workbook/recalculation#compatibility-version)で決まります。Mac ja-JP の[文字列の golden](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/text.golden.json)では、バージョン 2 のワークブックで `=LEN("😀")` が `1`（`supp_len_emoji`）、`=FIND("b","a😀b𐐨c𠀀d")` が `3`（`supp_find_after_astral`）です。新しいワークブックはすべてバージョン 2 です。バージョン 1 のワークブック（バージョンを持たないファイルから読み込んだものを含みます）では、`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` がこうした文字を 2 文字分と数えます。バージョン 1 と 2 は Mac の Excel で実測し、Windows 側はバージョン 2 のワークブックの Windows ja-JP の golden に基づいています。比較時に同一視する文字は[文字列の照合](/ja/compatibility/text-collation)、実測の範囲は[ロケールプロファイル](/ja/compatibility/locale-profiles)を参照してください。
 
 ## 暗黙の共通部分とスピル
 
@@ -142,6 +142,7 @@ Excel は「何もない」状態を 3 種類区別します。一度も書き�
 | 反復計算なしの複数セル循環 | `A1=B1+1`、`B1=A1+1` は入力順序によって 1 と 0、または 0 と 1 | 循環するすべてのセルが `#REF!` | 保存ファイルには、結果の再現に必要な入力順序が残りません。`A1=A1+1` のように自分自身だけを巡る循環は、どちらも 0 です。 |
 | 反復計算なしで循環を参照する下流セル | 循環が閉じる前と後のどちらで入力したかによっても結果が変化 | 複数セル循環からは `#REF!` が伝播。自己循環の下流は 0 をもとに計算 | Excel の過去の入力順序はワークブックから復元できません。 |
 | 互換性バージョン 1 のワークブックでの `=MID("a😀b😁c",2,4)` | Mac の Excel: `😀b` に `😁` の半分（対になっていないサロゲート）が続く | `😀b😁` | Formulon は文字列を UTF-8 で保持し、対になっていないサロゲートを表せないため、2 単位の文字の途中で切る場合は文字全体を含めます。`REPLACE` も同じ位置で切ります。 |
+| 互換性バージョンを持たず、キャッシュ値もないファイルを開いたときの計算 | 次に全体を再計算するまでバージョン 2 | 常にバージョン 1 | Formulon はバージョンを持たないファイルを、Excel が全体の再計算後に使うバージョン 1 として計算します。 |
 | `A1` のセルに画像がある場合の `=A1` と `=TYPE(A1)` | 画像と 128 | セルにキャッシュされた `#VALUE!` | Formulon ではセル内の画像はセルの属性で、数式が扱える値ではありません。[セル内の画像](/ja/workbook/comments-images#pictures-in-cells)を参照してください。 |
 | Mac の `=WEEKNUM(DATE(2024,1,1),99)` | セルや実行によって 1 と `#NUM!` の間で変動 | 未対応の戻り値型はすべてのホストで `#NUM!` | 再現可能な Mac の値がないため、`excel-no-value` に分類します。 |
 | Excel のサイズ上限以内の配列 | Mac Excel 365 は 107,374,182 要素まで評価可能（`A:CX+0` は評価でき、`A:CY+0` と `SEQUENCE(1048576,103)` は数値 0）。Windows Excel はそれより小さい配列でも破棄することがある | 生成配列は 1,048,576 セル、派生配列は 10,000,000 セルまで。超えると `#NUM!` または `#CALC!` | WASM のメモリ使用量を制限します。107,374,182 の上限はどのプロファイルにも適用され、超えた数式はどちらも 0 になります。`SUM`、`AVERAGE`、`MIN`、`MAX`、`PRODUCT`、`COUNTA` は、列全体・行全体の演算結果を実体化せずに畳み込み、`ROWS` と `COLUMNS` は値を確保せずに形状を取得できます。 |
