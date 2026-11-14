@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "81b07b9149c6c9c18eeecc2ead018aa04299308d",
+    "commit": "f8496fd1b968dcc74e61553dea62156aeb985b95",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -2679,6 +2679,38 @@
         "summary": "Removes group `sparklineGroup`.",
         "family": "images",
         "ledger": "sparkline_group.remove"
+      },
+      {
+        "name": "ws.getCellPicture",
+        "owner": "Sheet",
+        "signature": "getCellPicture(row: number, col: number): CellPicture | null",
+        "summary": "Returns the picture the cell at `(row, col)` holds (Excel's Place in Cell), or `null` when it holds none.",
+        "family": "images",
+        "ledger": "cell_picture.get"
+      },
+      {
+        "name": "ws.getCellPicture",
+        "owner": "Sheet",
+        "signature": "getCellPicture(a1: string): CellPicture | null",
+        "summary": "`getCellPicture` at the A1 address `a1`.",
+        "family": "images",
+        "ledger": "cell_picture.get"
+      },
+      {
+        "name": "ws.setCellPicture",
+        "owner": "Sheet",
+        "signature": "setCellPicture(row: number, col: number, picture: CellPictureInput | null): void",
+        "summary": "Places `picture` in the cell as a write of `#VALUE!` (a formula in the cell is replaced), or with `null` removes the cell's picture and empties the cell (doing nothing when it holds none).",
+        "family": "images",
+        "ledger": "cell_picture.set"
+      },
+      {
+        "name": "ws.setCellPicture",
+        "owner": "Sheet",
+        "signature": "setCellPicture(a1: string, picture: CellPictureInput | null): void",
+        "summary": "`setCellPicture` at the A1 address `a1`.",
+        "family": "images",
+        "ledger": "cell_picture.set"
       },
       {
         "name": "ws.listCharts",
@@ -6913,6 +6945,38 @@
         "summary": "Sniff the format and pixel size of PNG, JPEG, GIF or BMP bytes from the header alone.",
         "family": "images",
         "ledger": "image_info.get"
+      },
+      {
+        "name": "ws.get_cell_picture",
+        "owner": "Sheet",
+        "signature": "get_cell_picture(row: int, col: int) -> Optional[CellPicture]",
+        "summary": "Return the picture the cell at `(row, col)` holds (Excel's Place in Cell), or `None` when it holds none.",
+        "family": "images",
+        "ledger": "cell_picture.get"
+      },
+      {
+        "name": "ws.get_cell_picture",
+        "owner": "Sheet",
+        "signature": "get_cell_picture(a1: str) -> Optional[CellPicture]",
+        "summary": "Return the picture the cell at `(row, col)` holds (Excel's Place in Cell), or `None` when it holds none.",
+        "family": "images",
+        "ledger": "cell_picture.get"
+      },
+      {
+        "name": "ws.set_cell_picture",
+        "owner": "Sheet",
+        "signature": "set_cell_picture(row: int, col: int, picture: Union[CellPictureInput, CellPicture, None]) -> None",
+        "summary": "Place `picture` in the cell at `(row, col)` as a write of `#VALUE!`; `None` removes it.",
+        "family": "images",
+        "ledger": "cell_picture.set"
+      },
+      {
+        "name": "ws.set_cell_picture",
+        "owner": "Sheet",
+        "signature": "set_cell_picture(a1: str, picture: Union[CellPictureInput, CellPicture, None]) -> None",
+        "summary": "Place `picture` in the cell at `(row, col)` as a write of `#VALUE!`; `None` removes it.",
+        "family": "images",
+        "ledger": "cell_picture.set"
       },
       {
         "name": "ws.drawing",
@@ -11167,6 +11231,20 @@
         "summary": "Returns the media bytes and header info of the picture `object_id`.",
         "family": "images",
         "ledger": "image.get"
+      },
+      {
+        "name": "fm_sheet_get_cell_picture",
+        "signature": "fm_status_t fm_sheet_get_cell_picture(const fm_workbook_t* wb, size_t sheet_index, uint32_t row, uint32_t col, int32_t* out_present, fm_cell_picture_t* out)",
+        "summary": "Reads the picture the cell at `(row, col)` of `sheet_index` holds.",
+        "family": "images",
+        "ledger": "cell_picture.get"
+      },
+      {
+        "name": "fm_sheet_set_cell_picture",
+        "signature": "fm_status_t fm_sheet_set_cell_picture(fm_workbook_t* wb, size_t sheet_index, uint32_t row, uint32_t col, const fm_cell_picture_t* picture)",
+        "summary": "Places the PNG or JPEG image `picture->bytes[0..len)` in the cell at `(row, col)` of `sheet_index`, with `picture->alt_text` when given.",
+        "family": "images",
+        "ledger": "cell_picture.set"
       },
       {
         "name": "fm_sheet_add_picture",
@@ -21305,6 +21383,43 @@
           }
         ],
         "ledger": "enum.anchor_kind"
+      },
+      {
+        "name": "CellPicture",
+        "kind": "interface",
+        "signature": "interface CellPicture extends PictureProperties",
+        "summary": "A picture placed in a cell, as `Sheet.getCellPicture(row, col)` reads it: the image file as stored (PNG or JPEG), its format and pixel size, and its alt text.",
+        "family": "images",
+        "anchor": "type-cellpicture",
+        "fields": [
+          {
+            "name": "altText",
+            "type": "string | null",
+            "summary": "The picture's alt text; `null` when it has none."
+          }
+        ],
+        "ledger": "record.cell_picture"
+      },
+      {
+        "name": "CellPictureInput",
+        "kind": "interface",
+        "signature": "interface CellPictureInput",
+        "summary": "Argument of `Sheet.setCellPicture`.",
+        "family": "images",
+        "anchor": "type-cellpictureinput",
+        "fields": [
+          {
+            "name": "bytes",
+            "type": "BytesInput",
+            "summary": "The image file, PNG or JPEG; it is stored as given."
+          },
+          {
+            "name": "altText?",
+            "type": "string | null",
+            "summary": "The picture's alt text; omitted or `null` means none, `''` is `StatusCode.InvalidArgument`."
+          }
+        ],
+        "ledger": "record.cell_picture_input"
       },
       {
         "name": "DrawingAnchor",
@@ -36127,6 +36242,43 @@
         "ledger": "enum.anchor_kind"
       },
       {
+        "name": "CellPicture",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class CellPicture(PictureProperties)",
+        "summary": "A picture placed in a cell (`Sheet.get_cell_picture`): the image file as stored (PNG or JPEG), its format and pixel size, and its alt text.",
+        "family": "images",
+        "anchor": "type-cellpicture",
+        "fields": [
+          {
+            "name": "alt_text",
+            "type": "Optional[str]",
+            "summary": "The picture's alt text; `None` when it has none."
+          }
+        ],
+        "ledger": "record.cell_picture"
+      },
+      {
+        "name": "CellPictureInput",
+        "kind": "dataclass",
+        "signature": "@dataclass class CellPictureInput",
+        "summary": "The picture `Sheet.set_cell_picture` places in a cell.",
+        "family": "images",
+        "anchor": "type-cellpictureinput",
+        "fields": [
+          {
+            "name": "bytes",
+            "type": "Union[bytes, bytearray, memoryview]",
+            "summary": "The image file, PNG or JPEG; it is stored as given."
+          },
+          {
+            "name": "alt_text",
+            "type": "Optional[str] = None",
+            "summary": "The picture's alt text; omitted or `None` means none, `\"\"` is an `InvalidArgumentError`."
+          }
+        ],
+        "ledger": "record.cell_picture_input"
+      },
+      {
         "name": "DrawingAnchor",
         "kind": "dataclass",
         "signature": "@dataclass(frozen=True) class DrawingAnchor",
@@ -49822,6 +49974,52 @@
           }
         ],
         "ledger": "enum.anchor_kind"
+      },
+      {
+        "name": "fm_cell_picture_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_cell_picture_t",
+        "summary": "A picture placed in a cell (Excel's Place in Cell): the image file as stored and its alt text.",
+        "family": "images",
+        "anchor": "type-fm_cell_picture_t",
+        "fields": [
+          {
+            "name": "struct_size",
+            "type": "uint32_t",
+            "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
+          },
+          {
+            "name": "bytes",
+            "type": "const uint8_t*",
+            "summary": "The image file as stored, PNG or JPEG; not NUL-terminated."
+          },
+          {
+            "name": "len",
+            "type": "uint64_t",
+            "summary": "The length of `bytes` in bytes."
+          },
+          {
+            "name": "alt_text",
+            "type": "const char*",
+            "summary": "The picture's alt text as NUL-terminated UTF-8; `NULL` when it has none."
+          },
+          {
+            "name": "format",
+            "type": "int32_t",
+            "summary": "The image's file format, an `fm_image_format_t`; read-only."
+          },
+          {
+            "name": "width_px",
+            "type": "uint32_t",
+            "summary": "Image width in pixels; read-only."
+          },
+          {
+            "name": "height_px",
+            "type": "uint32_t",
+            "summary": "Image height in pixels; read-only."
+          }
+        ],
+        "ledger": "record.cell_picture"
       },
       {
         "name": "fm_drawing_anchor_patch_t",
