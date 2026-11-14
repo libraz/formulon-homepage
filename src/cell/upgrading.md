@@ -1,6 +1,6 @@
 ---
 title: Upgrading formulon-cell
-description: What code built on formulon-cell 0.14 has to change for the next release, covering the mount, removed and moved exports, locale strings, command IDs, and the React and Vue adapters.
+description: 'Code changes for moving from formulon-cell 0.14: the mount, removed and moved exports, locale strings, command IDs, and the React and Vue adapters.'
 ---
 
 # Upgrading
