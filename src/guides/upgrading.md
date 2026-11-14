@@ -126,6 +126,7 @@ Code that ran on 0.18 keeps running, with a different result.
 - A sparkline group without `displayEmptyCellsAs` in the file reads as zero, as Excel reads it; 0.18 read it as a gap.
 - An insert of rows, columns or cells that would push a value, formula, note, fill, border or merge off the sheet fails with `PreconditionFailed` and changes nothing; 0.18 dropped what fell off.
 - Opening a file merges its conditional-format rules the way Excel does, so `listCfRules()` can return fewer rules than the file lists; evaluation results are the same. 0.18 kept every rule.
+- A conditional-format rule added with an id already in use gets a fresh id; 0.18 kept the duplicate.
 - `setBlank` on a cell without a format of its own removes the cell, so it is no longer listed or counted; 0.18 kept a blank cell.
 - Writing text into a table's header cell renames the column, as Excel does; 0.18 left the column name unchanged.
 - A structured reference reads back as Excel's formula bar shows it: `=Tbl[[#This Row],[a]]` reads back as `=Tbl[@a]`.
@@ -182,6 +183,7 @@ Each of these succeeded in 0.18 and now throws without changing the workbook.
 
 - `addMerge` on a range that overlaps a merge (`AlreadyExists`), or a table, pivot, array formula or data table (`PreconditionFailed`).
 - `addChart` with a title of `''`.
+- `addTable` with a name that reads as a cell address, such as `A1`, and `addTable` or a style update naming a custom style whose `table` / `pivot` flags exclude that kind (`InvalidArgument`).
 - `updateFormatDefaults` with a default column width above 255, a default row height above 409.6 points, or a base column width that is fractional or above 255 (`InvalidArgument`).
 - `addProtectedRange` / `updateProtectedRange` with a name that is empty or longer than 255 UTF-16 units, or more than 8,191 rectangles (`InvalidArgument`).
 - `addSparklineGroup` / `updateSparklineGroup` with a source or date range that is not one reference or defined name, such as a union (`InvalidArgument`).
@@ -235,7 +237,8 @@ Everything under [Changes on every surface](#changes-on-every-surface) applies, 
 #### Removed and renamed
 
 - Python 3.10 or later is required (0.18 ran on 3.9).
-- `Value.to_python()` is gone (reads return native values), and `ColorScale`, `DataBar` and `IconSet` are `CfColorScale`, `CfDataBar` and `CfIconSet`.
+- `Value.to_python()` is gone (reads return native values), and `ColorScale`, `DataBar` and `IconSet` are gone: a rule is written with `CfColorScaleInput`, `CfDataBarInput` and `CfIconSetInput` and read back as `CfColorScale`, `CfDataBar` and `CfIconSet`.
+- A cell is addressed positionally, `(row, col)` or one A1 string; `row=` and `col=` keyword arguments raise `TypeError`.
 - Failures raise one `FormulonError` subclass per status range, and `FormulaSyntaxError` is a `FormulonError` and `ValueError` but not an `InvalidArgumentError`; `parse_reference` raises instead of returning `None`.
 
 #### Reshaped records

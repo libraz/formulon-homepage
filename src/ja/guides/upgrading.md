@@ -126,6 +126,7 @@ with Workbook.create_default() as wb:
 - ファイルに `displayEmptyCellsAs` のないスパークライングループは、Excel と同じようにゼロとして読み取ります。0.18 は空白として読み取っていました。
 - 行、列、セルの挿入で、値、数式、ノート、塗りつぶし、罫線、結合がシートの外へ押し出される場合は、`PreconditionFailed` で失敗し、何も変更しません。0.18 は、はみ出したものを捨てていました。
 - ファイルを開くと、条件付き書式のルールを Excel と同じ方法で統合するので、`listCfRules()` はファイルに記載されたルールより少ない数を返すことがあります。評価結果は同じです。0.18 はすべてのルールを保持していました。
+- 使用中の ID を指定して追加した条件付き書式のルールには、新しい ID が振られます。0.18 は重複した ID のまま残していました。
 - 独自の書式を持たないセルへの `setBlank` はセルを削除するので、一覧にも件数にも現れなくなります。0.18 は空白のセルを残していました。
 - テーブルの見出しセルにテキストを書くと、Excel と同じように列名が変わります。0.18 は列名を変えませんでした。
 - 構造化参照は、Excel の数式バーが表示する形で読み戻されます。`=Tbl[[#This Row],[a]]` は `=Tbl[@a]` と読み戻されます。
@@ -182,6 +183,7 @@ with Workbook.create_default() as wb:
 
 - 結合と重なる範囲への `addMerge`（`AlreadyExists`）、またはテーブル、ピボット、配列数式、データテーブルと重なる範囲への `addMerge`（`PreconditionFailed`）。
 - タイトルが `''` の `addChart`。
+- `A1` のようにセル番地として読める名前を指定した `addTable`、および `table` / `pivot` フラグがその種類を除外しているユーザー定義スタイルを指定した `addTable` やスタイルの更新（`InvalidArgument`）。
 - 既定の列幅が 255 を超える、既定の行の高さが 409.6 pt を超える、または基準の列幅が小数か 255 を超える `updateFormatDefaults`（`InvalidArgument`）。
 - 名前が空か UTF-16 の 255 単位を超える、または矩形が 8,191 個を超える `addProtectedRange` / `updateProtectedRange`（`InvalidArgument`）。
 - ソースや日付の範囲が、和集合のように 1 つの参照でも定義名でもない `addSparklineGroup` / `updateSparklineGroup`（`InvalidArgument`）。
@@ -235,7 +237,8 @@ with Workbook.create_default() as wb:
 #### 削除と名前の変更
 
 - Python 3.10 以降が必要です（0.18 は 3.9 で動きました）。
-- `Value.to_python()` は削除されました（読み取りはネイティブな値を返します）。`ColorScale`、`DataBar`、`IconSet` は `CfColorScale`、`CfDataBar`、`CfIconSet` になりました。
+- `Value.to_python()` は削除されました（読み取りはネイティブな値を返します）。`ColorScale`、`DataBar`、`IconSet` は削除されました。ルールの書き込みには `CfColorScaleInput`、`CfDataBarInput`、`CfIconSetInput` を使い、読み出しでは `CfColorScale`、`CfDataBar`、`CfIconSet` が返ります。
+- セルは位置で指定します。`(row, col)` か 1 つの A1 文字列で、`row=` や `col=` のキーワード引数は `TypeError` になります。
 - 失敗は、ステータスの範囲ごとに 1 つの `FormulonError` のサブクラスを送出します。`FormulaSyntaxError` は `FormulonError` かつ `ValueError` で、`InvalidArgumentError` ではありません。`parse_reference` は `None` を返す代わりに例外を送出します。
 
 #### 形が変わったレコード
