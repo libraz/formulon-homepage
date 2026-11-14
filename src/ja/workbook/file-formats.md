@@ -64,6 +64,16 @@ OOXML リーダー / ライターは以下を扱います。
 空白セルを省いたりまとめたりするのはファイルの中だけです。ファイルを読み込み直すまでは、行書式として保存した行について `getRowXfIndex` は書式なしを返し、`getCellXfIndex` と `listCellXfIndices` は書かなかった空白セルを返し続け、`getEffectiveStyle` はセルを書式の出どころとして返します。表示、`getUsedRange`、改ページ、保存したファイルには影響しません。
 :::
 
+### 保存されるファイルのセル書式 {#cell-formats-in-a-saved-file}
+
+保存時には、セル書式のテーブル（`<cellXfs>` と、`.xlsb` のスタイルパーツでそれに当たるリスト）を Excel と同じ規則で詰めます。
+
+- 書き出すと同じ内容になる書式は、そのうち最初の書式にまとめます。
+- どのセル、行、列も使っていない書式は除きます。ただし既定の書式 0 は残します。
+- 残りの書式は順序を保ちます。結合範囲の中のセルは、Excel と同じく、ほかの書式の後に専用の書式を持ちます。
+
+ファイル内のセル、行、列のスタイルインデックスはすべてこれに合わせて振り直すため、保存して開き直したワークブックでは、同じセルの `getCellXfIndex` が以前と違う値を返すことがあります。インデックスが指す書式とセルスタイル名は変わらず、開いているワークブックも変更しません。読み込んだスタイルパーツをそのまま書き戻す `.xlsb` と、マクロシート、ダイアログシート、共有ブックの変更履歴を持つワークブックは、セル書式を保存されていたとおりに保ちます。
+
 ### 保存したファイルのハイパーリンク {#hyperlinks-in-a-saved-file}
 
 保存時には、ローカルのハイパーリンク先が `wb.getLocation()` のフォルダーと 1 つ以上のフォルダーを共有していれば（大文字と小文字を区別して比べます）、相対パスで書きます。場所のフォルダーが `/Users/me/Reports/2026` なら、リンク先 `/Users/me/Documents/f.xlsx` は `../../Documents/f.xlsx` と書かれ、リンクが自身の `display` を持たなければ、この相対パスが保存される `display` にもなります（`location` があれば後ろに ` - <location>` が付きます）。相対形式では `%` を `%25` と書きます。それ以外のローカルのリンク先は絶対パスのままで、外部リンク先の空白は `%20` と書きます。モデルは絶対パスのリンク先を保ちます。
@@ -83,33 +93,37 @@ const formulon = await createFormulon()
 using wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 ws.setValue('A1', 42)
-ws.setComment(0, 0, { text: 'Checked' }) // a note: the XLSB writer leaves it out
+console.log(wb.saveWithDiagnostics(WorkbookFormat.Xlsb).deferredFeatureCount) // 0
 
+// A custom style usable by both tables and PivotTables: the XLSB writer leaves it out.
+wb.setTableStyle({ name: 'Ledger' })
 const out = wb.saveWithDiagnostics(WorkbookFormat.Xlsb)
 console.log(out.deferredFeatureCount, out.downgradedFormulaCount) // 1 0
 ```
 
 ```python run [Python]
-from formulon import Comment, Workbook, WorkbookFormat
+from formulon import TableStyle, Workbook, WorkbookFormat
 
 with Workbook.create_default() as wb:
     ws = wb[0]
     ws["A1"] = 42
-    ws.set_comment(0, 0, Comment("Checked"))  # a note: the XLSB writer leaves it out
+    print(wb.save_with_diagnostics(format=WorkbookFormat.XLSB).deferred_feature_count)  # 0
 
+    # A custom style usable by both tables and PivotTables: the XLSB writer leaves it out.
+    wb.set_table_style(TableStyle(name="Ledger"))
     out = wb.save_with_diagnostics(format=WorkbookFormat.XLSB)
     print(out.deferred_feature_count, out.downgraded_formula_count)  # 1 0
 ```
 
 :::
 
-`deferredFeatureCount` は、ノートや型付き AutoFilter の変更など、XLSB ライターが出力しなかった機能の件数です。`downgradedFormulaCount` は、XLSB のトークン形式で表せずキャッシュ済みのリテラルとして書き出した数式の件数です。XLSB から読み込んだ、モデル化していないワークシート末尾のレコード（AutoFilter、印刷設定、改ページ、テーブルへの参照、モデルに取り込めない描画など）は、リレーションシップとともにバイト列のまま保持します。そのため XLSB から読み込んだ AutoFilter は不透明なままで、型付き API からは見えません。XLSB のピボット関連パーツは、レコード形式が対応済みであればデコードして評価し、未計測の形式は推測せずスキップします。機能ごとの現在の挙動は下の表のとおりです。
+`deferredFeatureCount` は、XLSB ライターが出力しなかった機能の件数です。どのプロファイルでも、新しいワークブックは 0 件で保存できます。`downgradedFormulaCount` は、XLSB のトークン形式で表せずキャッシュ済みのリテラルとして書き出した数式の件数です。XLSB から読み込んだワークシートのレコードのうち、モデルが持たないもの（印刷設定、改ページ、テーブルへの参照など）と、モデルに取り込めない描画は、リレーションシップとともにバイト列のまま保持します。XLSB から読み込んだ AutoFilter はモデルに取り込むので、型付き API から扱えます。モデルからそのまま書き戻せない AutoFilter は、保存されていたとおりに保持します。XLSB のピボット関連パーツは、レコード形式が対応済みであればデコードして評価し、未計測の形式は推測せずスキップします。機能ごとの現在の挙動は下の表のとおりです。
 
 | XLSB の機能 | 現在の挙動 |
 | --- | --- |
 | スタイル（`BrtFmt` / `BrtXF`）と差分書式（`BrtDXF`） | モデル化して出力。読み込み時に `BrtDXF` をデコードするため、条件付き書式のルールは解決できる `dxfIndex` を保ち、`.xlsb` から `.xlsx` に変換しても書式が残ります。編集していないスタイルテーブルはバイト単位でそのまま書き出し、`addDxf()` などでスタイルを編集した後は、モデルからスタイルパートを再生成します |
 | 行 / 列レイアウト、結合 | モデル化して出力 |
-| ワークブックのプロパティ（`date1904` を含む `BrtWbProp`）と計算設定（`BrtCalcProp`） | モデル化して出力。手動計算や反復計算の設定も保存後に残ります。`workbookPr dateCompatibility` / `allowRefreshQuery` は書き出さず、報告します |
+| ワークブックのプロパティ（`date1904` を含む `BrtWbProp`）と計算設定（`BrtCalcProp`） | モデル化して出力。手動計算や反復計算の設定も保存後に残ります。Excel 自身が `.xlsb` 保存で落とす設定（`workbookPr dateCompatibility` と `allowRefreshQuery`、別の名前空間の属性、ウィンドウの拡張リスト）は報告せずに省略し、名前空間のない未知の属性は報告します |
 | シートビュー、表示倍率、ウィンドウ枠の固定と分割、選択範囲 | モデル化して出力。ウィンドウ枠は列の分割を先にした `BrtPane`、選択範囲はウィンドウ枠ごとに 1 つの `BrtSel`、すべてのブックビュー（`BrtBookView`）と追加ウィンドウのシートビューも対象 |
 | グラデーション塗りつぶし、差分書式のフォントの輪郭 / 影 / 狭く / 広く | モデル化して出力（`BrtFill`、`BrtDXF`） |
 | 動的配列メタデータと対応するトークン化数式 | モデル化して出力 |
@@ -117,23 +131,23 @@ with Workbook.create_default() as wb:
 | 条件付き書式 | モデル化して出力。対応する判定式を評価し、x14 データバーや独自アイコンセット（`BrtCFIcon`）の表示情報も扱う。Excel が x14 ルールの横に追加する従来形式のコピーは、1 つのルールとして読み込まれる |
 | 入力規則 | モデル化して出力。入力候補と保存済みセルを明示的に確認できるが、自動的な値の変更や強制は行わない |
 | シート / ワークブック保護 | メタデータとしてモデル化して出力。`lockWindows`、`lockRevision`、リビジョンパスワード（`BrtBookProtection`、`BrtBookProtectionIso`）と保護された範囲（`BrtRangeProtection`）を含む。セルロックはエンジンで強制しない。保護された範囲のセキュリティ記述子は書き出さず、報告する |
-| AutoFilter | XLSB から読み込んだ定義は不透明なまま保持し、型付き API からは取得しない。型付きの変更は保留して報告 |
+| AutoFilter と並べ替えの状態 | シートごとにモデル化して出力し、読み込み時にモデルへ取り込む。シートのフィルターモードは条件に従う。Excel が作成した日付フィルターに付けるリッチデータ形式の日付グループ条件と、Excel が最後にフィルターを適用したときに計算した境界を持たないトップテンまたは動的な条件は省略して報告。書式のない色の条件は、Excel と同じく報告せずに省略。モデルからそのまま書き戻せない読み込み済みのフィルターは、保存されていたとおりに保持 |
 | ハイパーリンク | ワークブックモデルからモデル化して出力 |
-| 印刷設定 / 改ページ、図形 / テーブル参照、リレーションシップ | モデル化していないものはバイト列のまま保持。モデル化した変更は保留して報告し、互換性のある保持済み末尾はそのまま出力する場合がある |
-| 従来型ノート / スレッドコメント | 省略し、`deferredFeatureCount` で報告 |
+| 図形 / テーブル参照、リレーションシップ | モデル化していないものはバイト列のまま保持。互換性のある保持済み末尾はそのまま出力する場合がある |
+| 従来型ノートとその描画、スレッドコメント、人物 | シートごとにモデル化して出力し、読み込み時にモデルへ取り込む。ノートの書式付きの run はフォントを保つ。リビジョン ID のないノートには、最初の 2 シートでは Excel が割り当てる ID を付け、3 シート目以降では省略して報告 |
 | OOXML の描画（画像・グラフ・図形） | シートのリレーションシップと描画レコードを付けて出力。スライサーのフレーム、SmartArt などグラフ以外のグラフィックフレームを含む描画は関連付けず、シートごとに 1 件として報告。XLSB から読み込んだ描画は XLSX の描画と同じく編集でき、取り込めないものはバイト列のまま保持して出力 |
-| モデル化したページ設定、余白、印刷オプション、ヘッダー / フッター、手動改ページ | 変更は出力せず報告。保持済みの互換性のある XLSB 末尾レコードはそのまま出力する場合がある |
+| 印刷オプション、余白、ページ設定、ヘッダー / フッター、手動改ページ | `.xlsx` から読み込んだワークブックや API で作ったワークブックでは、モデルから出力。ページ設定は用紙サイズ、拡大縮小、解像度、部数、先頭ページ番号、ページの順序、印刷の向き、白黒、簡易印刷、コメントとエラーの印刷を保ち、自動改ページは Excel と同じく書き出さない。シートのプロパティのレコードは、ページに合わせて印刷する設定とアウトラインの設定を持つ。そのほかの `<sheetPr>` の設定とプリンター設定のパーツは報告。XLSB から読み込んだ印刷設定はバイト列のまま保持し、型付き API からは見えない |
 | テーブルと構造化参照 | モデル化して出力（スタイル・フラグ・集計行・計算列・AutoFilter・並べ替え状態を持つ `BrtBeginList`、`PtgList`）。レコードで保持できないテーブルの設定は報告 |
 | What-If データテーブル | 起点セルの値レコードの前に `BrtTable` として、常に計算するフラグ付きで出力 |
 | スパークライングループ | XLSX と同様に列挙・編集でき、書き出される。参照をエンコードできないグループは書き出さず、報告 |
 | テーブルスライサー | XLSB の再保存でも保持。XLSX 由来のものは書き出さず、報告 |
-| カスタムのテーブル / ピボットテーブルスタイル | 書き出さず、報告 |
+| ユーザー定義のテーブル / ピボットテーブルスタイル、既定のスタイル名 | 要素が使う差分書式とともにモデル化して出力し、読み込み時にも読み取る。テーブルとピボットテーブルの両方で使えるスタイルは省略して報告 |
 | 表現できないシート既定値 | 省略時に報告 |
 | 非対応数式 | キャッシュ済みリテラルへ置き換える場合があり、件数を報告 |
 
 保存後の `deferredFeatureCount` が 0 でなければ、XLSB の内容はモデルと異なります。どちらのコンテナも、シート ID をシートの位置で振り直さず、元のファイルのものを保持します。
 
-印刷範囲と印刷タイトルは定義名として XLSB に出力され、上の保留対象のページ・印刷設定とは別です。ワークシート末尾の保持からコメントやピボットの保存を推測しないでください。これらが重要な場合は、入力ファイルを保持したうえで出力パッケージを確認してください。
+印刷範囲と印刷タイトルは定義名として XLSB に出力されます。ワークシート末尾の保持からピボットの保存を推測しないでください。これらが重要な場合は、入力ファイルを保持したうえで出力パッケージを確認してください。
 
 保存時のコンテナ形式は明示的です。`wb.save(format)` は `WorkbookFormat` を受け取って XLSB か XLSX かを選べます（省略すると XLSX。Python は `save(format=...)`）。Python の `save(path)` は `format` を省略すると、`.xlsx` なら XLSX、`.xlsb` なら XLSB を選びます（大文字小文字は区別しません）。それ以外の拡張子は、`format=` を指定しない限り `ValueError` で拒否されます。`.xlsx` または `.xlsb` の拡張子と食い違う `format` は `InvalidArgumentError` になります。`wb.saveWithDiagnostics(format)` / `save_with_diagnostics(format=...)` も同じ形式指定を使い、パッケージ損失の一部を対象とするカウンターを返します。`wb.getDiagnostics()` / `get_diagnostics()` では読み込み時に取得したカウンターを確認できます。CLI の `-o` も同じ規則で、別の名前を使うときは `--format xlsx|xlsb` を指定します。指定がなければ、それ以外の拡張子は終了コード 64 で終わります。一方、読み込みは内容を調べて判定します。`Workbook.load()` はどちらの形式も ZIP パッケージとして開き、通常は XLSX の `xl/workbook.xml`、XLSB の `xl/workbook.bin` とコンテンツタイプを確認します。ファイル名は判定に使いません。
 
@@ -167,13 +181,13 @@ with Workbook.create_default() as wb:
 | 条件付き書式 | 対応 | 一部（対応する判定式） | 対応 |
 | 入力規則 | 対応 | `validateValue()` / `getInvalidCells()` で明示的に確認。自動的な値の変更や強制はしない | 対応 |
 | シート / ワークブック保護 | 対応 | メタデータのみ。セルロックは強制しない | 対応 |
-| AutoFilter | 解析できる場合は型付き。XLSB から読み込んだものは不透明 | `evaluateAutoFilter()` で確認し、`applyAutoFilter()` で行の表示状態を変更して依存する `SUBTOTAL` / `AGGREGATE` 数式を再計算待ちにする。次の読み出しで更新後の値を得る | XLSX は対応。XLSB の型付き変更は保留して報告 |
+| AutoFilter | XLSX と XLSB で型付き | `evaluateAutoFilter()` で確認し、`applyAutoFilter()` で行の表示状態を変更して依存する `SUBTOTAL` / `AGGREGATE` 数式を再計算待ちにする。次の読み出しで更新後の値を得る | XLSX は対応。XLSB も対応し、上に挙げた条件だけ報告 |
 | ハイパーリンク | モデル化 | 対象外 | モデル化したリンクを XLSX と XLSB に出力 |
-| 印刷設定 / 改ページ | XLSX は型付き。XLSB から読み込んだ末尾は不透明 | 対象外 | XLSX は対応。XLSB のモデル化した変更は保留して報告し、互換性のある保持済み末尾はそのまま出力する場合があります |
+| 印刷設定 / 改ページ | XLSX は型付き。XLSB から読み込んだ末尾は不透明 | 対象外 | XLSX は対応。XLSB はモデルの設定を書き出し、読み込んだファイルの設定は保存されていたとおりに保つ |
 | 図形参照 | 描画オブジェクトを列挙でき、画像 / グラフの対応範囲に従う | 対象外 | 対応範囲に応じて保持。XLSB は画像 / グラフの規則に従う |
 | ピボットテーブル | レイアウト / 対応キャッシュ | `pivot.getLayout()` / `GETPIVOTDATA` で対応キャッシュを集計・取得。`cache.refresh()` でワークシートソースからキャッシュを作り直す | XLSX は対応。XLSB は変更のない互換性のある保持済みパーツを出力。対応パーツがない場合は保留して報告し、保持済みパーツに対応するモデルを変更した場合は保存が失敗 |
 | 画像 | XLSX と XLSB で画像バイトとアンカーを読み取り・編集 | 対象外 | XLSX と XLSB で対応 |
-| スレッドコメント | XLSX ではモデル化 | 対象外 | XLSX は対応。XLSB では省略して報告 |
+| ノートとスレッドコメント | XLSX と XLSB でモデル化 | 対象外 | XLSX と XLSB で対応 |
 | グラフ | 型付きの構造と系列データを読み取り、XLSX と XLSB で作成・編集も可能 | 系列をセル値に対して解決。描画はしない | XLSX と XLSB でキャッシュを更新 |
 | 図形 / グループ | 描画オブジェクトを列挙でき、対応するパーツを保持 | 描画しない | 対応するパーツを保持。描画はしない |
 | フォームコントロール | そのまま保持 | 対象外 | 対応 |

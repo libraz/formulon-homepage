@@ -140,6 +140,8 @@ Some calls kept their name and changed what they do. The ones most programs meet
 - A field placed on a pivot axis lists its items at once, and `addFieldItem` throws `AlreadyExists` for an item it lists; hide one with `updateFieldItem(field, item, { visible: false })`, and set a custom order with `clearFieldItems(field)` followed by `addFieldItem` in that order.
 - A JavaScript `Date` written to a General cell takes the built-in short date (id 14, `m/d/yy` under en-US) at local midnight and the date and time (id 22) otherwise; a Python `date` takes 14, a `datetime` 22 and a `time` `h:mm:ss` (21).
 - A drawing loaded from `.xlsb` is editable like one from `.xlsx`, and creating or renaming a table refuses the names and ranges Excel refuses.
+- `LEN`, `MID`, `FIND`, `SEARCH` and `REPLACE` count a character outside the Basic Multilingual Plane, such as an emoji, as one position on every profile unless the workbook declares [Compatibility Version](/workbook/recalculation#compatibility-version) 1. Windows profiles, the default `win-365-en_US` included, used to count it as two.
+- A save renumbers cell format indices the way Excel does: identical formats collapse into one and unused ones are dropped, so a workbook saved and reopened can report different `getCellXfIndex` values for the same cells. The formats they resolve to are unchanged ([Cell formats in a saved file](/workbook/file-formats#cell-formats-in-a-saved-file)).
 
 The complete list is under [Behaviour changes under an unchanged name](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#behaviour-changes-under-an-unchanged-name).
 
@@ -168,6 +170,9 @@ A C caller recompiles. Every record starts with `uint32_t struct_size`, set by `
 ## What was added
 
 - `Sheet.insertCells(range, shift)` and `deleteCells(range, shift)` (Python `insert_cells`, `delete_cells`; C `fm_sheet_insert_cells`, `fm_sheet_delete_cells`) move the cells of a band with a `CellShift`: `Down` or `Right` insert, `Up` or `Left` delete. A whole-row or whole-column range behaves as `insertRows` or `insertColumns`. A shift that does not fit the call, or that cuts into a table, legacy array block, data table or PivotTable, is `InvalidArgument` or `PreconditionFailed` and leaves the workbook unchanged.
+- `ws.listCircularReferences()` and `ws.isCellStale(row, col)` (Python `list_circular_references`, `is_cell_stale`; C `fm_sheet_get_circular_reference_count` / `_at`, `fm_sheet_is_cell_stale`) list the cells of an unresolved cycle and tell whether a formula cell holds an outdated value under manual calculation ([Recalculation](/workbook/recalculation#circular-references)).
+- `wb.getCompatibilityVersion()` / `setCompatibilityVersion(version)` (Python `get_compatibility_version`, `set_compatibility_version`; C `fm_workbook_get_compatibility_version`, `fm_workbook_set_compatibility_version`) read and set Excel's Compatibility Version, saved in `.xlsx` and `.xlsb`.
+- `.xlsb` saves write print settings, AutoFilters, notes and threaded comments, and custom table styles from the workbook ([File formats](/workbook/file-formats#xlsb)).
 - `getValues(range)` returns a dense grid with `Blank` for empty cells, and `setValues(a1, values)` writes one. `hasDirtyCells()` (Python `has_dirty_cells()`) reports edits made since the last full `recalc`.
 - A table, pivot, conditional-format rule, validation or protected range is addressed by position or by key (`removeTable('Sales')`, `removePivot('Pivot1')`).
 - `Pivot.getSpill()` (Python `get_spill`; C `fm_sheet_get_pivot_spill`) reads the range a pivot report covers, or needs when blocked, and `Sheet.getSpill` reports it at the report's anchor.

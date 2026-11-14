@@ -15,7 +15,7 @@ Read means Formulon can parse the structure. Write means it can emit it. Preserv
 | `.xlsx` read | Implemented for workbook, sheets, cells, styles, shared strings, relationships, tables, names, comments, threaded comments and people, hyperlinks, merges, typed AutoFilters, validations, conditional formatting, pivot structures, drawing objects, pictures, shapes, sparkline groups, table slicers, protected ranges, What-If data tables, and custom table styles |
 | `.xlsx` write | Writes the modeled workbook features listed above, including typed AutoFilter, picture, shape and chart edits, and preserves package parts where supported; verify business-critical structures in the emitted package |
 | Data-validation evaluation | `ws.validateValue()` checks an explicit proposed value and `ws.getInvalidCells()` checks stored cell values; neither mutates cells or enforces later edits |
-| `.xlsb` read/write | Models/emits styles (including gradient fills and dxf font effects), row/column layout, merges, `date1904`, calculation settings, workbook properties, every workbook window and its sheet views, frozen and split panes, dynamic-array metadata, supported tokenized formulas, conditional formatting (including custom icon sets), data validation, tables with calculated columns, totals and structured references, sparkline groups, What-If data tables, protected ranges, and sheet/workbook protection metadata. AutoFilters loaded from XLSB remain opaque worksheet tails; typed edits are deferred and reported. Pictures, charts, and shapes are written as a sheet drawing. Classic notes and threaded comments are omitted on XLSB save and reported; see the [XLSB boundaries](/workbook/file-formats#xlsb). |
+| `.xlsb` read/write | Models/emits styles (including gradient fills and dxf font effects), row/column layout, merges, `date1904`, calculation settings, workbook properties, every workbook window and its sheet views, frozen and split panes, dynamic-array metadata, supported tokenized formulas, conditional formatting (including custom icon sets), data validation, tables with calculated columns, totals and structured references, sparkline groups, What-If data tables, protected ranges, sheet/workbook protection metadata, sheet AutoFilters and sort state, print options, margins, page setup, header/footer and manual breaks, notes and threaded comments, and custom table and PivotTable styles. Pictures, charts, and shapes are written as a sheet drawing. What stays deferred is listed under [Preservation rule](#preservation-rule) and the [XLSB boundaries](/workbook/file-formats#xlsb). |
 | `.xlsm` macro bytes | Preserve, never execute |
 | Legacy `.xls` | Out of scope |
 | Password-protected packages | Not decrypted. An encrypted workbook and a legacy `.xls` are both OLE compound files, and loading either fails with `StatusCode.IoZipEncrypted`; decrypt or convert to `.xlsx` first |
@@ -29,7 +29,7 @@ Read means Formulon can parse the structure. Write means it can emit it. Preserv
   :layers="[
   { title: 'Support by format', nodes: [
     { label: '.xlsx', note: 'Modeled + preserved parts' },
-    { label: '.xlsb', note: 'Notes omitted' },
+    { label: '.xlsb', note: 'Modeled; some parts deferred' },
     { label: '.xlsm', note: 'Macro bytes kept, not run' },
     { label: '.xls', note: 'Out of scope' }
   ] }
@@ -50,9 +50,19 @@ Loading caps how much a package may expand, so a crafted file fails with a throw
 | Load budget of one worksheet, `.xlsx` and `.xlsb` alike | 256 MiB, charged 90 bytes per stored cell (about 2.98 million cells), 112 bytes per row and 16 bytes per run of formatted blanks | `StatusCode.SecurityResourceLimit` |
 | Record slots in one pivot cache (records times cache fields) | 33,554,432 (2^25) | `StatusCode.SecurityResourceLimit` |
 
-## Preservation rule
+## Preservation rule {#preservation-rule}
 
-For XLSX, Formulon semantically owns the typed AutoFilter, picture, and chart operations described above. [Charts](/workbook/charts) support typed reading, creation, editing, and series-data resolution in XLSX; charts loaded from XLSB are editable the same way. Shapes and groups are listed and editable as records; rendering belongs to another tool. For XLSB, an AutoFilter read from the package stays opaque and typed edits are deferred. Classic notes and threaded comments are omitted on XLSB save, and a drawing that also holds slicer frames, SmartArt, or other non-chart graphic frames is not linked and counts once per sheet. Page setup, margins, print options, header/footer, and manual breaks of a workbook that did not come from XLSB are also deferred, as are table slicers from an `.xlsx` source, security descriptors of protected ranges, `workbookPr` `dateCompatibility` and `allowRefreshQuery`, custom table and PivotTable styles, sparkline groups whose references cannot be encoded, and PivotTables from an `.xlsx` source; see [File formats](/workbook/file-formats#xlsb). `wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` expose these deferred features through `deferredFeatureCount` / `deferred_feature_count`. Table slicers loaded from an `.xlsb` file survive an `.xlsb` resave. Other features that Formulon does not semantically own are preserved as package structure where practical, so another tool can continue to own authoring or rendering.
+For XLSX, Formulon semantically owns the typed AutoFilter, picture, and chart operations described above. [Charts](/workbook/charts) support typed reading, creation, editing, and series-data resolution in XLSX; charts loaded from XLSB are editable the same way. Shapes and groups are listed and editable as records; rendering belongs to another tool. For XLSB, the writer defers:
+
+- a drawing that also holds slicer frames, SmartArt, or other non-chart graphic frames, which is not linked and counts once per sheet;
+- `<sheetPr>` settings beyond fit-to-page and the outline settings, and a printer-settings part;
+- an AutoFilter date-group criterion in the rich-data form, and a top-ten or dynamic criterion without the bounds Excel computed when it last applied the filter;
+- a note without a revision id on the third sheet or later;
+- a custom style usable by both tables and PivotTables;
+- table slicers and PivotTables from an `.xlsx` source;
+- security descriptors of protected ranges, and sparkline groups whose references cannot be encoded.
+
+`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` count these through `deferredFeatureCount` / `deferred_feature_count`; see [File formats](/workbook/file-formats#xlsb). Workbook settings that Excel itself drops from an `.xlsb` save, such as `workbookPr` `dateCompatibility` and `allowRefreshQuery`, are left out without a report. Table slicers loaded from an `.xlsb` file survive an `.xlsb` resave. Other features that Formulon does not semantically own are preserved as package structure where practical, so another tool can continue to own authoring or rendering.
 
 ## Calculation rule
 
