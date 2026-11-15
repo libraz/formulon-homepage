@@ -159,11 +159,11 @@ Every field is optional, so `ribbon()` and `mountToolbar(host, instance)` use th
 | --- | --- |
 | `activeTab`, `displayMode`, `formulaBarVisible`, `backstageOpen` | The ribbon's current state. |
 | `update(patch)` | Apply any of `activeTab`, `displayMode`, `formulaBarVisible`, and `backstageOpen`. A tab that is not rendered is ignored. |
-| `execute(commandId)` | Run a ribbon command on the current selection through the same path as a click. Throws `policy-denied` when the interaction policy refuses it. |
+| `execute(commandId)` | Run a ribbon command or a dropdown menu item on the current selection through the same path as a click. Throws `policy-denied` when the interaction policy refuses it. |
 | `focusActiveTab()` | Focus the active tab button, for F6-style landmark cycling. Returns whether focus moved. |
 | `on('change', listener)` | Receive the state after the active tab, display mode, formula bar toggle, or backstage changes. |
 
-A `Toolbar` adds `dispose()`, `disposed`, and `Symbol.dispose`. `instance.commands.execute(id)` runs the same commands without a ribbon mounted.
+A `Toolbar` adds `dispose()`, `disposed`, and `Symbol.dispose`. `instance.commands.execute(id)` runs the ribbon's button commands without a ribbon mounted. It takes a `CommandId`, the set of button-level commands generated from the ribbon model. An item of a dropdown menu, such as `mac.data.goalSeek` or `mac.data.dataTable`, is not a `CommandId` and runs through the toolbar's `execute()`.
 
 Selecting the File tab switches the active tab and reports `activeTab: 'file'` through `on('change')`; the host renders its own file menu or backstage from that. Users can also change the display mode by double-clicking the active tab or pressing `Ctrl+F1`. Arrow keys, `Home`, and `End` move between tabs.
 

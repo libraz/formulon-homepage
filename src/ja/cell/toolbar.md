@@ -159,11 +159,11 @@ const tab = ref<RibbonTab>('home')
 | --- | --- |
 | `activeTab`、`displayMode`、`formulaBarVisible`、`backstageOpen` | リボンの現在の状態。 |
 | `update(patch)` | `activeTab`、`displayMode`、`formulaBarVisible`、`backstageOpen` のいずれかを適用します。表示されていないタブは無視されます。 |
-| `execute(commandId)` | クリックと同じ経路で、リボンのコマンドを現在の選択範囲に対して実行します。操作ポリシーが拒否すると `policy-denied` を送出します。 |
+| `execute(commandId)` | クリックと同じ経路で、リボンのコマンドやドロップダウンメニューの項目を現在の選択範囲に対して実行します。操作ポリシーが拒否すると `policy-denied` を送出します。 |
 | `focusActiveTab()` | F6 などでのランドマーク移動のために、アクティブなタブのボタンにフォーカスを移します。フォーカスが移ったかどうかを返します。 |
 | `on('change', listener)` | アクティブタブ、表示モード、数式バーの切り替え、バックステージが変わった後の状態を受け取ります。 |
 
-`Toolbar` には、さらに `dispose()`、`disposed`、`Symbol.dispose` があります。リボンをマウントしていなくても、`instance.commands.execute(id)` で同じコマンドを実行できます。
+`Toolbar` には、さらに `dispose()`、`disposed`、`Symbol.dispose` があります。リボンをマウントしていなくても、`instance.commands.execute(id)` でリボンのボタンのコマンドを実行できます。受け取るのは `CommandId` で、リボンのモデルから生成されるボタン単位のコマンドの集合です。`mac.data.goalSeek` や `mac.data.dataTable` のようなドロップダウンメニューの項目は `CommandId` ではなく、ツールバーの `execute()` で実行します。
 
 ファイルタブを選ぶとアクティブタブが切り替わり、`on('change')` で `activeTab: 'file'` が通知されます。ホストはそれを受けて、独自のファイルメニューやバックステージを描画します。ユーザーは、アクティブなタブのダブルクリックや `Ctrl+F1` でも表示モードを変えられます。方向キー、`Home`、`End` でタブ間を移動します。
 
