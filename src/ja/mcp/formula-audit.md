@@ -69,7 +69,7 @@ description: 繰り返し数式の欠落、定数、外れ値、エラーを自�
 }
 ```
 
-上の空の `findings` 配列は外側の形式だけを示すための省略です。各検出項目には `type`、`direction`、`directions`、`sheet`、`sheetName`、0 始まりの `row` と `col`、A1 の `a1`、シート名付きの `ref`、現在の `value`、`count`、`considered`、`nearestSamples`、`confidence`、`issues` 配列、固定の `reviewNote` が入ります。数式の検出項目には `formula`、パターンの検出項目には `pattern` と、近隣に期待パターンがあれば `expectedPattern` も入ります。`nearestSamples.before` と `.after` には、最大 3 件の近隣の数式・定数・空白セルが A1 アドレス、値、取得できた数式とパターン付きで入ります。
+上の空の `findings` 配列は外側の形式だけを示すための省略です。各検出項目には `type`、`direction`、`directions`、`sheet`、`sheetName`、0 始まりの `row` と `col`、A1 の `a1`、シート名付きの `ref`、現在の `value`、`count`、`considered`、`nearestSamples`、`confidence`、`issues` 配列、固定の `reviewNote` が入ります。`formula_pattern_outlier` と `formula_error` の検出項目には `formula` とそのパターン `pattern` も入り、`formula_error` 以外の検出項目には近隣の期待パターン `expectedPattern` が入ります。`nearestSamples.before` と `.after` には、最大 3 件の近隣の数式・定数・空白セルが A1 アドレス、値、取得できた数式とパターン付きで入ります。
 
 `confidence` は支持した近隣セルの割合を小数第 2 位に丸め、最大 `0.99` に制限した値です。数式エラーは `1` です。`unsupportedFormulaCells` は、エンジンがパターン比較用の R1C1 形式へ変換できなかった数式の件数です。これらはパターン比較の対象外になり、`warnings` に理由が示されます。`complete: true` は選択範囲を走査したことを表し、全数式を比較できたことや全検出結果を返したことを保証しません。`unsupportedFormulaCells` と `findingsTruncated` も確認してください。`findingsTruncated` は `maxFindings` を超える検出項目グループがあったことを示し、`findingCount` には検出したグループの総数が残ります。
 

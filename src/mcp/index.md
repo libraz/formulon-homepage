@@ -24,9 +24,9 @@ MCP (Model Context Protocol) is the protocol an AI client such as Claude Code us
 | [Formula audit](/mcp/formula-audit) | Finding missing formulas, constants, outliers, and formula errors in a repeated calculation region |
 | [Tables and pivots](/mcp/tables-pivots) | Creating native worksheet Tables and PivotTables from a bounded source range |
 | [Conditional formats and validation](/mcp/conditional-formats-validation) | Highlighting cells by value or formula, adding dropdowns and input limits, and checking which cells match |
-| [Advanced API](/mcp/advanced) | Discovering the installed `Workbook` API before making an allowlisted low-level call |
+| [Advanced API](/mcp/advanced) | Discovering the installed engine API before making a low-level call |
 | [Tools](/mcp/tools) | The complete reference for all registered tools, with inputs, defaults, limits, and response shapes |
-| [Security model](/mcp/security) | Session isolation, path handling, and the low-level allowlist |
+| [Security model](/mcp/security) | Session isolation, path handling, and the reachable low-level API |
 
 ## Typical requests
 
@@ -62,14 +62,14 @@ The server loads `.xlsx` and `.xlsb` paths, or creates a workbook when no input 
 
 Sheet references accept a zero-based sheet index or an exact sheet name. Cell and range coordinates are zero-based when sent as numeric `row` and `col` values. A1 addresses such as `Summary!B2` are easier to read and are accepted by the high-level cell tools. Range readers and preview tools require a bounded rectangular range on one sheet; whole-column, whole-row, and 3-D references are rejected by the MCP A1 parser, except that styling (`formulon_style_range` and the `style` operation of `formulon_apply_layout`) takes whole columns and rows.
 
-The tool surface has a high-level path for common work and an advanced path for the installed `Workbook` API. High-level calls validate their input, return domain-shaped JSON, and keep session bookkeeping. `formulon_workbook_call` is limited to an explicit allowlist and should be used after `formulon_workbook_api` has returned the installed signature and declarations.
+The tool surface has a high-level path for common work and an advanced path for the installed `Workbook` API. High-level calls validate their input, return domain-shaped JSON, and keep session bookkeeping. `formulon_workbook_call` reaches only the methods the installed engine declares, on the handle each belongs to, and should be used after `formulon_workbook_api` has returned the installed signature, target, and declarations.
 
 ## Files and saves
 
 Paths are resolved relative to the MCP server process's working directory. Give every save an explicit `outputPath`, and choose the extension deliberately:
 
 - `.xlsx` is the preferred output for authored Tables, PivotTables, comments, print settings, and other rich workbook features.
-- `.xlsb` selects the binary writer. The response reports features that were deferred, downgraded, or dropped.
+- `.xlsb` selects the binary writer. The response reports features that were deferred, downgraded, or dropped: a PivotTable built in the session and the custom views of a workbook opened from `.xlsx` are left out, while tables, print settings, notes, and AutoFilter are kept. A data bar whose minimum or maximum is a formula cannot be written to `.xlsb`; the save fails with `IoFeatureNotWritable` and writes nothing.
 - `bytes` in a save response is a byte count, not file content.
 
 Opening a file reports `session.loadLosses` when the reader could not decode part of it. Saving reports `losses` when the writer could not carry something forward. Inspect both before describing a round trip as lossless. A lossy save leaves the session marked dirty.
@@ -77,7 +77,7 @@ Opening a file reports `session.loadLosses` when the reader could not decode par
 ## Boundaries
 
 - The server is a tool endpoint. For an interactive spreadsheet interface, use [formulon-cell](/cell/).
-- It does not execute arbitrary JavaScript or arbitrary `Workbook` methods. Low-level methods must be in the server allowlist.
+- It does not execute arbitrary JavaScript. Low-level calls reach only methods that `formulon_workbook_api` lists; saving, lifecycle, callback, and raw-byte methods are withheld.
 - A successful mutation does not prove that the workbook's business rules are correct. Formula audits report review candidates; they do not repair formulas or prove a calculation.
 - A preview is a server-rendered approximation. It reports geometry, formulas, fonts, page breaks, and warnings, but Excel may render a different font or feature that the preview renderer does not implement.
 

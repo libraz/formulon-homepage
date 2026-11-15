@@ -12,7 +12,7 @@ A prompt that names the source or asks for a new workbook, the range, the condit
 
 ## Worked example
 
-This example creates a new workbook with `Sheet1`, then adds amounts in `B2:B5` and statuses in `C2:C5`. Choosing `win-365-en_US` makes the first sheet name predictable. Both object tools use zero-based numbers, so `B2:B5` is rows 1 to 4 of column 1.
+This example creates a new workbook with `Sheet1`, then adds amounts in `B2:B5` and statuses in `C2:C5`. Choosing `win-365-en_US` makes the first sheet name predictable. Both object tools take ranges as A1 text such as `B2:B5`; a zero-based rectangle `{ "firstRow": 1, "firstCol": 1, "lastRow": 4, "lastCol": 1 }` is accepted in its place.
 
 Call `formulon_open_workbook` to create a session, then call `formulon_set_range` to write the header and four records:
 
@@ -39,46 +39,30 @@ Call `formulon_open_workbook` to create a session, then call `formulon_set_range
 
 The first call omits `path`, so it creates a new workbook. `formulon_set_range` writes the rectangle; its default recalculates the workbook.
 
-### 1. Register the style
+### 1. Add the rule
 
-A rule such as "greater than 1000" applies a differential format (a *dxf*): only the properties the rule changes, such as fill and font color. Neither high-level tool creates one, so register it through `formulon_workbook_call` with the allowlisted `addDxf` method:
-
-```json
-{
-  "sessionId": "sales",
-  "method": "addDxf",
-  "args": [
-    {
-      "font": { "colorArgb": 4288413702 },
-      "fill": { "pattern": 1, "fgArgb": 4294952910, "bgArgb": 4294952910 }
-    }
-  ]
-}
-```
-
-Colors are ARGB integers in decimal: `4294952910` is `0xFFFFC7CE` (light red) and `4288413702` is `0xFF9C0006` (dark red). `pattern: 1` is a solid fill. The response carries the style's position in `result.index`; pass that value as `dxfId` in the next call. It is `0` for this new workbook, which has no differential formats yet. In an existing workbook, use the returned index instead of assuming `0`. Adding an identical record again returns the existing index instead of a new one.
-
-### 2. Add the rule
-
-`formulon_conditional_format_operation` with `operation: "add"`:
+A rule such as "greater than 1000" applies a differential format: only the properties the rule changes, such as fill and font color. The rule carries it as `format`, and the engine registers it as a *dxf* in the workbook. `formulon_conditional_format_operation` with `operation: "add"`:
 
 ```json
 {
   "sessionId": "sales",
   "operation": "add",
   "rule": {
-    "sqref": [{ "firstRow": 1, "firstCol": 1, "lastRow": 4, "lastCol": 1 }],
-    "type": 1,
-    "op": 5,
+    "ranges": "B2:B5",
+    "type": "CellIs",
+    "operator": "GreaterThan",
     "formula1": "1000",
-    "dxfId": 0
+    "format": {
+      "font": { "color": "#9C0006" },
+      "fill": { "pattern": 1, "foreground": "#FFC7CE", "background": "#FFC7CE" }
+    }
   }
 }
 ```
 
-`type: 1` is a cell-value rule and `op: 5` is greater than. The response's `result.index` is the rule's position in the sheet's rule list. A rule without `dxfId` is accepted and still matches, but it changes nothing on screen.
+`type: "CellIs"` is a cell-value rule and `operator: "GreaterThan"` compares it with `formula1`. Colors are `"#RRGGBB"` strings (`#FFC7CE` is light red, `#9C0006` dark red). `pattern: 1` is a solid fill. The response's `result` is the rule's id, a brace-wrapped GUID such as `{00000000-000E-0000-0000-000001000000}`. A rule without `format` or `dxfIndex` is accepted and still matches, but it changes nothing on screen.
 
-### 3. Add the dropdown
+### 2. Add the dropdown
 
 `formulon_validation_operation` with `operation: "add"`:
 
@@ -87,20 +71,18 @@ Colors are ARGB integers in decimal: `4294952910` is `0xFFFFC7CE` (light red) an
   "sessionId": "sales",
   "operation": "add",
   "validation": {
-    "ranges": [{ "firstRow": 1, "firstCol": 2, "lastRow": 20, "lastCol": 2 }],
-    "type": 3,
+    "ranges": "C2:C21",
+    "type": "List",
     "formula1": "\"Draft,Approved,Paid\"",
-    "allowBlank": true,
-    "showErrorMessage": true,
     "errorTitle": "Unknown status",
     "errorMessage": "Pick Draft, Approved, or Paid."
   }
 }
 ```
 
-A literal list keeps Excel's double quotes inside the string. Omitted booleans are `false`, so `allowBlank` and `showErrorMessage` have to be stated; `showDropDown` is the one field that defaults to `true`.
+A literal list keeps Excel's double quotes inside the string. `allowBlank`, `showInputMessage`, `showErrorMessage`, and `showInCellDropdown` default to `true`, so this rule accepts empty cells, shows the arrow, and shows the error box. The response's `result` is the new rule's id.
 
-### 4. Check and save
+### 3. Check and save
 
 Evaluate the range to see which cells the rules hit, then save with `formulon_save_session` and an explicit `.xlsx` `outputPath`. Both steps are described below.
 
@@ -108,85 +90,138 @@ Evaluate the range to see which cells the rules hit, then save with `formulon_sa
 
 ### Rule types
 
-`rule.type` is a number, and each type reads its own fields:
+`rule.type` is a `CfRuleType` member name, and each type reads its own fields:
 
 | `type` | Rule | Fields it reads |
 | --- | --- | --- |
-| 0 | Formula is true | `formula1` |
-| 1 | Cell value compares | `op`, `formula1`, and `formula2` for between / not between |
-| 2 | Color scale | `colorScale` |
-| 3 | Data bar | `dataBar` |
-| 4 | Icon set | `iconSet` |
-| 5 | Top / bottom N | `rank`, `percent`, `bottom` |
-| 6 | Above / below average | `aboveAverage`, `equalAverage`, `stdDev` |
-| 7, 8 | Contains / does not contain text | `text` |
-| 9, 10 | Begins / ends with | `text` |
-| 11, 12 | Blank / not blank | none |
-| 13, 14 | Error / no error | none |
-| 15 | Date period | `timePeriod` |
-| 16, 17 | Duplicate / unique values | none |
+| `Expression` | Formula is true | `formula1` |
+| `CellIs` | Cell value compares | `operator`, `formula1`, and `formula2` for `Between` / `NotBetween` |
+| `ColorScale` | Color scale | `colorScale` |
+| `DataBar` | Data bar | `dataBar` |
+| `IconSet` | Icon set | `iconSet` |
+| `Top10` | Top / bottom N | `rank`, `percent`, `bottom` |
+| `AboveAverage` | Above / below average | `aboveAverage`, `equalAverage`, `stdDev` |
+| `ContainsText`, `NotContainsText` | Contains / does not contain text | `text` |
+| `BeginsWith`, `EndsWith` | Begins / ends with | `text` |
+| `ContainsBlanks`, `NotContainsBlanks` | Blank / not blank | none |
+| `ContainsErrors`, `NotContainsErrors` | Error / no error | none |
+| `TimePeriod` | Date period | `timePeriod` |
+| `DuplicateValues`, `UniqueValues` | Duplicate / unique values | none |
 
-The cell-value `op` is 0 less than, 1 less than or equal, 2 equal, 3 not equal, 4 greater than or equal, 5 greater than, 6 between, 7 not between. This numbering differs from the data-validation `op` below. `timePeriod` is 0 today, 1 yesterday, 2 tomorrow, 3 last 7 days, 4 this week, 5 last week, 6 next week, 7 this month, 8 last month, 9 next month.
+The `CellIs` `operator` is `LessThan`, `LessThanOrEqual`, `Equal`, `NotEqual`, `GreaterThanOrEqual`, `GreaterThan`, `Between`, or `NotBetween`; the data-validation `operator` below takes the same members. `timePeriod` is `Today`, `Yesterday`, `Tomorrow`, `Last7Days`, `ThisWeek`, `LastWeek`, `NextWeek`, `ThisMonth`, `LastMonth`, or `NextMonth`. A name outside the list is refused with `InvalidArgument: rule.type must be one of Expression, CellIs, ...`, and a `null` `operator` or `timePeriod` counts as omitted.
 
-Every rule needs `sqref`, one or more inclusive ranges. Formulas are written without the leading `=`. Relative references in a formula are read from the top-left cell of the bounding box of all `sqref` ranges, as in Excel, so a rule on `A2:D5` that shades every row whose status is Draft uses `$C2`:
+Every rule needs `ranges`: A1 text (`"A2:D5"`), a list of A1 ranges and `{firstRow, firstCol, lastRow, lastCol}` rectangles, or a mix of both. Several areas go in a list, as `["A1:A2", "C1:C2"]`; one string with spaces between areas is refused. Formulas may be written with or without the leading `=`. Relative references in a formula are read from the top-left cell of the bounding box of all `ranges`, as in Excel, so a rule on `A2:D5` that shades every row whose status is Draft uses `$C2`:
 
 ```json
 {
   "sessionId": "sales",
   "operation": "add",
   "rule": {
-    "sqref": [{ "firstRow": 1, "firstCol": 0, "lastRow": 4, "lastCol": 3 }],
-    "type": 0,
+    "ranges": "A2:D5",
+    "type": "Expression",
     "formula1": "$C2=\"Draft\"",
-    "dxfId": 0
+    "format": { "fill": { "foreground": "#FFEB9C" } }
   }
 }
 ```
 
-A formula that does not parse, or that starts with `==`, is rejected and nothing is added. Formulas read back without a leading `=`, both before and after a save and reload. Text, blank, error, and date-period rules added without `formula1` carry the formula Excel derives for them, so `formula1` reads back populated.
+A formula that does not parse, or that starts with `==`, is rejected and nothing is added. For `==` the server answers `ParserUnexpectedToken: Sheet.addCfRule formula cannot start with '==' (field=formula1) [parse 34 at 1-2, line 1 column 2]`, followed by the JSON item `{"code":"ParserUnexpectedToken","message":"Sheet.addCfRule formula cannot start with '=='","context":"field=formula1","parseError":{...}}`. Formulas read back with a leading `=`, both before and after a save and reload. Text, blank, error, and time-period rules added without `formula1` carry the formula Excel derives for them, so `formula1` reads back populated.
 
 ### Styles for formula and comparison rules
 
-Types 0, 1, and 5 to 17 show their result through `dxfId`. The `addDxf` record accepts these optional parts, each written only when present:
+Rules of type `Expression`, `CellIs`, `Top10`, `AboveAverage`, the text, blank, and error types, `TimePeriod`, `DuplicateValues`, and `UniqueValues` show their result through a differential format. Give it in one of two ways, never both:
 
-| Part | Common fields |
-| --- | --- |
-| `font` | `colorArgb`, `bold`, `italic`, `strike`, `underline`, `size`, `name` |
-| `fill` | `pattern` (1 solid), `fgArgb`, `bgArgb` |
-| `border` | `left`, `right`, `top`, `bottom`, each `{style, colorArgb}` |
-| `numFmt` | `numFmtId` and `formatCode` |
+- `format`: a cell-format patch written inside the rule, registered as a new dxf. Its groups are `numberFormat`, `font` (`color`, `bold`, `italic`, `strike`, `underline`, `sizePt`, `name`), `fill` (`pattern`, `foreground`, `background`), `border` (`left`, `right`, `top`, `bottom`, each `{style, color}`), `alignment`, and `protection`.
+- `dxfIndex`: the position of a dxf already in the workbook. Register one with the `addDxf` method on the `WorkbookOoxml` handle, which returns the index in `result`, so several rules can share one style:
 
-A `font` part without `size` leaves the cell's font size unchanged; state `size` only to set one. A fill-only style leaves the font untouched. `formulon_workbook_api` with `operation: "describe"` and `method: "addDxf"` returns the full record declaration, and `getDxf` with the index reads a registered style back.
+```json
+{
+  "sessionId": "sales",
+  "target": { "kind": "WorkbookOoxml" },
+  "method": "addDxf",
+  "args": [
+    {
+      "font": { "color": "#9C0006" },
+      "fill": { "pattern": 1, "foreground": "#FFC7CE", "background": "#FFC7CE" }
+    }
+  ]
+}
+```
+
+Adding an identical record again returns the existing index. In a workbook that already has differential formats, use the returned index instead of assuming `0`. A `dxfIndex` past the end of the list fails with `IndexOutOfRange: Sheet.addCfRule rule.dxfIndex 0 is out of range (0 items) (dxf_index=0 count=0)`. Giving `format` together with `dxfIndex` is refused. `getDxf` with the index and `listDxfs` read registered styles back, `setDxf` overwrites one, and `formulon_workbook_api` with `operation: "describe"` and `method: "addDxf"` returns the full record declaration. A dxf that no rule references is not saved.
 
 ### Color scales, data bars, and icon sets
 
-Types 2, 3, and 4 carry their own colors or icons and take no `dxfId`. The payload object matching the type is required. A two-color scale from white at the lowest value to green at the highest:
+`ColorScale`, `DataBar`, and `IconSet` carry their own colors or icons and take no `format`. The payload object matching the type is required. A two-color scale from white at the lowest value to green at the highest:
 
 ```json
 {
   "sessionId": "sales",
   "operation": "add",
   "rule": {
-    "sqref": [{ "firstRow": 1, "firstCol": 1, "lastRow": 4, "lastCol": 1 }],
-    "type": 2,
+    "ranges": "B2:B5",
+    "type": "ColorScale",
     "colorScale": {
-      "thresholds": [{ "type": 3 }, { "type": 4 }],
-      "colors": [
-        { "r": 255, "g": 255, "b": 255 },
-        { "r": 99, "g": 190, "b": 123 }
+      "thresholds": [{ "type": "Min" }, { "type": "Max" }],
+      "colors": ["#FFFFFF", "#63BE7B"]
+    }
+  }
+}
+```
+
+Threshold `type` is `Number`, `Percent`, `Percentile`, `Min`, `Max`, `Formula`, `AutoMin`, or `AutoMax`; number, percent, percentile, and formula thresholds put their value in `value` as a string. A color scale has two or three thresholds and the same number of colors. Colors are `"#RRGGBB"` or `"#AARRGGBB"` strings, or the `{kind, argb, theme, tint, indexed}` records a listing returns.
+
+A data bar takes `min`, `max`, and `fill`, plus optional `showValue`, `minLengthPct`, `maxLengthPct`, `gradient`, `negativeFill`, `border`, `negativeBorder`, `axisColor`, `axisPosition` (`Automatic`, `Middle`, or `None`), and `direction` (`Context`, `LeftToRight`, or `RightToLeft`):
+
+```json
+{
+  "sessionId": "sales",
+  "operation": "add",
+  "rule": {
+    "ranges": "B2:B5",
+    "type": "DataBar",
+    "dataBar": {
+      "min": { "type": "Min" },
+      "max": { "type": "Max" },
+      "fill": "#638EC6",
+      "axisPosition": "Middle",
+      "direction": "LeftToRight"
+    }
+  }
+}
+```
+
+An icon set takes `name` and one threshold fewer than its icon count: two for the three-icon sets, three for four icons, four for five. A wrong count fails with `InvalidArgument: Sheet.addCfRule rule icon set fields are invalid`. Optional fields are `reverse`, `showValue`, `percent`, `floor`, and `icons`:
+
+```json
+{
+  "sessionId": "sales",
+  "operation": "add",
+  "rule": {
+    "ranges": "B2:B5",
+    "type": "IconSet",
+    "iconSet": {
+      "name": "ThreeTrafficLights1",
+      "thresholds": [
+        { "type": "Percent", "value": "33" },
+        { "type": "Percent", "value": "67" }
       ]
     }
   }
 }
 ```
 
-Threshold `type` is 0 number, 1 percent, 2 percentile, 3 min, 4 max, 5 formula, 6 automatic min, 7 automatic max; number, percent, percentile, and formula thresholds put their value in `value` as a string. A color scale has two or three thresholds and the same number of colors. A data bar needs `min`, `max`, and `fill`. An icon set needs `name` (0 to 16) and exactly one threshold fewer than its icon count: two for the three-icon sets, three for four icons, four for five. Colors are `{r, g, b}` from 0 to 255, with `a` optional.
+`name` is `ThreeArrows`, `ThreeArrowsGray`, `ThreeFlags`, `ThreeTrafficLights1`, `ThreeTrafficLights2`, `ThreeSigns`, `ThreeSymbols`, `ThreeSymbols2`, `FourArrows`, `FourArrowsGray`, `FourRedToBlack`, `FourRating`, `FourTrafficLights`, `FiveArrows`, `FiveArrowsGray`, `FiveRating`, `FiveQuarters`, `ThreeStars`, `ThreeTriangles`, `FiveBoxes`, or `NoIcons`. A workbook saved as `.xlsb` cannot hold a data bar whose `min` or `max` is a `Formula` threshold; that save fails with `IoFeatureNotWritable`.
 
 ### Order, list, and removal
 
 Rules run in `priority` order, lowest first. An omitted `priority` places the new rule after the existing ones, and `stopIfTrue: true` stops lower-priority rules from applying to a cell that matched.
 
-`operation: "list"` returns every rule on the sheet in that order under `result.items`, with its `id`, `type`, `priority`, `sqref`, `dxfId`, and type fields. To remove one rule, pass its position in that list:
+`operation: "list"` returns every rule on the sheet in that order as the array in `result`. Each record has `id`, `type`, `priority`, `stopIfTrue`, `ranges` (rectangles), `dxfIndex` (`null` when the rule has no format), `formula1` and `formula2` (with a leading `=`), and the type fields, with `null` for every field the rule's type does not use. Enum fields are member names (`"type": "CellIs"`, `"operator": "GreaterThan"`, threshold `"type": "Percent"`, icon set `"name"`, data bar `"axisPosition"` and `"direction"`), the same names `add` takes, so a listed record can be passed back as the `rule` of an `add` call unchanged.
+
+The replay holds for each family on this page: expression, cell value, color scale, data bar, icon set, and time period rules were listed and added back, and the new listing matched the old one field for field except `id`. A replayed `id` that is already in use is replaced by a generated one, `priority` is kept as listed, and `dxfIndex` names a dxf in the same workbook. To replace a rule, remove it first.
+
+To remove one rule, pass its position in that list:
 
 ```json
 {
@@ -213,9 +248,22 @@ Positions shift after each add or remove, so list again before a second `removeA
 }
 ```
 
-`result.cells` lists only cells with at least one match. Each match has `kind` (0 dxf style, 1 color scale, 2 data bar, 3 icon set) and `priority`. A dxf match carries `dxfId`, with `dxfIdEngaged: 1` when the rule names a style; a color-scale match carries the resolved `color`; a data bar carries its bar length and colors; an icon set carries `iconSetName` and `iconIndex`.
+`result` is an array with one `{row, col, matches}` entry per cell that has at least one match; the rectangle is zero-based. Each match has `kind` (0 dxf style, 1 color scale, 2 data bar, 3 icon set) and `priority`. A dxf match carries `dxfIndex`, which is `null` when the rule has no format; a color-scale match carries the resolved `color`; a data-bar match carries `bar` with `lengthPct`, `axisPositionPct`, `isNegative`, `fill`, `border`, `gradient`, and `direction`; an icon-set match carries `icon` with `iconSet` and `iconIndex`.
 
-Date-period rules depend on today's date, and the evaluation uses the date given in `todaySerial`, an Excel date serial in the workbook's date system. Without `todaySerial`, no date-period rule matches. `0` is a valid serial, not a way to disable date-period rules. Its calendar date depends on whether the workbook uses the 1900 or 1904 date system. For a workbook using the 1900 system, 2026-10-13 is serial `46308`:
+Time-period rules depend on today's date. The evaluation uses the date given in `todaySerial`, an Excel date serial in the workbook's date system. Without `todaySerial` it uses the workbook's pinned clock when one is set, else the current date. `0` is a valid serial, not a way to disable time-period rules. Its calendar date depends on whether the workbook uses the 1900 or 1904 date system. This rule shades dates in the current month; for a workbook using the 1900 system, 2026-10-13 is serial `46308`:
+
+```json
+{
+  "sessionId": "sales",
+  "operation": "add",
+  "rule": {
+    "ranges": "D2:D5",
+    "type": "TimePeriod",
+    "timePeriod": "ThisMonth",
+    "format": { "fill": { "foreground": "#FFEB9C" } }
+  }
+}
+```
 
 ```json
 {
@@ -233,24 +281,24 @@ Date-period rules depend on today's date, and the evaluation uses the date given
 
 ## Data validation {#data-validation}
 
-`validation.type` chooses what a cell may hold, and `op` with `formula1` and `formula2` sets the bounds:
+`validation.type` is a `ValidationType` member name that chooses what a cell may hold, and `operator` with `formula1` and `formula2` sets the bounds:
 
 | `type` | Allows | Bounds |
 | --- | --- | --- |
-| 0 | Anything | none |
-| 1 | Whole numbers | `op`, `formula1`, `formula2` |
-| 2 | Decimals | `op`, `formula1`, `formula2` |
-| 3 | A value from a list | `formula1` |
-| 4 | Dates | `op`, `formula1`, `formula2` |
-| 5 | Times | `op`, `formula1`, `formula2` |
-| 6 | Text of a given length | `op`, `formula1`, `formula2` |
-| 7 | Values for which a formula is true | `formula1` |
+| `None` | Anything | none |
+| `Whole` | Whole numbers | `operator`, `formula1`, `formula2` |
+| `Decimal` | Decimals | `operator`, `formula1`, `formula2` |
+| `List` | A value from a list | `formula1` |
+| `Date` | Dates | `operator`, `formula1`, `formula2` |
+| `Time` | Times | `operator`, `formula1`, `formula2` |
+| `TextLength` | Text of a given length | `operator`, `formula1`, `formula2` |
+| `Custom` | Values for which a formula is true | `formula1` |
 
-The validation `op` is 0 between, 1 not between, 2 equal, 3 not equal, 4 greater than, 5 less than, 6 greater than or equal, 7 less than or equal. `formula2` is the upper bound for between and not between. When `op` is omitted it is 0, between.
+`operator` is `Between`, `NotBetween`, `Equal`, `NotEqual`, `LessThan`, `LessThanOrEqual`, `GreaterThan`, or `GreaterThanOrEqual`. `formula2` is the upper bound for `Between` and `NotBetween`. When `operator` is omitted it is `Between`. A `type` or `operator` outside the lists is refused, for example `InvalidArgument: validation.type must be one of None, Whole, Decimal, List, Date, Time, TextLength, Custom`. `ranges` follows the same rules as for conditional formats, except that it must not name a sheet: `Sheet1!I9` fails with `InvalidArgument: Sheet.addValidation validation.ranges[0] must not name a sheet (address=Sheet1!I9)`; the `sheet` argument picks the sheet.
 
 ### Dropdown list
 
-`formula1` is either a quoted literal list, as in the worked example, or a reference to cells that hold the choices, such as `"$H$2:$H$5"`. Set `showDropDown: false` to keep the list check without showing the in-cell arrow.
+`formula1` is either a quoted literal list, as in the worked example, or a reference to cells that hold the choices, such as `"$H$2:$H$5"`. Set `showInCellDropdown: false` to keep the list check without showing the in-cell arrow.
 
 ### Number range
 
@@ -261,34 +309,29 @@ Amounts from 0 to 2,000, with an input prompt shown when the cell is selected:
   "sessionId": "sales",
   "operation": "add",
   "validation": {
-    "ranges": [{ "firstRow": 1, "firstCol": 1, "lastRow": 20, "lastCol": 1 }],
-    "type": 2,
-    "op": 0,
+    "ranges": "B2:B21",
+    "type": "Decimal",
+    "operator": "Between",
     "formula1": "0",
     "formula2": "2000",
-    "allowBlank": true,
-    "showInputMessage": true,
     "promptTitle": "Amount",
-    "promptMessage": "Enter 0 to 2000.",
-    "showErrorMessage": true
+    "promptMessage": "Enter 0 to 2000."
   }
 }
 ```
 
 ### Custom formula
 
-A custom rule accepts the entry when the formula is true. Relative references follow the top-left cell of the bounding box of all ranges, and the formula has no leading `=`. This one keeps region names in `A2:A21` unique:
+A `Custom` rule accepts the entry when the formula is true. Relative references follow the top-left cell of the bounding box of all ranges, and the leading `=` is optional. This one keeps region names in `A2:A21` unique:
 
 ```json
 {
   "sessionId": "sales",
   "operation": "add",
   "validation": {
-    "ranges": [{ "firstRow": 1, "firstCol": 0, "lastRow": 20, "lastCol": 0 }],
-    "type": 7,
+    "ranges": "A2:A21",
+    "type": "Custom",
     "formula1": "COUNTIF($A$2:$A$21,A2)=1",
-    "allowBlank": true,
-    "showErrorMessage": true,
     "errorMessage": "Each region appears once."
   }
 }
@@ -296,23 +339,24 @@ A custom rule accepts the entry when the formula is true. Relative references fo
 
 ### Messages
 
-`errorStyle` decides what Excel does with a rejected entry: 0 stops it (the default), 1 warns, 2 informs. The error box appears only with `showErrorMessage: true`, and the input prompt only with `showInputMessage: true`; `errorTitle`, `errorMessage`, `promptTitle`, and `promptMessage` fill them in.
+`errorStyle` decides what Excel does with a rejected entry: `Stop` (the default), `Warning`, or `Information`. `allowBlank`, `showInputMessage`, and `showErrorMessage` default to `true`; set one to `false` to turn it off, for example `allowBlank: false` to reject empty entries. `errorTitle`, `errorMessage`, `promptTitle`, and `promptMessage` fill in the error box and the input prompt.
 
 ### List, remove, and check existing values
 
-`operation: "list"` returns the sheet's rules under `result.items`, each with every field filled in. `removeAt` takes a position from that list, and `clear` removes all of them. A successful `add` returns a plain status, not an index, so list the rules when a position is needed.
+`operation: "list"` returns the sheet's rules as the array in `result`, each with every field filled in: `id`, `ranges` (rectangles), `type`, `operator`, `errorStyle`, the four booleans, `formula1` and `formula2` (with a leading `=`, or `null`), and the four message texts (`null` when unset). Enum fields are member names, so a listed record can be passed back as the `validation` of an `add` call unchanged. Validations of each kind on this page (list, decimal, custom, and whole with `Warning`) were listed and added back with an identical listing apart from `id`; the `id` of an added record is ignored and a new one is assigned. A successful `add` returns that id as `result`, a string such as `"1"`. `removeAt` takes a position from the list, and `clear` removes all of them.
 
-Adding a rule does not change cells that already hold values. To find values that break a rule, call `listInvalidCells` through `formulon_workbook_call` with the sheet index:
+Adding a rule does not change cells that already hold values. To find values that break a rule, call `getInvalidCells` on the sheet through `formulon_workbook_call`:
 
 ```json
 {
   "sessionId": "sales",
-  "method": "listInvalidCells",
-  "args": [0]
+  "target": { "kind": "Sheet", "sheet": 0 },
+  "method": "getInvalidCells",
+  "args": []
 }
 ```
 
-The result lists each failing cell with its row, column, and value, a page at a time; pass `result.nextCursor` as the second argument while it is not `null`. The call is read-only and leaves the session clean.
+`result` is `{cells, nextCursor}`. Each cell has `row`, `col`, `value`, `formula`, and `kind`. Pass `{ "limit": 100, "cursor": <nextCursor> }` as the argument for the next page while `nextCursor` is not `null`; the cursor is an opaque number from the previous page. The call is read-only and leaves the session as it was.
 
 Data validation rules are workbook metadata. Excel applies them when a user edits the file, but `formulon_set_cells` and `formulon_set_range` do not reject values that violate a rule. After adding the list rule to column C, for example, this write succeeds even though `Archived` is not one of its choices:
 
@@ -323,17 +367,18 @@ Data validation rules are workbook metadata. Excel applies them when a user edit
 }
 ```
 
-Run `listInvalidCells` after the write to find the violation. To reject a proposed value before writing it, call the allowlisted `validateValue` method through `formulon_workbook_call`. For the proposed `Archived` at `C3` (sheet 0, row 2, column 2), pass a text `Value`:
+Run `getInvalidCells` after the write to find the violation. To check a proposed value before writing it, call `validateValue` on the sheet through `formulon_workbook_call` with the row, the column, and the value, here `Archived` at `C3` (row 2, column 2):
 
 ```json
 {
   "sessionId": "sales",
+  "target": { "kind": "Sheet", "sheet": 0 },
   "method": "validateValue",
-  "args": [0, 2, 2, { "kind": 3, "number": 0, "boolean": 0, "text": "Archived", "errorCode": 0 }]
+  "args": [2, 2, "Archived"]
 }
 ```
 
-The result's `valid` field is `false`; the check does not write the value. `formulon_set_cells` and `formulon_set_range` do not perform this check themselves.
+`result` is `{valid, ruleId, errorStyle}`: here `{"valid":false,"ruleId":"1","errorStyle":0}`, where `errorStyle` is the engine's ordinal (0 is `Stop`). The check does not write the value, and the first rule covering the cell decides when rules overlap.
 
 ## Saving {#saving}
 
@@ -346,6 +391,6 @@ Rules and styles live in the session until `formulon_save_session` writes them. 
 }
 ```
 
-The `.xlsx` file carries the rules, their dxf styles, and the validations. An `.xlsb` save also writes the rules, their dxf styles, and the validations, including when `addDxf` ran on a workbook loaded from `.xlsb`. Loading an `.xlsb` decodes its differential formats, so converting it to `.xlsx` keeps the conditional-format styling. Read `losses` in the save response either way.
+The `.xlsx` file carries the rules, their dxf styles, and the validations. An `.xlsb` save also writes the rules, their dxf styles, and the validations, including when `addDxf` ran on a workbook loaded from `.xlsb`. Loading an `.xlsb` decodes its differential formats, so converting it to `.xlsx` keeps the conditional-format styling. A reopened file can number its dxfs differently, hold fewer rules where Excel merges them on open, and list them in another order; what they resolve to is unchanged. The save response carries `losses` when something was left out; read it either way.
 
 The full field lists are in the [tool reference](/mcp/tools#rich-workbook-objects). Discovery and the low-level call contract are in [Advanced API](/mcp/advanced).

@@ -110,7 +110,7 @@ The server reads two environment variables:
 
 | Variable | Effect |
 | --- | --- |
-| `FORMULON_MCP_PROFILE` | Excel profile used by `formulon_open_workbook`, `formulon_inspect_workbook`, and `formulon_update_workbook` when the call passes no `profile` |
+| `FORMULON_MCP_PROFILE` | Excel profile used by `formulon_open_workbook`, `formulon_inspect_workbook`, and `formulon_update_workbook` when the call passes no `profile`; a file loads under that profile, and an unknown id fails with `unknown excel profile` |
 | `FORMULON_MCP_PRETTY` | `1` pretty-prints JSON responses for debugging; the default compact JSON costs fewer tokens |
 
 Other stdio clients use the same command and arguments. When configuring a GUI client, ensure its environment can find `node` and `npx`; a terminal's PATH may differ. Use an absolute executable path when needed.

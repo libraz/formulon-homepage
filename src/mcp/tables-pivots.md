@@ -15,7 +15,7 @@ Choose the object that matches what the workbook needs:
 | Native worksheet Table from `formulon_table_operation` | A named table object with filter metadata, a TableStyle, and an optional totals row. | Excel should expose Table behavior for the data. |
 | PivotTable from `formulon_create_pivot` | A report object that groups and aggregates a source range through a PivotCache. | The workbook needs a grouped summary by one or more fields. |
 
-All four can appear as a grid on a worksheet, but their workbook behavior differs. A PivotTable's projected values are returned in `layout.cells`; they are not ordinary stored cells that `formulon_get_range` can read.
+All four can appear as a grid on a worksheet, but their workbook behavior differs. A PivotTable's report is returned in `layout.cells` and is also drawn into the worksheet cells from its anchor, where `formulon_get_range`, `formulon_get_cell` and `formulon_preview_range` read it.
 
 ## Native worksheet Tables
 
@@ -34,6 +34,8 @@ The create input requires `sessionId`, `operation: "create"`, a `range` (or its 
 
 Give every column a `name` or none. Given names pass to the engine as written. With none, the engine names the columns the way Excel does: from the header row, a blank header becomes `Column1`, a header that repeats an earlier one case-insensitively is numbered (`Qty`, then `qty2`), and a number keeps its text (`5`); without a header row the columns are `Column1` to `ColumnN`.
 
+A table name that reads as a cell address (`A1`, `Tbl2`) is refused with `InvalidArgument: Sheet.addTable input.name must not be a cell address (name=A1)`, and a range that overlaps another table with `PreconditionFailed: Sheet.addTable table range overlaps another table (ref=A1:B3)`. Both come with the JSON item `{code, message, context}`.
+
 Use `operation: "list"` to return all tables. Pass `sheet` to filter the list by worksheet. Table `index` values are global across the workbook, even when the list is filtered by sheet. Keep the returned index for later update or removal; do not replace it with a per-sheet position.
 
 #### `formulon_table_operation`
@@ -50,7 +52,7 @@ Use `operation: "list"` to return all tables. Pass `sheet` to filter the list by
 }
 ```
 
-The create result contains `session`, `table`, and `status`. The `table` entry includes the global `index`, `name`, `displayName`, A1 `ref`, numeric `sheet`, `sheetName`, and the engine's raw table representation. A typical created table therefore has `index: 0`, `ref: "A1:C5"`, and `sheetName: "Data"` when it is the first table in the workbook.
+The create result contains `session`, `table`, and `status`. The `table` entry includes the global `index`, `name`, `displayName`, A1 `ref`, numeric `sheet`, `sheetName`, and `raw`, the engine's table record: `name`, `range` (`sheet` and a zero-based `rect`), the booleans `headerRow` and `totalsRow`, `columns` (one `{ name, totalsRowFunction, totalsRowLabel, totalsRowFormula, calculatedFormula }` record per column, unset members `null`), `styleName`, and the four `show*` toggles. A typical created table therefore has `index: 0`, `ref: "A1:C5"`, and `sheetName: "Data"` when it is the first table in the workbook.
 
 #### `formulon_table_operation`
 
@@ -62,7 +64,7 @@ The create result contains `session`, `table`, and `status`. The `table` entry i
 }
 ```
 
-The list result contains `count` and `tables`. An empty list is a successful result with `count: 0`.
+The list result contains `count` and `tables`. An empty list is a successful result with `count: 0`. Each `raw.columns` entry has the keys of the input `columns` records, so a listed array can be passed back as `columns` on create; on update, leave out `name`, which only create accepts.
 
 ### Update and remove
 
@@ -127,7 +129,7 @@ Assign every source header exactly once to `rows`, `columns`, `pages`, or a valu
 
 The supported aggregations are `sum`, `count`, `average`, `max`, `min`, `product`, `countNumbers`, `stddev`, `stddevp`, `var`, and `varp`. The default is `sum`. If `name` is omitted, it is generated as `<Aggregation> of <field>`, such as `Sum of Amount`. `numberFormat` is an Excel format code and is registered before the data field is attached.
 
-The report starts as Excel's empty frame, 3 columns by 18 rows from `target`. That frame must lie inside the sheet and be free of non-empty cells, spill ranges, merges, legacy array blocks, data tables, Tables and other PivotTables; otherwise the call fails and creates nothing. When the finished report needs occupied or merged cells or runs past the sheet edge, the PivotTable is still created, as in Excel, but blocked: the anchor cell holds `#SPILL!`, `layout` is the report it would draw, and the next recalculation after the range comes free draws it. The result's `spill` is the record `formulon_trace` with `spillInfo` returns at the anchor: `blocked`, `cause` (`occupied`, `merged` or `beyondEdge`, and `null` for a drawn report), `anchor`, `rows`, `cols` and `range`. The `range` includes the page-field rows above the anchor, and for a blocked report it is the range the report needs, clipped to the sheet.
+The report starts as Excel's empty frame, 3 columns by 18 rows from `target`. That frame must lie inside the sheet and be free of non-empty cells, spill ranges, merges, legacy array blocks, data tables, Tables and other PivotTables; otherwise the call fails and creates nothing. The refusal is `PreconditionFailed`, for example `PreconditionFailed: Sheet.addPivot The report would overlap another PivotTable (sheet=Report)`, `... would overwrite non-empty cell Report!B10 (sheet=Report)` or `... would extend past the edge of the sheet (sheet=Report)`, followed by the JSON item `{code, message, context}`. When the finished report needs occupied or merged cells or runs past the sheet edge, the PivotTable is still created, as in Excel, but blocked: the anchor cell holds `#SPILL!`, `layout` is the report it would draw, and the next recalculation after the range comes free draws it. The result's `spill` is the record `formulon_trace` with `spillInfo` returns at the anchor: `blocked`, `cause` (`occupied`, `merged` or `beyondEdge`, and `null` for a drawn report), `anchor`, `rows`, `cols` and `range`. The `range` includes the page-field rows above the anchor, and for a blocked report it is the range the report needs, clipped to the sheet.
 
 If the source contains formulas, the server recalculates it before reading the cache records. On failure, the server attempts to remove the cache and PivotTable created by that call. Cleanup is best effort, and the session remains dirty after the attempted mutation. Inspect remaining objects before saving or retrying.
 
@@ -274,7 +276,7 @@ Create a PivotTable on the report sheet. `Region` is assigned to `rows`, `Produc
 }
 ```
 
-The result includes `source` (`sheet`, `sheetName`, `ref`, `headers`, and data-row `rows`), the resolved `target`, numeric `cacheId`, numeric `pivotIndex`, `spill`, engine `layout`, and `status`. For this data, `spill.blocked` is `false` and the source reports `rows: 5` because `rows` counts data records and excludes the header. The returned `layout.cells` contains the native PivotTable report, with region rows for East, West, South, and North. Their Revenue values are 30, 5, 7, and 12; the row grand total is 54. The average value field is separate and uses its requested `#,##0.00` format.
+The result includes `source` (`sheet`, `sheetName`, `ref`, `headers`, and data-row `rows`), the resolved `target`, numeric `cacheId`, numeric `pivotIndex`, `spill`, `layout`, and `status`. `layout` holds `rect`, the drawn region as zero-based `firstRow`, `firstCol`, `lastRow` and `lastCol`, and `cells`, the report's cells. For this data, `spill.blocked` is `false` and the source reports `rows: 5` because `rows` counts data records and excludes the header. The returned `layout.cells` contains the native PivotTable report, with region rows for East, West, South, and North. Their Revenue values are 30, 5, 7, and 12; the row grand total is 54. The average value field is separate and uses its requested `#,##0.00` format.
 
 Read the source before saving. The engine also writes the report into the cells from `target`, so `formulon_get_range` over `Report!A1` reads the same values as `layout.cells`.
 
@@ -290,7 +292,7 @@ Read the source before saving. The engine also writes the report into the cells 
 }
 ```
 
-Use the returned `layout.cells` and `pivotIndex` rather than assuming a fixed report width. If a worksheet snapshot is required for preview, write a deliberate snapshot with `formulon_set_range` or `formulon_set_cells` after interpreting those returned cells. That snapshot is ordinary worksheet data and is separate from the native PivotTable.
+Use the returned `layout.rect`, `layout.cells` and `pivotIndex` rather than assuming a fixed report width. The drawn cells belong to the PivotTable and show its cache. An edit to the source range reaches them only after the cache is refreshed, for example with `formulon_workbook_call` and `{ "target": { "kind": "PivotCache", "pivotCache": <cacheId> }, "method": "refresh", "args": [] }`; a recalculation alone leaves them as they are. Write edits to the source range, not to the report area.
 
 ## Column settings and style toggles {#totals-and-toggles}
 
@@ -349,7 +351,7 @@ Preview the source list with an explicit range and PNG artifact:
 }
 ```
 
-The first MCP content item is PNG image data and the next is preview metadata. This preview shows the source list. A preview of `Report!` is blank unless the agent has explicitly materialized a worksheet snapshot; native PivotTable values are read from the `layout.cells` result instead.
+The first MCP content item is PNG image data and the next is preview metadata. This preview shows the source list. A preview of the `Report` sheet range renders the PivotTable's drawn cells.
 
 Save authored Table and PivotTable metadata as XLSX:
 
@@ -362,7 +364,7 @@ Save authored Table and PivotTable metadata as XLSX:
 }
 ```
 
-Inspect `format`, `bytes`, and optional `losses` before distributing the workbook. XLSB output can defer or drop PivotTables, print settings, comments, and other features. A lossy save keeps the session dirty because the in-memory workbook is not fully represented by the artifact. Close after checking the save result:
+Inspect `format`, `bytes`, and optional `losses` before distributing the workbook. An `.xlsb` save leaves out a PivotTable built in the session, together with its cache, and reports it in `losses.deferredFeatures` (one per PivotTable); tables, print settings, notes, AutoFilter and the other authored features are kept. Choose `.xlsx` when the workbook holds a PivotTable. A lossy save keeps the session dirty because the in-memory workbook is not fully represented by the artifact. Close after checking the save result:
 
 #### `formulon_close_workbook`
 

@@ -38,6 +38,8 @@ description: 画面の見本から編集可能なセル配置を作り、上限�
 
 レイアウトの `style` 操作では `base` を使います。`base: "existing"` は各セルの現在のスタイルへ差分を加え、`base: "default"` は各セルをワークブックの既定スタイルから始めます。単独の `formulon_style_range` では同じ項目が `baseOn` です。そちらの入力では `baseOn` を使い、`base` は使いません。
 
+`formulon_print_settings` は生のレコード（`pageSetupXml`、`pageMarginsXml`、`printOptionsXml`、`headerFooterXml`、`sheetPrXml`）も受け取り、返します。その真偽値の属性は `1` と `0` で書かれ、たとえば `<printOptions gridLines="1"/>` です。
+
 5 種類の操作をすべて含むバッチの例は、後述の[エンドツーエンド例](#reproduce-a-form)にあります。応答には操作ごとの項目が 1 つずつ入ります。列の項目は `storedUnits: "chars"`、行の項目は `storedUnits: "pt"` を返します。スタイルの項目は解決済み範囲、基準、変更したスタイル領域を返します。事前検証のエラーではセッションは変更されず、そのバッチの操作も適用されません。
 
 ### 範囲と失敗時の挙動
@@ -55,6 +57,14 @@ description: 画面の見本から編集可能なセル配置を作り、上限�
 | 行番号 | 0 から 1,048,575（Excel の行 1,048,576） |
 
 事前検証では、範囲、単位、寸法、印刷範囲、印刷タイトル、上限をすべて確認してから変更を始めます。事前検証後の適用はトランザクションではありません。検証を通った操作でも、エンジンが途中で失敗すると先行する操作がワークブックに残り、セッションは変更あり（dirty）のままになる場合があります。その場合はセッションを読み取り、部分結果を破棄するなら新しいセッションで入力元を開き直します。
+
+## レイアウトを確認する {#inspect-layout}
+
+`formulon_inspect_layout` はシートごとに、`usedRange`、`cellCount`、`mergedRanges`、`columns` と `rows` の上書き、`protection`、`view` レコード、タブの `visibility`（`visible`、`hidden`、`veryHidden`）を返します。`usedRange`、`cellCount`、`cells` が数えるのは内容を持つセルだけです。塗りつぶした空白のように書式だけを持つセルはこれに含まれず、`includeStyles: true` を指定すると `formattedCells` に列挙され、`formattedCellCount` に数えられます。
+
+```json
+{ "sessionId": "form-layout", "includeStyles": true }
+```
 
 ## シートビューを設定する {#sheet-view}
 
@@ -143,7 +153,7 @@ MCP 応答の最初のコンテンツは MIME が `image/png` の PNG 画像で�
 
 先にセッションを開き、20 MiB 以下の既存の PNG、JPEG、GIF、BMP ファイルを用意します。`formulon_image_operation` は選択したシートの、シート名を付けないセル参照へ画像を挿入します。寸法とオフセット（`width`、`height`、`offsetX`、`offsetY`）は `{size,unit?}` で指定し、単位は既定 `pt`、または `px`、`mm` です。片方の寸法だけを指定すると縦横比を保ち、両方省略すると画像のピクセル寸法を 96 DPI で使います。`anchorKind` は `oneCell` または `twoCell` で、`twoCell` は行・列のサイズ変更に追従して伸縮します。挿入では省略すると `oneCell` になります。
 
-挿入結果には `objectId`、元画像の寸法、配置が入ります。一覧は画像、グラフ、図形などを含みます。取得は画像のバイト列を返し、移動、並べ替え、削除は画像とグラフが対象です。図形には専用のツールがあり、[後述](#shapes)します。下の `2` は、応答で返された画像 ID に置き換えてください。取得は既知の形式なら画像コンテンツ、続いて JSON メタデータを返します。`outputPath` を指定すると、画像のバイト列をそのファイルにも書き出します。
+挿入結果には `objectId`、元画像の寸法、配置が入ります。`name` を指定しない場合、シートに最初に置いた画像の名前は `Picture 1` です。一覧は画像、グラフ、図形などを含みます。取得は画像のバイト列を返し、移動、並べ替え、削除は画像とグラフが対象です。図形には専用のツールがあり、[後述](#shapes)します。下の `2` は、応答で返された画像 ID に置き換えてください。取得は既知の形式なら画像コンテンツ、続いて JSON メタデータを返します。`outputPath` を指定すると、画像のバイト列をそのファイルにも書き出します。
 
 #### `formulon_image_operation`: insert
 
@@ -202,6 +212,32 @@ MCP 応答の最初のコンテンツは MIME が `image/png` の PNG 画像で�
 
 挿入、移動、並べ替え、削除はセッションを変更ありにし、他の描画オブジェクトは保持します。対象範囲のプレビューで配置を確認し、XLSX を明示して保存してください。XLSB 保存では画像をシートの描画として書き出します。スライサーのフレームや SmartArt を含む描画は関連付けず、損失として報告します。詳しくは [ファイル形式](/ja/workbook/file-formats#xlsb) を参照してください。プレビュー自体は画像を挿入・削除しません。
 
+### セル内の画像 {#in-cell-images}
+
+`insertInCell`、`getInCell`、`removeInCell` は、Excel の「セル内に配置」と同じく、セル自体が保持する PNG または JPEG の画像を扱います。画像はセルに合わせて大きさが変わります。`anchor` は対象のセルで、`insertInCell` には `path` が必須です。配置するとセルの元の内容は数式も含めて置き換わり、そのセルを参照する数式は `#VALUE!` を返します。
+
+#### `formulon_image_operation`: insertInCell
+
+```json
+{ "sessionId": "form-layout", "sheet": "Sheet1", "operation": "insertInCell", "path": "/tmp/logo.png", "anchor": "B2" }
+```
+
+結果は `{session,sheet,anchor,source}` です。`getInCell` は画像に続けて、`format`、`pxWidth`、`pxHeight`、`altText`、`byteLength` と、`outputPath` を指定した場合は書き出した先のパスを含む JSON を返します。画像のないセルでは `NotFound: no picture in cell B2` で失敗します。
+
+#### `formulon_image_operation`: getInCell
+
+```json
+{ "sessionId": "form-layout", "sheet": "Sheet1", "operation": "getInCell", "anchor": "B2", "outputPath": "/tmp/cell-logo.png" }
+```
+
+`removeInCell` はセルを空にして `removed: true` を返します。セルに画像がなければ `removed: false` です。
+
+#### `formulon_image_operation`: removeInCell
+
+```json
+{ "sessionId": "form-layout", "sheet": "Sheet1", "operation": "removeInCell", "anchor": "B2" }
+```
+
 ## 図形・テキストボックス・コネクタを描く {#shapes}
 
 `formulon_shape_operation` は、図形、テキストボックス、線や矢印などのコネクタを一覧、挿入、更新、削除します。挿入にはシート名を付けないセル参照 `anchor` が必要です。`width` と `height` を指定するとサイズを保つ 1 セルアンカーの図形に、`to`（右下のセル）を指定すると行・列に追従して伸縮する 2 セルアンカーの図形になります。`geometry` は DrawingML のプリセットで、既定は `rect`、ほかに `roundRect`、`ellipse`、`rightArrow`、`line`、`straightConnector1` などがあります。線とコネクタのジオメトリはテキストを持てません。`fill` と `line` には不透明な `#RRGGBB` または `none` を指定します。
@@ -232,6 +268,24 @@ MCP 応答の最初のコンテンツは MIME が `image/png` の PNG 画像で�
 ```
 
 図形には重なり順の操作がありません。画像とグラフの順序は引き続き `formulon_image_operation` を使います。図形の編集はセッションを変更ありにし、XLSB 保存では画像と同様に図形もシートの描画として書き出されます。
+
+## テーマを適用・保存する {#theme}
+
+`formulon_theme_operation` は `sessionId`、`operation`（`apply` または `save`）、`path` を取ります。`apply` は `.thmx` ファイルを読み、ワークブックのテーマの色とフォントをそのファイルの既定テーマで置き換えます。テーマに連動するフォントはプロファイルのスクリプトに対する新しいテーマの書体になり、列幅、行の高さ、グラフはそのままです。`save` はワークブックのテーマを `.thmx` として書き出します。適用を取り消すには、先に保存しておいたファイルをあとで適用し直します。テーマでないファイルはワークブックを変えずに失敗し、たとえば `IoZipCorrupt: Workbook.applyTheme the data is not a valid ZIP archive` になります。
+
+#### `formulon_theme_operation`: save
+
+```json
+{ "sessionId": "brand-source", "operation": "save", "path": "/tmp/brand.thmx" }
+```
+
+#### `formulon_theme_operation`: apply
+
+```json
+{ "sessionId": "form-layout", "operation": "apply", "path": "/tmp/brand.thmx" }
+```
+
+どちらの操作も `operation`、`path`、`colors` を返します。`colors` の `source` は、ワークブックがテーマパートを持つなら `0`、既定テーマが有効なら `1` で、その中の `colors` は dk1、lt1、dk2、lt2、accent1 から accent6、hlink、folHlink の順に並べた 12 個のスキーム色（`0xAARRGGBB` の数値）です。テーマを適用するとセッションは変更あり（dirty）になります。
 
 ## エンドツーエンド例: スクリーンショットからフォームを再現する {#reproduce-a-form}
 

@@ -12,7 +12,7 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 
 ## 作業例
 
-この例では `Sheet1` を含む新しいワークブックを作り、`B2:B5` に金額、`C2:C5` にステータスを入れます。`win-365-en_US` を指定すると最初のシート名が決まります。オブジェクト操作ツールではセルを 0 始まりの番号で指定するため、`B2:B5` は列 1 の行 1 から 4 です。
+この例では `Sheet1` を含む新しいワークブックを作り、`B2:B5` に金額、`C2:C5` にステータスを入れます。`win-365-en_US` を指定すると最初のシート名が決まります。2 つのオブジェクト操作ツールは、範囲を `B2:B5` のような A1 形式の文字列で受け取ります。0 始まりの矩形 `{ "firstRow": 1, "firstCol": 1, "lastRow": 4, "lastCol": 1 }` も指定できます。
 
 `formulon_open_workbook` でセッションを作り、`formulon_set_range` で見出しと 4 件のデータを書き込みます。
 
@@ -37,156 +37,191 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 }
 ```
 
-最初の呼び出しでは `path` を省略しているため、新しいワークブックを作ります。`formulon_set_range` は矩形範囲を書き込み、既定で再計算します。
+最初の呼び出しは `path` を省略しているため、新しいワークブックを作ります。`formulon_set_range` は矩形を書き込み、既定では再計算します。
 
-### 1. スタイルを登録する
+### 1. ルールを追加する
 
-「1000 より大きい」のようなルールは、差分書式（*dxf*）を適用します。差分書式は、塗りつぶしや文字色など、ルールが変える属性だけを持つ書式です。高レベルのツールはこれを作らないため、`formulon_workbook_call` から許可リスト内の `addDxf` メソッドで登録します。
-
-```json
-{
-  "sessionId": "sales",
-  "method": "addDxf",
-  "args": [
-    {
-      "font": { "colorArgb": 4288413702 },
-      "fill": { "pattern": 1, "fgArgb": 4294952910, "bgArgb": 4294952910 }
-    }
-  ]
-}
-```
-
-色は 10 進数の ARGB 整数で書きます。`4294952910` は `0xFFFFC7CE`（薄い赤）、`4288413702` は `0xFF9C0006`（濃い赤）です。`pattern: 1` は単色の塗りつぶしです。応答の `result.index` がこのスタイルの番号なので、次の呼び出しの `dxfId` に渡します。この新しいワークブックでは、差分書式がまだないため番号は `0` です。既存ワークブックでは `0` と決めつけず、返された番号を使ってください。同じ内容のレコードをもう一度追加すると、新しい番号ではなく既存の番号が返ります。
-
-### 2. ルールを追加する
-
-`formulon_conditional_format_operation` に `operation: "add"` を渡します。
+「1000 より大きい」のようなルールは、差分書式を適用します。差分書式とは、塗りつぶしやフォント色など、ルールが変えるプロパティだけを持つ書式です。ルールは `format` として書式を持ち、エンジンがそれを *dxf* としてワークブックに登録します。`formulon_conditional_format_operation` を `operation: "add"` で呼びます。
 
 ```json
 {
   "sessionId": "sales",
   "operation": "add",
   "rule": {
-    "sqref": [{ "firstRow": 1, "firstCol": 1, "lastRow": 4, "lastCol": 1 }],
-    "type": 1,
-    "op": 5,
+    "ranges": "B2:B5",
+    "type": "CellIs",
+    "operator": "GreaterThan",
     "formula1": "1000",
-    "dxfId": 0
+    "format": {
+      "font": { "color": "#9C0006" },
+      "fill": { "pattern": 1, "foreground": "#FFC7CE", "background": "#FFC7CE" }
+    }
   }
 }
 ```
 
-`type: 1` はセルの値を比べるルール、`op: 5` は「より大きい」です。応答の `result.index` は、シートのルール一覧の中でのこのルールの位置です。`dxfId` のないルールも受け付けられ、一致判定もされますが、見た目は何も変わりません。
+`type: "CellIs"` はセル値ルール、`operator: "GreaterThan"` は `formula1` との比較で「より大きい」です。色は `"#RRGGBB"` 形式の文字列です(`#FFC7CE` は薄い赤、`#9C0006` は濃い赤)。`pattern: 1` はべた塗りです。応答の `result` はルールの id で、`{00000000-000E-0000-0000-000001000000}` のように波括弧で囲んだ GUID です。`format` も `dxfIndex` もないルールは受け付けられ、一致もしますが、画面上は何も変わりません。
 
-### 3. ドロップダウンを付ける
+### 2. ドロップダウンを付ける
 
-`formulon_validation_operation` に `operation: "add"` を渡します。
+`formulon_validation_operation` を `operation: "add"` で呼びます。
 
 ```json
 {
   "sessionId": "sales",
   "operation": "add",
   "validation": {
-    "ranges": [{ "firstRow": 1, "firstCol": 2, "lastRow": 20, "lastCol": 2 }],
-    "type": 3,
+    "ranges": "C2:C21",
+    "type": "List",
     "formula1": "\"Draft,Approved,Paid\"",
-    "allowBlank": true,
-    "showErrorMessage": true,
     "errorTitle": "Unknown status",
     "errorMessage": "Pick Draft, Approved, or Paid."
   }
 }
 ```
 
-直接書くリストは、Excel と同じく文字列の中に二重引用符を残します。省略した真偽値は `false` になるため、`allowBlank` と `showErrorMessage` は明示します。既定値が `true` なのは `showDropDown` だけです。
+リストをリテラルで書くときは、Excel と同じように文字列の中に二重引用符を残します。`allowBlank`、`showInputMessage`、`showErrorMessage`、`showInCellDropdown` の既定値は `true` です。そのためこのルールは空のセルを許可し、矢印とエラーボックスを表示します。応答の `result` は新しいルールの id です。
 
-### 4. 確かめて保存する
+### 3. 確かめて保存する
 
-範囲を評価してルールが当たるセルを確かめ、`formulon_save_session` に `.xlsx` の `outputPath` を明示して保存します。どちらの手順も後で説明します。
+範囲を評価してルールに一致するセルを確認し、`formulon_save_session` で `outputPath` に `.xlsx` を明示して保存します。どちらの手順も以下で説明します。
 
 ## 条件付き書式 {#conditional-formats}
 
 ### ルールの種類
 
-`rule.type` は数値で、種類ごとに読むフィールドが決まっています。
+`rule.type` は `CfRuleType` のメンバー名で、種類ごとに読むフィールドが決まっています。
 
 | `type` | ルール | 読むフィールド |
 | --- | --- | --- |
-| 0 | 数式が真 | `formula1` |
-| 1 | セルの値の比較 | `op`、`formula1`。範囲内・範囲外では `formula2` も |
-| 2 | カラースケール | `colorScale` |
-| 3 | データバー | `dataBar` |
-| 4 | アイコンセット | `iconSet` |
-| 5 | 上位・下位 N | `rank`、`percent`、`bottom` |
-| 6 | 平均より上・下 | `aboveAverage`、`equalAverage`、`stdDev` |
-| 7、8 | 文字列を含む・含まない | `text` |
-| 9、10 | 指定の文字列で始まる・終わる | `text` |
-| 11、12 | 空白・空白以外 | なし |
-| 13、14 | エラー・エラー以外 | なし |
-| 15 | 日付の期間 | `timePeriod` |
-| 16、17 | 重複する値・一意の値 | なし |
+| `Expression` | 数式が真 | `formula1` |
+| `CellIs` | セルの値を比較 | `operator`、`formula1`、`Between` / `NotBetween` では `formula2` も |
+| `ColorScale` | カラースケール | `colorScale` |
+| `DataBar` | データバー | `dataBar` |
+| `IconSet` | アイコンセット | `iconSet` |
+| `Top10` | 上位 / 下位 N | `rank`、`percent`、`bottom` |
+| `AboveAverage` | 平均より上 / 下 | `aboveAverage`、`equalAverage`、`stdDev` |
+| `ContainsText`、`NotContainsText` | 文字列を含む / 含まない | `text` |
+| `BeginsWith`、`EndsWith` | 先頭一致 / 末尾一致 | `text` |
+| `ContainsBlanks`、`NotContainsBlanks` | 空白 / 空白でない | なし |
+| `ContainsErrors`、`NotContainsErrors` | エラー / エラーでない | なし |
+| `TimePeriod` | 日付の期間 | `timePeriod` |
+| `DuplicateValues`、`UniqueValues` | 重複 / 一意の値 | なし |
 
-セルの値の比較で使う `op` は、0 より小さい、1 以下、2 等しい、3 等しくない、4 以上、5 より大きい、6 範囲内、7 範囲外です。後述の入力規則の `op` とは番号の振り方が違います。`timePeriod` は、0 今日、1 昨日、2 明日、3 過去 7 日間、4 今週、5 先週、6 来週、7 今月、8 先月、9 来月です。
+`CellIs` の `operator` は `LessThan`、`LessThanOrEqual`、`Equal`、`NotEqual`、`GreaterThanOrEqual`、`GreaterThan`、`Between`、`NotBetween` のいずれかです。後述する入力規則の `operator` も同じメンバーを受け取ります。`timePeriod` は `Today`、`Yesterday`、`Tomorrow`、`Last7Days`、`ThisWeek`、`LastWeek`、`NextWeek`、`ThisMonth`、`LastMonth`、`NextMonth` のいずれかです。一覧にない名前は `InvalidArgument: rule.type must be one of Expression, CellIs, ...` のように拒否されます。`operator` や `timePeriod` が `null` なら、省略したものとして扱います。
 
-どのルールにも、1 つ以上の範囲を含む `sqref` が必要です。数式は先頭の `=` を付けずに書きます。数式内の相対参照は Excel と同じくすべての `sqref` 範囲を囲む外接範囲の左上セルを基準に解釈されるので、`A2:D5` でステータスが Draft の行全体に色を付けるルールは `$C2` を使います。
+どのルールにも `ranges` が必要です。A1 形式の文字列(`"A2:D5"`)、A1 形式の範囲と `{firstRow, firstCol, lastRow, lastCol}` 形式の矩形のリスト、またはその混在を指定できます。複数の領域はリストで渡し、`["A1:A2", "C1:C2"]` のように書きます。スペースで区切った 1 つの文字列は拒否されます。数式の先頭の `=` は付けても省いても構いません。数式内の相対参照は、Excel と同じく、すべての `ranges` を囲む境界ボックスの左上のセルを基準に読みます。そのため `A2:D5` に対して、ステータスが Draft の行全体に色を付けるルールは `$C2` を使います。
 
 ```json
 {
   "sessionId": "sales",
   "operation": "add",
   "rule": {
-    "sqref": [{ "firstRow": 1, "firstCol": 0, "lastRow": 4, "lastCol": 3 }],
-    "type": 0,
+    "ranges": "A2:D5",
+    "type": "Expression",
     "formula1": "$C2=\"Draft\"",
-    "dxfId": 0
+    "format": { "fill": { "foreground": "#FFEB9C" } }
   }
 }
 ```
 
-解析できない数式や `==` で始まる数式は拒否され、ルールは追加されません。数式は保存して開き直す前後のどちらでも先頭の `=` なしで読み返されます。`formula1` なしで追加したテキスト、空白、エラー、日付期間のルールには Excel が導出する数式が入るため、`formula1` は値が入った状態で読み返せます。
+構文として解釈できない数式や、`==` で始まる数式は拒否され、何も追加されません。`==` の場合、サーバーは `ParserUnexpectedToken: Sheet.addCfRule formula cannot start with '==' (field=formula1) [parse 34 at 1-2, line 1 column 2]` を返し、続けて JSON 項目 `{"code":"ParserUnexpectedToken","message":"Sheet.addCfRule formula cannot start with '=='","context":"field=formula1","parseError":{...}}` を返します。数式は、保存して読み込み直す前後のどちらでも、先頭に `=` が付いた形で読み戻されます。`formula1` なしで追加した文字列、空白、エラー、期間のルールには Excel が導出した数式が入るため、`formula1` は値の入った状態で読み戻されます。
 
 ### 数式ルールと比較ルールのスタイル
 
-種類 0、1、5 から 17 は、`dxfId` で結果を表示します。`addDxf` のレコードは次の部分を任意で受け取り、指定した部分だけを書き出します。
+`Expression`、`CellIs`、`Top10`、`AboveAverage`、文字列・空白・エラーの各種類、`TimePeriod`、`DuplicateValues`、`UniqueValues` のルールは、差分書式で結果を表します。書式は次のどちらか一方で指定します(両方は指定できません)。
 
-| 部分 | よく使うフィールド |
-| --- | --- |
-| `font` | `colorArgb`、`bold`、`italic`、`strike`、`underline`、`size`、`name` |
-| `fill` | `pattern`（1 で単色）、`fgArgb`、`bgArgb` |
-| `border` | `left`、`right`、`top`、`bottom`。それぞれ `{style, colorArgb}` |
-| `numFmt` | `numFmtId` と `formatCode` |
+- `format`: ルールの中に書くセル書式パッチです。新しい dxf として登録されます。グループは `numberFormat`、`font`(`color`、`bold`、`italic`、`strike`、`underline`、`sizePt`、`name`)、`fill`(`pattern`、`foreground`、`background`)、`border`(`left`、`right`、`top`、`bottom`。それぞれ `{style, color}`)、`alignment`、`protection` です。
+- `dxfIndex`: ワークブックにすでにある dxf の位置です。`addDxf` メソッドを `WorkbookOoxml` ハンドルに対して呼ぶと登録でき、インデックスが `result` に返るので、複数のルールで 1 つのスタイルを共有できます。
 
-`font` 部分で `size` を省略すると、セルのフォントサイズは変わりません。サイズを設定したいときだけ `size` を指定してください。塗りつぶしだけのスタイルならフォントには触れません。レコードの完全な宣言は、`formulon_workbook_api` に `operation: "describe"` と `method: "addDxf"` を渡すと返ります。登録済みのスタイルは、番号を渡して `getDxf` で読み返せます。
+```json
+{
+  "sessionId": "sales",
+  "target": { "kind": "WorkbookOoxml" },
+  "method": "addDxf",
+  "args": [
+    {
+      "font": { "color": "#9C0006" },
+      "fill": { "pattern": 1, "foreground": "#FFC7CE", "background": "#FFC7CE" }
+    }
+  ]
+}
+```
+
+同じ内容のレコードをもう一度追加すると、既存のインデックスが返ります。すでに差分書式があるワークブックでは、`0` と決めつけず、返されたインデックスを使います。一覧の末尾を超える `dxfIndex` は `IndexOutOfRange: Sheet.addCfRule rule.dxfIndex 0 is out of range (0 items) (dxf_index=0 count=0)` で失敗します。`format` と `dxfIndex` を同時に指定すると拒否されます。インデックスを指定した `getDxf` と `listDxfs` で登録済みのスタイルを読み戻せ、`setDxf` は 1 つを上書きします。`formulon_workbook_api` に `operation: "describe"` と `method: "addDxf"` を渡すと、レコードの完全な宣言を取得できます。どのルールからも参照されない dxf は保存されません。
 
 ### カラースケール、データバー、アイコンセット
 
-種類 2、3、4 は自分で色やアイコンを持ち、`dxfId` は使いません。種類に対応するペイロードのオブジェクトが必須です。最小値を白、最大値を緑にする 2 色スケールの例です。
+`ColorScale`、`DataBar`、`IconSet` は自前の色またはアイコンを持つため、`format` は取りません。種類に対応するペイロードオブジェクトが必須です。最小値の白から最大値の緑へ変わる 2 色のカラースケールは次のとおりです。
 
 ```json
 {
   "sessionId": "sales",
   "operation": "add",
   "rule": {
-    "sqref": [{ "firstRow": 1, "firstCol": 1, "lastRow": 4, "lastCol": 1 }],
-    "type": 2,
+    "ranges": "B2:B5",
+    "type": "ColorScale",
     "colorScale": {
-      "thresholds": [{ "type": 3 }, { "type": 4 }],
-      "colors": [
-        { "r": 255, "g": 255, "b": 255 },
-        { "r": 99, "g": 190, "b": 123 }
+      "thresholds": [{ "type": "Min" }, { "type": "Max" }],
+      "colors": ["#FFFFFF", "#63BE7B"]
+    }
+  }
+}
+```
+
+しきい値の `type` は `Number`、`Percent`、`Percentile`、`Min`、`Max`、`Formula`、`AutoMin`、`AutoMax` のいずれかです。数値、パーセント、パーセンタイル、数式のしきい値は、値を文字列として `value` に入れます。カラースケールのしきい値は 2 つまたは 3 つで、色も同じ数だけ必要です。色は `"#RRGGBB"` または `"#AARRGGBB"` の文字列、もしくは一覧が返す `{kind, argb, theme, tint, indexed}` のレコードです。
+
+データバーは `min`、`max`、`fill` を取り、任意で `showValue`、`minLengthPct`、`maxLengthPct`、`gradient`、`negativeFill`、`border`、`negativeBorder`、`axisColor`、`axisPosition`(`Automatic`、`Middle`、`None`)、`direction`(`Context`、`LeftToRight`、`RightToLeft`)を取ります。
+
+```json
+{
+  "sessionId": "sales",
+  "operation": "add",
+  "rule": {
+    "ranges": "B2:B5",
+    "type": "DataBar",
+    "dataBar": {
+      "min": { "type": "Min" },
+      "max": { "type": "Max" },
+      "fill": "#638EC6",
+      "axisPosition": "Middle",
+      "direction": "LeftToRight"
+    }
+  }
+}
+```
+
+アイコンセットは `name` と、アイコン数より 1 つ少ないしきい値を取ります。アイコンが 3 つのセットは 2 つ、4 つなら 3 つ、5 つなら 4 つです。個数が違うと `InvalidArgument: Sheet.addCfRule rule icon set fields are invalid` で失敗します。任意のフィールドは `reverse`、`showValue`、`percent`、`floor`、`icons` です。
+
+```json
+{
+  "sessionId": "sales",
+  "operation": "add",
+  "rule": {
+    "ranges": "B2:B5",
+    "type": "IconSet",
+    "iconSet": {
+      "name": "ThreeTrafficLights1",
+      "thresholds": [
+        { "type": "Percent", "value": "33" },
+        { "type": "Percent", "value": "67" }
       ]
     }
   }
 }
 ```
 
-しきい値の `type` は、0 数値、1 パーセント、2 百分位、3 最小値、4 最大値、5 数式、6 自動の最小値、7 自動の最大値です。数値、パーセント、百分位、数式のしきい値は、値を文字列で `value` に入れます。カラースケールのしきい値は 2 個か 3 個で、色も同じ数だけ渡します。データバーには `min`、`max`、`fill` が必要です。アイコンセットには `name`（0 から 16）と、アイコン数より 1 つ少ない数ちょうどのしきい値が必要で、3 アイコンなら 2 個、4 アイコンなら 3 個、5 アイコンなら 4 個です。色は 0 から 255 の `{r, g, b}` で、`a` は省略できます。
+`name` は `ThreeArrows`、`ThreeArrowsGray`、`ThreeFlags`、`ThreeTrafficLights1`、`ThreeTrafficLights2`、`ThreeSigns`、`ThreeSymbols`、`ThreeSymbols2`、`FourArrows`、`FourArrowsGray`、`FourRedToBlack`、`FourRating`、`FourTrafficLights`、`FiveArrows`、`FiveArrowsGray`、`FiveRating`、`FiveQuarters`、`ThreeStars`、`ThreeTriangles`、`FiveBoxes`、`NoIcons` のいずれかです。`min` または `max` が `Formula` しきい値のデータバーを持つワークブックは、`.xlsb` として保存できません。その保存は `IoFeatureNotWritable` で失敗します。
 
 ### 順序、一覧、削除
 
-ルールは `priority` の小さい順に適用されます。`priority` を省略すると、新しいルールは既存のルールの後ろに入ります。`stopIfTrue: true` にすると、一致したセルにはそれより優先度の低いルールが適用されません。
+ルールは `priority` の小さいものから順に実行されます。`priority` を省略すると、新しいルールは既存のルールの後ろに置かれます。`stopIfTrue: true` を指定すると、一致したセルには優先度の低いルールが適用されません。
 
-`operation: "list"` は、シート上の全ルールをこの順序で `result.items` に返します。各ルールには `id`、`type`、`priority`、`sqref`、`dxfId` と種類ごとのフィールドが入ります。1 つだけ削除するには、この一覧での位置を渡します。
+`operation: "list"` は、シート上のすべてのルールをその順序で、`result` の配列として返します。各レコードには `id`、`type`、`priority`、`stopIfTrue`、`ranges`(矩形)、`dxfIndex`(書式のないルールでは `null`)、`formula1` と `formula2`(先頭に `=` が付きます)、および種類ごとのフィールドが入り、そのルールの種類が使わないフィールドは `null` です。列挙型のフィールドはメンバー名で返ります(`"type": "CellIs"`、`"operator": "GreaterThan"`、しきい値の `"type": "Percent"`、アイコンセットの `"name"`、データバーの `"axisPosition"` と `"direction"`)。`add` が受け取る名前と同じなので、一覧で得たレコードをそのまま `add` の `rule` に渡せます。
+
+このページで扱う種類のすべてで再投入を確認しています。数式、セル値、カラースケール、データバー、アイコンセット、期間のルールを一覧してそのまま追加し直したところ、新しい一覧は `id` を除いて元の一覧とフィールドごとに一致しました。再投入した `id` がすでに使われている場合は、生成された `id` に置き換わります。`priority` は一覧のとおりに保たれ、`dxfIndex` は同じワークブックの dxf を指します。ルールを置き換えるときは、先に削除します。
+
+1 つのルールを削除するには、その一覧での位置を渡します。
 
 ```json
 {
@@ -196,11 +231,11 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 }
 ```
 
-追加や削除のたびに位置がずれるので、続けて `removeAt` するときは一覧を取り直してください。`operation: "clear"` はシート上の全ルールを削除します。
+追加や削除のたびに位置はずれるため、続けて `removeAt` を呼ぶ前に一覧を取り直します。`operation: "clear"` は、そのシートのすべてのルールを削除します。
 
 ### 一致するセルを確かめる {#evaluate}
 
-`operation: "evaluate"` は、シート上の全ルールを矩形の範囲で評価し、一致したセルを返します。ブックは変更しません。
+`operation: "evaluate"` は、矩形範囲に対してシート上のすべてのルールを実行し、ワークブックを変更せずに一致したセルを返します。
 
 ```json
 {
@@ -213,9 +248,22 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 }
 ```
 
-`result.cells` には、1 つ以上のルールに一致したセルだけが入ります。各一致には `kind`（0 差分書式、1 カラースケール、2 データバー、3 アイコンセット）と `priority` があります。差分書式の一致は `dxfId` を持ち、ルールがスタイルを指定していれば `dxfIdEngaged` が `1` です。カラースケールの一致には算出した `color`、データバーには棒の長さと色、アイコンセットには `iconSetName` と `iconIndex` が入ります。
+`result` は、少なくとも 1 つのルールに一致したセルごとに `{row, col, matches}` を持つ配列です。矩形は 0 始まりで指定します。各一致には `kind`(0 は dxf スタイル、1 はカラースケール、2 はデータバー、3 はアイコンセット)と `priority` が入ります。dxf の一致には `dxfIndex` が入り、ルールに書式がないときは `null` です。カラースケールの一致には解決後の `color`、データバーの一致には `lengthPct`、`axisPositionPct`、`isNegative`、`fill`、`border`、`gradient`、`direction` を持つ `bar`、アイコンセットの一致には `iconSet` と `iconIndex` を持つ `icon` が入ります。
 
-日付の期間ルールは今日の日付で結果が変わります。評価では、`todaySerial` にワークブックの日付システムに従う Excel 日付シリアル値を渡します。省略すると、日付の期間ルールはどれも一致しません。`0` は無効化の指定ではなく、有効なシリアル値です。暦上の日付は 1900 年方式か 1904 年方式かによって異なります。1900 年方式のワークブックで、2026-10-13 時点の「過去 7 日間」ルールを確かめるには、その日のシリアル値 `46308` を渡します。
+期間ルールは今日の日付に依存します。評価には `todaySerial` に渡した日付を使います。`todaySerial` はワークブックの日付システムでの Excel 日付シリアル値です。`todaySerial` を省略すると、ワークブックに固定された時計があればそれを使い、なければ現在の日付を使います。`0` は有効なシリアル値であり、期間ルールを無効にする方法ではありません。その暦日は、ワークブックが 1900 年と 1904 年のどちらの日付システムを使うかで変わります。次のルールは当月の日付に色を付けます。1900 年システムのワークブックでは、2026-10-13 はシリアル値 `46308` です。
+
+```json
+{
+  "sessionId": "sales",
+  "operation": "add",
+  "rule": {
+    "ranges": "D2:D5",
+    "type": "TimePeriod",
+    "timePeriod": "ThisMonth",
+    "format": { "fill": { "foreground": "#FFEB9C" } }
+  }
+}
+```
 
 ```json
 {
@@ -229,66 +277,61 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 }
 ```
 
-`formulon_preview_range` は条件付き書式を描画しません。Excel で開く前にルールを確かめるには `evaluate` を使います。
+`formulon_preview_range` は条件付き書式を描画しないため、Excel でファイルを開く前にルールを確かめるには `evaluate` を使います。
 
 ## 入力規則 {#data-validation}
 
-`validation.type` でセルに入れられる値の種類を決め、`op`、`formula1`、`formula2` で条件を決めます。
+`validation.type` は `ValidationType` のメンバー名で、セルに入力できる内容を決めます。`operator` と `formula1`、`formula2` が上下限を決めます。
 
-| `type` | 許可する値 | 条件 |
+| `type` | 許可する内容 | 上下限 |
 | --- | --- | --- |
-| 0 | すべての値 | なし |
-| 1 | 整数 | `op`、`formula1`、`formula2` |
-| 2 | 小数 | `op`、`formula1`、`formula2` |
-| 3 | リストの値 | `formula1` |
-| 4 | 日付 | `op`、`formula1`、`formula2` |
-| 5 | 時刻 | `op`、`formula1`、`formula2` |
-| 6 | 指定した長さの文字列 | `op`、`formula1`、`formula2` |
-| 7 | 数式が真になる値 | `formula1` |
+| `None` | 何でも | なし |
+| `Whole` | 整数 | `operator`、`formula1`、`formula2` |
+| `Decimal` | 小数 | `operator`、`formula1`、`formula2` |
+| `List` | リストの値 | `formula1` |
+| `Date` | 日付 | `operator`、`formula1`、`formula2` |
+| `Time` | 時刻 | `operator`、`formula1`、`formula2` |
+| `TextLength` | 指定した長さの文字列 | `operator`、`formula1`、`formula2` |
+| `Custom` | 数式が真になる値 | `formula1` |
 
-入力規則の `op` は、0 次の値の間、1 次の値の間以外、2 次の値に等しい、3 次の値に等しくない、4 次の値より大きい、5 次の値より小さい、6 次の値以上、7 次の値以下です。`formula2` は「間」と「間以外」の上限です。`op` を省略すると 0（次の値の間）になります。
+`operator` は `Between`、`NotBetween`、`Equal`、`NotEqual`、`LessThan`、`LessThanOrEqual`、`GreaterThan`、`GreaterThanOrEqual` のいずれかです。`formula2` は `Between` と `NotBetween` の上限です。`operator` を省略すると `Between` になります。一覧にない `type` や `operator` は、たとえば `InvalidArgument: validation.type must be one of None, Whole, Decimal, List, Date, Time, TextLength, Custom` のように拒否されます。`ranges` の書き方は条件付き書式と同じですが、シート名は付けられません。`Sheet1!I9` は `InvalidArgument: Sheet.addValidation validation.ranges[0] must not name a sheet (address=Sheet1!I9)` で失敗します。シートは `sheet` 引数で選びます。
 
 ### ドロップダウンリスト
 
-`formula1` には、作業例のように引用符で囲んだリストか、`"$H$2:$H$5"` のように選択肢が入ったセル範囲の参照を渡します。リストの検査は残してセル内の矢印を出さない場合は、`showDropDown: false` を指定します。
+`formula1` には、作業例のように引用符で囲んだリテラルのリストか、選択肢が入ったセルへの参照(`"$H$2:$H$5"` など)を指定します。リストのチェックは残したままセル内の矢印を隠すには、`showInCellDropdown: false` を指定します。
 
 ### 数値の範囲
 
-0 から 2,000 までの金額だけを許可し、セルを選んだときに入力メッセージを出す例です。
+金額を 0 から 2,000 に制限し、セルを選択したときに入力メッセージを表示する例です。
 
 ```json
 {
   "sessionId": "sales",
   "operation": "add",
   "validation": {
-    "ranges": [{ "firstRow": 1, "firstCol": 1, "lastRow": 20, "lastCol": 1 }],
-    "type": 2,
-    "op": 0,
+    "ranges": "B2:B21",
+    "type": "Decimal",
+    "operator": "Between",
     "formula1": "0",
     "formula2": "2000",
-    "allowBlank": true,
-    "showInputMessage": true,
     "promptTitle": "Amount",
-    "promptMessage": "Enter 0 to 2000.",
-    "showErrorMessage": true
+    "promptMessage": "Enter 0 to 2000."
   }
 }
 ```
 
 ### ユーザー設定の数式
 
-ユーザー設定のルールは、数式が真になる入力を受け付けます。相対参照はすべての範囲を囲む外接範囲の左上セルが基準で、数式に先頭の `=` は付けません。次の例は `A2:A21` の地域名が重複しないようにします。
+`Custom` ルールは、数式が真のときに入力を受け付けます。相対参照はすべての範囲を囲む境界ボックスの左上のセルを基準にし、先頭の `=` は付けても省いても構いません。次の例は、`A2:A21` の地域名を一意に保ちます。
 
 ```json
 {
   "sessionId": "sales",
   "operation": "add",
   "validation": {
-    "ranges": [{ "firstRow": 1, "firstCol": 0, "lastRow": 20, "lastCol": 0 }],
-    "type": 7,
+    "ranges": "A2:A21",
+    "type": "Custom",
     "formula1": "COUNTIF($A$2:$A$21,A2)=1",
-    "allowBlank": true,
-    "showErrorMessage": true,
     "errorMessage": "Each region appears once."
   }
 }
@@ -296,25 +339,26 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 
 ### メッセージ
 
-`errorStyle` は、規則に合わない入力を Excel がどう扱うかを決めます。0 は停止（既定値）、1 は注意、2 は情報です。エラーメッセージは `showErrorMessage: true` のときだけ、入力メッセージは `showInputMessage: true` のときだけ表示され、その文面を `errorTitle`、`errorMessage`、`promptTitle`、`promptMessage` で指定します。
+`errorStyle` は、拒否された入力に対して Excel がどう振る舞うかを決めます。`Stop`(既定値)、`Warning`、`Information` のいずれかです。`allowBlank`、`showInputMessage`、`showErrorMessage` の既定値は `true` で、オフにするには `false` を指定します。たとえば `allowBlank: false` は空の入力を拒否します。`errorTitle`、`errorMessage`、`promptTitle`、`promptMessage` は、エラーボックスと入力メッセージの内容になります。
 
 ### 一覧、削除、既存の値の確認
 
-`operation: "list"` は、シートの入力規則を `result.items` に返します。各規則には全フィールドが埋まった状態で入ります。`removeAt` にはこの一覧での位置を渡し、`clear` はすべて削除します。`add` が成功しても返るのはステータスだけで番号は返らないため、位置が必要なときは一覧を取ってください。
+`operation: "list"` は、シートのルールを `result` の配列として返します。各レコードには、`id`、`ranges`(矩形)、`type`、`operator`、`errorStyle`、4 つの真偽値、`formula1` と `formula2`(先頭に `=` が付くか `null`)、4 つのメッセージ文字列(未設定なら `null`)がすべて入ります。列挙型のフィールドはメンバー名で返るため、一覧で得たレコードをそのまま `add` の `validation` に渡せます。このページで扱う List、Decimal、Custom、`Warning` 付きの Whole の規則を一覧して追加し直したところ、`id` を除いて一覧は一致しました。追加するレコードの `id` は無視され、新しい `id` が割り当てられます。`add` が成功すると、その `id` が `"1"` のような文字列として `result` に返ります。`removeAt` には一覧での位置を渡し、`clear` はすべてを削除します。
 
-規則を追加しても、すでに入っている値は変わりません。規則に合わない値を探すには、`formulon_workbook_call` からシート番号を渡して `listInvalidCells` を呼びます。
+ルールを追加しても、すでに値の入っているセルは変わりません。規則に違反する値を探すには、`formulon_workbook_call` でシートの `getInvalidCells` を呼びます。
 
 ```json
 {
   "sessionId": "sales",
-  "method": "listInvalidCells",
-  "args": [0]
+  "target": { "kind": "Sheet", "sheet": 0 },
+  "method": "getInvalidCells",
+  "args": []
 }
 ```
 
-結果には、規則に合わない各セルの行、列、値がページ単位で入ります。`result.nextCursor` が `null` でない間は、それを 2 番目の引数に渡して続きを取ります。この呼び出しは読み取り専用で、セッションを変更ありにしません。
+`result` は `{cells, nextCursor}` です。各セルには `row`、`col`、`value`、`formula`、`kind` が入ります。`nextCursor` が `null` でない間は、`{ "limit": 100, "cursor": <nextCursor> }` を引数に渡して次のページを取得します。カーソルは前のページが返した不透明な数値です。この呼び出しは読み取り専用で、セッションの状態を変えません。
 
-入力規則はワークブックのメタデータです。Excel でユーザーがセルを編集するときには適用されますが、`formulon_set_cells` と `formulon_set_range` は規則に違反する値も書き込みます。たとえば C 列にリスト規則を追加した後、選択肢にない `Archived` を書いても、次の呼び出しは成功します。
+入力規則はワークブックのメタデータです。ユーザーがファイルを編集するときは Excel が規則を適用しますが、`formulon_set_cells` と `formulon_set_range` は規則に違反する値を拒否しません。たとえば C 列にリスト規則を追加した後でも、`Archived` はその選択肢にないにもかかわらず、次の書き込みは成功します。
 
 ```json
 {
@@ -323,21 +367,22 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 }
 ```
 
-書き込み後に `listInvalidCells` を実行すると違反が見つかります。書き込み前に候補値を拒否する場合は、`formulon_workbook_call` で許可されている `validateValue` メソッドを呼び出します。`C3` の候補 `Archived`（シート 0、行 2、列 2）を文字列の `Value` として渡します。
+書き込みの後に `getInvalidCells` を実行すると、違反を見つけられます。書き込む前に提案した値を確かめるには、`formulon_workbook_call` でシートの `validateValue` を呼び、行、列、値を渡します。ここでは `C3`(行 2、列 2)に `Archived` を入れる場合です。
 
 ```json
 {
   "sessionId": "sales",
+  "target": { "kind": "Sheet", "sheet": 0 },
   "method": "validateValue",
-  "args": [0, 2, 2, { "kind": 3, "number": 0, "boolean": 0, "text": "Archived", "errorCode": 0 }]
+  "args": [2, 2, "Archived"]
 }
 ```
 
-結果の `valid` は `false` です。この確認では値を書き込みません。`formulon_set_cells` と `formulon_set_range` は、内部でこの確認を行いません。
+`result` は `{valid, ruleId, errorStyle}` で、この例では `{"valid":false,"ruleId":"1","errorStyle":0}` です。`errorStyle` はエンジンの序数で、0 は `Stop` を表します。この確認は値を書き込みません。規則が重なるセルでは、そのセルを含む最初の規則が判定します。
 
 ## 保存 {#saving}
 
-ルールとスタイルは、`formulon_save_session` が書き出すまでセッションの中だけにあります。保存先は `.xlsx` にします。
+ルールとスタイルは、`formulon_save_session` が書き出すまでセッション内にあります。`.xlsx` に保存します。
 
 ```json
 {
@@ -346,6 +391,6 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 }
 ```
 
-`.xlsx` には、ルール、その差分書式、入力規則がすべて入ります。`.xlsb` に保存した場合も、ルール、その差分書式、入力規則が書き出されます。`.xlsb` から読み込んだブックに `addDxf` で差分書式を追加した場合も同様です。`.xlsb` の読み込み時には差分書式がデコードされるため、`.xlsx` に変換しても条件付き書式の見た目は保たれます。どちらの形式でも保存応答の `losses` を確認してください。
+`.xlsx` ファイルには、ルール、その dxf スタイル、入力規則が入ります。`.xlsb` への保存でも、ルール、その dxf スタイル、入力規則が書き出されます。`.xlsb` から読み込んだワークブックに対して `addDxf` を実行した場合も同じです。`.xlsb` を読み込むと差分書式がデコードされるため、`.xlsx` に変換しても条件付き書式のスタイルは保たれます。開き直したファイルでは、dxf の番号が変わったり、Excel が開くときに統合するルールが減ったり、ルールの順序が変わったりすることがあります。解決後の結果は変わりません。何かが書き出されなかったときは、保存の応答に `losses` が入ります。いずれの場合も確認してください。
 
-フィールドの一覧は[ツールリファレンス](/ja/mcp/tools#rich-workbook-objects)にあります。API の調べ方と低レベル呼び出しの決まりは[高度な API](/ja/mcp/advanced) を参照してください。
+フィールドの完全な一覧は[ツールリファレンス](/ja/mcp/tools#rich-workbook-objects)にあります。探索と低レベル呼び出しの仕様は[高度な API](/ja/mcp/advanced)にあります。

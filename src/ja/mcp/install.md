@@ -110,7 +110,7 @@ env = { FORMULON_MCP_PROFILE = "win-365-ja_JP" }
 
 | 変数 | 効果 |
 | --- | --- |
-| `FORMULON_MCP_PROFILE` | `formulon_open_workbook`、`formulon_inspect_workbook`、`formulon_update_workbook` の呼び出しで `profile` を省略したときに使う Excel プロファイル |
+| `FORMULON_MCP_PROFILE` | `formulon_open_workbook`、`formulon_inspect_workbook`、`formulon_update_workbook` の呼び出しで `profile` を省略したときに使う Excel プロファイル。ファイルはそのプロファイルで読み込まれ、未知の ID は `unknown excel profile` で失敗します |
 | `FORMULON_MCP_PRETTY` | `1` にすると、デバッグ用に JSON 応答を整形して返します。既定の圧縮 JSON のほうがトークン数は少なくなります |
 
 他の stdio クライアントでも同じコマンドと引数を使います。GUI クライアントから `node` と `npx` が見つかることを確認してください。ターミナルと PATH が異なる場合は実行ファイルを絶対パスで指定します。

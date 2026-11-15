@@ -15,7 +15,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 | `formulon_table_operation` のネイティブテーブル（Table） | フィルターメタデータ、TableStyle、任意の合計行を持つ名前付きテーブル。 | Excel のテーブル機能をデータに使う場合。 |
 | `formulon_create_pivot` のピボットテーブル（PivotTable） | PivotCache を通じて入力範囲をグループ化・集計するレポートオブジェクト。 | 複数の項目でグループ化した集計が必要な場合。 |
 
-4 種類ともワークシート上ではグリッドに見えますが、ワークブック内での扱いは異なります。ピボットテーブルが作る値は `layout.cells` に返され、通常の保存セルではないため `formulon_get_range` では読み取れません。
+4 種類ともワークシート上ではグリッドに見えますが、ワークブック内での扱いは異なります。ピボットテーブルのレポートは `layout.cells` に返されるほか、アンカーのセルから始まるワークシートのセルにも描画され、`formulon_get_range`、`formulon_get_cell`、`formulon_preview_range` で読み取れます。
 
 ## ネイティブのワークシートテーブル
 
@@ -34,6 +34,8 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 
 `name` はすべての列に指定するか、どの列にも指定しないかのどちらかです。指定した名前はそのままエンジンに渡されます。指定しない場合は、エンジンが Excel と同じ規則で列名を付けます。見出し行から名前を取り、空の見出しは `Column1` に、前の見出しと大文字小文字を区別せず重なる見出しは番号付き（`Qty` の後の `qty` は `qty2`）に、数値はその文字列（`5`）になります。見出し行がない場合は `Column1` から `ColumnN` です。
 
+セルアドレスに読める名前（`A1`、`Tbl2`）は `InvalidArgument: Sheet.addTable input.name must not be a cell address (name=A1)` で、ほかのテーブルと重なる範囲は `PreconditionFailed: Sheet.addTable table range overlaps another table (ref=A1:B3)` で拒否されます。どちらも JSON 項目 `{code, message, context}` が付きます。
+
 `operation: "list"` で全テーブルを一覧できます。`sheet` を渡すとシートで絞り込めます。一覧を絞り込んでもテーブルの `index` はワークブック全体の番号です。後で更新や削除を行うときは返された番号を使い、シートごとの位置に置き換えないでください。
 
 #### `formulon_table_operation`
@@ -50,7 +52,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-作成結果には `session`、`table`、`status` が含まれます。`table` にはワークブック全体で通し番号の `index`、`name`、`displayName`、A1 の `ref`、数値の `sheet`、`sheetName`、エンジンが返すテーブルの生データが含まれます。ワークブックで最初のテーブルなら、典型的には `index: 0`、`ref: "A1:C5"`、`sheetName: "Data"` になります。
+作成結果には `session`、`table`、`status` が含まれます。`table` にはワークブック全体で通し番号の `index`、`name`、`displayName`、A1 の `ref`、数値の `sheet`、`sheetName`、エンジンのテーブルレコードである `raw` が含まれます。`raw` は `name`、`range`（`sheet` と 0 始まりの `rect`）、真偽値の `headerRow` と `totalsRow`、`columns`（列ごとの `{ name, totalsRowFunction, totalsRowLabel, totalsRowFormula, calculatedFormula }`、未設定の項目は `null`）、`styleName`、4 つの `show*` 切り替えを持ちます。ワークブックで最初のテーブルなら、典型的には `index: 0`、`ref: "A1:C5"`、`sheetName: "Data"` になります。
 
 #### `formulon_table_operation`
 
@@ -62,7 +64,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-一覧結果には `count` と `tables` が含まれます。テーブルがない場合も `count: 0` の成功応答になります。
+一覧結果には `count` と `tables` が含まれます。テーブルがない場合も `count: 0` の成功応答になります。`raw.columns` の各要素は入力 `columns` のレコードと同じキーを持つので、一覧で得た配列はそのまま作成時の `columns` に渡せます。更新時は作成専用の `name` を除いてください。
 
 ### 更新と削除
 
@@ -127,7 +129,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 
 利用できる集計は `sum`、`count`、`average`、`max`、`min`、`product`、`countNumbers`、`stddev`、`stddevp`、`var`、`varp` です。既定値は `sum` です。`name` を省略すると、`Sum of Amount` のような `<Aggregation> of <field>` を生成します。`numberFormat` は Excel の表示形式コードで、データフィールドを追加する前に登録します。
 
-レポートは、`target` から幅 3 列、高さ 18 行の Excel の空の枠として始まります。この枠はシート内に収まり、空でないセル、スピル範囲、結合範囲、従来の配列数式のブロック、データテーブル、テーブル、別のピボットテーブルにかかってはいけません。かかる場合は呼び出しが失敗し、何も作られません。完成したレポートが使用中のセルや結合範囲を必要とする場合やシートの端を越える場合は、Excel と同じくピボットテーブルは作られますが、ブロックされます。起点のセルは `#SPILL!` を表示し、`layout` は描画されるはずのレポートです。範囲が空いたあとの最初の再計算でレポートが描画されます。結果の `spill` は、起点のセルに対する `formulon_trace` の `spillInfo` と同じレコードで、`blocked`、`cause`（`occupied`、`merged`、`beyondEdge` のどれか。描画されたレポートでは `null`）、`anchor`、`rows`、`cols`、`range` を持ちます。`range` は起点より上のページフィールドの行を含み、ブロックされたレポートではレポートに必要な範囲をシート内に切り詰めたものです。
+レポートは、`target` から幅 3 列、高さ 18 行の Excel の空の枠として始まります。この枠はシート内に収まり、空でないセル、スピル範囲、結合範囲、従来の配列数式のブロック、データテーブル、テーブル、別のピボットテーブルにかかってはいけません。かかる場合は呼び出しが失敗し、何も作られません。拒否は `PreconditionFailed` で、たとえば `PreconditionFailed: Sheet.addPivot The report would overlap another PivotTable (sheet=Report)`、`... would overwrite non-empty cell Report!B10 (sheet=Report)`、`... would extend past the edge of the sheet (sheet=Report)` のようになり、JSON 項目 `{code, message, context}` が続きます。完成したレポートが使用中のセルや結合範囲を必要とする場合やシートの端を越える場合は、Excel と同じくピボットテーブルは作られますが、ブロックされます。起点のセルは `#SPILL!` を表示し、`layout` は描画されるはずのレポートです。範囲が空いたあとの最初の再計算でレポートが描画されます。結果の `spill` は、起点のセルに対する `formulon_trace` の `spillInfo` と同じレコードで、`blocked`、`cause`（`occupied`、`merged`、`beyondEdge` のどれか。描画されたレポートでは `null`）、`anchor`、`rows`、`cols`、`range` を持ちます。`range` は起点より上のページフィールドの行を含み、ブロックされたレポートではレポートに必要な範囲をシート内に切り詰めたものです。
 
 入力範囲に数式がある場合、キャッシュのレコードを読む前に再計算します。キャッシュまたはピボットテーブルの作成に失敗すると、サーバーはその呼び出しで作成したキャッシュとピボットテーブルの削除を試みます。削除も失敗する場合があり、セッションは変更あり（dirty）のままです。保存や再試行の前に、残ったオブジェクトを確認してください。
 
@@ -274,7 +276,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-結果には `source`（`sheet`、`sheetName`、`ref`、`headers`、見出しを除くデータ行数の `rows`）、解決済みの `target`、数値の `cacheId`、数値の `pivotIndex`、`spill`、エンジンの `layout`、`status` が含まれます。このデータでは `spill.blocked` は `false`、入力の `rows` は `5` で、レポートの `layout.cells` には East、West、South、North の行が入ります。Revenue はそれぞれ 30、5、7、12 で、行の総計は 54 です。平均値のフィールドは分離され、指定した `#,##0.00` 形式を使います。
+結果には `source`（`sheet`、`sheetName`、`ref`、`headers`、見出しを除くデータ行数の `rows`）、解決済みの `target`、数値の `cacheId`、数値の `pivotIndex`、`spill`、`layout`、`status` が含まれます。`layout` は、描画領域を 0 始まりの `firstRow`、`firstCol`、`lastRow`、`lastCol` で示す `rect` と、レポートのセルを持つ `cells` からなります。このデータでは `spill.blocked` は `false`、入力の `rows` は `5` で、レポートの `layout.cells` には East、West、South、North の行が入ります。Revenue はそれぞれ 30、5、7、12 で、行の総計は 54 です。平均値のフィールドは分離され、指定した `#,##0.00` 形式を使います。
 
 保存前に入力を読み取ります。エンジンはレポートを `target` からのセルにも書き込むので、`Report!A1` からの範囲を `formulon_get_range` で読むと `layout.cells` と同じ値が得られます。
 
@@ -290,7 +292,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-返された `layout.cells` と `pivotIndex` を使い、固定のレポート幅を仮定しません。ワークシートの画像が必要な場合は、返されたセルを解釈した後に `formulon_set_range` または `formulon_set_cells` で明示的なスナップショットを書き込みます。このスナップショットは通常のワークシートデータであり、ネイティブのピボットテーブルとは別です。
+返された `layout.rect`、`layout.cells`、`pivotIndex` を使い、固定のレポート幅を仮定しません。描画されたセルはピボットテーブルのもので、キャッシュの内容を表示します。ソース範囲の編集が反映されるのはキャッシュを更新したあとで、たとえば `formulon_workbook_call` に `{ "target": { "kind": "PivotCache", "pivotCache": <cacheId> }, "method": "refresh", "args": [] }` を渡します。再計算だけでは変わりません。編集はレポート領域ではなくソース範囲に書き込みます。
 
 ## 列の設定とスタイルのトグル {#totals-and-toggles}
 
@@ -349,7 +351,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-最初の MCP コンテンツは PNG 画像で、次がプレビューメタデータです。このプレビューは入力一覧を表示します。明示的にワークシートのスナップショットを書かない限り `Report!` のプレビューは空になり、ネイティブのピボットテーブルの値は `layout.cells` の結果から読み取ります。
+最初の MCP コンテンツは PNG 画像で、次がプレビューメタデータです。このプレビューは入力一覧を表示します。`Report` シートの範囲をプレビューすると、ピボットテーブルが描画したセルが表示されます。
 
 作成したテーブルとピボットテーブルのメタデータは XLSX へ保存します。
 
@@ -362,7 +364,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-配布前に `format`、`bytes`、省略可能な `losses` を確認します。XLSB 出力ではピボットテーブル、印刷設定、コメントなどが延期または失われることがあります。情報を失った保存では、メモリ上のワークブックが成果物に完全には表現されないため、セッションは変更あり（dirty）のままです。保存結果を確認してから終了します。
+配布前に `format`、`bytes`、省略可能な `losses` を確認します。`.xlsb` で保存すると、セッションで作ったピボットテーブルはキャッシュごと出力から外れ、`losses.deferredFeatures` に（ピボットテーブル 1 つにつき 1 として）報告されます。テーブル、印刷設定、メモ、オートフィルター、そのほか作成したその他の機能は保持されます。ピボットテーブルを含むワークブックは `.xlsx` で保存してください。情報を失った保存では、メモリ上のワークブックが成果物に完全には表現されないため、セッションは変更あり（dirty）のままです。保存結果を確認してから終了します。
 
 #### `formulon_close_workbook`
 

@@ -38,6 +38,8 @@ The `style` object has `font` (`name`, `size`, `bold`, `italic`, `strike`, `unde
 
 The `base` field belongs to a layout `style` operation. `base: "existing"` applies the style delta to each cell's current style. `base: "default"` starts each cell from the workbook default. The standalone `formulon_style_range` tool calls the corresponding option `baseOn`, so its payload uses `baseOn`, not `base`.
 
+`formulon_print_settings` also takes and returns the raw records (`pageSetupXml`, `pageMarginsXml`, `printOptionsXml`, `headerFooterXml`, `sheetPrXml`); their boolean attributes are written as `1` and `0`, for example `<printOptions gridLines="1"/>`.
+
 A complete batch with all five operation types is in the [end-to-end example](#reproduce-a-form) below. The response contains one entry per operation. A column entry reports `storedUnits: "chars"`; a row entry reports `storedUnits: "pt"`; a style entry reports the resolved range, base, and affected style regions. A preflight error leaves the session unchanged and leaves the operations in that batch unapplied.
 
 ### Bounds and failure behavior
@@ -55,6 +57,14 @@ The layout limits are part of the input contract:
 | Row index | 0 through 1,048,575 (Excel row 1,048,576) |
 
 Preflight validates ranges, units, dimensions, print areas, print-title spans, and these caps before applying anything. It is not a transaction after preflight. If the engine fails while applying a valid operation, earlier operations can remain in the workbook and the session remains dirty. Read the session after such a failure and reopen the source in a new session when the partial result should be discarded.
+
+## Inspect the layout {#inspect-layout}
+
+`formulon_inspect_layout` returns, per sheet, `usedRange`, `cellCount`, `mergedRanges`, `columns` and `rows` overrides, `protection`, the `view` record and the tab `visibility` (`visible`, `hidden` or `veryHidden`). `usedRange`, `cellCount` and `cells` count only cells with content. A cell that carries only a format, such as a filled blank, is not among them; with `includeStyles: true` it is listed in `formattedCells` and counted in `formattedCellCount`.
+
+```json
+{ "sessionId": "form-layout", "includeStyles": true }
+```
 
 ## Set the sheet view {#sheet-view}
 
@@ -145,7 +155,7 @@ To check conditional formatting, [evaluate the rules](/mcp/conditional-formats-v
 
 Open a session first and provide an existing PNG, JPEG, GIF, or BMP file, at most 20 MiB. `formulon_image_operation` inserts it at an unqualified cell anchor on the selected sheet. Sizes and offsets (`width`, `height`, `offsetX`, `offsetY`) use `{size,unit?}`, where `unit` is `pt` by default or `px` / `mm`. Specifying one dimension preserves aspect ratio; omitting both uses the image's pixel size at 96 DPI. `anchorKind` is `oneCell` or `twoCell`, which stretches with row/column sizing; insert uses `oneCell` when it is omitted.
 
-The insert result reports `objectId`, source dimensions, and placement. List includes pictures, charts, shapes, and other drawing kinds; get returns picture bytes, and move, reorder, and remove operate on pictures and charts. Shapes have their own tool, described [below](#shapes). Replace `2` below with the returned picture id. Get returns image content when the format is known, followed by JSON metadata; it can also write the bytes to `outputPath`.
+The insert result reports `objectId`, source dimensions, and placement. Without a `name`, the first picture placed on a sheet is named `Picture 1`. List includes pictures, charts, shapes, and other drawing kinds; get returns picture bytes, and move, reorder, and remove operate on pictures and charts. Shapes have their own tool, described [below](#shapes). Replace `2` below with the returned picture id. Get returns image content when the format is known, followed by JSON metadata; it can also write the bytes to `outputPath`.
 
 #### `formulon_image_operation`: insert
 
@@ -204,6 +214,32 @@ The insert result reports `objectId`, source dimensions, and placement. List inc
 
 Insertion, movement, reordering, and removal mark the session dirty and preserve other drawing objects. Preview the affected range to check placement, then save explicitly as XLSX. Pictures are written to XLSB as a sheet drawing; a drawing that also holds slicer frames or SmartArt is not linked and is reported in losses. See [File formats](/workbook/file-formats#xlsb). Preview itself does not insert or remove pictures.
 
+### Pictures in cells {#in-cell-images}
+
+`insertInCell`, `getInCell` and `removeInCell` work on a PNG or JPEG picture held in a cell itself, as Excel's Place in Cell does; the picture sizes with the cell. `anchor` is the cell, and `path` is required for `insertInCell`. Placing replaces whatever the cell held, a formula included, and a formula that reads the cell sees `#VALUE!`.
+
+#### `formulon_image_operation`: insertInCell
+
+```json
+{ "sessionId": "form-layout", "sheet": "Sheet1", "operation": "insertInCell", "path": "/tmp/logo.png", "anchor": "B2" }
+```
+
+The result is `{session,sheet,anchor,source}`. `getInCell` returns the image followed by JSON with `format`, `pxWidth`, `pxHeight`, `altText`, `byteLength` and, when `outputPath` is given, the written path. A cell without a picture fails with `NotFound: no picture in cell B2`.
+
+#### `formulon_image_operation`: getInCell
+
+```json
+{ "sessionId": "form-layout", "sheet": "Sheet1", "operation": "getInCell", "anchor": "B2", "outputPath": "/tmp/cell-logo.png" }
+```
+
+`removeInCell` empties the cell and returns `removed: true`, or `removed: false` when the cell held no picture.
+
+#### `formulon_image_operation`: removeInCell
+
+```json
+{ "sessionId": "form-layout", "sheet": "Sheet1", "operation": "removeInCell", "anchor": "B2" }
+```
+
 ## Draw shapes, text boxes, and connectors {#shapes}
 
 `formulon_shape_operation` lists, inserts, updates, and removes shapes, text boxes, and connectors such as lines and arrows. Insert needs an unqualified cell `anchor`. With `width` and `height` the shape is a one-cell shape that keeps its size; with `to` (the bottom-right cell) it is a two-cell shape that stretches with rows and columns. `geometry` is a DrawingML preset (`rect` by default, or `roundRect`, `ellipse`, `rightArrow`, `line`, `straightConnector1`). Line and connector geometries hold no text. `fill` and `line` take an opaque `#RRGGBB` or `none`.
@@ -234,6 +270,24 @@ The response carries the new `objectId` and the resolved `placed` anchor. An upd
 ```
 
 Shapes have no stacking-order control. Pictures and charts keep using `formulon_image_operation` for ordering. Shape edits mark the session dirty, and shapes are written to XLSB with the sheet drawing, as pictures are.
+
+## Apply and save a theme {#theme}
+
+`formulon_theme_operation` takes `sessionId`, `operation` (`apply` or `save`) and `path`. `apply` reads a `.thmx` file and replaces the workbook's theme colours and fonts with its default theme; fonts linked to the theme take the new theme's face for the profile's script, and column widths, row heights and charts are left as they are. `save` writes the workbook's theme as a `.thmx` file, which is the way to undo an apply: save first, apply that file later. A file that is not a theme fails without changing the workbook, for example `IoZipCorrupt: Workbook.applyTheme the data is not a valid ZIP archive`.
+
+#### `formulon_theme_operation`: save
+
+```json
+{ "sessionId": "brand-source", "operation": "save", "path": "/tmp/brand.thmx" }
+```
+
+#### `formulon_theme_operation`: apply
+
+```json
+{ "sessionId": "form-layout", "operation": "apply", "path": "/tmp/brand.thmx" }
+```
+
+Both operations return `operation`, `path` and `colors`: `source` (`0` when the workbook holds a theme part, `1` when the default theme is in effect) and `colors`, the 12 scheme colours as `0xAARRGGBB` numbers in the order dk1, lt1, dk2, lt2, accent1 to accent6, hlink, folHlink. Applying a theme marks the session dirty.
 
 ## End-to-end example: reproduce a form from a screenshot {#reproduce-a-form}
 

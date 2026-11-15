@@ -13,11 +13,11 @@ description: 'The formulon-mcp session loop: open a workbook, inspect, edit cell
     { label: 'Mutate', note: 'set_cells recalculates by default' },
     { label: 'formulon_recalc_session', note: 'Refreshes formula results explicitly' },
     { label: 'Preview', note: 'formulon_preview_range renders an image' },
-    { label: 'formulon_save_session', note: 'Writes the file; does not recalculate' },
+    { label: 'formulon_save_session', note: 'Writes the file' },
     { label: 'formulon_close_workbook', note: 'Ends the session' }
   ]"
   label="Typical MCP session: open a workbook, inspect and read, mutate, recalculate, preview, save, then close the session"
-  caption="Saving does not recalculate; call formulon_recalc_session first when the output needs every formula result refreshed."
+  caption="Under automatic calculation a save does not recalculate; call formulon_recalc_session first when the output needs every formula result refreshed."
 />
 
 Open once, use the returned `session.id` for subsequent calls, and save to a new path with an explicit `outputPath`. A session is isolated from every other session. Its workbook, formula cache, dirty state, and dependency graph are not shared.
@@ -46,7 +46,7 @@ Open an existing workbook with a stable id when the agent will make several call
 
 ### When tools recalculate
 
-Some reads and writes recalculate automatically. A save serializes the current workbook state; it does not run recalculation.
+Some reads and writes recalculate automatically. Under automatic calculation a save serializes the current workbook state without running recalculation.
 
 | Tool | Default `recalc` | Effect |
 | --- | --- | --- |
@@ -56,11 +56,11 @@ Some reads and writes recalculate automatically. A save serializes the current w
 | `formulon_preview_range` | `false` | Renders current values. Set `true` to recalculate before rendering. |
 | `formulon_audit_formulas` | `false` | Audits the current formula and cached-value state. Set `true` to recalculate first. |
 | `formulon_recalc_session` | — | Recalculates the session explicitly. |
-| `formulon_save_session` | — | Saves current state without recalculating. |
+| `formulon_save_session` | — | Saves current state without recalculating. Under manual calculation it first computes the formulas left pending, unless the workbook's `calcOnSave` is off. |
 
 `dirty` means that the in-memory workbook may differ from the last successful lossless save. A write or recalculation can mark the session dirty. This flag does not say whether every formula cache is current: call `formulon_recalc_session` before saving when the output needs all formula results refreshed. A partial recalculation or a save alone can leave unrelated cached values stale.
 
-Opening a file recalculates it once. This makes the first formula read use calculated values rather than a stale cached blank. A newly created session has the first-sheet name selected by its Excel profile and no `sourcePath`. Workflows that refer to `Sheet1` should pass `profile: "win-365-en_US"` explicitly; otherwise use the name returned by inspection for the selected profile.
+Opening a file with automatic calculation recalculates it once, so the first formula read uses calculated values rather than a stale cached blank. A workbook stored in manual calculation keeps the values it cached. A newly created session has the first-sheet name selected by its Excel profile and no `sourcePath`. Workflows that refer to `Sheet1` should pass `profile: "win-365-en_US"` explicitly; otherwise use the name returned by inspection for the selected profile.
 
 Inspect structure before addressing cells:
 
@@ -72,15 +72,15 @@ Inspect structure before addressing cells:
 }
 ```
 
-`formulon_inspect_session` returns `session` and a workbook summary containing `sheets`, `definedNames`, and native `tables`. Set `includeCells` to `true` to include sparse cell entries; `maxCellsPerSheet` defaults to 200 and is capped at 10,000. Its `cellCount` and `cells` use the engine's written-coordinate inventory, including formatted cells, explicit blanks, and spill phantoms. `formulon_get_range` is a value/formula read and omits formula-free blanks, including styled blanks.
+`formulon_inspect_session` returns `session` and a workbook summary containing `sheets`, `definedNames`, and native `tables`. Set `includeCells` to `true` to include sparse cell entries; `maxCellsPerSheet` defaults to 200 and is capped at 10,000. Its `cellCount` and `cells` count only cells with content, which includes explicit blanks and spill phantoms; a cell that carries only a format is not in them. `formulon_get_range` is a value/formula read and omits formula-free blanks, including styled blanks.
 
-Use `formulon_inspect_layout` when the task depends on used ranges, merges, dimensions, views, protection, formulas, or styles. Its default includes cells and allows 10,000 cells per selected sheet. Set `includeStyles: true` when the agent needs the resolved style records. `formulon_detect_regions` and `formulon_analyze_workbook` provide deterministic hints for unfamiliar sheets; they do not replace reading the source data. `formulon_list_sessions` shows the sessions already open, and `formulon_session_metadata` returns the registered function names or the workbook's external links.
+Use `formulon_inspect_layout` when the task depends on used ranges, merges, dimensions, views, protection, formulas, or styles. Its default includes cells and allows 10,000 cells per selected sheet. Each sheet reports its tab `visibility` (`visible`, `hidden`, or `veryHidden`) next to `view`. `usedRange`, `cellCount`, and `cells` count only cells with content. Set `includeStyles: true` when the agent needs the resolved style records; the cells that carry a format and no content are then listed in `formattedCells`, with `formattedCellCount`. `formulon_detect_regions` and `formulon_analyze_workbook` provide deterministic hints for unfamiliar sheets; they do not replace reading the source data. `formulon_list_sessions` shows the sessions already open, and `formulon_session_metadata` returns the registered function names or the workbook's external links.
 
 ## Excel profile {#excel-profile}
 
 A profile governs number, date, and boolean text, `TEXT` format codes, collation (comparison, lookups, sorting), `CHAR` / `CODE` code pages, and the double-byte functions (`*B`, `ASC`, `DBCS`). Profile ids are `{mac|win}-365-<locale>`, where the locale is one of `en_US`, `ja_JP`, `de_DE`, `fr_FR`, `es_ES`, `es_MX`, `pt_BR`, `it_IT`, `nl_NL`, `ru_RU`, `zh_CN`, `zh_TW`, `ko_KR`, or `th_TH`. The `mac-*` profiles are measured from Mac Excel; the `win-*` profiles are estimated from them plus Windows host rules, except text collation, which uses a locale-aware collator measured on Windows Excel 365 (`ß` equals `ss` except in an exact, strength 2 comparison, as on Mac). The default is `win-365-en_US`.
 
-`formulon_open_workbook`, `formulon_inspect_workbook`, and `formulon_update_workbook` accept an optional `profile`. For a new workbook it creates the workbook as Excel creates it in that locale: body font, Normal style, sheet names, and margins. For a loaded file it sets the evaluation profile before the open-time recalculation. When `profile` is omitted, the server environment variable `FORMULON_MCP_PROFILE` applies, then `win-365-en_US`. An unknown id is an error; when it comes from the environment variable, the message says so.
+`formulon_open_workbook`, `formulon_inspect_workbook`, and `formulon_update_workbook` accept an optional `profile`. For a new workbook it creates the workbook as Excel creates it in that locale: body font, Normal style, sheet names, and margins. A loaded file is read under that profile, so a workbook stored in manual calculation keeps its cached values and the server computes only what the file left stale. When `profile` is omitted, the server environment variable `FORMULON_MCP_PROFILE` applies, then `win-365-en_US`. An unknown id is an error, `InvalidArgument: unknown excel profile: <id>`, for a file as for a new workbook; when it comes from the environment variable, the message says so.
 
 ```json
 {
@@ -91,7 +91,7 @@ A profile governs number, date, and boolean text, `TEXT` format codes, collation
 
 The profile is a runtime setting and is not stored in the `.xlsx`. For `formulon_open_workbook`, `formulon_inspect_workbook`, and `formulon_update_workbook`, the requested profile wins, followed by `FORMULON_MCP_PROFILE`, then `win-365-en_US`. A path-mode `formulon_get_cell` read calls `loadWorkbook` directly and does not apply `FORMULON_MCP_PROFILE`; use a session opened with the required profile for locale-dependent reads.
 
-To switch within a session, call `formulon_workbook_call` with `setExcelProfileId` and `args` of `["mac-365-ja_JP"]`, then `formulon_recalc_session`. This changes evaluation only, not fonts or sheet names. `excelProfileId` reads the current value.
+To switch within a session, call `formulon_workbook_call` with `method` `setProfileId` and `args` of `["mac-365-ja_JP"]` (the target is the workbook, so it can be omitted), then `formulon_recalc_session`. This changes evaluation only, not fonts or sheet names. `getProfileId` reads the current value.
 
 ## Read values and formulas
 
@@ -108,7 +108,7 @@ Use a bounded A1 range for a table or a single cell for a spot check:
 
 `formulon_get_range` returns a sparse list. The engine enumerates populated cells in the requested rectangle, including formulas and spill cells, and omits styled blanks. The result is capped by `maxCells` (default 10,000, maximum 50,000), with `truncated` only when additional cells exist. The rectangle has no scan-area cap. Each returned cell has its A1 address, zero-based coordinates, and a `{kind, ...}` value envelope. `includeFormulas` adds a `formula` string, empty for constants. Numeric cells with a date, currency, or percent format can also carry `numberFormat`, `formatKind`, and a decoded `formatted` value. Non-General numeric formats include engine display `text` when available; `textStatus` identifies `overflow` or `invalidFormat`.
 
-`formulon_get_cell` accepts exactly one of `sessionId` or `path`. Pass `a1`, or pass `row` and `col`; `sheet` defaults to index `0`. Its default `recalc: true` recalculates a session before reading and therefore marks that session dirty. Set it to `false` for a read that must leave the cached calculation state untouched. A path read is one-shot, does not create a session, and loads without applying `FORMULON_MCP_PROFILE`; use `sessionId` for a locale-dependent read.
+`formulon_get_cell` accepts exactly one of `sessionId` or `path`. Pass `a1`, or pass `row` and `col`; `sheet` defaults to index `0`. Its default `recalc: true` recalculates a session before reading and therefore marks that session dirty. Set it to `false` for a read that must leave the cached calculation state untouched. Under manual calculation a formula cell whose value is behind a change to its inputs then carries `stale: true`, in `formulon_get_range` as well; saving the session computes such formulas and clears the mark, unless the workbook's `calcOnSave` is off. A path read is one-shot, does not create a session, and loads without applying `FORMULON_MCP_PROFILE`; use `sessionId` for a locale-dependent read.
 
 `formulon_eval_formula` evaluates one formula without writing a cell. In session mode it resolves workbook references and defined names, and uses `row` and `col` (both default `0`) as the anchor for relative references and `ROW()` / `COLUMN()`; it uses that session's profile. In global mode it evaluates against the engine's default profile and cannot use `FORMULON_MCP_PROFILE`, so use a profiled session for locale-dependent formulas. A leading `=` is optional.
 
@@ -155,17 +155,27 @@ Use the structure tools for sheet order, defined names, rows, columns, and sheet
 
 ## Comments, links, validation, and merges {#sheet-objects}
 
-Five tools edit per-sheet objects. Each takes `sessionId`, an optional `sheet` (default: the first sheet), and an `operation`. Unlike the cell tools, they address cells with zero-based numbers rather than A1 references.
+Five tools edit per-sheet objects. Each takes `sessionId`, an optional `sheet` (default: the first sheet), and an `operation`. Unlike the cell tools, comments, links, and merges address cells with zero-based numbers rather than A1 references; validation and conditional-format `ranges` accept A1 text.
 
 | Tool | Operations | Addressing |
 | --- | --- | --- |
 | `formulon_comment_operation` | `list`, `get`, `set`, `remove`, `visibility` | `row`, `col`; `set` takes `author` and `text`; `visibility` takes `visible` (`true` keeps the comment open on the sheet) |
 | `formulon_hyperlink_operation` | `list`, `add`, `remove`, `removeAt`, `clear` | `row`, `col`, optional `lastRow` / `lastCol`; `target` is a URL, or leave it empty and set `location` (such as `Sheet2!A1`) for an in-workbook link |
-| `formulon_validation_operation` | `list`, `add`, `removeAt`, `clear` | `validation.ranges` as `{firstRow, firstCol, lastRow, lastCol}` |
-| `formulon_conditional_format_operation` | `list`, `add`, `removeAt`, `clear`, `evaluate` | `rule.sqref` ranges; `evaluate` takes `firstRow`, `firstCol`, `lastRow`, `lastCol` |
+| `formulon_validation_operation` | `list`, `add`, `removeAt`, `clear` | `validation.ranges` as A1 text (`"C1:C10"`) or a list of ranges; `type` and `operator` by member name (`"Whole"`, `"Between"`) |
+| `formulon_conditional_format_operation` | `list`, `add`, `removeAt`, `clear`, `evaluate` | `rule.ranges` as A1 text; `rule.type` by member name (`"Expression"`); `evaluate` takes `firstRow`, `firstCol`, `lastRow`, `lastCol` |
 | `formulon_merge_operation` | `list`, `add`, `remove`, `removeAt`, `clear` | `range` as `{firstRow, firstCol, lastRow, lastCol}` |
 
-`removeAt` takes the `index` from the matching `list` result. Each response is `{session, method, result}` with the engine result under `result`. Rule types, styles, evaluation, and worked examples for validation and conditional formatting are in [Conditional formats and data validation](/mcp/conditional-formats-validation). The exact field lists are in the [tool reference](/mcp/tools#rich-workbook-objects).
+`removeAt` takes the `index` from the matching `list` result. Each response is `{session, method, result}`: `method` names the engine call that ran (`Sheet.listMerges`, `Sheet.addValidation`) and `result` is its return value. Listings give enum fields by member name (`"Whole"`, `"Between"`, `"Stop"`), so a listed validation or rule can be passed back to `add` unchanged.
+
+```json
+{
+  "sessionId": "monthly-edit",
+  "operation": "removeAt",
+  "index": 9
+}
+```
+
+Called as `formulon_merge_operation` on a sheet with one merge, this fails with `IndexOutOfRange: merge index out of range (index=9 count=1)`; see [Responses and errors](#responses-and-errors). Rule types, styles, evaluation, and worked examples for validation and conditional formatting are in [Conditional formats and data validation](/mcp/conditional-formats-validation). The exact field lists are in the [tool reference](/mcp/tools#rich-workbook-objects).
 
 Three more tools cover drawing shapes, sparklines, and What-If data tables. They take A1 cell references on the selected sheet rather than zero-based numbers, and return the object they changed. Shapes are shown in [Layout and previews](/mcp/layout-preview#shapes). A sparkline group plots one data range into one cell per sparkline, and a data table fills a result range by substituting values into input cells:
 
@@ -186,7 +196,7 @@ Three more tools cover drawing shapes, sparklines, and What-If data tables. They
 }
 ```
 
-The response is `{session, sheet, group}` with the group's `index`. Pass that `index` to `update` or `remove`; group indexes shift when one is removed.
+The response is `{session, sheet, group}` with the group's `index`. Pass that `index` to `update` or `remove`; group indexes shift when one is removed. `rightToLeft: true` plots the points from right to left.
 
 #### `formulon_data_table_operation`
 
@@ -206,7 +216,7 @@ Open and mutation defaults already recalculate in common cases, but reads and in
 }
 ```
 
-This call is `formulon_recalc_session`. It returns `{ "session": ..., "status": ... }` and marks the session dirty because formula caches are workbook state. The following calls can also recalculate when requested:
+This call is `formulon_recalc_session`. It returns `{ "session": ..., "status": ..., "circularReferences": [...] }` and marks the session dirty because formula caches are workbook state. `circularReferences` lists every cell (`Sheet1!C1`) that sits in an unresolved circular reference; it is empty under iterative calculation. The following calls can also recalculate when requested:
 
 - `formulon_set_cells` and `formulon_set_range`: `recalc` defaults to `true`.
 - `formulon_replace_cells`: `recalc` defaults to `true`.
@@ -264,7 +274,7 @@ Save to a new, explicit destination:
 }
 ```
 
-`formulon_save_session` returns the updated `session`, `outputPath`, byte count, selected `format`, and optional `losses`. `.xlsx` selects the XML writer; `.xlsb` selects the binary writer. The save operation does not recalculate automatically. If the writer drops or downgrades content, the session remains dirty. Always inspect `losses` before handing the output to a downstream process.
+`formulon_save_session` returns the updated `session`, `outputPath`, byte count, selected `format`, and optional `losses`. `.xlsx` selects the XML writer; `.xlsb` selects the binary writer. The save operation does not recalculate automatically, except that under manual calculation it first computes the formulas left pending (unless `calcOnSave` is off). An `.xlsb` save leaves out a PivotTable built in the session and the custom views of a workbook opened from `.xlsx`, counted in `losses.deferredFeatures`; tables, print settings, notes, and AutoFilter are kept. An `.xlsb` save of a data bar whose minimum or maximum is a formula fails with `IoFeatureNotWritable` and writes nothing. If the writer drops or downgrades content, the session remains dirty. Always inspect `losses` before handing the output to a downstream process.
 
 The server can fall back to a previous output path or the original source path when `outputPath` is omitted, but a workflow that must preserve the source should always pass the destination explicitly. A new session has no fallback and an omitted path fails with `outputPath is required for a new workbook session`.
 
@@ -282,7 +292,14 @@ High-level success responses are JSON text in MCP `content`. The common `session
 
 Blank, boolean, array, reference, and lambda values retain their `kind`. Status-bearing engine results use `{ "status": { "ok": true, "status": 0, "message": "", "context": "" }, "value": ... }` or the corresponding `items` field for list results. High-level tools add domain fields around that status.
 
-When a tool fails, the server returns MCP `isError: true` with a text message. Typical causes are an unknown session, a missing required operation field, a sheet or range conflict, an unsupported extension, a failed engine status, or a path that cannot be read or written. The server validates before mutating where possible; native failures can still leave a partial mutation, so check the session's `dirty` flag and inspect the next range.
+When a tool fails, the server returns MCP `isError: true` with two content items: the text `<StatusName>: <message> (<context>)` (no parentheses when there is no context) and a JSON item `{code, message, context}`. Engine failures and errors the server raises use the same form. A formula syntax error adds `parseError` with its position to the JSON item.
+
+```text
+NotFound: session not found (session=nope)
+{"code":"NotFound","message":"session not found","context":"session=nope"}
+```
+
+Typical causes are an unknown session, a missing required operation field, a sheet or range conflict, an unsupported extension, a failed engine status, or a path that cannot be read or written. The server validates before mutating where possible; native failures can still leave a partial mutation, so check the session's `dirty` flag and inspect the next range.
 
 ## End-to-end template edit
 
