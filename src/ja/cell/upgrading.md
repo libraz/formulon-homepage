@@ -22,7 +22,7 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 | --- | --- |
 | `Spreadsheet.mount(host, { workbook: handle, features, toolbar: true })` | `mount(host, { workbook, ui: { profile, features }, toolbar: ribbon() })` |
 | `presets.standard()` | `ui: { profile: 'standard' }`。プロファイルの機能スイッチを読むには `/extensions` の `resolveSpreadsheetUiOptions({ profile: 'standard' }).features` を使います |
-| `WorkbookHandle.createDefault({ preferStub: true })` / `loadBytes(bytes)` | `await Workbook.createDefault({ engine: 'stub' })` / `await Workbook.load(bytes)`。セルとシートのメソッドは `workbook.sheet(ref)` にあります。エンジンが代替に切り替わることはないので、`onFallback` はなくなりました |
+| `await WorkbookHandle.createDefault({ preferStub: true })` / `await WorkbookHandle.loadBytes(bytes)` | `await Workbook.createDefault({ engine: 'stub' })` / `await Workbook.load(bytes)`。どちらも以前と同じく `Promise` を返します。セルとシートのメソッドは `workbook.sheet(ref)` にあります。エンジンが代替に切り替わることはないので、`onFallback` はなくなりました |
 | `handle.setCalcMode(mode)` / `setIterative(...)` | `workbook.setCalcMode(mode)` / `updateIterative({ enabled, maxIterations, maxChange })` |
 | `instance.setTheme('ink')` などの `set*` メソッド | `instance.update({ theme: 'ink' })`。キーは `policy`、`viewport`、`contextMenu`、`overlays`、`ui`、`extensions`、`locale`、`theme`、`toolbar`、`workbook`、`uploadStatus`、`macroRecording` です。`setFeatures` は `ui.features`、`setPrinterProfiles` / `setPrinterProfileId` は `host.printerProfiles` / `host.printerProfileId` です |
 | `instance.openFormatDialog()` などの `open*` メソッド、`closeFindReplace`、`closeWatchWindow`、`toggleWatchWindow` | `instance.dialogs.open(id)` / `dialogs.close(id)`。ID はメソッド名から `open` と `Dialog` を除いたもので、`'format'`、`'dataValidation'`、`'pivotTable'` のようになります。メソッドの引数はオプションになり、`openFormatDialog('font')` は `dialogs.open('format', { tab: 'font' })`、`openPivotFieldList(sheet, index)` は `dialogs.open('pivotFieldList', { sheet, pivotIndex: index })` です |
@@ -180,7 +180,7 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 
 </details>
 
-`@libraz/formulon-cell/extensions` は、`presets`、`full`、`minimal`、`standard`（`ui.profile` か `resolveSpreadsheetUiOptions({ profile }).features` を使います）、`resolveFlags`、`DEFAULT_OFF_FEATURE_IDS`（`isFeatureDefaultOff` を使います）、`dedupeById`、`flattenExtensions`、`sortByPriority` をエクスポートしなくなりました。`resolveSpreadsheetPlatform` と UI オプションの型（`SpreadsheetPlatform`、`ResolvedSpreadsheetPlatform`、`SpreadsheetUiProfile`、`SpreadsheetFeatureSwitches`）は、ルートのエントリーポイントだけからエクスポートされます。
+`@libraz/formulon-cell/extensions` は、`presets`、`full`、`minimal`、`standard`（`ui.profile` か `resolveSpreadsheetUiOptions({ profile }).features` を使います）、`resolveFlags`、`DEFAULT_OFF_FEATURE_IDS`（`isFeatureDefaultOff` を使います）、`dedupeById`、`flattenExtensions`、`sortByPriority` をエクスポートしなくなりました。`resolveSpreadsheetPlatform` と UI オプションの型（`SpreadsheetUiOptions`、`SpreadsheetUiProfile`、`SpreadsheetPlatform`、`ResolvedSpreadsheetPlatform`、`SpreadsheetFeatureSwitches`）は、ルートのエントリーポイントだけからエクスポートされます。
 
 `MountToolbarOptions` は `hooks`、`ribbonTabs`、`activeTab`、`formulaBarVisible` を残し、`displayMode` と `signal` が加わりました。ほかのオプションは削除されています。コールバックの `onTabChange`、`onCollapsedChange`、`onDisplayModeChange`、`onBackstageOpenChange`、`onFormulaBarChange` は `Toolbar.on('change')` になり、その状態は `activeTab`、`displayMode`、`formulaBarVisible`、`backstageOpen` を持ちます。マウント後に同じフィールドを設定するには `Toolbar.update(patch)` を使います。`onThemeChange` はインスタンスの `on('update')` です。
 
