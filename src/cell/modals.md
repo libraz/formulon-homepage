@@ -180,7 +180,9 @@ When a dialog is replaced through `extensions`, `dialogs.open()` keeps targeting
 
 ## Dialog behavior {#dialog-behavior}
 
-A dialog opened from the ribbon hands focus to the sheet when it closes, not to the button that opened it. `Shift+F3` opens Insert Function, as the ribbon's Insert Function button does (the Formula Builder pane on the Mac platform), when the interaction policy allows it; closing it by Cancel, `Escape`, or inserting a function also returns focus to the sheet, and focus the user moved outside the dialog stays where it is.
+A dialog hands focus to the sheet when it closes, not to the control that opened it, whether it was opened from the ribbon, a context menu, or `dialogs.open()`. The Mac Formula Builder pane does the same when it closes, unless a suspended cell or formula-bar edit takes focus back. `Shift+F3` opens Insert Function, as the ribbon's Insert Function button does (the Formula Builder pane on the Mac platform), when the interaction policy allows it; closing it by Cancel, `Escape`, or inserting a function also returns focus to the sheet, and focus the user moved outside the dialog stays where it is.
+
+A list outside the grid is one Tab stop, and the arrow keys, `Home`, and `End` move inside it: the Mac Formula Builder function list, the Watch Window, the Find All results, the Go To list, and the name box dropdown. `Tab` or `Shift+Tab` in the name box dropdown closes it and moves on from the name box. `Delete` on a Watch Window row removes that watch and moves focus to the next row.
 
 Behavior of the built-in dialogs that affect workbook data:
 

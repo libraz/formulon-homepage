@@ -174,7 +174,7 @@ const viewport = {
 } as const
 ```
 
-Arrow keys, Tab, the move after Enter, and movement inside a selection skip hidden rows and columns and step over merged cells. On the `mac` [platform](/cell/platform), Tab moves along a row and Return goes back to the column where the Tab run started.
+Arrow keys, Tab, the move after Enter, and movement inside a selection skip hidden rows and columns and step over merged cells. On the `mac` [platform](/cell/platform), Tab moves along a row and Return goes back to the column where the Tab run started. Keys pressed on a control outside the grid stay with that control: the sheet tabs, the status bar, the formula bar buttons, the ribbon, or a task pane docked beside the grid. Tab and the arrow keys there do not move the active cell, Enter reaches the focused button, and `Delete` or a typed character does not change the active cell.
 
 While a formula is being edited in the cell or the formula bar, an arrow key at an operand position (after `=`, an operator, a comma, or an open parenthesis) inserts a reference to the neighboring cell, and further arrow keys move or extend it. Typing into a cell starts in this pointing mode, F2 switches between pointing and editing the text, and Ctrl+Arrow jumps to the edge of the data. Ctrl+Z undoes within the formula being edited and Ctrl+Y or Ctrl+Shift+Z redoes, separately from the sheet's undo history; Cmd works in place of Ctrl. A URL typed into a cell becomes a hyperlink when the entry is committed.
 
