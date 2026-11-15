@@ -82,7 +82,7 @@ WASM, Python, Native Node, CLI, and MCP can load `.xlsx` and `.xlsb`. Loaders de
 
 For `.xlsb` (MS-XLSB), support varies by feature: some parts are modeled and written, some are preserved without interpretation, and some are deferred or omitted. Unsupported formulas may be downgraded to cached literals. Check the [file format matrix](/compatibility/file-format-support) for the current details; `wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` reports deferred or dropped data through `deferredFeatureCount` and related counters.
 
-XLSB pivot cache definitions, cache records, and PivotTable parts are evaluated when their record encoding is supported; unmeasured encodings are skipped rather than guessed. External references accept book names and paths, such as `[Book1.xlsx]Sheet1!A1`, and survive XLSX and XLSB saves with their link parts. Evaluation uses available cached external values; it does not fetch the linked file. Phonetic annotations preserve the span of each run.
+PivotTables and their caches in an XLSB file are read into the model like those of an XLSX file; an XLSB save leaves out, and reports, a PivotTable its records cannot hold. External references accept book names and paths, such as `[Book1.xlsx]Sheet1!A1`, and survive XLSX and XLSB saves with their link parts. Evaluation uses available cached external values; it does not fetch the linked file. Phonetic annotations preserve the span of each run.
 
 Macro-enabled OOXML packages such as `.xlsm` / `.xltm` have tests for preserving `vbaProject.bin` byte-for-byte, but VBA is never executed. Legacy `.xls` / BIFF is out of scope.
 
@@ -96,7 +96,7 @@ No. Power Query, DAX, live external connections, Web / OData / OLAP refresh, and
 
 ### What about pivot tables?
 
-Pivot cache and PivotTable structure preservation, pivot operations, layout inspection, worksheet-source access, and cache-index item filtering are available across the C API, Node addon, WASM, and Python bindings. XLSB pivots are evaluated when the record encoding is supported. See [PivotTables](/workbook/pivots).
+Pivot cache and PivotTable structure preservation, pivot operations, layout inspection, worksheet-source access, and cache-index item filtering are available across the C API, Node addon, WASM, and Python bindings. XLSB pivots are read and edited like XLSX pivots. See [PivotTables](/workbook/pivots).
 
 `cache.refresh()` rebuilds a pivot cache from a worksheet range, defined name or table in the same workbook. Formulon does not rerun external data connections; that remains Excel's job.
 

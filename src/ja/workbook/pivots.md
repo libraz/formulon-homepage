@@ -257,6 +257,8 @@ with Workbook.create_default() as wb:
 
 キャッシュが読むシートを削除しても、Excel と同じく、キャッシュとそのレコード、それを使うすべてのピボットは残ります。ソースは削除されたシートを指したままで、`refresh()` は `StatusCode.PreconditionFailed` で失敗します。
 
+読み込んだピボットテーブルが持つセルの書式とピボットグラフの書式は、Excel と同じく、指しているアイテムと値フィールドに従います。更新するとアイテムの新しい位置へ書式も移ります。更新で消えるアイテム（`missingItemsLimit` が 0）や、ソースの列がなくなったフィールドの書式は削除し、見つからないアイテムとして残るアイテムの書式は残します。値フィールドを取り除くと、更新によるものでも、計算フィールドの削除や値エリアからの移動によるものでも、その書式を削除し、後ろの値フィールドの書式を前に詰めます。グループ化を解除すると、グループ用フィールドの書式を削除します。数値のグループ化では、元のフィールドの書式も削除します。`pivot.clearFields()` はセルの書式をすべて削除し、グラフの書式は残します。
+
 ### 開いたときの更新 {#refresh-on-load}
 
 開いた `.xlsx` や `.xlsb` で `refreshOnLoad` オプション（`cache.getOptions()`）がオンのキャッシュは、Excel が開くときに更新するのと同じく、ワークブックを最初に読み取り、編集、計算、保存する前にソースから更新します。読み込みの直後にプロファイルを設定した場合（`setProfileId`、Python は `set_profile_id`）はそれが先に適用されるので、見出しが空のフィールドの名前と日付グループのラベルはそのプロファイルに従います。ソースのシートがないなどで更新に失敗したキャッシュは、ファイルに保存されていたレコードを保ちます。API で作ったキャッシュは、更新でレコードを埋めていない限り `refreshOnLoad` をオンにして保存されるので、開き直したブックでは手で書いたレコードではなく、ソースの内容が表示されます。
@@ -554,7 +556,7 @@ with Workbook.create_default() as wb:
 | キャッシュのフィールドと型のフラグ | `cache.listFields()` | `cache.list_fields()` |
 | キャッシュのセル | `cache.getRecordValue(recordIndex, fieldIndex)` | `cache.get_record_value` |
 
-`getPageFieldOrder()` と `setPageFieldOrder(indices)`（Python は `get_page_field_order`、`set_page_field_order`）は、行と列の順序と同じ方法でページ軸のフィールドを読み書きします。Values レベルはここでは `InvalidArgument` で、保存したファイルにはこの順序でページフィールドが並びます。
+`getPageFieldOrder()` と `setPageFieldOrder(indices)`（Python は `get_page_field_order`、`set_page_field_order`）は、行と列の順序と同じ方法でページ軸のフィールドを読み書きします。Values レベルはここでは `InvalidArgument` で、保存したファイルにはこの順序でページフィールドが並びます。ページフィールドで 1 つのアイテムだけを表示し、ほかを非表示にすると（`updateFieldItem(field, item, { visible: false })`）、Excel と同じく、レポートの上に `(Multiple Items)` と表示します。ファイルがそのフィールドに複数選択を許可している場合は、アイテムの名前を表示します。
 
 `pivot.listFields()` は、各フィールドの `axis`（どの軸にも置かれていなければ `null`）、並べ替え、表示形式、小計と、`groupBaseIndex`（`group_base_index`）を返します。`groupBaseIndex` は、グループフィールドならグループ化の元になったフィールドのインデックスで、それ以外は `null` です。グループ化の内容は `getFieldDateGroup(field)` と `getFieldNumericGroup(field)` で読み、その方法でグループ化されていなければ `null` が返ります。`defaultSubtotal` / `default_subtotal` は自動小計を表示するかどうかで、カスタムの集計関数があるときは常に `false` です。`subtotalFunctions` / `subtotal_functions` はそれらの関数を `PivotAggregation` の昇順で並べたものです。`pivot.listDataFields()` は `PivotDataFieldInput` と同じメンバーを返します。未設定の `showAsBaseField` / `showAsBaseItem` は `null` です。
 
@@ -902,7 +904,7 @@ with Workbook.create_default() as wb:
 
 - キャッシュがワークシートソースから作り直されるのは `refresh()` を実行したときだけです。ソースの設定、ソースのセルの編集、`project()` ではソースを読み直しません。
 - 外部データ接続からの更新は、Formulon のローカル計算モデルの対象外です。
-- 既存のピボットテーブルは読み取り・変更・投影・保持ができます。XLSB の `pivotCacheDefinition`、`pivotCacheRecords`、ピボットテーブルのパーツは、レコード形式が対応済みであれば評価します。未計測の形式は推測せずスキップします。文書化されたモデルの外にある機能を含むファイルでは、元のワークブックとの互換性検査を続けてください。
+- 既存のピボットテーブルは読み取り・変更・投影・保持ができます。`.xlsb` から読み込んだピボットテーブルは、`.xlsx` と同じくモデルに取り込みます。リーダーが読み取れないものは保存されていたとおりに保持し、`.xlsb` への保存では残し、`.xlsx` への保存では書き出さずに `deferredFeatureCount` に数えます。`.xlsb` への保存では、`.xlsb` から読み込んで変更のないピボットテーブルは Excel が保存したとおりに、`.xlsx` から読み込んだものや編集・更新をしたものはモデルから書き出します。計算フィールドや月・四半期・年のグループ化を持つものなど、レコードに収まらないピボットテーブルは、そのキャッシュと、同じキャッシュを使うほかのピボットテーブルとともに書き出さず、`deferredFeatureCount` に数えます（[XLSB](/ja/workbook/file-formats#xlsb)）。API で作ったピボットテーブルも同じく `.xlsb` には書き出さず、`.xlsx` には保存できます。文書化されたモデルの外にある機能を含むファイルでは、元のワークブックとの互換性検査を続けてください。
 
 ## 次に読むもの
 

@@ -257,6 +257,8 @@ with Workbook.create_default() as wb:
 
 Deleting the sheet a cache reads keeps the cache, its records and every pivot on it, as Excel does. The source still names the deleted sheet, and `refresh()` fails with `StatusCode.PreconditionFailed`.
 
+Cell formats and pivot chart formats that a loaded PivotTable carries follow the items and value fields they name, as Excel's do. After a refresh a format moves with its item to the item's new position. A format on an item the refresh removes (`missingItemsLimit` 0) or on a field whose source column is gone is removed; one on an item kept as missing stays. Removing a value field, by refresh, by deleting a calculated field or by taking it out of the values area, removes the formats on it and moves the formats of later value fields down. Removing a grouping removes the formats on its group fields, and for a numeric grouping those on the field itself. `pivot.clearFields()` removes every cell format and leaves the chart formats.
+
 ### Refresh on open {#refresh-on-load}
 
 A cache whose `refreshOnLoad` option (`cache.getOptions()`) is on in an opened `.xlsx` or `.xlsb` is refreshed from its source before the workbook is first read, edited, calculated or saved, as Excel refreshes it on open. A profile set right after the load (`setProfileId`, Python `set_profile_id`) applies first, so blank-header field names and date-group labels follow it. A cache whose refresh fails, for example because its source sheet is gone, keeps the records the file stored. A cache built through the API is saved with `refreshOnLoad` on unless a refresh filled its records, so the reopened book shows what its source holds rather than records written by hand.
@@ -554,7 +556,7 @@ A pivot's definition can be read back whether it was built in the session or loa
 | Cache fields and their type flags | `cache.listFields()` | `cache.list_fields()` |
 | A cache cell | `cache.getRecordValue(recordIndex, fieldIndex)` | `cache.get_record_value` |
 
-`getPageFieldOrder()` and `setPageFieldOrder(indices)` (Python `get_page_field_order`, `set_page_field_order`) read and write the page-axis fields the way the row and column orders do. The Values level is `InvalidArgument` there, and a saved file lists the page fields in this order.
+`getPageFieldOrder()` and `setPageFieldOrder(indices)` (Python `get_page_field_order`, `set_page_field_order`) read and write the page-axis fields the way the row and column orders do. The Values level is `InvalidArgument` there, and a saved file lists the page fields in this order. A page field with one item visible and the others hidden (`updateFieldItem(field, item, { visible: false })`) shows `(Multiple Items)` above the report, as Excel does, unless the file marks the field as allowing multiple selection; then it shows the item's name.
 
 `pivot.listFields()` reports each field's `axis` (`null` when it sits on none), sort, number format and subtotals, and `groupBaseIndex` (`group_base_index`): for a group field, the index of the field it groups, otherwise `null`. `getFieldDateGroup(field)` and `getFieldNumericGroup(field)` read the grouping itself, `null` for a field that is not grouped that way. `defaultSubtotal` / `default_subtotal` says whether the automatic subtotal shows and is `false` whenever custom functions are set; `subtotalFunctions` / `subtotal_functions` lists those functions in ascending `PivotAggregation` order. `pivot.listDataFields()` returns the same members as `PivotDataFieldInput`, with `showAsBaseField` / `showAsBaseItem` `null` when unset.
 
@@ -902,7 +904,7 @@ A pivot with no field yet is drawn as Excel's empty placeholder: a bordered fram
 
 - A cache is rebuilt from its worksheet source only when `refresh()` runs. Setting the source, editing the source cells and `project()` do not read it again.
 - Refreshing from external data connections is outside Formulon's local calculation model.
-- Existing PivotTables can be read, updated, projected, and preserved. XLSB `pivotCacheDefinition`, `pivotCacheRecords`, and pivot-table parts are evaluated when their record encoding is supported; an unmeasured encoding is skipped rather than guessed. Keep source-workbook compatibility checks in place when files contain features outside the documented model.
+- Existing PivotTables can be read, updated, projected, and preserved. PivotTables loaded from `.xlsb` are read into the model like those of an `.xlsx` file; one the reader cannot read stays as stored, so an `.xlsb` save keeps it and an `.xlsx` save leaves it out and counts it in `deferredFeatureCount`. An `.xlsb` save writes an unchanged PivotTable loaded from `.xlsb` as Excel saved it, and one loaded from `.xlsx`, edited or refreshed from the model; a PivotTable the records cannot hold, such as one with a calculated field or a month, quarter or year grouping, is left out with its cache and the other PivotTables on that cache and counted in `deferredFeatureCount` ([XLSB](/workbook/file-formats#xlsb)). A PivotTable built through the API is left out of an `.xlsb` save the same way and saves to `.xlsx`. Keep source-workbook compatibility checks in place when files contain features outside the documented model.
 
 ## Read next
 
