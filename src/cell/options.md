@@ -238,7 +238,7 @@ instance.update({ policy: viewerPolicy(), viewport: { mode: 'auto' } })
 instance.update({ toolbar: null }) // remove the ribbon
 ```
 
-Each call emits `update` with the patch's `keys` and `source: 'api'`, also for a key set to the value it already has. When the user changes the theme, the language, Show All Notes, or the AutoCorrect configuration from the UI, `instance.options` follows and `update` fires with `source: 'user'`, so the host can persist the value and pass it to the next mount. `instance.options` holds the current options; a key reset with `null` is removed from it and takes its default, `locale` included. The language in effect is `instance.i18n.locale`, which reads `'en'` after a `locale` reset.
+Each call emits `update` with the patch's `keys` and `source: 'api'`, also for a key set to the value it already has. When the user changes the theme, the language, Show All Notes, or the AutoCorrect configuration from the UI, `instance.options` follows and `update` fires with `source: 'user'`, so the host can persist the value and pass it to the next mount. `instance.options` holds what was passed to `mount` and `update`, with the changes the user made from the UI. A key left out of `mount`, or reset with `null`, is absent from it and takes its default; this holds for `locale` too. The language in effect is `instance.i18n.locale`, which reads `'en'` when `locale` is absent.
 
 `update({ locale })` throws a `FormulonError` and keeps the current locale when the change is rejected; see [Language switching](/cell/language-switching#change-language-from-the-host). `update({ workbook })` swaps the workbook; see [Install](/cell/install#host-sizing) for ownership. React and Vue adapters call `update()` when a prop changes.
 
