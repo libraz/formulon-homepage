@@ -15,7 +15,7 @@ description: パッケージの入口、スプレッドシートのマウント�
 | ワークブックを読み込む・編集する・保存する | `@libraz/formulon-cell` → `Workbook`、`Sheet`、`SAVE_FORMATS` |
 | プラットフォームを解決する | `@libraz/formulon-cell` → `resolveSpreadsheetPlatform` |
 | UI プロファイルで有効になる機能を調べる | `@libraz/formulon-cell/extensions` → `resolveSpreadsheetUiOptions`、`isFeatureDefaultOff` |
-| リボンをマウントする、またはモデルを読む | `@libraz/formulon-cell/toolbar` → `ribbon`、`mountToolbar`、`buildRibbonModel`。[リボンツールバー](/ja/cell/toolbar) を参照 |
+| リボンをマウントする、またはモデルを読む | `@libraz/formulon-cell/toolbar` → `ribbon`、`mountToolbar`、`buildRibbonModel`。`InstanceRibbon` 型はルートからもエクスポートされます。[リボンツールバー](/ja/cell/toolbar) を参照 |
 | ビューアーやフォームとして制限する | `@libraz/formulon-cell` → `viewerPolicy`、`fixedFormPolicy` |
 | 任意の UI を追加・置換する | `@libraz/formulon-cell/extensions` → 拡張ファクトリーと `Extension` 型 |
 | formulon-cell による拒否を他のエラーと区別する | `@libraz/formulon-cell` → `spreadsheetFailureOf` |
@@ -25,7 +25,7 @@ description: パッケージの入口、スプレッドシートのマウント�
 | Vue のコンポーネントとコンポーザブル | `@libraz/formulon-cell-vue` |
 | スタイル | `@libraz/formulon-cell/styles.css`（グリッド、ダイアログ、リボン、全テーマ） |
 
-ルートのエントリーポイントは、`mount`、`Workbook` ファサード、ポリシーヘルパーと、それらのシグネチャが使う型をエクスポートします。内部モジュールやエンジンの型は再エクスポートしません。エンジンの型は、cell のリリースが使うバージョンで直接の依存関係になっている `@libraz/formulon` から読み込みます。すべてのシンボルは、インストールしたバージョンに付属する型宣言で確認してください。このページでは主な要素の関係を説明します。
+ルートのエントリーポイントは、`mount`、`Workbook` ファサード、ポリシーヘルパーと、それらのシグネチャが使う型をエクスポートします。内部モジュールやエンジンの型は再エクスポートしません。エンジンの型は、cell のリリースが使うバージョンで直接の依存関係になっている `@libraz/formulon` から読み込みます。公開されている型宣言には、エクスポートされた各シンボルのドキュメントコメントが含まれ、エディターのホバーに表示されます。シンボルの完全な一覧も型宣言です。宣言マップは同梱されないため、定義へ移動すると `.d.ts` ファイルが開きます。このページでは主な要素の関係を説明します。
 
 ## Workbook {#workbook}
 
@@ -48,7 +48,7 @@ function closeView() {
 }
 ```
 
-新しいワークブックには `Workbook.createDefault()` を、ファイルや API から得た `.xlsx` または `.xlsb` のバイト列には `Workbook.load()` を使います。ホストで先にデータを準備・読み込みする場合は、そのワークブックを `mount()` に渡します。`save()` は `{ bytes, format, losses }` を返し、`format` を指定しない限り読み込んだときの形式で書き出します。ファイルに残る内容、読み込みと保存の損失の読み方、`.xlsb` の書き出しは [ホスト統合](/ja/cell/host-integration#saved-state) を参照してください。`createDefault({ locale, platform })` は `default` または `mac` プラットフォームの既定値でワークブックを作成します。詳しくは [プラットフォームと Mac UI](/ja/cell/platform#sheet-geometry) を参照してください。
+新しいワークブックには `Workbook.createDefault()` を、ファイルや API から得た `.xlsx` または `.xlsb` のバイト列には `Workbook.load()` を使います。ホストで先にデータを準備・読み込みする場合は、そのワークブックを `mount()` に渡します。`save()` は `{ bytes, format, losses }` を返し、`format` を指定しない限り読み込んだときの形式で書き出します。ファイルに残る内容、読み込みと保存の損失の読み方、`.xlsb` の書き出しは [ホスト統合](/ja/cell/host-integration#saved-state) を参照してください。`createDefault({ locale, platform })` は `default` または `mac` プラットフォームの既定値でワークブックを作成し、`load(bytes, { locale, platform })` はそのホストプロファイルでファイルを開きます。詳しくは [プラットフォームと Mac UI](/ja/cell/platform#sheet-geometry) を参照してください。
 
 `workbook.sheet(ref)` は位置、名前、ファサードのいずれかで `Sheet` を返します。セル操作のメンバーは `sheet.setValue('B4', 100)`、`sheet.getValue('B4')` のように A1 形式の文字列を受け取り、エンジンの `Sheet` の同名メンバーと同じです。複数セルへの書き込みを `workbook.batch(() => { … })` で囲むと、セルごとではなく、再計算 1 回、元に戻す単位 1 つになります。`workbook.on('change', listener)` は、操作ごとに変わったセルとその他の部分を通知します。インスタンスが破棄するワークブックは [インストール](/ja/cell/install#host-sizing) で説明しています。
 
@@ -97,7 +97,7 @@ instance.dispose()
 | `on(event, listener)` | インスタンスのイベントを購読します。戻り値の関数で購読を解除します。 |
 | `disposed`、`dispose()` | マウントした UI を解放します。`dispose()` の後は他のメンバーがすべて `disposed` を送出します。インスタンスは `Symbol.dispose` も実装しています。 |
 
-拒否された呼び出しは `FormulonError` を送出します。`spreadsheetFailureOf(error)` はその種類を返します。呼び出しに必要な機能が無効なら `feature-disabled`、ポリシーや保護が妨げたなら `policy-denied` または `protected`、ほかに `limit-exceeded`、`workbook-in-use`、`disposed` があります。
+拒否された呼び出しは `FormulonError` を送出します。`spreadsheetFailureOf(error)` はその種類を返します。呼び出しに必要な機能が無効なら `feature-disabled`、ポリシーや保護が妨げたなら `policy-denied` または `protected`、プラットフォームのプロファイルにそのダイアログがなければ `unsupported-platform`、ほかに `limit-exceeded`、`workbook-in-use`、`disposed` があります。
 
 ## 拡張 {#extensions}
 
@@ -171,7 +171,7 @@ const csv = sheet.exportCsv({ locale: 'de-DE', delimiter: ';' })
 sheet.importCsv(csv, { at: 'A1', locale: 'de-DE', delimiter: ';' })
 ```
 
-`delimiter` には `,` または `;` を指定でき、既定は `,` です。エクスポートは `range` で別の範囲を指定しない限りシートの使用範囲を書き出し、ロケールの既定はワークブックのロケールです。地域向けの CSV ファイルにする場合はロケールを渡すと、数値と真偽値をそのロケールの形式で書き出します。インポートは `at` から、各フィールドを入力した場合と同じように、`locale` またはワークブックのロケールで読み込みます。`Sheet.importCsv()` はホストのコードなので、保護されたシートでもすべてのフィールドを書き込みます。ユーザーのポリシーと保護で判定するインポートは `instance.importCsv(text, { at })` です。どちらも 100,000 セルを超えると `limit-exceeded` を送出します。ユーザーが選択している範囲を書き出すには、`instance.selection.get().range` を `range` に渡します。
+`delimiter` には `,` または `;` を指定でき、既定は `,` です。エクスポートは `range` で別の範囲を指定しない限りシートの使用範囲を書き出し、ロケールの既定はワークブックのロケールです。地域向けの CSV ファイルにする場合はロケールを渡すと、数値と真偽値をそのロケールの形式で書き出します。インポートは `at` から、各フィールドを入力した場合と同じように、`locale` またはワークブックのロケールで読み込みます。`Sheet.importCsv()` はホストのコードなので、保護されたシートでもすべてのフィールドを書き込み、100,000 セルを超えると `limit-exceeded` を送出します。ユーザーのポリシーと保護で判定するインポートは `instance.importCsv(text, { at })` で、`ChangeBatchResult` を返し、拒否や 100,000 セルの超過は送出せずに `rejections` で通知します。ユーザーが選択している範囲を書き出すには、`instance.selection.get().range` を `range` に渡します。
 
 ## 言語と文字列 {#i18n-controller}
 

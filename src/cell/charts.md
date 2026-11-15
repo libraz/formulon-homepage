@@ -128,7 +128,7 @@ Automatic bounds expand positive data to powers of the base; empty positive data
 
 The chart header opens Elements, Styles, or Filters. Changes stay in a draft until Apply; Cancel or Escape discards them. Apply records one undoable operation. The form keeps its draft during chart redraws and language changes, and becomes read-only when the sheet or host policy prevents chart editing.
 
-Filters show or hide series and categories without editing the source cells. `filter.hiddenSeriesIds` contains series IDs; `filter.hiddenCategoryIds` contains category or XY point IDs. Workbook series are `series-0`, `series-1`, and so on, numbered by the index the chart stores for each series. Categories are `category-0`, `category-1`, and XY points `point-0`, `point-1`. Direct chart data can supply `categoryIds` or point `id` values. Hidden data is excluded from axes, legends, stacks, and percentage totals. Remaining points retain their original IDs, indexes, and palette colors.
+Filters show or hide series and categories without editing the source cells. `filter.hiddenSeriesIds` contains series IDs; `filter.hiddenCategoryIds` contains category or XY point IDs. Workbook series are `series-0`, `series-1`, and so on, numbered by the index the chart stores for each series. Categories are `category-0`, `category-1`, and XY points `point-0`, `point-1`. Direct chart data can supply an `id` on each category or point. Hidden data is excluded from axes, legends, stacks, and percentage totals. Remaining points retain their original IDs, indexes, and palette colors.
 
 `dataLabels` controls visibility, series/category names, values, percentages, legend keys, separators, position, number format, text color, and font size. Percentage labels are available for pie, doughnut, and percent-stacked charts. Scatter category labels display the X value; value labels display Y. Supported positions and defaults depend on the chart family and grouping, following [Office's data-label position rules](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/e2b1697c-7adc-463d-9081-3daef72f656f). Area and doughnut labels use their automatic center position. Labels preserve their complete text in `aria-label` when displayed text is shortened.
 
@@ -164,7 +164,9 @@ chart.removeSeries(0, seriesId)
 
 ### Using the chart module separately
 
-Import `layoutChart`, `layoutUnsupportedChart`, the value-formatting and scale helpers, and the chart types from `@libraz/formulon-cell/charts`. This entry point has no spreadsheet, calculation engine, React, Vue, or browser dependency.
+Import `layoutChart`, `layoutUnsupportedChart`, the value-formatting helpers (`formatChartNumber`, `formatChartValue`), the scale helpers (`formatTick`, `linearScale`, `niceDomain`, `niceStep`, `niceTicks`, `numericDomain`), and the chart types from `@libraz/formulon-cell/charts`. This entry point has no spreadsheet, calculation engine, React, Vue, or browser dependency.
+
+`linearScale(value, { domain: { min, max }, range: { from, to } })` maps a value onto a screen range and returns `null` for a `null` input; `from` may exceed `to` to flip the axis. `formatTick(value, { percent? })` formats a tick label without locale or browser dependencies. `niceTicks(min, max, targetCount?)` returns ascending tick values inside the domain.
 
 `layoutChart({ spec, data, width, height })` takes category or XY chart data and a `ChartSpec`. It returns a scene of SVG-compatible elements with attributes, text, and series/point identifiers. The optional `accents` supplies the theme colors used for automatic series colors. `layoutUnsupportedChart` draws the placeholder frame used for charts the module cannot draw.
 

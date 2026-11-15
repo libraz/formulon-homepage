@@ -21,7 +21,7 @@ formulon-cell はデスクトップの表計算ソフトと同じ挙動を目指
 | `@libraz/formulon-cell-react` | React 18 以降のアプリケーションで使います。 |
 | `@libraz/formulon-cell-vue` | Vue 3.3 以降のアプリケーションで使います。 |
 
-アダプターはコアパッケージを依存関係としてインストールし、自身のコンポーネント、フック、コンポーザブルだけをエクスポートします。`Workbook`、ポリシーヘルパー、型は `@libraz/formulon-cell` から、リボンの部品は `@libraz/formulon-cell/toolbar` から、拡張ファクトリーは `@libraz/formulon-cell/extensions` から読み込みます。
+アダプターはコアパッケージを依存関係としてインストールし、自身のコンポーネント、フック、コンポーザブルと、それらの props の型だけをエクスポートします。`Workbook`、ポリシーヘルパー、型は `@libraz/formulon-cell` から、リボンの部品は `@libraz/formulon-cell/toolbar` から、拡張ファクトリーは `@libraz/formulon-cell/extensions` から読み込みます。
 
 ## 目的に合わせた始め方
 

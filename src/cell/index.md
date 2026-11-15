@@ -21,7 +21,7 @@ Install the core and adapter packages at the same version. The packages depend o
 | `@libraz/formulon-cell-react` | The host application uses React 18 or later. |
 | `@libraz/formulon-cell-vue` | The host application uses Vue 3.3 or later. |
 
-The adapters install the core package as a dependency and export only their components, hooks, and composables. `Workbook`, the policy helpers, and the types are imported from `@libraz/formulon-cell`, ribbon pieces from `@libraz/formulon-cell/toolbar`, and extension factories from `@libraz/formulon-cell/extensions`.
+The adapters install the core package as a dependency and export only their components, hooks, composables, and the types of their props. `Workbook`, the policy helpers, and the types are imported from `@libraz/formulon-cell`, ribbon pieces from `@libraz/formulon-cell/toolbar`, and extension factories from `@libraz/formulon-cell/extensions`.
 
 ## Choose a starting point
 

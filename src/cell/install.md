@@ -64,13 +64,13 @@ function disposeView() {
 The `locale` passed to `Workbook.createDefault()` sets locale-dependent defaults for the new workbook, including its font and default row height. With `platform: 'mac'`, it creates the workbook from the matching measured Mac profile, which also sets the first sheet name and other workbook defaults. The `locale` passed to `mount()` selects the UI language and Excel profile (number formats, separators, and localized function names). Both default to `en`.
 :::
 
-A mount without `workbook` creates one itself, using the mount's `locale` and `ui.platform`, and disposes it with the instance.
+`Workbook.load(bytes, { locale, platform })` takes the same two options and opens the file under that profile; a file keeps its own defaults. A mount without `workbook` creates one itself, using the mount's `locale` and an explicit `ui.platform` (`mac` or `default`), and disposes it with the instance.
 
 ## Errors and cancellation {#errors-and-cancellation}
 
 `Workbook.createDefault()` loads the default Formulon WASM package. The default loader does not require `SharedArrayBuffer` or COOP/COEP headers. A failed WASM or WebAssembly initialization rejects the promise; there is no silent fallback to another engine. `mount()` rejects as well when it cannot mount, so handle both at the host boundary instead of leaving an empty surface. React and Vue report a rejected mount through `onError` and the `error` event and can render a fallback; see [React and Vue adapters](/cell/frameworks#mount-errors-and-framework-fallbacks).
 
-`mount()` also rejects with a `TypeError` when both `workbook` and `seed` are given, and with a `workbook-in-use` failure when another live instance already shows the workbook. `spreadsheetFailureOf(error)` returns the failure kind (`disposed`, `feature-disabled`, `policy-denied`, `protected`, `limit-exceeded`, or `workbook-in-use`), or `null` for any other error.
+`mount()` also rejects with a `TypeError` when both `workbook` and `seed` are given, and with a `workbook-in-use` failure when another live instance already shows the workbook. `spreadsheetFailureOf(error)` returns the failure kind (`disposed`, `feature-disabled`, `unsupported-platform`, `policy-denied`, `protected`, `limit-exceeded`, or `workbook-in-use`), or `null` for any other error.
 
 Pass `signal` to cancel a mount, for example when the view closes before it finishes. An aborted signal rejects the mount with the signal's reason and releases anything the mount created:
 
@@ -107,5 +107,9 @@ A workbook passed to `mount()` remains caller-owned: dispose it when the applica
 ## Optional stub engine
 
 `Workbook.createDefault({ engine: 'stub' })` is an explicit in-memory engine choice for tests and small demos. It is useful when the host does not want to load WASM, but it does not provide the same workbook surface as the default engine; `workbook.engine` reports `'stub'`. Keep the choice visible in test or demo code rather than making it an automatic fallback.
+
+## Type declarations
+
+The published declaration files carry the doc comments of the exported symbols, so an editor shows them on hover. No declaration maps ship; go-to-definition opens the `.d.ts` file.
 
 See [Options](/cell/options) for the UI profile and feature choices, and [Bundler setup](/cell/bundler) for a small Vite configuration.

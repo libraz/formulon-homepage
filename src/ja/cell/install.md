@@ -64,13 +64,13 @@ function disposeView() {
 `Workbook.createDefault()` に渡す `locale` は、新しいワークブックのフォントや既定の行の高さなど、ロケールに依存する既定値を決めます。`platform: 'mac'` を指定すると、対応する計測済みの Mac プロファイルからワークブックを作成し、最初のシート名などの既定値もそのプロファイルに従います。`mount()` に渡す `locale` は、UI の言語と Excel プロファイル（表示形式、区切り文字、ローカライズされた関数名）を選びます。どちらも既定は `en` です。
 :::
 
-`workbook` を指定しないマウントは、マウントの `locale` と `ui.platform` を使って自分でワークブックを作成し、インスタンスと一緒に破棄します。
+`Workbook.load(bytes, { locale, platform })` も同じ 2 つのオプションを受け取り、そのプロファイルでファイルを開きます。ファイルは自身の既定値を保ちます。`workbook` を指定しないマウントは、マウントの `locale` と明示した `ui.platform`（`mac` または `default`）を使って自分でワークブックを作成し、インスタンスと一緒に破棄します。
 
 ## エラーと中止 {#errors-and-cancellation}
 
 `Workbook.createDefault()` は既定の Formulon WASM パッケージを読み込みます。既定のローダーには `SharedArrayBuffer` も COOP/COEP ヘッダーも不要です。WASM や WebAssembly の初期化に失敗すると Promise はリジェクトされ、別のエンジンに黙って切り替わることはありません。`mount()` もマウントできないときはリジェクトされるため、どちらもホストの境界で処理し、空の画面を残さないようにしてください。React と Vue はマウントの失敗を `onError` と `error` イベントで通知し、代わりの表示を描画できます。詳しくは [React / Vue アダプター](/ja/cell/frameworks#mount-errors-and-framework-fallbacks) を参照してください。
 
-`workbook` と `seed` を同時に指定した場合、`mount()` は `TypeError` でリジェクトされます。別の生存中のインスタンスがすでにそのワークブックを表示している場合は、`workbook-in-use` の失敗でリジェクトされます。`spreadsheetFailureOf(error)` は失敗の種類（`disposed`、`feature-disabled`、`policy-denied`、`protected`、`limit-exceeded`、`workbook-in-use`）を返し、それ以外のエラーには `null` を返します。
+`workbook` と `seed` を同時に指定した場合、`mount()` は `TypeError` でリジェクトされます。別の生存中のインスタンスがすでにそのワークブックを表示している場合は、`workbook-in-use` の失敗でリジェクトされます。`spreadsheetFailureOf(error)` は失敗の種類（`disposed`、`feature-disabled`、`unsupported-platform`、`policy-denied`、`protected`、`limit-exceeded`、`workbook-in-use`）を返し、それ以外のエラーには `null` を返します。
 
 完了前にビューが閉じた場合などにマウントを中止するには、`signal` を渡します。中止されたシグナルはマウントをその理由でリジェクトし、マウントが作成したものを解放します。
 
@@ -107,5 +107,9 @@ const instance = await mount(host, { workbook, signal: controller.signal })
 ## スタブエンジンの明示的な利用
 
 `Workbook.createDefault({ engine: 'stub' })` は、テストや小さなデモ向けにメモリ上のエンジンを明示的に選ぶ方法です。WASM を読み込みたくない場合に便利ですが、既定のエンジンと同じワークブック機能は備えていません。`workbook.engine` は `'stub'` を返します。自動的な代替手段にはせず、テストやデモのコードで選択が見えるようにしてください。
+
+## 型宣言
+
+公開されている宣言ファイルには、エクスポートされたシンボルのドキュメントコメントが含まれ、エディターのホバーに表示されます。宣言マップは同梱されないため、定義へ移動すると `.d.ts` ファイルが開きます。
 
 UI プロファイルと機能の選択は [オプション](/ja/cell/options)、小さな Vite 設定は [バンドラ設定](/ja/cell/bundler) を参照してください。

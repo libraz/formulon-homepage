@@ -15,7 +15,7 @@ Most applications use three pieces from `@libraz/formulon-cell`: `Workbook` for 
 | Load, edit, or save workbook data | `@libraz/formulon-cell` → `Workbook`, `Sheet`, `SAVE_FORMATS` |
 | Resolve a platform | `@libraz/formulon-cell` → `resolveSpreadsheetPlatform` |
 | Read what a UI profile turns on | `@libraz/formulon-cell/extensions` → `resolveSpreadsheetUiOptions`, `isFeatureDefaultOff` |
-| Mount a ribbon or read its model | `@libraz/formulon-cell/toolbar` → `ribbon`, `mountToolbar`, `buildRibbonModel`; see [Ribbon toolbar](/cell/toolbar) |
+| Mount a ribbon or read its model | `@libraz/formulon-cell/toolbar` → `ribbon`, `mountToolbar`, `buildRibbonModel`; the `InstanceRibbon` type is also exported from the root. See [Ribbon toolbar](/cell/toolbar) |
 | Restrict a viewer or form | `@libraz/formulon-cell` → `viewerPolicy`, `fixedFormPolicy` |
 | Add or replace optional UI | `@libraz/formulon-cell/extensions` → extension factories and the `Extension` types |
 | Tell a formulon-cell refusal from other errors | `@libraz/formulon-cell` → `spreadsheetFailureOf` |
@@ -25,7 +25,7 @@ Most applications use three pieces from `@libraz/formulon-cell`: `Workbook` for 
 | Vue component and composables | `@libraz/formulon-cell-vue` |
 | Styles | `@libraz/formulon-cell/styles.css` (grid, dialogs, ribbon, all themes) |
 
-The root entry point exports `mount`, the `Workbook` facade, the policy helpers, and the types their signatures use. It does not export internal modules or re-export the engine's types; import those from `@libraz/formulon`, listed as a direct dependency at the engine version the cell release uses. Keep the generated type declarations beside the version you install for the complete symbol list; this page explains how the main pieces fit together.
+The root entry point exports `mount`, the `Workbook` facade, the policy helpers, and the types their signatures use. It does not export internal modules or re-export the engine's types; import those from `@libraz/formulon`, listed as a direct dependency at the engine version the cell release uses. The published type declarations carry the doc comments of every exported symbol, so an editor shows them on hover, and they are the complete symbol list. No declaration maps ship, so go-to-definition lands in the `.d.ts` files. This page explains how the main pieces fit together.
 
 ## Workbook {#workbook}
 
@@ -48,7 +48,7 @@ function closeView() {
 }
 ```
 
-Use `Workbook.createDefault()` for a new workbook and `Workbook.load()` for `.xlsx` or `.xlsb` bytes obtained from a file or an API. Pass the workbook to `mount()` when the host must prepare or load data first. `save()` returns `{ bytes, format, losses }`, written in the format the workbook was loaded from unless `format` says otherwise; [Host integration](/cell/host-integration#saved-state) lists what the file keeps, how to read load and save losses, and how to write `.xlsb`. `createDefault({ locale, platform })` creates a workbook with the defaults of the `default` or `mac` platform; see [Platform and Mac UI](/cell/platform#sheet-geometry).
+Use `Workbook.createDefault()` for a new workbook and `Workbook.load()` for `.xlsx` or `.xlsb` bytes obtained from a file or an API. Pass the workbook to `mount()` when the host must prepare or load data first. `save()` returns `{ bytes, format, losses }`, written in the format the workbook was loaded from unless `format` says otherwise; [Host integration](/cell/host-integration#saved-state) lists what the file keeps, how to read load and save losses, and how to write `.xlsb`. `createDefault({ locale, platform })` creates a workbook with the defaults of the `default` or `mac` platform, and `load(bytes, { locale, platform })` opens a file under that host profile; see [Platform and Mac UI](/cell/platform#sheet-geometry).
 
 `workbook.sheet(ref)` returns a `Sheet` by position, name, or facade; its cell members take A1 text, as in `sheet.setValue('B4', 100)` and `sheet.getValue('B4')`, and are the engine's `Sheet` members of the same name. Wrap a multi-cell write in `workbook.batch(() => { … })` to recalculate once and record one undo step instead of one per cell. `workbook.on('change', listener)` reports the cells and other parts each operation changed. [Install](/cell/install#host-sizing) explains which workbook the instance disposes.
 
@@ -97,7 +97,7 @@ The `SpreadsheetInstance` is the main host API:
 | `on(event, listener)` | Subscribe to instance events; the returned function unsubscribes. |
 | `disposed`, `dispose()` | Release the mounted UI; after `dispose()` every other member throws `disposed`. The instance also implements `Symbol.dispose`. |
 
-A refused call throws a `FormulonError`; `spreadsheetFailureOf(error)` returns its kind: `feature-disabled` when the feature the call needs is off, `policy-denied` or `protected` when the policy or protection blocks it, `limit-exceeded`, `workbook-in-use`, or `disposed`.
+A refused call throws a `FormulonError`; `spreadsheetFailureOf(error)` returns its kind: `feature-disabled` when the feature the call needs is off, `policy-denied` or `protected` when the policy or protection blocks it, `unsupported-platform` when the platform profile has no such dialog, `limit-exceeded`, `workbook-in-use`, or `disposed`.
 
 ## Extensions {#extensions}
 
@@ -171,7 +171,7 @@ const csv = sheet.exportCsv({ locale: 'de-DE', delimiter: ';' })
 sheet.importCsv(csv, { at: 'A1', locale: 'de-DE', delimiter: ';' })
 ```
 
-`delimiter` accepts `,` or `;` and defaults to `,`. Export writes the sheet's used range unless `range` names another, and defaults to the workbook's locale; pass a locale to format numbers and booleans for a regional CSV file. Import reads from `at` the way typing each field would, in `locale` or the workbook's locale. `Sheet.importCsv()` is host code and writes every field, protected sheet or not; `instance.importCsv(text, { at })` is the import the user's policy and protection decide. Both throw `limit-exceeded` above 100,000 cells. To export what the user has selected, pass `instance.selection.get().range` as `range`.
+`delimiter` accepts `,` or `;` and defaults to `,`. Export writes the sheet's used range unless `range` names another, and defaults to the workbook's locale; pass a locale to format numbers and booleans for a regional CSV file. Import reads from `at` the way typing each field would, in `locale` or the workbook's locale. `Sheet.importCsv()` is host code and writes every field, protected sheet or not, and throws `limit-exceeded` above 100,000 cells. `instance.importCsv(text, { at })` is the import the user's policy and protection decide; it returns a `ChangeBatchResult` and reports a refusal, or more than 100,000 cells, in `rejections` instead of throwing. To export what the user has selected, pass `instance.selection.get().range` as `range`.
 
 ## Language and strings {#i18n-controller}
 

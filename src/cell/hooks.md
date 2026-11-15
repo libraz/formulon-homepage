@@ -246,7 +246,7 @@ const changeLocale = (event: Event) => {
 </style>
 ```
 
-Vue templates use kebab-case for component events such as `@selection-change` and `@locale-change`. The event names passed to `useSpreadsheetEvent` are the instance event names: `change`, `cell`, `workbook`, `recalc`, `update`, and `error`.
+Vue templates use kebab-case for component events such as `@selection-change` and `@locale-change`. The event names passed to `useSpreadsheetEvent` are the instance event names: `change`, `cell`, `workbook`, `recalc`, `update`, and `error`. Their payloads: `change` is a `ChangeBatchResult` plus `origin`; `cell` is `{ sheet, at, value, origin }` and carries no formula; `workbook` is `{ workbook }`; `recalc` is `{ cells }`; `update` is `{ keys, source }`; `error` is `{ error, source }`. `selection.on('change')`, `useSelection`, and the `selectionChange` event give a `SelectionState`: `{ sheet, active, range, ranges }`.
 
 ## Use case: show refused changes
 

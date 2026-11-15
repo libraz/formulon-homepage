@@ -25,7 +25,7 @@ const instance = await mount(host, {
 instance.update({ ui: { profile: 'standard', features: { clipboard: false } } })
 ```
 
-`update({ ui })` replaces `ui` as a whole, so pass the profile and every switch again rather than only the changed key. `resolveSpreadsheetUiOptions(ui)` from `@libraz/formulon-cell/extensions` returns the feature flags a `ui` value resolves to, for a host panel that shows the current switches. An [interaction policy](/cell/options#interaction-policy) limits what users may do whatever these switches say.
+`update({ ui })` replaces `ui` as a whole, so pass the profile and every switch again rather than only the changed key. `resolveSpreadsheetUiOptions(ui)` from `@libraz/formulon-cell/extensions` returns the profile, platform, theme, ribbon and print switches, and feature flags a `ui` value resolves to, for a host panel that shows the current switches. `ALL_FEATURE_IDS` lists every feature id, and `isFeatureDefaultOff(id)` tells whether a switch that is left out means off (`watchWindow`, `slicer`, `viewToolbar`, and `localeSwitcher`) rather than on. An [interaction policy](/cell/options#interaction-policy) limits what users may do whatever these switches say.
 
 ## Add a built-in extension selectively
 
@@ -52,7 +52,7 @@ Each factory is named after the feature id it provides. The public factories are
 - Visual objects and summaries: `charts`, `illustrations`, `pivotTableDialog`, `slicer`, `workbookObjects`.
 - Host-facing controls: `statusBar`, `wheel`.
 
-`conditionalDialog`, `goToSpecialDialog`, `hyperlinkDialog`, `iterativeDialog`, `namedRangeDialog`, `pageSetupDialog`, and `validationList` are the same factories under longer names. `allBuiltIns()` returns the default-on factories as one array, for a mount that turns every feature off and composes the surface from extensions instead. The formula bar, sheet tabs, language selector, autocomplete, and error indicators have switches but no factory.
+`conditionalDialog`, `goToSpecialDialog`, `hyperlinkDialog`, `iterativeDialog`, `namedRangeDialog`, `pageSetupDialog`, and `validationList` are the same factories under longer names. `allBuiltIns()` returns the default-on factories as one array, for a mount that turns every feature off and composes the surface from extensions instead. The formula bar, sheet tabs, language selector, Function Arguments dialog, autocomplete, shortcuts, and error indicators have switches but no factory.
 
 ## Write a small host extension
 
@@ -107,7 +107,7 @@ await mount(host, {
 
 Keep custom extensions focused on the host's UI. Use the `contextMenu` option when only menu items need to change, and use [Modal and overlay options](/cell/modals) when an existing dialog should own the placement.
 
-`instance.dialogs.open()` decides by the feature id, and a replacement registered under that id counts as the feature being present. For most ids it targets the built-in dialog, which does nothing while the built-in feature is off, so open a replacement through its own handle, `instance.extensions.get(id)`. Four look for a replacement first: `quickAnalysis`, `workbookObjects` (also `pivotFieldList`), and `pivotTable` call the `open()` (or `openPivotFieldList()`) method of an extension registered with id `quickAnalysis`, `workbookObjects`, or `pivotTableDialog`, and `chartSettings` calls the `openSettings(tab)` method of one registered with id `charts`.
+`instance.dialogs.open()` decides by the feature id, and a replacement registered under that id counts as the feature being present. For most ids it targets the built-in dialog, which does nothing while the built-in feature is off, so open a replacement through its own handle, `instance.extensions.get(id)`. Four look for a replacement first: `quickAnalysis`, `workbookObjects` (also `pivotFieldList`, `activePivotFieldList`, `pivotFieldSettings`, and `pivotOptions`), and `pivotTable` call the `open()` method (`openPivotFieldList()`, `openPivotFieldSettings()`, or `openPivotOptions()` for the pivot dialogs) of an extension registered with id `quickAnalysis`, `workbookObjects`, or `pivotTableDialog`, and `chartSettings` calls the `openSettings(tab)` method of one registered with id `charts`.
 
 ## Update and remove extensions
 

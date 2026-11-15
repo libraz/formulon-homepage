@@ -45,6 +45,8 @@ const instance = await mount(host, {
 
 `viewerPolicy()` は選択とコピーを許可し、編集を拒否します。エクスポートやページ移動のボタンはグリッドの周囲にホスト側で追加できます。
 
+`Workbook.load(bytes, { locale, platform })` は、マウントが使うプロファイルでファイルを開きます。ホストが `locale` や `ui.platform` を指定する場合は、同じ値を渡してください。
+
 <CellEmbedDemo scenario="viewer" />
 
 ## 利用例: 入力セルを限定したフォーム

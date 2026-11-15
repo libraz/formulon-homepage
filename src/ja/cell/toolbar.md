@@ -167,6 +167,8 @@ const tab = ref<RibbonTab>('home')
 
 ファイルタブを選ぶとアクティブタブが切り替わり、`on('change')` で `activeTab: 'file'` が通知されます。ホストはそれを受けて、独自のファイルメニューやバックステージを描画します。ユーザーは、アクティブなタブのダブルクリックや `Ctrl+F1` でも表示モードを変えられます。方向キー、`Home`、`End` でタブ間を移動します。
 
+フォントサイズや表示形式のように現在の値を表示するドロップダウンは、その値を含む名前（たとえば「Font Size: 11」）が付き、アクセシブルネームに表示テキストが含まれます。ラベルがすでにコロンで終わる場合は、スペースを挟んで値が続きます（「Width: Automatic」）。
+
 ## タブと表示モード {#tabs-and-display}
 
 `RibbonTab` は `file`、`home`、`insert`、`draw`、`pageLayout`、`formulas`、`data`、`review`、`view`、`help`、`automate`、`acrobat` と、コンテキストタブの `chartDesign`、`chartFormat`、`shapeFormat`、`pictureFormat`、`tableDesign`、`pivotAnalyze`、`pivotDesign`、`sparklineDesign` のいずれかです。`@libraz/formulon-cell/toolbar` は次のタブ構成をエクスポートしています。
@@ -222,11 +224,11 @@ const commands = buildRibbonModel('en', { profile }).flatMap((tab) =>
 | `insert` | `createTable`、`createTableDialog`、`createChart`、`createRecommendedChart`、`insertPicture('online')`、`insertShape(shape)`、`insertScreenshot`、`insertSymbol(symbol)`、`refreshPivot` |
 | `page` | `pageBreak`、`sheetBackground('set')`、`pdf('create')`、`inspect`、`outline(action)` |
 | `drawing` | `setInkMode('pen' \| 'erase')`。既定のプラットフォームの描画タブ用です。 |
-| `review` | `spelling`、`translate`、`accessibility`、`deleteComment`、`selectComment(direction, mode?)` |
+| `review` | `spelling`、`translate`、`accessibility`、`deleteComment`、`selectComment(direction, mode?)`、`showComments` |
 | `protection` | `runSheet`、`runWorkbook(protect)`、`allowEditRanges` |
 | `automation` | `runScript`、`recordActions`、`allScripts`、`addInManager` |
 | `formula` | `autoSum(fn)`、`errorChecking` |
-| `sheetView` | `save`、`deleteActive`、`zoomDialog` |
+| `sheetView` | `save`、`create`、`keep`、`exit`、`options`、`deleteActive`、`zoomDialog` |
 
 指定したハンドラーはそのコマンドの組み込みの動作を置き換え、指定しなかったハンドラーは組み込みの動作のままです。フックがない場合、スペルチェックは組み込みのスペルチェックダイアログを、アクセシビリティチェックはアクセシビリティウィンドウを開き、翻訳は選択したセルのレポートを表示します。同じ `hooks` を `ribbon()`、`mountToolbar()`、`SpreadsheetToolbar` の `hooks` プロパティに渡せます。
 
@@ -234,10 +236,10 @@ const commands = buildRibbonModel('en', { profile }).flatMap((tab) =>
 
 ## プラットフォームによる違い {#platform-differences}
 
-Mac のプラットフォームでは `EXCEL365_MAC_RIBBON_TABS` を使います。ファイルタブとヘルプタブがなく、描画と自動化のタブがあります。ホームタブはデスクトップの Mac 版と同じ配置で、切り取り、コピー、書式のコピー/貼り付けはアイコンとテキストの行、挿入、削除、書式は大きなタイルです。どちらのホームタブも、フォントグループに「ふりがなの設定」があります。Mac のコマンド ID は `mac.` で始まります。たとえば `mac.data.goalSeek`、`mac.insert.sparkline`、`mac.review.stats`、`mac.formulas.insertFunction` です。`execute()` と `instance.commands.execute()` はほかの ID と同じように実行し、その多くは既定のプラットフォームの対応するコマンドを内部で使います。
+Mac のプラットフォームでは `EXCEL365_MAC_RIBBON_TABS` を使います。ファイルタブとヘルプタブがなく、描画と自動化のタブがあります。ホームタブはデスクトップの Mac 版と同じ配置で、切り取り、コピー、書式のコピー/貼り付けはアイコンとテキストの行、挿入、削除、書式は大きなタイルです。どちらのホームタブも、フォントグループに「ふりがなの設定」があります。Mac のコマンド ID は `mac.` で始まります。たとえば `mac.data.whatIf`、`mac.insert.sparkline`、`mac.review.stats`、`mac.formulas.insertFunction` です。`execute()` はリボンのコマンド ID を文字列で受け取り、`instance.commands.execute()` は `CommandId` を受け取ります。`CommandId` には Mac のリボンのボタンに対応する `mac.` の ID が含まれます。その多くは既定のプラットフォームの対応するコマンドを内部で使います。
 
 ```ts
-instance.commands.execute('mac.data.goalSeek')
+instance.commands.execute('mac.data.whatIf')
 ```
 
 Mac の描画タブは、インクをマウント中のセッションに保持します。`drawing` フックが対象とするのは、既定のプラットフォームの描画タブです。Mac のダイアログ、そのコマンド ID と上限は [プラットフォームと Mac UI](/ja/cell/platform#mac-ribbon-dialogs) にまとめています。

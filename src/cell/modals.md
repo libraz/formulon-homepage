@@ -135,7 +135,7 @@ namesButton.addEventListener('click', () => {
 })
 ```
 
-`open(id, options?)` throws `feature-disabled` when the dialog's feature is off, and `policy-denied` or `protected` when the interaction policy or sheet protection blocks it, deciding it as the ribbon decides the command that opens the same dialog. `canOpen(id)` answers first, and `close(id)` closes a dialog and does nothing when it is not open.
+`open(id, options?)` throws `feature-disabled` when the dialog's feature is off, `unsupported-platform` when the platform profile has no such dialog, and `policy-denied` or `protected` when the interaction policy or sheet protection blocks it, deciding it as the ribbon decides the command that opens the same dialog. `canOpen(id)` answers first, and `close(id)` closes a dialog and does nothing when it is not open.
 
 | Dialog id | Options | Feature that must be on |
 | --- | --- | --- |
@@ -144,17 +144,18 @@ namesButton.addEventListener('click', () => {
 | `comment` | `{ mode? }`: `note` or `thread` | `commentDialog` (`ui.features.comments`) |
 | `namedRange`, `defineName` | None | `namedRanges` |
 | `hyperlink` | None | `hyperlink` |
-| `conditional` | Conditional-format dialog options | `conditional` (`ui.features.conditionalFormatting`) |
-| `pasteSpecial` | Paste Special options | `pasteSpecial` |
+| `conditional` | `{ mode?, editIndex?, kind?, cellValueOp?, topBottomMode?, topBottomPercent?, averageMode?, text?, datePeriod? }`; `mode` is `manage`, `new`, or `edit` | `conditional` (`ui.features.conditionalFormatting`) |
+| `pasteSpecial` | `{ snapshot? }`: the clipboard snapshot to paste from, in place of the one the grid captured | `pasteSpecial` |
 | `pageSetup` | `{ tab? }`: `page`, `margins`, `headerFooter`, or `sheet` | `pageSetup` |
 | `goTo`, `goToSpecial` | None | `gotoSpecial` |
 | `iterative` | None | `iterative` |
 | `functionArguments` | `{ name?, category? }` | `fxDialog` |
 | `quickAnalysis` | None | `quickAnalysis` |
-| `chartSettings` | `{ tab? }`: `elements`, `styles`, or `filters`. Does nothing when no chart is selected. | `charts` |
+| `chartSettings` | `{ tab? }`: `elements`, `styles`, `filters`, or `selectData`. Does nothing when no chart is selected. | `charts` |
 | `workbookObjects`, `pivotFieldList`, `activePivotFieldList`, `pivotFieldSettings`, `pivotOptions` | `pivotFieldList` and `pivotOptions`: `{ sheet?, pivotIndex? }` | `workbookObjects` |
 | `pivotTable` | `{ placement? }`: `new` or `existing` | `pivotTableDialog` (`ui.features.pivotTable`) |
 | `spelling`, `autoCorrect`, `insertCopiedCells`, `evaluateFormula`, `externalLinks`, `cfRules`, `cellStylesGallery`, `filterDropdown`, `watchWindow`, `accessibilityChecker` | `filterDropdown`: `{ range?, col? }` | None. |
+| `preferences` | `{ pane? }`: `view`, `autoCorrect`, `calculation`, or `errorChecking`; Show All when omitted | None. Mac platform only. |
 
 `pivotFieldList` with `sheet` and `pivotIndex` opens the field list for that PivotTable; without them, and as `activePivotFieldList`, it looks for a PivotTable under the active cell. The Mac ribbon also opens Goal Seek, Consolidate, Subtotal, Sparkline, Slicer, and Workbook Statistics; [Platform and Mac UI](/cell/platform#mac-ribbon-dialogs) lists their command IDs for `instance.commands.execute()`.
 

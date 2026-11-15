@@ -45,6 +45,8 @@ const instance = await mount(host, {
 
 `viewerPolicy()` keeps selection and copying available while blocking editing. The host can still provide its own export or navigation buttons around the grid.
 
+`Workbook.load(bytes, { locale, platform })` opens the file under the profile the mount uses; pass the mount's `locale` and `ui.platform` when the host sets them.
+
 <CellEmbedDemo scenario="viewer" />
 
 ## Use case: fixed-input form

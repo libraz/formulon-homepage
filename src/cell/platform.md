@@ -41,9 +41,9 @@ instance.update({ ui: { profile: 'full', platform: 'mac' } })
 
 ## Sheet geometry and render scale {#sheet-geometry}
 
-The platform also decides how the grid is sized. The grid is laid out at a screen scale that multiplies the sheet zoom: 1 on `default`, 0.75 on `mac` (one point per screen pixel). Column widths and row heights snap to whole screen pixels, a row can be at most 409 pt tall, and the row-header column is 32 px wide on `default` and 26 px on `mac`. The cell editor, charts, pictures, and shapes are placed at the same scale. `--fc-cell-text-size` sets the cell text size and defaults to `--fc-text-cell`; see [Theming](/cell/theming#public-grid-tokens).
+The platform also decides how the grid is sized. The grid is laid out at a screen scale that multiplies the sheet zoom: 1 on `default`, 0.75 on `mac` (one point per screen pixel). Column widths and row heights snap to whole screen pixels, a row can be at most 409.5 pt tall, and the row-header column is 32 px wide on `default` and 23 px on `mac`. The cell editor, charts, pictures, and shapes are placed at the same scale. `--fc-cell-text-size` sets the cell text size and defaults to `--fc-text-cell`; see [Theming](/cell/theming#public-grid-tokens).
 
-A workbook created by the mount follows the platform. A Mac workbook comes from the engine's Mac profile (font, default row height, base column width); a `default` workbook states the locale font and the Windows default row height. Create the same workbook yourself with `Workbook.createDefault({ locale, platform })`, where `platform` is `default` or `mac`. A workbook you pass in or load keeps the sizes stored in the file, and the mount applies the platform's column-width model to it: Mac column widths follow the Mac digit-width rule, so the same stored width can differ in pixels between the two platforms.
+A workbook created by the mount follows the platform. A Mac workbook comes from the engine's Mac profile (font, default row height, base column width); a `default` workbook states the locale font and the Windows default row height. Create the same workbook yourself with `Workbook.createDefault({ locale, platform })`, where `platform` is `default` or `mac`. A workbook you pass in or load keeps the sizes stored in the file (pass the mount's `locale` and `platform` to `Workbook.load()` to open the file under the same profile), and the mount applies the platform's column-width model to it: Mac column widths follow the Mac digit-width rule, so the same stored width can differ in pixels between the two platforms.
 
 A row without an explicit height grows to fit the largest font size in it, so a larger font does not clip and a smaller one leaves no extra space. The height follows font changes, including those made in the workbook, and is used for layout, painting, and hit-testing. A height stored in the file or set by the user is kept as is.
 
@@ -129,7 +129,7 @@ defineProps<{ functionArgumentHelp: FunctionArgumentHelpProvider }>()
 
 ## Mac ribbon dialogs {#mac-ribbon-dialogs}
 
-The Mac ribbon opens these dialogs. A host can open one by passing its command ID to `instance.commands.execute(id)`, or to the ribbon's `execute(id)`; see [Ribbon toolbar](/cell/toolbar#toolbarinstance). Goal Seek, Consolidate, and Subtotal check the instance policy before changing workbook data.
+The Mac ribbon opens these dialogs. A host can open one by passing its command ID to the ribbon's `execute(id)`; see [Ribbon toolbar](/cell/toolbar#toolbarinstance). `instance.commands.execute(id)` runs every route here except Goal Seek and Data Table, which are items of the What-If menu. Goal Seek, Consolidate, and Subtotal check the instance policy before changing workbook data.
 
 | Ribbon route | Command ID | Supported behavior and limits |
 | --- | --- | --- |

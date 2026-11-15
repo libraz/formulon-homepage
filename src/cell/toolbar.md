@@ -167,6 +167,8 @@ A `Toolbar` adds `dispose()`, `disposed`, and `Symbol.dispose`. `instance.comman
 
 Selecting the File tab switches the active tab and reports `activeTab: 'file'` through `on('change')`; the host renders its own file menu or backstage from that. Users can also change the display mode by double-clicking the active tab or pressing `Ctrl+F1`. Arrow keys, `Home`, and `End` move between tabs.
 
+A dropdown that shows its current value, such as Font Size or Number Format, is named with that value, for example "Font Size: 11", so the accessible name contains the visible text. A label that already ends in a colon takes the value after a space ("Width: Automatic").
+
 ## Tabs and display {#tabs-and-display}
 
 `RibbonTab` is one of `file`, `home`, `insert`, `draw`, `pageLayout`, `formulas`, `data`, `review`, `view`, `help`, `automate`, and `acrobat`, plus the contextual tabs `chartDesign`, `chartFormat`, `shapeFormat`, `pictureFormat`, `tableDesign`, `pivotAnalyze`, `pivotDesign`, and `sparklineDesign`. `@libraz/formulon-cell/toolbar` exports these tab sets:
@@ -222,11 +224,11 @@ Some ribbon commands call into host or feature code: Spelling, Translate, and Ch
 | `insert` | `createTable`, `createTableDialog`, `createChart`, `createRecommendedChart`, `insertPicture('online')`, `insertShape(shape)`, `insertScreenshot`, `insertSymbol(symbol)`, `refreshPivot` |
 | `page` | `pageBreak`, `sheetBackground('set')`, `pdf('create')`, `inspect`, `outline(action)` |
 | `drawing` | `setInkMode('pen' \| 'erase')`, for the default platform's Draw tab |
-| `review` | `spelling`, `translate`, `accessibility`, `deleteComment`, `selectComment(direction, mode?)` |
+| `review` | `spelling`, `translate`, `accessibility`, `deleteComment`, `selectComment(direction, mode?)`, `showComments` |
 | `protection` | `runSheet`, `runWorkbook(protect)`, `allowEditRanges` |
 | `automation` | `runScript`, `recordActions`, `allScripts`, `addInManager` |
 | `formula` | `autoSum(fn)`, `errorChecking` |
-| `sheetView` | `save`, `deleteActive`, `zoomDialog` |
+| `sheetView` | `save`, `create`, `keep`, `exit`, `options`, `deleteActive`, `zoomDialog` |
 
 A provided handler replaces the built-in behavior for that command, and every handler left out keeps it. Without hooks, Spelling opens the built-in Spelling dialog, Check Accessibility opens the Accessibility pane, and Translate shows a report for the selected cells. Pass the same `hooks` to `ribbon()`, `mountToolbar()`, or the `hooks` prop of `SpreadsheetToolbar`.
 
@@ -234,10 +236,10 @@ A mounted ribbon disables the commands the active policy denies, and commands th
 
 ## Platform differences {#platform-differences}
 
-On the Mac platform the ribbon uses `EXCEL365_MAC_RIBBON_TABS`, which has no File or Help tab and includes Draw and Automate. Its Home tab is laid out like the desktop Mac ribbon, with icon-and-text Cut, Copy, and Format Painter rows and large Insert, Delete, and Format tiles. Both Home ribbons put Phonetic Settings in the font group. Mac commands use IDs in the `mac.` namespace, such as `mac.data.goalSeek`, `mac.insert.sparkline`, `mac.review.stats`, and `mac.formulas.insertFunction`. `execute()` and `instance.commands.execute()` run them like any other ID, and many of them reuse the default command behind them.
+On the Mac platform the ribbon uses `EXCEL365_MAC_RIBBON_TABS`, which has no File or Help tab and includes Draw and Automate. Its Home tab is laid out like the desktop Mac ribbon, with icon-and-text Cut, Copy, and Format Painter rows and large Insert, Delete, and Format tiles. Both Home ribbons put Phonetic Settings in the font group. Mac commands use IDs in the `mac.` namespace, such as `mac.data.whatIf`, `mac.insert.sparkline`, `mac.review.stats`, and `mac.formulas.insertFunction`. `execute()` takes any ribbon command ID as a string, and `instance.commands.execute()` takes a `CommandId`, which includes the `mac.` IDs of the Mac ribbon's buttons. Many of them reuse the default command behind them.
 
 ```ts
-instance.commands.execute('mac.data.goalSeek')
+instance.commands.execute('mac.data.whatIf')
 ```
 
 The Mac Draw tab keeps its ink in the mounted session; the `drawing` hook applies to the default platform's Draw tab. [Platform and Mac UI](/cell/platform#mac-ribbon-dialogs) lists the Mac dialogs, their command IDs, and their limits.

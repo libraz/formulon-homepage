@@ -135,7 +135,7 @@ namesButton.addEventListener('click', () => {
 })
 ```
 
-`open(id, options?)` は、ダイアログの機能が無効なら `feature-disabled` を、操作ポリシーやシートの保護が妨げるなら `policy-denied` または `protected` を送出します。判定は、同じダイアログを開くリボンのコマンドと同じ基準です。`canOpen(id)` で事前に確かめられ、`close(id)` はダイアログを閉じます（開いていなければ何もしません）。
+`open(id, options?)` は、ダイアログの機能が無効なら `feature-disabled` を、プラットフォームのプロファイルにそのダイアログがなければ `unsupported-platform` を、操作ポリシーやシートの保護が妨げるなら `policy-denied` または `protected` を送出します。判定は、同じダイアログを開くリボンのコマンドと同じ基準です。`canOpen(id)` で事前に確かめられ、`close(id)` はダイアログを閉じます（開いていなければ何もしません）。
 
 | ダイアログ ID | オプション | 有効にする機能 |
 | --- | --- | --- |
@@ -144,17 +144,18 @@ namesButton.addEventListener('click', () => {
 | `comment` | `{ mode? }`: `note` または `thread` | `commentDialog`（`ui.features.comments`） |
 | `namedRange`、`defineName` | なし | `namedRanges` |
 | `hyperlink` | なし | `hyperlink` |
-| `conditional` | 条件付き書式ダイアログのオプション | `conditional`（`ui.features.conditionalFormatting`） |
-| `pasteSpecial` | 形式を選択して貼り付けのオプション | `pasteSpecial` |
+| `conditional` | `{ mode?, editIndex?, kind?, cellValueOp?, topBottomMode?, topBottomPercent?, averageMode?, text?, datePeriod? }`。`mode` は `manage`、`new`、`edit` のいずれか | `conditional`（`ui.features.conditionalFormatting`） |
+| `pasteSpecial` | `{ snapshot? }`: グリッドが取得したものの代わりに貼り付けに使うクリップボードのスナップショット | `pasteSpecial` |
 | `pageSetup` | `{ tab? }`: `page`、`margins`、`headerFooter`、`sheet` のいずれか | `pageSetup` |
 | `goTo`、`goToSpecial` | なし | `gotoSpecial` |
 | `iterative` | なし | `iterative` |
 | `functionArguments` | `{ name?, category? }` | `fxDialog` |
 | `quickAnalysis` | なし | `quickAnalysis` |
-| `chartSettings` | `{ tab? }`: `elements`、`styles`、`filters` のいずれか。グラフが選択されていなければ何もしません。 | `charts` |
+| `chartSettings` | `{ tab? }`: `elements`、`styles`、`filters`、`selectData` のいずれか。グラフが選択されていなければ何もしません。 | `charts` |
 | `workbookObjects`、`pivotFieldList`、`activePivotFieldList`、`pivotFieldSettings`、`pivotOptions` | `pivotFieldList` と `pivotOptions`: `{ sheet?, pivotIndex? }` | `workbookObjects` |
 | `pivotTable` | `{ placement? }`: `new` または `existing` | `pivotTableDialog`（`ui.features.pivotTable`） |
 | `spelling`、`autoCorrect`、`insertCopiedCells`、`evaluateFormula`、`externalLinks`、`cfRules`、`cellStylesGallery`、`filterDropdown`、`watchWindow`、`accessibilityChecker` | `filterDropdown`: `{ range?, col? }` | なし |
+| `preferences` | `{ pane? }`: `view`、`autoCorrect`、`calculation`、`errorChecking` のいずれか。省略するとすべてを表示 | なし。Mac プラットフォームのみ。 |
 
 `sheet` と `pivotIndex` を指定した `pivotFieldList` はそのピボットテーブルのフィールド一覧を開きます。指定しない場合と `activePivotFieldList` は、アクティブセルの位置にあるピボットテーブルを探します。Mac リボンからは、ゴール シーク、統合、小計、スパークライン、スライサー、ブック統計も開けます。`instance.commands.execute()` に渡すコマンド ID は [プラットフォームと Mac UI](/ja/cell/platform#mac-ribbon-dialogs) にあります。
 

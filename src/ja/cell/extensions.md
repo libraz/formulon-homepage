@@ -25,7 +25,7 @@ const instance = await mount(host, {
 instance.update({ ui: { profile: 'standard', features: { clipboard: false } } })
 ```
 
-`update({ ui })` は `ui` 全体を置き換えるため、変更したキーだけでなく、プロファイルとすべてのスイッチを渡し直してください。`@libraz/formulon-cell/extensions` の `resolveSpreadsheetUiOptions(ui)` は、`ui` の値が解決される機能フラグを返します。現在のスイッチを表示するホストのパネルで使えます。これらのスイッチにかかわらず、[操作ポリシー](/ja/cell/options#interaction-policy) はユーザーが実行できる操作を制限します。
+`update({ ui })` は `ui` 全体を置き換えるため、変更したキーだけでなく、プロファイルとすべてのスイッチを渡し直してください。`@libraz/formulon-cell/extensions` の `resolveSpreadsheetUiOptions(ui)` は、`ui` の値が解決されるプロファイル、プラットフォーム、テーマ、リボンと印刷のスイッチ、機能フラグを返します。現在のスイッチを表示するホストのパネルで使えます。`ALL_FEATURE_IDS` はすべての機能 ID の一覧で、`isFeatureDefaultOff(id)` は、スイッチを省略したときにオフになるか（`watchWindow`、`slicer`、`viewToolbar`、`localeSwitcher`）オンになるかを返します。これらのスイッチにかかわらず、[操作ポリシー](/ja/cell/options#interaction-policy) はユーザーが実行できる操作を制限します。
 
 ## 組み込み拡張を選んで追加する
 
@@ -52,7 +52,7 @@ const instance = await mount(host, {
 - 視覚的なオブジェクトと集計: `charts`、`illustrations`、`pivotTableDialog`、`slicer`、`workbookObjects`。
 - ホスト向けのコントロール: `statusBar`、`wheel`。
 
-`conditionalDialog`、`goToSpecialDialog`、`hyperlinkDialog`、`iterativeDialog`、`namedRangeDialog`、`pageSetupDialog`、`validationList` は、同じファクトリーの長い名前です。`allBuiltIns()` は、既定で有効なファクトリーを 1 つの配列で返します。すべての機能を無効にして、拡張だけで画面を組み立てる場合に使います。数式バー、シート見出し、言語セレクター、入力候補、エラーインジケーターにはスイッチがありますが、ファクトリーはありません。
+`conditionalDialog`、`goToSpecialDialog`、`hyperlinkDialog`、`iterativeDialog`、`namedRangeDialog`、`pageSetupDialog`、`validationList` は、同じファクトリーの長い名前です。`allBuiltIns()` は、既定で有効なファクトリーを 1 つの配列で返します。すべての機能を無効にして、拡張だけで画面を組み立てる場合に使います。数式バー、シート見出し、言語セレクター、関数の引数ダイアログ、入力候補、ショートカット、エラーインジケーターにはスイッチがありますが、ファクトリーはありません。
 
 ## 小さなホスト拡張を作る
 
@@ -107,7 +107,7 @@ await mount(host, {
 
 独自の拡張はホストの UI に絞ってください。メニュー項目だけを変更する場合は `contextMenu` オプションを使います。既存のダイアログの配置は [モーダルとオーバーレイ](/ja/cell/modals) の `overlays` で調整します。
 
-`instance.dialogs.open()` は機能 ID で判定し、その ID で登録した置き換えの拡張があれば機能があるものとして扱います。ほとんどの ID では組み込みのダイアログを対象にし、組み込み機能が無効な間は何もしません。置き換えた拡張は、そのハンドル `instance.extensions.get(id)` から開いてください。例外は 4 つです。`quickAnalysis`、`workbookObjects`（`pivotFieldList` も同様）、`pivotTable` は、ID が `quickAnalysis`、`workbookObjects`、`pivotTableDialog` の拡張が登録されていれば、その `open()`（または `openPivotFieldList()`）を先に呼びます。`chartSettings` は、ID が `charts` の拡張が登録されていれば、その `openSettings(tab)` を先に呼びます。
+`instance.dialogs.open()` は機能 ID で判定し、その ID で登録した置き換えの拡張があれば機能があるものとして扱います。ほとんどの ID では組み込みのダイアログを対象にし、組み込み機能が無効な間は何もしません。置き換えた拡張は、そのハンドル `instance.extensions.get(id)` から開いてください。例外は 4 つです。`quickAnalysis`、`workbookObjects`（`pivotFieldList`、`activePivotFieldList`、`pivotFieldSettings`、`pivotOptions` も同様）、`pivotTable` は、ID が `quickAnalysis`、`workbookObjects`、`pivotTableDialog` の拡張が登録されていれば、その `open()`（ピボットのダイアログでは `openPivotFieldList()`、`openPivotFieldSettings()`、`openPivotOptions()`）を先に呼びます。`chartSettings` は、ID が `charts` の拡張が登録されていれば、その `openSettings(tab)` を先に呼びます。
 
 ## マウント後に更新・削除する
 

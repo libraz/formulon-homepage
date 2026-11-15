@@ -15,8 +15,8 @@ description: 保存、信頼済み更新、ステータス表示、印刷、ネ�
 import { mount, SAVE_FORMATS, Workbook } from '@libraz/formulon-cell'
 
 const bytes = new Uint8Array(await file.arrayBuffer())
-const workbook = await Workbook.load(bytes)
-const instance = await mount(host, { workbook })
+const workbook = await Workbook.load(bytes, { locale: 'en', platform: 'default' })
+const instance = await mount(host, { workbook, locale: 'en' })
 
 function downloadWorkbook() {
   const { bytes, format } = instance.workbook.save()
@@ -24,7 +24,7 @@ function downloadWorkbook() {
 }
 ```
 
-新しいワークブックでは、`workbook` を省略して `mount()` に作成させるか、ホストで先にデータを入れる必要があれば `Workbook.createDefault()` で明示的に作成します。`instance.update({ workbook: next })` はホスト要素を作り直さずにワークブックを差し替え、差し替えが済むと `workbook` を発行します。インスタンスが破棄するワークブックは [インストール](/ja/cell/install#host-sizing) で説明しています。
+`Workbook.load(bytes, options?)` は、渡された `locale` と `platform`（既定は `'en'` と `'default'`）の計算プロファイルでファイルを開きます。スプレッドシートのマウントに使うものと同じ値を渡してください。読み込んだファイルは自身の既定値を保ちます。新しいワークブックでは、`workbook` を省略して `mount()` に作成させるか、ホストで先にデータを入れる必要があれば `Workbook.createDefault()` で明示的に作成します。`instance.update({ workbook: next })` はホスト要素を作り直さずにワークブックを差し替え、差し替えが済むと `workbook` を発行します。インスタンスが破棄するワークブックは [インストール](/ja/cell/install#host-sizing) で説明しています。
 
 ## 保存したファイルに残るもの {#saved-state}
 
@@ -69,7 +69,7 @@ const saved = await saveWithPrompts(instance)
 if (saved) download(saved.bytes, `workbook${SAVE_FORMATS[saved.format].extension}`)
 ```
 
-`format` を指定しない場合、`saveWithPrompts(instance, { format?, host? })` はまず［名前を付けて保存］ダイアログでファイルの種類を尋ねます。ファイルを書き出し、内容の一部が失われる場合は、確定する前にユーザーに確認します。ユーザーがキャンセルすると `null` で解決されます。バイナリ形式のライターはメモ、スレッド形式のコメント、オートフィルターを落とし、描画オブジェクト、ピボットテーブル、スライサー、テーブル、スパークライン、保護された範囲などの設定も落とすことがあります。確認ダイアログにはそれらが一覧されます。
+`format` を指定しない場合、`saveWithPrompts(instance, { format?, host? })` はまず［名前を付けて保存］ダイアログでファイルの種類を尋ねます。ファイルを書き出し、内容の一部が失われる場合は、確定する前にユーザーに確認します。ライターが拒否した `.xlsb` の保存では、代わりに `.xlsx` を提案します。ユーザーがキャンセルすると `null` で解決されます。バイナリ形式のライターはメモ、スレッド形式のコメント、オートフィルターを落とし、描画オブジェクト、ピボットテーブル、スライサー、テーブル、スパークライン、保護された範囲などの設定も落とすことがあります。確認ダイアログにはそれらが一覧されます。
 
 ## Watch Window のワークブック名を更新する {#live-workbook-name}
 
@@ -146,7 +146,7 @@ instance.workbook.batch(() => {
 })
 ```
 
-マウント中のワークブックでは、`workbook.batch()` は再計算を 1 回にまとめ、元に戻す単位を 1 つ記録します。ユーザーの編集と同じ基準で判定したい書き込みには `applyChanges()` を使います。各変更はセルを A1 形式の文字列か `{ row, col }` で指定し、`input` の文字列か型付きの `value` を持ちます。
+マウント中のワークブックでは、`workbook.batch()` は再計算を 1 回にまとめ、元に戻す単位を 1 つ記録します。ユーザーの編集と同じ基準で判定したい書き込みには `applyChanges()` を使います。各変更はセルを A1 形式の文字列か `{ row, col }` で指定し（`sheet` を省略するとアクティブなシート）、`input` の文字列か、型付きのエンジンの `Value`（任意で `formula` も）を持ちます。第 2 引数は必須です。`history` は `'record'` か `'reset'` で、`origin` は省略でき、`host:` に続けてラベルを書きます。
 
 ```ts
 const result = instance.applyChanges(

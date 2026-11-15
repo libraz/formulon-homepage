@@ -156,7 +156,23 @@ const viewport = {
 } as const
 ```
 
-`tabNavigation` is `normal` (the default) to follow the grid, or `editable` to move Tab between the cells the active policy lets the user edit. Tab stays inside a fixed range.
+Both modes take three navigation options:
+
+| `viewport` key | Meaning |
+| --- | --- |
+| `selectable` | The cells the cursor may move to: a list of A1 ranges, or a predicate that receives `{ addr }` (zero-based `{ sheet, row, col }`), as the `policy.editable` predicate does. A range without a sheet name applies to every sheet; a list constrains only the sheets it names. Tab walks the fixed range, or else the bounding rectangle of the list. |
+| `tabNavigation` | `normal` (the default) to follow the grid, or `editable` to move Tab between the cells the active policy lets the user edit. Tab stays inside a fixed range. |
+| `tabBoundary` | What Tab does at the last stop: `stop` (the default) keeps focus in the grid, and `leave` lets the browser move focus on. |
+
+In `auto` mode `tabNavigation` and `tabBoundary` take effect only together with `selectable`. `update({ viewport: null })` lifts the limits.
+
+```ts
+const viewport = {
+  mode: 'auto',
+  selectable: ['B2:B11', 'Input!D2:D5'],
+  tabBoundary: 'leave'
+} as const
+```
 
 Arrow keys, Tab, the move after Enter, and movement inside a selection skip hidden rows and columns and step over merged cells. On the `mac` [platform](/cell/platform), Tab moves along a row and Return goes back to the column where the Tab run started.
 
@@ -222,13 +238,13 @@ instance.update({ policy: viewerPolicy(), viewport: { mode: 'auto' } })
 instance.update({ toolbar: null }) // remove the ribbon
 ```
 
-Each call emits `update` with the changed `keys` and `source: 'api'`. When the user changes the theme, the language, Show All Notes, or the AutoCorrect configuration from the UI, `instance.options` follows and `update` fires with `source: 'user'`, so the host can persist the value and pass it to the next mount. `instance.options` always holds the current effective options.
+Each call emits `update` with the changed `keys` and `source: 'api'`. When the user changes the theme, the language, Show All Notes, or the AutoCorrect configuration from the UI, `instance.options` follows and `update` fires with `source: 'user'`, so the host can persist the value and pass it to the next mount. `instance.options` holds the current options; a key reset with `null` is removed from it and takes its default.
 
 `update({ locale })` throws a `FormulonError` and keeps the current locale when the change is rejected; see [Language switching](/cell/language-switching#change-language-from-the-host). `update({ workbook })` swaps the workbook; see [Install](/cell/install#host-sizing) for ownership. React and Vue adapters call `update()` when a prop changes.
 
 ## Spelling, AutoCorrect, and notes {#proofing-and-notes}
 
-These options set the proofing services and one view preference. Each can be changed after mount with `instance.update()`.
+These options set the proofing services, the user's custom lists, and one view preference. Each can be changed after mount with `instance.update()`.
 
 ### `spelling` {#spelling}
 
@@ -278,6 +294,10 @@ A user edit in AutoCorrect Options updates `instance.options.autoCorrect` and em
 AutoCorrect ships only the desktop's generic symbol replacements (`(c)`, `(e)`, `(r)`, `(tm)`, `...`) and the two Japanese greeting corrections. The desktop's full word lists are not bundled; supply them through `autoCorrect.entries`.
 :::
 
+### `customLists` {#customlists}
+
+`customLists` is the user's custom lists, each a `readonly string[]` of entries in order: `[['S', 'M', 'L']]`. Custom-list sorting and AutoFill follow them after the locale's built-in day and month lists. A list the user adds or deletes in the Custom Lists dialog updates `instance.options.customLists` and emits `update` with `source: 'user'`; the built-in lists are never part of the value. Keep the value from `instance.options` to restore it on the next mount.
+
 ### `showAllNotes` {#showallnotes}
 
 `showAllNotes` sets Review > Show All Notes: every note is drawn, whatever each note's own Show/Hide state. Default `false`. It is a view preference of the spreadsheet, so the workbook and its saved file do not change; Show/Hide Note on a single cell is still saved with the workbook. When the user toggles it from the UI, `instance.options.showAllNotes` follows and `update` is emitted with `source: 'user'`; a change made through `update()` reports `source: 'api'`.
@@ -302,7 +322,7 @@ AutoCorrect ships only the desktop's generic symbol replacements (`(c)`, `(e)`, 
 | `seed` | `(workbook) => void`, run once on the workbook the instance creates, before the first render. Mount only; not allowed together with `workbook`. | [Custom cells and formula hints](/cell/custom-cells#seed-a-new-workbook) |
 | `ui` | `SpreadsheetUiOptions`: `profile` (default `full`), `platform` (default `default`), and `features`. | [UI profile and feature switches](#ui-profile-and-feature-switches) |
 | `policy` | `InteractionPolicy` or `null`. Default: no restriction. | [Interaction policy](#interaction-policy) |
-| `viewport` | `ViewportConfig`. Default `{ mode: 'auto' }`. | [Viewport and keyboard navigation](#viewport) |
+| `viewport` | `ViewportConfig`: `{ mode: 'auto' }` or `{ mode: 'fixed', range }`, each with `selectable`, `tabNavigation`, and `tabBoundary`. Default `{ mode: 'auto' }`. | [Viewport and keyboard navigation](#viewport) |
 | `contextMenu` | `ContextMenuOptions`: `disabled`, `builtIn`, or `host`. Default: the built-in menu. | [Context menu](#context-menu) |
 | `overlays` | `OverlayOptions`: `root`, an element or a resolver. Default: the portal follows the host. | [Overlay placement](#overlay-placement) |
 | `toolbar` | `ribbon()` from `@libraz/formulon-cell/toolbar`, or `null`. Default: no ribbon. | [Ribbon toolbar](/cell/toolbar) |
@@ -316,6 +336,7 @@ AutoCorrect ships only the desktop's generic symbol replacements (`(c)`, `(e)`, 
 | `host` | `HostProviders`: workbook name, printer profiles, screen capture, and argument help. | [Host providers](#host) |
 | `uploadStatus` | `'saved'`, `'saving'`, `'error'`, or `null`. Default: no indicator. | [Host integration](/cell/host-integration#status-bar) |
 | `macroRecording` | `true`, `false`, or `null`. Default: no indicator. | [Host integration](/cell/host-integration#status-bar) |
+| `customLists` | `readonly (readonly string[])[]`: the user's custom lists. Default: none. | [`customLists`](#customlists) |
 | `showAllNotes` | `boolean`. Default `false`. | [`showAllNotes`](#showallnotes) |
 | `signal` | `AbortSignal` that cancels the mount; an aborted signal rejects with its reason. Mount only. | [Install](/cell/install#errors-and-cancellation) |
 

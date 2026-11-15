@@ -156,7 +156,23 @@ const viewport = {
 } as const
 ```
 
-`tabNavigation` が `normal`（既定）ならグリッドの順に、`editable` なら有効なポリシーで編集できるセルの間を Tab で移動します。固定範囲では、Tab はその範囲の外に出ません。
+どちらのモードでも 3 つのナビゲーションオプションを指定できます。
+
+| `viewport` のキー | 意味 |
+| --- | --- |
+| `selectable` | カーソルが移動できるセル。A1 形式の範囲の配列、または `{ addr }`（0 始まりの `{ sheet, row, col }`）を受け取る判定関数で、`policy.editable` の判定関数と同じ形です。シート名のない範囲はすべてのシートに適用され、配列は名前を挙げたシートだけを制限します。Tab は固定範囲、固定範囲がなければ配列を囲む外接矩形をたどります。 |
+| `tabNavigation` | `normal`（既定）ならグリッドの順に、`editable` なら有効なポリシーで編集できるセルの間を Tab で移動します。固定範囲では、Tab はその範囲の外に出ません。 |
+| `tabBoundary` | 最後の Tab 停止位置での Tab の動作。`stop`（既定）はフォーカスをグリッドに留め、`leave` はブラウザーにフォーカスを移させます。 |
+
+`auto` モードでは、`tabNavigation` と `tabBoundary` は `selectable` と一緒に指定したときだけ働きます。`update({ viewport: null })` で制限を解除できます。
+
+```ts
+const viewport = {
+  mode: 'auto',
+  selectable: ['B2:B11', 'Input!D2:D5'],
+  tabBoundary: 'leave'
+} as const
+```
 
 方向キー、Tab、Enter 後の移動、選択範囲内の移動は、非表示の行と列を飛ばし、結合セルを 1 つとして移動します。`mac` [プラットフォーム](/ja/cell/platform)では、Tab で行方向に移動し、Return で Tab を押し始めた列に戻ります。
 
@@ -222,13 +238,13 @@ instance.update({ policy: viewerPolicy(), viewport: { mode: 'auto' } })
 instance.update({ toolbar: null }) // リボンを外す
 ```
 
-呼び出すたびに、変更したキーの `keys` と `source: 'api'` を持つ `update` が発行されます。ユーザーが UI からテーマ、言語、すべてのメモの表示、オートコレクトの設定を変えると、`instance.options` が追従し、`source: 'user'` の `update` が発行されます。ホストはその値を保存して、次回のマウントに渡せます。`instance.options` は常に現在有効なオプションを返します。
+呼び出すたびに、変更したキーの `keys` と `source: 'api'` を持つ `update` が発行されます。ユーザーが UI からテーマ、言語、すべてのメモの表示、オートコレクトの設定を変えると、`instance.options` が追従し、`source: 'user'` の `update` が発行されます。ホストはその値を保存して、次回のマウントに渡せます。`instance.options` は現在のオプションを返します。`null` でリセットしたキーは取り除かれ、既定値が使われます。
 
 `update({ locale })` は変更が拒否されると `FormulonError` を送出し、現在のロケールを保ちます。詳しくは [言語を切り替える](/ja/cell/language-switching#change-language-from-the-host) を参照してください。`update({ workbook })` はワークブックを差し替えます。所有権については [インストール](/ja/cell/install#host-sizing) を参照してください。React と Vue のアダプターは、プロパティが変わると `update()` を呼びます。
 
 ## スペルチェック、オートコレクト、メモ {#proofing-and-notes}
 
-校正サービスと、表示に関する設定を 1 つ指定するオプションです。いずれもマウント後に `instance.update()` で変更できます。
+校正サービス、ユーザー定義リスト、表示に関する設定を 1 つ指定するオプションです。いずれもマウント後に `instance.update()` で変更できます。
 
 ### `spelling` {#spelling}
 
@@ -278,6 +294,10 @@ interface AutoCorrectOptions {
 オートコレクトに組み込まれているのは、デスクトップ版の一般的な記号の置換（`(c)`、`(e)`、`(r)`、`(tm)`、`...`）と、日本語のあいさつ 2 件の修正だけです。デスクトップ版の完全な単語リストは同梱していません。必要な場合は `autoCorrect.entries` で渡してください。
 :::
 
+### `customLists` {#customlists}
+
+`customLists` はユーザー定義リストです。各リストは順序付きの項目を並べた `readonly string[]` で、`[['S', 'M', 'L']]` のように指定します。ユーザー定義リストによる並べ替えとオートフィルは、ロケール組み込みの曜日・月のリストに続いてこの値に従います。ユーザーが［ユーザー設定リスト］ダイアログでリストを追加または削除すると、`instance.options.customLists` が更新され、`source: 'user'` の `update` が発行されます。組み込みのリストは値に含まれません。`instance.options` から値を保存しておけば、次回のマウントで復元できます。
+
 ### `showAllNotes` {#showallnotes}
 
 `showAllNotes` は［校閲］→［すべてのメモを表示］を設定します。各メモ自身の表示/非表示の状態にかかわらず、すべてのメモを描画します。既定は `false` です。これはスプレッドシートの表示設定なので、ワークブックと保存されるファイルは変わりません。1 つのセルに対する［メモの表示/非表示］はワークブックに保存されます。ユーザーが UI から切り替えると `instance.options.showAllNotes` も追従し、`source: 'user'` の `update` が発行されます。`update()` で変更した場合は `source: 'api'` で通知されます。
@@ -302,7 +322,7 @@ interface AutoCorrectOptions {
 | `seed` | `(workbook) => void`。インスタンスが作成したワークブックに対して、最初の描画前に 1 回だけ実行します。マウント時のみで、`workbook` と同時には指定できません。 | [セルの独自表示と数式ヒント](/ja/cell/custom-cells#seed-a-new-workbook) |
 | `ui` | `SpreadsheetUiOptions`。`profile`（既定は `full`）、`platform`（既定は `default`）、`features`。 | [UI プロファイルと機能スイッチ](#ui-profile-and-feature-switches) |
 | `policy` | `InteractionPolicy` または `null`。既定は制限なしです。 | [操作ポリシー](#interaction-policy) |
-| `viewport` | `ViewportConfig`。既定は `{ mode: 'auto' }`。 | [ビューポートとキーボードナビゲーション](#viewport) |
+| `viewport` | `ViewportConfig`。`{ mode: 'auto' }` または `{ mode: 'fixed', range }` で、どちらも `selectable`、`tabNavigation`、`tabBoundary` を指定できます。既定は `{ mode: 'auto' }`。 | [ビューポートとキーボードナビゲーション](#viewport) |
 | `contextMenu` | `ContextMenuOptions`。`disabled`、`builtIn`、`host` のいずれか。既定は組み込みメニューです。 | [コンテキストメニュー](#context-menu) |
 | `overlays` | `OverlayOptions`。`root` に要素か要素を返す関数を指定します。既定ではポータルがホストに従います。 | [オーバーレイの配置](#overlay-placement) |
 | `toolbar` | `@libraz/formulon-cell/toolbar` の `ribbon()`、または `null`。既定はリボンなしです。 | [リボンツールバー](/ja/cell/toolbar) |
@@ -316,6 +336,7 @@ interface AutoCorrectOptions {
 | `host` | `HostProviders`。ワークブック名、プリンタープロファイル、画面キャプチャ、引数のヘルプ。 | [ホストのプロバイダー](#host) |
 | `uploadStatus` | `'saved'`、`'saving'`、`'error'`、`null` のいずれか。既定は表示なしです。 | [ホスト統合](/ja/cell/host-integration#status-bar) |
 | `macroRecording` | `true`、`false`、`null` のいずれか。既定は表示なしです。 | [ホスト統合](/ja/cell/host-integration#status-bar) |
+| `customLists` | `readonly (readonly string[])[]`。ユーザー定義リスト。既定は無しです。 | [`customLists`](#customlists) |
 | `showAllNotes` | `boolean`。既定は `false`。 | [`showAllNotes`](#showallnotes) |
 | `signal` | マウントを中止する `AbortSignal`。中止されると、その理由でリジェクトされます。マウント時のみです。 | [インストール](/ja/cell/install#errors-and-cancellation) |
 

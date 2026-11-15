@@ -15,8 +15,8 @@ Load bytes before mounting when the host already has a file. Save the same `Work
 import { mount, SAVE_FORMATS, Workbook } from '@libraz/formulon-cell'
 
 const bytes = new Uint8Array(await file.arrayBuffer())
-const workbook = await Workbook.load(bytes)
-const instance = await mount(host, { workbook })
+const workbook = await Workbook.load(bytes, { locale: 'en', platform: 'default' })
+const instance = await mount(host, { workbook, locale: 'en' })
 
 function downloadWorkbook() {
   const { bytes, format } = instance.workbook.save()
@@ -24,7 +24,7 @@ function downloadWorkbook() {
 }
 ```
 
-For a new workbook, omit `workbook` and let `mount()` create one, or create it explicitly with `Workbook.createDefault()` when the host needs to seed data first. `instance.update({ workbook: next })` swaps the workbook without rebuilding the host element and emits `workbook` once the swap is made. [Install](/cell/install#host-sizing) explains which workbooks the instance disposes.
+`Workbook.load(bytes, options?)` opens the file under the calculation profile of the `locale` and `platform` it is given (defaults `'en'` and `'default'`), so pass the same values the spreadsheet mounts with; a loaded file keeps its own defaults. For a new workbook, omit `workbook` and let `mount()` create one, or create it explicitly with `Workbook.createDefault()` when the host needs to seed data first. `instance.update({ workbook: next })` swaps the workbook without rebuilding the host element and emits `workbook` once the swap is made. [Install](/cell/install#host-sizing) explains which workbooks the instance disposes.
 
 ## What a saved file keeps {#saved-state}
 
@@ -69,7 +69,7 @@ const saved = await saveWithPrompts(instance)
 if (saved) download(saved.bytes, `workbook${SAVE_FORMATS[saved.format].extension}`)
 ```
 
-Without `format`, `saveWithPrompts(instance, { format?, host? })` first asks for the file type in the Save As dialog. It writes the file and, when the file leaves content out, asks the user to confirm before resolving; it resolves `null` when the user cancels. The binary writer drops notes, threaded comments, and AutoFilters, and may drop drawings, PivotTables, slicers, tables, sparklines, protected ranges, and other settings; the confirmation lists them.
+Without `format`, `saveWithPrompts(instance, { format?, host? })` first asks for the file type in the Save As dialog. It writes the file and, when the file leaves content out, asks the user to confirm before resolving; an `.xlsb` save the writer refuses offers `.xlsx` instead, and it resolves `null` when the user cancels. The binary writer drops notes, threaded comments, and AutoFilters, and may drop drawings, PivotTables, slicers, tables, sparklines, protected ranges, and other settings; the confirmation lists them.
 
 ## Live workbook name in Watch Window {#live-workbook-name}
 
@@ -146,7 +146,7 @@ instance.workbook.batch(() => {
 })
 ```
 
-`workbook.batch()` recalculates once and records one undo step on a mounted workbook. When a write should be decided the way a user edit is, use `applyChanges()`. Each change names a cell as A1 text or a `{ row, col }` address and carries either `input` text or a typed `value`:
+`workbook.batch()` recalculates once and records one undo step on a mounted workbook. When a write should be decided the way a user edit is, use `applyChanges()`. Each change names a cell as A1 text or a `{ row, col }` address (on `sheet`, the active sheet when omitted) and carries either `input` text or a typed engine `Value` with an optional `formula`. The second argument is required: `history` is `'record'` or `'reset'`, and `origin` is optional and takes `host:` followed by a label:
 
 ```ts
 const result = instance.applyChanges(

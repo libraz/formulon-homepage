@@ -140,7 +140,7 @@ function saveDraft(event: CellEvent) {
 | `locale`、`strings` | UI の言語を設定し、ラベルを上書きします。組み込みの言語セレクターは `ui.features.localeSwitcher` で有効にします。 |
 | `extensions`、`formulaHints` | 拡張を追加します。数式の入力候補に名前を追加します。 |
 | `host` | Watch Window のワークブック名、プリンタープロファイル、画面キャプチャ、Mac の引数ヘルプ。 |
-| `spelling`、`autoCorrect`、`showAllNotes` | 校正サービスと、すべてのメモの表示。 |
+| `spelling`、`autoCorrect`、`customLists`、`showAllNotes` | 校正サービス、ユーザー定義リスト、すべてのメモの表示。 |
 | `uploadStatus`、`macroRecording` | ステータスバーの任意の表示を制御します。 |
 | `seed`、`signal` | コンポーネントが作成したワークブックに最初の描画前に値を入れる。マウントを中止する。 |
 
@@ -148,16 +148,16 @@ React のコンポーネントは、ほかに `className`、`style`、`errorFall
 
 ## イベントとフック / コンポーザブル
 
-React のイベントプロパティと Vue の emit は同じイベントを扱います。
+React のイベントプロパティと Vue の emit は同じイベントを扱います。Vue のテンプレートでは、camelCase の emit をケバブケースで購読します（例: `@selection-change`）。
 
 | React | Vue | 用途 |
 | --- | --- | --- |
 | `onReady` | `ready` | マウントしたインスタンスを保持します。 |
 | `onChange` | `change` | ユーザーの編集や `applyChanges()` の書き込みがまとめて適用されたときに反応します。 |
 | `onCell` | `cell` | 変更されたセルを下書きの状態や分析に反映します。 |
-| `onSelectionChange` | `selection-change` | サイドパネルやフィールドのインスペクターを更新します。 |
+| `onSelectionChange` | `selectionChange` | サイドパネルやフィールドのインスペクターを更新します。 |
 | `onWorkbook` | `workbook` | ワークブックの差し替え後にホストの状態を更新します。 |
-| `onLocaleChange` | `locale-change` | UI のロケールと文字列に追従します。 |
+| `onLocaleChange` | `localeChange` | UI のロケールと文字列に追従します。 |
 | `onUpdate` | `update` | テーマなど、ユーザーが変更したオプションを保存します（`source: 'user'`）。 |
 | `onRecalc` | `recalc` | 保存状態の表示や、計算結果から作るホストの表示を更新します。 |
 | `onError` | `error` | マウントの失敗、拒否されたオプションの変更、インスタンスの `error` イベントの `error`。 |

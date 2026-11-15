@@ -140,7 +140,7 @@ Both components take one prop per `SpreadsheetOptions` key, so the [option refer
 | `locale`, `strings` | Set the UI language and override labels. Use `ui.features.localeSwitcher` for the optional built-in selector. |
 | `extensions`, `formulaHints` | Add extensions; describe extra names for formula autocomplete. |
 | `host` | Workbook name for the Watch Window, printer profiles, screen capture, and Mac argument help. |
-| `spelling`, `autoCorrect`, `showAllNotes` | Proofing services and Show All Notes. |
+| `spelling`, `autoCorrect`, `customLists`, `showAllNotes` | Proofing services, custom lists, and Show All Notes. |
 | `uploadStatus`, `macroRecording` | Drive optional status-bar indicators. |
 | `seed`, `signal` | Fill a component-created workbook before the first render; cancel the mount. |
 
@@ -148,16 +148,16 @@ The React component additionally accepts `className`, `style`, `errorFallback`, 
 
 ## Events and hooks
 
-React event props and Vue emits cover the same events:
+React event props and Vue emits cover the same events. A Vue template listens to the camelCase emits in kebab-case, for example `@selection-change`.
 
 | React | Vue | Use it for |
 | --- | --- | --- |
 | `onReady` | `ready` | Store the mounted instance. |
 | `onChange` | `change` | React to an applied batch of user edits or `applyChanges()` writes. |
 | `onCell` | `cell` | Mirror a changed cell into draft state or analytics. |
-| `onSelectionChange` | `selection-change` | Update a side panel or field inspector. |
+| `onSelectionChange` | `selectionChange` | Update a side panel or field inspector. |
 | `onWorkbook` | `workbook` | Refresh host state after a workbook swap. |
-| `onLocaleChange` | `locale-change` | Follow the UI locale and strings. |
+| `onLocaleChange` | `localeChange` | Follow the UI locale and strings. |
 | `onUpdate` | `update` | Persist an option the user changed, such as the theme (`source: 'user'`). |
 | `onRecalc` | `recalc` | Update a save indicator or derived host view. |
 | `onError` | `error` | A mount rejection, a refused option change, or an instance `error` event's `error`. |

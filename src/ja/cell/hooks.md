@@ -246,7 +246,7 @@ const changeLocale = (event: Event) => {
 </style>
 ```
 
-Vue のテンプレートでは、`@selection-change` や `@locale-change` のように、コンポーネントのイベントをケバブケースで書きます。`useSpreadsheetEvent` に渡すイベント名はインスタンスのイベント名で、`change`、`cell`、`workbook`、`recalc`、`update`、`error` のいずれかです。
+Vue のテンプレートでは、`@selection-change` や `@locale-change` のように、コンポーネントのイベントをケバブケースで書きます。`useSpreadsheetEvent` に渡すイベント名はインスタンスのイベント名で、`change`、`cell`、`workbook`、`recalc`、`update`、`error` のいずれかです。ペイロードは次のとおりです。`change` は `ChangeBatchResult` に `origin` を加えたもの、`cell` は `{ sheet, at, value, origin }` で数式は含まず、`workbook` は `{ workbook }`、`recalc` は `{ cells }`、`update` は `{ keys, source }`、`error` は `{ error, source }` です。`selection.on('change')`、`useSelection`、`selectionChange` イベントは `SelectionState`（`{ sheet, active, range, ranges }`）を返します。
 
 ## ユースケース: 拒否された変更を表示する
 

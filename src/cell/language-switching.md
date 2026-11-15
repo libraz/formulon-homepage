@@ -5,7 +5,7 @@ description: Keep formulon-cell labels, formula syntax, workbook profiles, and h
 
 # Language switching
 
-`formulon-cell` changes more than the labels around the grid. A built-in locale selects the UI dictionary and the matching Formulon workbook profile, so number formats, dates, booleans, separators, and formula-bar text follow the same choice. Function names are localized only where the profile provides aliases; Chinese, Korean, and Thai keep canonical English function names. Use the mounted `SpreadsheetInstance` as the host-facing control point: `instance.i18n.locale` reports the committed locale, and `instance.update({ locale })` either completes the whole change or throws and keeps the current locale.
+`formulon-cell` changes more than the labels around the grid. A built-in locale selects the UI dictionary and the matching Formulon workbook profile, so number formats, dates, booleans, separators, and formula-bar text follow the same choice. Function names are localized only where the profile provides aliases; Japanese renames only a few, and Simplified Chinese, Korean, and Thai keep the canonical English function names. Use the mounted `SpreadsheetInstance` as the host-facing control point: `instance.i18n.locale` reports the committed locale, and `instance.update({ locale })` either completes the whole change or throws and keeps the current locale.
 
 ## Try the complete flow
 
@@ -48,7 +48,7 @@ The built-in dictionaries are `en`, `ja`, `de`, `fr`, `zh`, `ko`, and `th`. Thei
 | `ko` or `ko-KR` | 한국어 | `win-365-ko_KR` | `mac-365-ko_KR` |
 | `th` or `th-TH` | ไทย | `win-365-th_TH` | `mac-365-th_TH` |
 
-Any valid region tag with one of these built-in language bases maps to the same profile suffix: for example, `en-GB` uses the English `win-365-en_US` or `mac-365-en_US` profile. The tag remains the committed `instance.i18n.locale`; the built-in selector represents it with the short `en` option. Script, variant, and private-use tags stay custom and do not select a profile.
+Any valid region tag with one of these built-in language bases maps to the same profile suffix: for example, `en-GB` uses the English `win-365-en_US` or `mac-365-en_US` profile. The tag remains the committed `instance.i18n.locale`; the built-in selector represents it with the short `en` option. Applied with `update()`, script, variant, and private-use tags stay custom and do not select a profile. A workbook that `mount()` creates from such a tag takes the profile of its base language: `de-Latn-DE` gives `win-365-de_DE`, and `x-private` gives `win-365-en_US`.
 
 The one region exception is Chinese: `zh-TW`, `zh-HK`, and `zh-MO` select the Traditional Chinese profile (`zh_TW`, with its own Mac default font) instead of `zh_CN`. The UI labels still come from the `zh` dictionary, which is Simplified Chinese. For Traditional labels, add a complete dictionary under the same tag with `instance.i18n.override('zh-TW', dictionary)`; the profile follows the tag. `Workbook.createDefault({ locale })` also reads the `Hant` script, so `zh-Hant` creates a workbook with Traditional Chinese defaults, and a locale outside the built-in languages falls back to `en_US` defaults.
 
@@ -84,7 +84,7 @@ Label overrides and subscriptions are covered in [Internationalization](/cell/i1
 
 ## Custom ids and regional tags {#custom-ids-and-regional-tags}
 
-The dictionary resolver uses the base language of a BCP 47 or underscore tag. `en-US`, `en_US`, and `en` therefore use the English dictionary. A custom id such as `de-brand` can carry a complete host dictionary added with `i18n.override()`, or it falls back to the built-in German dictionary because its base language is `de`; it does not select a workbook profile. Script, variant, and private tags such as `de-Latn-DE`, `de-DE-posix`, and `x-private` are custom UI ids and do not silently change formula semantics. An id with no built-in base language and no host dictionary resolves to the default English dictionary.
+The dictionary resolver uses the base language of a BCP 47 or underscore tag. `en-US`, `en_US`, and `en` therefore use the English dictionary. A custom id such as `de-brand` can carry a complete host dictionary added with `i18n.override()`, or it falls back to the built-in German dictionary because its base language is `de`; it does not select a workbook profile. Script, variant, and private tags such as `de-Latn-DE`, `de-DE-posix`, and `x-private` are custom UI ids and do not silently change formula semantics when applied with `update()`. An id with no built-in base language and no host dictionary resolves to the default English dictionary.
 
 ```ts
 import { type Strings } from '@libraz/formulon-cell'
