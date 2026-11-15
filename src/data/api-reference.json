@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "ee8c0e7282c888d94d2f781c90d713387dc85d6f",
+    "commit": "ec1c70986b136bab44cd580efa53c4cf9c008c2b",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -3179,7 +3179,7 @@
         "name": "wb.ooxml.listPassthroughs",
         "owner": "WorkbookOoxml",
         "signature": "listPassthroughs(): readonly string[]",
-        "summary": "Lists the paths of the OOXML parts the reader carried through unchanged.",
+        "summary": "Lists the paths of the parts the reader keeps as stored without modelling them.",
         "family": "ooxml",
         "ledger": "passthroughs.list"
       },
@@ -3187,7 +3187,7 @@
         "name": "wb.ooxml.hasPassthrough",
         "owner": "WorkbookOoxml",
         "signature": "hasPassthrough(path: string): boolean",
-        "summary": "Reports whether a passthrough part sits at `path` (no leading `/`).",
+        "summary": "Reports whether an unmodelled part sits at `path` (no leading `/`), as `listPassthroughs()` lists it.",
         "family": "ooxml",
         "ledger": "passthrough.get"
       },
@@ -7373,7 +7373,7 @@
         "name": "wb.ooxml.list_passthroughs",
         "owner": "WorkbookOoxml",
         "signature": "list_passthroughs() -> List[str]",
-        "summary": "Return the passthrough OOXML part paths.",
+        "summary": "Return the paths of the parts the reader keeps as stored without modelling them.",
         "family": "ooxml",
         "ledger": "passthroughs.list"
       },
@@ -7381,7 +7381,7 @@
         "name": "wb.ooxml.has_passthrough",
         "owner": "WorkbookOoxml",
         "signature": "has_passthrough(path: str) -> bool",
-        "summary": "Whether a passthrough part sits at `path` (no leading `/`).",
+        "summary": "Whether an unmodelled part sits at `path` (no leading `/`), as `list_passthroughs` lists it.",
         "family": "ooxml",
         "ledger": "passthrough.get"
       },
@@ -9023,21 +9023,21 @@
       {
         "name": "fm_workbook_get_passthrough_count",
         "signature": "fm_status_t fm_workbook_get_passthrough_count(const fm_workbook_t* wb, size_t* out_count)",
-        "summary": "Writes the number of passthrough OOXML parts the reader carried through unchanged to `*out_count`.",
+        "summary": "Writes the number of passthrough parts, the parts the reader keeps as stored without modelling them, to `*out_count`.",
         "family": "lifecycle",
         "ledger": "passthrough.get_count"
       },
       {
         "name": "fm_workbook_get_passthrough_at",
         "signature": "fm_status_t fm_workbook_get_passthrough_at(const fm_workbook_t* wb, size_t index, const char** out_path)",
-        "summary": "Reads the `index`-th passthrough part's path.",
+        "summary": "Reads the `index`-th passthrough part's path, counting only the parts `fm_workbook_get_passthrough_count` counts.",
         "family": "lifecycle",
         "ledger": "passthrough.get_at"
       },
       {
         "name": "fm_workbook_has_passthrough",
         "signature": "fm_status_t fm_workbook_has_passthrough(const fm_workbook_t* wb, const char* path, int32_t* out_present)",
-        "summary": "Reports whether the reader carried a passthrough part at `path` (matched exactly, without a leading `/`).",
+        "summary": "Reports whether a passthrough part, as `fm_workbook_get_passthrough_count` counts them, sits at `path` (matched exactly, without a leading `/`).",
         "family": "lifecycle",
         "ledger": "passthrough.get"
       },
