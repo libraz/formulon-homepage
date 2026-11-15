@@ -44,7 +44,7 @@ with Workbook.create_for_profile("mac-365-ja_JP") as wb:
 
 Native Node exposes the same `Workbook` through the `createFormulon()` of its staged entry; see [Native Node](/runtimes/node-native).
 
-`wb.setProfileId()` / `wb.set_profile_id()` on a loaded workbook changes the runtime Excel profile and dirties dependent state. It does not apply the new-workbook fonts, sheet names, margins, or other template defaults.
+`Workbook.load(bytes, { profileId })` (Python `Workbook.load(source, profile_id=...)`) loads a file under a profile. Omitted, the workbook gets `win-365-en_US`, as a new default workbook does; an unknown or empty id throws `FormulonError` with `StatusCode.InvalidArgument`. Loading under a profile keeps every cached value and stale mark the file has; sheet names are still checked under the default host while the file is read. `wb.setProfileId()` / `wb.set_profile_id()` on a loaded workbook changes the profile too, but marks every formula dirty. Neither applies the new-workbook fonts, sheet names, margins, or other template defaults.
 
 ## Open
 

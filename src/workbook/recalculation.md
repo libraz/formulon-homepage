@@ -262,7 +262,7 @@ The pin uses local civil fields rather than a timestamp, so it has no residual t
 
 ## Workbook-wide invalidation
 
-Changing iterative-calculation options, the Excel profile, or the pinned clock marks every formula cell dirty. Context-dependent changes also clear derived PivotTable results that depend on them. The next calculation, which is the next read in Auto mode or a `recalc()`, refreshes the formulas and any dependent pivot results; setting an identical effective value is a no-op.
+Changing iterative-calculation options, the Excel profile, or the pinned clock marks every formula cell dirty. A profile given to `Workbook.load` (`{ profileId }`, Python `profile_id=`) is not a change: the workbook opens under it with the dirty state the file sets, so a file saved in Manual mode keeps its own stale formulas. Selecting a profile with `setProfileId` after the load marks every formula dirty instead. Context-dependent changes also clear derived PivotTable results that depend on them. The next calculation, which is the next read in Auto mode or a `recalc()`, refreshes the formulas and any dependent pivot results; setting an identical effective value is a no-op.
 
 ## Calculation settings and file persistence
 

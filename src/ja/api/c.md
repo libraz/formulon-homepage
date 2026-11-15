@@ -48,7 +48,7 @@ int main(void) {
 }
 ```
 
-既存の `.xlsx` または `.xlsb` から始める場合は、`fm_workbook_create_default()` の代わりに `fm_workbook_load(input_bytes, input_len, &wb)` を呼びます。読み込み処理はバイト列からコンテナ形式を判別します。
+既存の `.xlsx` または `.xlsb` から始める場合は、`fm_workbook_create_default()` の代わりに `fm_workbook_load(input_bytes, input_len, NULL, &wb)` を呼びます。`NULL` の代わりに `profile_id` を設定した `fm_load_options_spec_t` を渡すと、数式を再計算待ちにせずにプロファイルを指定して読み込みます。読み込み処理はバイト列からコンテナ形式を判別します。
 
 `fm_workbook_create_for_profile(profile_id, &wb)` は、指定した Excel プロファイルの新規ワークブック既定値で 1 シートのワークブックを作成します。プロファイルを記録し、ロケールごとの本文用フォントとふりがな用フォント、`Normal` スタイルと最初のシート名、セル XF の配置、ふりがな設定、ページ余白、実測済みの Mac の行の高さと基本列幅を設定します。`fm_workbook_create_default()` は通常の Calibri 11 のワークブックを、`fm_workbook_create_empty()` はシートを持たないワークブックを作成します。プロファイル用ファクトリはテーマパートを書き出さないため、既定の Office テーマとして扱われます。
 

@@ -266,6 +266,7 @@ C から使う場合は再コンパイルが必要です。すべてのレコー
 #### 名前が同じままの動作変更
 
 - `fm_sheet_get_comment_at(wb, sheet_index, index, out)` は位置にあるノートを読みます。0.18 では行と列を取っていました。セルから探す関数は `fm_sheet_get_comment` です。
+- `fm_workbook_load(bytes, len, spec, out)` は、出力引数の前に `const fm_load_options_spec_t*` を取ります。既定値で読み込むには `NULL` を渡します。
 - `fm_workbook_set_defined_name` は `fm_defined_name_t` レコードを取り、空の数式は削除ではなく `FM_STATUS_INVALID_ARGUMENT` です。
 - `fm_workbook_add_sheet` は `insert_before` の位置を取り、新しいインデックスを返します。`fm_workbook_move_sheet` の第 2 引数は、最終的なインデックスではなく `insert_before` です。
 - `fm_sheet_set_row_outline` は `first`、`last` の範囲と `uint32_t level` を取り、`fm_sheet_set_column_outline` は `uint32_t level` を取ります。7 を超えるレベルは `FM_STATUS_INVALID_ARGUMENT` です。
@@ -307,6 +308,7 @@ C から使う場合は再コンパイルが必要です。すべてのレコー
 
 ## 追加されたもの
 
+- `Workbook.load(bytes, { profileId })`（Python は `Workbook.load(source, profile_id=...)`、C は `fm_load_options_spec_t.profile_id`）は、数式を再計算待ちにせずにプロファイルを指定してワークブックを読み込みます。CLI はファイルの読み込み時に `--profile` を適用します（[ワークブックの流れ](/ja/workbook/lifecycle)）。
 - JavaScript の `Date`、Python の `date`、`datetime`、`time` をセルに書き込めます。General のセルに書き込んだ `Date` は、ローカルの 0 時なら組み込みの短い日付（ID 14。en-US では `m/d/yy`）、それ以外は日付と時刻（ID 22）になります。Python の `date` は 14、`datetime` は 22、`time` は `h:mm:ss`（21）です。
 - `Sheet.insertCells(range, shift)` と `deleteCells(range, shift)`（Python は `insert_cells`、`delete_cells`、C は `fm_sheet_insert_cells`、`fm_sheet_delete_cells`）は、`CellShift` で帯のセルを動かします。`Down` と `Right` は挿入、`Up` と `Left` は削除です。行全体や列全体の範囲は `insertRows` や `insertColumns` と同じに動きます。呼び出しに合わない方向や、テーブル、旧式の配列ブロック、データテーブル、ピボットテーブルに食い込む操作は `InvalidArgument` か `PreconditionFailed` になり、ワークブックは変わりません。
 - `ws.listCircularReferences()` と `ws.isCellStale(row, col)`（Python は `list_circular_references`、`is_cell_stale`。C は `fm_sheet_get_circular_reference_count` / `_at`、`fm_sheet_is_cell_stale`）は、解決されていない循環のセルを列挙し、手動計算で数式セルの値が古いままかどうかを返します（[再計算](/ja/workbook/recalculation#circular-references)）。

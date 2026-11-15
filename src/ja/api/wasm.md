@@ -341,7 +341,7 @@ using reloaded = formulon.Workbook.load(xlsb)
 console.log(reloaded.sheet(0).getValue('A1')) // 42
 ```
 
-`Workbook.load(bytes)` は `Uint8Array`、`ArrayBuffer`、そのほかの型付き配列や `DataView` を受け取ります。`Blob` は `await blob.arrayBuffer()` で読みます。別のフラグなしにどちらのコンテナも受け付けます。ローダーはファイル名ではなくパッケージのバイト列そのものから `.xlsb` か `.xlsx` かを判別するため、同じ呼び出しで両方を扱えます。空の入力は `StatusCode.InvalidArgument`、破損したアーカイブは `StatusCode.Io*` のいずれかで失敗し、それ以外の種類の値は `TypeError` を送出します。JavaScript から XLSB を書くには `save(formulon.WorkbookFormat.Xlsb)` を使います。各コンテナで何が往復保存されるかは [ファイル形式のサポート](/ja/compatibility/file-format-support) を参照してください。
+`Workbook.load(bytes)` は `Uint8Array`、`ArrayBuffer`、そのほかの型付き配列や `DataView` を受け取ります。`Blob` は `await blob.arrayBuffer()` で読みます。別のフラグなしにどちらのコンテナも受け付けます。ローダーはファイル名ではなくパッケージのバイト列そのものから `.xlsb` か `.xlsx` かを判別するため、同じ呼び出しで両方を扱えます。空の入力は `StatusCode.InvalidArgument`、破損したアーカイブは `StatusCode.Io*` のいずれかで失敗し、それ以外の種類の値は `TypeError` を送出します。`Workbook.load(bytes, { profileId })` は、数式を再計算待ちにせずにプロファイルを指定して読み込みます（[ワークブックの流れ](/ja/workbook/lifecycle)を参照）。JavaScript から XLSB を書くには `save(formulon.WorkbookFormat.Xlsb)` を使います。各コンテナで何が往復保存されるかは [ファイル形式のサポート](/ja/compatibility/file-format-support) を参照してください。
 
 `saveWithDiagnostics(format?)` は、保存したバイト列（`bytes`）と、ライターが観測した損失・保留機能のカウンターをあわせて返します。`getDiagnostics()` はワークブックの読み込み時に記録したカウンターを返します。カウンターの対象範囲は限定的です。すべてゼロでも、文書化された損失が起きていないことを意味するだけで、パッケージをバイト単位で比較したことや、診断イベントがログに出ていないことまでは意味しません。
 

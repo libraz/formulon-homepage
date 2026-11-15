@@ -97,7 +97,7 @@ formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view values --
 
 The CLI cannot change an input cell: `recalc` recalculates the file as stored and writes the result. Edit cells with the JavaScript or Python API first, as the `input.xlsx` written above shows, then hand the file to the CLI. `-o` needs an `.xlsx` or `.xlsb` extension; for another name, pass `--format xlsx|xlsb`.
 
-The profile and the pinned clock are runtime state: neither is saved in the output file, so set both again after every load. `setPinnedNow` (Python `set_pinned_now`) fixes what `NOW()`, `TODAY()` and relative date filters read, which keeps date-dependent results reproducible; it takes a `Date` (`datetime`) or civil fields, and passing `null` (Python `None`) releases the pin. Setting or clearing the pin marks every formula dirty: in Auto mode the next read uses it, and in Manual mode `recalc()` does. `--profile` selects the Excel profile in the CLI; formula text stays in en-US unless `--local` is given.
+The profile and the pinned clock are runtime state: neither is saved in the output file, so pass the profile to `Workbook.load` (`{ profileId }`, Python `profile_id=`) and pin the clock again after every load. `setPinnedNow` (Python `set_pinned_now`) fixes what `NOW()`, `TODAY()` and relative date filters read, which keeps date-dependent results reproducible; it takes a `Date` (`datetime`) or civil fields, and passing `null` (Python `None`) releases the pin. Setting or clearing the pin marks every formula dirty: in Auto mode the next read uses it, and in Manual mode `recalc()` does. `--profile` selects the Excel profile in the CLI; formula text stays in en-US unless `--local` is given.
 
 ## When a calculation happens
 

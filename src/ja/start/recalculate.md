@@ -97,7 +97,7 @@ formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view values --
 
 CLI では入力セルを変更できません。`recalc` は保存されているままのファイルを再計算して書き出します。セルの編集は、上で書き出した `input.xlsx` のように JavaScript か Python の API で先に行い、そのファイルを CLI に渡してください。`-o` には `.xlsx` か `.xlsb` の拡張子が必要です。別の名前にするときは `--format xlsx|xlsb` を指定します。
 
-プロファイルと固定した時刻は実行時の状態で、どちらも出力ファイルには保存されません。読み込みのたびに設定し直してください。`setPinnedNow`（Python は `set_pinned_now`）は、`NOW()`、`TODAY()`、相対日付フィルターが読む時刻を固定し、日付に依存する結果を再現可能にします。`Date`（`datetime`）か年月日時分秒のフィールドを渡せて、`null`（Python は `None`）を渡すと固定を解除します。固定の設定と解除はすべての数式を再計算待ちにします。Auto では次の読み取りが新しい固定時刻を使い、Manual では `recalc()` が使います。CLI では `--profile` で Excel プロファイルを選びます。`--local` を付けない限り、数式のテキストは en-US のままです。
+プロファイルと固定した時刻は実行時の状態で、どちらも出力ファイルには保存されません。読み込むたびに、プロファイルは `Workbook.load` に渡し（`{ profileId }`、Python は `profile_id=`）、時刻は固定し直してください。`setPinnedNow`（Python は `set_pinned_now`）は、`NOW()`、`TODAY()`、相対日付フィルターが読む時刻を固定し、日付に依存する結果を再現可能にします。`Date`（`datetime`）か年月日時分秒のフィールドを渡せて、`null`（Python は `None`）を渡すと固定を解除します。固定の設定と解除はすべての数式を再計算待ちにします。Auto では次の読み取りが新しい固定時刻を使い、Manual では `recalc()` が使います。CLI では `--profile` で Excel プロファイルを選びます。`--local` を付けない限り、数式のテキストは en-US のままです。
 
 ## 計算が行われるとき {#when-a-calculation-happens}
 

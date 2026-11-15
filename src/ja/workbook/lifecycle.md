@@ -44,7 +44,7 @@ with Workbook.create_for_profile("mac-365-ja_JP") as wb:
 
 Native Node では、ステージ済みエントリの `createFormulon()` から同じ `Workbook` を使えます。[Native Node](/ja/runtimes/node-native) を参照してください。
 
-ロード済みワークブックで `wb.setProfileId()` / `wb.set_profile_id()` を呼び出すと、実行時の Excel プロファイルが変わり、依存する状態が再計算待ちになります。新規作成用のフォント、シート名、余白などのテンプレート既定値は適用されません。
+`Workbook.load(bytes, { profileId })`（Python は `Workbook.load(source, profile_id=...)`）は、プロファイルを指定してファイルを読み込みます。省略すると、新しい既定のワークブックと同じく `win-365-en_US` になります。未知の ID や空の ID は `FormulonError`（`StatusCode.InvalidArgument`）を送出します。プロファイルを指定した読み込みは、ファイルが持つキャッシュ値と古い値の印をそのまま保ちます。読み込み中のシート名の検査は、既定のホストの規則で行います。読み込んだワークブックに `wb.setProfileId()` / `wb.set_profile_id()` を呼んでもプロファイルは変わりますが、すべての数式が再計算待ちになります。どちらの方法でも、新規作成用のフォント、シート名、余白などのテンプレート既定値は適用されません。
 
 ## 開く
 

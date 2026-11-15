@@ -19,7 +19,7 @@ formulon --help
 
 | Option | Effect |
 | --- | --- |
-| `--profile <id>` | Excel profile for evaluation semantics. Default `win-365-en_US`; one of the 28 ids. Formula text stays en-US unless `eval` is given `--local`. An unknown id is a usage error that lists the supported ids |
+| `--profile <id>` | Excel profile for evaluation semantics. Default `win-365-en_US`; one of the 28 ids. Formula text stays en-US unless `eval` is given `--local`. It is applied when the file is loaded, so `recalc` on a Manual-mode workbook computes only what the file left stale. An unknown id is a usage error that lists the supported ids |
 | `--now <date[Thh:mm:ss]>` | Pins `NOW()`, `TODAY()`, and relative date filters to local wall time: `YYYY-MM-DD` (midnight) or `YYYY-MM-DDThh:mm:ss`, from 1900-01-01 to 9999-12-31. The pin is not written into a saved workbook |
 | `-h`, `--help` | Print the command's usage to stdout and exit `0` |
 | `--version` | Print the engine version and exit `0` |

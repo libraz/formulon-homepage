@@ -266,6 +266,7 @@ A C caller recompiles. Every record starts with `uint32_t struct_size`, set by `
 #### Behaviour that changed under the same name
 
 - `fm_sheet_get_comment_at(wb, sheet_index, index, out)` reads the note at a position; in 0.18 it took a row and column. The cell lookup is `fm_sheet_get_comment`.
+- `fm_workbook_load(bytes, len, spec, out)` takes a `const fm_load_options_spec_t*` before the out-parameter; pass `NULL` for the defaults.
 - `fm_workbook_set_defined_name` takes an `fm_defined_name_t` record, and an empty formula is `FM_STATUS_INVALID_ARGUMENT` instead of a removal.
 - `fm_workbook_add_sheet` takes an `insert_before` position and returns the new index; `fm_workbook_move_sheet`'s second argument is `insert_before`, not the final index.
 - `fm_sheet_set_row_outline` takes a `first`, `last` span and a `uint32_t level`, and `fm_sheet_set_column_outline` a `uint32_t level`; a level above 7 is `FM_STATUS_INVALID_ARGUMENT`.
@@ -307,6 +308,7 @@ See [Command line](https://github.com/libraz/formulon/blob/main/docs/releases/up
 
 ## What was added
 
+- `Workbook.load(bytes, { profileId })` (Python `Workbook.load(source, profile_id=...)`, C `fm_load_options_spec_t.profile_id`) loads a workbook under a profile without making any formula stale, and the CLI applies `--profile` when it loads the file ([Workbook lifecycle](/workbook/lifecycle)).
 - A JavaScript `Date` and a Python `date`, `datetime` or `time` can be written to a cell. Written to a General cell, a `Date` takes the built-in short date (id 14, `m/d/yy` under en-US) at local midnight and the date and time (id 22) otherwise; a Python `date` takes 14, a `datetime` 22 and a `time` `h:mm:ss` (21).
 - `Sheet.insertCells(range, shift)` and `deleteCells(range, shift)` (Python `insert_cells`, `delete_cells`; C `fm_sheet_insert_cells`, `fm_sheet_delete_cells`) move the cells of a band with a `CellShift`: `Down` or `Right` insert, `Up` or `Left` delete. A whole-row or whole-column range behaves as `insertRows` or `insertColumns`. A shift that does not fit the call, or that cuts into a table, legacy array block, data table or PivotTable, is `InvalidArgument` or `PreconditionFailed` and leaves the workbook unchanged.
 - `ws.listCircularReferences()` and `ws.isCellStale(row, col)` (Python `list_circular_references`, `is_cell_stale`; C `fm_sheet_get_circular_reference_count` / `_at`, `fm_sheet_is_cell_stale`) list the cells of an unresolved cycle and tell whether a formula cell holds an outdated value under manual calculation ([Recalculation](/workbook/recalculation#circular-references)).

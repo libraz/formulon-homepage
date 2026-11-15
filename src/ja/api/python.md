@@ -52,7 +52,7 @@ with Workbook.create_default() as wb:
     print(ws["A1"])  # 6.0
 ```
 
-`create_default()` は Calibri 11 を含む通常の 1 シートワークブックを作成します。`create_for_profile(profile_id)` は選択したプロファイルを記録し、本文用フォントと必要なロケールのふりがな用フォント、ローカライズされた `Normal` スタイルと最初のシート名、セル XF の配置、ふりがな設定、ページ余白、Mac の行の高さと基本列幅といった新規ワークブックの既定値を適用します。テーマパーツは書き込まないため、作成直後のワークブックは既定の Office テーマを使うものとして読まれます。Windows の行・列の寸法はエンジンの既定値です。`Workbook.load(source)` は `bytes`・`bytearray`・`memoryview`、ファイルパス（`str` または `os.PathLike`）、バイナリストリームを受け取り、`.xlsx` か `.xlsb` かをバイト列から判別します。空の入力は `InvalidArgumentError`、ワークブックのパッケージではないバイト列は `InvalidFileError` です。`Workbook()` を直接呼ぶと `TypeError` になります。
+`create_default()` は Calibri 11 を含む通常の 1 シートワークブックを作成します。`create_for_profile(profile_id)` は選択したプロファイルを記録し、本文用フォントと必要なロケールのふりがな用フォント、ローカライズされた `Normal` スタイルと最初のシート名、セル XF の配置、ふりがな設定、ページ余白、Mac の行の高さと基本列幅といった新規ワークブックの既定値を適用します。テーマパーツは書き込まないため、作成直後のワークブックは既定の Office テーマを使うものとして読まれます。Windows の行・列の寸法はエンジンの既定値です。`Workbook.load(source)` は `bytes`・`bytearray`・`memoryview`、ファイルパス（`str` または `os.PathLike`）、バイナリストリームを受け取り、`.xlsx` か `.xlsb` かをバイト列から判別します。`profile_id=` を渡すと、数式を再計算待ちにせずにプロファイルを指定して読み込みます。空の入力は `InvalidArgumentError`、ワークブックのパッケージではないバイト列は `InvalidFileError` です。`Workbook()` を直接呼ぶと `TypeError` になります。
 
 ## シート {#sheets-and-handles}
 

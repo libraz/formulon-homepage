@@ -48,7 +48,7 @@ int main(void) {
 }
 ```
 
-To begin from an existing `.xlsx` or `.xlsb`, call `fm_workbook_load(input_bytes, input_len, &wb)` in place of `fm_workbook_create_default()`. The reader detects the container from its bytes.
+To begin from an existing `.xlsx` or `.xlsb`, call `fm_workbook_load(input_bytes, input_len, NULL, &wb)` in place of `fm_workbook_create_default()`; an `fm_load_options_spec_t` in place of `NULL` sets `profile_id` to load under a profile without making any formula stale. The reader detects the container from its bytes.
 
 `fm_workbook_create_for_profile(profile_id, &wb)` creates one sheet with the selected Excel profile's new-workbook defaults. It records the profile and seeds the locale-specific body and optional phonetic fonts, `Normal` style and first-sheet names, cell-xf alignment, phonetic settings, page margins, and measured Mac row and column defaults. `fm_workbook_create_default()` remains the ordinary Calibri 11 workbook; `fm_workbook_create_empty()` creates a workbook with no sheets; the profile factory writes no theme part, so Excel's default Office theme is used.
 
