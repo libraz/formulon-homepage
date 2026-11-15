@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "13026afc2c9b54e4157b11c3d661549ec2a06696",
+    "commit": "5c9feeb7c2a3f013428559ef8aba4aebef754a3f",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -94,7 +94,7 @@
       {
         "name": "Workbook.load",
         "owner": "Workbook",
-        "signature": "load(bytes: BytesInput): Workbook",
+        "signature": "load(bytes: BytesInput, options?: LoadOptions): Workbook",
         "summary": "Loads from an in-memory workbook byte buffer, auto-detecting `.xlsx` vs `.xlsb` from the package contents (there is no filename to route on).",
         "family": "lifecycle",
         "ledger": "workbook.load"
@@ -4600,7 +4600,7 @@
       {
         "name": "Workbook.load",
         "owner": "Workbook",
-        "signature": "load(source: Union[bytes, bytearray, memoryview, str, \"os.PathLike[str]\", BinaryIO]) -> Workbook",
+        "signature": "load(source: Union[bytes, bytearray, memoryview, str, \"os.PathLike[str]\", BinaryIO], *, profile_id: Optional[ProfileId] = None) -> Workbook",
         "summary": "Load a workbook from bytes, a file path or a binary stream.",
         "family": "lifecycle",
         "ledger": "workbook.load"
@@ -8980,7 +8980,7 @@
       },
       {
         "name": "fm_workbook_load",
-        "signature": "fm_status_t fm_workbook_load(const uint8_t* bytes, size_t len, fm_workbook_t** out)",
+        "signature": "fm_status_t fm_workbook_load(const uint8_t* bytes, size_t len, const fm_load_options_spec_t* spec, fm_workbook_t** out)",
         "summary": "Loads a workbook from an in-memory `.xlsx` or `.xlsb` buffer.",
         "family": "lifecycle",
         "ledger": "workbook.load"
@@ -28844,6 +28844,22 @@
           }
         ],
         "ledger": "record.lambda_value"
+      },
+      {
+        "name": "LoadOptions",
+        "kind": "interface",
+        "signature": "interface LoadOptions",
+        "summary": "Options for `Workbook.load`.",
+        "family": "common-types",
+        "anchor": "type-loadoptions",
+        "fields": [
+          {
+            "name": "profileId?",
+            "type": "ProfileId",
+            "summary": "The Excel profile the loaded workbook is given, as `setProfileId` would after the load, but without making any formula dirty: under `CalcMode.Manual` the workbook holds dirty exactly the formulas it holds under the default profile."
+          }
+        ],
+        "ledger": "record.load_options_spec"
       },
       {
         "name": "NativeValue",
@@ -57683,6 +57699,27 @@
           }
         ],
         "ledger": "enum.filter_operator"
+      },
+      {
+        "name": "fm_load_options_spec_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_load_options_spec_t",
+        "summary": "The options of `fm_workbook_load`.",
+        "family": "common-types",
+        "anchor": "type-fm_load_options_spec_t",
+        "fields": [
+          {
+            "name": "struct_size",
+            "type": "uint32_t",
+            "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
+          },
+          {
+            "name": "profile_id",
+            "type": "const char*",
+            "summary": "An id from `fm_workbook_set_profile_id`, e.g. `\"mac-365-ja_JP\"`, assigned to the loaded workbook."
+          }
+        ],
+        "ledger": "record.load_options_spec"
       },
       {
         "name": "fm_patch_op_t",
