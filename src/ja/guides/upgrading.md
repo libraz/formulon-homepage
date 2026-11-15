@@ -314,6 +314,7 @@ C から使う場合は再コンパイルが必要です。すべてのレコー
 - `ws.listCircularReferences()` と `ws.isCellStale(row, col)`（Python は `list_circular_references`、`is_cell_stale`。C は `fm_sheet_get_circular_reference_count` / `_at`、`fm_sheet_is_cell_stale`）は、解決されていない循環のセルを列挙し、手動計算で数式セルの値が古いままかどうかを返します（[再計算](/ja/workbook/recalculation#circular-references)）。
 - `wb.getCompatibilityVersion()` / `setCompatibilityVersion(version)`（Python は `get_compatibility_version`、`set_compatibility_version`。C は `fm_workbook_get_compatibility_version`、`fm_workbook_set_compatibility_version`）は、Excel の互換性バージョンを読み取り、設定します。値は `.xlsx` と `.xlsb` に保存されます。
 - `.xlsb` の保存で、印刷設定、AutoFilter、ノートとスレッドコメント、ユーザー定義のテーブルスタイルをワークブックから書き出します（[ファイル形式](/ja/workbook/file-formats#xlsb)）。
+- `.xlsb` ファイルのピボットテーブルとそのキャッシュをモデルに読み込むので、参照、編集、更新ができます。`.xlsb` の保存ではモデルから書き出し、レコードに収まらないピボットテーブルはキャッシュとともに書き出さずに報告します（[ピボットテーブル](/ja/workbook/pivots)）。`wb.ooxml.listPassthroughs()` は、モデルが持たないパーツだけを列挙します。
 - `getValues(range)` は、空のセルを `Blank` とした密な配列を返し、`setValues(a1, values)` はそれを書き込みます。`hasDirtyCells()`（Python は `has_dirty_cells()`）は、最後の完全な `recalc` のあとに行われた編集を報告します。
 - テーブル、ピボット、条件付き書式のルール、入力規則、保護された範囲は、位置かキーで指定できます（`removeTable('Sales')`、`removePivot('Pivot1')`）。
 - `Pivot.getSpill()`（Python は `get_spill`、C は `fm_sheet_get_pivot_spill`）は、ピボットのレポートが占める範囲を読みます。ブロックされているときは、レポートに必要な範囲です。`Sheet.getSpill` もレポートの起点で同じものを返します。
