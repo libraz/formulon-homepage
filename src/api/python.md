@@ -144,7 +144,7 @@ with Workbook.create_default() as wb:
 
 Under `CalcMode.AUTO`, the default, a value read (`get_value`, `ws[...]`, `get_values`, `get_typed_value`, `list_cells`, `get_display_text`) and a `save` first compute the cells that edits left dirty, so a read after a write sees the new value without a `recalc()` call. Under `CalcMode.MANUAL` nothing is computed until `recalc()`, and a read returns the cached value (`None` when there is none). `wb.recalc()` computes the dirty cells now; `wb.has_dirty_cells()` is `True` while any cell is dirty.
 
-A loaded file marks its formulas dirty, so the first read or `save` recomputes them. To read the values stored in the file, call `wb.set_calc_mode(CalcMode.MANUAL)` right after `load`, and `wb.set_calc_on_save(False)` to save them unchanged. A volatile function such as `NOW()` is re-evaluated when a change or `recalc()` recomputes it, not on every read. `recalc_viewport` computes the cells in view but does not clear the dirty flag.
+Loading a file saved in Auto mode marks its formulas dirty, so the first read or `save` recomputes them; a file saved in Manual mode stays in Manual mode and keeps its cached values ([Reading the values stored in a file](/workbook/recalculation#reading-the-values-stored-in-a-file)). To read the values stored in a file saved in Auto mode, call `wb.set_calc_mode(CalcMode.MANUAL)` right after `load`, and `wb.set_calc_on_save(False)` to save them unchanged. A volatile function such as `NOW()` is re-evaluated when a change or `recalc()` recomputes it, not on every read. `recalc_viewport` computes the cells in view but does not clear the dirty flag.
 
 ```python run [Python]
 from formulon import Workbook

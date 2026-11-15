@@ -141,7 +141,7 @@ console.log(ws.getTabColor().kind === formulon.ColorKind.Rgb) // true
 
 `CalcMode.Auto`（既定）では、値の読み取り（`getValue`、`getValues`、`getTypedValue`、`listCells`、`getDisplayText`）と `save` が、編集で再計算待ちになったセルを先に計算します。そのため書き込みの後の読み取りは、`recalc()` を呼ばなくても新しい値を返します。この読み取りは反復計算の進捗コールバックを呼ぶことがあり、再計算のステータス（`StatusCode` の 4000〜4006）で失敗することもあります。`CalcMode.Manual` では `recalc()` までは何も計算せず、読み取りはキャッシュ値を返します（なければ `null`）。`wb.recalc()` は再計算待ちのセルを今すぐ計算し、`wb.hasDirtyCells()` は再計算待ちのセルがあれば `true` です。
 
-読み込んだファイルでは数式が再計算待ちとして扱われるため、最初の読み取りか `save` で再計算されます。ファイルに保存された値を読むには、`load` の直後に `wb.setCalcMode(formulon.CalcMode.Manual)` を呼び、変更せずに保存するには `wb.setCalcOnSave(false)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalcViewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
+Auto モードで保存されたファイルを読み込むと数式が再計算待ちになり、最初の読み取りか `save` で再計算されます。Manual モードで保存されたファイルは Manual モードのまま開き、キャッシュ値を保ちます（[ファイルに保存された値を読む](/ja/workbook/recalculation#ファイルに保存された値を読む)）。Auto モードで保存されたファイルの値を読むには、`load` の直後に `wb.setCalcMode(formulon.CalcMode.Manual)` を呼び、変更せずに保存するには `wb.setCalcOnSave(false)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalcViewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'

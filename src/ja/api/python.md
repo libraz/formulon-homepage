@@ -144,7 +144,7 @@ with Workbook.create_default() as wb:
 
 `CalcMode.AUTO`（既定）では、値の読み取り（`get_value`、`ws[...]`、`get_values`、`get_typed_value`、`list_cells`、`get_display_text`）と `save` が、編集で再計算待ちになったセルを先に計算します。そのため書き込みの後の読み取りは、`recalc()` を呼ばなくても新しい値を返します。`CalcMode.MANUAL` では `recalc()` までは何も計算せず、読み取りはキャッシュ値を返します（なければ `None`）。`wb.recalc()` は再計算待ちのセルを今すぐ計算し、`wb.has_dirty_cells()` は再計算待ちのセルがあれば `True` です。
 
-読み込んだファイルでは数式が再計算待ちとして扱われるため、最初の読み取りか `save` で再計算されます。ファイルに保存された値を読むには、`load` の直後に `wb.set_calc_mode(CalcMode.MANUAL)` を呼び、変更せずに保存するには `wb.set_calc_on_save(False)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalc_viewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
+Auto モードで保存されたファイルを読み込むと数式が再計算待ちになり、最初の読み取りか `save` で再計算されます。Manual モードで保存されたファイルは Manual モードのまま開き、キャッシュ値を保ちます（[ファイルに保存された値を読む](/ja/workbook/recalculation#ファイルに保存された値を読む)）。Auto モードで保存されたファイルの値を読むには、`load` の直後に `wb.set_calc_mode(CalcMode.MANUAL)` を呼び、変更せずに保存するには `wb.set_calc_on_save(False)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalc_viewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
 
 ```python run [Python]
 from formulon import Workbook
@@ -474,7 +474,7 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 `ws.set_row_collapsed()` と `ws.set_column_collapsed()` は、`list_row_overrides()` と `list_column_overrides()` が報告するアウトラインの `collapsed` フラグを設定します。アウトラインレベルが 7 を超えると `FormulonError` を送出します。
 
-`ws.add_data_table(DataTableInput(range=rect, row_input=..., column_input=...))`、`ws.get_data_table(row, col)`、`ws.remove_data_table(row, col)` は What-If のデータテーブル（`<f t="dataTable">`）を管理します。`recalc()` は、1 変数（列入力または行入力）と 2 変数のテーブルを、各値を入力セルに代入し、それを読むセルを再計算して、入力を元に戻す方法で埋めます。結果セルへの書き込みは `FormulonError` を送出し、テーブルやそのヘッダー行・列を横切る行・列の挿入と削除も同様です（`StatusCode.PRECONDITION_FAILED`）。結果セルは数式の getter から `=TABLE(row_input,col_input)` と報告され、`FORMULATEXT` は `{=TABLE(...)}` を返し、`ISFORMULA` は TRUE になります。
+`ws.add_data_table(DataTableInput(range=rect, row_input=..., column_input=...))`、`ws.get_data_table(row, col)`、`ws.remove_data_table(row, col)` は What-If のデータテーブル（`<f t="dataTable">`）を管理します。`recalc()` は、1 変数（列入力または行入力）と 2 変数のテーブルを、各値を入力セルに代入し、それを読むセルを再計算して、入力を元に戻す方法で埋めます。結果セルへの書き込みは `FormulonError` を送出し、テーブルやそのヘッダー行・列を横切る行・列の挿入と削除も同様です（`StatusCode.PRECONDITION_FAILED`）。結果セルは数式の getter から `=TABLE(row_input,column_input)` と報告され、`FORMULATEXT` は `{=TABLE(...)}` を返し、`ISFORMULA` は TRUE になります。
 
 `ws.list_shapes()`、`ws.add_shape()`、`shape.update()`、`ws.remove_drawing()` は、シートの描画にある図形、テキストボックス、コネクタ、グループを扱います。更新は指定したフィールドだけを書き換え、図形の XML の残りは保ちます。レコードで表現できない図形は `fill` か `line` の `other` が `True`、または空のフィールドで列挙され、保存してもそのまま通過します。
 
