@@ -14,7 +14,8 @@
 // It also sweeps the sources for a bare count written next to "tools" or
 // "ツール", which is how the landing diagram kept saying 33 after every page
 // had moved to 37, and for the function counts, which pages write as
-// `{{ FUNCTION_COUNT }}` and friends.
+// `{{ FUNCTION_COUNT }}` and friends. The same sweep fails on a WASM size budget or an
+// approximate WASM download size typed by hand, since pages read sizes from facts.json.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -133,6 +134,23 @@ const BARE_FUNCTION_COUNT = new RegExp(
   `\\b(${facts.functionCount}|${facts.functionImplemented}|${facts.functionCount - facts.functionImplemented})\\b`
 )
 
+// WASM sizes: the budgets are read from facts.json, so a budget written out by hand, or an
+// approximate download size next to "wasm", is a second copy that drifts.
+const budgetFigures = (() => {
+  const out = new Set()
+  for (const budget of [facts.wasmSizeBudget.uncompressed, facts.wasmSizeBudget.brotli]) {
+    for (const bytes of [budget.softBytes, budget.hardBytes]) {
+      const mib = bytes / (1024 * 1024)
+      out.add(String(bytes))
+      out.add(`${mib.toFixed(2)} MiB`)
+      out.add(`${Number(mib.toFixed(2))} MiB`)
+      out.add(`${Math.round(bytes / 1024)} KiB`)
+    }
+  }
+  return [...out]
+})()
+const APPROX_WASM_SIZE = /(~|≈|about|approx\w*|roughly|約)\s?\d+(\.\d+)?\s?(MB|MiB|KB|KiB|kB)\b.*wasm|wasm.*(~|≈|about|approx\w*|roughly|約)\s?\d+(\.\d+)?\s?(MB|MiB|KB|KiB|kB)\b/i
+
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (SKIP.has(entry.name)) continue
@@ -157,6 +175,18 @@ for (const dir of SWEEP_DIRS) {
           problems.push(
             `${rel}:${i + 1} writes "${match[0].trim()}" as a literal. ` +
               'Import MCP_TOOL_COUNT from @/data/facts instead.'
+          )
+        const budget = budgetFigures.find((figure) => line.includes(figure))
+        if (budget)
+          problems.push(
+            `${rel}:${i + 1} writes the WASM size budget "${budget}" as a literal. ` +
+              'Read WASM_SIZE_BUDGET from @/data/facts, or use <SizeBudgetTable>.'
+          )
+        const approx = line.match(APPROX_WASM_SIZE)
+        if (approx)
+          problems.push(
+            `${rel}:${i + 1} writes a WASM size ("${approx[0].trim().slice(0, 60)}") by hand. ` +
+              'Sizes come from facts.json; drop the figure or read it from @/data/facts.'
           )
         // The 15-stub figure is also a plain count elsewhere, so only the two large totals and
         // the stub count next to "function" are swept.

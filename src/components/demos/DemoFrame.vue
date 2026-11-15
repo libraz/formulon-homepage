@@ -4,7 +4,7 @@
  *
  * Owns everything every demo repeats: the title/description header, the
  * capability check that keeps a non-isolated browser from spinning forever,
- * the boot that pulls the ~2.3 MB wasm in as the demo approaches the
+ * the boot that pulls the wasm in as the demo approaches the
  * viewport, the loading/error panels, and the reset button.
  *
  * The demo starts itself rather than waiting for a click: a reader scrolling
