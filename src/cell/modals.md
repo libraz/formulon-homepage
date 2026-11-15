@@ -180,6 +180,8 @@ When a dialog is replaced through `extensions`, `dialogs.open()` keeps targeting
 
 ## Dialog behavior {#dialog-behavior}
 
+A dialog opened from the ribbon hands focus to the sheet when it closes, not to the button that opened it. `Shift+F3` opens Insert Function, as the ribbon's Insert Function button does (the Formula Builder pane on the Mac platform), when the interaction policy allows it; closing it by Cancel, `Escape`, or inserting a function also returns focus to the sheet, and focus the user moved outside the dialog stays where it is.
+
 Behavior of the built-in dialogs that affect workbook data:
 
 - **Name Manager** (`dialogs.open('namedRange')`): names may contain Japanese and other non-ASCII text, and full-width ASCII is folded before the cell-reference, `TRUE`/`FALSE`, and punctuation checks. New Name refuses a name that already exists in its scope and words invalid and duplicate names differently. Renaming in Edit is one undo step, and the scope is read-only while editing. New Name pre-fills the selection as an absolute sheet reference. `dialogs.open('defineName')` opens New Name alone. The Name Box accepts sheet-qualified and multi-area references, and formula autocomplete offers defined and table names next to functions.

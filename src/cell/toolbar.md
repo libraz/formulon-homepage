@@ -165,7 +165,7 @@ Every field is optional, so `ribbon()` and `mountToolbar(host, instance)` use th
 
 A `Toolbar` adds `dispose()`, `disposed`, and `Symbol.dispose`. `instance.commands.execute(id)` runs the ribbon's button commands without a ribbon mounted. It takes a `CommandId`, the set of button-level commands generated from the ribbon model. An item of a dropdown menu, such as `mac.data.goalSeek` or `mac.data.dataTable`, is not a `CommandId` and runs through the toolbar's `execute()`.
 
-Selecting the File tab switches the active tab and reports `activeTab: 'file'` through `on('change')`; the host renders its own file menu or backstage from that. Users can also change the display mode by double-clicking the active tab or pressing `Ctrl+F1`. Arrow keys, `Home`, and `End` move between tabs.
+Selecting the File tab switches the active tab and reports `activeTab: 'file'` through `on('change')`; the host renders its own file menu or backstage from that. Users can also change the display mode by double-clicking the active tab or pressing `Ctrl+F1`. Arrow keys, `Home`, and `End` move between tabs. `Alt+Down` on a focused split button opens its menu, as clicking its arrow does, and puts focus on the first item; on a disabled button it does nothing. Every ribbon dropdown, Number Format included, shows the keyboard focus ring when it has focus.
 
 A dropdown that shows its current value, such as Font Size or Number Format, is named with that value, for example "Font Size: 11", so the accessible name contains the visible text. A label that already ends in a colon takes the value after a space ("Width: Automatic").
 

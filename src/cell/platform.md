@@ -63,6 +63,8 @@ With the shortcuts feature enabled, the grid supports these Mac bindings:
 | `Command+Control+V` | Open Paste Special when that feature is enabled. |
 | `Option+Left` / `Option+Right` | Move to the previous or next sheet. |
 
+On the Mac chrome the status bar's zoom out and zoom in buttons and the formula bar input take pointer targets of at least 24 px; the glyphs, the zoom label, and the drawn input field keep their size.
+
 ## Function Arguments palette {#function-arguments-palette}
 
 The Mac Function Arguments palette is nonmodal. Opening it suspends an inline or formula-bar draft. Cancel restores the draft text, focus, and caret or selection, including when the caret is inside a function call in a compound formula. Editing a function argument changes that call while preserving the surrounding formula. The picker reads the live workbook catalog and groups functions into families. Recent records successfully inserted functions for the mounted spreadsheet store.
