@@ -35,7 +35,7 @@ console.log(instance.i18n.locale) // 'de-DE'
 console.log(instance.workbook.getProfileId()) // 'win-365-de_DE'
 ```
 
-組み込み辞書は `en`、`ja`、`de`、`fr`、`zh`、`ko`、`th` の 7 つです。対応するプロファイルの接尾辞は `en_US`、`ja_JP`、`de_DE`、`fr_FR`、`zh_CN`、`ko_KR`、`th_TH` で、繁体字中国語の地域タグでは `zh_TW` が加わります。`default` プラットフォームでは `win-365-*`、`mac` では `mac-365-*` のプロファイルを使います。
+組み込み辞書は `en`、`ja`、`de`、`fr`、`zh`、`ko`、`th` の 7 つです。対応するプロファイルの接尾辞は `en_US`、`ja_JP`、`de_DE`、`fr_FR`、`zh_CN`、`ko_KR`、`th_TH` で、繁体字中国語のタグでは `zh_TW` が加わります。`default` プラットフォームでは `win-365-*`、`mac` では `mac-365-*` のプロファイルを使います。
 
 | UI ロケール | 辞書 | default プラットフォーム | Mac プラットフォーム |
 | --- | --- | --- | --- |
@@ -44,13 +44,13 @@ console.log(instance.workbook.getProfileId()) // 'win-365-de_DE'
 | `de` または `de-DE` | Deutsch | `win-365-de_DE` | `mac-365-de_DE` |
 | `fr` または `fr-FR` | Français | `win-365-fr_FR` | `mac-365-fr_FR` |
 | `zh` または `zh-CN` | 中文 | `win-365-zh_CN` | `mac-365-zh_CN` |
-| `zh-TW`、`zh-HK`、`zh-MO` | 中文（`zh` 辞書） | `win-365-zh_TW` | `mac-365-zh_TW` |
+| `zh-TW`、`zh-HK`、`zh-MO`、`zh-Hant` | 中文（`zh` 辞書） | `win-365-zh_TW` | `mac-365-zh_TW` |
 | `ko` または `ko-KR` | 한국어 | `win-365-ko_KR` | `mac-365-ko_KR` |
 | `th` または `th-TH` | ไทย | `win-365-th_TH` | `mac-365-th_TH` |
 
-組み込み言語を基底に持つ正しい地域タグは、同じプロファイル接尾辞へマッピングされます。たとえば `en-GB` は英語の `win-365-en_US` または `mac-365-en_US` プロファイルを使います。`instance.i18n.locale` には指定したタグが確定値として残り、組み込みセレクターでは短い `en` の選択肢として表示されます。`update()` で適用した script、variant、private-use タグはカスタム ID のままで、プロファイルを選びません。`mount()` がそのようなタグからワークブックを作る場合は、言語部分のプロファイルになります（`de-Latn-DE` は `win-365-de_DE`、`x-private` は `win-365-en_US`）。
+プロファイルはタグの言語サブタグで決まります。組み込み言語のタグであれば、地域、script、variant、private-use のサブタグが付いていても、その言語のプロファイルを選びます。たとえば `en-GB` は英語の `win-365-en_US` または `mac-365-en_US` プロファイルを使い、`de-Latn-DE`、`de-DE-posix`、`de-brand` は `de_DE` を使います。両プラットフォームの `mount()` と `update({ locale })` は、同じ規則でタグを解決します。`instance.i18n.locale` には指定したタグが確定値として残り、組み込みセレクターでは `en-GB` が短い `en` の選択肢として表示されます。`x-private` のようにプロファイルのない言語のタグは、`update()` ではワークブックの現在のプロファイルを保ち、`mount()` では既定の `en_US` プロファイルになります。
 
-地域タグの例外は中国語だけです。`zh-TW`、`zh-HK`、`zh-MO` は `zh_CN` ではなく繁体字中国語のプロファイル（`zh_TW`。Mac の既定フォントも専用です）を選びます。UI のラベルは引き続き `zh` 辞書（簡体字）です。繁体字のラベルが必要な場合は、同じタグで `instance.i18n.override('zh-TW', dictionary)` と完全な辞書を追加してください。プロファイルはタグに従います。`Workbook.createDefault({ locale })` は `Hant` script も読むため、`zh-Hant` では繁体字中国語の既定値でワークブックが作られ、組み込み言語にないロケールは `en_US` の既定値になります。
+例外は中国語だけで、地域か script によって 2 つのプロファイルを選び分けます。`zh-TW`、`zh-HK`、`zh-MO` と `Hant` script（`zh-Hant`）は、`zh_CN` ではなく繁体字中国語のプロファイル（`zh_TW`。Mac の既定フォントも専用です）を選びます。script は地域より優先されるため、`zh-Hans-HK` は `zh_CN` を選びます。UI のラベルは引き続き `zh` 辞書（簡体字）です。繁体字のラベルが必要な場合は、同じタグで `instance.i18n.override('zh-TW', dictionary)` と完全な辞書を追加してください。プロファイルはタグに従います。`Workbook.createDefault({ locale })` も同じ規則でタグを読み、組み込み言語にないロケールは `en_US` の既定値になります。
 
 `localeSwitcher` はどのプロファイルでも初期状態では無効です。マウント時の `ui.features.localeSwitcher: true` か、`update({ ui })` で有効にします。独自の言語メニューを持つホストは無効のままにし、自分のコントロールから `instance.update({ locale })` を呼びます。
 
@@ -84,7 +84,7 @@ Mac では、開いている関数の引数パレットが数式の下書きを�
 
 ## カスタム ID と地域タグ {#custom-ids-and-regional-tags}
 
-辞書の解決では、BCP 47 またはアンダースコア形式のタグから言語部分を取り出します。そのため `en-US`、`en_US`、`en` はすべて英語辞書になります。`de-brand` のような独自の ID には、`i18n.override()` で追加したホスト独自の完全な辞書を使えます。辞書がない場合も、言語部分が `de` なので組み込みドイツ語辞書へフォールバックします。ただし、ワークブックプロファイルは切り替わりません。`de-Latn-DE`、`de-DE-posix`、`x-private` のような script、variant、private タグもカスタム UI ID として扱われ、`update()` で適用しても数式の意味を暗黙には変えません。組み込みの言語部分もホストの辞書も持たない ID は、既定の英語辞書へ解決されます。
+辞書の解決では、BCP 47 またはアンダースコア形式のタグから言語部分を取り出します。そのため `en-US`、`en_US`、`en` はすべて英語辞書になります。`de-brand` のような独自の ID には、`i18n.override()` で追加したホスト独自の完全な辞書を使えます。辞書がない場合も、言語部分が `de` なので組み込みドイツ語辞書へフォールバックします。ワークブックのプロファイルも言語部分で決まるため、`de-brand` は `de` と同じくドイツ語の数式の意味になります。組み込みの言語部分もホストの辞書も持たない ID は、既定の英語辞書へ解決され、`update()` ではワークブックのプロファイルは変わりません。
 
 ```ts
 import { type Strings } from '@libraz/formulon-cell'
@@ -92,12 +92,12 @@ import { type Strings } from '@libraz/formulon-cell'
 const brandStrings: Strings = loadBrandDictionary()
 instance.i18n.override('de-brand', brandStrings)
 
-// 表示文言はホストの辞書を使います。カスタム ID には組み込み
-// プロファイルがないため、ワークブックのプロファイルは変わりません。
+// 表示文言はホストの辞書を使います。タグの言語が de なので、
+// ワークブックはドイツ語のプロファイルになります。
 instance.update({ locale: 'de-brand' })
 ```
 
-カスタム辞書を使いながらドイツ語の数式意味論も選びたい場合は、ワークブック用に `de` または `de-DE` へ切り替え、表示文言には `instance.i18n.override('de', overlay)` で重ねます。エンジン側のプロファイルと変換規則は [ワークブックの言語と数式プロファイル](/ja/workbook/language) を参照してください。
+数式のプロファイルを動かさずに UI の文言だけを変える場合は、`locale` はそのままにして、`strings` オプションか、現在のロケールに対する `instance.i18n.override()` で文言を渡します。エンジン側のプロファイルと変換規則は [ワークブックの言語と数式プロファイル](/ja/workbook/language) を参照してください。
 
 ## 数式、値、入力の動作 {#formula-value-and-input-behavior}
 

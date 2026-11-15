@@ -35,7 +35,7 @@ console.log(instance.i18n.locale) // 'de-DE'
 console.log(instance.workbook.getProfileId()) // 'win-365-de_DE'
 ```
 
-The built-in dictionaries are `en`, `ja`, `de`, `fr`, `zh`, `ko`, and `th`. Their matching profile suffixes are `en_US`, `ja_JP`, `de_DE`, `fr_FR`, `zh_CN`, `ko_KR`, and `th_TH`; Traditional Chinese region tags add `zh_TW`. A `default` UI platform uses the `win-365-*` profiles and `mac` uses `mac-365-*`.
+The built-in dictionaries are `en`, `ja`, `de`, `fr`, `zh`, `ko`, and `th`. Their matching profile suffixes are `en_US`, `ja_JP`, `de_DE`, `fr_FR`, `zh_CN`, `ko_KR`, and `th_TH`; Traditional Chinese tags add `zh_TW`. A `default` UI platform uses the `win-365-*` profiles and `mac` uses `mac-365-*`.
 
 | UI locale | Dictionary | Default platform | Mac platform |
 | --- | --- | --- | --- |
@@ -44,13 +44,13 @@ The built-in dictionaries are `en`, `ja`, `de`, `fr`, `zh`, `ko`, and `th`. Thei
 | `de` or `de-DE` | Deutsch | `win-365-de_DE` | `mac-365-de_DE` |
 | `fr` or `fr-FR` | Français | `win-365-fr_FR` | `mac-365-fr_FR` |
 | `zh` or `zh-CN` | 中文 | `win-365-zh_CN` | `mac-365-zh_CN` |
-| `zh-TW`, `zh-HK`, or `zh-MO` | 中文 (the `zh` dictionary) | `win-365-zh_TW` | `mac-365-zh_TW` |
+| `zh-TW`, `zh-HK`, `zh-MO`, or `zh-Hant` | 中文 (the `zh` dictionary) | `win-365-zh_TW` | `mac-365-zh_TW` |
 | `ko` or `ko-KR` | 한국어 | `win-365-ko_KR` | `mac-365-ko_KR` |
 | `th` or `th-TH` | ไทย | `win-365-th_TH` | `mac-365-th_TH` |
 
-Any valid region tag with one of these built-in language bases maps to the same profile suffix: for example, `en-GB` uses the English `win-365-en_US` or `mac-365-en_US` profile. The tag remains the committed `instance.i18n.locale`; the built-in selector represents it with the short `en` option. Applied with `update()`, script, variant, and private-use tags stay custom and do not select a profile. A workbook that `mount()` creates from such a tag takes the profile of its base language: `de-Latn-DE` gives `win-365-de_DE`, and `x-private` gives `win-365-en_US`.
+The profile follows the tag's language subtag, so a tag with one of these built-in languages selects that language's profile whatever its region, script, variant, or private-use subtags: `en-GB` uses the English `win-365-en_US` or `mac-365-en_US` profile, and `de-Latn-DE`, `de-DE-posix`, and `de-brand` use `de_DE`. `mount()` on both platforms and `update({ locale })` resolve a tag the same way. The tag remains the committed `instance.i18n.locale`; the built-in selector represents `en-GB` with the short `en` option. A tag whose language has no profile, such as `x-private`, keeps the workbook's current profile on `update()`, and `mount()` gives it the default `en_US` profile.
 
-The one region exception is Chinese: `zh-TW`, `zh-HK`, and `zh-MO` select the Traditional Chinese profile (`zh_TW`, with its own Mac default font) instead of `zh_CN`. The UI labels still come from the `zh` dictionary, which is Simplified Chinese. For Traditional labels, add a complete dictionary under the same tag with `instance.i18n.override('zh-TW', dictionary)`; the profile follows the tag. `Workbook.createDefault({ locale })` also reads the `Hant` script, so `zh-Hant` creates a workbook with Traditional Chinese defaults, and a locale outside the built-in languages falls back to `en_US` defaults.
+The one exception is Chinese, where the region or script decides between two profiles: `zh-TW`, `zh-HK`, `zh-MO`, and the `Hant` script (`zh-Hant`) select the Traditional Chinese profile (`zh_TW`, with its own Mac default font) instead of `zh_CN`. A script wins over a region, so `zh-Hans-HK` selects `zh_CN`. The UI labels still come from the `zh` dictionary, which is Simplified Chinese. For Traditional labels, add a complete dictionary under the same tag with `instance.i18n.override('zh-TW', dictionary)`; the profile follows the tag. `Workbook.createDefault({ locale })` reads a tag the same way, and a locale outside the built-in languages falls back to `en_US` defaults.
 
 `localeSwitcher` is off by default in every profile. Enable it with `ui.features.localeSwitcher: true` at mount or through `update({ ui })`. A host that owns its language menu leaves it off and calls `instance.update({ locale })` from its own control.
 
@@ -84,7 +84,7 @@ Label overrides and subscriptions are covered in [Internationalization](/cell/i1
 
 ## Custom ids and regional tags {#custom-ids-and-regional-tags}
 
-The dictionary resolver uses the base language of a BCP 47 or underscore tag. `en-US`, `en_US`, and `en` therefore use the English dictionary. A custom id such as `de-brand` can carry a complete host dictionary added with `i18n.override()`, or it falls back to the built-in German dictionary because its base language is `de`; it does not select a workbook profile. Script, variant, and private tags such as `de-Latn-DE`, `de-DE-posix`, and `x-private` are custom UI ids and do not silently change formula semantics when applied with `update()`. An id with no built-in base language and no host dictionary resolves to the default English dictionary.
+The dictionary resolver uses the base language of a BCP 47 or underscore tag. `en-US`, `en_US`, and `en` therefore use the English dictionary. A custom id such as `de-brand` can carry a complete host dictionary added with `i18n.override()`, or it falls back to the built-in German dictionary because its base language is `de`. The base language also selects the workbook profile, so `de-brand` gives German formula semantics, as `de` does. An id with no built-in base language and no host dictionary resolves to the default English dictionary, and `update()` keeps the workbook's profile for it.
 
 ```ts
 import { type Strings } from '@libraz/formulon-cell'
@@ -92,12 +92,12 @@ import { type Strings } from '@libraz/formulon-cell'
 const brandStrings: Strings = loadBrandDictionary()
 instance.i18n.override('de-brand', brandStrings)
 
-// Labels use the host dictionary; the workbook keeps its current
-// profile because a custom id has no built-in profile mapping.
+// Labels use the host dictionary; the workbook takes the German
+// profile because the tag's language is de.
 instance.update({ locale: 'de-brand' })
 ```
 
-If the host wants German formula semantics with a custom dictionary, switch to `de` or `de-DE` for the workbook operation and apply the custom labels as an overlay with `instance.i18n.override('de', overlay)`. See [Workbook language and formula profiles](/workbook/language) for the engine-side profile facts and conversion rules.
+To change the UI text without moving the formula profile, leave `locale` as it is and pass the text through the `strings` option or `instance.i18n.override()` for the current locale. See [Workbook language and formula profiles](/workbook/language) for the engine-side profile facts and conversion rules.
 
 ## Formula, value, and input behavior {#formula-value-and-input-behavior}
 

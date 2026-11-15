@@ -32,6 +32,7 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 | `addSlicer`、`removeSlicer` | `Sheet.addSlicer`、`Sheet.removeDrawing` |
 | `tracePrecedents`、`traceDependents`、`clearTraces` | `instance.audit.tracePrecedents(at)`、`audit.traceDependents(at)`、`audit.clear()`。トレースのメソッドは、トレースの起点にする A1 形式のアドレスを受け取ります |
 | `instance.commands.canSelect()` / `canCopy()` / `canExecute(intent)` | `commands.can({ kind: 'select' })`、`{ kind: 'copy' }`、`{ kind: 'edit', operation, at }` |
+| `setLocale(tag)` と、default プラットフォームでの mount 時の `locale: tag`。`de-Latn-DE`、`de-brand`、`zh-Hant` のような script 付きのタグや独自のタグでは、その言語の数式プロファイルが選ばれませんでした | `update({ locale: tag })` と `locale: tag` は、タグの言語のプロファイルを選びます。`de-Latn-DE` と `de-brand` はドイツ語、`zh-Hant` は繁体字中国語です。数式のプロファイルを動かさずに UI の文言を変える場合は、`locale` はそのままにして、`strings` か `i18n.override` で文言を渡します |
 | `on('themeChange' \| 'localeChange')` | `on('update')`。UI での変更なら `source` が `'user'` になります |
 | `on('changeBatch')`、`on('cellChange', ({ addr, value, formula }) => …)`、`on('workbookChange')` | `on('change')`、`on('cell', ({ sheet, at, value }) => …)`、`on('workbook')`。セルのイベントは数式を持たなくなったので、`instance.workbook.sheet(e.sheet).getFormula(e.at.row, e.at.col)` で読みます（定数なら `null`） |
 | `on('selectionChange', ({ active, range }) => …)` | `selection.on('change', ({ sheet, active, range }) => …)`。`active` は `{ row, col }`、`range` は `{ firstRow, firstCol, lastRow, lastCol }` です |
