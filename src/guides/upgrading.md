@@ -183,6 +183,7 @@ Each of these succeeded in 0.18 and now throws without changing the workbook.
 
 - `addMerge` on a range that overlaps a merge (`AlreadyExists`), or a table, pivot, array formula or data table (`PreconditionFailed`).
 - `addChart` with a title of `''`.
+- `addTable` over another table or a PivotTable (`PreconditionFailed`).
 - `addTable` with a name that reads as a cell address, such as `A1`, and `addTable` or a style update naming a custom style whose `table` / `pivot` flags exclude that kind (`InvalidArgument`).
 - `updateFormatDefaults` with a default column width above 255, a default row height above 409.6 points, or a base column width that is fractional or above 255 (`InvalidArgument`).
 - `addProtectedRange` / `updateProtectedRange` with a name that is empty or longer than 255 UTF-16 units, or more than 8,191 rectangles (`InvalidArgument`).
@@ -251,7 +252,7 @@ Everything under [Changes on every surface](#changes-on-every-surface) applies, 
 + wb.update_iterative(enabled=True, max_iterations=100, max_change=0.001)
 ```
 
-The guide's [table of keyword-only parameters](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#keyword-only-arguments-python) lists each method. The package runs one WebAssembly instance per process, so calls from several threads are serialised.
+The guide's [table of keyword-only parameters](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#keyword-only-arguments-python) lists each method.
 
 ### C {#c-abi}
 

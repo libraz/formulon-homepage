@@ -183,6 +183,7 @@ with Workbook.create_default() as wb:
 
 - 結合と重なる範囲への `addMerge`（`AlreadyExists`）、またはテーブル、ピボット、配列数式、データテーブルと重なる範囲への `addMerge`（`PreconditionFailed`）。
 - タイトルが `''` の `addChart`。
+- 別のテーブルやピボットテーブルに重なる範囲への `addTable`（`PreconditionFailed`）。
 - `A1` のようにセル番地として読める名前を指定した `addTable`、および `table` / `pivot` フラグがその種類を除外しているユーザー定義スタイルを指定した `addTable` やスタイルの更新（`InvalidArgument`）。
 - 既定の列幅が 255 を超える、既定の行の高さが 409.6 pt を超える、または基準の列幅が小数か 255 を超える `updateFormatDefaults`（`InvalidArgument`）。
 - 名前が空か UTF-16 の 255 単位を超える、または矩形が 8,191 個を超える `addProtectedRange` / `updateProtectedRange`（`InvalidArgument`）。
@@ -251,7 +252,7 @@ with Workbook.create_default() as wb:
 + wb.update_iterative(enabled=True, max_iterations=100, max_change=0.001)
 ```
 
-メソッドごとの一覧はガイドの [キーワード専用引数の表](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#keyword-only-arguments-python) にあります。パッケージはプロセスごとに WebAssembly のインスタンスを 1 つ動かすので、複数のスレッドからの呼び出しは直列化されます。
+メソッドごとの一覧はガイドの [キーワード専用引数の表](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#keyword-only-arguments-python) にあります。
 
 ### C {#c-abi}
 
