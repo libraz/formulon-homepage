@@ -260,6 +260,8 @@ The menu factory keys `reviewComments` and `reviewNewComment` give way to `revie
 | `<Spreadsheet ref>` → `.instance` | `.spreadsheet` |
 | `<SpreadsheetToolbar instance={...} />` | `<SpreadsheetToolbar spreadsheet={...} />` |
 | `import '@libraz/formulon-cell-react/toolbar.css'` | `import '@libraz/formulon-cell/styles/toolbar.css'` |
+| `import '@libraz/formulon-cell-vue/toolbar.css'` | `import '@libraz/formulon-cell/styles/toolbar.css'` |
+| `import SpreadsheetToolbar from '@libraz/formulon-cell-vue/toolbar.vue'` | `import { SpreadsheetToolbar } from '@libraz/formulon-cell-vue'` |
 
 ## Read next
 

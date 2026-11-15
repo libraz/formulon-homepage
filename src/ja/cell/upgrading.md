@@ -260,6 +260,8 @@ UI のどこからも読まれないキーは削除されました。そのキ�
 | `<Spreadsheet ref>` の `.instance` | `.spreadsheet` |
 | `<SpreadsheetToolbar instance={...} />` | `<SpreadsheetToolbar spreadsheet={...} />` |
 | `import '@libraz/formulon-cell-react/toolbar.css'` | `import '@libraz/formulon-cell/styles/toolbar.css'` |
+| `import '@libraz/formulon-cell-vue/toolbar.css'` | `import '@libraz/formulon-cell/styles/toolbar.css'` |
+| `import SpreadsheetToolbar from '@libraz/formulon-cell-vue/toolbar.vue'` | `import { SpreadsheetToolbar } from '@libraz/formulon-cell-vue'` |
 
 ## 次に読むもの
 
