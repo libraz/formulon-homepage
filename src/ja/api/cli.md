@@ -110,7 +110,7 @@ formulon recalc [--iterative] [--threads N] [--quiet] [--json] [--format xlsx|xl
 formulon dump [--view formulas|values|sheets|metadata] [--sheet <name | index>] [--range A1:B2] [--json] [共通オプション] [--] <in | ->
 ```
 
-`--view` で 4 つのビューから 1 つを選びます。`--formulas`、`--values`、`--sheets`、`--metadata` は受け付けません（終了ステータス 64）。`dump` はワークブックを Manual 計算モードで開くため、数式とキャッシュ値はファイルに保存されたとおりに読みます。先に再計算するのは `--view values` だけです。プレーンテキストの各行では `\n`、`\r`、`\t`、`\\` をエスケープします。
+`--view` で 4 つのビューから 1 つを選びます。`--formulas`、`--values`、`--sheets`、`--metadata` は受け付けません（終了ステータス `64`）。`dump` はワークブックを Manual 計算モードで開くため、数式とキャッシュ値はファイルに保存されたとおりに読みます。先に再計算するのは `--view values` だけです。プレーンテキストの各行では `\n`、`\r`、`\t`、`\\` をエスケープします。
 
 | ビュー | 出力 |
 | --- | --- |
