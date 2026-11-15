@@ -259,7 +259,7 @@ See [MCP](/mcp/).
 
 ### Can agents execute arbitrary code through it?
 
-The tools do not expose a shell or a general-purpose code evaluator. The MCP server validates inputs and identifies each open workbook by `sessionId`. The low-level `formulon_workbook_call` tool only dispatches `Workbook` methods listed in `formulon-mcp`'s `src/session/workbook-call.ts`. A session ID identifies a workbook; it is not an authorization boundary.
+The tools do not expose a shell or a general-purpose code evaluator. The MCP server validates inputs and identifies each open workbook by `sessionId`. The low-level `formulon_workbook_call` tool only calls methods that the installed engine declares on the workbook, its handles and its module, and it refuses saving, disposal, raw bytes and callbacks ([What is callable](/mcp/advanced#what-is-allowlisted)). A session ID identifies a workbook; it is not an authorization boundary.
 
 The MCP server can still read and write files, so production use should control the client permissions, working directory, and allowed file scope.
 

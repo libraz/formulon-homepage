@@ -63,7 +63,7 @@ The panel below reads that set out of the running engine and runs both channels 
 | Python | `FormulonError` (or one of its subclasses) raised by the call; `code` is a `StatusCode`, `message` and `context` describe it |
 | CLI | non-zero exit code and diagnostic on stderr |
 | C ABI | non-zero `fm_status_t` plus `fm_get_last_error_message()` / `fm_get_last_error_context()` |
-| MCP | MCP error response with structured payload |
+| MCP | tool error whose text is `<StatusName>: <message> (<context>)`, followed by a JSON item with `code`, `message` and `context` ([MCP workflow](/mcp/workflow)) |
 
 A lookup by natural key that finds nothing and is documented to return `null` (`getDefinedName`, `getComment`, `parseReference`) does not throw. A call that names a table, pivot, conditional-format rule, protected range or drawing object that is not there (`removeTable('Missing')`, `removeDrawing(id)`, `ws.chart(id)`) throws `StatusCode.NotFound`, and a number past the end of a list throws `IndexOutOfRange`. Creating something under a name or id that is already taken throws `StatusCode.AlreadyExists` (Python `AlreadyExistsError`), and a refusal that depends on the workbook's state throws `StatusCode.PreconditionFailed`; Python raises that as `FormulonError` with `code == StatusCode.PRECONDITION_FAILED`.
 

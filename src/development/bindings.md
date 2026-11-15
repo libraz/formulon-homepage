@@ -65,7 +65,7 @@ The npm WASM binding publishes a single-threaded `@libraz/formulon` entry and a 
 | Native Node | N-API `Buffer`, native value reads, sync API shape, `dispose()` and `getMemoryUsage()` | Function semantics, file parsing, calculation graph |
 | Python | `bytes`, context manager, `FormulonError`, native value reads, `ExcelError`, `FormulaSyntaxError` | Function semantics, file parsing, calculation graph |
 | CLI | `argv`, stdin / stdout / stderr, exit codes | Function semantics, file parsing, calculation graph |
-| MCP | JSON inputs / outputs, session map, allowlist dispatch | Function semantics, file parsing, calculation graph |
+| MCP | JSON inputs / outputs, session map, dispatch to the engine methods it declares | Function semantics, file parsing, calculation graph |
 
 ## Value contract
 

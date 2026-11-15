@@ -65,7 +65,7 @@ npm の WASM バインディングは、単一スレッドの `@libraz/formulon`
 | Native Node | N-API `Buffer`、ネイティブな値の読み取り、同期 API、`dispose()` / `getMemoryUsage()` | 関数の意味論・ファイルの読み込み・計算グラフ |
 | Python | `bytes`、コンテキストマネージャー、`FormulonError`、ネイティブな値の読み取り、`ExcelError`、`FormulaSyntaxError` | 関数の意味論・ファイルの読み込み・計算グラフ |
 | CLI | `argv`、stdin / stdout / stderr、終了コード | 関数の意味論・ファイルの読み込み・計算グラフ |
-| MCP | JSON 入出力、セッションマップ、許可リストに基づく呼び出し | 関数の意味論・ファイルの読み込み・計算グラフ |
+| MCP | JSON 入出力、セッションマップ、エンジンが宣言するメソッドの呼び出し | 関数の意味論・ファイルの読み込み・計算グラフ |
 
 ## 値の契約
 

@@ -63,7 +63,7 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 | Python | 呼び出しが `FormulonError`（またはそのサブクラス）を送出します。`code` は `StatusCode` で、`message` と `context` が内容を説明します |
 | CLI | 非ゼロ終了コード + stderr 診断 |
 | C ABI | 非ゼロ `fm_status_t` + `fm_get_last_error_message()` / `fm_get_last_error_context()` |
-| MCP | 構造化データを含む MCP エラー応答 |
+| MCP | ツールのエラー。テキストは `<StatusName>: <message> (<context>)` で、続く JSON の項目に `code`、`message`、`context` が入る（[MCP のワークフロー](/ja/mcp/workflow)） |
 
 自然キーの検索で何も見つからず、`null` を返すと文書化されているメソッド（`getDefinedName`、`getComment`、`parseReference`）は、例外を送出しません。存在しないテーブル、ピボット、条件付き書式のルール、保護範囲、描画オブジェクトを指定した呼び出し（`removeTable('Missing')`、`removeDrawing(id)`、`ws.chart(id)`）は `StatusCode.NotFound` を投げ、一覧の末尾を超える番号は `IndexOutOfRange` を投げます。すでに使われている名前や id で作成すると `StatusCode.AlreadyExists`（Python では `AlreadyExistsError`）を、ワークブックの状態が原因の拒否は `StatusCode.PreconditionFailed` を投げます。Python ではこれを `code == StatusCode.PRECONDITION_FAILED` の `FormulonError` として送出します。
 
