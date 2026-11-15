@@ -48,7 +48,6 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 | `formulon_audit_formulas` | `false` | 現在の数式と計算済み値を監査します。`true` なら先に再計算します。 |
 | `formulon_recalc_session` | — | セッションを明示的に再計算します。 |
 | `formulon_save_session` | — | 再計算せずに現在の状態を保存します。手動計算では、保留中の数式を先に計算します（`calcOnSave` が無効な場合を除く）。 |
-| `formulon_save_session` | — | 再計算せずに現在の状態を保存します。 |
 
 `dirty` は、メモリ上のワークブックが最後に損失なく保存できた状態と異なる可能性を示します。書き込みや再計算で `dirty` になる場合があります。このフラグだけでは、すべての数式キャッシュが最新かどうかは分かりません。すべての数式結果を更新してから保存するには、`formulon_recalc_session` を呼んでください。部分再計算や保存だけでは、対象外のキャッシュが古いまま残ることがあります。
 
@@ -261,7 +260,7 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 ]
 ```
 
-空白、真偽値、配列、参照、ラムダ値も `kind` を保持します。ステータス付きのエンジン結果は `{ "status": { "ok": true, "status": 0, "message": "", "context": "" }, "value": ... }` または `items` を使います。失敗時は MCP `isError: true` を返し、内容は 2 つの項目です。1 つ目は `<StatusName>: <message> (<context>)` のテキスト（context がなければ括弧なし）、2 つ目は JSON の `{code, message, context}` です。エンジンの失敗もサーバーが出すエラーも同じ形式で、数式の構文エラーでは JSON に位置を示す `parseError` が加わります。
+空白、真偽値、配列、参照、ラムダ値も `kind` を保持します。`formulon_table_operation` や `formulon_recalc_session` のように、エンジン呼び出しの結果を報告するツールは、それぞれのフィールド（`table`、`circularReferences`）と並べて `"status": { "ok": true, "status": 0, "message": "", "context": "" }` を返します。失敗時は MCP `isError: true` を返し、内容は 2 つの項目です。1 つ目は `<StatusName>: <message> (<context>)` のテキスト（context がなければ括弧なし）、2 つ目は JSON の `{code, message, context}` です。エンジンの失敗もサーバーが出すエラーも同じ形式で、数式の構文エラーでは JSON に位置を示す `parseError` が加わります。
 
 ```text
 NotFound: session not found (session=nope)

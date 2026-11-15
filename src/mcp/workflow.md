@@ -290,7 +290,7 @@ High-level success responses are JSON text in MCP `content`. The common `session
 ]
 ```
 
-Blank, boolean, array, reference, and lambda values retain their `kind`. Status-bearing engine results use `{ "status": { "ok": true, "status": 0, "message": "", "context": "" }, "value": ... }` or the corresponding `items` field for list results. High-level tools add domain fields around that status.
+Blank, boolean, array, reference, and lambda values retain their `kind`. Tools that report the outcome of an engine call, such as `formulon_table_operation` and `formulon_recalc_session`, carry `"status": { "ok": true, "status": 0, "message": "", "context": "" }` beside their own fields (`table`, `circularReferences`).
 
 When a tool fails, the server returns MCP `isError: true` with two content items: the text `<StatusName>: <message> (<context>)` (no parentheses when there is no context) and a JSON item `{code, message, context}`. Engine failures and errors the server raises use the same form. A formula syntax error adds `parseError` with its position to the JSON item.
 
