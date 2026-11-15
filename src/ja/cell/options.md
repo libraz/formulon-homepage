@@ -238,7 +238,7 @@ instance.update({ policy: viewerPolicy(), viewport: { mode: 'auto' } })
 instance.update({ toolbar: null }) // リボンを外す
 ```
 
-呼び出すたびに、変更したキーの `keys` と `source: 'api'` を持つ `update` が発行されます。ユーザーが UI からテーマ、言語、すべてのメモの表示、オートコレクトの設定を変えると、`instance.options` が追従し、`source: 'user'` の `update` が発行されます。ホストはその値を保存して、次回のマウントに渡せます。`instance.options` は現在のオプションを返します。`null` でリセットしたキーは取り除かれ、既定値が使われます。
+呼び出すたびに、パッチのキーを並べた `keys` と `source: 'api'` を持つ `update` が発行されます。すでに同じ値のキーでも発行されます。ユーザーが UI からテーマ、言語、すべてのメモの表示、オートコレクトの設定を変えると、`instance.options` が追従し、`source: 'user'` の `update` が発行されます。ホストはその値を保存して、次回のマウントに渡せます。`instance.options` は現在のオプションを返します。`null` でリセットしたキーは、`locale` も含めて取り除かれ、既定値が使われます。実際に使われている言語は `instance.i18n.locale` で、`locale` をリセットしたあとは `'en'` を返します。
 
 `update({ locale })` は変更が拒否されると `FormulonError` を送出し、現在のロケールを保ちます。詳しくは [言語を切り替える](/ja/cell/language-switching#change-language-from-the-host) を参照してください。`update({ workbook })` はワークブックを差し替えます。所有権については [インストール](/ja/cell/install#host-sizing) を参照してください。React と Vue のアダプターは、プロパティが変わると `update()` を呼びます。
 
