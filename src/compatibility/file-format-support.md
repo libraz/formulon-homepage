@@ -62,8 +62,6 @@ For XLSX, Formulon semantically owns the typed AutoFilter, picture, and chart op
 - a second sheet view of the first window beside its main view, which is left out, and a sheet view with an unknown view mode, which is written as normal;
 - custom views (View > Custom Views) that `.xlsb` cannot hold, each with its sheet views: a view whose AutoFilter `.xlsb` cannot state exactly, and a workbook custom view loaded from `.xlsb` that no saved sheet still carries;
 - a PivotTable with one of the following, which the engine does not write to `.xlsb` yet, together with its cache and the other PivotTables on that cache:
-  - a calculated field;
-  - a calculated item that refers to an item by its position;
   - a cache field without shared items whose cells hold more than one type of value, such as text and numbers;
   - a value shown (Show Values As) as percent of parent column total or parent total, percent running total in, or rank (smallest to largest or largest to smallest);
   - alternative text;
