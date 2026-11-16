@@ -12,6 +12,8 @@ C11 ABI は、独自の言語バインディングやネイティブホストか
 
 C ABI はビルド済みパッケージとしては配布していません。[ソースからビルド](/ja/development/build-from-source) し、`src/c_api/formulon_c.h` を取り込んで、`formulon_static` アーカイブ、または `-DFM_BUILD_C_API_SHARED=ON` で追加される共有ライブラリ `formulon` をリンクします。ヘッダーが完全なリファレンスです。このページでは、バインディング実装で守るべき所有権と寿命のルールと、関数群の一覧を示します。
 
+公開するすべての宣言には `FM_API` マクロが付いています。Windows 以外では `__attribute__((visibility("default")))` に展開されます。ライブラリを hidden visibility でビルドしているためです。Windows では、ライブラリ自体をコンパイルしている間は `__declspec(dllexport)`（`FORMULON_BUILDING_DLL`）、共有ライブラリを使う側では `__declspec(dllimport)`（`FORMULON_SHARED`）、それ以外は空です。共有ライブラリを使う側は `FORMULON_SHARED` を定義し、`formulon_static` アーカイブをリンクする側はどちらのマクロも定義しません。
+
 ## 最小のワークブック往復
 
 座標はすべて 0 始まりです。`wb` の後ろの引数 `0, 0, 0` は、`Sheet1!A1` のシートインデックス、行、列を表します。失敗し得る呼び出しはすべて `fm_status_t` を確認してください。`FM_STATUS_OK`（`0`）は成功です。
@@ -68,6 +70,8 @@ fm_status_t status = fm_workbook_set_defined_name(wb, &name);
 
 セルの矩形は、どこでも値型の `fm_cell_rect_t`（`first_row`、`first_col`、`last_row`、`last_col`。両端を含む 0 始まり）に統一されています。角が逆順だったりグリッドの外にあったりする矩形は、正規化されずに拒否されます。`_spec_t` 入力の省略可能な真偽値は `fm_tristate_t` で、`FM_TRISTATE_DEFAULT`（0）が Excel の既定、`FM_TRISTATE_FALSE` が 1、`FM_TRISTATE_TRUE` が 2 です。読み取りレコードと `_patch_t` の真偽値は、これまでどおり 0 か 1 の `int32_t` です。結果レコードで値のない文字列は `""` ではなく `NULL` です。`fm_comment_t.author`、`fm_filter_column_t.val_iso` / `max_val_iso`、`fm_sort_condition_t.custom_list`、`fm_chart_data_info_t.category_number_format`、`fm_chart_data_series_info_t.x_number_format`、`fm_dxf_t.alignment_xml` / `protection_xml`、`fm_shape_info_t.preset_geometry` などが該当します。
 
+値が存在しないことの表し方は、形ごとに 1 つに決まっています。名前、id、セルをキーにする読み取りは、結果の前に `int32_t *out_present` を取り、何も一致しなければ `*out_present == 0` で成功を返します。省略可能な文字列は `NULL` として読め、その文字列が関数の唯一の結果であるときは `out_present` が並びます。レコード内の省略可能な数値には、その前に `int32_t has_<field>` フラグがあります。省略可能な列挙値は `FM_<TYPE>_ABSENT` メンバー（-1）として読めます。存在しないことを NaN で表すフィールドはありません。
+
 パッチレコードは、値のほかにキーごとの `<key>_op` メンバーを持ちます。`FM_PATCH_OP_KEEP`（0）はそのキーに触れず、`FM_PATCH_OP_SET` は値を書き込み、`FM_PATCH_OP_CLEAR` は削除します。`CLEAR` を受け付けるのは消去できるキーだけで、それ以外では `FM_STATUS_INVALID_ARGUMENT` を返します。ゼロ初期化したパッチは何も変更せず、すべてのキーを検査してから適用します。すべての `_patch_t` レコード（`fm_iterative_settings_patch_t`、`fm_page_setup_patch_t`、`fm_sheet_view_patch_t`、`fm_sheet_format_defaults_patch_t`、`fm_pivot_field_patch_t`、`fm_pivot_item_patch_t`、`fm_chart_series_patch_t` など）がこの形です。
 
 ```c
@@ -87,13 +91,25 @@ C ABI にはシートのハンドルがありません。名前が `fm_sheet_` �
 
 ## ポインタの有効期間 {#lifetimes}
 
-ポインタを返す関数は、宣言のコメントにある `Lifetime:` の行で次の 3 つのどれかを示します。
+関数が返すポインタは 5 つの有効期間クラスのどれかに属し、宣言のコメントにある `Lifetime:` の行が、次の 3 つの語のどれかでそのクラスを示します。
 
 | 有効期間 | 意味 |
 | --- | --- |
 | `static` | プロセスの静的な領域を指します。解放しません。 |
-| `transient` | 無効になりうる次の API 呼び出しまでの間だけ有効です。同じハンドルでの次の読み取りの成功、ワークブックの変更、ハンドルの破棄、同じスレッドでの次の API 呼び出しが該当します。保持するにはコピーします。 |
+| `transient` | 無効になりうる次の API 呼び出しまでの間だけ有効です。どの呼び出しが該当するかは次のビューのクラスによって決まり、API が示す変更、同じハンドルでの次の読み取りの成功、ハンドルの破棄、同じスレッドでの次の API 呼び出しのいずれかです。保持するにはコピーします。 |
 | `owned (until <destroy fn>)` | 呼び出し側が所有し、`fm_workbook_destroy`、`fm_buffer_destroy`、`fm_cell_range_destroy` など、示された関数で解放します。 |
+
+この 3 つの語の背後にある 5 つのクラスは次のとおりです。
+
+| クラス | 語 | 有効期間 |
+| --- | --- | --- |
+| モデル参照ビュー | `transient` | ワークブックが所有するモデルの領域を指します。その API が示す無効化の変更まで、または `fm_workbook_destroy` まで有効です。 |
+| 読み取りスクラッチ参照ビュー | `transient` | ハンドルごとの一時的な読み取り用領域を指します。同じハンドルでスクラッチを使う次の読み取りが成功すると無効になりうるもので、検証で拒否された呼び出しはこの領域を更新しません。変更とハンドルの破棄でも無効になります。 |
+| 所有スナップショット | `owned (until <destroy fn>)` | 別に所有される不透明な結果ハンドルを通して返されます。その結果を破棄するまで有効です。 |
+| 静的ビュー | `static` | プロセスの静的な領域を指し、プログラムの終了まで有効です。 |
+| スレッドローカルビュー | `transient` | 呼び出しスレッドが所有する領域を指します。同じスレッドでの次の API 呼び出しまで有効です。 |
+
+モデル参照ビューと読み取りスクラッチ参照ビューは、呼び出し側のために確保されることがなく、解放もしません。無効になる正確な境界は各宣言の契約に含まれており、C のポインタ型からは推測できません。
 
 主な値の有効期間は次のとおりです。
 
@@ -118,11 +134,11 @@ C ABI にはシートのハンドルがありません。名前が `fm_sheet_` �
 
 引数は、それが指す対象で判定し、検査はハンドル、トップレベルのポインター、シートのインデックス、残りの引数の順に行います。最後のシートより先を指すシートのインデックスは `FM_STATUS_SHEET_INDEX_OUT_OF_RANGE`（10）、ほかのコレクションの末尾を超えるインデックスは `FM_STATUS_INDEX_OUT_OF_RANGE`（13）、範囲外の座標や数量は `FM_STATUS_INVALID_ARGUMENT` を返します。トップレベルのポインターが NULL なら `FM_STATUS_BINDING_NULL_POINTER` を返します。値が必須のレコードの中の NULL のポインターや文字列は `FM_STATUS_INVALID_ARGUMENT` です。引数エラーのメッセージは C のパラメーター名またはフィールド名で始まり（`max_iterations must be in 1..32767`）、関数名は含みません。メッセージは表示用で、比較には使いません。成功した呼び出しの後、`fm_get_last_error_message()` は空になります。自然キーによる読み取り（定義名、ハイパーリンク、人物）は、キーがなければ `out_present = 0` を返します。存在しないキーでレコードを削除すると `FM_STATUS_NOT_FOUND` を返します。
 
-1 つのワークブックハンドルは、同時には 1 つの外部呼び出しスレッドから使います。同じハンドルを並行して読み取り、変更、再計算してはいけません。`fm_workbook_recalc_parallel()` は 1 回の呼び出しの内部でワーカースレッドを作る場合がありますが、別々の API 呼び出しを安全にはしません。別々のハンドルは並行して使えます。
+1 つのワークブックハンドルは、同時には 1 つの外部呼び出しスレッドから使います。同じハンドルを並行して読み取り、変更、再計算してはいけません。値の読み取りは計算を行うことがあるため、所有スレッドの規則は変更と同じように読み取りにも及びます。`FM_CALC_MODE_AUTO` と `FM_CALC_MODE_AUTO_NO_TABLE` では、読み取りが先に dirty なセルを再計算し、進捗コールバックを呼び出すことがあります。`fm_workbook_recalc_parallel()` は 1 回の呼び出しの内部でワーカースレッドを作る場合がありますが、別々の API 呼び出しを安全にはしません。別々のハンドルは並行して使えます。
 
 ### 数式の構文エラー {#parse-errors}
 
-解析できない数式は、数式が入るすべての入口でパーサーのステータス（1000〜1014）を返します。セルの数式、アドホックな評価、定義名、条件付き書式と入力規則の数式、テーブル列の数式、ピボットの集計フィールドと項目、`fm_workbook_parse_reference` が対象です。`fm_get_last_parse_error(fm_parse_error_info_t *out)` は、呼び出しスレッドでの失敗の位置を読み取ります。先に `out->struct_size` を設定してください。直前の呼び出しが構文エラーを記録していなければ `FM_STATUS_NOT_FOUND` を返し、ほかの呼び出しはこの記録を消すので、失敗した呼び出しの直後に読みます。`fm_parse_error_info_t` は `code`（`fm_parse_error_code_t`、0〜36）、`start` と `end`（渡したテキストの UTF-16 コードユニット位置で、`end` は含まない）、1 始まりの `line` と `column` を持ちます。レコード引数では、`fm_get_last_error_context()` がフィールド名（`field=formula2`）を示します。`#NAME?` は、構文が正しく未知の名前を含む数式にだけ使われます。
+解析できない数式は、数式が入るすべての入口でパーサーのステータス（1000〜1014）を返します。セルの数式、アドホックな評価、定義名、条件付き書式と入力規則の数式、テーブル列の数式、ピボットの集計フィールドと項目、`fm_workbook_parse_reference`、`fm_localize_formula`、`fm_canonicalize_formula` が対象です。`fm_get_last_parse_error(int32_t *out_present, fm_parse_error_info_t *out)` は、呼び出しスレッドでの失敗の位置を読み取ります。先に `out->struct_size` を設定してください。戻り値はどちらの場合も `FM_STATUS_OK` です。直前の呼び出しが構文エラーを記録していれば `*out_present` が `1` になり、`*out` に位置が入ります。記録がなければ `*out_present` は `0` で、`struct_size` より後のフィールドはすべて 0 になります。ほかの呼び出しはこの記録を消すので、失敗した呼び出しの直後に読みます。`fm_parse_error_info_t` は `code`（`fm_parse_error_code_t`、0〜36）、`start` と `end`（渡したテキストの UTF-16 コードユニット位置で、`end` は含まない）、1 始まりの `line` と `column` を持ちます。レコード引数では、`fm_get_last_error_context()` がフィールド名（`field=formula2`）を示します。`#NAME?` は、構文が正しく未知の名前を含む数式にだけ使われます。
 
 ステータスはパースエラーコードから決まります。
 
@@ -143,6 +159,8 @@ C ABI にはシートのハンドルがありません。名前が `fm_sheet_` �
 1002、1008、1011、1012 は構文エラーでは返りません。
 
 ## 主な契約
+
+4 つの動詞には固定の意味があります。`remove` は 1 つの要素を削除し、その要素がなければ `FM_STATUS_NOT_FOUND` を返します。範囲をキーにする場合（`fm_sheet_remove_merge`、`fm_sheet_remove_hyperlink`）は、その範囲と交差するすべての要素を削除します。`clear` はコレクションを空にし、すでに空なら何もしません。`reset` は 1 つのプロパティを既定値に戻します。単一のパーツ（シートの保護やオートフィルター、グラフの凡例、固定した時計）は、レコードを渡す `set_<x>` で置き換え、`NULL` を渡す `set_<x>` で削除します。パーツがなければ `NULL` は何もしません。`update_<x>` は `_patch_t` をそのパーツにマージします。キーごとに 1 つのパーツ（行または列の改ページ）は、レコードと並べてキーを取り、`NULL` でそのキーの要素を削除します。要素がなければ何もしません。
 
 `fm_workbook_get_profile_id()` と `fm_workbook_set_profile_id()` は、Excel プロファイルを ID 文字列（`{mac,win}-365-<locale>`、28 個）で読み取り・選択します。getter が返すポインタは static です。レコードの色のフィールドはすべて `fm_color_t`（`kind`、AARRGGBB の `argb`、`theme`、`tint`、`indexed`）で、テーマ色・インデックス色・自動色はセレクターなので `fm_workbook_resolve_color` で実色にします。
 
@@ -271,6 +289,8 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 <ApiReferenceTable surface="c" family="view" kind="types" />
 
 ### 行、列、ジオメトリ {#rows-columns}
+
+行と列のセッターは、`sheet_index` の後に 0 始まりで両端を含む範囲 `first, last` を取ります。`fm_sheet_set_column_width(wb, sheet_index, first, last, width_chars)` や `fm_sheet_set_row_outline` がその例です。行と列の挿入、削除も同じ範囲を取ります。`last < first`、または `last` が最終列（16383）や最終行（1048575）を超えると `FM_STATUS_INVALID_ARGUMENT` を返し、拒否された呼び出しはレイアウトを変えません。`fm_sheet_set_column_width` は既存の上書きに幅をマージします。重なる列では新しい幅が優先され、以前のエントリーの重ならない部分は残ります。
 
 <ApiReferenceTable surface="c" family="rows-columns" />
 

@@ -12,6 +12,8 @@ The C11 ABI is the integration surface for a custom language binding or a native
 
 The ABI is not shipped as a prebuilt package. Build from source ([Build from source](/development/build-from-source)), include `src/c_api/formulon_c.h`, and link the `formulon_static` archive, or the shared `formulon` library that `-DFM_BUILD_C_API_SHARED=ON` adds. The header is the exhaustive reference; this page covers the ownership and lifetime rules a binding must implement correctly, plus a map of the function families.
 
+Every exported declaration carries the `FM_API` macro. Outside Windows it expands to `__attribute__((visibility("default")))`, because the library is built with hidden visibility. On Windows it is `__declspec(dllexport)` while the library itself is compiled (`FORMULON_BUILDING_DLL`), `__declspec(dllimport)` in a consumer of the shared library (`FORMULON_SHARED`), and empty otherwise. A consumer of the shared library defines `FORMULON_SHARED`; a consumer that links the `formulon_static` archive defines neither macro.
+
 ## Minimal workbook round trip
 
 All coordinates are zero-based: the arguments `0, 0, 0` after `wb` are the sheet index, row, and column of `Sheet1!A1`. Check the `fm_status_t` returned by every fallible call. A status of `FM_STATUS_OK` (`0`) means success.
@@ -68,6 +70,8 @@ fm_status_t status = fm_workbook_set_defined_name(wb, &name);
 
 A cell rectangle is one value type everywhere, `fm_cell_rect_t` (`first_row`, `first_col`, `last_row`, `last_col`, inclusive and 0-based); inverted or out-of-grid corners are rejected rather than normalised. An optional boolean in a `_spec_t` input is an `fm_tristate_t`: `FM_TRISTATE_DEFAULT` (0) is Excel's default, `FM_TRISTATE_FALSE` is 1 and `FM_TRISTATE_TRUE` is 2. Read records and `_patch_t` booleans stay `int32_t` 0 or 1. An absent string in a result record reads `NULL`, never `""`: `fm_comment_t.author`, `fm_filter_column_t.val_iso` / `max_val_iso`, `fm_sort_condition_t.custom_list`, `fm_chart_data_info_t.category_number_format`, `fm_chart_data_series_info_t.x_number_format`, `fm_dxf_t.alignment_xml` / `protection_xml` and `fm_shape_info_t.preset_geometry` among them.
 
+An absent value has one representation per shape. A read keyed by a name, id or cell takes `int32_t *out_present` before its result and succeeds with `*out_present == 0` when nothing matches. An optional string reads `NULL`, with `out_present` beside it when the string is the function's only result. An optional number inside a record has an `int32_t has_<field>` flag before it. An optional enumeration reads its `FM_<TYPE>_ABSENT` member (-1). No field uses NaN to mean absent.
+
 A patch record carries one `<key>_op` member per key beside the value: `FM_PATCH_OP_KEEP` (0) leaves the key alone, `FM_PATCH_OP_SET` writes the value, and `FM_PATCH_OP_CLEAR` removes it, which only a key that can be cleared accepts (`FM_STATUS_INVALID_ARGUMENT` otherwise). A zero-initialized patch changes nothing, and every key is checked before any is applied. Every `_patch_t` record (`fm_iterative_settings_patch_t`, `fm_page_setup_patch_t`, `fm_sheet_view_patch_t`, `fm_sheet_format_defaults_patch_t`, `fm_pivot_field_patch_t`, `fm_pivot_item_patch_t`, `fm_chart_series_patch_t` and the rest) works this way:
 
 ```c
@@ -87,13 +91,25 @@ The C ABI has no sheet handle. A function whose name starts with `fm_sheet_` tak
 
 ## Pointer lifetimes {#lifetimes}
 
-Every function that returns a pointer states one of three lifetimes in a `Lifetime:` line of its declaration comment:
+Every pointer a function hands back belongs to one of five lifetime classes, and the function's declaration comment names its class in a `Lifetime:` line using one of three words:
 
 | Lifetime | Meaning |
 | --- | --- |
 | `static` | Points at process-static storage. Never free it. |
-| `transient` | Valid only until the next API call that can invalidate it: the next successful read on the same handle, any mutation of the workbook, destruction of the handle, or the next API call on the same thread. Copy the data to keep it. |
+| `transient` | Valid only until the next API call that can invalidate it, which depends on the view class below: a mutation named by the API, the next successful read on the same handle, destruction of the handle, or the next API call on the same thread. Copy the data to keep it. |
 | `owned (until <destroy fn>)` | The caller owns the result and releases it with the named function, such as `fm_workbook_destroy`, `fm_buffer_destroy` or `fm_cell_range_destroy`. |
+
+The five classes behind those words:
+
+| Class | Word | Lifetime |
+| --- | --- | --- |
+| Model-backed view | `transient` | Points into workbook-owned model storage. Valid until the invalidating mutation that the API names, or until `fm_workbook_destroy`. |
+| Read-scratch-backed view | `transient` | Points into transient per-handle read storage. The next successful scratch-backed read on the same handle may invalidate it; a call rejected by validation does not refresh the storage. Mutations and handle destruction also invalidate it. |
+| Owned snapshot | `owned (until <destroy fn>)` | Returned through a separately owned opaque result handle; valid until that result is destroyed. |
+| Static view | `static` | Points at process-static storage and has program lifetime. |
+| Thread-local view | `transient` | Points into storage owned by the calling thread; valid until the next API call on that thread. |
+
+Model-backed and scratch-backed views are never allocated for the caller and are never freed. Their exact invalidation boundary is part of each declaration; it is not implied by the C pointer type.
 
 The per-family contracts follow from these words:
 
@@ -118,11 +134,11 @@ Text arguments and struct text fields must be well-formed UTF-8. A surrogate cod
 
 An argument is refused by what it addresses, in a fixed order: the handle, then the top-level pointers, then the sheet index, then the remaining arguments. A sheet index past the last sheet returns `FM_STATUS_SHEET_INDEX_OUT_OF_RANGE` (10), an index past the end of any other collection `FM_STATUS_INDEX_OUT_OF_RANGE` (13), and a coordinate or quantity outside its limit `FM_STATUS_INVALID_ARGUMENT`. A NULL top-level pointer returns `FM_STATUS_BINDING_NULL_POINTER`; a NULL pointer or string inside a record where a value is required returns `FM_STATUS_INVALID_ARGUMENT`. The message of an argument error leads with the C parameter or field (`max_iterations must be in 1..32767`) and names no function; it is for display, not comparison, and a successful call leaves `fm_get_last_error_message()` empty. A read by natural key (a defined name, a hyperlink, a person) reports a missing key as `out_present = 0`, while removing a record by a key that does not exist returns `FM_STATUS_NOT_FOUND`.
 
-A workbook handle belongs to one external caller thread at a time. Do not concurrently read, mutate, or recalculate the same handle. `fm_workbook_recalc_parallel()` may create internal worker threads for one call, but it does not make independent calls on that handle safe. Separate handles can be driven concurrently.
+A workbook handle belongs to one external caller thread at a time. Do not concurrently read, mutate, or recalculate the same handle. A value read can calculate, so the owner-thread rule covers reads exactly as it covers mutations: under `FM_CALC_MODE_AUTO` and `FM_CALC_MODE_AUTO_NO_TABLE` a read first recalculates dirty cells and can invoke the progress callback. `fm_workbook_recalc_parallel()` may create internal worker threads for one call, but it does not make independent calls on that handle safe. Separate handles can be driven concurrently.
 
 ### Formula syntax failures {#parse-errors}
 
-A formula that does not parse returns a parser status (1000-1014) from every entry point a formula enters through: cell formulas, ad-hoc evaluation, defined names, conditional-format and data-validation formulas, table column formulas, pivot calculated fields and items, and `fm_workbook_parse_reference`. `fm_get_last_parse_error(fm_parse_error_info_t *out)` then reads the position of the failure on the calling thread; set `out->struct_size` first. It returns `FM_STATUS_NOT_FOUND` when the last call recorded no syntax failure, and every other call clears the record, so read it right after the failing call. `fm_parse_error_info_t` carries `code` (an `fm_parse_error_code_t`, 0 to 36), `start` and `end` (UTF-16 code units into the text passed in, `end` exclusive), and 1-based `line` and `column`. For a record argument, `fm_get_last_error_context()` names the field (`field=formula2`). `#NAME?` is only for a well-formed formula that names something unknown.
+A formula that does not parse returns a parser status (1000-1014) from every entry point a formula enters through: cell formulas, ad-hoc evaluation, defined names, conditional-format and data-validation formulas, table column formulas, pivot calculated fields and items, `fm_workbook_parse_reference`, `fm_localize_formula`, and `fm_canonicalize_formula`. `fm_get_last_parse_error(int32_t *out_present, fm_parse_error_info_t *out)` then reads the position of the failure on the calling thread; set `out->struct_size` first. It returns `FM_STATUS_OK` in both cases: `*out_present` is `1` and `*out` is filled when the last call recorded a syntax failure, and otherwise `*out_present` is `0` and every field after `struct_size` is zeroed. Every other call clears the record, so read it right after the failing call. `fm_parse_error_info_t` carries `code` (an `fm_parse_error_code_t`, 0 to 36), `start` and `end` (UTF-16 code units into the text passed in, `end` exclusive), and 1-based `line` and `column`. For a record argument, `fm_get_last_error_context()` names the field (`field=formula2`). `#NAME?` is only for a well-formed formula that names something unknown.
 
 The status follows from the parse error code:
 
@@ -143,6 +159,8 @@ The status follows from the parse error code:
 Statuses 1002, 1008, 1011 and 1012 are never returned for a syntax failure.
 
 ## Selected contracts
+
+Four verbs have fixed meanings. `remove` deletes one element and returns `FM_STATUS_NOT_FOUND` when it is absent; keyed by a range (`fm_sheet_remove_merge`, `fm_sheet_remove_hyperlink`), it deletes every element that intersects the range. `clear` empties a collection and is a no-op when the collection is already empty. `reset` returns one property to its default. A singleton part (a sheet's protection or AutoFilter, a chart legend, the pinned clock) is replaced by `set_<x>` with a record and removed by `set_<x>` with `NULL`, which is a no-op when the part is absent; `update_<x>` merges a `_patch_t` into it. A per-key singleton (a page break at a row or column) takes the key beside the record, and `NULL` removes the element at that key, as a no-op when there is none.
 
 `fm_workbook_get_profile_id()` and `fm_workbook_set_profile_id()` read and select the Excel profile by its id string (`{mac,win}-365-<locale>`, 28 ids); the getter's pointer is static. Every colour field of a record is an `fm_color_t` (`kind`, `argb` as AARRGGBB, `theme`, `tint`, `indexed`); a theme, indexed or auto colour is a selector that `fm_workbook_resolve_color` renders.
 
@@ -271,6 +289,8 @@ These tables are generated from the core source for documentation target {{ refe
 <ApiReferenceTable surface="c" family="view" kind="types" />
 
 ### Rows, columns and geometry {#rows-columns}
+
+A row or column setter takes an inclusive 0-based span `first, last` after `sheet_index`, as in `fm_sheet_set_column_width(wb, sheet_index, first, last, width_chars)` and `fm_sheet_set_row_outline`. The row and column inserts and deletes take the same span. `last < first`, or a `last` past the last column (16383) or row (1048575), returns `FM_STATUS_INVALID_ARGUMENT`, and a rejected call leaves the layout as it was. `fm_sheet_set_column_width` merges its width into the existing overrides: on overlapping columns the new width takes precedence, and the non-overlapping parts of earlier entries are kept.
 
 <ApiReferenceTable surface="c" family="rows-columns" />
 
