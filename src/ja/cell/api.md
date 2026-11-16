@@ -21,7 +21,7 @@ description: パッケージの入口、スプレッドシートのマウント�
 | formulon-cell による拒否を他のエラーと区別する | `@libraz/formulon-cell` → `spreadsheetFailureOf` |
 | ロケール辞書を 1 つ読み込む | `@libraz/formulon-cell/i18n/en`（`ja`、`de`、`fr`、`zh`、`ko`、`th` も同様） |
 | スプレッドシートなしでグラフの描画要素を配置する | `@libraz/formulon-cell/charts` → `layoutChart`。[グラフ](#charts) を参照 |
-| ほかのフレームワークのコンポーネントにスプレッドシートを結び付ける | `@libraz/formulon-cell/adapter` → `optionsFromProps`、`reconcileProps`、`subscribeToSpreadsheet` など、React と Vue のパッケージが土台にしているヘルパー |
+| ほかのフレームワークのコンポーネントにスプレッドシートを結び付ける | `@libraz/formulon-cell/adapter` → `SPREADSHEET_OPTION_KEYS`、`optionsFromProps`、`patchFromOptions`、`propsPatch`、`reconcileProps`、`sameProp`、`ribbonHooksKey`、`forwardRibbonHooks`、`isLiveSpreadsheet`、`subscribeToSpreadsheet`、`subscribeToSelection`、`subscribeToLocale`、`SpreadsheetSubscriber` 型。React と Vue のパッケージが土台にしているヘルパーです |
 | React のコンポーネントとフック | `@libraz/formulon-cell-react` |
 | Vue のコンポーネントとコンポーザブル | `@libraz/formulon-cell-vue` |
 | スタイル | `@libraz/formulon-cell/styles.css`（グリッド、ダイアログ、リボン、全テーマ） |
@@ -54,6 +54,8 @@ function closeView() {
 `workbook.sheet(ref)` は位置、名前、ファサードのいずれかで `Sheet` を返します。セル操作のメンバーは `sheet.setValue('B4', 100)`、`sheet.getValue('B4')` のように A1 形式の文字列を受け取り、エンジンの `Sheet` の同名メンバーと同じです。複数セルへの書き込みを `workbook.batch(() => { … })` で囲むと、セルごとではなく、再計算 1 回、元に戻す単位 1 つになります。`workbook.on('change', listener)` は、操作ごとに変わったセルとその他の部分を、書き込みの `origin` とともに通知します。1 つのイベントが持つ `origin` は 1 つです。`Workbook` や `Sheet` のセッターと `batch()` は、戻る前に同期的に通知します。それ以外の書き込み、つまり `instance.applyChanges()` やグリッドでの編集は、1 マイクロタスク後に通知されます。そのときには書き込んだ値が読め、インスタンスの同期的な `cell` イベントと `change` イベントはすでに届いています。`workbook.engineVersion` はワークブックが動いている計算エンジンのバージョンです。`workbook.engine` は通常 `'wasm'` で、オプトインのスタブエンジンでは `'stub'` になり、そのとき `engineVersion` も `'stub'` です。インスタンスが破棄するワークブックは [インストール](/ja/cell/install#host-sizing) で説明しています。
 
 シート名とテーブル名は、エンジンの名前規則で解決します。`sheet.copy({ insertBefore, newName })` は、セル、書式、オブジェクトを含めてシートをコピーします。`sheet.findAll({ query, matchCase, matchEntireCell, matchByte, lookIn, searchBy, range })` は、値、数式、メモ、スレッド形式のコメントからクエリに一致するセルを、［検索］ダイアログと同じ比較で一覧にします。`sheet.replaceAll({ ..., replacement })` は定数または数式を 1 回の元に戻す単位で置換します。ほかの `Sheet` の書き込みと同じく、インタラクションポリシーの対象にはなりません。`workbook.getCalcMode()` / `setCalcMode()` と `getIterative()` / `updateIterative()` は計算の設定を読み書きします。手動計算を抜けると、手動の間の編集で再計算待ちになったセルを計算し、マウントしたリボンは新しいモードを表示し、`workbook.on('change')` は `'calc'` の部分を通知します。エンジンでの失敗は `FormulonError` として送出されます。省略可能な一覧（結合、ハイパーリンク、条件付き書式、テーブル、外部リンク、パススルーパーツ）の読み取りは、エンジンが一覧を返せないとき空の一覧を返します。
+
+シートの保護には 3 つのメンバーがあります。`sheet.protect(options?)` は Promise を返し、`ProtectOptions` の `allow*` フラグでシートを保護します。`password` は Web Crypto（SHA-512、ソルト付き、10 万回のスピン。Excel が書き込む形式）でハッシュ化され、ワークブックに渡るのはハッシュだけです。Web Crypto がない環境で `password` を渡すと、ステータス `NotImplemented` の `FormulonError` で reject されます。`sheet.unprotect(password?)` も Promise を返します。保護を解除し、保護されていないシートはそのままにし、シートにパスワードがあって渡した値が一致しないときは、種別 `protected` の失敗で reject されます。`sheet.getSheetProtection()` は現在の保護レコードを返し、保護されていなければ `null` を返します。ほかの `Sheet` の書き込みと同じく、これらは操作ポリシーでは制限されません。
 
 ## マウントと実行中のインスタンス
 
