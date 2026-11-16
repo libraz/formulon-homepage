@@ -27,7 +27,9 @@ export const LIMIT_SOURCES = {
   totalExtractedBytes: ['src/io/zip_reader.h', 'kMaxTotalExtractedBytes'],
   maxParts: ['src/io/zip_reader.h', 'kMaxParts'],
   maxRatio: ['src/io/zip_reader.h', 'kMaxRatio'],
-  sheetLoadCellBytes: ['src/utils/resource_budget.h', 'kMaxSheetLoadCellBytes']
+  sheetLoadCellBytes: ['src/utils/resource_budget.h', 'kMaxSheetLoadCellBytes'],
+  maxSchedulerThreads: ['src/eval/scheduler.h', 'kMaxSchedulerThreads'],
+  maxRecalcThreads: ['src/cli/recalc_cmd.cpp', 'kMaxRecalcThreads']
 }
 
 const isCommit = (ref) => typeof ref === 'string' && /^[a-f0-9]{40}$/.test(ref)

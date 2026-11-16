@@ -41,6 +41,14 @@
     "sheetLoadCellBytes": {
       "value": 268435456,
       "source": "src/utils/resource_budget.h:kMaxSheetLoadCellBytes"
+    },
+    "maxSchedulerThreads": {
+      "value": 8,
+      "source": "src/eval/scheduler.h:kMaxSchedulerThreads"
+    },
+    "maxRecalcThreads": {
+      "value": 8,
+      "source": "src/cli/recalc_cmd.cpp:kMaxRecalcThreads"
     }
   }
 }

@@ -138,6 +138,20 @@ const limits = JSON.parse(fs.readFileSync(path.join(root, 'src/data/limits.json'
 const BIG = '(\\d{1,3}(?:,\\d{3})+|2\\^\\d+)'
 const tableRow = (first) => new RegExp(`^\\|\\s*${first}[^|]*\\|\\s*(\\d[\\d,]*)`)
 
+// The worker ceiling of `recalcParallel` and `--threads`: "at most 8", "above 8", `2..8`, "最大 8".
+const THREAD_CAP = new RegExp(
+  [
+    '(?:at most|capped at|up to|above|limit=)\\s+(\\d+|eight)\\b',
+    '\\.\\.(\\d+)',
+    '`2`[–-]`(\\d+)`',
+    '(?:最大|上限)\\s*(\\d+)',
+    '(\\d+) を超える',
+    '`2`〜`(\\d+)`'
+  ].join('|'),
+  'g'
+)
+const THREAD_WORDS = /threadCount|--threads|recalcParallel|thread count|thread|worker|スレッド|ワーカー/gi
+
 /** Wording that carries each ceiling. `token` captures the number, `table` matches a table row. */
 const LIMIT_CLAIMS = {
   styledRangeCells: {
@@ -171,6 +185,16 @@ const LIMIT_CLAIMS = {
     table: [tableRow('Load budget of one worksheet'), tableRow('1 ワークシートの読み込み予算')],
     mib: true
   },
+  maxSchedulerThreads: {
+    token: THREAD_CAP,
+    keyword: THREAD_WORDS,
+    files: (rel) => !/(^|\/)cli\.md$/.test(rel)
+  },
+  maxRecalcThreads: {
+    token: THREAD_CAP,
+    keyword: THREAD_WORDS,
+    files: (rel) => /(^|\/)cli\.md$/.test(rel)
+  },
   maxParts: { table: [tableRow('Parts in one package'), tableRow('1 パッケージのパーツ数')] },
   maxRatio: { table: [tableRow('Compression ratio of one package part'), tableRow('パッケージ内の 1 パーツの圧縮率')] }
 }
@@ -191,14 +215,20 @@ const LIMIT_PAGES = {
   totalExtractedBytes: { 'compatibility/file-format-support.md': 1, 'runtimes/wasm.md': 1 },
   sheetLoadCellBytes: { 'compatibility/file-format-support.md': 1 },
   maxParts: { 'compatibility/file-format-support.md': 1 },
-  maxRatio: { 'compatibility/file-format-support.md': 1 }
+  maxRatio: { 'compatibility/file-format-support.md': 1 },
+  maxSchedulerThreads: {
+    'api/wasm.md': 3, 'compatibility/errors.md': 1, 'guides/api-conventions.md': 2, 'guides/upgrading.md': 1,
+    'runtimes/wasm.md': 1, 'tasks/concurrency.md': 1, 'workbook/lifecycle.md': 2
+  },
+  maxRecalcThreads: { 'api/cli.md': 2, 'runtimes/cli.md': 1 }
 }
 
-const parseCount = (text) => (text.startsWith('2^') ? 2 ** Number(text.slice(2)) : Number(text.replace(/,/g, '')))
+const parseCount = (text) => (text === 'eight' ? 8 : text.startsWith('2^') ? 2 ** Number(text.slice(2)) : Number(text.replace(/,/g, '')))
 const limitHits = new Map() // `${key}|${rel}` -> statements found
 
 function sweepLimitClaims(rel, line, lineNo) {
   for (const [key, spec] of Object.entries(LIMIT_CLAIMS)) {
+    if (spec.files && !spec.files(rel)) continue
     const found = []
     for (const re of spec.table ?? []) {
       const m = line.match(re)
