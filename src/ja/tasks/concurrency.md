@@ -4,7 +4,7 @@ description: Formulon をメインスレッドの外で動かす手順です。N
 
 # エンジンをメインスレッドの外で動かす
 
-再計算で UI やサーバーのイベントループを止めたくないとき、また複数のワークブックを同時に計算したいときの手順です。`Workbook` はそれを作ったスレッドやワーカーに属します。並行処理は、ワーカーごとにエンジンとワークブックを持たせ、ワークブックをバイト列としてやり取りすることで実現します。スレッドに関する規則は [ワークブックのライフサイクル](/ja/workbook/lifecycle#threading-and-reuse) に、npm の 2 つのエントリーは [WebAssembly](/ja/runtimes/wasm) に、wheel のプロセスモデルは [Python](/ja/runtimes/python#threads-and-memory) にあります。
+再計算で UI やサーバーのイベントループを止めたくないとき、また複数のワークブックを同時に計算したいときの手順です。`Workbook` はそれを作ったスレッドやワーカーに属します。並行して動かすには、ワーカーごとにエンジンとワークブックを持たせ、ワークブックをバイト列でやり取りします。スレッドに関する規則は [ワークブックのライフサイクル](/ja/workbook/lifecycle#threading-and-reuse) に、npm の 2 つのエントリーは [WebAssembly](/ja/runtimes/wasm) に、wheel のプロセスモデルは [Python](/ja/runtimes/python#threads-and-memory) にあります。
 
 ## Node のワーカースレッドで計算する
 

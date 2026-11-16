@@ -4,11 +4,11 @@ description: セルにメモとスレッド形式のコメントを付ける手�
 
 # メモとスレッド形式のコメントを付ける
 
-Excel 365 と同じ方法でセルに注釈を付けるときの手順です。単純なメモと、作成者が記録されほかの人をメンションできる会話形式のスレッドを扱います。モデルの説明は [コメントと画像](/ja/workbook/comments-images) に、呼び出しは WASM API の [コメントとハイパーリンク](/ja/api/wasm#comments-links) と [スレッド形式のコメントと人物](/ja/api/wasm#threaded-comments)、および [Python API](/ja/api/python#threaded-comments) にあります。
+Excel 365 と同じ方法でセルに注釈を付けるときの手順です。単純なメモと、作成者を記録し、ほかの人をメンションできる会話形式のスレッドを扱います。モデルの説明は [コメントと画像](/ja/workbook/comments-images) に、呼び出しは WASM API の [コメントとハイパーリンク](/ja/api/wasm#comments-links) と [スレッド形式のコメントと人物](/ja/api/wasm#threaded-comments)、および [Python API](/ja/api/python#threaded-comments) にあります。
 
 ## メモを追加する
 
-メモは、従来のセルコメントを Excel 365 で呼ぶ名前で、作成者名の付いたテキストボックスです。`setComment(cell, comment)` で書き込み、`null` で削除します。作成者のないメモは、ほかの値のない項目と同じく `author` が `null`（Python では `None`）として読み戻されます。空の文字列を渡した作成者も、作成者なしとして保存されます。`listComments()` はシート上のすべてのメモをセルとともに返します。メモはポインターをセルに重ねるまで表示されません。`setCommentVisible` を使うと常に表示されます。
+メモは、従来のセルコメントを Excel 365 で呼ぶ名前で、作成者名の付いたテキストボックスです。`setComment(cell, comment)` で書き込み、`null` で削除します。作成者のないメモは、ほかの欠けた値と同じく `author` が `null`（Python では `None`）として読み戻されます。空の文字列を渡した作成者も、作成者なしとして保存されます。`listComments()` はシート上のすべてのメモをセルとともに返します。メモはポインターをセルに重ねるまで表示されません。`setCommentVisible` を使うと常に表示されます。
 
 ::: code-group
 
@@ -169,9 +169,7 @@ with Workbook.create_default() as wb:
 
 ## タイムスタンプを UTC で指定する
 
-`created` は UTC で保存されます。JavaScript の `Date` を UTC のゲッターで読む日付入力は、これだけです。セルの値や固定した時計など、ほかの `Date` 入力はすべてローカルのゲッターで読みます。そのため `created` の値は `Date.UTC(...)` か末尾が `Z` の ISO 文字列で作り、セルの日付は `new Date(year, monthIndex, day)` で作ります。`created` に渡した `CivilTime` レコードは UTC として扱います。Python では、`created` に渡したタイムゾーンなしの `datetime` を UTC として読み、タイムゾーン付きのものは変換します。秒までは保持し、ミリ秒は切り捨てます。
-
-`created` を省くと現在の UTC 時刻が入ります。ワークブックの時計を固定している場合（`setPinnedNow`）は、その壁時計の時刻を変換せずにそのまま書き込みます。
+`created` は UTC で保存されます。JavaScript の `Date` を UTC のゲッターで読む日付入力は、これだけです。セルの値や固定した時計など、ほかの `Date` 入力はすべてローカルのゲッターで読みます。そのため `created` の値は `Date.UTC(...)` か末尾が `Z` の ISO 文字列で作り、セルの日付は `new Date(year, monthIndex, day)` で作ります。`created` に渡した `CivilTime` レコードは UTC として扱います。Python では、`created` に渡したタイムゾーンなしの `datetime` を UTC として読み、タイムゾーン付きのものは変換します。秒までは保持し、ミリ秒は切り捨てます。`created` を省くと現在の UTC 時刻が入ります。ワークブックの時計を固定している場合（`setPinnedNow`）は、その壁時計の時刻を変換せずにそのまま書き込みます。
 
 ::: code-group
 

@@ -8,7 +8,7 @@ Use this when a range of records should behave as an Excel table: formulas addre
 
 ## Create a table
 
-Write the header and the data first, then call `ws.addTable({ range, name, columns })` (Python `add_table(TableInput(...))`). With a header row the column names are read from the header cells, and an empty header cell takes the profile's column word and a number (`Column2`). `columns`, when given, must match every header cell that holds text, and an empty one receives its name. A range of only the header row gets one blank data row below it, and occupied cells in the table's columns move down; on the last row of the grid the call throws `StatusCode.PreconditionFailed`. The call returns a `Table` handle.
+Write the header and the data first, then call `ws.addTable({ range, name, columns })` (Python `add_table(TableInput(...))`). With a header row the column names are read from the header cells, and an empty header cell takes the profile's column word and a number (`Column2`, `列2`). `columns`, when given, must match every header cell that holds text, and an empty one receives its name. A range of only the header row gets one blank data row below it, and occupied cells in the table's columns move down; on the last row of the grid the call throws `StatusCode.PreconditionFailed`. The call returns a `Table` handle.
 
 ::: code-group
 

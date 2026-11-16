@@ -4,7 +4,7 @@ description: エンジンの API から独自の UI にシートを描画する�
 
 # 独自の UI でシートを描画する
 
-キャンバス、テーブル、ターミナルなどにグリッドを自分で描画し、Excel と同じ文字列、書式、配置が必要なときの手順です。ここで使う呼び出しはすべてワークブックを読むだけで、何も変更しません。これらの呼び出しの上に作ったグリッドコンポーネントとして [formulon-cell](/ja/cell/) があります。モデルの説明は [表示、ジオメトリ、ページ分割](/ja/workbook/presentation) に、呼び出しは WASM API の [表示テキスト](/ja/api/wasm#display)、[スタイル](/ja/api/wasm#styles)、[行、列、ジオメトリ](/ja/api/wasm#rows-columns)、[セルの結合](/ja/api/wasm#merges)、[シートの表示と保護](/ja/api/wasm#view) にあります。
+キャンバス、テーブル、ターミナルなどにグリッドを自分で描画し、Excel と同じ文字列、書式、寸法が必要なときの手順です。ここで使う呼び出しはすべてワークブックを読むだけで、何も変更しません。これらの呼び出しの上に作ったグリッドコンポーネントとして [formulon-cell](/ja/cell/) があります。モデルの説明は [表示、ジオメトリ、ページ分割](/ja/workbook/presentation) に、呼び出しは WASM API の [表示テキスト](/ja/api/wasm#display)、[スタイル](/ja/api/wasm#styles)、[行、列、ジオメトリ](/ja/api/wasm#rows-columns)、[セルの結合](/ja/api/wasm#merges)、[シートの表示と保護](/ja/api/wasm#view) にあります。
 
 ## 表示範囲のセルを読む
 
