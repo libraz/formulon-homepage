@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "33579c1f8b3553b45ba1ec57c6a6432fbe39e1ab",
+    "commit": "3e60ced8d179e85b62a2480bbd99b1f45826a1ca",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -508,7 +508,7 @@
         "name": "ws.setCellPhonetic",
         "owner": "Sheet",
         "signature": "setCellPhonetic(row: number, col: number, phonetic: string | null): void",
-        "summary": "Stores the cell's OOXML phonetic guide (`<rPh>`); `null` (or `\"\"`) clears it.",
+        "summary": "Stores the cell's OOXML phonetic guide (`<rPh>`); `null` and `\"\"` both clear it, since Excel stores no empty reading (api-conventions §5 rule 30).",
         "family": "cells",
         "ledger": "cell_phonetic.set"
       },
@@ -1348,7 +1348,7 @@
         "name": "wb.updateTableStyleDefaults",
         "owner": "Workbook",
         "signature": "updateTableStyleDefaults(patch: TableStyleDefaultsPatch): void",
-        "summary": "Sets the default style names; an omitted field keeps its default and `null` (or `\"\"`) removes it.",
+        "summary": "Sets the default style names; `\"\"` fails with `StatusCode.InvalidArgument` (api-conventions §5 rule 30), an omitted field keeps its default and `null` removes it.",
         "family": "tables",
         "ledger": "table_style_defaults.set"
       },
@@ -2156,7 +2156,7 @@
         "name": "ws.setComment",
         "owner": "Sheet",
         "signature": "setComment(row: number, col: number, comment: CommentInput | null): void",
-        "summary": "Sets / replaces the cell comment (an Excel note), or with `null` removes it (doing nothing when there is none); an empty `text` writes an empty comment.",
+        "summary": "Sets / replaces the cell comment (an Excel note), or with `null` removes it (doing nothing when there is none); an empty `text` writes a note with no text (api-conventions §5 rule 30).",
         "family": "comments-links",
         "ledger": "comment.set"
       },
@@ -2628,7 +2628,7 @@
         "name": "ws.restoreDrawing",
         "owner": "Sheet",
         "signature": "restoreDrawing(bytes: BytesInput, opts?: RestoreDrawingOptions): Picture | Chart | Shape",
-        "summary": "Puts a `snapshot` capture of a picture, chart or shape back and returns the object's handle: in place of an object with the same id at its recorded position, where a handle of that id addresses it again, or as a copy on top with `assignNewId`.",
+        "summary": "Puts a `snapshot` capture of a picture, chart, shape, connector or group back and returns the object's handle: in place of an object with the same id at its recorded position, where a handle of that id addresses it again, or as a copy on top with `assignNewId`.",
         "family": "images",
         "ledger": "drawing.restore"
       },
@@ -4519,7 +4519,7 @@
         "name": "shape.snapshot",
         "owner": "Shape",
         "signature": "snapshot(): Uint8Array<ArrayBuffer>",
-        "summary": "Captures the shape with its list position and element as opaque bytes for `Sheet.restoreDrawing`.",
+        "summary": "Captures the shape, connector or group (a group with its children) with its list position and element as opaque bytes for `Sheet.restoreDrawing`.",
         "family": "shape",
         "ledger": "drawing.snapshot"
       },
@@ -10386,6 +10386,13 @@
         "ledger": "range_style.restore"
       },
       {
+        "name": "fm_sheet_update_cell_format",
+        "signature": "fm_status_t fm_sheet_update_cell_format(fm_workbook_t* wb, size_t sheet_index, const fm_cell_rect_t* range, const fm_cell_format_patch_t* patch)",
+        "summary": "Applies a cell-format patch to the selection `range`.",
+        "family": "styles",
+        "ledger": "binding.set_cell_format"
+      },
+      {
         "name": "fm_sheet_get_cell_xf_index",
         "signature": "fm_status_t fm_sheet_get_cell_xf_index(const fm_workbook_t* wb, size_t sheet_index, uint32_t row, uint32_t col, int32_t* out_present, uint32_t* out_xf_index)",
         "summary": "Reads the `xf_index` (style record id) attached to the cell at `(row, col)` on `sheet_index`.",
@@ -11277,14 +11284,14 @@
       {
         "name": "fm_sheet_set_drawing_z_order",
         "signature": "fm_status_t fm_sheet_set_drawing_z_order(fm_workbook_t* wb, size_t sheet_index, uint32_t object_id, size_t z_order_index)",
-        "summary": "Moves the picture, chart, shape or slicer `object_id` so it becomes item `z_order_index` of the drawing's object list (0 is the back).",
+        "summary": "Moves the picture, chart, shape, connector, group or slicer `object_id` so it becomes item `z_order_index` of the drawing's object list (0 is the back).",
         "family": "images",
         "ledger": "drawing_z_order.set"
       },
       {
         "name": "fm_sheet_snapshot_drawing",
         "signature": "fm_status_t fm_sheet_snapshot_drawing(const fm_workbook_t* wb, size_t sheet_index, uint32_t object_id, uint8_t** out_bytes, size_t* out_len)",
-        "summary": "Captures the picture, chart or shape `object_id` as an opaque, versioned byte string: its list position, its element, the relationships it names with their parts, and every part reachable from those parts' relationships (a chart's style, colors, user shapes, embeddings).",
+        "summary": "Captures the picture, chart, shape, connector or group `object_id` (a group with its children) as an opaque, versioned byte string: its list position, its element, the relationships it names with their parts, and every part reachable from those parts' relationships (a chart's style, colors, user shapes, embeddings).",
         "family": "images",
         "ledger": "drawing.snapshot"
       },
@@ -12201,7 +12208,7 @@
       {
         "name": "fm_sheet_get_pivot_data_field_default_name",
         "signature": "fm_status_t fm_sheet_get_pivot_data_field_default_name(const fm_workbook_t* wb, size_t sheet_index, size_t pivot_index, size_t field_index, int32_t aggregation, size_t exclude_data_field, const char** out)",
-        "summary": "Reads into `*out` the name a data field over pivot field `field_index` with `aggregation` would get from an empty `spec->name`, without changing anything.",
+        "summary": "Reads into `*out` the name a data field over pivot field `field_index` with `aggregation` would get from a `NULL` `spec->name`, without changing anything.",
         "family": "pivots",
         "ledger": "pivot_data_field_default_name.get"
       },
@@ -13968,7 +13975,7 @@
           {
             "name": "comment?",
             "type": "string | null",
-            "summary": "The Name Manager note; omitted or `null` means no comment."
+            "summary": "The Name Manager note; omitted, `null` or an empty string means no comment (api-conventions §5 rule 30)."
           },
           {
             "name": "hidden?",
@@ -18213,12 +18220,12 @@
           {
             "name": "text",
             "type": "string",
-            "summary": "The comment's text."
+            "summary": "The comment's text; an empty string writes a note with no text (api-conventions §5 rule 30)."
           },
           {
             "name": "author?",
             "type": "string | null",
-            "summary": "The comment's author; omitted or `null` means none."
+            "summary": "The comment's author; omitted, `null` or an empty string means none."
           }
         ],
         "ledger": "record.comment_input"
@@ -18353,12 +18360,12 @@
           {
             "name": "personId",
             "type": "string",
-            "summary": "The id of the mentioned person."
+            "summary": "The id of the mentioned person; an empty string fails with `StatusCode.InvalidArgument` (api-conventions §5 rule 30)."
           },
           {
             "name": "mentionId?",
             "type": "string",
-            "summary": "The mention's own id, a brace-wrapped GUID; omitted, one is generated (deterministic under a pinned clock)."
+            "summary": "The mention's own id, a brace-wrapped GUID; omitted, one is generated (deterministic under a pinned clock), and an empty string fails with `StatusCode.InvalidArgument`."
           },
           {
             "name": "start",
@@ -18415,7 +18422,7 @@
           {
             "name": "id?",
             "type": "string",
-            "summary": "The id; omitted generates a brace-wrapped GUID (deterministic under a pinned clock)."
+            "summary": "The id; omitted generates a brace-wrapped GUID (deterministic under a pinned clock), and an empty string fails with `StatusCode.InvalidArgument` (api-conventions §5 rule 30)."
           },
           {
             "name": "displayName",
@@ -18425,12 +18432,12 @@
           {
             "name": "userId?",
             "type": "string | null",
-            "summary": "The user id; omitted or `null` means none."
+            "summary": "The user id; omitted, `null` or an empty string means none."
           },
           {
             "name": "providerId?",
             "type": "string | null",
-            "summary": "The identity provider id; omitted or `null` means none."
+            "summary": "The identity provider id; omitted or `null` means none, and an empty string fails with `StatusCode.InvalidArgument`."
           }
         ],
         "ledger": "record.person_input"
@@ -18497,7 +18504,7 @@
           {
             "name": "id?",
             "type": "string",
-            "summary": "The comment's id, a brace-wrapped GUID; omitted, one is generated."
+            "summary": "The comment's id, a brace-wrapped GUID; omitted, one is generated, and an empty string fails with `StatusCode.InvalidArgument` (api-conventions §5 rule 30)."
           },
           {
             "name": "text",
@@ -19084,7 +19091,7 @@
           {
             "name": "customList?",
             "type": "string | null",
-            "summary": "The custom sort list, as comma-separated items; omitted or `null` means none."
+            "summary": "The custom sort list, as comma-separated items; omitted, `null` or an empty string means none."
           },
           {
             "name": "dxfIndex?",
@@ -19588,32 +19595,32 @@
           {
             "name": "formula1?",
             "type": "string | null",
-            "summary": "The first formula or value of the rule; the leading `=` is optional; omitted or `null` is none."
+            "summary": "The first formula or value of the rule; the leading `=` is optional; omitted or `null` is none, and an empty string fails with `StatusCode.InvalidArgument` (api-conventions §5 rule 30)."
           },
           {
             "name": "formula2?",
             "type": "string | null",
-            "summary": "The second formula or value of the rule (the upper bound of a between rule); the leading `=` is optional; omitted or `null` is none."
+            "summary": "The second formula or value of the rule (the upper bound of a between rule); the leading `=` is optional; omitted or `null` is none, and an empty string fails with `StatusCode.InvalidArgument`."
           },
           {
             "name": "errorTitle?",
             "type": "string | null",
-            "summary": "The title of the error alert; omitted or `null` is none."
+            "summary": "The title of the error alert; omitted, `null` or an empty string is none."
           },
           {
             "name": "errorMessage?",
             "type": "string | null",
-            "summary": "The text of the error alert; omitted or `null` is none."
+            "summary": "The text of the error alert; omitted, `null` or an empty string is none."
           },
           {
             "name": "promptTitle?",
             "type": "string | null",
-            "summary": "The title of the input prompt; omitted or `null` is none."
+            "summary": "The title of the input prompt; omitted, `null` or an empty string is none."
           },
           {
             "name": "promptMessage?",
             "type": "string | null",
-            "summary": "The text of the input prompt; omitted or `null` is none."
+            "summary": "The text of the input prompt; omitted, `null` or an empty string is none."
           }
         ],
         "ledger": "record.data_validation_input"
@@ -19669,32 +19676,32 @@
           {
             "name": "formula1?",
             "type": "string | null",
-            "summary": "The first formula or value of the rule; the leading `=` is optional; omitted or `null` is none."
+            "summary": "The first formula or value of the rule; the leading `=` is optional; omitted or `null` is none, and an empty string fails with `StatusCode.InvalidArgument` (api-conventions §5 rule 30)."
           },
           {
             "name": "formula2?",
             "type": "string | null",
-            "summary": "The second formula or value of the rule (the upper bound of a between rule); the leading `=` is optional; omitted or `null` is none."
+            "summary": "The second formula or value of the rule (the upper bound of a between rule); the leading `=` is optional; omitted or `null` is none, and an empty string fails with `StatusCode.InvalidArgument`."
           },
           {
             "name": "errorTitle?",
             "type": "string | null",
-            "summary": "The title of the error alert; omitted or `null` is none."
+            "summary": "The title of the error alert; omitted, `null` or an empty string is none."
           },
           {
             "name": "errorMessage?",
             "type": "string | null",
-            "summary": "The text of the error alert; omitted or `null` is none."
+            "summary": "The text of the error alert; omitted, `null` or an empty string is none."
           },
           {
             "name": "promptTitle?",
             "type": "string | null",
-            "summary": "The title of the input prompt; omitted or `null` is none."
+            "summary": "The title of the input prompt; omitted, `null` or an empty string is none."
           },
           {
             "name": "promptMessage?",
             "type": "string | null",
-            "summary": "The text of the input prompt; omitted or `null` is none."
+            "summary": "The text of the input prompt; omitted, `null` or an empty string is none."
           }
         ],
         "ledger": "record.data_validation_patch"
@@ -20726,7 +20733,7 @@
           {
             "name": "formula1?",
             "type": "string",
-            "summary": "The stored test formula Excel writes beside the rule; omitted or `null` derives it."
+            "summary": "The stored test formula Excel writes beside the rule; omitted or `null` derives it, an empty string fails with `StatusCode.InvalidArgument` (api-conventions §5 rule 30)."
           }
         ],
         "ledger": "record.cf_text_rule_input"
@@ -21437,7 +21444,7 @@
           {
             "name": "altText?",
             "type": "string | null",
-            "summary": "The picture's alt text; omitted or `null` means none, `''` is `StatusCode.InvalidArgument`."
+            "summary": "The picture's alt text; omitted, `null` and `''` all mean none (api-conventions §5 rule 30)."
           }
         ],
         "ledger": "record.cell_picture_input"
@@ -21710,7 +21717,7 @@
           {
             "name": "description?",
             "type": "string | null",
-            "summary": "The new alternative text; clearing it, or an empty string, removes the description."
+            "summary": "The new alternative text; `null` and `''` both remove the description (api-conventions §5 rule 30)."
           },
           {
             "name": "hidden?",
@@ -21736,12 +21743,12 @@
           {
             "name": "name?",
             "type": "string",
-            "summary": "The object's name; empty or omitted takes the kind's default (`Picture <id>` for a picture; a chart or shape has its own)."
+            "summary": "The object's name; omitted takes the kind's default (`Picture <id>` for a picture; a chart or shape has its own) and `''` is `StatusCode.InvalidArgument` (api-conventions §5 rule 30)."
           },
           {
             "name": "description?",
             "type": "string",
-            "summary": "The object's alternative text; empty or omitted means none."
+            "summary": "The object's alternative text; omitted and `''` both mean none (api-conventions §5 rule 30)."
           },
           {
             "name": "hidden?",
@@ -21897,12 +21904,12 @@
           {
             "name": "presetGeometry?",
             "type": "string",
-            "summary": "Name of the preset geometry; defaults to rect, and a line or connector geometry makes a connector."
+            "summary": "Name of the preset geometry; omitted is rect, `''` is `StatusCode.InvalidArgument` (api-conventions §5 rule 30), and a line or connector geometry makes a connector."
           },
           {
             "name": "text?",
             "type": "string",
-            "summary": "The shape's text, paragraphs joined with a newline; a connector holds none."
+            "summary": "The shape's text, paragraphs joined with a newline; omitted and `''` both mean none (api-conventions §5 rule 30), and a connector holds none."
           },
           {
             "name": "textBox?",
@@ -22053,7 +22060,7 @@
           {
             "name": "caption?",
             "type": "string",
-            "summary": "The caption shown in the slicer header; the column name when omitted."
+            "summary": "The caption shown in the slicer header; the column name when omitted or `''` (api-conventions §5 rule 30)."
           },
           {
             "name": "styleName?",
@@ -22534,7 +22541,7 @@
           {
             "name": "dateAxisRange?",
             "type": "SheetRect | string | null",
-            "summary": "The group's date range, as a range record or sheet-qualified A1 text; `null` for none."
+            "summary": "The group's date range, as a range record or sheet-qualified A1 text; `null` for none, `''` is `StatusCode.InvalidArgument` (api-conventions §5 rule 30)."
           },
           {
             "name": "lineWidthPt?",
@@ -22680,7 +22687,7 @@
           {
             "name": "dateAxisRange?",
             "type": "SheetRect | string | null",
-            "summary": "The group's date range, as a range record or sheet-qualified A1 text; `null` for none."
+            "summary": "The group's date range, as a range record or sheet-qualified A1 text; `null` for none, `''` is `StatusCode.InvalidArgument` (api-conventions §5 rule 30)."
           },
           {
             "name": "lineWidthPt?",
@@ -23302,7 +23309,7 @@
         "name": "ChartDataSourceInput",
         "kind": "type",
         "signature": "type ChartDataSourceInput = ChartDataSource | string",
-        "summary": "A series input as text, or the `ChartDataSource` record a series reads back (a `ChartSourceKind.Ref` source sets its `formula`, a `None` source an empty reference, a `Literal` source writes its points).",
+        "summary": "A series input as text, or the `ChartDataSource` record a series reads back (a `ChartSourceKind.Ref` source sets its `formula`, a `None` source is `null`, a `Literal` source writes its points).",
         "family": "charts",
         "anchor": "type-chartdatasourceinput",
         "ledger": "type.chart_data_source_input"
@@ -24658,19 +24665,19 @@
         "name": "ChartSeriesPatch",
         "kind": "type",
         "signature": "type ChartSeriesPatch = Patch<{ … }, 'name' | 'categories' | 'x' | 'fill' | 'line' | 'marker' | 'labels'>",
-        "summary": "An empty string for `name`, `categories` or `x` removes the reference; one for `values`, `y` or `size` is rejected.",
+        "summary": "An empty string is rejected for every input (api-conventions §5 rule 30); `null` removes the reference of `name`, `categories` or `x`.",
         "family": "charts",
         "anchor": "type-chartseriespatch",
         "fields": [
           {
             "name": "name?",
             "type": "ChartDataSourceInput | null",
-            "summary": "The series name input, a reference or a data source; an empty reference or `null` removes it."
+            "summary": "The series name input, a reference or a data source; `null` removes it."
           },
           {
             "name": "categories?",
             "type": "ChartDataSourceInput | null",
-            "summary": "The category labels input, a reference or a data source; an empty reference or `null` removes it."
+            "summary": "The category labels input, a reference or a data source; `null` removes it."
           },
           {
             "name": "values?",
@@ -24680,7 +24687,7 @@
           {
             "name": "x?",
             "type": "ChartDataSourceInput | null",
-            "summary": "The x values input, a reference or a data source; an empty reference or `null` removes it."
+            "summary": "The x values input, a reference or a data source; `null` removes it."
           },
           {
             "name": "y?",
@@ -26311,7 +26318,7 @@
           {
             "name": "numberFormat?",
             "type": "string | null",
-            "summary": "The number format code of the data field's values; `null` or empty for none."
+            "summary": "The number format code of the data field's values; `null` and `\"\"` both mean none, since Excel stores no empty format code (api-conventions §5 rule 30)."
           },
           {
             "name": "showAs?",
@@ -27076,7 +27083,7 @@
           {
             "name": "caption",
             "type": "string | null",
-            "summary": "The caption shown instead of the item's value; `null` when it has none."
+            "summary": "The caption shown instead of the item's value; `null` when it has none, `\"\"` for an item renamed to an empty label."
           },
           {
             "name": "showDetail",
@@ -27102,7 +27109,7 @@
           {
             "name": "caption?",
             "type": "string | null",
-            "summary": "The caption shown instead of the item's value; `null` when it has none."
+            "summary": "The caption shown instead of the item's value; `null` when it has none, `\"\"` for an item renamed to an empty label."
           },
           {
             "name": "showDetail?",
@@ -30239,12 +30246,12 @@
           {
             "name": "name",
             "type": "str",
-            "summary": "The new table's name; it must not be one another table already uses, nor be or start with a reference in the profile locale's R1C1 letters (de `Z1S1`)."
+            "summary": "The new table's name; it must not be one another table already uses, nor be or start with a reference in the profile locale's R1C1 letters (de `Z1S1`), and an empty string is rejected."
           },
           {
             "name": "columns",
             "type": "Optional[Sequence[str]] = None",
-            "summary": "One name per column of the range; each non-empty header cell must already hold its name and an empty one receives it. When omitted the names come from the header cells, an empty one named as Excel does (`Column1`, ...). Blank and repeated names are numbered as `Sheet.add_table` describes."
+            "summary": "One name per column of the range; each non-empty header cell must already hold its name and an empty one receives it. An empty string as a name is rejected (api-conventions §5 rule 30). When omitted the names come from the header cells, an empty one named as Excel does (`Column1`, ...). Blank and repeated names are numbered as `Sheet.add_table` describes."
           },
           {
             "name": "style_name",
@@ -32897,7 +32904,7 @@
           {
             "name": "name",
             "type": "Optional[str]",
-            "summary": "The typeface name; omitted keeps it, `None` resets it to the Normal style's font name. A different name with `scheme` omitted also sets `scheme` to `FontScheme.NONE`, as Excel unlinks a font from the theme when its name changes: a theme-linked font is drawn with the theme's face whatever name it stores."
+            "summary": "The typeface name; omitted keeps it, `None` resets it to the Normal style's font name. A stated name, even the current one, with `scheme` omitted also sets `scheme` to `FontScheme.NONE`, as Excel unlinks a font from the theme when its name is stated: a theme-linked font is drawn with the theme's face whatever name it stores. A different name resets `family` and `charset` to the values Excel uses for the new face (the Normal font's when the face is the Normal font's); a same-face rename keeps them."
           },
           {
             "name": "size_pt",
@@ -32952,12 +32959,12 @@
           {
             "name": "family",
             "type": "Optional[FontFamily]",
-            "summary": "The font-family class; omitted keeps it, `None` removes the `<family>` element."
+            "summary": "The font-family class; omitted keeps it, `None` removes the `<family>` element. A different `name` resets it; state it to keep a value."
           },
           {
             "name": "charset",
             "type": "Optional[int]",
-            "summary": "The charset codepage id; omitted keeps it, `None` removes the `<charset>` element. A name change keeps it: Excel derives it from the new face, so a caller that knows the face's charset states it."
+            "summary": "The charset codepage id; omitted keeps it, `None` removes the `<charset>` element. A different `name` resets it; state it to keep a value."
           },
           {
             "name": "scheme",
@@ -33588,7 +33595,7 @@
           {
             "name": "author",
             "type": "Optional[str] = None",
-            "summary": "The comment's author; omitted or `None` means none."
+            "summary": "The comment's author; omitted, `None` or an empty string means none. An empty `text` writes a note with no text (api-conventions §5 rule 30); `Sheet.set_comment(..., None)` removes the note."
           }
         ],
         "ledger": "record.comment_input"
@@ -33748,7 +33755,7 @@
           {
             "name": "mention_id",
             "type": "Optional[str] = None",
-            "summary": "The mention's own id, a brace-wrapped GUID; omitted, one is generated."
+            "summary": "The mention's own id, a brace-wrapped GUID; omitted, one is generated, and an empty string is rejected."
           }
         ],
         "ledger": "record.mention_input"
@@ -33800,17 +33807,17 @@
           {
             "name": "id",
             "type": "Optional[str] = None",
-            "summary": "The id; omitted generates a brace-wrapped GUID."
+            "summary": "The id; omitted generates a brace-wrapped GUID, and an empty string is rejected."
           },
           {
             "name": "user_id",
             "type": "Optional[str] = None",
-            "summary": "The user id; omitted or `None` means none."
+            "summary": "The user id; omitted, `None` or an empty string means none."
           },
           {
             "name": "provider_id",
             "type": "Optional[str] = None",
-            "summary": "The identity provider id; omitted or `None` means none."
+            "summary": "The identity provider id; omitted or `None` means none, and an empty string is rejected."
           }
         ],
         "ledger": "record.person_input"
@@ -33887,7 +33894,7 @@
           {
             "name": "id",
             "type": "Optional[str] = None",
-            "summary": "The comment's id, a brace-wrapped GUID; omitted, one is generated."
+            "summary": "The comment's id, a brace-wrapped GUID; omitted, one is generated, and an empty string is rejected."
           },
           {
             "name": "cell",
@@ -34204,7 +34211,7 @@
           {
             "name": "custom_list",
             "type": "Optional[str] = None",
-            "summary": "The custom sort list, as comma-separated items; `None` when the condition uses none."
+            "summary": "The custom sort list, as comma-separated items; `None` or an empty string when the condition uses none."
           },
           {
             "name": "dxf_index",
@@ -34671,13 +34678,13 @@
           },
           {
             "name": "formula1",
-            "type": "str = \"\"",
-            "summary": "The first formula or value of the rule; the leading `=` is optional and an empty string is none."
+            "type": "Optional[str] = None",
+            "summary": "The first formula or value of the rule; the leading `=` is optional, `None` is none and `\"\"` is refused."
           },
           {
             "name": "formula2",
-            "type": "str = \"\"",
-            "summary": "The second formula or value of the rule (the upper bound of a between rule); the leading `=` is optional and an empty string is none."
+            "type": "Optional[str] = None",
+            "summary": "The second formula or value of the rule (the upper bound of a between rule); the leading `=` is optional, `None` is none and `\"\"` is refused."
           },
           {
             "name": "error_title",
@@ -34837,8 +34844,8 @@
           },
           {
             "name": "id",
-            "type": "str = \"\"",
-            "summary": "A GUID in braces, hex digits in either case; omitted, empty or already used on the sheet, the engine generates an upper-case one, and anything else is invalid."
+            "type": "Optional[str] = None",
+            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -34919,8 +34926,8 @@
           },
           {
             "name": "id",
-            "type": "str = \"\"",
-            "summary": "A GUID in braces, hex digits in either case; omitted, empty or already used on the sheet, the engine generates an upper-case one, and anything else is invalid."
+            "type": "Optional[str] = None",
+            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -34935,12 +34942,12 @@
           {
             "name": "formula1",
             "type": "str",
-            "summary": "The value or formula the cell is compared with; a leading `=` is optional."
+            "summary": "The value or formula the cell is compared with; a leading `=` is optional. An empty string is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "formula2",
             "type": "Optional[str] = None",
-            "summary": "The upper bound for the between and not-between operators; a leading `=` is optional. Omitted for other operators."
+            "summary": "The upper bound for the between and not-between operators; a leading `=` is optional. Omitted for other operators; an empty string is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "type",
@@ -35017,8 +35024,8 @@
           },
           {
             "name": "id",
-            "type": "str = \"\"",
-            "summary": "A GUID in braces, hex digits in either case; omitted, empty or already used on the sheet, the engine generates an upper-case one, and anything else is invalid."
+            "type": "Optional[str] = None",
+            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "color_scale",
@@ -35256,8 +35263,8 @@
           },
           {
             "name": "id",
-            "type": "str = \"\"",
-            "summary": "A GUID in braces, hex digits in either case; omitted, empty or already used on the sheet, the engine generates an upper-case one, and anything else is invalid."
+            "type": "Optional[str] = None",
+            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "data_bar",
@@ -35297,8 +35304,8 @@
           },
           {
             "name": "id",
-            "type": "str = \"\"",
-            "summary": "A GUID in braces, hex digits in either case; omitted, empty or already used on the sheet, the engine generates an upper-case one, and anything else is invalid."
+            "type": "Optional[str] = None",
+            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -35308,7 +35315,7 @@
           {
             "name": "formula1",
             "type": "str",
-            "summary": "The formula that decides whether the cell is formatted; a leading `=` is optional."
+            "summary": "The formula that decides whether the cell is formatted; a leading `=` is optional. An empty string is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "type",
@@ -35456,8 +35463,8 @@
           },
           {
             "name": "id",
-            "type": "str = \"\"",
-            "summary": "A GUID in braces, hex digits in either case; omitted, empty or already used on the sheet, the engine generates an upper-case one, and anything else is invalid."
+            "type": "Optional[str] = None",
+            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "icon_set",
@@ -35632,8 +35639,8 @@
           },
           {
             "name": "id",
-            "type": "str = \"\"",
-            "summary": "A GUID in braces, hex digits in either case; omitted, empty or already used on the sheet, the engine generates an upper-case one, and anything else is invalid."
+            "type": "Optional[str] = None",
+            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -35779,8 +35786,8 @@
           },
           {
             "name": "id",
-            "type": "str = \"\"",
-            "summary": "A GUID in braces, hex digits in either case; omitted, empty or already used on the sheet, the engine generates an upper-case one, and anything else is invalid."
+            "type": "Optional[str] = None",
+            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -35795,12 +35802,12 @@
           {
             "name": "text",
             "type": "str",
-            "summary": "The text the cell is tested against."
+            "summary": "The text the cell is tested against. An empty string is a value, as Excel stores it: it is kept and read back as `\"\"`, and the rule matches every cell that is not an error (api-conventions §5 rule 30)."
           },
           {
             "name": "formula1",
             "type": "Optional[str] = None",
-            "summary": "The stored test formula Excel writes beside the rule; omitted or `None` derives it."
+            "summary": "The stored test formula Excel writes beside the rule; omitted or `None` derives it, an empty string is `InvalidArgumentError` (api-conventions §5 rule 30)."
           }
         ],
         "ledger": "record.cf_text_rule_input"
@@ -35830,8 +35837,8 @@
           },
           {
             "name": "id",
-            "type": "str = \"\"",
-            "summary": "A GUID in braces, hex digits in either case; omitted, empty or already used on the sheet, the engine generates an upper-case one, and anything else is invalid."
+            "type": "Optional[str] = None",
+            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -35881,8 +35888,8 @@
           },
           {
             "name": "id",
-            "type": "str = \"\"",
-            "summary": "A GUID in braces, hex digits in either case; omitted, empty or already used on the sheet, the engine generates an upper-case one, and anything else is invalid."
+            "type": "Optional[str] = None",
+            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -35928,7 +35935,7 @@
           {
             "name": "value",
             "type": "Optional[str] = None",
-            "summary": "The number, percentage or formula the `type` reads, with a leading `=` on a formula; `None` for a type that reads none (minimum, maximum)."
+            "summary": "The number, percentage or formula the `type` reads, with a leading `=` on a formula; `None` for a type that reads none (minimum, maximum). An empty string is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "gte",
@@ -36334,7 +36341,7 @@
           {
             "name": "alt_text",
             "type": "Optional[str] = None",
-            "summary": "The picture's alt text; omitted or `None` means none, `\"\"` is an `InvalidArgumentError`."
+            "summary": "The picture's alt text; omitted, `None` and `\"\"` all mean none (api-conventions §5 rule 30)."
           }
         ],
         "ledger": "record.cell_picture_input"
@@ -36530,13 +36537,13 @@
         "fields": [
           {
             "name": "name",
-            "type": "str = \"\"",
-            "summary": "The object's name; empty or omitted takes the kind's default."
+            "type": "Optional[str] = None",
+            "summary": "The object's name; omitted takes the kind's default and `\"\"` is an `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "description",
             "type": "str = \"\"",
-            "summary": "The object's alternative text; empty or omitted means none."
+            "summary": "The object's alternative text; `\"\"` and omitted both mean none (api-conventions §5 rule 30)."
           },
           {
             "name": "hidden",
@@ -36676,12 +36683,12 @@
           {
             "name": "preset_geometry",
             "type": "Optional[str] = None",
-            "summary": "Name of the preset geometry; defaults to rect, and a line or connector geometry makes a connector."
+            "summary": "Name of the preset geometry; `None` is rect, `\"\"` is an `InvalidArgumentError` (api-conventions §5 rule 30), and a line or connector geometry makes a connector."
           },
           {
             "name": "text",
             "type": "Optional[str] = None",
-            "summary": "The shape's text, paragraphs joined with a newline; a connector holds none."
+            "summary": "The shape's text, paragraphs joined with a newline; `None` and `\"\"` both mean none (api-conventions §5 rule 30), and a connector holds none."
           },
           {
             "name": "text_box",
@@ -36791,7 +36798,7 @@
           {
             "name": "caption",
             "type": "Optional[str] = None",
-            "summary": "The caption shown in the slicer header; the column name when omitted."
+            "summary": "The caption shown in the slicer header; the column name when omitted or `\"\"` (api-conventions §5 rule 30)."
           },
           {
             "name": "style_name",
@@ -36912,7 +36919,7 @@
           {
             "name": "source",
             "type": "Optional[SheetRect]",
-            "summary": "The data range the sparkline plots; `None` when the stored range text does not parse, in which case that text is kept so the sparkline is written back unchanged."
+            "summary": "The data range the sparkline plots; `None` when the source was deleted or the stored range text does not parse, in which case that text is kept so the sparkline is written back unchanged."
           },
           {
             "name": "location",
@@ -37076,7 +37083,7 @@
           {
             "name": "date_axis_range",
             "type": "Optional[SheetRect] = None",
-            "summary": "The group's date range; `None` when absent or when its stored text does not parse."
+            "summary": "The group's date range; `None` when absent or when its stored text does not parse. `\"\"` is an `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "line_width_pt",
@@ -37271,7 +37278,7 @@
           {
             "name": "source",
             "type": "Union[SheetRect, str, None]",
-            "summary": "The data range, as a range record or sheet-qualified A1 text; unqualified text resolves on the receiving sheet."
+            "summary": "The data range, as a range record or sheet-qualified A1 text; unqualified text resolves on the receiving sheet. `None` stores a sparkline whose source was deleted and `\"\"` is an `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "location",
@@ -39160,12 +39167,12 @@
           {
             "name": "name",
             "type": "Union[ChartDataSource, str, None]",
-            "summary": "The series name input, a reference or a data source; an empty reference or `None` removes it. Omitted keeps it."
+            "summary": "The series name input, a reference or a data source; `None` removes it and an empty reference is rejected (api-conventions §5 rule 30). Omitted keeps it."
           },
           {
             "name": "categories",
             "type": "Union[ChartDataSource, str, None]",
-            "summary": "The category labels input, a reference or a data source; an empty reference or `None` removes it. Omitted keeps it."
+            "summary": "The category labels input, a reference or a data source; `None` removes it and an empty reference is rejected. Omitted keeps it."
           },
           {
             "name": "values",
@@ -39175,7 +39182,7 @@
           {
             "name": "x",
             "type": "Union[ChartDataSource, str, None]",
-            "summary": "The x values input, a reference or a data source; an empty reference or `None` removes it. Omitted keeps it."
+            "summary": "The x values input, a reference or a data source; `None` removes it and an empty reference is rejected. Omitted keeps it."
           },
           {
             "name": "y",
@@ -40418,7 +40425,7 @@
           {
             "name": "name",
             "type": "Optional[str] = None",
-            "summary": "The display name of the data field, the key GETPIVOTDATA looks it up by. When `None` or empty the engine names it from the workbook profile's pivot wording, such as `Sum of Sales` (en-US) or `合計 / Sales` (ja-JP), numbered 2, 3, ... while the name repeats another data field's or a field's display name; that needs `field_index` to be in range."
+            "summary": "The display name of the data field, the key GETPIVOTDATA looks it up by. `\"\"` is an empty caption, as Excel stores it (api-conventions §5 rule 30). When `None` the engine names it from the workbook profile's pivot wording, such as `Sum of Sales` (en-US) or `合計 / Sales` (ja-JP), numbered 2, 3, ... while the name repeats another data field's or a field's display name; that needs `field_index` to be in range."
           },
           {
             "name": "aggregation",
@@ -40428,7 +40435,7 @@
           {
             "name": "number_format",
             "type": "Optional[str] = None",
-            "summary": "The number format code of the data field's values; `None` or empty for none."
+            "summary": "The number format code of the data field's values; `None` and `\"\"` both mean none, since Excel stores no empty format code (api-conventions §5 rule 30)."
           },
           {
             "name": "show_as",
@@ -41104,7 +41111,7 @@
           {
             "name": "caption",
             "type": "Optional[str] = None",
-            "summary": "The caption shown instead of the item's value; `None` when it has none."
+            "summary": "The caption shown instead of the item's value; `None` when it has none, `\"\"` for an item renamed to an empty label."
           },
           {
             "name": "show_detail",
@@ -41616,7 +41623,7 @@
           {
             "name": "name",
             "type": "Optional[str] = None",
-            "summary": "The defined name or table the source reads; omitted leaves the attribute off."
+            "summary": "The defined name or table the source reads; omitted leaves the attribute off. `\"\"` is an `InvalidArgumentError` (api-conventions §5 rule 30)."
           }
         ],
         "ledger": "record.pivot_worksheet_source_input"
@@ -43867,7 +43874,7 @@
           {
             "name": "comment",
             "type": "const char*",
-            "summary": "The Name Manager note; `NULL` or empty on input means none, and a read returns `NULL` when there is none."
+            "summary": "The Name Manager note; `NULL` or empty on input means none (api-conventions.md §5 rule 30), and a read returns `NULL` when there is none."
           },
           {
             "name": "hidden",
@@ -44117,12 +44124,12 @@
           {
             "name": "name",
             "type": "const char*",
-            "summary": "The new table's name; it must not be one another table already uses."
+            "summary": "The new table's name; it must not be one another table already uses, and an empty string is invalid."
           },
           {
             "name": "column_names",
             "type": "const char* const*",
-            "summary": "One name per column of the range, as for `columns`; `NULL` takes the names from the header cells of the sheet."
+            "summary": "One name per column of the range, as for `columns`; `NULL` takes the names from the header cells of the sheet, and so does a `NULL` entry."
           },
           {
             "name": "column_count",
@@ -44762,6 +44769,37 @@
           }
         ],
         "ledger": "record.spill_info"
+      },
+      {
+        "name": "fm_cell_protection_patch_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_cell_protection_patch_t",
+        "summary": "Partial update of the cell protection (`fm_cell_format_patch_t::protection`), with the protection fields of `fm_cell_xf_t`.",
+        "family": "view",
+        "anchor": "type-fm_cell_protection_patch_t",
+        "fields": [
+          {
+            "name": "locked_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `locked`."
+          },
+          {
+            "name": "locked",
+            "type": "int32_t",
+            "summary": "Non-zero locks the cell once the sheet is protected."
+          },
+          {
+            "name": "hidden_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `hidden`."
+          },
+          {
+            "name": "hidden",
+            "type": "int32_t",
+            "summary": "Non-zero hides the formula once the sheet is protected."
+          }
+        ],
+        "ledger": "record.cell_protection_patch"
       },
       {
         "name": "fm_protected_range_patch_t",
@@ -46075,6 +46113,194 @@
         "ledger": "enum.display_status"
       },
       {
+        "name": "fm_alignment_patch_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_alignment_patch_t",
+        "summary": "Partial update of the alignment (`fm_cell_format_patch_t::alignment`), with the alignment fields of `fm_cell_xf_t`.",
+        "family": "styles",
+        "anchor": "type-fm_alignment_patch_t",
+        "fields": [
+          {
+            "name": "horizontal_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `horizontal`."
+          },
+          {
+            "name": "horizontal",
+            "type": "int32_t",
+            "summary": "The horizontal alignment to set, an `fm_horizontal_align_t`."
+          },
+          {
+            "name": "vertical_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `vertical`."
+          },
+          {
+            "name": "vertical",
+            "type": "int32_t",
+            "summary": "The vertical alignment to set, an `fm_vertical_align_t`."
+          },
+          {
+            "name": "wrap_text_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `wrap_text`."
+          },
+          {
+            "name": "wrap_text",
+            "type": "int32_t",
+            "summary": "Non-zero wraps text within the cell."
+          },
+          {
+            "name": "shrink_to_fit_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `shrink_to_fit`."
+          },
+          {
+            "name": "shrink_to_fit",
+            "type": "int32_t",
+            "summary": "Non-zero shrinks text to fit the cell width."
+          },
+          {
+            "name": "indent_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `indent`."
+          },
+          {
+            "name": "indent",
+            "type": "uint32_t",
+            "summary": "The indent level to set, 0 to 255."
+          },
+          {
+            "name": "text_rotation_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `text_rotation`."
+          },
+          {
+            "name": "text_rotation",
+            "type": "uint32_t",
+            "summary": "The text rotation in degrees to set, 0 to 180, or 255 for vertical text."
+          },
+          {
+            "name": "reading_order_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `reading_order`."
+          },
+          {
+            "name": "reading_order",
+            "type": "int32_t",
+            "summary": "The reading order to set, an `fm_reading_order_t`."
+          },
+          {
+            "name": "justify_last_line_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `justify_last_line`."
+          },
+          {
+            "name": "justify_last_line",
+            "type": "int32_t",
+            "summary": "Non-zero justifies the last line."
+          },
+          {
+            "name": "relative_indent_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `relative_indent`."
+          },
+          {
+            "name": "relative_indent",
+            "type": "int32_t",
+            "summary": "The signed indent relative to the parent style to set."
+          }
+        ],
+        "ledger": "record.alignment_patch"
+      },
+      {
+        "name": "fm_border_patch_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_border_patch_t",
+        "summary": "Partial update of a border (`fm_cell_format_patch_t::border`), with the fields of `fm_border_t`.",
+        "family": "styles",
+        "anchor": "type-fm_border_patch_t",
+        "fields": [
+          {
+            "name": "left",
+            "type": "fm_border_side_patch_t",
+            "summary": "The update of the left side."
+          },
+          {
+            "name": "right",
+            "type": "fm_border_side_patch_t",
+            "summary": "The update of the right side."
+          },
+          {
+            "name": "top",
+            "type": "fm_border_side_patch_t",
+            "summary": "The update of the top side."
+          },
+          {
+            "name": "bottom",
+            "type": "fm_border_side_patch_t",
+            "summary": "The update of the bottom side."
+          },
+          {
+            "name": "diagonal",
+            "type": "fm_border_side_patch_t",
+            "summary": "The update of the diagonal line."
+          },
+          {
+            "name": "diagonal_up_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `diagonal_up`."
+          },
+          {
+            "name": "diagonal_up",
+            "type": "int32_t",
+            "summary": "Non-zero draws the diagonal from bottom left to top right."
+          },
+          {
+            "name": "diagonal_down_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `diagonal_down`."
+          },
+          {
+            "name": "diagonal_down",
+            "type": "int32_t",
+            "summary": "Non-zero draws the diagonal from top left to bottom right."
+          }
+        ],
+        "ledger": "record.border_patch"
+      },
+      {
+        "name": "fm_border_side_patch_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_border_side_patch_t",
+        "summary": "Partial update of one border side (`fm_border_patch_t`), with the fields of `fm_border_side_t`.",
+        "family": "styles",
+        "anchor": "type-fm_border_side_patch_t",
+        "fields": [
+          {
+            "name": "style_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `style`."
+          },
+          {
+            "name": "style",
+            "type": "int32_t",
+            "summary": "The line style to set, an `fm_border_style_t`."
+          },
+          {
+            "name": "color_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `color`."
+          },
+          {
+            "name": "color",
+            "type": "fm_color_t",
+            "summary": "The side's colour to set."
+          }
+        ],
+        "ledger": "record.border_side_patch"
+      },
+      {
         "name": "fm_border_side_t",
         "kind": "struct",
         "signature": "typedef struct { … } fm_border_side_t",
@@ -46207,6 +46433,57 @@
           }
         ],
         "ledger": "record.border_record"
+      },
+      {
+        "name": "fm_cell_format_patch_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_cell_format_patch_t",
+        "summary": "Partial update of a cell format (`fm_sheet_update_cell_format`), following the header's patch rules (Patches, above).",
+        "family": "styles",
+        "anchor": "type-fm_cell_format_patch_t",
+        "fields": [
+          {
+            "name": "struct_size",
+            "type": "uint32_t",
+            "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
+          },
+          {
+            "name": "number_format_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `number_format`; it cannot be cleared."
+          },
+          {
+            "name": "number_format",
+            "type": "const char*",
+            "summary": "The number-format code to set, UTF-8 (`\"General\"` selects the General format); `NULL` or `\"\"` with `SET` is `FM_STATUS_INVALID_ARGUMENT` (2)."
+          },
+          {
+            "name": "font",
+            "type": "fm_font_patch_t",
+            "summary": "The update of the font."
+          },
+          {
+            "name": "fill",
+            "type": "fm_fill_patch_t",
+            "summary": "The update of the fill."
+          },
+          {
+            "name": "border",
+            "type": "fm_border_patch_t",
+            "summary": "The update of the border."
+          },
+          {
+            "name": "alignment",
+            "type": "fm_alignment_patch_t",
+            "summary": "The update of the alignment."
+          },
+          {
+            "name": "protection",
+            "type": "fm_cell_protection_patch_t",
+            "summary": "The update of the cell protection."
+          }
+        ],
+        "ledger": "record.cell_format_patch"
       },
       {
         "name": "fm_cell_style_t",
@@ -46476,7 +46753,7 @@
           {
             "name": "number_format",
             "type": "const char*",
-            "summary": "The number format code as UTF-8; NULL when the format sets none."
+            "summary": "The number format code as UTF-8; NULL when the format sets none, and an empty string on input is the same state (api-conventions.md §5 rule 30)."
           },
           {
             "name": "alignment_xml",
@@ -46613,6 +46890,57 @@
           }
         ],
         "ledger": "enum.effective_style_source"
+      },
+      {
+        "name": "fm_fill_patch_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_fill_patch_t",
+        "summary": "Partial update of a fill (`fm_cell_format_patch_t::fill`), with the fields of `fm_fill_t`.",
+        "family": "styles",
+        "anchor": "type-fm_fill_patch_t",
+        "fields": [
+          {
+            "name": "pattern_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `pattern`; it cannot be cleared."
+          },
+          {
+            "name": "pattern",
+            "type": "int32_t",
+            "summary": "The pattern to set, an `fm_fill_pattern_t`."
+          },
+          {
+            "name": "foreground_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `foreground`; it cannot be cleared."
+          },
+          {
+            "name": "foreground",
+            "type": "fm_color_t",
+            "summary": "The pattern's foreground colour to set."
+          },
+          {
+            "name": "background_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `background`; it cannot be cleared."
+          },
+          {
+            "name": "background",
+            "type": "fm_color_t",
+            "summary": "The pattern's background colour to set."
+          },
+          {
+            "name": "gradient_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `gradient`: `SET` replaces the fill with that gradient, `CLEAR` and `KEEP` leave a gradient dropped by any other change to the fill (see `fm_sheet_update_cell_format`)."
+          },
+          {
+            "name": "gradient",
+            "type": "const fm_fill_t*",
+            "summary": "The gradient to set, borrowed for the call: the `gradient_*` fields of an `fm_fill_t`, read as a gradient whatever its `has_gradient` and pattern fields say; `NULL` with `SET` is `FM_STATUS_INVALID_ARGUMENT` (2), as is a non-zero `gradient_stop_count` with a `NULL` `gradient_stops`, and more than 1024 stops are `FM_STATUS_SECURITY_RESOURCE_LIMIT`."
+          }
+        ],
+        "ledger": "record.fill_patch"
       },
       {
         "name": "fm_fill_pattern_t",
@@ -46806,6 +47134,167 @@
           }
         ],
         "ledger": "enum.font_family"
+      },
+      {
+        "name": "fm_font_patch_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_font_patch_t",
+        "summary": "Partial update of a font (`fm_cell_format_patch_t::font`), with the fields of `fm_font_t`.",
+        "family": "styles",
+        "anchor": "type-fm_font_patch_t",
+        "fields": [
+          {
+            "name": "name_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `name`."
+          },
+          {
+            "name": "name",
+            "type": "const char*",
+            "summary": "The typeface name to set, UTF-8; `NULL` with `SET` is `FM_STATUS_INVALID_ARGUMENT` (2)."
+          },
+          {
+            "name": "size_pt_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `size_pt`."
+          },
+          {
+            "name": "size_pt",
+            "type": "double",
+            "summary": "The size in points to set, 1 to 409 and finite."
+          },
+          {
+            "name": "bold_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `bold`."
+          },
+          {
+            "name": "bold",
+            "type": "int32_t",
+            "summary": "Non-zero sets bold on; zero sets it explicitly off."
+          },
+          {
+            "name": "italic_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `italic`."
+          },
+          {
+            "name": "italic",
+            "type": "int32_t",
+            "summary": "Non-zero sets italic on; zero sets it explicitly off."
+          },
+          {
+            "name": "strike_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `strike`."
+          },
+          {
+            "name": "strike",
+            "type": "int32_t",
+            "summary": "Non-zero sets strike-through on; zero sets it explicitly off."
+          },
+          {
+            "name": "outline_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `outline`."
+          },
+          {
+            "name": "outline",
+            "type": "int32_t",
+            "summary": "Non-zero draws the glyphs as outlines; zero sets it explicitly off."
+          },
+          {
+            "name": "shadow_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `shadow`."
+          },
+          {
+            "name": "shadow",
+            "type": "int32_t",
+            "summary": "Non-zero gives the glyphs a shadow; zero sets it explicitly off."
+          },
+          {
+            "name": "condense_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `condense`."
+          },
+          {
+            "name": "condense",
+            "type": "int32_t",
+            "summary": "Non-zero condenses the glyphs; zero sets it explicitly off."
+          },
+          {
+            "name": "extend_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `extend`."
+          },
+          {
+            "name": "extend",
+            "type": "int32_t",
+            "summary": "Non-zero extends the glyphs; zero sets it explicitly off."
+          },
+          {
+            "name": "underline_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `underline`; it cannot be cleared."
+          },
+          {
+            "name": "underline",
+            "type": "int32_t",
+            "summary": "The underline style to set, an `fm_underline_style_t`."
+          },
+          {
+            "name": "vert_align_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `vert_align`; it cannot be cleared."
+          },
+          {
+            "name": "vert_align",
+            "type": "int32_t",
+            "summary": "The text-run alignment to set, an `fm_font_vertical_align_t`."
+          },
+          {
+            "name": "family_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `family`."
+          },
+          {
+            "name": "family",
+            "type": "int32_t",
+            "summary": "The font-family class to set, an `fm_font_family_t`."
+          },
+          {
+            "name": "charset_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `charset`."
+          },
+          {
+            "name": "charset",
+            "type": "int32_t",
+            "summary": "The charset codepage id to set, 0 to 255."
+          },
+          {
+            "name": "scheme_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `scheme`; it cannot be cleared (set `FM_FONT_SCHEME_NONE` to unlink)."
+          },
+          {
+            "name": "scheme",
+            "type": "int32_t",
+            "summary": "The theme-font link to set, an `fm_font_scheme_t`."
+          },
+          {
+            "name": "color_op",
+            "type": "fm_patch_op_t",
+            "summary": "Operation on `color`; `CLEAR` removes the `<color>` element."
+          },
+          {
+            "name": "color",
+            "type": "fm_color_t",
+            "summary": "The colour to set; its `kind` must be an `fm_color_kind_t`."
+          }
+        ],
+        "ledger": "record.font_patch"
       },
       {
         "name": "fm_font_scheme_t",
@@ -47622,12 +48111,12 @@
           {
             "name": "person_id",
             "type": "const char*",
-            "summary": "The id of the mentioned person."
+            "summary": "The id of the mentioned person; an empty string is `FM_STATUS_INVALID_ARGUMENT` (2)."
           },
           {
             "name": "mention_id",
             "type": "const char*",
-            "summary": "The mention's own id, a brace-wrapped GUID; on input `NULL` or empty takes an engine-generated GUID, as `fm_threaded_comment_t.id` does."
+            "summary": "The mention's own id, a brace-wrapped GUID; on input `NULL` takes an engine-generated GUID, as `fm_threaded_comment_t.id` does, and an empty string is `FM_STATUS_INVALID_ARGUMENT` (2)."
           },
           {
             "name": "start",
@@ -47668,7 +48157,7 @@
           {
             "name": "id",
             "type": "const char*",
-            "summary": "The person's id; on add a `NULL` or empty id takes an engine-generated GUID, as `fm_threaded_comment_t.id` does (deterministic with the clock pinned); a read always carries it."
+            "summary": "The person's id; on add a `NULL` id takes an engine-generated GUID, as `fm_threaded_comment_t.id` does (deterministic with the clock pinned); a read always carries it."
           },
           {
             "name": "display_name",
@@ -47755,7 +48244,7 @@
           {
             "name": "id",
             "type": "const char*",
-            "summary": "The comment's id, a brace-wrapped GUID stored in upper case; on add a `NULL` or empty id takes an engine-generated GUID (deterministic with a pinned clock)."
+            "summary": "The comment's id, a brace-wrapped GUID stored in upper case; on add a `NULL` id takes an engine-generated GUID (deterministic with a pinned clock) and an empty one is refused."
           },
           {
             "name": "row",
@@ -49077,7 +49566,7 @@
           {
             "name": "formula1",
             "type": "const char*",
-            "summary": "The first formula of the rule; leading `=` optional."
+            "summary": "The first formula of the rule; leading `=` optional; `\"\"` is refused."
           },
           {
             "name": "formula2_op",
@@ -49087,7 +49576,7 @@
           {
             "name": "formula2",
             "type": "const char*",
-            "summary": "The second formula of the rule, for the between and not-between operators; leading `=` optional."
+            "summary": "The second formula of the rule, for the between and not-between operators; leading `=` optional; `\"\"` is refused."
           },
           {
             "name": "op_op",
@@ -49167,7 +49656,7 @@
           {
             "name": "text",
             "type": "const char*",
-            "summary": "The text a text rule tests for."
+            "summary": "The text a text rule tests for; `\"\"` is a value, an empty operand."
           },
           {
             "name": "time_period_op",
@@ -49438,7 +49927,7 @@
           {
             "name": "id",
             "type": "const char*",
-            "summary": "The rule's identifier, a GUID unique within the workbook; empty or `NULL` on add lets the engine assign one."
+            "summary": "The rule's identifier, a GUID unique within the workbook; `NULL` on add lets the engine assign one, `\"\"` is refused."
           },
           {
             "name": "type",
@@ -49493,7 +49982,7 @@
           {
             "name": "formula2",
             "type": "const char*",
-            "summary": "The second formula, for the between and not-between operators; `NULL` otherwise."
+            "summary": "The second formula, for the between and not-between operators; `NULL` otherwise; `\"\"` is refused on input."
           },
           {
             "name": "has_op",
@@ -49855,7 +50344,7 @@
           {
             "name": "value",
             "type": "const char*",
-            "summary": "The number, percentage or formula the `type` reads, copied on add; `NULL` for a type that reads none (minimum, maximum)."
+            "summary": "The number, percentage or formula the `type` reads, copied on add; `NULL` for a type that reads none (minimum, maximum); `\"\"` is refused."
           }
         ],
         "ledger": "record.cfvo"
@@ -50465,12 +50954,12 @@
           {
             "name": "name",
             "type": "const char*",
-            "summary": "The object's name; `NULL`, empty or omitted takes the kind's default (`Picture <n>`, n being the object id minus one, for a picture)."
+            "summary": "The object's name; `NULL` takes the kind's default (`Picture <n>`, n being the object id minus one, for a picture), and an empty string is `FM_STATUS_INVALID_ARGUMENT` (2) (api-conventions §5 rule 30)."
           },
           {
             "name": "description",
             "type": "const char*",
-            "summary": "The object's alternative text; `NULL`, empty or omitted means none."
+            "summary": "The object's alternative text; `NULL` and an empty string both mean none (api-conventions §5 rule 30)."
           },
           {
             "name": "hidden",
@@ -50719,12 +51208,12 @@
           {
             "name": "preset_geometry",
             "type": "const char*",
-            "summary": "Name of the preset geometry; `NULL` or empty means rect."
+            "summary": "Name of the preset geometry; `NULL` means rect."
           },
           {
             "name": "text",
             "type": "const char*",
-            "summary": "The shape's text, paragraphs joined with a newline; `NULL` for none."
+            "summary": "The shape's text, paragraphs joined with a newline; `NULL` and an empty string both mean none (api-conventions §5 rule 30)."
           }
         ],
         "ledger": "record.shape_spec"
@@ -50954,7 +51443,7 @@
           {
             "name": "caption",
             "type": "const char*",
-            "summary": "The caption shown in the slicer header; `NULL` takes the column name."
+            "summary": "The caption shown in the slicer header; `NULL` and an empty string both take the column name (api-conventions §5 rule 30)."
           },
           {
             "name": "style_name",
@@ -51258,7 +51747,7 @@
           {
             "name": "date_axis_ref",
             "type": "const char*",
-            "summary": "The new date range as sheet-qualified text, with or without a leading `=`."
+            "summary": "The new date range as sheet-qualified text, with or without a leading `=`; an empty string is `FM_STATUS_INVALID_ARGUMENT` (2)."
           },
           {
             "name": "items_op",
@@ -55384,7 +55873,7 @@
           {
             "name": "number_format",
             "type": "const char*",
-            "summary": "The number format code of the data field's values, under the rules of `fm_pivot_field_patch_t.number_format`; `NULL` or empty for none."
+            "summary": "The number format code of the data field's values, under the rules of `fm_pivot_field_patch_t.number_format`; `NULL` and an empty string both mean none, since Excel stores no empty format code (api-conventions §5 rule 30)."
           },
           {
             "name": "show_as",
@@ -56161,7 +56650,7 @@
           {
             "name": "caption",
             "type": "const char*",
-            "summary": "The caption shown instead of the item's value; `NULL` when it has none."
+            "summary": "The caption shown instead of the item's value; `NULL` when it has none, an empty string for an item renamed to an empty label."
           },
           {
             "name": "show_detail",
@@ -56284,7 +56773,7 @@
           {
             "name": "error_caption_op",
             "type": "fm_patch_op_t",
-            "summary": "How `error_caption` is patched: `FM_PATCH_OP_KEEP` leaves it, `FM_PATCH_OP_SET` writes it (an empty string unsets it), `FM_PATCH_OP_CLEAR` unsets it."
+            "summary": "How `error_caption` is patched: `FM_PATCH_OP_KEEP` leaves it, `FM_PATCH_OP_SET` writes it (an empty string unsets it, as `FM_PATCH_OP_CLEAR` does, since Excel drops an empty caption (api-conventions §5 rule 30))."
           },
           {
             "name": "error_caption",
@@ -56304,7 +56793,7 @@
           {
             "name": "missing_caption_op",
             "type": "fm_patch_op_t",
-            "summary": "How `missing_caption` is patched: `FM_PATCH_OP_KEEP` leaves it, `FM_PATCH_OP_SET` writes it (an empty string unsets it), `FM_PATCH_OP_CLEAR` unsets it."
+            "summary": "How `missing_caption` is patched: `FM_PATCH_OP_KEEP` leaves it, `FM_PATCH_OP_SET` writes it (an empty string unsets it, as `FM_PATCH_OP_CLEAR` does, since Excel drops an empty caption (api-conventions §5 rule 30))."
           },
           {
             "name": "missing_caption",
@@ -56484,7 +56973,7 @@
           {
             "name": "alt_text_op",
             "type": "fm_patch_op_t",
-            "summary": "How `alt_text` is patched: `FM_PATCH_OP_KEEP` leaves it, `FM_PATCH_OP_SET` writes it (an empty string unsets it), `FM_PATCH_OP_CLEAR` unsets it."
+            "summary": "How `alt_text` is patched: `FM_PATCH_OP_KEEP` leaves it, `FM_PATCH_OP_SET` writes it (an empty string unsets it, as `FM_PATCH_OP_CLEAR` does, since the file holds no empty alternative text (api-conventions §5 rule 30))."
           },
           {
             "name": "alt_text",
@@ -56494,7 +56983,7 @@
           {
             "name": "alt_text_summary_op",
             "type": "fm_patch_op_t",
-            "summary": "How `alt_text_summary` is patched: `FM_PATCH_OP_KEEP` leaves it, `FM_PATCH_OP_SET` writes it (an empty string unsets it), `FM_PATCH_OP_CLEAR` unsets it."
+            "summary": "How `alt_text_summary` is patched: `FM_PATCH_OP_KEEP` leaves it, `FM_PATCH_OP_SET` writes it (an empty string unsets it, as `FM_PATCH_OP_CLEAR` does, since the file holds no empty alternative text (api-conventions §5 rule 30))."
           },
           {
             "name": "alt_text_summary",
@@ -56504,7 +56993,7 @@
           {
             "name": "grand_total_caption_op",
             "type": "fm_patch_op_t",
-            "summary": "How `grand_total_caption` is patched: `FM_PATCH_OP_KEEP` leaves it, `FM_PATCH_OP_SET` writes it (an empty string unsets it), `FM_PATCH_OP_CLEAR` unsets it."
+            "summary": "How `grand_total_caption` is patched: `FM_PATCH_OP_KEEP` leaves it, `FM_PATCH_OP_SET` writes it (an empty string unsets it, as `FM_PATCH_OP_CLEAR` does, and the locale's word shows again: Excel writes no empty caption (api-conventions §5 rule 30))."
           },
           {
             "name": "grand_total_caption",
