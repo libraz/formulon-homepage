@@ -63,8 +63,18 @@ For XLSX, Formulon semantically owns the typed AutoFilter, picture, and chart op
 - custom views (View > Custom Views) that `.xlsb` cannot hold, each with its sheet views: a view with an AutoFilter, and a workbook custom view loaded from `.xlsb` that no saved sheet still carries;
 - a PivotTable with one of the following, which the engine does not write to `.xlsb` yet, together with its cache and the other PivotTables on that cache:
   - a calculated field;
+  - a calculated item that refers to an item by its position;
   - a cache field without shared items whose cells hold more than one type of value, such as text and numbers;
+  - a cache saved without its source data (`saveData="0"`);
   - a value shown (Show Values As) as percent of parent column total or parent total, percent running total in, or rank (smallest to largest or largest to smallest);
+  - no row or column fields, such as a PivotTable with only report filter fields or with no fields;
+  - the `showEmptyRow` or `showEmptyCol` option;
+  - report filter fields wrapped into more than one column or row (`pageWrap`);
+  - the `subtotalHiddenItems` option;
+  - the Values row hidden (`hideValuesRow`);
+  - alternative text;
+  - a PivotChart over it (`chartFormat`);
+  - a blocked report ([When a report is blocked](/workbook/pivots#blocked-report));
 - table slicers from an `.xlsx` source.
 
 `wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` count these through `deferredFeatureCount` / `deferred_feature_count`. A plain `save()` does not report what it left out, so save with diagnostics to see it; see [File formats](/workbook/file-formats#xlsb). A feature the XLSB writer cannot write at all is not deferred: the save fails with `StatusCode.IoFeatureNotWritable` and writes nothing; such features are protected ranges and sparkline sources the binary records cannot hold, and a data bar whose minimum or maximum is a formula. An outline level of 8 or more is written as 7, as in `.xlsx`, without a report. Workbook settings that Excel itself drops from an `.xlsb` save, such as `workbookPr` `dateCompatibility` and `allowRefreshQuery`, are left out without a report. Table slicers and custom views loaded from an `.xlsb` file survive an `.xlsb` resave. Other features that Formulon does not semantically own are preserved as package structure where practical, so another tool can continue to own authoring or rendering.
