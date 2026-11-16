@@ -69,7 +69,7 @@ The tool surface has a high-level path for common work and an advanced path for 
 Paths are resolved relative to the MCP server process's working directory. Give every save an explicit `outputPath`, and choose the extension deliberately:
 
 - `.xlsx` is the preferred output for authored Tables, PivotTables, comments, print settings, and other rich workbook features.
-- `.xlsb` selects the binary writer. The response reports features that were deferred, downgraded, or dropped: a PivotTable built in the session and the custom views of a workbook opened from `.xlsx` are left out, while tables, print settings, notes, and AutoFilter are kept. A data bar whose minimum or maximum is a formula cannot be written to `.xlsb`; the save fails with `IoFeatureNotWritable` and writes nothing.
+- `.xlsb` selects the binary writer. PivotTables are written whether they were opened from a file or built in the session, and so are the custom views of a workbook opened from `.xlsx`; anything the binary format cannot hold is left out and counted in `losses.deferredFeatures`. A data bar whose minimum or maximum is a formula cannot be written to `.xlsb`; the save fails with `IoFeatureNotWritable` and writes nothing.
 - `bytes` in a save response is a byte count, not file content.
 
 Opening a file reports `session.loadLosses` when the reader could not decode part of it. Saving reports `losses` when the writer could not carry something forward. Inspect both before describing a round trip as lossless. A lossy save leaves the session marked dirty.

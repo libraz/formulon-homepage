@@ -264,7 +264,7 @@ SheetIndexOutOfRange: Workbook.sheet key 5 is out of range (1 sheet) (sheet_inde
 }
 ```
 
-保存後は、応答に `losses` があればその内容と、セッションの `dirty` を確認してください。セッション内で作ったピボットテーブルがある場合は `.xlsx` を使います。`.xlsb` で保存するとそのピボットテーブルは書き出されず、`losses.deferredFeatures` に数えられます。
+保存後は、応答に `losses` があればその内容と、セッションの `dirty` を確認してください。`.xlsb` の保存では、セッション内で作ったピボットテーブルも書き出します。バイナリ形式のライターが表せないものは省き、`losses.deferredFeatures` に数えます。
 
 確認後はセッションを閉じます。
 

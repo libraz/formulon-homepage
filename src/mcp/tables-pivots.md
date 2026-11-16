@@ -364,7 +364,7 @@ Save authored Table and PivotTable metadata as XLSX:
 }
 ```
 
-Inspect `format`, `bytes`, and optional `losses` before distributing the workbook. An `.xlsb` save leaves out a PivotTable built in the session, together with its cache, and reports it in `losses.deferredFeatures` (one per PivotTable); tables, print settings, notes, AutoFilter and the other authored features are kept. Choose `.xlsx` when the workbook holds a PivotTable. A lossy save keeps the session dirty because the in-memory workbook is not fully represented by the artifact. Close after checking the save result:
+Inspect `format`, `bytes`, and optional `losses` before distributing the workbook. An `.xlsb` save writes a PivotTable built in the session together with its cache, so the file reads back with the PivotTable in place; a PivotTable the binary writer cannot encode is left out and counted in `losses.deferredFeatures`, one per PivotTable. A lossy save keeps the session dirty because the in-memory workbook is not fully represented by the artifact. Close after checking the save result:
 
 #### `formulon_close_workbook`
 

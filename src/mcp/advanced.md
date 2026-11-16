@@ -264,7 +264,7 @@ The low-level call never writes a file. Check the result and any affected object
 }
 ```
 
-Inspect `losses` when the response carries it, and the session's `dirty` flag, after the save. Use `.xlsx` when the workbook holds a PivotTable built in the session: an `.xlsb` save leaves it out and counts it in `losses.deferredFeatures`.
+Inspect `losses` when the response carries it, and the session's `dirty` flag, after the save. An `.xlsb` save writes a PivotTable built in the session; one the binary writer cannot encode is left out and counted in `losses.deferredFeatures`.
 
 Close the session after the artifact has been checked:
 
