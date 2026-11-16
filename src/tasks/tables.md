@@ -50,6 +50,37 @@ A table name follows Excel's rules: it cannot look like a cell address, contain 
 ## Refer to the table in formulas
 
 A structured reference names the table and a column: `Sales[Sales]` is the data of the `Sales` column, and `Sales` alone is the whole data body. The references follow the table when it moves or grows, and a rename rewrites them.
+<DiagramGrid :panels="[
+  {
+    title: 'Rows, totals row on',
+    regions: [
+      { range: 'A1:B4', label: 'Sales[#All]: the whole table', tone: 'outline' },
+      { range: 'A1:B1', label: 'Sales[#Headers]: the header row', tone: 'alt' },
+      { range: 'A2:B3', label: 'Sales[#Data], or Sales alone: the data body', tone: 'card' },
+      { range: 'A4:B4', label: 'Sales[#Totals]: the totals row', tone: 'alt' }
+    ],
+    marks: [
+      { cell: 'A1', text: 'Region' }, { cell: 'B1', text: 'Sales' },
+      { cell: 'A2', text: 'East' }, { cell: 'B2', text: '120' },
+      { cell: 'A3', text: 'West' }, { cell: 'B3', text: '90' },
+      { cell: 'A4', text: 'Total' }, { cell: 'B4', text: '210' }
+    ]
+  },
+  {
+    title: 'One column, current row',
+    regions: [
+      { range: 'B2:B3', label: 'Sales[Sales]: the data of the Sales column', tone: 'card' },
+      { range: 'B3', label: 'Sales[@Sales]: the Sales cell of the row holding the formula (row 3 here)', tone: 'alt' }
+    ],
+    marks: [
+      { cell: 'A1', text: 'Region' }, { cell: 'B1', text: 'Sales' },
+      { cell: 'A2', text: 'East' }, { cell: 'B2', text: '120' },
+      { cell: 'A3', text: 'West' }, { cell: 'B3', text: '90' },
+      { cell: 'A4', text: 'Total' }, { cell: 'B4', text: '210' }
+    ]
+  }
+]" label="Table Sales over A1:B4, drawn twice. The first grid marks the whole table, the header row, the data body and the totals row. The second marks the data of the Sales column and, for a formula in row 3, the Sales cell of that row." caption="Sales[#Totals] reads #REF! while the totals row is off, and Sales[#Headers] while the header row is off." />
+
 
 ::: code-group
 

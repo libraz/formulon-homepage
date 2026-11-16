@@ -50,6 +50,37 @@ with Workbook.create_default() as wb:
 ## 数式からテーブルを参照する
 
 構造化参照はテーブルと列を名前で指します。`Sales[Sales]` は `Sales` 列のデータ部分、`Sales` だけならデータ部分全体です。テーブルが移動したり広がったりすると参照も追従し、テーブル名を変えると参照も書き換わります。
+<DiagramGrid :panels="[
+  {
+    title: '行の指定（集計行あり）',
+    regions: [
+      { range: 'A1:B4', label: 'Sales[#All]: テーブル全体', tone: 'outline' },
+      { range: 'A1:B1', label: 'Sales[#Headers]: 見出し行', tone: 'alt' },
+      { range: 'A2:B3', label: 'Sales[#Data]（Sales だけでも可）: データ本体', tone: 'card' },
+      { range: 'A4:B4', label: 'Sales[#Totals]: 集計行', tone: 'alt' }
+    ],
+    marks: [
+      { cell: 'A1', text: 'Region' }, { cell: 'B1', text: 'Sales' },
+      { cell: 'A2', text: 'East' }, { cell: 'B2', text: '120' },
+      { cell: 'A3', text: 'West' }, { cell: 'B3', text: '90' },
+      { cell: 'A4', text: 'Total' }, { cell: 'B4', text: '210' }
+    ]
+  },
+  {
+    title: '1 列と現在の行',
+    regions: [
+      { range: 'B2:B3', label: 'Sales[Sales]: Sales 列のデータ', tone: 'card' },
+      { range: 'B3', label: 'Sales[@Sales]: 数式がある行の Sales セル（ここでは 3 行目）', tone: 'alt' }
+    ],
+    marks: [
+      { cell: 'A1', text: 'Region' }, { cell: 'B1', text: 'Sales' },
+      { cell: 'A2', text: 'East' }, { cell: 'B2', text: '120' },
+      { cell: 'A3', text: 'West' }, { cell: 'B3', text: '90' },
+      { cell: 'A4', text: 'Total' }, { cell: 'B4', text: '210' }
+    ]
+  }
+]" label="A1:B4 にあるテーブル Sales を 2 つのグリッドで描いた図。1 つ目はテーブル全体、見出し行、データ本体、集計行を示します。2 つ目は Sales 列のデータと、3 行目の数式から見たその行の Sales セルを示します。" caption="Sales[#Totals] は集計行がオフの間、Sales[#Headers] は見出し行がオフの間、#REF! を返します。" />
+
 
 ::: code-group
 

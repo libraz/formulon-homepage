@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { measureText } from '../diagramText'
 import {
+  CANVAS_MAX,
   type DiagramItem,
   type DiagramScene,
   LABEL_SIZE,
@@ -9,6 +10,16 @@ import {
   PAD_Y
 } from './diagramGeometry'
 import { layoutFlowStacked, layoutFlowWide } from './flowLayout'
+import {
+  CELL_W,
+  columnName,
+  type GridPanel,
+  layoutGridNarrow,
+  layoutGridWide,
+  MARK_SIZE,
+  parseCell,
+  parseRange
+} from './gridLayout'
 import { type LayerRow, layoutLayersNarrow, layoutLayersWide } from './layersLayout'
 
 const pages = import.meta.glob('../../../../src/**/*.md', {
@@ -171,6 +182,107 @@ describe('doc diagrams', () => {
                 .join('/')}`
         )
     const english = [...new Set(figures.map((f) => f.page).filter((p) => !p.startsWith('ja/')))]
+    for (const page of english) expect(shape(`ja/${page}`), page).toEqual(shape(page))
+  })
+})
+
+interface GridFigure {
+  page: string
+  panels: GridPanel[]
+  caption: unknown
+}
+
+const gridFigures: GridFigure[] = Object.entries(pages).flatMap(([path, source]) =>
+  [...source.matchAll(/<DiagramGrid\b([\s\S]*?)\/>/g)].map((tag) => {
+    const props: Record<string, unknown> = {}
+    for (const attr of tag[1].matchAll(/(:?)([\w-]+)="([^"]*)"/g)) {
+      const [, bound, name, value] = attr
+      props[name] = bound ? parseLiteral(value) : value
+    }
+    const panels = (props.panels ?? [{ regions: props.regions, marks: props.marks }]) as GridPanel[]
+    return { page: path.replace(/^.*\/src\//, ''), panels, caption: props.caption }
+  })
+)
+
+describe('DiagramGrid', () => {
+  it('reads A1 cells and ranges', () => {
+    expect(parseCell('D2')).toEqual({ col: 3, row: 1 })
+    expect(parseCell('aa10')).toEqual({ col: 26, row: 9 })
+    expect(parseRange('C5:A1')).toEqual({ col1: 0, row1: 0, col2: 2, row2: 4 })
+    expect(parseRange('D2')).toEqual({ col1: 3, row1: 1, col2: 3, row2: 1 })
+    expect(columnName(0)).toBe('A')
+    expect(columnName(27)).toBe('AB')
+    expect(() => parseCell('2D')).toThrow()
+  })
+
+  it('sizes every panel to the largest range and mark, and places regions on the cells', () => {
+    const panels: GridPanel[] = [
+      { regions: [{ range: 'B2:C3', label: 'Block' }] },
+      { regions: [{ range: 'A1', label: 'Corner' }], marks: [{ cell: 'D5', text: 'x' }] }
+    ]
+    const [first, second] = layoutGridWide(panels).panels
+    expect(first.columns).toHaveLength(4)
+    expect(first.rows).toHaveLength(5)
+    expect(second.columns).toHaveLength(4)
+    expect(first.regions[0].w).toBeGreaterThan(CELL_W * 2 - 3)
+    expect(first.regions[0].x).toBeGreaterThan(first.gridX + CELL_W)
+    expect(second.x).toBeGreaterThan(first.x + first.width)
+  })
+
+  it('stacks panels in the narrow layout', () => {
+    const panels: GridPanel[] = [
+      { regions: [{ range: 'A1', label: 'One' }] },
+      { regions: [{ range: 'A1', label: 'Two' }] }
+    ]
+    const narrow = layoutGridNarrow(panels)
+    expect(narrow.panels[1].x).toBe(0)
+    expect(narrow.panels[1].y).toBeGreaterThanOrEqual(narrow.panels[0].height)
+  })
+
+  it('finds the figures in both locales', () => {
+    expect(gridFigures.length).toBeGreaterThan(0)
+  })
+
+  for (const figure of gridFigures) {
+    const first = figure.panels[0].regions[0]?.label
+    const name = `${figure.page} DiagramGrid "${first}"`
+
+    it(`${name}: marks fit a cell and keys stay inside their panel`, () => {
+      for (const scene of [layoutGridWide(figure.panels), layoutGridNarrow(figure.panels)]) {
+        for (const panel of scene.panels) {
+          for (const mark of panel.marks) {
+            expect(measureText(mark.text, MARK_SIZE, true), mark.text).toBeLessThan(CELL_W)
+          }
+          for (const entry of panel.key) {
+            for (const line of entry.lines) {
+              expect(measureText(line.text, NOTE_SIZE) + 16, line.text).toBeLessThanOrEqual(
+                panel.width + 0.01
+              )
+            }
+          }
+          expect(panel.y + panel.height).toBeLessThanOrEqual(scene.height + 0.01)
+        }
+      }
+      expect(layoutGridWide(figure.panels).width, name).toBeLessThanOrEqual(CANVAS_MAX)
+    })
+
+    it(`${name}: closes with a caption line`, () => {
+      expect(typeof figure.caption, name).toBe('string')
+      expect(String(figure.caption).trim()).not.toBe('')
+    })
+  }
+
+  it('every page draws the same grids in English and Japanese', () => {
+    const shape = (page: string) =>
+      gridFigures
+        .filter((f) => f.page === page)
+        .map((f) =>
+          f.panels.map((p) => ({
+            regions: p.regions.map((r) => `${r.range}/${r.tone ?? 'card'}`),
+            marks: (p.marks ?? []).map((m) => m.cell)
+          }))
+        )
+    const english = [...new Set(gridFigures.map((f) => f.page).filter((p) => !p.startsWith('ja/')))]
     for (const page of english) expect(shape(`ja/${page}`), page).toEqual(shape(page))
   })
 })

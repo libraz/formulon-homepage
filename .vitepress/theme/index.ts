@@ -58,6 +58,8 @@ const CellTokenCascade = defineAsyncComponent(
   () => import('./components/figures/CellTokenCascade.vue')
 )
 
+const DiagramGrid = defineAsyncComponent(() => import('./components/DiagramGrid.vue'))
+
 export default {
   extends: DefaultTheme,
   Layout,
@@ -66,6 +68,7 @@ export default {
     app.component('SvgEmail', SvgEmail)
     app.component('DiagramFlow', DiagramFlow)
     app.component('DiagramLayers', DiagramLayers)
+    app.component('DiagramGrid', DiagramGrid)
     app.component('ApiReferenceTable', ApiReferenceTable)
     app.component('SizeBudgetTable', SizeBudgetTable)
     app.component('DemoFrame', DemoFrame)

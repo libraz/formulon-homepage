@@ -39,6 +39,29 @@ A legacy Ctrl+Shift+Enter (CSE) array formula is stored as one formula over a fi
   { label: 'Check shape change', note: 'changed → dependents marked dirty' }
 ]" label="Spill evaluation: the anchor evaluates, the result shape is computed, the spill rectangle is checked for collisions, and dependents are marked dirty when the shape changed" caption="A collision writes no values at all: the anchor shows #SPILL! and the spill range stays empty." />
 
+<DiagramGrid :panels="[
+  {
+    title: 'Spill range free',
+    regions: [
+      { range: 'D2:D6', label: 'D2:D6: the spill range, which D2# refers to', tone: 'card' },
+      { range: 'D2', label: 'D2: the anchor, which holds the formula', tone: 'alt' }
+    ],
+    marks: [
+      { cell: 'D2', text: '1' }, { cell: 'D3', text: '2' }, { cell: 'D4', text: '3' },
+      { cell: 'D5', text: '4' }, { cell: 'D6', text: '5' }
+    ]
+  },
+  {
+    title: 'D4 occupied',
+    regions: [
+      { range: 'D2:D6', label: 'D2:D6: the range the result needs; nothing is spilled', tone: 'outline' },
+      { range: 'D4', label: 'D4: already holds a value, so the spill is refused', tone: 'card' },
+      { range: 'D2', label: 'D2: the anchor shows #SPILL!', tone: 'alt' }
+    ],
+    marks: [{ cell: 'D2', text: '#SPILL!' }, { cell: 'D4', text: '42' }]
+  }
+]" label="Two grids with the anchor in D2 holding a five-row result. In the first, D2:D6 is free and the result fills it. In the second, D4 already holds a value, so the anchor shows #SPILL! and nothing is spilled." caption="The anchor owns the whole spill range or none of it: a single occupied cell refuses the spill." />
+
 ## Array size limit
 
 An array a formula evaluates is capped at 107,374,182 elements, whatever its shape or origin. This is the bound measured on Mac Excel 365: `A:CX+0` (106,954,752 elements) evaluates, while `A:CY+0` and `SEQUENCE(1048576,103)` (108,003,328) give the number `0` as the formula's whole result. The bound is the same under every profile, although Windows Excel abandons smaller arrays. `SUM`, `AVERAGE`, `MIN`, `MAX`, `PRODUCT` and `COUNTA` fold the result of an operation over whole rows or columns without building it, so a large whole-axis aggregate stays within the budget.
