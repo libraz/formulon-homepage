@@ -39,7 +39,10 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 | `handle.spreadsheetProfileId()`（`'windows-en_US'`、`'mac-ja_JP'`） | `workbook.getProfileId()`。エンジンの ID（`'win-365-en_US'`、`'mac-365-ja_JP'`）を返します。`id.startsWith('windows-')` のような判定は `id.startsWith('win-')` にします。`startsWith('mac-')` はそのまま使えます |
 | 取得できないと `null` を返し、`dateOrder` が `'mdy'`、`'ymd'`、`'dmy'` だった `handle.localeFacts()` | `workbook.getLocaleFacts()`。失敗すると例外を投げます。`dateOrder` はエンジンの数値で、`0` が月日年、`1` が年月日、`2` が日月年です |
 | `localizeFormulaText(formula, profile)` | `workbook.localizeFormula(formula)`。ワークブック自身のプロファイルを使い、別のプロファイルは指定できません。エンジンが数式をローカライズできないときは例外を投げます |
+| `handle.getFormulaForDisplay(formula)` | `workbook.localizeFormula(formula)`。`localizeFormulaText` と同じです |
 | `handle.spillInfo(sheet, row, col)`（`{ anchorRow, anchorCol, rows, cols }`） | `sheet.getSpill(row, col)`。`range` がスピルの範囲、`anchor` が数式のあるセルです。`#SPILL!` になったアンカーでは `blocked: true` になり、範囲は埋めようとした矩形、`cause` はその原因です |
+| `handle.cells(sheet)`。値のあるセルごとに `{ addr, value, formula }` を返しました | `sheet.listCells(range?)`。`range` 内の値のあるセルごとに `{ row, col, formula, value, kind }` を返します。`range` を省略すると使用範囲が対象です。`value` はネイティブの値、`kind` はその `ValueKind` です |
+| `handle.precedents(addr, depth)` / `handle.dependents(addr, depth)`。使えないときは `null` | `sheet.getPrecedents(at, depth)` / `sheet.getDependents(at, depth)`。A1 形式のアドレスか `(row, col, depth)` を渡します。どちらも他のシートのセルを含む `{ sheet, row, col }` の配列を返し、無効なセルでは例外を投げます。`depth` の既定値は 1、上限は 32 です |
 | `handle.save()`（バイト列）/ `handle.saveWithDiagnostics('xlsb')`（`{ bytes, diagnostics }`） | `workbook.save({ format: 'xlsb' })`。`{ bytes, format, losses }` を返します。`format` の既定は読み込んだときの形式で、`diagnostics` は `losses` になりました |
 | `insertRows(store, wb, history, atRow, count)`。`insertColumns` も同様 | `sheet.insertRows(first, last)`。0 始まりの閉区間で指定し、A1 形式なら `sheet.insertRows('3:5')` です。行 3 に 3 行を挿入していた `insertRows(…, 2, 3)` は `sheet.insertRows(2, 4)` になります |
 | ピクセル単位で真偽値を返していた `handle.setColumnWidth(sheet, first, last, px)` / `setRowHeight(sheet, row, px)` | `sheet.setColumnWidth(first, last, chars)` または `setColumnWidth('B:D', chars)` は、保存される文字数単位の幅（0〜255）を受け取ります。`sheet.setRowHeight(first, last, pt)` はポイント単位（0〜409）です。どちらも失敗すると例外を投げます。`instance.measureColumnWidths` のピクセル幅は `sheet.convertColumnPtToChars(px * 0.75)` で変換します |
@@ -132,8 +135,10 @@ Watch Window とピボットテーブルのフィールドリストで `Escape` 
 | これらのヘルパーの `names` と `getCustomFunctionArgs` 引数 | なし。ワークブック自身の LAMBDA の名前が候補になり、`{ sheet }` でシートの名前が加わります。[ワークブックの関数ヘルプ](/ja/cell/custom-cells#function-help) を参照 |
 | `formatCell(value)` | `sheet.getDisplayText('A1').text` または `getDisplayText(row, col)`。グリッドに表示される文字列で、標準の書式も含みます |
 | `mutators.setActive`、`mutators.setRange` | `instance.selection.set(ref)` |
+| `mutators.extendRangeTo(store, addr)` | `instance.selection.extend(ref)`。選択範囲をアンカーから `ref` まで広げます。範囲を一度に選ぶ場合は `selection.set('B2:D8')` を使います |
 | `getPageSetup(state, sheet)` | `workbook.sheet(ref).getPageSetup()` |
 | `createSpreadsheetStore` | なし。インスタンスの API で同じ状態を読み書きします |
+| `Addr` | なし。`{ row, col }`（必要なら `sheet` も）をそのまま使います。インスタンスの API は A1 形式の文字列を受け取ります |
 
 <details>
 <summary>レガシーのマウント: 14 件</summary>

@@ -39,7 +39,10 @@ Code that reads engine records follows the engine's model:
 | `handle.spreadsheetProfileId()` (`'windows-en_US'`, `'mac-ja_JP'`) | `workbook.getProfileId()`, which returns the engine's id (`'win-365-en_US'`, `'mac-365-ja_JP'`). A check such as `id.startsWith('windows-')` becomes `id.startsWith('win-')`; `startsWith('mac-')` still holds |
 | `handle.localeFacts()`, `null` when unavailable, with `dateOrder` `'mdy'`, `'ymd'` or `'dmy'` | `workbook.getLocaleFacts()`, which throws on failure; `dateOrder` is the engine's number: `0` month-day-year, `1` year-month-day, `2` day-month-year |
 | `localizeFormulaText(formula, profile)` | `workbook.localizeFormula(formula)`, in the workbook's own profile with no override; it throws when the engine cannot localize the formula |
+| `handle.getFormulaForDisplay(formula)` | `workbook.localizeFormula(formula)`, as for `localizeFormulaText` |
 | `handle.spillInfo(sheet, row, col)` (`{ anchorRow, anchorCol, rows, cols }`) | `sheet.getSpill(row, col)`, whose `range` is the region and `anchor` its formula cell. A `#SPILL!` anchor reads `blocked: true` with the rectangle it tried to fill and its `cause` |
+| `handle.cells(sheet)`, which yielded `{ addr, value, formula }` for each populated cell | `sheet.listCells(range?)`, which returns `{ row, col, formula, value, kind }` for each populated cell of `range`, or of the used range when `range` is left out. `value` is native data and `kind` its `ValueKind` |
+| `handle.precedents(addr, depth)` / `handle.dependents(addr, depth)`, `null` when unavailable | `sheet.getPrecedents(at, depth)` / `sheet.getDependents(at, depth)`, with an A1 address or `(row, col, depth)`. Each returns `{ sheet, row, col }` nodes, cells on other sheets included, and throws for an invalid cell. `depth` defaults to 1 and is capped at 32 |
 | `handle.save()` (bytes) / `handle.saveWithDiagnostics('xlsb')` (`{ bytes, diagnostics }`) | `workbook.save({ format: 'xlsb' })`, which returns `{ bytes, format, losses }`. `format` defaults to the format the file was loaded in, and `losses` replaces `diagnostics` |
 | `insertRows(store, wb, history, atRow, count)`, likewise `insertColumns` | `sheet.insertRows(first, last)` over a closed, zero-based span, or `sheet.insertRows('3:5')` in A1 form: `insertRows(…, 2, 3)` inserted three rows at row 3 and is `sheet.insertRows(2, 4)` |
 | `handle.setColumnWidth(sheet, first, last, px)` / `setRowHeight(sheet, row, px)`, in pixels, returning a boolean | `sheet.setColumnWidth(first, last, chars)` or `setColumnWidth('B:D', chars)`, the stored width in characters from 0 to 255, and `sheet.setRowHeight(first, last, pt)` in points from 0 to 409; both throw on failure. A pixel width from `instance.measureColumnWidths` goes through `sheet.convertColumnPtToChars(px * 0.75)` |
@@ -132,8 +135,10 @@ Single exports from those groups map as follows:
 | The `names` and `getCustomFunctionArgs` arguments of those helpers | None. The workbook's own LAMBDA names are offered, and `{ sheet }` adds a sheet's. See [Function help from the workbook](/cell/custom-cells#function-help) |
 | `formatCell(value)` | `sheet.getDisplayText('A1').text`, or `getDisplayText(row, col)`: the text the grid shows, General format included |
 | `mutators.setActive`, `mutators.setRange` | `instance.selection.set(ref)` |
+| `mutators.extendRangeTo(store, addr)` | `instance.selection.extend(ref)`, which extends the selection from its anchor to `ref`. `selection.set('B2:D8')` selects a range in one call |
 | `getPageSetup(state, sheet)` | `workbook.sheet(ref).getPageSetup()` |
 | `createSpreadsheetStore` | None. The instance API reads and changes that state |
+| `Addr` | None. Use a plain `{ row, col }`, with `sheet` where needed; the instance API takes A1 text |
 
 <details>
 <summary>The legacy mount: 14 names</summary>
