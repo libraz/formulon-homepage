@@ -24,7 +24,7 @@ description: Formulon のワークブックエンジンの概要です。.xlsx�
 - [数式の言語](/ja/workbook/language) ─ 数式の入力・表示の言語と Excel プロファイル
 - [再計算](/ja/workbook/recalculation) ─ 再計算待ちセル・依存関係・反復計算・部分再計算
 - [動的配列](/ja/workbook/dynamic-arrays) ─ スピルと形状に応じた再計算
-- [ワークブック操作](/ja/workbook/operations) ─ シート / セル / 書式 / メタデータ
+- [ワークブック操作](/ja/workbook/operations) ─ シート / セル / 書式 / メタデータ / 構造
 - [表示とレイアウト](/ja/workbook/presentation) ─ 表示文字列、テーマ、実効書式、寸法、ページ分割
 - [フィルターと入力規則](/ja/workbook/filters-validation) ─ 表示行の判定と入力候補の検証
 - [条件付き書式](/ja/workbook/conditional-formats) ─ ルール、差分書式、描画のための評価

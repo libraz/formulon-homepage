@@ -52,7 +52,7 @@ formulon recalc - -o - < input.xlsx > output.xlsx   # 標準入力から標準�
 formulon recalc --json input.xlsx -o output.xlsx    # {"format":1,"status":"ok","output":...,"bytes":N,"warnings":[...]}
 ```
 
-`dump` は `--view formulas|values|sheets|metadata`（既定は `formulas`）で出力内容を選びます。`recalc`、`dump`、`paginate`、`profiles` は `--json` も受け付け、`{"format":1,` で始まる JSON オブジェクトを 1 つ出力します。`recalc --json` はその中に結果と損失警告を入れ、`-o -` との併用は終了ステータス 64 で拒否されます。入力パスに `-` を指定すると標準入力からワークブックを読み、`recalc -o -` は `.xlsx` を標準出力に書き出します（標準出力が端末の場合は拒否されます）。
+`dump` は `--view formulas|values|sheets|metadata`（既定は `formulas`）で出力内容を選びます。`recalc`、`dump`、`paginate`、`profiles` は `--json` も受け付け、`{"format":1,` で始まる JSON オブジェクトを 1 つ出力します。`recalc --json` はその中に結果と損失警告を入れ、`-o -` との併用は終了コード `64` で拒否されます。入力パスに `-` を指定すると標準入力からワークブックを読み、`recalc -o -` は `.xlsx` を標準出力に書き出します（標準出力が端末の場合は拒否されます）。
 
 ::: tip --view values は再計算する。--view formulas は再計算しない
 `dump --view values` は表示前に再計算するため、最新結果を見られます。`dump --view formulas` と `dump --view metadata` は再計算をスキップするため、安価で副作用がありません。`dump` と `paginate` は計算モードを手動にしてファイルを開き、保存されている値をそのまま表示します。`--sheet` と `--range` は `--view formulas` と `--view values` の対象を 1 枚のシートや A1 範囲に絞ります。`eval --in` は逆に Auto モードで計算するので、結果はワークブックの現在の入力値を反映します。
@@ -69,7 +69,7 @@ formulon recalc --quiet -o output.xlsx -- -input.xlsx
 
 ## 出力フォーマットは -o の拡張子で決まる
 
-`recalc` は入力ファイルではなく `-o` の拡張子から保存フォーマットを選びます。`.xlsx` なら OOXML、`.xlsb` なら MS-XLSB を書き出します。それ以外の拡張子では `--format xlsx|xlsb` が必要で、指定がないと終了コード `64` で終わります。`.xlsx` や `.xlsb` の拡張子と `--format` が食い違うこともできません。`-o -` は、`--format` で指定しない限り `.xlsx` を標準出力に書き出します。
+`recalc` は入力ファイルではなく `-o` の拡張子から保存フォーマットを選びます。`.xlsx` なら OOXML、`.xlsb` なら MS-XLSB を書き出します。それ以外の拡張子では `--format xlsx|xlsb` が必要で、指定がないと終了コード `64` で終わります。`.xlsx` や `.xlsb` の拡張子に、食い違う `--format` は指定できません。`-o -` は、`--format` で指定しない限り `.xlsx` を標準出力に書き出します。
 
 ```sh
 formulon recalc model.xlsx -o model.xlsb

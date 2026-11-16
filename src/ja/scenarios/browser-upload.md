@@ -51,13 +51,13 @@ export async function recalcUpload(file) {
 
 `try / finally` の形が重要です。ヘルパーやアプリケーションが読み取りや保存の途中で例外を送出しても、`wb.dispose()` が WASM ヒープを解放します。ワークブックとして読めないファイルは、解放するものができる前に `Workbook.load()` が `FormulonError` を送出します。
 
-下のパネルでは、この関数にファイル選択と編集用のグリッドを組み合わせています。ワークブックを選ぶと `File.arrayBuffer()` で読み取ったバイト列を `Workbook.load()` に渡し、再計算後の結果を埋め込みの `formulon-cell` グリッドに表示して、保存したバイト列をダウンロードできます。ワークブックとして読めないファイルは `Workbook.load()` で止まり、エラーメッセージが表示されます。後述の[エラー表](#error-surfaces)の 1 行目にあたる挙動です。
+下のパネルは、この関数にファイル選択とライブのシートを組み合わせたものです。ワークブックを選ぶと `File.arrayBuffer()` で読み取ったバイト列を `Workbook.load()` に渡し、再計算後の結果を埋め込みの `formulon-cell` グリッドに表示して、保存したバイト列をダウンロードできます。ワークブックとして読めないファイルは `Workbook.load()` で止まり、エラーメッセージが表示されます。後述の [エラー表](#error-surfaces) の 1 行目にあたる挙動です。
 
 <RecalcDemo />
 
 ## メインスレッドの外でエンジンを動かす {#running-the-engine-off-the-main-thread}
 
-大規模ワークブックは再計算中に UI を止めがちです。専用ワーカーにエンジンを切り出します。
+大規模ワークブックは、再計算中に UI の描画を止めることがあります。専用ワーカーにエンジンを切り出します。
 
 ```js no-run
 // worker.js
@@ -126,7 +126,7 @@ function updateUi(result) {
 - 未対応関数の失敗はアップロード失敗ではなく互換性問題として見せる
 - 再計算後の出力を永続化できるまで、元の `File` / `ArrayBuffer` を保持する（保存に失敗してもアップロードを失わないため）
 - UI の応答性が必要ならワーカーで計算する
-- `@libraz/formulon/threads` を読み込む場合は[クロスオリジン分離](/ja/runtimes/wasm#cross-origin-isolation)を整え、`SharedArrayBuffer` が使えないブラウザへの対応を用意する
+- `@libraz/formulon/threads` を読み込む場合は [クロスオリジン分離](/ja/runtimes/wasm#cross-origin-isolation) を整え、`SharedArrayBuffer` が使えないブラウザへの対応を用意する
 
 ## 適合性の確認
 

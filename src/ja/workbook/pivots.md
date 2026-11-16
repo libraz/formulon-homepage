@@ -10,11 +10,11 @@ Formulon は、設定済みのキャッシュをワークシートのセルへ�
 
 ピボット項目のグループ化、ラベル、順序は、ワークブックで選択した Excel プロファイルを使います。Mac プロファイルは各ロケールの実測照合順序を使い、Windows プロファイルは Windows Excel 365 ja-JP で実測した Windows の単語順を使います。プロファイルは実行時の状態で、ワークブックには保存されません。詳しくは [テキスト照合](/ja/compatibility/text-collation) を参照してください。
 
-キャプションフィルター（`LabelContains`、`LabelBeginsWith`、および保存された begins / ends / contains 条件とその否定条件）は、実行中のプロファイルの compare 照合順序で SEARCH と同じワイルドカード照合を行います。大文字・小文字、幅、かなは 1 文字ずつ折りたたみ、`*` は任意の連続、`?` は 1 文字、`~` は次のワイルドカードを文字どおり扱うエスケープです。読み込んだピボットは更新時に保存済みのワイルドカードパターンを照合し、API で設定したラベルフィルターも同じ規則を使います。
+キャプションフィルター（`LabelContains`、`LabelBeginsWith`、および保存された begins / ends / contains 条件とその否定条件）は、実行中のプロファイルの `compare` 照合順序で SEARCH と同じワイルドカード照合を行います。大文字・小文字、幅、かなは 1 文字ずつ折りたたみ、`*` は任意の連続、`?` は 1 文字、`~` は次のワイルドカードを文字どおり扱うエスケープです。読み込んだピボットは更新時に保存済みのワイルドカードパターンを照合し、API で設定したラベルフィルターも同じ規則を使います。
 
 ## 単純な集計を作成する
 
-この例では、`Region` / `Product` / `Sales` のキャッシュを作り、行の階層と合計値を `E1` を起点に設定します。ピボットにはキャッシュのフィールドごとに 1 つのフィールドがキャッシュと同じ順序で用意されるので、フィールドはソース名またはキャッシュ内の位置で指定し、`pivot.setFieldAxis(field, axis)` で配置します。`cache.refresh()` はソースの見出し行をフィールド名として、その下の各行をレコードとして読み込みます。エンジンは投影したレポートを起点からシートへ書き込むので `E1` は `Row Labels` になり、`pivot.getLayout()` は同じセルを種別と階層の深さつきで、ホストでの表示用に返します。C ABI を直接使う場合、`PivotAxis.Row` は `0`、`PivotAxis.Value` は `2`、`PivotAggregation.Sum` は `0` です。
+この例では、`Region` / `Product` / `Sales` のキャッシュを作り、行の階層と合計値を `E1` を起点に設定します。ピボットのフィールドは、キャッシュのフィールドと同じ順序で 1 つずつ用意されます。フィールドはソース名またはキャッシュ内の位置で指定し、`pivot.setFieldAxis(field, axis)` で配置します。`cache.refresh()` はソースの見出し行をフィールド名として、その下の各行をレコードとして読み込みます。エンジンは投影したレポートを起点からシートへ書き込むので `E1` は `Row Labels` になり、`pivot.getLayout()` は同じセルを種別と階層の深さつきで、ホストでの表示用に返します。C ABI を直接使う場合、`PivotAxis.Row` は `0`、`PivotAxis.Value` は `2`、`PivotAggregation.Sum` は `0` です。
 
 ::: code-group
 
@@ -253,7 +253,7 @@ with Workbook.create_default() as wb:
 
 ### ソースがいま指している範囲 {#source-range}
 
-`cache.getWorksheetSourceRange()`（Python は `get_worksheet_source_range()`）は、ソースがいま解決されるシートと矩形を返します。これは `refresh()` が読む範囲です。テーブルなら見出し行から最後のデータ行まで（集計行は含みません）、定義名ならその現在の範囲、範囲ならそのとおりの範囲です。ソースが解決できない場合は `null` を返します。ソースがない、別の種類のソースや別のワークブックのソースである、テーブルや名前がないか 1 つのシート上の 1 つの矩形を指していない、シートがない、のいずれかです。テーブルや名前を削除しても、ソースはその名前のまま残るので、`getWorksheetSource().name` は名前を返し続け、このメソッドは `null` を返します。
+`cache.getWorksheetSourceRange()`（Python は `get_worksheet_source_range()`）は、ソースがいま解決されるシートと矩形を返します。これは `refresh()` が読む範囲です。テーブルなら見出し行から最後のデータ行まで（集計行は含みません）、定義名ならその現在の範囲、範囲ならそのとおりの範囲です。ソースが解決できない場合は `null` を返します。ソースがない、別の種類のソースや別のワークブックのソースである、テーブルや名前が存在しないか 1 つのシート上の 1 つの矩形を指していない、シートが存在しない、のいずれかです。テーブルや名前を削除しても、ソースはその名前のまま残るので、`getWorksheetSource().name` は名前を返し続け、このメソッドは `null` を返します。
 
 キャッシュが読むシートを削除しても、Excel と同じく、キャッシュとそのレコード、それを使うすべてのピボットは残ります。ソースは削除されたシートを指したままで、`refresh()` は `StatusCode.PreconditionFailed` で失敗します。
 
@@ -376,7 +376,7 @@ with Workbook.create_default() as wb:
 
 ### キャッシュ項目をインデックスで指定する
 
-軸に置いたフィールドは、その時点で項目を表示順に並べます。各項目は共有項目の `cacheIndex` を持ちます。`pivot.updateFieldItem(field, item, { visible })`（Python は `update_field_item(field, item, visible=...)`）で項目を表示・非表示にします。`item` は `listFieldItems(field)` での位置です。空のラベルは文字列との比較になるため空白項目を指定できません。空白項目はこの方法で扱います。`pivot.addFieldItem(field, { cacheIndex })` / `add_field_item(field, cache_index=...)` は、フィールドがまだ並べていない共有項目インデックスに手動フィルターの項目を結び付けます。すでに並んでいる項目には `StatusCode.AlreadyExists`（Python は `AlreadyExistsError`）で失敗します。インデックスは OOXML のピボット項目 `x` 属性と同じ 0 始まりです。評価前にキャッシュを構築しておくと、意図した項目に一致します。
+軸に置いたフィールドは、その時点で項目を表示順に並べます。各項目は共有項目の `cacheIndex` を持ちます。`pivot.updateFieldItem(field, item, { visible })`（Python は `update_field_item(field, item, visible=...)`）で項目を表示・非表示にします。`item` は `listFieldItems(field)` での位置です。空白項目はこの方法で指定します。空のラベルは文字列の照合になり、項目を特定できないためです。`pivot.addFieldItem(field, { cacheIndex })` / `add_field_item(field, cache_index=...)` は、フィールドがまだ並べていない共有項目インデックスに手動フィルターの項目を結び付けます。すでに並んでいる項目には `StatusCode.AlreadyExists`（Python は `AlreadyExistsError`）で失敗します。インデックスは OOXML のピボット項目 `x` 属性と同じ 0 始まりです。評価前にキャッシュを構築しておくと、意図した項目に一致します。
 
 `refresh()` の後、軸に置いたフィールドには共有アイテムが作られ、`listFieldSharedItems` でそれぞれのインデックスを調べられます。どの軸にもないフィールドには共有アイテムがありません。解決できないインデックスは、追加した時点では受け付けられて何も絞り込まず、ワークブックの保存時にはそのアイテムが省かれます。
 
@@ -528,7 +528,7 @@ with Workbook.create_default() as wb:
 | コンパクト・表形式・アウトライン形式 | `setReportLayout`、`getReportLayout`（Python は `set_report_layout`） |
 | 総計、名前、配置先 | `updateGrandTotals`、`rename`、`setAnchor` |
 | フィールドの配置と順序 | `setFieldAxis`、`setRowFieldOrder`、`setColumnFieldOrder`、`setPageFieldOrder` |
-| 並べ替え | `setFieldSort` |
+| 並べ替えと展開 | `updateField(field, { sortOrder, sortByField, showDetail })` |
 | 小計 | `setFieldSubtotalFunctions`、`updateField(field, { subtotalTop })` |
 | フィールドのプロパティ | `updateField(field, { customName, numberFormat, defaultSubtotal, insertBlankRow, fillDownLabels, showAll, subtotalTop, sortOrder, sortByField, showDetail })`（Python は `update_field(field, custom_name=…)`） |
 | アイテムの表示・非表示 | `addFieldItem`、`updateFieldItem(field, item, { visible, showDetail, caption })`、`clearFieldItems` |
@@ -564,13 +564,13 @@ with Workbook.create_default() as wb:
 
 名前を指定せずに追加または置換したデータフィールドには、プロファイルのピボット用語から名前が付きます。英語のプロファイルでは `Sum of Sales`、`ja_JP` では `合計 / Sales` です。
 
-`pivot.updateField(fieldIndex, { sortOrder, sortByField })`（Python は `update_field(field_index, sort_order=..., sort_by_field=...)`、C は `fm_sheet_update_pivot_field`）は `PivotSortOrder` を受け取ります。`Manual`（`0`。Excel の既定）、`Ascending`（`1`）、`Descending`（`2`）のいずれかで、Python では `PivotSortOrder.MANUAL` / `ASCENDING` / `DESCENDING`、C では `FM_PIVOT_SORT_ORDER_MANUAL` / `_ASCENDING` / `_DESCENDING` です。それ以外の値は拒否されます。`Manual` はフィールドのアイテムを `addFieldItem()` で追加した順に保ち、`sortByField` は取りません。軸に置いたフィールドはすでにアイテムを並べているので、独自の順序にするには `clearFieldItems(field)` を呼んでから、望む順に追加し直します。`Ascending` や `Descending` を指定すると、その順序より並べ替えが優先されます。`Manual` と `sortByField` の組み合わせは `StatusCode.InvalidArgument` で、保存時は `sortType="manual"` になります。それ以外の順序では、`sortByField` が `null` か空ならラベルで並べ替えます。ピボットテーブルの値フィールドを指定した `sortByField` は、そのフィールドの合計でアイテムを並べ替えます。この順序は `.xlsx` と `.xlsb` から読み込まれ、更新後も保たれ、どちらの形式にも Excel と同じ形で保存されます。昇順、降順の並べ替えは、ラベルによるものも値フィールドによるものも、Windows と Mac のどちらのプロファイルでも `.xlsb` に書き出します。ピボットテーブルのどの値フィールドにも当たらない `sortByField` は `StatusCode.NotFound` で失敗します。`showDetail` はフィールドのすべてのアイテムを展開または折りたたみます。読み取りでは、すべてのアイテムと既定のマーカーが展開されているときだけ `true` です。`updateField` や `updateFieldItem` で折りたたんだアイテムは、自身の行とその集計を残し、その下にある内側のフィールドの行を表示しないので、レポートはその分だけ行が減ります。ファイルから読み込んだピボットテーブルでも、API で作成または更新したピボットテーブルでも同じで、折りたたみは `.xlsx` と `.xlsb` に保存されます。ラベルで追加したアイテムはキャッシュの共有アイテムのうち同じラベルのものに結び付くため、保存される `<item x>` はキャッシュと一致します。
+`pivot.updateField(fieldIndex, { sortOrder, sortByField })`（Python は `update_field(field_index, sort_order=..., sort_by_field=...)`、C は `fm_sheet_update_pivot_field`）は `PivotSortOrder` を受け取ります。`Manual`（`0`。Excel の既定）、`Ascending`（`1`）、`Descending`（`2`）のいずれかで、Python では `PivotSortOrder.MANUAL` / `ASCENDING` / `DESCENDING`、C では `FM_PIVOT_SORT_ORDER_MANUAL` / `_ASCENDING` / `_DESCENDING` です。それ以外の値は拒否されます。`Manual` はフィールドのアイテムを `addFieldItem()` で追加した順に保ち、`sortByField` は受け付けません。軸に置いたフィールドはすでにアイテムを並べているので、独自の順序にするには `clearFieldItems(field)` を呼んでから、望む順に追加し直します。`Ascending` や `Descending` を指定した場合は、追加し直したアイテムも並べ替えられます。`Manual` と `sortByField` の組み合わせは `StatusCode.InvalidArgument` で、保存時は `sortType="manual"` になります。それ以外の順序では、`sortByField` が `null` か空ならラベルで並べ替えます。ピボットテーブルの値フィールドを指定した `sortByField` は、そのフィールドの合計でアイテムを並べ替えます。この順序は `.xlsx` と `.xlsb` から読み込まれ、更新後も保たれ、どちらの形式にも Excel と同じ形で保存されます。昇順、降順の並べ替えは、ラベルによるものも値フィールドによるものも、Windows と Mac のどちらのプロファイルでも `.xlsb` に書き出します。ピボットテーブルのどの値フィールドにも一致しない `sortByField` は `StatusCode.NotFound` で失敗します。`showDetail` はフィールドのすべてのアイテムを展開または折りたたみます。読み取りでは、すべてのアイテムと既定のマーカーが展開されているときだけ `true` です。`updateField` や `updateFieldItem` で折りたたんだアイテムは、自身の行とその集計を残し、その下にある内側のフィールドの行を表示しないので、レポートはその分だけ行が減ります。ファイルから読み込んだピボットテーブルでも、API で作成または更新したピボットテーブルでも同じで、折りたたみは `.xlsx` と `.xlsb` に保存されます。ラベルで追加したアイテムはキャッシュの共有アイテムのうち同じラベルのものに結び付くため、保存される `<item x>` はキャッシュと一致します。
 
 `setFieldAxis()` は、行フィールドと列フィールドの順序をフィールドの配置先に合わせて保ちます。行軸や列軸へ移したフィールドは、順序を別に設定しなくても表示されます。`null` を渡すとフィールドはすべての軸から外れ、その値フィールドとフィルターも取り除かれます。ピボットのフィールドはキャッシュのフィールドと位置で対応するため、フィールドのインデックスはキャッシュフィールドの位置です。`setRowFieldOrder()` / `setColumnFieldOrder()` は軸のメンバー全体を設定し、リストに含めなかったフィールドは軸から外れ、重複するインデックスは拒否されます。`clearFields()` はすべてのフィールドを軸から外して順序を空にしますが、フィールド自体は残ります。
 
 `subtotalTop` は Python、Node、WASM のバインディングで、Excel と同じく `true` が既定です。グループの小計はそのグループの見出し行に置かれます。`false` にすると、コンパクト形式とアウトライン形式ではグループをラベルだけの行で始め、ロケールに合わせた表記の「<アイテム> Total」行で閉じます。カスタム小計関数を持つフィールドでは、各小計行に UI ロケールの表記で関数名が付き（例: `East Max`）、行の順序は Excel の固定の関数順に従います。関数が 2 つ以上あるときは、`subtotalTop` の値にかかわらず小計はグループの下に置かれます。
 
-`PivotDataFieldInput.showAs` / `show_as` は `PercentOf`、`PercentOfRunningTotal`、`RankAscending`、`RankDescending` にも対応します。基準アイテムが必要なモードでは `showAsBaseField` / `show_as_base_field` と `showAsBaseItem` / `show_as_base_item` を指定します。`showAsBaseItem` はアイテムのインデックス、または `PivotShowAsBase.Previous` / `PivotShowAsBase.Next`（Python は `PivotShowAsBase.PREVIOUS` / `NEXT`）で、基準を指定していないときは両方とも `null`（Python は `None`）です。ファイルから読み込んだ値フィールドでも同じです。次の例はそのように読み込むエンジンのリリースを必要とするため、まだ実行していません。総計を非表示にしている場合、「総計に対する比率」と「インデックス」はテーブル全体の集計値で割ります。読み込んだ x14 `pivotShowAs` の値と `subtotalHiddenItems` は保存時に保持されます。
+`PivotDataFieldInput.showAs` / `show_as` は `PercentOf`、`PercentOfRunningTotal`、`RankAscending`、`RankDescending` にも対応します。基準アイテムが必要なモードでは `showAsBaseField` / `show_as_base_field` と `showAsBaseItem` / `show_as_base_item` を指定します。`showAsBaseItem` はアイテムのインデックス、または `PivotShowAsBase.Previous` / `PivotShowAsBase.Next`（Python は `PivotShowAsBase.PREVIOUS` / `NEXT`）で、基準を指定していないときは両方とも `null`（Python は `None`）です。ファイルから読み込んだ値フィールドでも同じです。次の例は、この方法で読み込めるエンジンのリリースが必要なため、まだ実行していません。総計を非表示にしている場合、「総計に対する比率」と「インデックス」はテーブル全体の集計値で割ります。読み込んだ x14 `pivotShowAs` の値と `subtotalHiddenItems` は保存時に保持されます。
 
 <!-- pending-engine: W10 -->
 ::: code-group
@@ -625,7 +625,7 @@ with Workbook.load(data) as loaded:
 
 ### 日付を明示した日数単位でグループ化する
 
-`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })`（Python は `set_field_date_group(field_index, PivotDateGroupInput(...))`）は、Excel の「グループ化」コマンドと同じように日付フィールドをグループ化します。`periods` は `PivotDatePeriod` のビット（`Seconds`、`Minutes`、`Hours`、`Days`、`Months`、`Quarters`、`Years`）の組み合わせで、各期間はグループ用のフィールドとしてピボットキャッシュの末尾に細かい順に追加されます。`PivotDatePeriod.Days` で `intervalDays` を 1 より大きくすると、Excel の日数間隔によるグループ化です。週専用の粒度はないため、7 日単位なら `intervalDays: 7` / `interval_days=7` を使います。以下のコードでは、`OrderDate` フィールドを持つキャッシュからピボットを作ります。`dateField` は、そのフィールドのキャッシュ内の位置またはソース名です。`calendar` の既定は `PivotCalendar.Gregorian`、`intervalDays` は `1` です。`start` / `end` を省略すると、フィールドのデータ最小値を開始値、データ最大値に 1 日を加えた値を終了値として自動設定します。明示する場合は `CivilTime` か `Date`（Python は `date` か `datetime`）で、ローカルの年月日時分秒として読みます。ラベルは単位区間の日付範囲になり、明示した範囲より前後の値は `<start` / `>end` と表示されます。`autoStart` / `autoEnd` を `true` にすると、`start` や `end` の値にかかわらず境界がフィールドのデータに追従し、`false` にするとその境界が必須になります。単位が 0、`Days` 以外の期間と組み合わせた 1 より大きい日数間隔、開始値が終了値より後、空または未知のマスクは `StatusCode.InvalidArgument` で拒否されます。フィールドは日付だけを含む必要があります。日付の書式のセルから来た値か、`Date`（Python は `date` か `datetime`）で渡した値です。ただの数値は、有効なシリアル値でも `StatusCode.PreconditionFailed` になるので、`setFieldNumericGroup` でまとめてください。`pivot.setFieldDateGroup(fieldIndex, null)`（Python は `set_field_date_group(field_index, None)`）はグループ化を解除し、グループ化されていないフィールドでは何もしません。
+`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })`（Python は `set_field_date_group(field_index, PivotDateGroupInput(...))`）は、Excel の「グループ化」コマンドと同じように日付フィールドをグループ化します。`periods` は `PivotDatePeriod` のビット（`Seconds`、`Minutes`、`Hours`、`Days`、`Months`、`Quarters`、`Years`）の組み合わせで、各期間はグループ用のフィールドとしてピボットキャッシュの末尾に細かい順に追加されます。`PivotDatePeriod.Days` で `intervalDays` を 1 より大きくすると、Excel の日数間隔によるグループ化です。週専用の粒度はないため、7 日単位なら `intervalDays: 7` / `interval_days=7` を使います。以下のコードでは、`OrderDate` フィールドを持つキャッシュからピボットを作ります。`dateField` は、そのフィールドのキャッシュ内の位置またはソース名です。`calendar` の既定は `PivotCalendar.Gregorian`、`intervalDays` は `1` です。`start` / `end` を省略すると、フィールドのデータ最小値を開始値、データ最大値に 1 日を加えた値を終了値として自動設定します。明示する場合は `CivilTime` か `Date`（Python は `date` か `datetime`）で、ローカルの年月日時分秒として読みます。ラベルは単位区間の日付範囲になり、明示した範囲より前後の値は `<start` / `>end` と表示されます。`autoStart` / `autoEnd` を `true` にすると、`start` や `end` の値にかかわらず境界がフィールドのデータに追従し、`false` にするとその境界が必須になります。間隔が 0、`Days` 以外の期間と組み合わせた 1 より大きい日数間隔、開始値が終了値より後、空または未知のマスクは `StatusCode.InvalidArgument` で拒否されます。フィールドは日付だけを含む必要があります。日付の書式のセルから来た値か、`Date`（Python は `date` か `datetime`）で渡した値です。ただの数値は、有効なシリアル値でも `StatusCode.PreconditionFailed` になるので、`setFieldNumericGroup` でまとめてください。`pivot.setFieldDateGroup(fieldIndex, null)`（Python は `set_field_date_group(field_index, None)`）はグループ化を解除し、グループ化されていないフィールドでは何もしません。
 
 `pivot.getFieldDateGroup(field)`（Python は `get_field_date_group`）はグループ化を `PivotDateGroup` として読み戻します。入力と同じメンバーに加え、保存された開始値と終了値を `CivilTime` のレコード（Python は naive な `datetime`）で返し、`autoStart` と `autoEnd` はその値がフィールドのデータに追従している間 `true` です。追従している間も、境界は保存された値を保ちます。`setFieldDateGroup` はこのレコードをそのまま受け取ります。
 
@@ -698,7 +698,7 @@ with Workbook.create_default() as wb:
 
 ### 数値を範囲でグループ化する
 
-`pivot.setFieldNumericGroup(field, { interval, start, end })`（Python は `set_field_numeric_group(field, PivotNumericGroupInput(...))`）は、Excel の「グループ化」コマンドで数値を扱うときと同じように、数値フィールドを `interval` 幅の範囲にまとめます。アイテムは、`start` より小さい値がある場合の `<start`、`start` から範囲の始まりが `end` を超えない間の `interval` ごとの範囲（0 から間隔 100 なら `0-99`、`100-199`）、最後の範囲より後ろの境界を表す `>` の順です。間隔と境界には小数も使え、ラベルはワークブックのロケールの小数点を使います。0 から間隔 0.5 なら `0-0.5`、`0.5-1` と続き、de_DE では `0-0,5`、`0,5-1` です。`start` や `end` を省略するとフィールドの最小値や最大値に従い、`autoStart` / `autoEnd` は日付グループと同じように働きます。0 以下や有限でない間隔や境界、開始値が終了値より後の場合は `StatusCode.InvalidArgument`、数値以外を含むフィールドは `StatusCode.PreconditionFailed` です。`getFieldNumericGroup(field)`（Python は `get_field_numeric_group`）はグループ化を `autoStart` / `autoEnd` を含む `PivotNumericGroup` として読み戻し、`setFieldNumericGroup` はそれをそのまま受け取ります。`setFieldNumericGroup(field, null)` で解除します。読み込んだファイルの数値のグループ化は、Excel がグループ化したフィールド自身に保存していますが、これも同じように計算、フィルター、更新され、`.xlsx` と `.xlsb` に書き戻されます。
+`pivot.setFieldNumericGroup(field, { interval, start, end })`（Python は `set_field_numeric_group(field, PivotNumericGroupInput(...))`）は、Excel の「グループ化」コマンドで数値を扱うときと同じように、数値フィールドを `interval` 幅の範囲にまとめます。アイテムは次の順に並びます。まず `start` より小さい値の `<start`、次に `start` から `interval` ごとの範囲で、範囲の始まりが `end` を超えない間続きます（0 から間隔 100 なら `0-99`、`100-199`）。最後が、最後の範囲より後ろの最初の境界を表す `>` です。間隔と境界には小数も使え、ラベルはワークブックのロケールの小数点を使います。0 から間隔 0.5 なら `0-0.5`、`0.5-1` と続き、de_DE では `0-0,5`、`0,5-1` です。`start` や `end` を省略するとフィールドの最小値や最大値に従い、`autoStart` / `autoEnd` は日付グループと同じように働きます。0 以下や有限でない間隔や境界、開始値が終了値より後の場合は `StatusCode.InvalidArgument`、数値以外を含むフィールドは `StatusCode.PreconditionFailed` です。`getFieldNumericGroup(field)`（Python は `get_field_numeric_group`）はグループ化を `autoStart` / `autoEnd` を含む `PivotNumericGroup` として読み戻し、`setFieldNumericGroup` はそれをそのまま受け取ります。`setFieldNumericGroup(field, null)` で解除します。読み込んだファイルの数値のグループ化は、Excel がグループ化したフィールド自身に保存していますが、これも同じように計算、フィルター、更新され、`.xlsx` と `.xlsb` に書き戻されます。
 
 グループ化は、設定した時点でレポートのセルに書き込まれます。
 
@@ -903,7 +903,7 @@ with Workbook.create_default() as wb:
 ## 境界
 
 - キャッシュがワークシートソースから作り直されるのは `refresh()` を実行したときだけです。ソースの設定、ソースのセルの編集、`project()` ではソースを読み直しません。
-- 範囲ソースのシートで行、列、セルを挿入または削除すると、場所を問わずキャッシュのソースは編集済みになり、保存では Excel と同じく `dataSourceClean` フラグを書き出しません。定義名のソースが編集済みになるのは、行または列の挿入、削除で名前の範囲が変わったときだけです。編集済みの状態は次の更新まで続きます。読み込み、API での作成、更新の直後はいずれも編集済みではありません。テーブルのソースと、ほかのシートでの編集では編集済みになりません。値の編集、並べ替え、オートフィルターではフラグは残ります。Excel ではこれらでもフラグが消えますが、Excel はファイルを開くときにこのフラグを見ないため、開き直したワークブックはどちらでも同じです。
+- 範囲ソースのシートで行、列、セルを挿入または削除すると、場所を問わずキャッシュのソースは編集済みになり、保存では Excel と同じく `dataSourceClean` フラグを書き出しません。定義名のソースが編集済みになるのは、行または列の挿入、削除で名前の範囲が変わったときだけです。編集済みの状態は次の更新まで続きます。読み込み、API での作成、更新の直後はいずれも編集済みではありません。テーブルのソースと、ほかのシートでの編集では編集済みになりません。範囲または定義名のソースのセルに数値、文字列、真偽値、エラー、空白を書き込んだ場合と、そのソースに重なるオートフィルターを設定した場合も編集済みになります。並べ替えではフラグは残ります。Excel では並べ替えでもフラグが消えますが、Excel はファイルを開くときにこのフラグを見ないため、開き直したワークブックはどちらでも同じです。
 - 外部データ接続からの更新は、Formulon のローカル計算モデルの対象外です。
 - 既存のピボットテーブルは読み取り・変更・投影・保持ができます。`.xlsb` から読み込んだピボットテーブルは、`.xlsx` と同じくモデルに取り込みます。リーダーが読み取れないものは保存されていたとおりに保持し、`.xlsb` への保存では残し、`.xlsx` への保存では書き出さずに `deferredFeatureCount` に数えます。`.xlsb` への保存では、`.xlsb` から読み込んで変更のないピボットテーブルは Excel が保存したとおりに、`.xlsx` から読み込んだもの、API で作ったもの、編集・更新をしたものはモデルから書き出します。計算フィールドなど、エンジンがまだ `.xlsb` に書き出さない機能を持つピボットテーブルは、そのキャッシュと、同じキャッシュを使うほかのピボットテーブルとともに書き出さず、`deferredFeatureCount` に数えます（[XLSB](/ja/workbook/file-formats#xlsb)）。文書化されたモデルの外にある機能を含むファイルでは、元のワークブックとの互換性検査を続けてください。
 

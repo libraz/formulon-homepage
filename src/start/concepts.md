@@ -124,7 +124,7 @@ Stored formulas use invariant English names. A displayed formula can be localize
 
 ## One set of rules for JavaScript and Python
 
-The two APIs follow the same conventions: range arguments, `update` as a partial change, unknown keys that throw, lookups that return `null` or throw `NotFound`, and a workbook you release with `dispose()`. Learn a rule on one method and it holds for the rest of the family and in the other language. [API conventions](/guides/api-conventions) states each rule with an example.
+The two APIs follow the same conventions: range arguments, `update` as a partial change, unknown keys that throw `TypeError`, lookups that return `null` or throw `NotFound`, and a workbook you release with `dispose()`. Learn a rule on one method and it holds for the rest of the family and in the other language. [API conventions](/guides/api-conventions) states each rule with an example.
 
 ## Continue with one working example
 

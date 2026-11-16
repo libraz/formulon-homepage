@@ -28,7 +28,7 @@ description: Formulon が Excel の数式を評価する仕組みです。関数
 
 Formulon は、数学、統計、論理、テキスト、日付 / 時刻、検索、財務、エンジニアリング、情報、データベース、Web、キューブ、`LET` / `LAMBDA` / 動的配列系など、合計 {{ FUNCTION_COUNT }} 件の Excel 関数名を認識します。これは認識カタログであり、Microsoft 365 の外部サービスに依存する関数まですべてローカル実装済みという意味ではありません。
 
-**{{ FUNCTION_IMPLEMENTED }} 件の実装（環境依存の `CELL`、`INFO` を含む）と、{{ FUNCTION_STUBS }} 件の未提供スタブで、認識対象は合計 {{ FUNCTION_COUNT }} 件**です。カテゴリ別、状態別の内訳は [数式カバレッジ](/ja/compatibility/formula-coverage) を参照してください。
+**{{ FUNCTION_IMPLEMENTED }} 件の実装（環境依存の関数 {{ FUNCTION_ENV_BOUND }} 件（`CELL`、`INFO`）を含む）と、{{ FUNCTION_STUBS }} 件の未提供スタブで、認識対象は合計 {{ FUNCTION_COUNT }} 件**です。カテゴリ別、状態別の内訳は [数式カバレッジ](/ja/compatibility/formula-coverage) を参照してください。
 
 ## 参照と配列
 
@@ -126,7 +126,7 @@ Excel がそのままの入力として受け付けない数式テキストは�
 | `EntryWrongArity` | 組み込み関数を、受け付けない個数の引数で呼び出す |
 | `EntryReferenceRequired` | 参照だけを受け取る引数に値を渡す |
 | `EntryQualifiedBuiltin` | 組み込み関数名にシートまたはワークブックの修飾が付いている |
-| `EntryRefusedWhitespace` | タブ、復帰文字、関数名と `(` の間の空白 |
+| `EntryRefusedWhitespace` | タブ、復帰文字、または関数名と `(` の間の空白 |
 | `EntryParamShapedName` | セル参照の形をした名前の前に `_xlpm.` が付いている |
 | `EntryDoubleEquals` | `==A1` のように先頭の `=` が 2 つある |
 | `EntryBomNotSupported` | 先頭にバイトオーダーマークがある |
@@ -140,7 +140,7 @@ Excel エラーはホスト言語の例外ではなく **値** として扱い�
 | `#DIV/0!` | 0 除算、または除数が空 |
 | `#VALUE!` | 引数・オペランドの型不一致 |
 | `#REF!` | 参照を解決できない（削除されたシート、壊れた範囲など） |
-| `#NAME?` | 未知の関数 / defined name |
+| `#NAME?` | 未知の関数または定義名 |
 | `#NUM!` | 数値オーバーフローや不正な数値入力 |
 | `#N/A` | 値なし。`MATCH` / `VLOOKUP` 系で発生 |
 | `#NULL!` | 範囲交差が空 |
@@ -149,7 +149,7 @@ Excel エラーはホスト言語の例外ではなく **値** として扱い�
 | `#GETTING_DATA` | Excel の非同期検索用プレースホルダー。Formulon は外部データを取得しません |
 
 ::: tip セルエラーとホスト失敗は別物
-`#DIV/0!` を返す数式は API として **失敗していません**。呼び出しは成功しており、結果がエラー値なのです。`ws.getValue('B4')` は `ExcelError` を返し、`code` は `ErrorCode`、`toString()` は `'#DIV/0!'` です（Python も同じ形の `ExcelError` で、`str()` がリテラルを返します）。`getTypedValue` は `{ kind: ValueKind.Error, errorCode }` を返します。不正なバイト列、無効なハンドル、IO 失敗などのホスト側の失敗は、`FormulonError` が投げられる（CLI では非ゼロの終了コードになる）という別の経路で報告されます。
+`#DIV/0!` を返す数式は API として **失敗していません**。呼び出しは成功しており、結果がエラー値になっただけです。`ws.getValue('B4')` は `ExcelError` を返し、`code` は `ErrorCode`、`toString()` は `'#DIV/0!'` です（Python も同じ形の `ExcelError` で、`str()` がリテラルを返します）。`getTypedValue` は `{ kind: ValueKind.Error, errorCode }` を返します。不正なバイト列、無効なハンドル、IO 失敗などのホスト側の失敗は、`FormulonError` が投げられる（CLI では非ゼロの終了コードになる）という別の経路で報告されます。
 :::
 
 解析できない数式はエラー値ではなくホスト側の失敗です。`setFormula`、および `=` で始まる文字列を渡した `setValue` は、`FormulonError` を投げます。`code` はパーサーのステータス（1000〜1014）、`parseError` は `{ code, start, end, line, column }` です。`code` は `ParseErrorCode`、`start` と `end` は渡したテキストへの UTF-16 オフセットです。Python は `FormulaSyntaxError`（`FormulonError` かつ `ValueError` で、`InvalidArgumentError` ではありません）を送出し、`parse_error`（`code`、`start`、`end`、`line`、`column` を持つ `ParseError`）を持ちます。`#NAME?` になるのは、構文は正しく未知の名前を参照している数式だけです。コマンドラインは構文エラーで終了コード 65 を返します。

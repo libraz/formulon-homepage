@@ -73,7 +73,7 @@ print(isinstance(value, formulon.ExcelError))  # True
 print(value)  # #DIV/0!
 ```
 
-Formula text that does not parse throws `FormulonError` (Python `FormulaSyntaxError`) with a parser status in `code` and the failure position in `parseError`: `start` and `end` as UTF-16 offsets into the text, plus 1-based `line` and `column`. `#NAME?` means a well-formed formula named something unknown.
+Formula text that does not parse throws `FormulonError` (Python `FormulaSyntaxError`) with a parser status (1000 to 1014) in `code` and the failure position in `parseError`: `start` and `end` as UTF-16 offsets into the text, plus 1-based `line` and `column`. `#NAME?` means a well-formed formula named something unknown.
 
 ```js run
 import createFormulon from '@libraz/formulon'

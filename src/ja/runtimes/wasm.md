@@ -22,11 +22,11 @@ console.log(formulon.evaluateFormula('=SUM(1,2,3)')) // 6
 
 `evaluateFormula` は素の JavaScript 値（`null`、数値、真偽値、文字列、`ExcelError`、2 次元配列）を返します。タグ付きの `Value` が必要なら `evaluateTypedFormula` を使います。
 
-パッケージは ESM 専用で、ブラウザ以外では Node 22 以降が必要です。`createFormulon()` は非同期で `formulon.wasm` を読み込みます。ワーカーまたはプロセスごとに 1 回だけ呼び、返される `Formulon` オブジェクトを保持してください。このオブジェクトは凍結されており、`Workbook`、`evaluateFormula`、関数カタログとロケールのヘルパー、値のテーブルを持ちます。このオブジェクトに破棄の手段はなく、メモリとワーカーは JS のレルムとともに解放されます。ワークブックは 1 つずつ dispose してください。
+パッケージは ESM 専用で、ブラウザ以外では Node 22 以降が必要です。`createFormulon()` は非同期で `formulon.wasm` を読み込みます。ワーカーまたはプロセスごとに 1 回だけ呼び、返される `Formulon` オブジェクトを保持してください。このオブジェクトは凍結されており、`Workbook`、`evaluateFormula`、関数カタログとロケールのヘルパー、値のテーブルを持ちます。このオブジェクトに破棄の手段はなく、メモリとワーカーは JS のレルムとともに解放されます。ワークブックは 1 つずつ `dispose()` で破棄してください。
 
 ## 入口を選ぶ
 
-パッケージは同じ API を持つ 2 つの入口を公開します。`@libraz/formulon` は単一スレッドの既定ビルドです。通常のメモリを使うため、ブラウザでオリジン間分離なしに読み込めます。`@libraz/formulon/threads` は並列再計算用の pthread ビルドで、必要な場合だけ使います。`formulon_threads.wasm` を読み込んでワーカープールを起動し、ブラウザでは `SharedArrayBuffer` が必要で、そのために[クロスオリジン分離](#cross-origin-isolation)を整える必要があります。`formulon-cell` の標準ローダーは単一スレッドの入口を使います。
+パッケージは同じ API を持つ 2 つの入口を公開します。`@libraz/formulon` は単一スレッドの既定ビルドです。通常のメモリを使うため、ブラウザでオリジン間分離なしに読み込めます。`@libraz/formulon/threads` は並列再計算用の pthread ビルドで、必要な場合だけ使います。`formulon_threads.wasm` を読み込んでワーカープールを起動し、ブラウザでは `SharedArrayBuffer` が必要で、そのために [クロスオリジン分離](#cross-origin-isolation) を整える必要があります。`formulon-cell` の標準ローダーは単一スレッドの入口を使います。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon/threads'
@@ -84,7 +84,7 @@ const stats = wb.recalcParallel(0) // the default entry evaluates serially
 console.log(stats.workerThreadsStarted, stats.cellsEvaluated) // 0 2
 ```
 
-ブラウザで threads 入口を使う場合は、ES module ワーカーと[クロスオリジン分離](#cross-origin-isolation)が必要です。スケジューラは要求より少ないワーカーで済ませることがあり、実際に起動した数と使った数は `workerThreadsStarted` と `workerThreadsUsed` で確認できます。
+ブラウザで threads 入口を使う場合は、ES module ワーカーと [クロスオリジン分離](#cross-origin-isolation) が必要です。スケジューラは要求より少ないワーカーで済ませることがあり、実際に起動した数と使った数は `workerThreadsStarted` と `workerThreadsUsed` で確認できます。
 
 ## バイト列を明示的に渡す
 
@@ -118,7 +118,7 @@ WASM ビルドはワークシート XML を DOM として、1 枚ずつ解析し
 
 ## サイズ上限
 
-WASM ビルドにはサイズ上限があります。ブラウザ向けのコードに依存関係を追加するときは、サイズへの影響を測定してください。具体的な上限は [サイズ上限](/ja/development/size-budgets) を参照してください。
+WASM ビルドにはサイズ上限があります。ブラウザ向けのコードには、必要で、サイズへの影響を測定した依存関係だけを追加してください。具体的な上限は [サイズ上限](/ja/development/size-budgets) を参照してください。
 
 ## バンドラ設定 {#bundler-requirements}
 
@@ -136,7 +136,7 @@ export default {
 }
 ```
 
-既定の `@libraz/formulon` 入口には ES module ワーカーもクロスオリジン分離も必要ありません。threads 入口を有効にする場合は、[クロスオリジン分離](#cross-origin-isolation)のヘッダーを配信してください。`formulon-cell` の標準ローダーはシリアルです。pthread ワーカーを明示的に使う場合は [バンドラ設定](/ja/cell/bundler) と [トラブルシュート](/ja/start/troubleshooting) を参照してください。
+既定の `@libraz/formulon` 入口には ES module ワーカーもクロスオリジン分離も必要ありません。threads 入口を有効にする場合は、[クロスオリジン分離](#cross-origin-isolation) のヘッダーを配信してください。`formulon-cell` の標準ローダーはシリアルです。pthread ワーカーを明示的に使う場合は [バンドラ設定](/ja/cell/bundler) と [トラブルシュート](/ja/start/troubleshooting) を参照してください。
 
 ## 次に読むもの
 

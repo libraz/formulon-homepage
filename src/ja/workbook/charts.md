@@ -16,7 +16,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 
 グラフは `Drawing` のサブクラスである `Chart` ハンドルです。`ws.addChart` が新しいグラフのハンドルを返し、`ws.chart(id)` は `objectId`（または `Drawing`）で既存のグラフを取得し、`ws.listCharts()` は一覧を返します。シートはオブジェクトごとにハンドルを 1 つだけ保持するので、同じグラフを何度引いても同じオブジェクトが返ります。`ws.listDrawings()` は画像を含むアンカー付きのオブジェクトをすべて返し、`kind` が `DrawingObjectKind.Chart` のものがグラフです。`ws.removeDrawing` でグラフを削除すると、ハンドルのメンバーのうち `sheet`、`objectId`、`kind` 以外はすべて `StatusCode.NotFound` を投げます。
 
-グラフの移動、サイズ変更、重なり順の変更、スナップショットには、画像と共通のメンバー `chart.update({ name, description, hidden, anchor })`、`setZOrder`、`snapshot` を使います。シート側には `ws.restoreDrawing` と `ws.removeDrawing` があります。詳しくは[コメントと画像](/ja/workbook/comments-images#drawing-anchors)を参照してください。
+グラフの移動、サイズ変更、重なり順の変更、スナップショットには、画像と共通のメンバー `chart.update({ name, description, hidden, anchor })`、`setZOrder`、`snapshot` を使います。シート側には `ws.restoreDrawing` と `ws.removeDrawing` があります。詳しくは [コメントと画像](/ja/workbook/comments-images#drawing-anchors) を参照してください。
 
 グラフの内部では、プロットグループを `plots` のインデックス、系列を `seriesId`（`c:idx` の値。編集しても変わりません）、軸を `id` で指定します。
 
@@ -144,4 +144,4 @@ with Workbook.create_default() as wb:
 
 :::
 
-C の呼び出しは `fm_sheet_add_chart`、`fm_sheet_get_chart`、`fm_sheet_get_chart_data`、`fm_sheet_get_chart_preview`、`fm_sheet_set_chart_type`、`fm_sheet_set_chart_title`、`fm_sheet_set_chart_legend`, `fm_sheet_update_chart_legend`、`fm_sheet_update_chart_axis`、`fm_sheet_update_chart_display`、`fm_sheet_update_chart_series`、`fm_sheet_update_chart_point`、`fm_sheet_update_chart_plot`、`fm_sheet_set_chart_filter`、`fm_sheet_set_chart_source`、`fm_sheet_add_chart_series`、`fm_sheet_remove_chart_series` です。WASM と Native Node では `Chart` ハンドルのメソッド（`chart.setTitle`、`chart.getData`）として、Python では `Chart` クラスの snake_case のメソッドとして公開されています。
+C の呼び出しは `fm_sheet_add_chart`、`fm_sheet_get_chart`、`fm_sheet_get_chart_data`、`fm_sheet_get_chart_preview`、`fm_sheet_set_chart_type`、`fm_sheet_set_chart_title`、`fm_sheet_set_chart_legend`、`fm_sheet_update_chart_legend`、`fm_sheet_update_chart_axis`、`fm_sheet_update_chart_display`、`fm_sheet_update_chart_series`、`fm_sheet_update_chart_point`、`fm_sheet_update_chart_plot`、`fm_sheet_set_chart_filter`、`fm_sheet_set_chart_source`、`fm_sheet_add_chart_series`、`fm_sheet_remove_chart_series` です。WASM と Native Node では `Chart` ハンドルのメソッド（`chart.setTitle`、`chart.getData`）として、Python では `Chart` クラスの snake_case のメソッドとして公開されています。

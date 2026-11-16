@@ -47,6 +47,6 @@ Every scenario follows the same `load → mutate → read → save` lifecycle de
 
 ## Compatibility gate
 
-Before adopting any scenario, inspect the workbook's formulas and decide how to handle external-service functions. Formulon has **{{ FUNCTION_IMPLEMENTED }} real implementations among {{ FUNCTION_COUNT }} recognized names**, including the environment-bound `CELL` and `INFO`; the remaining {{ FUNCTION_STUBS }} are deliberate unavailable service stubs such as `COPILOT`, `PY`, `IMAGE`, `WEBSERVICE`, `STOCKHISTORY`, `RTD`, and CUBE connection functions. Treat those as product decisions: reject the workbook, show a compatibility warning, or route it to an Excel-backed workflow.
+Before adopting any scenario, inspect the workbook's formulas and decide how to handle external-service functions. Formulon has **{{ FUNCTION_IMPLEMENTED }} real implementations among {{ FUNCTION_COUNT }} recognized names**, including the environment-bound `CELL` and `INFO`; the remaining {{ FUNCTION_STUBS }} are deliberate unavailable service stubs that return a fixed Excel error, such as `COPILOT`, `PY`, `IMAGE`, `WEBSERVICE`, `STOCKHISTORY`, `RTD`, and CUBE connection functions. Treat those as product decisions: reject the workbook, show a compatibility warning, or route it to an Excel-backed workflow.
 
 For runtime-specific setup, see [Runtimes](/runtimes/). For the engine-side flow, see [Workbook lifecycle](/workbook/lifecycle).
