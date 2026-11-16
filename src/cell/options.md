@@ -108,7 +108,7 @@ import { fixedFormPolicy } from '@libraz/formulon-cell'
 const policy = fixedFormPolicy(['B4:C13'])
 ```
 
-The policy helper accepts a range list, a predicate, or `{ ranges }` / `{ predicate }`. A predicate receives `{ addr, operation, origin }`, where `addr` is a zero-based `{ sheet, row, col }`:
+The policy helper accepts a range list, a predicate, or `{ ranges }` / `{ predicate }`. A predicate receives `{ addr, operation, origin }`, where `addr` is a zero-based `{ sheet, row, col }` and `origin` is an `InteractionOrigin`: `editor`, `formulaBar`, `keyboard`, `clipboard`, `fillHandle`, `contextMenu`, `ribbon`, `instanceApi`, `undo`, or `redo`:
 
 ```ts
 const policy = fixedFormPolicy(({ addr, operation }) =>
@@ -134,6 +134,18 @@ const policy = fixedFormPolicy(({ addr, operation }) =>
 The 27 operation names are `valueEdit`, `formulaEdit`, `clear`, `paste`, `fill`, `format`, `insertRows`, `deleteRows`, `insertColumns`, `deleteColumns`, `resizeRows`, `resizeColumns`, `sort`, `merge`, `filter`, `table`, `pivot`, `comment`, `hyperlink`, `validation`, `namedRange`, `sheet`, `object`, `protection`, `pageSetup`, `print`, and `export`. Cut, drag-move, and Insert Copied Cells are decided as the paste and insert they perform.
 
 A cell batch is all or nothing: the first refused cell refuses the whole paste, fill, or `applyChanges()` call, and nothing is written. Call `instance.update({ policy })` when a view changes from editable to read-only. `instance.commands.can()` answers whether something would be allowed now: a command id, `{ kind: 'select' }`, `{ kind: 'copy' }`, or `{ kind: 'edit', operation, sheet?, at }`, which is decided as `applyChanges()` decides a batch over the same cells. A batch or operation whose range or merged cells are too large to authorize is refused with the code `'effectTooLarge'`.
+
+A refusal carries a `PermissionCode`, which is also the `code` of a `BatchRejection`:
+
+| Code | Refused because |
+| --- | --- |
+| `readOnly` | The policy is `readOnly` and the operation mutates. |
+| `operationDenied` | The policy does not allow the operation, selection, or copy. |
+| `cellIneligible` | The cell or range is outside the policy's `editable` cells. |
+| `protected` | Sheet protection forbids the write. |
+| `outOfBounds` | The address is outside the viewport limits, the sheet, or the workbook. |
+| `effectTooLarge` | The range or merged cells are too large to authorize. |
+| `invalid` | The operation has nothing to do or cannot be carried out, such as a paste with no content. |
 
 Protection and merged cells remain part of authorization. A write touching a merged range is checked across the merge and committed at its anchor. Composite edits, including multi-area formatting and Clear, are re-authorized when they are executed and again when they are undone or redone, so a policy change can reject a later replay.
 
@@ -180,6 +192,15 @@ Arrow keys, Tab, the move after Enter, and movement inside a selection skip hidd
 `F6` moves focus to the next region of the spreadsheet and `Shift+F6` to the previous one, wrapping at the ends, on both platforms. The regions, in order, are the ribbon (at its active tab), the Name Box, the grid, the active sheet tab, the status bar, and each open docked pane; a region the mount hides is skipped. A ribbon that `mountToolbar()` places outside the spreadsheet is the same first region, and `F6` pressed in it moves on through the spreadsheet; the rest of the host page, such as its own title bar, is not part of the cycle. `F6` does nothing in a modal dialog or with `Ctrl`, `Alt`, or `Cmd` held, and a mount that shows only the grid leaves `F6` to the page. To leave the spreadsheet for the rest of the page, move with `F6` to the sheet tab or the status bar and press `Tab`; under `tabBoundary: 'stop'`, the default when other regions are shown, this is how a keyboard user leaves the grid.
 
 While a formula is being edited in the cell or the formula bar, an arrow key at an operand position (after `=`, an operator, a comma, or an open parenthesis) inserts a reference to the neighboring cell, and further arrow keys move or extend it. Typing into a cell starts in this pointing mode, F2 switches between pointing and editing the text, and Ctrl+Arrow jumps to the edge of the data. Ctrl+Z undoes within the formula being edited and Ctrl+Y or Ctrl+Shift+Z redoes, separately from the sheet's undo history; Cmd works in place of Ctrl. A URL typed into a cell becomes a hyperlink when the entry is committed.
+
+In the grid, `Ctrl+Y` and `Cmd+Y` redo while there is something to redo and otherwise repeat the last operation, as `F4` and `instance.history.repeat()` do. `Ctrl+K` opens the hyperlink dialog only when the Insert Hyperlink command is allowed, the same decision that enables the ribbon button; on a protected sheet that lacks the Insert hyperlinks option, or under a policy that refuses `hyperlink`, nothing opens. Clicking a row header selects the row and puts the active cell on its leftmost visible column; clicking a column header puts it on the column's top visible row. Hidden rows and columns are skipped, frozen panes count, and the view does not move. Shift-click and a drag across headers keep the active cell, and `Shift+Space` and `Ctrl+Space` select the row or column without moving it. The Name Box shows the active cell for a whole-row, whole-column, or multi-area selection; an exact named range still shows its name.
+
+Pointer gestures in the grid:
+
+- Dragging the border of a single bounded selection moves its cells. A selection of disjoint areas, whole rows or columns, a selected object, and an open editor have no movable border. The [policy](#interaction-policy) decides whether the drag starts.
+- Dragging a selection across cells, row headers, or column headers scrolls the grid while the pointer is at or past the edge of the cell area, along the axes the drag selects, and stops when the pointer returns inside.
+- Double-clicking the selection border jumps to the edge of the data in that direction, as `Cmd+Arrow` does, instead of editing the cell. This is enabled on the `mac` [platform](/cell/platform) only. There a single click on the border leaves the selection unchanged, and a double-click on a corner does nothing.
+- Dragging the fill handle at the lower-right corner of the selection previews the fill target and shows a tooltip beside it with the value the last target cell receives. The `mac` platform draws the target as a green band. Pulling the handle back inside the source shades the cells the fill drops and shows no tooltip.
 
 A committed formula reads back as the engine stored it, which can differ from the text typed: a number typed `1.50` is stored as `1.5`, and names take Excel's spelling ([Sheet-name quoting and formula text](/workbook/language#sheet-name-quoting-and-formula-text)). The formula bar shows the stored text after a commit, including a draft committed by the host or the API, and the next edit starts from it. On the Mac, the Formula Builder edits the stored call after Done. The Name Manager saves a name and its formula as the engine stores them. A data validation rule whose bound or list formula the engine respells is still checked by the engine.
 
