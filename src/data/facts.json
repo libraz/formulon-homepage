@@ -4,6 +4,9 @@
   "functionCount": 526,
   "functionImplemented": 511,
   "functionEnvironmentBound": 2,
+  "profileCount": 28,
+  "localeCount": 14,
+  "measuredProfileCount": 15,
   "mcpToolCount": 48,
   "wasmSizeBudget": {
     "$comment": "Mirrors the defaults in the core repo's tools/bench/wasm_size_report.sh.",

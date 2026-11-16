@@ -235,6 +235,163 @@ function checkLimitCoverage() {
       }
 }
 
+// --- 2d. Profile, locale and measured-profile counts ---------------------------
+//
+// The engine owns the ProfileId union (src/wasm/formulon.d.ts) and the measured targets
+// (tests/oracle/targets); both are read at `develop` through git when the checkout is present.
+
+const CORE_REPO = path.resolve(root, '../formulon')
+
+if (fs.existsSync(path.join(CORE_REPO, '.git'))) {
+  try {
+    const show = (file) =>
+      execFileSync('git', ['-C', CORE_REPO, 'show', `develop:${file}`], { encoding: 'utf-8', maxBuffer: 64 << 20 })
+    const union = show('src/wasm/formulon.d.ts').match(/export type ProfileId =([^;]+);/)
+    const ids = union ? [...union[1].matchAll(/'([a-z]+-\d+-[A-Za-z_]+)'/g)].map((m) => m[1]) : []
+    const targets = execFileSync('git', ['-C', CORE_REPO, 'ls-tree', '--name-only', 'develop', 'tests/oracle/targets/'], {
+      encoding: 'utf-8'
+    })
+      .split('\n')
+      .filter(Boolean)
+    if (!ids.length || !targets.length) {
+      problems.push(
+        'Could not read the ProfileId union or tests/oracle/targets at develop in the core repo. ' +
+          'The layout changed; update this check rather than dropping it.'
+      )
+    } else {
+      const locales = new Set(ids.map((id) => id.split('-').slice(2).join('-')))
+      const expected = {
+        profileCount: ids.length,
+        localeCount: locales.size,
+        measuredProfileCount: targets.length
+      }
+      for (const [field, theirs] of Object.entries(expected))
+        if (facts[field] !== theirs)
+          problems.push(
+            `facts.json ${field} = ${facts[field]} but the core repo at develop has ${theirs} ` +
+              `(${field === 'measuredProfileCount' ? 'directories under tests/oracle/targets' : 'ProfileId union in src/wasm/formulon.d.ts'}). ` +
+              'The core owns this number; follow it.'
+          )
+    }
+  } catch (error) {
+    notes.push(`Core repo profile data could not be read (${error.message.split('\n')[0]}) — profile count comparison skipped.`)
+  }
+} else {
+  notes.push('Core repo not checked out beside this one — profile count comparison skipped.')
+}
+
+const WORD_NUMBER = { fourteen: 14, fifteen: 15, Fourteen: 14, Fifteen: 15 }
+
+/** Wording that carries each count; each regex captures the number (digits or an English word). */
+const PROFILE_CLAIMS = {
+  profileCount: {
+    value: facts.profileCount,
+    patterns: [
+      /\b(\d+) (?:profiles|profile IDs|profile ids|locale profiles|ids)\b/g,
+      /lists (?:all )?(?:the )?(\d+)\b/g,
+      /listProfileIds\(\)\.length\) \/\/ (\d+)/g,
+      /list_profile_ids\(\)\)\)\s+# (\d+)/g,
+      /profile ids \((\d+)\)/g,
+      /(\d+) (?:個のプロファイル|種類のプロファイル|個の ID|種類で、|個すべて(?!実測)|のロケールプロファイル|個の ID)/g,
+      /計 (\d+) 種類/g,
+      /、(\d+) 個）/g,
+      /(\d+) 個のプロファイル ID/g,
+      /プロファイルは (\d+) 個/g
+    ]
+  },
+  localeCount: {
+    value: facts.localeCount,
+    patterns: [
+      /(?<!other )(?<!additional )(?<!remaining )\b(\d+|[Ff]ourteen) (?:supported )?locales\b/g,
+      /\bAll (\d+) are measured/g,
+      /\b(?:all|All) (\d+) (?:Mac |locale )/g,
+      /\b(\d+) Mac (?:Excel 365 targets|profiles|gates|locales)\b/g,
+      /`1` to `(\d+)` are the supported locales/g,
+      /(?<!\d)(?<!ほかの )(\d+) ロケール/g,
+      /(\d+) 個すべて実測/g,
+      /`1` から `(\d+)` は対応ロケール/g,
+      /Mac の (\d+) ロケール/g,
+      /(\d+) 個の Mac プロファイル/g,
+      /Mac (\d+) プロファイル/g,
+      /Mac Excel 365 の(?:ターゲット|ゲート)が (\d+) 個/g,
+      /Mac Excel 365 のゲートが 現在 (\d+) 個|現在 Mac Excel 365 のゲートが (\d+) 個/g
+    ]
+  },
+  otherLocaleCount: {
+    value: facts.localeCount - 1,
+    patterns: [
+      /\b(?:other|additional|remaining) (\d+) (?:locales|Windows profiles|Mac gates|locale gates)\b/g,
+      /\b(\d+) locale gates\b/g,
+      /\b(\d+) additional Mac gates\b/g,
+      /ほかの (\d+) (?:ロケール|種類の Windows|個の Windows)/g,
+      /残る (\d+) 個/g,
+      /残り (\d+) 個/g,
+      /(\d+) 個のロケール別ゲート/g,
+      /追加ゲートが現在 (\d+) 個/g,
+      /ほかの (\d+) 個は/g
+    ]
+  },
+  measuredProfileCount: {
+    value: facts.measuredProfileCount,
+    patterns: [/\b(Fifteen|fifteen|15) (?:are|profiles are) measured directly/g, /(\d+) 個（Mac の/g]
+  }
+}
+
+/** Pages that must keep stating a count, with the fewest statements per page (en; the ja page mirrors it). */
+const PROFILE_PAGES = {
+  profileCount: {
+    'faq.md': 1, 'why.md': 1, 'compatibility/index.md': 1, 'compatibility/model.md': 1,
+    'compatibility/edge-cases.md': 2, 'compatibility/locale-profiles.md': 1, 'development/test-matrix.md': 1,
+    'api/wasm.md': 1, 'api/cli.md': 1, 'api/c.md': 1, 'api/index-symbols.md': 1, 'tasks/locale.md': 3,
+    'workbook/language.md': 1, '.vitepress/theme/components/HomeWhy.vue': 2
+  },
+  localeCount: {
+    'faq.md': 2, 'why.md': 1, 'compatibility/model.md': 1, 'compatibility/edge-cases.md': 2,
+    'compatibility/locale-profiles.md': 3, 'compatibility/oracle-testing.md': 1, 'development/test-matrix.md': 2,
+    'mcp/install.md': 1, '.vitepress/theme/components/HomeWhy.vue': 2
+  },
+  otherLocaleCount: {
+    'faq.md': 1, 'compatibility/model.md': 2, 'compatibility/edge-cases.md': 1,
+    'compatibility/locale-profiles.md': 2, 'compatibility/oracle-testing.md': 2, 'development/test-matrix.md': 1,
+    'api/wasm.md': 1, 'api/python.md': 1
+  },
+  measuredProfileCount: { 'compatibility/edge-cases.md': 1 }
+}
+
+const profileHits = new Map() // `${key}|${rel}` -> statements found
+
+function sweepProfileClaims(rel, line, lineNo) {
+  for (const [key, claim] of Object.entries(PROFILE_CLAIMS)) {
+    const seen = new Set()
+    for (const re of claim.patterns)
+      for (const m of line.matchAll(re)) {
+        if (seen.has(m.index)) continue
+        seen.add(m.index)
+        const text = m.slice(1).find((g) => g !== undefined)
+        const value = WORD_NUMBER[text] ?? Number(text)
+        profileHits.set(`${key}|${rel}`, (profileHits.get(`${key}|${rel}`) ?? 0) + 1)
+        if (value !== claim.value)
+          problems.push(
+            `${rel}:${lineNo} writes "${text}" for ${key}, but ${key === 'otherLocaleCount' ? 'localeCount - 1' : key} is ${claim.value} ` +
+              `in facts.json (${key === 'measuredProfileCount' ? 'tests/oracle/targets' : 'ProfileId union'} in the engine).`
+          )
+      }
+  }
+}
+
+function checkProfileCoverage() {
+  for (const [key, pages] of Object.entries(PROFILE_PAGES))
+    for (const [page, least] of Object.entries(pages))
+      for (const rel of page.startsWith('.vitepress/') ? [page] : [`src/${page}`, `src/ja/${page}`]) {
+        const have = profileHits.get(`${key}|${rel}`) ?? 0
+        if (have < least)
+          problems.push(
+            `${rel} should state ${key} (${PROFILE_CLAIMS[key].value}) at least ${least} time(s) but ${have} found. ` +
+              'The wording changed or the figure was dropped; keep the claim or update PROFILE_PAGES in scripts/check-facts.mjs.'
+          )
+      }
+}
+
 // --- 3. No bare tool counts left in the sources ------------------------------
 
 const SWEEP_DIRS = ['src', '.vitepress']
@@ -299,6 +456,7 @@ for (const dir of SWEEP_DIRS) {
               'Sizes come from facts.json; drop the figure or read it from @/data/facts.'
           )
         sweepLimitClaims(rel, line, i + 1)
+        sweepProfileClaims(rel, line, i + 1)
         // The 15-stub figure is also a plain count elsewhere, so only the two large totals and
         // the stub count next to "function" are swept.
         if (rel.endsWith('.md')) {
@@ -314,6 +472,7 @@ for (const dir of SWEEP_DIRS) {
 }
 
 checkLimitCoverage()
+checkProfileCoverage()
 
 // --- report ------------------------------------------------------------------
 
