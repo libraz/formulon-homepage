@@ -25,7 +25,7 @@ const instance = await mount(host, {
 instance.update({ ui: { profile: 'standard', features: { clipboard: false } } })
 ```
 
-`update({ ui })` は `ui` 全体を置き換えるため、変更したキーだけでなく、プロファイルとすべてのスイッチを渡し直してください。`@libraz/formulon-cell/extensions` の `resolveSpreadsheetUiOptions(ui)` は、`ui` の値が解決されるプロファイル、プラットフォーム、テーマ、印刷のスイッチ、機能フラグを返します。現在のスイッチを表示するホストのパネルで使えます。`ALL_FEATURE_IDS` はすべての機能 ID の一覧で、`isFeatureDefaultOff(id)` は、スイッチを省略したときにオフになるか（`watchWindow`、`slicer`、`viewToolbar`、`localeSwitcher`）オンになるかを返します。これらのスイッチにかかわらず、[操作ポリシー](/ja/cell/options#interaction-policy) はユーザーが実行できる操作を制限します。
+`update({ ui })` は `ui` 全体を置き換えるため、変更したキーだけでなく、プロファイルとすべてのスイッチを渡し直してください。`@libraz/formulon-cell/extensions` の `resolveSpreadsheetUiOptions(ui)` は、`ui` の値から解決されるプロファイル、プラットフォーム、テーマ、印刷のスイッチ、機能フラグを返します。現在のスイッチを表示するホストのパネルで使えます。`ALL_FEATURE_IDS` はすべての機能 ID の一覧で、`isFeatureDefaultOff(id)` は、スイッチを省略したときにオフになるか（`watchWindow`、`slicer`、`viewToolbar`、`localeSwitcher`）オンになるかを返します。これらのスイッチにかかわらず、[操作ポリシー](/ja/cell/options#interaction-policy) はユーザーが実行できる操作を制限します。
 
 ## 組み込み拡張を選んで追加する
 
@@ -105,7 +105,7 @@ await mount(host, {
 })
 ```
 
-独自の拡張はホストの UI に絞ってください。メニュー項目だけを変更する場合は `contextMenu` オプションを使います。既存のダイアログの配置は [モーダルとオーバーレイ](/ja/cell/modals) の `overlays` で調整します。
+独自の拡張はホストの UI に絞ってください。メニュー項目だけを変更する場合は `contextMenu` オプションを使います。既存のダイアログに配置を任せる場合は [モーダルとオーバーレイ](/ja/cell/modals) を使います。
 
 `instance.dialogs.open()` は機能 ID で判定し、その ID で登録した置き換えの拡張があれば機能があるものとして扱います。ほとんどの ID では組み込みのダイアログを対象にし、組み込み機能が無効な間は何もしません。置き換えた拡張は、そのハンドル `instance.extensions.get(id)` から開いてください。例外は 4 つです。`quickAnalysis`、`workbookObjects`（`pivotFieldList`、`activePivotFieldList`、`pivotFieldSettings`、`pivotOptions` も同様）、`pivotTable` は、ID が `quickAnalysis`、`workbookObjects`、`pivotTableDialog` の拡張が登録されていれば、その `open()`（ピボットのダイアログでは `openPivotFieldList()`、`openPivotFieldSettings()`、`openPivotOptions()`）を先に呼びます。`chartSettings` は、ID が `charts` の拡張が登録されていれば、その `openSettings(tab)` を先に呼びます。
 

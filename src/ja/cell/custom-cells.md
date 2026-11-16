@@ -117,7 +117,6 @@ const removeNet = instance.formulaHints.add({
 | `workbook.describeFunction(name, { sheet? })` | 組み込み関数か LAMBDA の名前について `{ name, localizedName, args, description }` を返します。名前は正規の名前でも、ワークブックの言語の名前でも指定できます。それ以外の名前では `null` |
 
 ```ts
-// 日本語のロケールのワークブック
 const typed = '=ROUND(SUM(A1:A3), 2) + VLO'
 workbook.suggestFunctions(typed, typed.length)
 // { token: 'VLO', tokenStart: 24, names: ['VLOOKUP'] }
@@ -127,7 +126,7 @@ workbook.functionCallAt('=ROUND(SUM(A1:A3), ', 19)
 
 workbook.describeFunction('ROUND')
 // { name: 'ROUND', localizedName: 'ROUND', args: ['number', 'num_digits'],
-//   description: '数値を指定した桁数で四捨五入します。' }
+//   description: 'Rounds a number to a given precision.' }
 ```
 
 `caret` と `tokenStart` は、数式の中の UTF-16 のオフセットです。入力欄の `selectionStart` がそのまま使えます。候補の名前、引数の区切り文字、説明はワークブックのロケールに従い、ロケールを指定するオプションはありません。たとえばドイツ語のワークブックでは、`=SU` の候補に `SUMME` が入り、`describeFunction('SUMME')` は `name: 'SUM'` と `localizedName: 'SUMME'` を返します。`sheet` を省くと、ワークブック全体が範囲の LAMBDA の名前だけが対象です。`sheet` を渡すと、そのシートが範囲の名前も加わります。LAMBDA の引数はそのパラメーターで、説明は空です。マウントしたスプレッドシートの `formulaHints` は、そのスプレッドシート自身のセルエディターにだけ加わり、これらのメソッドには反映されません。

@@ -11,7 +11,7 @@ description: formulon-cell の組み込みテーマと、グリッドや浮動 U
 
 | テーマ | 用途 |
 | --- | --- |
-| `paper` | 明るい配色のアプリケーションです。デフォルトもこのテーマです。 |
+| `paper` | 明るい配色のアプリケーションです。既定のテーマです。 |
 | `ink` | 暗い配色のアプリケーションです。 |
 | `contrast` | 境界を強くした高コントラストの配色です。 |
 
@@ -107,6 +107,6 @@ const instance = await mount(host, {
 
 ## 次に読むページ
 
-- [API 一覧](/ja/cell/api#theme-controller) ─ アプリケーションコードからテーマを切り替えます。
-- [React / Vue アダプター](/ja/cell/frameworks) ─ フレームワークコンポーネントのインポートとサイズ指定
-- [拡張](/ja/cell/extensions) ─ スタイルを決める前に機能面を選びます。
+- [API 一覧](/ja/cell/api#theme-controller) — アプリケーションコードでのテーマの切り替え。
+- [React / Vue アダプター](/ja/cell/frameworks) — フレームワークコンポーネントのインポートとサイズ指定。
+- [拡張](/ja/cell/extensions) — スタイルを決める前に機能面を選ぶ。

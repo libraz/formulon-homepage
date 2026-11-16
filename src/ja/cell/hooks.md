@@ -250,9 +250,9 @@ Vue のテンプレートでは、`@selection-change` や `@locale-change` の�
 
 ## ユースケース: 拒否された変更を表示する
 
-`useSpreadsheetEvent(spreadsheet, 'change', handler)` は、適用されたまとめての書き込みに追従します。ポリシーやシートの保護が拒否した変更は、適用された書き込みにはなりません。ユーザーがグリッドで行った編集が拒否された場合は、スプレッドシート自身が UI の言語で理由を表示します。ホストが行う書き込みでは、`applyChanges()` が `ChangeBatchResult` を返します。`status` は `'refused'` で、何も書き込まれず、判定の決め手になった拒否が `rejections` に入ります。
+`useSpreadsheetEvent(spreadsheet, 'change', handler)` は、適用されたバッチに追従します。ポリシーやシートの保護が拒否した変更は、適用された書き込みにはなりません。ユーザーがグリッドで行った編集が拒否された場合は、スプレッドシート自身が UI の言語で理由を表示します。ホストが行う書き込みでは、`applyChanges()` が `ChangeBatchResult` を返します。`status` は `'refused'` で、何も書き込まれず、判定の決め手になった拒否が `rejections` に入ります。
 
-React では、その結果を書き込みを行ったホストのコントロールの横に表示できます。事前に `commands.can()` で確かめれば、拒否される書き込みのコントロールを無効にできます。
+React では、その結果を書き込みを行ったホストのコントロールの横に表示できます。事前に `commands.can()` で確かめ、書き込みが拒否される場合はコントロールを無効にできます。
 
 ```tsx
 import { useState } from 'react'

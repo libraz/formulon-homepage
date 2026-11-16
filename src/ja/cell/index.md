@@ -83,18 +83,18 @@ const instance = await mount(host, {
 - [バンドラ設定](/ja/cell/bundler) — Vite の設定と WASM アセットの確認。
 - [オプション](/ja/cell/options) — UI プロファイル、機能スイッチ、ポリシー、ビューポート、メニュー、実行時変更。
 - [プラットフォームと Mac UI](/ja/cell/platform) — `default`、`mac`、`auto` の選択と Mac 専用 UI。
-- [言語を切り替える](/ja/cell/language-switching) — UI 辞書、ワークブックプロファイル、数式文字列、ホスト側コントロールを同期します。
+- [言語を切り替える](/ja/cell/language-switching) — UI 辞書、ワークブックプロファイル、数式文字列、ホスト側コントロールの同期。
 - [埋め込み](/ja/cell/embedding) — ビューアー、フォーム、カスタム UI、ホスト更新。
 - [モーダルとダイアログ](/ja/cell/modals) — オーバーレイの配置とダイアログ起動メソッド。
 - [リボンツールバー](/ja/cell/toolbar) — インラインまたは独立したリボン、タブ構成、ホスト側のフック、コマンド。
 - [グラフ](/ja/cell/charts) — グラフの作成、セルと系列の対応、設定できる項目。
 - [セルの独自表示と数式ヒント](/ja/cell/custom-cells) — 表示フォーマッターと、入力候補に出す名前。
-- [フレームワークアダプター](/ja/cell/frameworks) — React と Vue の利用方法。
-- [フックとコンポーザブル](/ja/cell/hooks) — 選択、編集、言語設定に連動するホスト UI の例です。
+- [React / Vue アダプター](/ja/cell/frameworks) — React と Vue の利用方法。
+- [フックとコンポーザブル](/ja/cell/hooks) — 選択、編集、言語設定に連動するホスト UI の例。
 - [API 一覧](/ja/cell/api) — 公開 API とイベント。
 - [アップグレード](/ja/cell/upgrading) — 新しいリリースへ移行するときに変更する点。
 - [デモ](/ja/cell/demo) — 操作できるサンプル。
 - [拡張](/ja/cell/extensions) — 任意 UI の追加、置換、削除。
 - [テーマ](/ja/cell/theming) — 組み込みテーマと CSS トークンの上書き。
 - [国際化](/ja/cell/i18n) — ロケール辞書とラベルの上書き。
-- [ホスト連携](/ja/cell/host-integration) — ファイル、状態、印刷、ホストコールバック。
+- [ホスト統合](/ja/cell/host-integration) — ファイル、状態、印刷、ホストコールバック。

@@ -8,7 +8,7 @@ import reference from '@/data/api-reference.json'
 
 # Python API
 
-Python パッケージは、`formulon_capi.wasm` にコンパイルされた Formulon C ABI を呼ぶ Python 向けラッパーです。公開 wheel は `py3-none-any` 形式で、pip が実行環境に `wasmtime` をインストールします。
+Python パッケージは、`formulon_capi.wasm` にコンパイルされた Formulon C ABI を呼ぶ Python 向けラッパーです。公開 wheel は `py3-none-any` 形式で、`pip` が実行環境に `wasmtime` をインストールします。
 
 ::: info 用語: py3-none-any wheel
 Python ABI タグ・プラットフォームタグ・ネイティブコードのいずれも持たない wheel。互換する `wasmtime` wheel が利用できる CPython 3.10 以降で動作します。プラットフォーム依存部分は `wasmtime` が提供し、`formulon` 自体には含まれません。
@@ -79,7 +79,7 @@ with Workbook.create_default() as wb:
     print(wb["sheet1"] is ws)  # True
 ```
 
-`wb[key]` と `wb.sheet(key)` は、シート名（大文字小文字を区別しない）、0 始まりのインデックス、`Sheet` のいずれかを受け取ります。`len(wb)` はシート数、`ref in wb` はシートの有無を返し、ワークブックを反復するとシート順にハンドルが得られます。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb[0] is wb["Sheet1"]` が成り立ちます。ハンドルは `add_sheet`、`copy_sheet`、`Sheet.move`、`Sheet.rename`、`remove_sheet` の後も同じシートを指し続けます。`remove_sheet` の後は、そのハンドルのすべての操作が `NotFoundError` を送出し、`close()` の後はすべての操作が `WorkbookClosedError` を送出します。`ws["A1"]` と `ws[row, col]` はセルのネイティブ値を返し、`ws["A1"] = value` と `ws[row, col] = value` は `set_value` と同じ規則で書き込みます。範囲のキー（`ws["A1:B2"]`）はブロックを行のリストとして読み書きします。整数やスライスのキーは `TypeError` です。 名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID です。`Budget` と `BUDGET` は衝突し（`AlreadyExistsError`）、`=ä` は名前 `Ä` に解決され、構造化参照とテーブルの列名も同じ規則で比較されます。GUID の ID は大文字小文字のどちらでも受け付け、大文字で保存します。
+`wb[key]` と `wb.sheet(key)` は、シート名（大文字小文字を区別しない）、0 始まりのインデックス、`Sheet` のいずれかを受け取ります。`len(wb)` はシート数、`ref in wb` はシートの有無を返し、ワークブックを反復するとシート順にハンドルが得られます。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb[0] is wb["Sheet1"]` が成り立ちます。ハンドルは `add_sheet`、`copy_sheet`、`Sheet.move`、`Sheet.rename`、`remove_sheet` の後も同じシートを指し続けます。`remove_sheet` の後は、そのハンドルのすべての操作が `NotFoundError` を送出し、`close()` の後はすべての操作が `WorkbookClosedError` を送出します。`ws["A1"]` と `ws[row, col]` はセルのネイティブ値を返し、`ws["A1"] = value` と `ws[row, col] = value` は `set_value` と同じ規則で書き込みます。範囲のキー（`ws["A1:B2"]`）はブロックを行のリストとして読み書きします。整数やスライスのキーは `TypeError` です。名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID です。`Budget` と `BUDGET` は衝突し（`AlreadyExistsError`）、`=ä` は名前 `Ä` に解決され、構造化参照とテーブルの列名も同じ規則で比較されます。GUID の ID は大文字小文字のどちらでも受け付け、大文字で保存します。
 
 ### A1 アドレスとブロックの読み書き {#a1}
 
@@ -410,7 +410,7 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 #### Picture {#picture-handle}
 
-`Drawing` のメンバーも持ちます。
+`Picture` は `Drawing` のメンバーも持ちます。
 
 <ApiReferenceTable surface="python" family="picture" />
 
@@ -418,7 +418,7 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 #### Chart {#chart-handle}
 
-`Drawing` のメンバーも持ちます。
+`Chart` は `Drawing` のメンバーも持ちます。
 
 <ApiReferenceTable surface="python" family="chart" />
 
@@ -426,7 +426,7 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 #### Shape {#shape-handle}
 
-`Drawing` のメンバーも持ちます。
+`Shape` は `Drawing` のメンバーも持ちます。
 
 <ApiReferenceTable surface="python" family="shape" />
 
@@ -434,7 +434,7 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 #### Slicer {#slicer-handle}
 
-`Drawing` のメンバーも持ちます。
+`Slicer` は `Drawing` のメンバーも持ちます。
 
 <ApiReferenceTable surface="python" family="slicer" />
 
@@ -484,7 +484,7 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 `wb.get_workbook_protection()` / `wb.set_workbook_protection()` は `<workbookProtection>` を読み書きし、`ws.list_protected_ranges()`、`ws.add_protected_range()`、`ws.update_protected_range()`、`ws.remove_protected_range()` はシートの `<protectedRange>` を管理します。パスワードのハッシュは、ホストが計算した値のまま保存します。どちらの保護もセルの編集では強制されません。
 
-`table.rename(name)` はテーブル名を変更し、セル、定義名、条件付き書式、入力規則、集計列と集計行の数式、グラフ系列にある構造化参照も書き換えます。そのテーブルを元にしたピボットキャッシュも追従します。`table.update_style_options(...)` はスタイル名と、先頭列・最終列・行縞・列縞の切り替えを設定します。`table.update(columns=[TableColumnPatch(...)])` は、i 番目の要素で i 番目の列の集計関数、ラベル、数式と、計算列の数式を変更します。拒否された要素は、その番号とフィールドがメッセージに入ります（`Table.update columns[1].totals_row_function must be an integer`）。テーブルの列数より長い `columns` は `IndexOutOfRangeError` です。`table.insert_rows(first=None, last=None)` と `insert_columns(...)` は、負の `first` や数を超える `first` に `IndexOutOfRangeError`、`first` より小さい `last` やグリッドの外の `last` に `InvalidArgumentError`、`first` のない `last` に `TypeError` を送出します。集計行をオンにすると、各列の集計セルが書き込まれます。`wb.get_table_style()`、`wb.set_table_style()`、`wb.remove_table_style()`、`wb.get_table_style_defaults()`、`wb.update_table_style_defaults()` は、カスタムの `<tableStyles>` と、テーブル・ピボットテーブルの既定スタイル名を管理します。スタイルを削除すると、それを使っていたテーブルとピボットテーブルは、スタイルの `table` / `pivot` フラグが許す範囲で既定のテーブルスタイル・ピボットテーブルスタイルに切り替わります。`pivot.get_style_options()` / `pivot.update_style_options(...)` はピボットテーブルのスタイルを読み書きします。`wb.set_defined_name(DefinedNameInput(...))` は、同じスコープに同名の定義名がなければ追加し、あればすべての属性を置き換えます。そのためコメントや非表示フラグを省略すると既定値に戻ります。
+`table.rename(name)` はテーブル名を変更し、セル、定義名、条件付き書式、入力規則、集計列と集計行の数式、グラフ系列にある構造化参照も書き換えます。そのテーブルを元にしたピボットキャッシュも追従します。`table.update_style_options(...)` はスタイル名と、先頭列・最終列・行縞・列縞の切り替えを設定します。`table.update(columns=[TableColumnPatch(...)])` は、`i` 番目の要素で `i` 番目の列の集計関数、ラベル、数式と、計算列の数式を変更します。拒否された要素は、その番号とフィールドがメッセージに入ります（`Table.update columns[1].totals_row_function must be an integer`）。テーブルの列数より長い `columns` は `IndexOutOfRangeError` です。`table.insert_rows(first=None, last=None)` と `insert_columns(...)` は、負の `first` や数を超える `first` に `IndexOutOfRangeError`、`first` より小さい `last` やグリッドの外の `last` に `InvalidArgumentError`、`first` のない `last` に `TypeError` を送出します。集計行をオンにすると、各列の集計セルが書き込まれます。`wb.get_table_style()`、`wb.set_table_style()`、`wb.remove_table_style()`、`wb.get_table_style_defaults()`、`wb.update_table_style_defaults()` は、カスタムの `<tableStyles>` と、テーブル・ピボットテーブルの既定スタイル名を管理します。スタイルを削除すると、それを使っていたテーブルとピボットテーブルは、スタイルの `table` / `pivot` フラグが許す範囲で既定のテーブルスタイル・ピボットテーブルスタイルに切り替わります。`pivot.get_style_options()` / `pivot.update_style_options(...)` はピボットテーブルのスタイルを読み書きします。`wb.set_defined_name(DefinedNameInput(...))` は、同じスコープに同名の定義名がなければ追加し、あればすべての属性を置き換えます。そのためコメントや非表示フラグを省略すると既定値に戻ります。
 
 `ws.get_comment_visible()` / `ws.set_comment_visible()` は、従来のメモを常時表示するかどうかを読み書きします。`ws.get_cell_show_phonetic()` / `ws.set_cell_show_phonetic()` はセルごとの「ふりがなの表示」フラグを読み書きします。保存ファイルに記録されるのは定数と空白セルだけで、数式セルには記録されません。
 

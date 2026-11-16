@@ -168,13 +168,13 @@ C ABI にはシートのハンドルがありません。名前が `fm_sheet_` �
 
 ワークシートの印刷設定 API は、ページ設定、余白、印刷オプション、ヘッダー / フッター、印刷範囲、印刷タイトル、手動の行 / 列改ページを扱います（フィット印刷のフラグを持つ `fm_sheet_update_page_setup`、`fm_sheet_update_page_margins`、`fm_sheet_update_print_options`、`fm_sheet_update_header_footer`、`fm_sheet_set_print_area`、`fm_sheet_set_print_titles`、`fm_sheet_set_row_break`、`fm_sheet_set_column_break`）。`fm_sheet_get_print_options` と `fm_sheet_get_header_footer` は、印刷オプションとヘッダー / フッターを読み戻します。`_xml` で終わる設定 API（`fm_sheet_set_page_setup_xml` など）は、保存前に整形式でサイズ制限内の断片かを検証します。`fm_sheet_set_range_xf_index()` はセル書式（XF）インデックスを、両端を含む 134,217,728 セルまでの矩形へ適用します。それより大きく、行全体でも列全体でもない矩形は、`xf_index` の検査（`FM_STATUS_INDEX_OUT_OF_RANGE`）の後に `FM_STATUS_SECURITY_RESOURCE_LIMIT` を返し、何も変わりません。行全体や列全体は行・列の書式として書き込み、セルを増やしません。`fm_sheet_remap_range_xfs()` も同じ上限に従います。
 
-ピボットの `number_format`（`fm_pivot_data_field_t` と `fm_pivot_field_patch_t`）は、`0.00%` のような書式コードです。数字だけの文字列も、数値書式の ID ではなく書式コードとして読まれます。
-
-テーブルやピボットのインデックスは、ほかのものを追加・削除すると変わります。`fm_sheet_get_table_runtime_id` と `fm_sheet_get_pivot_runtime_id` は、ワークブックハンドルが存在する間オブジェクトに付いて回る ID を返します（0 でなく、再利用されず、保存されません）。`fm_workbook_resolve_table_runtime_id` と `fm_sheet_resolve_pivot_runtime_id` は ID を現在のインデックスに戻し、オブジェクトが削除されていれば `FM_STATUS_NOT_FOUND` を返します。
-
 `fm_sheet_set_hyperlink(wb, sheet_index, hl)` は、覆う矩形を `hl->rect` に持つリンクを受け取ります。セルの引数はなく、`hl` に `NULL` は渡せません。矩形がちょうど一致するリンクはその場で置き換え、それ以外は末尾に追加し、重なり合うリンクは共存します。矩形のすべてのセルに Excel の「ハイパーリンク」セルスタイル（標準のフォントに下線とテーマ色 10。塗りつぶし、表示形式、罫線、配置、保護は保持）が付き、左上のセルが空なら `display`、なければ格納したリンク先、なければ `location` を書き込みます。`fm_sheet_remove_hyperlink(wb, sheet_index, range)` は `range` と交わるリンクをすべて、それぞれ丸ごと削除し、削除したリンクの矩形のすべてのセルをセル書式 0 に戻します。残っているリンクが覆うセルも戻ります。交わるリンクがなければ `FM_STATUS_NOT_FOUND` です。書式を付ける矩形が 134,217,728 セルを超え、列全体でも行全体でもない場合は `FM_STATUS_SECURITY_RESOURCE_LIMIT` を返し、何も変わりません。`fm_sheet_insert_hyperlink_at()` と `fm_sheet_remove_hyperlink_at()` は、シートのハイパーリンク一覧（`fm_sheet_get_hyperlink_at()` の順）での位置でリンクを 1 つ指定し、一覧だけを編集します。セルの文字列も書式も書き込まず、リンク先はそのまま格納します。`index` が件数と等しければ末尾に追加します。
 
 `fm_sheet_add_pivot_field_item_by_cache_index()` はキャッシュの共有項目インデックスで手動フィルター項目を指定します。空白のピボット項目を表現できる形式で、ラベル形式の `fm_sheet_add_pivot_field_item()` に空文字列を渡しても指定できません。
+
+ピボットの `number_format`（`fm_pivot_data_field_t` と `fm_pivot_field_patch_t`）は、`0.00%` のような書式コードです。数字だけの文字列も、数値書式の ID ではなく書式コードとして読まれます。
+
+テーブルやピボットのインデックスは、ほかのものを追加・削除すると変わります。`fm_sheet_get_table_runtime_id` と `fm_sheet_get_pivot_runtime_id` は、ワークブックハンドルが存在する間オブジェクトに付いて回る ID を返します（0 でなく、再利用されず、保存されません）。`fm_workbook_resolve_table_runtime_id` と `fm_sheet_resolve_pivot_runtime_id` は ID を現在のインデックスに戻し、オブジェクトが削除されていれば `FM_STATUS_NOT_FOUND` を返します。
 
 外部ワークブック参照はメタデータとキャッシュ済み値を入力にします。XLSX と XLSB の読み込みは `[1]Sheet1!A1` のようなインデックス形式と、`[Book1.xlsx]Sheet1!A1` のような名前 / パス形式の両方を受け付けます。エンジンはパッケージに保存された値だけを使い、参照先のワークブックを開いたりネットワークへアクセスしたりしません。`fm_workbook_get_external_link_count()` と `fm_workbook_get_external_link_at()` でリンクレコードを取得し、ホスト側で互換性を確認できます。
 
