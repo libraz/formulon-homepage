@@ -65,13 +65,13 @@ The supported token names are declared in `styles/tokens.css`. Common groups are
 | Surfaces | `--fc-bg`, `--fc-bg-elev`, `--fc-bg-rail`, `--fc-bg-header`, `--fc-bg-hover` | Grid and surrounding control backgrounds. |
 | Text | `--fc-fg`, `--fc-fg-strong`, `--fc-fg-mute`, `--fc-fg-faint` | Cell and supporting text. |
 | Lines | `--fc-rule`, `--fc-rule-strong`, `--fc-rule-soft` | Gridlines and separators. |
-| Headers | `--fc-header-bg`, `--fc-header-rule` | Row and column header fill and the rule between header cells. They default to `--fc-bg-rail` and `--fc-rule`; the Mac platform sets its own values. |
+| Headers | `--fc-header-bg`, `--fc-header-rule`, `--fc-header-fg`, `--fc-header-fg-active`, `--fc-header-fg-filtered`, `--fc-header-fg-active-weight`, `--fc-header-strip-outer`, `--fc-header-strip-inner`, `--fc-header-rule-outer`, `--fc-header-active-bar` | Row and column header fill, the rule between header cells, and their text. `--fc-header-fg-active` colors a selected header and `--fc-header-fg-active-weight` sets its weight (600 by default); `--fc-header-fg-filtered` colors the row numbers a filter lets through. The strip tokens set the gradient from the outer edge to the grid side and both default to `--fc-header-bg`. `--fc-header-rule-outer` is the rule at the strip's outer edge and defaults to `--fc-header-rule`. `--fc-header-active-bar` is the bar under a selected header: it defaults to the accent, and `transparent` removes it. `--fc-header-bg` and `--fc-header-rule` default to `--fc-bg-rail` and `--fc-rule`; the Mac platform sets its own values. |
 | Selection | `--fc-accent`, `--fc-accent-strong`, `--fc-accent-soft`, `--fc-selection-fill` | Focus and selected ranges. |
 | Cell values | `--fc-cell-auto-fg`, `--fc-cell-error-fg`, `--fc-cell-formula-fg`, `--fc-cell-bool-fg`, `--fc-cell-num-fg` | Value-specific text colors. `--fc-cell-auto-fg` is the automatic color for cell text without an explicit color: pure black in `paper` and `contrast`, and `--fc-fg` in `ink`. In `paper`, the other four value tokens default to it. |
 | Typography | `--fc-font-ui`, `--fc-font-mono`, `--fc-text-cell`, `--fc-cell-text-size`, `--fc-text-header` | Fonts and cell sizing. `--fc-cell-text-size` is the size the grid and the in-cell editor actually use and defaults to `--fc-text-cell`; the Mac platform sets it to 16px (12 pt), so override it there. |
 | Dialog surfaces | `--fc-radius-md`, `--fc-shadow-8`, `--fc-shadow-16` | Floating controls and dialogs. |
 
-Override tokens directly on `.fc-host`. Apply the same overrides to its `.fc-overlay-portal` when controls are outside the host subtree; the portal copies the theme name, not host-scoped CSS variable overrides. An ancestor selector can scope those rules, but setting only ancestor variables does not override the bundled host declarations. Host CSS outside the package's cascade layers can override the default values.
+Override tokens directly on `.fc-host`. Apply the same overrides to its `.fc-overlay-portal` when controls are outside the host subtree; the portal copies the theme name and the `--fc-*` custom properties set inline on the host element, such as `host.style.setProperty('--fc-accent', '#0f766e')`, and drops one when it is removed from the host. Variables declared in a stylesheet are not copied, so give them the `.fc-overlay-portal` selector as in the example below. An ancestor selector can scope those rules, but setting only ancestor variables does not override the bundled host declarations. Host CSS outside the package's cascade layers can override the default values.
 
 ```css
 .report-editor .fc-host,
@@ -103,7 +103,7 @@ Every package rule, the ribbon included, sits in a cascade layer (`fc.reset` thr
 
 ## Overlay and modal colors
 
-Dialogs and menus receive the theme name through their overlay root. The portal does not automatically inherit host-scoped CSS variable overrides. If the spreadsheet is inside a native `<dialog>`, a fullscreen element, or an application modal, set `overlays.root` to that element so the floating UI stays inside the same visual boundary. The [Modal and overlay guide](/cell/modals) covers placement; the token names remain the same.
+Dialogs and menus receive the theme name and the host element's inline `--fc-*` custom properties through their overlay root. Variables declared in a stylesheet on `.fc-host` do not reach the portal; select `.fc-overlay-portal` as well. If the spreadsheet is inside a native `<dialog>`, a fullscreen element, or an application modal, set `overlays.root` to that element so the floating UI stays inside the same visual boundary. The [Modal and overlay guide](/cell/modals) covers placement; the token names remain the same.
 
 ## Read next
 

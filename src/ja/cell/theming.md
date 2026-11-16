@@ -65,13 +65,13 @@ const instance = await mount(host, {
 | 背景 | `--fc-bg`、`--fc-bg-elev`、`--fc-bg-rail`、`--fc-bg-header`、`--fc-bg-hover` | グリッドと周辺 UI の背景です。 |
 | 文字 | `--fc-fg`、`--fc-fg-strong`、`--fc-fg-mute`、`--fc-fg-faint` | セルと補助テキストです。 |
 | 罫線 | `--fc-rule`、`--fc-rule-strong`、`--fc-rule-soft` | グリッド線と区切り線です。 |
-| 見出し | `--fc-header-bg`、`--fc-header-rule` | 行見出しと列見出しの塗りつぶしと、見出しセル間の罫線です。既定値は `--fc-bg-rail` と `--fc-rule` で、Mac プラットフォームは独自の値を設定します。 |
+| 見出し | `--fc-header-bg`、`--fc-header-rule`、`--fc-header-fg`、`--fc-header-fg-active`、`--fc-header-fg-filtered`、`--fc-header-fg-active-weight`、`--fc-header-strip-outer`、`--fc-header-strip-inner`、`--fc-header-rule-outer`、`--fc-header-active-bar` | 行見出しと列見出しの塗りつぶし、見出しセル間の罫線、文字の色です。`--fc-header-fg-active` は選択中の見出しの色、`--fc-header-fg-active-weight` はその太さ（既定は 600）、`--fc-header-fg-filtered` はフィルターを通った行の行番号の色です。strip 系のトークンは外側の端からグリッド側へのグラデーションを決め、どちらも既定は `--fc-header-bg` です。`--fc-header-rule-outer` は strip の外側の端の罫線で、既定は `--fc-header-rule` です。`--fc-header-active-bar` は選択中の見出しの下のバーで、既定はアクセント色、`transparent` で消えます。`--fc-header-bg` と `--fc-header-rule` の既定値は `--fc-bg-rail` と `--fc-rule` で、Mac プラットフォームは独自の値を設定します。 |
 | 選択 | `--fc-accent`、`--fc-accent-strong`、`--fc-accent-soft`、`--fc-selection-fill` | フォーカスと選択範囲です。 |
 | セルの値 | `--fc-cell-auto-fg`、`--fc-cell-error-fg`、`--fc-cell-formula-fg`、`--fc-cell-bool-fg`、`--fc-cell-num-fg` | 値の種類ごとの文字色です。`--fc-cell-auto-fg` は色を指定していないセル文字の自動色で、`paper` と `contrast` では純粋な黒、`ink` では `--fc-fg` に従います。`paper` では、ほかの 4 つの値トークンもこの色を既定値にしています。 |
 | 文字組み | `--fc-font-ui`、`--fc-font-mono`、`--fc-text-cell`、`--fc-cell-text-size`、`--fc-text-header` | フォントとセルのサイズです。`--fc-cell-text-size` はグリッドとセル内エディターが実際に使うサイズで、既定値は `--fc-text-cell` です。Mac プラットフォームは 16px（12 pt）を設定するため、Mac ではこちらを上書きしてください。 |
 | ダイアログ | `--fc-radius-md`、`--fc-shadow-8`、`--fc-shadow-16` | 浮動 UI とダイアログです。 |
 
-トークンは `.fc-host` に直接指定します。ホスト要素の外に置かれるメニューやダイアログにも適用する場合は、対応する `.fc-overlay-portal` に同じ値を指定してください。ポータルが引き継ぐのはテーマ名で、ホストに限定した CSS 変数の上書きは自動では引き継ぎません。祖先セレクターで範囲を限定できますが、祖先要素だけに変数を設定しても、ホストに定義されたパッケージの値は上書きできません。パッケージの CSS カスケードレイヤーの外側に書いたホスト CSS で、既定の値を上書きできます。
+トークンは `.fc-host` に直接指定します。ホスト要素の外に置かれるメニューやダイアログにも適用する場合は、対応する `.fc-overlay-portal` に同じ値を指定してください。ポータルが引き継ぐのは、テーマ名と、ホスト要素にインラインで設定された `--fc-*` カスタムプロパティ（たとえば `host.style.setProperty('--fc-accent', '#0f766e')`）です。ホストから削除したプロパティはポータルからも削除されます。スタイルシートで宣言した変数は引き継がれないため、下の例のように `.fc-overlay-portal` にも指定してください。祖先セレクターで範囲を限定できますが、祖先要素だけに変数を設定しても、ホストに定義されたパッケージの値は上書きできません。パッケージの CSS カスケードレイヤーの外側に書いたホスト CSS で、既定の値を上書きできます。
 
 ```css
 .report-editor .fc-host,
@@ -103,7 +103,7 @@ const instance = await mount(host, {
 
 ## オーバーレイとモーダルの色
 
-ダイアログとメニューには、オーバーレイの配置先を通じてテーマ名が渡されます。ホストに限定した CSS 変数の上書きは自動で引き継がれません。ネイティブの `<dialog>`、全画面表示要素、アプリケーションのモーダル内にスプレッドシートを置く場合は、浮動 UI を同じ境界に保つために `overlays.root` へ要素を渡します。配置は [モーダルとオーバーレイ](/ja/cell/modals)、トークン名はこのページを参照してください。
+ダイアログとメニューには、オーバーレイの配置先を通じて、テーマ名とホスト要素のインラインの `--fc-*` カスタムプロパティが渡されます。スタイルシートで `.fc-host` に宣言した変数はポータルに届かないため、`.fc-overlay-portal` にも指定してください。ネイティブの `<dialog>`、全画面表示要素、アプリケーションのモーダル内にスプレッドシートを置く場合は、浮動 UI を同じ境界に保つために `overlays.root` へ要素を渡します。配置は [モーダルとオーバーレイ](/ja/cell/modals)、トークン名はこのページを参照してください。
 
 ## 次に読むページ
 
