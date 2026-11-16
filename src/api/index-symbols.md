@@ -421,6 +421,7 @@ Every symbol of the three generated references in one alphabetical table: the fu
 | `fm_sheet_get_pivot_field_count` |  |  | [`fm_sheet_get_pivot_field_count`](/api/c#pivots) | Number of fields configured on the pivot. |
 | `fm_sheet_get_pivot_field_item_count` |  |  | [`fm_sheet_get_pivot_field_item_count`](/api/c#pivots) | Number of items in pivot field `field_index`'s item list, the list `fm_sheet_add_pivot_field_item` / `fm_sheet_add_pivot_field_item_by_cache_index` append to. |
 | `fm_sheet_get_pivot_filter_count` |  |  | [`fm_sheet_get_pivot_filter_count`](/api/c#pivots) | Number of filters on the pivot; see the persistence contract above. |
+| `fm_sheet_get_pivot_index` |  |  | [`fm_sheet_get_pivot_index`](/api/c#pivots) | Finds the pivot table on `sheet_index` that `name` resolves to under the identity fold. |
 | `fm_sheet_get_pivot_runtime_id` |  |  | [`fm_sheet_get_pivot_runtime_id`](/api/c#pivots) | Writes the runtime id of pivot `pivot_index` on `sheet_index` to `*out`, with the contract of `fm_sheet_get_table_runtime_id`: the id survives edits that move the pivot within its sheet's list and a pivot edit that is rolled back, and a copied sheet's pivots get ids of their own. |
 | `fm_sheet_get_protected_range_at` |  |  | [`fm_sheet_get_protected_range_at`](/api/c#view) | Reads protected range `protected_range_index` in file order. |
 | `fm_sheet_get_protected_range_count` |  |  | [`fm_sheet_get_protected_range_count`](/api/c#view) | Number of protected ranges on `sheet_index`. |
@@ -432,6 +433,7 @@ Every symbol of the three generated references in one alphabetical table: the fu
 | `fm_sheet_get_sparkline_group_at` |  |  | [`fm_sheet_get_sparkline_group_at`](/api/c#images) | Reads sparkline group `group_index`; `id` and `date_axis_ref` are read-scratch-backed views (`date_axis_ref` `NULL` when absent). |
 | `fm_sheet_get_sparkline_group_count` |  |  | [`fm_sheet_get_sparkline_group_count`](/api/c#images) | Number of sparkline groups in the sheet's worksheet extension list. |
 | `fm_sheet_get_table_column_at` |  |  | [`fm_sheet_get_table_column_at`](/api/c#tables) | Reads column `column_index` (0-based, left to right) of table `table_index`. |
+| `fm_sheet_get_table_column_index` |  |  | [`fm_sheet_get_table_column_index`](/api/c#tables) | Finds the column of a table that `name` resolves to under the identity fold. |
 | `fm_sheet_get_table_count` |  |  | [`fm_sheet_get_table_count`](/api/c#tables) | Writes the number of tables on sheet `sheet_index` to `*out_count`. |
 | `fm_sheet_get_table_runtime_id` |  |  | [`fm_sheet_get_table_runtime_id`](/api/c#tables) | Writes the runtime id of table `table_index` on `sheet_index` to `*out`. |
 | `fm_sheet_get_threaded_comment_at` |  |  | [`fm_sheet_get_threaded_comment_at`](/api/c#threaded-comments) | Reads comment `index` of the sheet's flat list, in file order: each thread's opening comment followed by its replies. |
@@ -466,7 +468,6 @@ Every symbol of the three generated references in one alphabetical table: the fu
 | `fm_workbook_add_pivot_cache_field_shared_item_error` |  |  | [`fm_workbook_add_pivot_cache_field_shared_item_error`](/api/c#pivot-caches) | Appends an Excel error shared item to cache field `field_index` and writes its index to `*out_shared_item_index`. |
 | `fm_workbook_add_pivot_cache_field_shared_item_number` |  |  | [`fm_workbook_add_pivot_cache_field_shared_item_number`](/api/c#pivot-caches) | Appends a numeric shared item to cache field `field_index` and writes its index to `*out_shared_item_index`. |
 | `fm_workbook_add_pivot_cache_field_shared_item_text` |  |  | [`fm_workbook_add_pivot_cache_field_shared_item_text`](/api/c#pivot-caches) | Appends a text shared item to cache field `field_index` and writes its index to `*out_shared_item_index`. |
-| `fm_workbook_find_table` |  |  | [`fm_workbook_find_table`](/api/c#tables) | Finds the table named `name` (case-insensitive) anywhere in the workbook. |
 | `fm_workbook_get_border_count` |  |  | [`fm_workbook_get_border_count`](/api/c#styles) | Returns the number of border records currently registered in the workbook's styles table. |
 | `fm_workbook_get_cell_style_at` |  |  | [`fm_workbook_get_cell_style_at`](/api/c#styles) | Reads the `index`-th named cell style. |
 | `fm_workbook_get_cell_style_count` |  |  | [`fm_workbook_get_cell_style_count`](/api/c#styles) | Returns the number of named cell styles (`<cellStyle>` entries) registered in the workbook. |
@@ -490,6 +491,7 @@ Every symbol of the three generated references in one alphabetical table: the fu
 | `fm_workbook_get_pivot_cache_count` |  |  | [`fm_workbook_get_pivot_cache_count`](/api/c#pivot-caches) | Returns the number of pivot caches owned by the workbook. |
 | `fm_workbook_get_pivot_cache_field_count` |  |  | [`fm_workbook_get_pivot_cache_field_count`](/api/c#pivot-caches) | Number of fields on the cache identified by `cache_id`. |
 | `fm_workbook_get_pivot_cache_field_formula` |  |  | [`fm_workbook_get_pivot_cache_field_formula`](/api/c#pivot-caches) | Reads the formula of cache field `field_index`, with its leading `=`. |
+| `fm_workbook_get_pivot_cache_field_index` |  |  | [`fm_workbook_get_pivot_cache_field_index`](/api/c#pivot-caches) | Finds the field of pivot cache `cache_id` that `name` resolves to under the identity fold. |
 | `fm_workbook_get_pivot_cache_field_name` |  |  | [`fm_workbook_get_pivot_cache_field_name`](/api/c#pivot-caches) | Reads the name of the cache field at `field_index`. |
 | `fm_workbook_get_pivot_cache_field_shared_item_count` |  |  | [`fm_workbook_get_pivot_cache_field_shared_item_count`](/api/c#pivot-caches) | Number of shared items configured on cache field `field_index`. |
 | `fm_workbook_get_pivot_cache_field_shared_item_value` |  |  | [`fm_workbook_get_pivot_cache_field_shared_item_value`](/api/c#pivot-caches) | Reads shared item `item_index` of cache field `field_index` into `out`. |
@@ -497,6 +499,7 @@ Every symbol of the three generated references in one alphabetical table: the fu
 | `fm_workbook_get_pivot_cache_id_at` |  |  | [`fm_workbook_get_pivot_cache_id_at`](/api/c#pivot-caches) | Returns the `cache_id` of the pivot cache at flat index `index`. |
 | `fm_workbook_get_sheet_index` |  |  | [`fm_workbook_get_sheet_index`](/api/c#sheets) | Finds the sheet `name` resolves to under the identity fold. |
 | `fm_workbook_get_sheet_name` |  |  | [`fm_workbook_get_sheet_name`](/api/c#sheets) | Returns the display name of the sheet at `sheet_index` (UTF-8). |
+| `fm_workbook_get_table_index` |  |  | [`fm_workbook_get_table_index`](/api/c#tables) | Finds the table `name` resolves to anywhere in the workbook, by its name or its display name. |
 | `fm_workbook_get_table_style_at` |  |  | [`fm_workbook_get_table_style_at`](/api/c#tables) | Reads the `index`-th custom table style. |
 | `fm_workbook_get_table_style_count` |  |  | [`fm_workbook_get_table_style_count`](/api/c#tables) | Returns the number of custom table / PivotTable styles. |
 | `fm_workbook_get_theme_script_font_at` |  |  | [`fm_workbook_get_theme_script_font_at`](/api/c#themes) | Reads one script entry (in the theme part's file order) of the major or minor font set. |
@@ -818,6 +821,7 @@ Every symbol of the three generated references in one alphabetical table: the fu
 | `PivotCalculatedItem` | [`PivotCalculatedItem`](/api/wasm#type-pivotcalculateditem) | [`PivotCalculatedItem`](/api/python#type-pivotcalculateditem) | [`fm_pivot_calculated_item_info_t`](/api/c#type-fm_pivot_calculated_item_info_t) | One element of `PivotCache.listCalculatedItems()`. |
 | `PivotCalendar` | [`PivotCalendar`](/api/wasm#type-pivotcalendar) | [`PivotCalendar`](/api/python#type-pivotcalendar) | [`fm_pivot_calendar_t`](/api/c#type-fm_pivot_calendar_t) | Calendar a date group's years follow. |
 | `PivotCell` | [`PivotCell`](/api/wasm#type-pivotcell) | [`PivotCell`](/api/python#type-pivotcell) | [`fm_pivot_cell_info_t`](/api/c#type-fm_pivot_cell_info_t) | One concrete cell in a projected PivotTable layout. |
+| `PivotCellExpansion` | [`PivotCellExpansion`](/api/wasm#type-pivotcellexpansion) | [`PivotCellExpansion`](/api/python#type-pivotcellexpansion) | [`fm_pivot_cell_expansion_t`](/api/c#type-fm_pivot_cell_expansion_t) | Expand / collapse button state of a PivotTable label cell. |
 | `PivotCellKind` | [`PivotCellKind`](/api/wasm#type-pivotcellkind) | [`PivotCellKind`](/api/python#type-pivotcellkind) | [`fm_pivot_cell_kind_t`](/api/c#type-fm_pivot_cell_kind_t) | PivotTable layout cell kind. |
 | `PivotDataField` | [`PivotDataField`](/api/wasm#type-pivotdatafield) | [`PivotDataField`](/api/python#type-pivotdatafield) |  | One element of `Pivot.listDataFields()`. |
 | `PivotDataFieldInput` | [`PivotDataFieldInput`](/api/wasm#type-pivotdatafieldinput) | [`PivotDataFieldInput`](/api/python#type-pivotdatafieldinput) | [`fm_pivot_data_field_t`](/api/c#type-fm_pivot_data_field_t) | Plain-data spec for `Pivot.addDataField` / `Pivot.setDataField`. |
@@ -1127,13 +1131,13 @@ Every symbol of the three generated references in one alphabetical table: the fu
 | `StatusCode.SheetIndexOutOfRange` | [`StatusCode.SheetIndexOutOfRange`](/api/wasm#type-statuscode) | [`StatusCode.SHEET_INDEX_OUT_OF_RANGE`](/api/python#type-statuscode) | [`FM_STATUS_SHEET_INDEX_OUT_OF_RANGE`](/api/c#type-fm_status_t) | Status code 10. |
 | `Sheet.table` | [`ws.table`](/api/wasm#tables) | [`ws.table`](/api/python#tables) |  | The handle of the table `table` on this sheet. |
 | `Table` | [`Table`](/api/wasm#type-table) | [`Table`](/api/python#type-table) |  | One worksheet table. |
-| `Workbook.table` | [`wb.table`](/api/wasm#tables) | [`wb.table`](/api/python#tables) |  | The handle of the table named `name` on any sheet, resolved by name identity (see `Workbook`); the one workbook-wide table lookup (tables are added, listed and removed on their `Sheet`). |
+| `Workbook.table` | [`wb.table`](/api/wasm#tables) | [`wb.table`](/api/python#tables) |  | The handle of the table named `name` on any sheet, resolved by name identity (see `Workbook`); a table's stored display name, when a loaded file gives it one, also resolves. |
 | `TableColumn` | [`TableColumn`](/api/wasm#type-tablecolumn) | [`TableColumn`](/api/python#type-tablecolumn) | [`fm_table_column_info_t`](/api/c#type-fm_table_column_info_t) | One column of `TableProperties.columns`. |
 | `TableColumnPatch` | [`TableColumnPatch`](/api/wasm#type-tablecolumnpatch) | [`TableColumnPatch`](/api/python#type-tablecolumnpatch) | [`fm_table_column_patch_t`](/api/c#type-fm_table_column_patch_t) | One element of `TablePatch.columns`: a partial `TableColumn`. |
 | `TableInput` | [`TableInput`](/api/wasm#type-tableinput) | [`TableInput`](/api/python#type-tableinput) | [`fm_table_spec_t`](/api/c#type-fm_table_spec_t) | Argument of `Sheet.addTable`: a worksheet table over `range` on the receiving sheet. |
 | `TablePatch` | [`TablePatch`](/api/wasm#type-tablepatch) |  | [`fm_table_patch_t`](/api/c#type-fm_table_patch_t) | Argument of `Table.update`. |
 | `TableProperties` | [`TableProperties`](/api/wasm#type-tableproperties) | [`TableProperties`](/api/python#type-tableproperties) |  | Return type of `Table.getProperties()`. |
-| `TableRef` | [`TableRef`](/api/wasm#type-tableref) | [`TableRef`](/api/python#type-tableref) |  | A table passed by its sheet-local position (its index in `Sheet.listTables()`), its name (the name formulas use, resolved by name identity, see `Workbook`) or its `Table` handle. |
+| `TableRef` | [`TableRef`](/api/wasm#type-tableref) | [`TableRef`](/api/python#type-tableref) |  | A table passed by its sheet-local position (its index in `Sheet.listTables()`), its name (the name formulas use, resolved by name identity, see `Workbook`; a stored display name from a loaded file also resolves) or its `Table` handle. |
 | `TableStyle` | [`TableStyle`](/api/wasm#type-tablestyle) | [`TableStyle`](/api/python#type-tablestyle) | [`fm_table_style_t`](/api/c#type-fm_table_style_t) | A custom table / PivotTable style, as `getTableStyle` returns it. |
 | `TableStyleDefaults` | [`TableStyleDefaults`](/api/wasm#type-tablestyledefaults) | [`TableStyleDefaults`](/api/python#type-tablestyledefaults) | [`fm_table_style_defaults_t`](/api/c#type-fm_table_style_defaults_t) | Return type of `Workbook.getTableStyleDefaults()`; a name is `null` when unset. |
 | `TableStyleDefaultsPatch` | [`TableStyleDefaultsPatch`](/api/wasm#type-tablestyledefaultspatch) |  | [`fm_table_style_defaults_patch_t`](/api/c#type-fm_table_style_defaults_patch_t) | Argument of `Workbook.updateTableStyleDefaults`. |

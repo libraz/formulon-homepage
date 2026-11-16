@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "ec1c70986b136bab44cd580efa53c4cf9c008c2b",
+    "commit": "e8a25364f6fa1f82131a4d43ef595093060780f5",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -1300,7 +1300,7 @@
         "name": "wb.table",
         "owner": "Workbook",
         "signature": "table(name: string): Table",
-        "summary": "The handle of the table named `name` on any sheet, resolved by name identity (see `Workbook`); the one workbook-wide table lookup (tables are added, listed and removed on their `Sheet`).",
+        "summary": "The handle of the table named `name` on any sheet, resolved by name identity (see `Workbook`); a table's stored display name, when a loaded file gives it one, also resolves.",
         "family": "tables",
         "ledger": "binding.table"
       },
@@ -5734,7 +5734,7 @@
         "name": "wb.table",
         "owner": "Workbook",
         "signature": "table(name: str) -> Table",
-        "summary": "Return the handle of the table named `name` (compared case-insensitively), on any sheet.",
+        "summary": "Return the handle of the table `name` resolves to as sheet names do (a stored display name also resolves), on any sheet.",
         "family": "tables",
         "ledger": "binding.table"
       },
@@ -9008,14 +9008,14 @@
       },
       {
         "name": "fm_workbook_save",
-        "signature": "fm_status_t fm_workbook_save(const fm_workbook_t* wb, int32_t format, uint8_t** out_bytes, size_t* out_len)",
+        "signature": "fm_status_t fm_workbook_save(fm_workbook_t* wb, int32_t format, uint8_t** out_bytes, size_t* out_len)",
         "summary": "Serialises the workbook to an in-memory byte stream in the container `format` (an `fm_workbook_format_t`).",
         "family": "lifecycle",
         "ledger": "workbook.save"
       },
       {
         "name": "fm_workbook_save_with_diagnostics",
-        "signature": "fm_status_t fm_workbook_save_with_diagnostics(const fm_workbook_t* wb, int32_t format, uint8_t** out_bytes, size_t* out_len, fm_save_diagnostics_info_t* out_diagnostics)",
+        "signature": "fm_status_t fm_workbook_save_with_diagnostics(fm_workbook_t* wb, int32_t format, uint8_t** out_bytes, size_t* out_len, fm_save_diagnostics_info_t* out_diagnostics)",
         "summary": "Serialises `wb` and reports what the save cost.",
         "family": "lifecycle",
         "ledger": "with_diagnostics.save"
@@ -9784,11 +9784,11 @@
         "ledger": "table.get"
       },
       {
-        "name": "fm_workbook_find_table",
-        "signature": "fm_status_t fm_workbook_find_table(const fm_workbook_t* wb, const char* name, int32_t* out_present, size_t* out_sheet_index, size_t* out_table_index)",
-        "summary": "Finds the table named `name` (case-insensitive) anywhere in the workbook.",
+        "name": "fm_workbook_get_table_index",
+        "signature": "fm_status_t fm_workbook_get_table_index(const fm_workbook_t* wb, const char* name, int32_t* out_present, size_t* out_sheet_index, size_t* out_table_index)",
+        "summary": "Finds the table `name` resolves to anywhere in the workbook, by its name or its display name.",
         "family": "tables",
-        "ledger": "table.find"
+        "ledger": "table_index.get"
       },
       {
         "name": "fm_sheet_get_table_runtime_id",
@@ -9831,6 +9831,13 @@
         "summary": "Reads column `column_index` (0-based, left to right) of table `table_index`.",
         "family": "tables",
         "ledger": "table_column.get"
+      },
+      {
+        "name": "fm_sheet_get_table_column_index",
+        "signature": "fm_status_t fm_sheet_get_table_column_index(const fm_workbook_t* wb, size_t sheet_index, size_t table_index, const char* name, int32_t* out_present, size_t* out_column_index)",
+        "summary": "Finds the column of a table that `name` resolves to under the identity fold.",
+        "family": "tables",
+        "ledger": "table_column_index.get"
       },
       {
         "name": "fm_sheet_get_table_style_options",
@@ -12206,6 +12213,13 @@
         "ledger": "pivot_name.get"
       },
       {
+        "name": "fm_sheet_get_pivot_index",
+        "signature": "fm_status_t fm_sheet_get_pivot_index(const fm_workbook_t* wb, size_t sheet_index, const char* name, int32_t* out_present, size_t* out_pivot_index)",
+        "summary": "Finds the pivot table on `sheet_index` that `name` resolves to under the identity fold.",
+        "family": "pivots",
+        "ledger": "pivot_index.get"
+      },
+      {
         "name": "fm_sheet_get_pivot_runtime_id",
         "signature": "fm_status_t fm_sheet_get_pivot_runtime_id(const fm_workbook_t* wb, size_t sheet_index, size_t pivot_index, uint32_t* out)",
         "summary": "Writes the runtime id of pivot `pivot_index` on `sheet_index` to `*out`, with the contract of `fm_sheet_get_table_runtime_id`: the id survives edits that move the pivot within its sheet's list and a pivot edit that is rolled back, and a copied sheet's pivots get ids of their own.",
@@ -12428,6 +12442,13 @@
         "summary": "Reads the name of the cache field at `field_index`.",
         "family": "pivot-caches",
         "ledger": "pivot_cache_field_name.get"
+      },
+      {
+        "name": "fm_workbook_get_pivot_cache_field_index",
+        "signature": "fm_status_t fm_workbook_get_pivot_cache_field_index(const fm_workbook_t* wb, uint32_t cache_id, const char* name, int32_t* out_present, size_t* out_field_index)",
+        "summary": "Finds the field of pivot cache `cache_id` that `name` resolves to under the identity fold.",
+        "family": "pivot-caches",
+        "ledger": "pivot_cache_field_index.get"
       },
       {
         "name": "fm_workbook_get_pivot_cache_field_types",
@@ -12816,7 +12837,7 @@
           {
             "name": "deferredFeatureCount",
             "type": "number",
-            "summary": "The number of features the writer left out or kept only verbatim (for XLSB, sheet features not lowered to records; for XLSX, a rich-data layout the model cannot carry)."
+            "summary": "The number of features the writer left out or kept only verbatim."
           },
           {
             "name": "droppedPartCount",
@@ -12826,7 +12847,7 @@
           {
             "name": "droppedRelationshipCount",
             "type": "number",
-            "summary": "The number of relationships dropped because their target part is gone, at package, workbook or (XLSB) sheet scope."
+            "summary": "The number of relationships dropped with a part counted in `droppedPartCount`, at package, workbook or (XLSB) sheet scope."
           },
           {
             "name": "renumberedPartCount",
@@ -14161,7 +14182,7 @@
         "name": "TableRef",
         "kind": "type",
         "signature": "type TableRef = number | string | Table",
-        "summary": "A table passed by its sheet-local position (its index in `Sheet.listTables()`), its name (the name formulas use, resolved by name identity, see `Workbook`) or its `Table` handle.",
+        "summary": "A table passed by its sheet-local position (its index in `Sheet.listTables()`), its name (the name formulas use, resolved by name identity, see `Workbook`; a stored display name from a loaded file also resolves) or its `Table` handle.",
         "family": "tables",
         "anchor": "type-tableref",
         "ledger": "type.table_ref"
@@ -26147,9 +26168,33 @@
             "name": "numberFormat",
             "type": "string | null",
             "summary": "The data field's number format code of the cell; `null` when it has none."
+          },
+          {
+            "name": "expansion",
+            "type": "PivotCellExpansion | null",
+            "summary": "The cell's expand / collapse button: `Collapsed` for a row or column item label whose inner-field items are hidden by `showDetail`, `Expanded` when they are shown; `null` when the cell has no button (an innermost-field label, a subtotal, a grand total, a header or a data cell)."
           }
         ],
         "ledger": "record.pivot_cell"
+      },
+      {
+        "name": "PivotCellExpansion",
+        "kind": "enum",
+        "signature": "type PivotCellExpansion = 0 | 1",
+        "summary": "Expand / collapse button state of a PivotTable label cell.",
+        "family": "pivots",
+        "anchor": "type-pivotcellexpansion",
+        "members": [
+          {
+            "name": "Expanded",
+            "value": "0"
+          },
+          {
+            "name": "Collapsed",
+            "value": "1"
+          }
+        ],
+        "ledger": "enum.pivot_cell_expansion"
       },
       {
         "name": "PivotCellKind",
@@ -29234,7 +29279,7 @@
           {
             "name": "deferred_feature_count",
             "type": "int",
-            "summary": "The number of features the writer left out or kept only verbatim (for XLSB, sheet features not lowered to records; for XLSX, a rich-data layout the model cannot carry)."
+            "summary": "The number of features the writer left out or kept only verbatim. XLSB: a sheet feature not lowered to records (AutoFilter criteria, print settings, format defaults, sheet view, drawings, tables, PivotTables and caches, slicers), a workbook setting (protection, properties, book views), a custom table style, each custom view and each custom sheet view without its workbook view, and rich values kept as stored. XLSX: rich values kept as stored because their rich-data layout cannot be regenerated, each PivotTable of an XLSB source the reader could not model, each custom view of an XLSB source with no XLSX form (one holding an automatic page break), and each print record family of an XLSB sheet the model cannot state exactly, which is kept for an XLSB save only."
           },
           {
             "name": "dropped_part_count",
@@ -29244,7 +29289,7 @@
           {
             "name": "dropped_relationship_count",
             "type": "int",
-            "summary": "The number of relationships dropped because their target part is gone, at package, workbook or (XLSB) sheet scope. Rises with `dropped_part_count` for one dropped part, so do not add them."
+            "summary": "The number of relationships dropped with a part counted in `dropped_part_count`, at package, workbook or (XLSB) sheet scope. Rises with `dropped_part_count` for one dropped part, so do not add them."
           },
           {
             "name": "renumbered_part_count",
@@ -30284,7 +30329,7 @@
         "name": "TableRef",
         "kind": "alias",
         "signature": "TableRef = Union[int, str, Table]",
-        "summary": "A table: its index on the sheet, its name (matched case-insensitively) or its `Table` handle.",
+        "summary": "A table: its index on the sheet, its name (resolved as sheet names are) or its `Table` handle.",
         "family": "tables",
         "anchor": "type-tableref",
         "ledger": "type.table_ref"
@@ -40240,9 +40285,33 @@
             "name": "number_format",
             "type": "Optional[str]",
             "summary": "The data field's number format code of the cell; `None` when it has none."
+          },
+          {
+            "name": "expansion",
+            "type": "Optional[PivotCellExpansion]",
+            "summary": "The cell's expand / collapse button: `COLLAPSED` for a row or column item label whose inner-field items are hidden by `show_detail`, `EXPANDED` when they are shown; `None` when the cell has no button (an innermost-field label, a subtotal, a grand total, a header or a data cell)."
           }
         ],
         "ledger": "record.pivot_cell"
+      },
+      {
+        "name": "PivotCellExpansion",
+        "kind": "enum",
+        "signature": "class PivotCellExpansion(IntEnum)",
+        "summary": "Expand / collapse button state of a PivotTable label cell.",
+        "family": "pivots",
+        "anchor": "type-pivotcellexpansion",
+        "members": [
+          {
+            "name": "EXPANDED",
+            "value": "0"
+          },
+          {
+            "name": "COLLAPSED",
+            "value": "1"
+          }
+        ],
+        "ledger": "enum.pivot_cell_expansion"
       },
       {
         "name": "PivotCellKind",
@@ -40600,7 +40669,7 @@
         "name": "PivotFieldRef",
         "kind": "alias",
         "signature": "PivotFieldRef = Union[int, str]",
-        "summary": "A pivot field: its index (the cache field index) or its source name, matched case-insensitively.",
+        "summary": "A pivot field: its index (the cache field index) or its source name, resolved as sheet names are.",
         "family": "pivots",
         "anchor": "type-pivotfieldref",
         "ledger": "type.pivot_field_ref"
@@ -42979,7 +43048,7 @@
           {
             "name": "deferred_feature_count",
             "type": "uint32_t",
-            "summary": "The number of features the writer left out or kept only verbatim (for XLSB, sheet features not lowered to records; for XLSX, a rich-data layout the model cannot carry)."
+            "summary": "The number of features the writer left out or kept only verbatim."
           },
           {
             "name": "dropped_part_count",
@@ -42989,7 +43058,7 @@
           {
             "name": "dropped_relationship_count",
             "type": "uint32_t",
-            "summary": "The number of relationships dropped because their target part is gone, at package, workbook or (XLSB) sheet scope."
+            "summary": "The number of relationships dropped with a part counted in `dropped_part_count`, at package, workbook or (XLSB) sheet scope."
           },
           {
             "name": "renumbered_part_count",
@@ -55151,6 +55220,32 @@
         "ledger": "enum.pivot_calendar"
       },
       {
+        "name": "fm_pivot_cell_expansion_t",
+        "kind": "enum",
+        "signature": "typedef enum { … } fm_pivot_cell_expansion_t",
+        "summary": "Expand / collapse button state of a projected PivotTable label cell.",
+        "family": "pivots",
+        "anchor": "type-fm_pivot_cell_expansion_t",
+        "members": [
+          {
+            "name": "FM_PIVOT_CELL_EXPANSION_ABSENT",
+            "value": "-1",
+            "summary": "The cell has no button."
+          },
+          {
+            "name": "FM_PIVOT_CELL_EXPANSION_EXPANDED",
+            "value": "0",
+            "summary": "The item's inner-field items show."
+          },
+          {
+            "name": "FM_PIVOT_CELL_EXPANSION_COLLAPSED",
+            "value": "1",
+            "summary": "The item is collapsed: its inner-field items are hidden by `show_detail`."
+          }
+        ],
+        "ledger": "enum.pivot_cell_expansion"
+      },
+      {
         "name": "fm_pivot_cell_info_t",
         "kind": "struct",
         "signature": "typedef struct { … } fm_pivot_cell_info_t",
@@ -55197,6 +55292,11 @@
             "name": "number_format",
             "type": "const char*",
             "summary": "The data field's number format code of the cell; `NULL` when it has none."
+          },
+          {
+            "name": "expansion",
+            "type": "int32_t",
+            "summary": "The cell's expand / collapse button, an `fm_pivot_cell_expansion_t`: `COLLAPSED` for a row or column item label whose inner-field items are hidden by `show_detail`, `EXPANDED` when they are shown, `ABSENT` when the cell has no button (an innermost-field label, a subtotal, a grand total, a header or a data cell)."
           }
         ],
         "ledger": "record.pivot_cell"
