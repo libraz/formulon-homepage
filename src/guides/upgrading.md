@@ -96,7 +96,7 @@ A member that stood for "absent" is gone, and the field reads `null` (Python `No
 + ws.addChart({ type: ChartPlotType.Bar, barDirection: ChartBarDirection.Column, range: 'A1:B5' })
 ```
 
-`StatusCode.SheetIndexOutOfRange` and `InvalidSheetName` moved to 10 and 11, `IndexOutOfRange` (13) is new, `SheetCountLimitExceeded` is retired (a workbook past the sheet cap is `SecurityResourceLimit`), 52 codes that no call returned are removed, and `ThreadedCommentInvalid` is retired. Status 5002, documented as `kIoFileTooLarge`, is retired too: every engine ceiling that is not an Excel limit, such as an over-budget input, an oversized archive entry or too many archive parts, is `SecurityResourceLimit` (6005; Python `SecurityError`), and only the compression-ratio check stays `IoZipBomb`. The new numbers are in [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums).
+`StatusCode.SheetIndexOutOfRange` and `InvalidSheetName` moved to 10 and 11, `IndexOutOfRange` (13) is new, `SheetCountLimitExceeded` is retired (a workbook past the sheet cap is `SecurityResourceLimit`), the codes that no call returned are removed, and `ThreadedCommentInvalid` is retired. Status 5002, documented as `kIoFileTooLarge`, is retired too: every engine ceiling that is not an Excel limit, such as an over-budget input, an oversized archive entry or too many archive parts, is `SecurityResourceLimit` (6005; Python `SecurityError`), and only the compression-ratio check stays `IoZipBomb`. The new numbers are in [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums).
 
 ### Result fields
 

@@ -96,7 +96,7 @@ with Workbook.create_default() as wb:
 + ws.addChart({ type: ChartPlotType.Bar, barDirection: ChartBarDirection.Column, range: 'A1:B5' })
 ```
 
-`StatusCode.SheetIndexOutOfRange` と `InvalidSheetName` は 10 と 11 に移り、`IndexOutOfRange`（13）が新設され、`SheetCountLimitExceeded` は廃止されました（シート数の上限を超えると `SecurityResourceLimit` になります）。どの呼び出しも返さなかった 52 個のコードは削除され、`ThreadedCommentInvalid` は廃止されました。`kIoFileTooLarge` と記されていたステータス 5002 も廃止です。予算を超える入力、大きすぎるアーカイブのエントリ、多すぎるアーカイブのパーツなど、Excel の制限ではないエンジン独自の上限はすべて `SecurityResourceLimit`（6005。Python は `SecurityError`）になり、`IoZipBomb` のままなのは圧縮率の検査だけです。新しい番号はガイドの [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums) にあります。
+`StatusCode.SheetIndexOutOfRange` と `InvalidSheetName` は 10 と 11 に移り、`IndexOutOfRange`（13）が新設され、`SheetCountLimitExceeded` は廃止されました（シート数の上限を超えると `SecurityResourceLimit` になります）。どの呼び出しも返さなかったコードは削除され、`ThreadedCommentInvalid` は廃止されました。`kIoFileTooLarge` と記されていたステータス 5002 も廃止です。予算を超える入力、大きすぎるアーカイブのエントリ、多すぎるアーカイブのパーツなど、Excel の制限ではないエンジン独自の上限はすべて `SecurityResourceLimit`（6005。Python は `SecurityError`）になり、`IoZipBomb` のままなのは圧縮率の検査だけです。新しい番号はガイドの [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums) にあります。
 
 ### 結果のフィールド
 

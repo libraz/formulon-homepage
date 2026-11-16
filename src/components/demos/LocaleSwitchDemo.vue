@@ -156,7 +156,7 @@ const copy = computed(() =>
         failed: 'このロケールへの切り替えに失敗しました。',
         noEngine: 'ワークブックを準備できません。',
         unsupported:
-          'この言語切り替えデモには formulon-cell 0.9.0 以降が必要です。読み込まれたパッケージには必要なロケール API がありません。'
+          'この言語切り替えデモには、ロケール API を持つ formulon-cell が必要です。読み込まれたパッケージには必要なロケール API がありません。'
       }
     : {
         title: 'Switch locales at runtime',
@@ -187,7 +187,7 @@ const copy = computed(() =>
         failed: 'The locale switch was rejected.',
         noEngine: 'The workbook could not be prepared.',
         unsupported:
-          'Language switching in this demo requires formulon-cell 0.9.0 or later. The loaded package does not expose the required locale APIs.'
+          'Language switching in this demo requires a formulon-cell build with the locale APIs. The loaded package does not expose the required locale APIs.'
       }
 )
 
