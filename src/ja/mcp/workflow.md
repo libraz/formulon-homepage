@@ -169,7 +169,7 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 }
 ```
 
-結合が 1 つだけのシートで `formulon_merge_operation` にこれを渡すと、`IndexOutOfRange: merge index out of range (index=9 count=1)` で失敗します。[応答とエラー](#応答とエラー)も参照してください。入力規則と条件付き書式のルールの種類、スタイル、評価、作業例は[条件付き書式と入力規則](/ja/mcp/conditional-formats-validation)にまとめています。フィールドの一覧は[ツールリファレンス](/ja/mcp/tools#rich-workbook-objects)を参照してください。
+結合が 1 つだけのシートで `formulon_merge_operation` にこれを渡すと、`IndexOutOfRange: merge index out of range (index=9 count=1)` で失敗します。[応答とエラー](#responses-and-errors)も参照してください。入力規則と条件付き書式のルールの種類、スタイル、評価、作業例は[条件付き書式と入力規則](/ja/mcp/conditional-formats-validation)にまとめています。フィールドの一覧は[ツールリファレンス](/ja/mcp/tools#rich-workbook-objects)を参照してください。
 
 図形、スパークライン、What-If データテーブルには、さらに 3 つのツールがあります。これらは 0 始まりの番号ではなく、選択したシート上の A1 セル参照を使い、変更したオブジェクトを返します。図形は[レイアウトとプレビュー](/ja/mcp/layout-preview#shapes)で扱います。スパークライングループは、スパークラインごとに 1 つのデータ範囲を 1 つのセルへ描画します。データテーブルは、入力セルへ値を代入して結果範囲を埋めます。
 
@@ -259,7 +259,7 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 
 `formulon_save_session` は `session`、`outputPath`、バイト数、`format`、任意の `losses` を返します。`.xlsx` と `.xlsb` は拡張子で選ばれます。保存は自動再計算を行いません。ただし手動計算では、保留中の数式を先に計算します（`calcOnSave` が無効な場合を除く）。`.xlsb` の保存では、セッションで作ったピボットテーブルと、`.xlsx` から開いたワークブックのカスタムビューが書き出されず、どちらも `losses.deferredFeatures` に数えられます。テーブル、印刷設定、メモ、オートフィルターは保持されます。最小値か最大値が数式のデータバーを含む `.xlsb` の保存は `IoFeatureNotWritable` で失敗し、何も書き出しません。内容を削除または格下げした保存後はセッションが変更あり（dirty）のままです。保存先は常に明示してください。省略時は既存セッションの出力先または入力パスへフォールバックしますが、新規セッションではエラーになります。
 
-## 応答とエラー
+## 応答とエラー {#responses-and-errors}
 
 高レベルツールの成功応答は MCP の `content` に JSON テキストとして入ります。セルの値は次の形式です。
 

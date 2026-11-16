@@ -82,7 +82,7 @@ WASM、Python、Native Node、CLI、MCP は `.xlsx` と `.xlsb` を読み込め�
 
 `.xlsb`（MS-XLSB）の対応範囲は機能によって異なります。モデル化して書き出す要素、内容を解釈せず保持する要素、保存を保留または省略する要素があります。非対応数式は保存済みの計算結果に置き換わる場合があります。最新の詳細は [ファイル形式の比較表](/ja/compatibility/file-format-support) を参照してください。`saveWithDiagnostics` / `save_with_diagnostics` では `deferredFeatureCount` などのカウンターから、保存を保留または省略したデータを確認できます。
 
-XLSB のピボットテーブルとそのキャッシュは、XLSX と同じくモデルに取り込みます。XLSB への保存では、レコードに収まらないピボットテーブルを書き出さず、報告します。外部参照は `[Book1.xlsx]Sheet1!A1` のようなブック名やパスを受け付け、XLSX・XLSB にリンク情報と一緒に保存できます。評価には取得済みの外部キャッシュ値を使い、リンク先のファイルは取得しません。ふりがなは、各注釈が対応する元の文字範囲も保持します。
+XLSB のピボットテーブルとそのキャッシュは、XLSX と同じくモデルに取り込みます。XLSB への保存では、エンジンがまだ XLSB に書き出さない機能を持つピボットテーブルを書き出さず、報告します。外部参照は `[Book1.xlsx]Sheet1!A1` のようなブック名やパスを受け付け、XLSX・XLSB にリンク情報と一緒に保存できます。評価には取得済みの外部キャッシュ値を使い、リンク先のファイルは取得しません。ふりがなは、各注釈が対応する元の文字範囲も保持します。
 
 `.xlsm` / `.xltm` のようなマクロ付き OOXML パッケージは、`vbaProject.bin` をバイト列として保持するテストがあります。ただし、VBA は実行しません。旧 `.xls`（BIFF / Excel 97-2003）は対象外です。
 
@@ -173,7 +173,7 @@ Rust のメモリ安全性には利点があります。Formulon では、OOXML 
 
 どちらのパッケージも、エンジン呼び出しの前にすべての位置引数を検査します。必須引数の欠落、プリミティブ型またはネストしたフィールドの型の誤り、関数でないコールバック、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError`、有限でない値・小数・範囲外の整数は `RangeError` になります。負の位置は `IndexOutOfRange`、負の座標や数量は `InvalidArgument` です。欠落した必須引数を既定値で補うことはありません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。形式は正しくてもエンジンが拒否する引数は `FormulonError` を送出し、たとえば `StatusCode.InvalidArgument`（2）になります。64 bit のカーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。
 
-`Workbook.load` は `Uint8Array`、そのほかの型付き配列、`ArrayBufferView`、`ArrayBuffer` を受け取ります。画像 API には `Uint8Array` が必要です。Node の `Buffer` は `Uint8Array` なので使えますが、文字列と `Blob` は使えません（`Blob` は `await blob.arrayBuffer()` で読み取ります）。ネストした文字列項目は JavaScript の文字列または 1 バイトバッファーを受け取り、Native Node では `Buffer` も該当します。任意のオブジェクトを暗黙に文字列化することはありません。これらのバインディング入力エラーは、`FormulonError` や Excel のセルエラー値とは別のものです。詳しくは [エラーモデル](/ja/compatibility/errors) を参照してください。
+`Workbook.load` は `Uint8Array`、そのほかの型付き配列、`ArrayBufferView`、`ArrayBuffer` を受け取ります。画像 API には `Uint8Array` が必要です。Node の `Buffer` は `Uint8Array` なので使えますが、文字列と `Blob` は使えません（`Blob` は `await blob.arrayBuffer()` で読み取ります）。文字列の引数と項目は、ネストしたものも含めて JavaScript の文字列だけを受け取ります。バッファーや型付き配列は `TypeError` です。これらのバインディング入力エラーは、`FormulonError` や Excel のセルエラー値とは別のものです。詳しくは [エラーモデル](/ja/compatibility/errors) を参照してください。
 
 ### オフラインで動きますか？
 

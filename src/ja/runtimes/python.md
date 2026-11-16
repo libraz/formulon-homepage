@@ -90,3 +90,4 @@ wheel は Python プロセスの内部でエンジンを WebAssembly として�
 - [Python API](/ja/api/python) ─ API 詳細
 - [ワークブックの流れ](/ja/workbook/lifecycle) ─ エンジン側から見た同じフロー
 - [Python で一括再計算](/ja/scenarios/python-batch) ─ 一連の処理例
+- [openpyxl で数式セルの値が None になる](/ja/scenarios/openpyxl-formula-values) ─ openpyxl が書いたブックを再計算する

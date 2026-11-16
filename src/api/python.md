@@ -34,7 +34,7 @@ The process runs one WebAssembly instance. Calls into it are serialized, so thre
 | Page setup and text | `PageOrder`, `PaperSize` (named paper codes; the field stays an `int`), `PhoneticType`, `PhoneticAlignment`, `WidthPlatform`, `FontScheme`, `FunctionAvailability` |
 | Themes and styles | `ColorContext`, `ColorResolution`, `ThemeSource`, `EffectiveStyleSource` |
 | Images and drawings | `ImageFormat`, `DrawingObjectKind`, `AnchorKind`, `AnchorEditAs` |
-| PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind` |
+| PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind`, `PivotCellExpansion` |
 | Text collation | `CollationStrength` (`COMPARE = 0`, `DYNAMIC = 1`, `CLASSIC_EXACT = 2`) |
 | Workbook state | `CalcMode` (`AUTO` computes dirty cells before a read or save, `MANUAL` only on `recalc()`, `AUTO_NO_TABLE` is `AUTO` without data tables), `CompatibilityVersion`, `RefMode`, `SheetVisibility`, `WorkbookFormat`, `ExternalLinkKind` |
 | Logging | `LogLevel` (`DEBUG = 0`, `INFO = 1`, `WARN = 2`, `ERROR = 3`, `OFF = 4`) |
@@ -52,7 +52,7 @@ with Workbook.create_default() as wb:
     print(ws["A1"])  # 6.0
 ```
 
-`create_default()` builds the ordinary one-sheet workbook with Calibri 11. `create_for_profile(profile_id)` records the selected profile and applies its new-workbook defaults: body and optional phonetic fonts, the localized `Normal` style and first-sheet names, cell-xf alignment, phonetic settings, page margins, and the Mac row-height and base-column-width values. It writes no theme part, so a fresh workbook reads as using the default Office theme; Windows row and column metrics use the engine defaults. `Workbook.load(source)` takes `bytes`, `bytearray` or `memoryview`, a file path (`str` or `os.PathLike`), or a binary stream, and detects the `.xlsx` or `.xlsb` container from the bytes; `profile_id=` loads it under a profile without making any formula stale. Empty input raises `InvalidArgumentError`; bytes that are not a workbook package raise `InvalidFileError`. `Workbook()` itself raises `TypeError`.
+`create_default()` builds the ordinary one-sheet workbook with Calibri 11. `create_for_profile(profile_id)` records the selected profile and applies its new-workbook defaults: body and optional phonetic fonts, the localized `Normal` style and first-sheet names, cell-xf alignment, phonetic settings, page margins, and the Mac row-height and base-column-width values. It writes no theme part, so a fresh workbook reads as using the default Office theme; under a Windows profile the new workbook states the default row height its Normal font takes at 100% display scaling, and the column metrics use the engine defaults. `Workbook.load(source)` takes `bytes`, `bytearray` or `memoryview`, a file path (`str` or `os.PathLike`), or a binary stream, and detects the `.xlsx` or `.xlsb` container from the bytes; `profile_id=` loads it under a profile without making any formula stale. Empty input raises `InvalidArgumentError`; bytes that are not a workbook package raise `InvalidFileError`. `Workbook()` itself raises `TypeError`.
 
 ## Sheets {#sheets-and-handles}
 
@@ -85,7 +85,7 @@ with Workbook.create_default() as wb:
 
 Every method with a cell argument takes either `(row, col)` or one A1 string (`ws.set_number("A1", 5)`, `ws.evaluate_cf_formula("B2", "A1", "=TRUE")`). A method with two cell pairs takes both as coordinates or both as A1; mixing the forms raises `TypeError`. The coordinates are positional only: `row=` and `col=` are not accepted, while the arguments after them can be passed by keyword (`ws.set_value("A1", value=1)`). A string with a sheet prefix, a range where one cell is expected, or text that is not an address (`"Sheet1!A1"`, `"A1:B2"`, `""`) raises `InvalidArgumentError`. A rectangle argument takes `"A1:B2"` as well as a `CellRect`; any other value raises `TypeError` (`Sheet.get_values range must be a CellRect or an A1 string`). Records take A1 strings wherever they hold a cell or a range (`PivotInput.anchor="E1"`, validation and conditional-format ranges, print areas), and a single string stands in where a list of ranges is expected. A call with more positional arguments than the method declares raises `TypeError` (`formulon: takes at most 2 positional arguments with cells as A1 strings`).
 
-`ws.get_values(range)` returns the rows of a block as a list of lists of native values, with `None` for an empty cell and spilled values included; a range of more than 4,194,304 cells raises `InvalidArgumentError`. `ws.get_typed_values(range)` returns the same block as tagged `Value`s. `ws.set_values(a1, values)` (or `set_values(row, col, values)`) writes a rectangular sequence of rows with the `set_value` rules, including the leading-`=` rule in [Formulas and text](#formulas-text). Every element and the shape are validated before the first cell is written; a write the engine itself refuses part-way leaves the earlier cells in place. `ws.list_cells(range=None)` returns only the cells that hold a value, as `RangeCell` records with `row`, `col`, `formula`, `value` (native) and `kind`. `ws.get_used_range()` returns the bounding `CellRect` of the cells that hold a value or a formula, or `None`, and `ws.iter_rows(range=None)` iterates the rows of a range (default: the used range) as lists of native values.
+`ws.get_values(range)` returns the rows of a block as a list of lists of native values, with `None` for an empty cell and spilled values included; a range of more than 4,194,304 cells raises `SecurityError`. `ws.get_typed_values(range)` returns the same block as tagged `Value`s. `ws.set_values(a1, values)` (or `set_values(row, col, values)`) writes a rectangular sequence of rows with the `set_value` rules, including the leading-`=` rule in [Formulas and text](#formulas-text). Every element and the shape are validated before the first cell is written; a write the engine itself refuses part-way leaves the earlier cells in place. `ws.list_cells(range=None)` returns only the cells that hold a value, as `RangeCell` records with `row`, `col`, `formula`, `value` (native) and `kind`. `ws.get_used_range()` returns the bounding `CellRect` of the cells that hold a value or a formula, or `None`, and `ws.iter_rows(range=None)` iterates the rows of a range (default: the used range) as lists of native values.
 
 ```python run [Python]
 from formulon import Workbook
@@ -582,7 +582,7 @@ AutoFilter criteria are stored separately from row visibility. Use `ws.evaluate_
 | --- | --- | --- |
 | `SaveDiagnostics` | `downgraded_formula_count` | Formula cells emitted as cached literals; always zero for XLSX. |
 |  | `deferred_feature_count` | Features the writer left out or kept only verbatim (for XLSB, sheet features not lowered to records; for XLSX, a rich-data layout the model cannot carry). |
-|  | `dropped_part_count` | Passthrough parts dropped by either writer. |
+|  | `dropped_part_count` | Passthrough parts dropped by either writer. Parts a save writes again from the model or leaves out by design are not counted: the styles part, PivotTable parts, the VML drawing of notes, an `.xlsb` sheet's binary index, the calculation chain, volatile dependencies and external-link parts. |
 |  | `dropped_relationship_count` | Relationships dropped because their target part was dropped; this can describe the same loss as `dropped_part_count`. |
 |  | `renumbered_part_count` | Tables emitted under a writer-assigned part id; always zero for XLSB. |
 | `ReadDiagnostics` | `undecoded_formula_count` | Stored formulas that could not be decoded; XLSB only. |
@@ -608,7 +608,7 @@ with Workbook.create_default() as wb:
 
 ## Pinned clock
 
-`NOW()`, `TODAY()`, and pivot relative-period filters read the host clock when the workbook is unpinned. Pin the workbook to one local civil-time reading when those results must agree within a recalculation or be reproducible across hosts:
+`NOW()`, `TODAY()`, and pivot relative-period filters read the host clock when the workbook is unpinned. The Python package reads it in local time, asking the host for the UTC offset at each read, so the `TZ` in effect and a daylight-saving change are followed. Pin the workbook to one local civil-time reading when those results must agree within a recalculation or be reproducible across hosts:
 
 ```python run [Python]
 import datetime
@@ -668,7 +668,7 @@ elif value.kind is ValueKind.ERROR:
 | `InvalidArgumentError` | `ValueError` | `StatusCode.INVALID_ARGUMENT`, such as empty workbook bytes or an unknown profile id |
 | `NotFoundError` | `KeyError` | A name or key that matches nothing, including a removed sheet's handle, a table, pivot, rule or protected-range name, and a missing id passed to `ws.chart()`, `ws.drawing()` or `ws.remove_drawing()` |
 | `IndexOutOfRangeError` | `IndexError` | An index past the end of a collection, including a sheet index |
-| `SecurityError` | | `StatusCode.SECURITY_RESOURCE_LIMIT` (6005): an input or range past one of the engine's own ceilings, not an Excel limit, such as an over-budget file or a styled range above 134,217,728 cells; the message names the part and both numbers |
+| `SecurityError` | | `StatusCode.SECURITY_RESOURCE_LIMIT` (6005): an input or range past one of the engine's own ceilings, not an Excel limit, such as an over-budget file or a styled range above 134,217,728 cells; the error context is `part=<name> requested=<n> limit=<n>` |
 | `WorkbookClosedError` | `ValueError` | Any call on a closed workbook or on one of its `Sheet` handles and object handles |
 
 A `FormulaSyntaxError` records where the formula failed: `parse_error` is a `ParseError` with `code` (a `ParseErrorCode`), `start`, `end`, `line` and `column`, and it is `None` when the engine recorded no position. `start` and `end` are UTF-16 offsets into the text passed in (`end` exclusive); `line` and `column` are 1-based. The same error is raised whichever way the formula enters: a cell, a string starting with `=`, an ad-hoc evaluation, a defined name, a conditional-format or validation formula, a table column formula, a pivot calculated field, or `parse_reference`. `#NAME?` is reserved for a well-formed formula that names something unknown.

@@ -49,7 +49,7 @@ Formula text uses the en-US function names and the `,` argument separator whatev
 
 ## Read the value, the formula and the display text
 
-A formula cell answers three questions. `getValue` returns the calculated value, `getFormula` returns the stored formula with its leading `=` (or `null` for a cell without one), and `getDisplayText(cell).text` returns the value as the cell's number format shows it. `getFormulaR1C1` returns the formula relative to the cell. The stored formula is re-spelled from the parsed text, so a literal such as `1.50` reads back as `1.5`.
+A formula cell answers three questions. `getValue` returns the calculated value, `getFormula` returns the stored formula with its leading `=` (or `null` for a cell without one), and `getDisplayText(cell).text` returns the value as the cell's number format shows it. `getFormulaR1C1` returns the formula relative to the cell. The stored formula is re-spelled from the parsed text, so a literal such as `1.50` reads back as `1.5`, and an entered formula takes Excel's spelling: `=sum(a1)` reads back as `=SUM(A1)` ([formula text](/workbook/language#sheet-name-quoting-and-formula-text)).
 
 ::: code-group
 

@@ -21,7 +21,7 @@ The guide also lists the changes [binding by binding](https://github.com/libraz/
 
 ### Names
 
-One naming convention covers every public function, type and field in C, JavaScript and Python, and the former names are removed with no aliases. `Col` survives only in coordinate names such as `firstCol` (`PivotAxis.Col` is `PivotAxis.Column`), and a field with a unit carries it (`zoomScale` is `zoomPct`, a margin `left` is `leftIn`). A rename that did not change the call's shape is not repeated here: look it up in [Name migration](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#name-migration).
+One naming convention covers every public function, type and field in C, JavaScript and Python, and the former names are removed with no aliases. `Col` survives only in coordinate names such as `firstCol` (`PivotAxis.Col` is `PivotAxis.Column`, and likewise `PivotCellKind.ColumnLabel` and `PivotShowValuesAs.PercentOfColumn`), and a field with a unit carries it (`zoomScale` is `zoomPct`, a margin `left` is `leftIn`, a font `size` is `sizePt`). A rename that did not change the call's shape is not repeated here: look it up in [Name migration](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#name-migration).
 
 ### Sheet handles
 
@@ -89,7 +89,7 @@ with Workbook.create_default() as wb:
 
 ### Enums
 
-A member that stood for "absent" is gone, and the field reads `null` (Python `None`) instead: a chart without a legend has `legend: null`, not `ChartLegendPosition.None`. Several enums are renumbered so that the file format's default is 0, and one table now serves a concept that had one per feature. `AnchorKind` and `AnchorEditAs` start with `Default`, `PivotSortOrder` starts with `Manual`, and `ComparisonOperator` is shared by conditional formats, validation and AutoFilter. Code that stores the numbers rather than the member names changes meaning, so compare against the members. Strings that named a closed set (`TableTotalsRowFunction`, `TableStyleElementType`, `ChartTickLabelPosition`, `ChartDomain`, a custom icon's `iconSet`) are numbers now, and a string there throws `TypeError`. `ChartInsertKind` is removed:
+A member that stood for "absent" is gone, and the field reads `null` (Python `None`) instead: a chart without a legend has `legend: null`, not `ChartLegendPosition.None`, and `ChartTitleKind.None` and `ChartAxisCrosses.Absent` are gone the same way. Removing such a member renumbers the rest of its enum (`ChartLegendPosition`, `ChartAxisCrosses`), so a stored number has to be read back through the enum. Several enums are renumbered so that the file format's default is 0, and one table now serves a concept that had one per feature. `AnchorKind` and `AnchorEditAs` start with `Default`, `PivotSortOrder` starts with `Manual`, and `ComparisonOperator` is shared by conditional formats, validation and AutoFilter. `BlanksAs` replaces `ChartBlanksAs` and `SparklineEmptyCells`, `PivotDatePeriod`, whose members are bit flags from seconds to years, replaces `PivotDateGrouping`, and `PivotFilterKind` replaces `PivotFilterType`. `WorkbookFormat` has no `Unknown`, so `Xlsx` and `Xlsb` are 0 and 1, and `ChartPlotType.Chartex` is `Extended`. Code that stores the numbers rather than the member names changes meaning, so compare against the members. Strings that named a closed set (`TableTotalsRowFunction`, `TableStyleElementType`, `ChartTickLabelPosition`, `ChartDomain`, a custom icon's `iconSet`) are numbers now, and a string there throws `TypeError`. `ChartInsertKind` is removed:
 
 ```diff
 - ws.addChart({ kind: ChartInsertKind.Column, source: 'A1:B5' })
@@ -107,7 +107,7 @@ An absent value reads `null` (Python `None`) on every read, where it used to be 
 + if (field.axis === null) placeOnRows(field)
 ```
 
-A field that holds one rectangle is `range` and a list of them `ranges` (`rect` and `ref` are gone), a single cell is a `CellAddress` in a field such as `cell` or `topLeft`, and a defined name's `localSheetId` is `scope`. The fields that changed are listed under [Result fields](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#result-fields).
+A field that holds one rectangle is `range` and a list of them `ranges` (`rect` and `ref` are gone), a single cell is a `CellAddress` in a field such as `cell` or `topLeft`, and a defined name's `localSheetId` is `scope`. A fill's `fg`, `bg`, `fgArgb` and `bgArgb` are `foreground` and `background`, and every colour, a border side's included, is one `Color` record (`kind`, `argb`, `theme`, `tint`, `indexed`) in place of `ColorSpec`. The fields that changed are listed under [Result fields](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#result-fields).
 
 ### A1 addresses and block access
 
@@ -198,9 +198,9 @@ The other way round, `addTable` names a blank or repeated header `Column1`, `Col
 
 - A name or id that is taken throws `AlreadyExists`, a refusal that depends on the workbook's state throws `PreconditionFailed`, and an unknown object id is `NotFound`. A negative or past-the-end position is `IndexOutOfRange` (`SheetIndexOutOfRange` for a sheet).
 - A formula that does not parse fails with a parser status (1000 to 1014) and a `parseError` position.
-- A conditional-format or style `dxfIndex` past the differential-format table is `IndexOutOfRange`; 0.18 returned `InvalidArgument`.
+- A conditional-format rule's, colour filter's, sort condition's or custom table style element's `dxfIndex` past the differential-format table is `IndexOutOfRange`; 0.18 returned `InvalidArgument` for a table style element, and the AutoFilter setters accepted the index and wrote a dangling id.
 - A chart series with more points than an Excel column holds is `InvalidArgument`; 0.18 returned `SecurityResourceLimit`.
-- These engine ceilings return `SecurityResourceLimit` (6005, Python `SecurityError`) with a `part=<name> requested=<n> limit=<n>` context: a page grid over 2^24 pages (0.18: status 9005, now retired), a PivotTable result over its cell limit (0.18: `FunctionOverflow`), and a workbook past the sheet cap. More than 1,026 manual page breaks on an axis is `InvalidArgument`, an Excel limit; 0.18 returned `PreconditionFailed`.
+- These engine ceilings return `SecurityResourceLimit` (6005, Python `SecurityError`) with a `part=<name> requested=<n> limit=<n>` context: a page grid over 2^24 pages (0.18: status 9005, now retired), a PivotTable result over its cell limit (0.18: `FunctionOverflow`), a workbook past the sheet cap (0.18: status 5053, now retired), `getValues` and `getTypedValues` over 4,194,304 cells and a thread count above 8 (0.18: `InvalidArgument`), a raw print-settings XML fragment over its size limit (0.18: `PreconditionFailed`), a drawing edit past the reader's part or size limits (0.18: `InvalidArgument`), an `.xlsb` array constant of more than 65,536 elements (0.18: a corrupt-file status), and a picture over 32 MiB, a sparkline group of more than 65,536 sparklines, more than 16,384 ranges in one call and more than 1,024 gradient stops in a fill. [Engine ceilings](/compatibility/errors#engine-ceilings) lists every `part`. More than 1,026 manual page breaks on an axis is `InvalidArgument`, an Excel limit; 0.18 returned `PreconditionFailed`.
 
 #### Function results
 
@@ -218,7 +218,7 @@ The other way round, `addTable` names a blank or repeated header `Column1`, `Col
 
 - `createFormulon()` resolves to the `Formulon` object in both packages; `Workbook.loadBytes(bytes)` is `Workbook.load(bytes)`, `saveAs(format)` is `save(format)`, and `excelProfileId()` / `setExcelProfileId()` are `getProfileId()` / `setProfileId()`.
 - The declarations need TypeScript 5.7 or later.
-- Removed with no replacement under the old name: `CfColor`, the `*Argb` colour keys and `fillRgb` / `lineRgb` (colours are one `Color` record), the enums `FilterOperator`, `ChartBlanksAs`, `SparklineEmptyCells` and `PivotFilterValueKind`, the `todaySerial` argument of `evaluateCfRange` (pass `{ today }`), `EvalArrayResult` and `DrawingObject.mediaPath`. `DatePeriod`, `BlanksAs` and `ComparisonOperator` each replace several per-feature enums and are renumbered.
+- Removed with no replacement under the old name: `CfColor`, the `*Argb` colour keys and `fillRgb` / `lineRgb` (colours are one `Color` record), the enums `FilterOperator`, `ChartBlanksAs`, `SparklineEmptyCells` and `PivotFilterValueKind`, the `todaySerial` argument of `evaluateCfRange` (pass `{ today }`), `EvalArrayResult` and `DrawingObject.mediaPath`. `DatePeriod` (the conditional-format date period, not the PivotTable's `PivotDatePeriod`), `BlanksAs` and `ComparisonOperator` each replace several per-feature enums and are renumbered.
 
 #### Reshaped records
 
@@ -270,6 +270,7 @@ A C caller recompiles. Every record starts with `uint32_t struct_size`, set by `
 - `fm_workbook_set_defined_name` takes an `fm_defined_name_t` record, and an empty formula is `FM_STATUS_INVALID_ARGUMENT` instead of a removal.
 - `fm_workbook_add_sheet` takes an `insert_before` position and returns the new index; `fm_workbook_move_sheet`'s second argument is `insert_before`, not the final index.
 - `fm_sheet_set_row_outline` takes a `first`, `last` span and a `uint32_t level`, and `fm_sheet_set_column_outline` a `uint32_t level`; a level above 7 is `FM_STATUS_INVALID_ARGUMENT`.
+- `fm_sheet_set_range_xf_index` and `fm_sheet_remap_range_xfs` return `FM_STATUS_SECURITY_RESOURCE_LIMIT` where 0.18 returned `FM_STATUS_PRECONDITION_FAILED`. `fm_sheet_get_cell_count` and `fm_sheet_get_cell_at` count and list a blank cell only while it has a format of its own, and list a coordinate that has only a format as a blank value with a `NULL` formula.
 - An absent string in a result record reads `NULL` instead of `""`.
 
 #### Removed and renamed
@@ -314,7 +315,7 @@ See [Command line](https://github.com/libraz/formulon/blob/main/docs/releases/up
 - `ws.listCircularReferences()` and `ws.isCellStale(row, col)` (Python `list_circular_references`, `is_cell_stale`; C `fm_sheet_get_circular_reference_count` / `_at`, `fm_sheet_is_cell_stale`) list the cells of an unresolved cycle and tell whether a formula cell holds an outdated value under manual calculation ([Recalculation](/workbook/recalculation#circular-references)).
 - `wb.getCompatibilityVersion()` / `setCompatibilityVersion(version)` (Python `get_compatibility_version`, `set_compatibility_version`; C `fm_workbook_get_compatibility_version`, `fm_workbook_set_compatibility_version`) read and set Excel's Compatibility Version, saved in `.xlsx` and `.xlsb`.
 - `.xlsb` saves write print settings, AutoFilters, notes and threaded comments, and custom table styles from the workbook ([File formats](/workbook/file-formats#xlsb)).
-- PivotTables and their caches in an `.xlsb` file are read into the model, so they can be inspected, edited and refreshed, and an `.xlsb` save writes them from it; a PivotTable the records cannot hold is left out with its cache and reported ([PivotTables](/workbook/pivots)). `wb.ooxml.listPassthroughs()` lists only the parts the model does not hold.
+- PivotTables and their caches in an `.xlsb` file are read into the model, so they can be inspected, edited and refreshed, and an `.xlsb` save writes them from it; a PivotTable with a feature the engine does not write to `.xlsb` yet is left out with its cache and reported ([PivotTables](/workbook/pivots)). `wb.ooxml.listPassthroughs()` lists only the parts the model does not hold.
 - `getValues(range)` returns a dense grid with `Blank` for empty cells, and `setValues(a1, values)` writes one. `hasDirtyCells()` (Python `has_dirty_cells()`) reports edits made since the last full `recalc`.
 - A table, pivot, conditional-format rule, validation or protected range is addressed by position or by key (`removeTable('Sales')`, `removePivot('Pivot1')`).
 - `Pivot.getSpill()` (Python `get_spill`; C `fm_sheet_get_pivot_spill`) reads the range a pivot report covers, or needs when blocked, and `Sheet.getSpill` reports it at the report's anchor.

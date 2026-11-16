@@ -457,7 +457,7 @@ with Workbook.create_default() as wb:
 
 ## Read the layout for rendering
 
-`pivot.getLayout()` returns the report as a list of cells, each with its sheet position, value, `kind` (`PivotCellKind`: header, row label, column label, data, subtotal, grand total, blank), outline `depth`, field name and number format. A host that draws its own pivot uses it to style labels and totals differently. `getLayout()` computes the report from the cache records and writes nothing to the sheet.
+`pivot.getLayout()` returns the report as a list of cells, each with its sheet position, value, `kind` (`PivotCellKind`: header, row label, column label, data, subtotal, grand total, blank), outline `depth`, field name, number format and `expansion` (`PivotCellExpansion`), the state of the expand / collapse button on an item label, or `null` where there is no button. A host that draws its own pivot uses it to style labels and totals differently and to draw the buttons. `getLayout()` computes the report from the cache records and writes nothing to the sheet.
 
 ::: code-group
 

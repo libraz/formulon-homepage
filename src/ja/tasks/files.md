@@ -48,7 +48,7 @@ with Workbook.load("report.xlsx") as wb:
 
 :::
 
-ワークブックのパッケージではないバイト列を渡すと、`StatusCode.Io*` のコードを持つ `FormulonError` が送出されます。Python では `InvalidFileError` です。見分け方は [エラーを処理する](/ja/tasks/errors) に、リーダーが保持する内容は [ワークブックの流れ](/ja/workbook/lifecycle) にあります。
+ワークブックのパッケージではないバイト列を渡すと、`StatusCode.Io*` のコードを持つ `FormulonError` が送出されます。Python では `InvalidFileError` です。見分け方は [エラーを処理する](/ja/tasks/errors) に、リーダーが保持する内容は [ワークブックの流れ](/ja/workbook/lifecycle#open) にあります。
 
 ## 編集して XLSX で保存する
 
@@ -183,7 +183,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-各形式で何が残るかは [ファイル形式](/ja/workbook/file-formats) にまとめています。
+各形式で何が残るかは [ファイル形式](/ja/workbook/file-formats#xlsb) にまとめています。
 
 ## 再計算せずにファイルの値を読む {#read-the-values-a-file-carries-without-recalculating}
 
@@ -245,7 +245,7 @@ formulon dump --view formulas --json cached.xlsx
 
 :::
 
-`recalc()` は、どちらのモードでも呼んだ時点で再計算待ちのセルを計算します。計算モードは [再計算](/ja/workbook/recalculation) で説明しています。
+`recalc()` は、どちらのモードでも呼んだ時点で再計算待ちのセルを計算します。計算モードは [再計算](/ja/workbook/recalculation#reading-the-values-stored-in-a-file) で説明しています。
 
 ## CLI で変換・再計算する
 

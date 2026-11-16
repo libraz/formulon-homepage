@@ -21,7 +21,7 @@ Formulon は 1.0 より前の段階です。マイナーリリースでは API �
 
 ### 名前
 
-C、JavaScript、Python のすべての公開関数、型、フィールドが 1 つの命名規則に従い、以前の名前は別名を残さずに削除されました。`Col` が残るのは `firstCol` のような座標の名前だけで（`PivotAxis.Col` は `PivotAxis.Column`）、単位のあるフィールドは名前に単位を含みます（`zoomScale` は `zoomPct`、余白の `left` は `leftIn`）。呼び出しの形が変わらない改名はここでは繰り返しません。[名前の対応表](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#name-migration) で調べてください。
+C、JavaScript、Python のすべての公開関数、型、フィールドが 1 つの命名規則に従い、以前の名前は別名を残さずに削除されました。`Col` が残るのは `firstCol` のような座標の名前だけで（`PivotAxis.Col` は `PivotAxis.Column`。`PivotCellKind.ColumnLabel` や `PivotShowValuesAs.PercentOfColumn` も同様です）、単位のあるフィールドは名前に単位を含みます（`zoomScale` は `zoomPct`、余白の `left` は `leftIn`、フォントの `size` は `sizePt`）。呼び出しの形が変わらない改名はここでは繰り返しません。[名前の対応表](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#name-migration) で調べてください。
 
 ### シートハンドル
 
@@ -89,7 +89,7 @@ with Workbook.create_default() as wb:
 
 ### 列挙型
 
-「なし」を表していたメンバーは削除され、そのフィールドは `null`（Python は `None`）を返します。凡例のないグラフは `ChartLegendPosition.None` ではなく `legend: null` です。いくつかの列挙型は、ファイル形式の既定値が 0 になるように番号が振り直され、機能ごとに別だった表は 1 つにまとまりました。`AnchorKind` と `AnchorEditAs` は `Default` から、`PivotSortOrder` は `Manual` から始まり、`ComparisonOperator` は条件付き書式、入力規則、AutoFilter で共通です。メンバー名ではなく番号を保存しているコードは意味が変わるので、メンバーと比較してください。閉じた集合を表していた文字列（`TableTotalsRowFunction`、`TableStyleElementType`、`ChartTickLabelPosition`、`ChartDomain`、カスタムアイコンの `iconSet`）は数値になり、文字列を渡すと `TypeError` です。`ChartInsertKind` は削除されました。
+「なし」を表していたメンバーは削除され、そのフィールドは `null`（Python は `None`）を返します。凡例のないグラフは `ChartLegendPosition.None` ではなく `legend: null` です。`ChartTitleKind.None` と `ChartAxisCrosses.Absent` も同じく削除されました。こうしたメンバーを削除すると、同じ列挙型の残りのメンバーの番号も変わります（`ChartLegendPosition`、`ChartAxisCrosses`）。保存した番号は、列挙型を通して読み直してください。いくつかの列挙型は、ファイル形式の既定値が 0 になるように番号が振り直され、機能ごとに別だった表は 1 つにまとまりました。`AnchorKind` と `AnchorEditAs` は `Default` から、`PivotSortOrder` は `Manual` から始まり、`ComparisonOperator` は条件付き書式、入力規則、AutoFilter で共通です。`ChartBlanksAs` と `SparklineEmptyCells` は `BlanksAs` に、`PivotDateGrouping` は `PivotDatePeriod` になりました。`PivotDatePeriod` のメンバーは、秒から年までのビットフラグです。`PivotFilterType` は `PivotFilterKind` になりました。`WorkbookFormat` に `Unknown` はなくなり、`Xlsx` と `Xlsb` は 0 と 1 です。`ChartPlotType.Chartex` は `Extended` です。メンバー名ではなく番号を保存しているコードは意味が変わるので、メンバーと比較してください。閉じた集合を表していた文字列（`TableTotalsRowFunction`、`TableStyleElementType`、`ChartTickLabelPosition`、`ChartDomain`、カスタムアイコンの `iconSet`）は数値になり、文字列を渡すと `TypeError` です。`ChartInsertKind` は削除されました。
 
 ```diff
 - ws.addChart({ kind: ChartInsertKind.Column, source: 'A1:B5' })
@@ -107,7 +107,7 @@ with Workbook.create_default() as wb:
 + if (field.axis === null) placeOnRows(field)
 ```
 
-矩形を 1 つ持つフィールドは `range`、複数持つフィールドは `ranges` で（`rect` と `ref` は廃止）、1 つのセルは `cell` や `topLeft` のようなフィールドの `CellAddress` です。定義名の `localSheetId` は `scope` になりました。変わったフィールドはガイドの [Result fields](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#result-fields) にあります。
+矩形を 1 つ持つフィールドは `range`、複数持つフィールドは `ranges` で（`rect` と `ref` は廃止）、1 つのセルは `cell` や `topLeft` のようなフィールドの `CellAddress` です。定義名の `localSheetId` は `scope` になりました。塗りつぶしの `fg`、`bg`、`fgArgb`、`bgArgb` は `foreground` と `background` になり、色は罫線の各辺も含めて、`ColorSpec` に代わる 1 つの `Color` レコード（`kind`、`argb`、`theme`、`tint`、`indexed`）です。変わったフィールドはガイドの [Result fields](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#result-fields) にあります。
 
 ### A1 アドレスとブロックアクセス
 
@@ -198,9 +198,9 @@ with Workbook.create_default() as wb:
 
 - 使用済みの名前や ID は `AlreadyExists`、ワークブックの状態による拒否は `PreconditionFailed`、未知のオブジェクト ID は `NotFound` です。負の位置や末尾を越える位置は `IndexOutOfRange`（シートの位置は `SheetIndexOutOfRange`）です。
 - 解析できない数式は、パーサーのステータス（1000 から 1014）と位置を示す `parseError` で失敗します。
-- 差分書式テーブルを越える条件付き書式やスタイルの `dxfIndex` は `IndexOutOfRange` です。0.18 は `InvalidArgument` を返していました。
+- 条件付き書式のルール、色フィルター、並べ替え条件、ユーザー定義のテーブルスタイル要素の `dxfIndex` が差分書式テーブルを越えると `IndexOutOfRange` です。0.18 はテーブルスタイル要素に `InvalidArgument` を返し、AutoFilter のセッターはインデックスをそのまま受け付けて、存在しない id を書き込んでいました。
 - Excel の 1 列に収まる数を超える点を持つグラフ系列は `InvalidArgument` です。0.18 は `SecurityResourceLimit` を返していました。
-- 次のエンジンの上限は、`part=<name> requested=<n> limit=<n>` というコンテキスト付きの `SecurityResourceLimit`（6005。Python は `SecurityError`）を返します。2^24 ページを超えるページグリッド（0.18 はステータス 9005 で、今は廃止）、セル数の上限を超えるピボットテーブルの結果（0.18 は `FunctionOverflow`）、シート数の上限を超えるワークブックです。1 つの軸に 1,026 個を超える手動改ページを置くと、Excel の上限なので `InvalidArgument` です。0.18 は `PreconditionFailed` を返していました。
+- 次のエンジンの上限は、`part=<name> requested=<n> limit=<n>` というコンテキスト付きの `SecurityResourceLimit`（6005。Python は `SecurityError`）を返します。2^24 ページを超えるページグリッド（0.18 はステータス 9005 で、今は廃止）、セル数の上限を超えるピボットテーブルの結果（0.18 は `FunctionOverflow`）、シート数の上限を超えるワークブック（0.18 はステータス 5053 で、今は廃止）、4,194,304 セルを超える `getValues` と `getTypedValues` と 8 を超えるスレッド数（0.18 は `InvalidArgument`）、サイズの上限を超える印刷設定の生の XML 断片（0.18 は `PreconditionFailed`）、リーダーのパーツ数やサイズの上限を超える図形の編集（0.18 は `InvalidArgument`）、65,536 要素を超える `.xlsb` の配列定数（0.18 は破損ファイルのステータス）、32 MiB を超える画像、65,536 個を超えるスパークラインを持つグループ、1 回の呼び出しで 16,384 を超える範囲、塗りつぶしにある 1,024 を超えるグラデーション分岐点です。`part` の一覧は [エンジンの上限](/ja/compatibility/errors#engine-ceilings) にあります。1 つの軸に 1,026 個を超える手動改ページを置くと、Excel の上限なので `InvalidArgument` です。0.18 は `PreconditionFailed` を返していました。
 
 #### 関数の結果
 
@@ -218,7 +218,7 @@ with Workbook.create_default() as wb:
 
 - `createFormulon()` は、どちらのパッケージでも `Formulon` オブジェクトで解決されます。`Workbook.loadBytes(bytes)` は `Workbook.load(bytes)`、`saveAs(format)` は `save(format)`、`excelProfileId()` / `setExcelProfileId()` は `getProfileId()` / `setProfileId()` になりました。
 - 型宣言には TypeScript 5.7 以降が必要です。
-- 旧名では代わりのないまま削除されたもの: `CfColor`、`*Argb` の色キー、`fillRgb` / `lineRgb`（色は 1 つの `Color` レコードになりました）、列挙型 `FilterOperator`、`ChartBlanksAs`、`SparklineEmptyCells`、`PivotFilterValueKind`、`evaluateCfRange` の `todaySerial` 引数（`{ today }` を渡します）、`EvalArrayResult`、`DrawingObject.mediaPath`。`DatePeriod`、`BlanksAs`、`ComparisonOperator` は、それぞれ機能ごとの複数の列挙型に代わるもので、番号が振り直されています。
+- 旧名では代わりのないまま削除されたもの: `CfColor`、`*Argb` の色キー、`fillRgb` / `lineRgb`（色は 1 つの `Color` レコードになりました）、列挙型 `FilterOperator`、`ChartBlanksAs`、`SparklineEmptyCells`、`PivotFilterValueKind`、`evaluateCfRange` の `todaySerial` 引数（`{ today }` を渡します）、`EvalArrayResult`、`DrawingObject.mediaPath`。`DatePeriod`（条件付き書式の日付の期間。ピボットテーブルの `PivotDatePeriod` とは別です）、`BlanksAs`、`ComparisonOperator` は、それぞれ機能ごとの複数の列挙型に代わるもので、番号が振り直されています。
 
 #### 形が変わったレコード
 
@@ -270,6 +270,7 @@ C から使う場合は再コンパイルが必要です。すべてのレコー
 - `fm_workbook_set_defined_name` は `fm_defined_name_t` レコードを取り、空の数式は削除ではなく `FM_STATUS_INVALID_ARGUMENT` です。
 - `fm_workbook_add_sheet` は `insert_before` の位置を取り、新しいインデックスを返します。`fm_workbook_move_sheet` の第 2 引数は、最終的なインデックスではなく `insert_before` です。
 - `fm_sheet_set_row_outline` は `first`、`last` の範囲と `uint32_t level` を取り、`fm_sheet_set_column_outline` は `uint32_t level` を取ります。7 を超えるレベルは `FM_STATUS_INVALID_ARGUMENT` です。
+- `fm_sheet_set_range_xf_index` と `fm_sheet_remap_range_xfs` は、0.18 が `FM_STATUS_PRECONDITION_FAILED` を返していた場合に `FM_STATUS_SECURITY_RESOURCE_LIMIT` を返します。`fm_sheet_get_cell_count` と `fm_sheet_get_cell_at` は、空白セルを自身の書式がある間だけ数えて列挙し、書式だけを持つ座標は数式が `NULL` の空白値として返します。
 - 結果レコードで値がない文字列は、`""` ではなく `NULL` として読み取られます。
 
 #### 削除と名前の変更
@@ -314,7 +315,7 @@ C から使う場合は再コンパイルが必要です。すべてのレコー
 - `ws.listCircularReferences()` と `ws.isCellStale(row, col)`（Python は `list_circular_references`、`is_cell_stale`。C は `fm_sheet_get_circular_reference_count` / `_at`、`fm_sheet_is_cell_stale`）は、解決されていない循環のセルを列挙し、手動計算で数式セルの値が古いままかどうかを返します（[再計算](/ja/workbook/recalculation#circular-references)）。
 - `wb.getCompatibilityVersion()` / `setCompatibilityVersion(version)`（Python は `get_compatibility_version`、`set_compatibility_version`。C は `fm_workbook_get_compatibility_version`、`fm_workbook_set_compatibility_version`）は、Excel の互換性バージョンを読み取り、設定します。値は `.xlsx` と `.xlsb` に保存されます。
 - `.xlsb` の保存で、印刷設定、AutoFilter、ノートとスレッドコメント、ユーザー定義のテーブルスタイルをワークブックから書き出します（[ファイル形式](/ja/workbook/file-formats#xlsb)）。
-- `.xlsb` ファイルのピボットテーブルとそのキャッシュをモデルに読み込むので、参照、編集、更新ができます。`.xlsb` の保存ではモデルから書き出し、レコードに収まらないピボットテーブルはキャッシュとともに書き出さずに報告します（[ピボットテーブル](/ja/workbook/pivots)）。`wb.ooxml.listPassthroughs()` は、モデルが持たないパーツだけを列挙します。
+- `.xlsb` ファイルのピボットテーブルとそのキャッシュをモデルに読み込むので、参照、編集、更新ができます。`.xlsb` の保存ではモデルから書き出し、エンジンがまだ `.xlsb` に書き出さない機能を持つピボットテーブルはキャッシュとともに書き出さずに報告します（[ピボットテーブル](/ja/workbook/pivots)）。`wb.ooxml.listPassthroughs()` は、モデルが持たないパーツだけを列挙します。
 - `getValues(range)` は、空のセルを `Blank` とした密な配列を返し、`setValues(a1, values)` はそれを書き込みます。`hasDirtyCells()`（Python は `has_dirty_cells()`）は、最後の完全な `recalc` のあとに行われた編集を報告します。
 - テーブル、ピボット、条件付き書式のルール、入力規則、保護された範囲は、位置かキーで指定できます（`removeTable('Sales')`、`removePivot('Pivot1')`）。
 - `Pivot.getSpill()`（Python は `get_spill`、C は `fm_sheet_get_pivot_spill`）は、ピボットのレポートが占める範囲を読みます。ブロックされているときは、レポートに必要な範囲です。`Sheet.getSpill` もレポートの起点で同じものを返します。

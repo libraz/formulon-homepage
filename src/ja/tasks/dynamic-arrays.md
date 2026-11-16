@@ -137,7 +137,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-複数セルの結果は、矩形がワークシートのテーブルに触れる場合も `#SPILL!` になります。ほかのスピルの規則は [動的配列](/ja/workbook/dynamic-arrays) にまとめています。
+複数セルの結果は、矩形がワークシートのテーブルに触れる場合も `#SPILL!` になります。ほかのスピルの規則は [動的配列](/ja/workbook/dynamic-arrays#what-to-expect) にまとめています。
 
 ## 従来の配列数式を扱う
 

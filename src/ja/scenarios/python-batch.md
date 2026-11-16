@@ -132,3 +132,4 @@ with Workbook.load("input.xlsx") as wb:
 - [Python API](/ja/api/python) ─ トップレベル API
 - [ワークブックの流れ](/ja/workbook/lifecycle) ─ スクリプトの裏で動くエンジンの流れ
 - [CI でワークブックの回帰を検出](/ja/scenarios/ci-regression) ─ Python とスナップショットの組み合わせ
+- [openpyxl で数式セルの値が None になる](/ja/scenarios/openpyxl-formula-values) ─ openpyxl が読むキャッシュ値を埋める

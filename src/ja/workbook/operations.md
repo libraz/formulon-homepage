@@ -52,7 +52,7 @@ with Workbook.create_default() as wb:
 
 名前なしの `addSheet()`（Python は `add_sheet()`）は、プロファイルの最初のシート名に、2 から始まる未使用の最小の番号を付けた名前（`Sheet2`、`Tabelle2`）を大文字小文字を区別せずに付けます。`addSheet` と `sheet.rename` は、空の名前、31 UTF-16 単位を超える名前、`: \ / ? * [ ]` のいずれかを含む名前、先頭または末尾がアポストロフィの名前を `StatusCode.InvalidSheetName` で拒否します。大文字小文字を区別せずに他のシートと重複する名前は `StatusCode.AlreadyExists`（Python は `AlreadyExistsError`）で拒否します。既定を含む `win-*` の Excel プロファイルでは、大文字小文字を問わず `History` も拒否します。Mac プロファイルは Mac 版 Excel と同じく受け付けます。先頭または末尾にアポストロフィがある名前を持つ `.xlsx` / `.xlsb` ファイルは、Excel が開けないため `StatusCode.IoSheetCorrupt` で読み込みに失敗します。
 
-`wb.activeSheet()` はワークブックが開くシートの `Sheet` ハンドルを返し、`wb.setActiveSheet(sheet)` で変更します。Python では `active_sheet()` と `set_active_sheet(sheet)` です。アクティブなシートはシートの挿入、削除、移動に追随し、設定すると `tabSelected` もそのシートへ移ります。非表示または完全非表示のシートは `StatusCode.PreconditionFailed` で拒否されます。アクティブなシートを非表示にするか削除すると、右隣の表示中のシートが、なければ左側で最も近い表示中のシートがアクティブになります。表示中の唯一のシートを非表示にするか削除する操作は `StatusCode.PreconditionFailed` で失敗し、ワークブックは変更されません。唯一のシートの削除も同じです。
+`wb.activeSheet()` はワークブックが開くシートの `Sheet` ハンドルを返し、`wb.setActiveSheet(sheet)` で変更します。Python では `active_sheet()` と `set_active_sheet(sheet)` です。アクティブなシートはシートの挿入、削除、移動に追随し、設定すると `tabSelected` もそのシートへ移ります。`<bookViews>` のないワークブックは、Excel と同じく最初のシートをアクティブとして返します。読み込みでは Excel の開くときの規則も適用します。非表示のアクティブシートは（そのシートだけ）表示に戻し、完全に非表示のシートがアクティブなら最初の表示中のシートをアクティブにし、選択されていないアクティブシートはただ 1 つの選択タブになります。非表示または完全非表示のシートは `StatusCode.PreconditionFailed` で拒否されます。アクティブなシートを非表示にするか削除すると、右隣の表示中のシートが、なければ左側で最も近い表示中のシートがアクティブになります。表示中の唯一のシートを非表示にするか削除する操作は `StatusCode.PreconditionFailed` で失敗し、ワークブックは変更されません。唯一のシートの削除も同じです。
 
 Excel プロファイルから作成したワークブックに追加したシートは、最初のシートの行メトリクス、ページ余白、`phoneticPr` を引き継ぎます。これらは作成時点で固定されるため、後からプロファイルを変更（`wb.setProfileId()` / `wb.set_profile_id()`）しても、追加するシートが受け取る内容は変わりません。プレーンなワークブックと読み込んだワークブックは、何も引き継がないシートを追加します。
 
@@ -119,7 +119,7 @@ with Workbook.create_default() as wb:
 
 `ws.setError(cell, errorCode)`（Python は `set_error`）は、`#N/A` のような Excel のエラーリテラルをセルの値として保存します。`ErrorCode` は必須で、省略したコードは `#NULL!` として書かれず、拒否されます。読み取ると `ExcelError` が返ります。
 
-## 範囲を調べる
+## 範囲を調べる {#inspect-a-range}
 
 `ws.getFormula(row, col)`（または `ws.getFormula('B3')`）は入力時の文字列ではなく、Excel が保存する表記へ正規化した A1 形式の数式を返します。たとえば、`1.50` は `1.5`、数値リテラルに接する単項の `+5` は `5` になり、Excel が削除する空白も取り除かれます。動的配列以前の数式には Excel の暗黙の交差 `@` が含まれます。この正規化は定義名、条件付き書式、入力規則の数式にも適用されます。戻り値には常に先頭の `=` が付きます。`ws.getFormulaR1C1(row, col)` は保存された数式を解析し、セルを基準にした R1C1 形式へ整形し、こちらも先頭に `=` が付きます。どちらも文字列を返し、数式がない場合は `null` です。Python は `get_formula()` / `get_formula_r1c1()` を使い、文字列か `None` を返します。
 
@@ -139,7 +139,7 @@ Python の `ws.get_cells_in_range(range, cursor=None, limit=None)` は `CellRect
 
 読み取りの使い分けは次のとおりです。空白も含めてすべての位置に値の入った密な格子が欲しいときは `getValues`、中身のあるセルだけを列挙したいときは `listCells`、行を保持せずに順に流したいときは `iterRows`、大きな範囲をカーソルと上限でページングしたいときは `getCellsInRange` を使います。`getTypedValues(range?)` / `get_typed_values(range=None)` は `getValues` の要素を型付きの `Value` にしたものです。
 
-## 構造編集
+## 構造編集 {#structure}
 
 行・列の挿入 / 削除は影響を受ける数式を自動で書き換えます。
 
@@ -182,7 +182,7 @@ with Workbook.create_default() as wb:
 
 <StructureDemo />
 
-挿入した行は直上の行から行スタイル、ユーザー設定の高さ、セル単位の書式、スパークラインを引き継ぎます。挿入した列は左隣の列から幅、列スタイル、セル単位の書式、スパークラインを引き継ぎます。非表示状態とアウトラインレベルは引き継ぎません。先頭の行または列への挿入には隣接する行・列がないため、引き継ぎはありません。構造編集では、可逆保存のために保持している範囲も移動します。対象は `x14` の条件付き書式と入力規則、スパークライングループ、保護範囲、シナリオ、並べ替えの状態、ウォッチ式、エラー無視の範囲、Web 公開範囲です。埋め込み OLE オブジェクトとフォームコントロールの起点は編集前のセルのまま残り、そのことは報告されません。
+挿入した行は直上の行から行スタイル、ユーザー設定の高さ、セル単位の書式、スパークラインを引き継ぎます。挿入した列は左隣の列から幅、列スタイル、セル単位の書式、スパークラインを引き継ぎます。非表示状態とアウトラインレベルは引き継ぎません。先頭の行または列への挿入には隣接する行・列がないため、引き継ぎはありません。構造編集では、可逆保存のために保持している範囲も移動します。対象は `x14` の条件付き書式と入力規則、スパークライングループ、保護範囲、シナリオ、並べ替えの状態、ウォッチ式、エラー無視の範囲、Web 公開範囲です。行や列の挿入、削除では、フォームコントロールと埋め込み OLE オブジェクトも Excel と同じく `.xlsx` と `.xlsb` の両方で移動します。ワークシート上のコントロールとオブジェクトのアンカー、描画パーツのアンカー、従来の VML 図形が一緒に動きます。セルに合わせて移動とサイズ変更をするオブジェクトは四隅をそれぞれ移動し、移動だけをするオブジェクトは前にあるセルとともにずれ、行と列の数で見た大きさは変わりません。
 
 ### セルの挿入と削除 {#cells-shift}
 
@@ -192,7 +192,7 @@ with Workbook.create_default() as wb:
 
 挿入に `Up` / `Left`、削除に `Down` / `Right` を指定した場合、enum にない値を指定した場合、列全体の範囲に `Down`（行全体の範囲に `Right`）を指定した場合は、`StatusCode.InvalidArgument` を送出します。領域が帯の外へ延びるテーブル、複数セルの配列数式、データテーブルに触れる場合、ピボットテーブルをまたぐ場合、挿入によって値や数式を持つセルがグリッドの外へ押し出される場合は、`StatusCode.PreconditionFailed` を送出し、ワークブックは変更されません。
 
-## 名前・結合・ハイパーリンク・アウトライン
+## 名前・結合・ハイパーリンク・アウトライン {#names-merges-hyperlinks-and-outlines}
 
 ::: code-group
 
@@ -244,17 +244,17 @@ with Workbook.create_default() as wb:
 
 Python では各メソッドの snake_case 名を使います。
 
-## レイアウト・書式・メタデータ
+## レイアウト・書式・メタデータ {#layout-styles-and-metadata}
 
 `Workbook.createDefault()`（および `fm_workbook_create_default`）は、Excel の最小スタイル表から始まります。フォント、罫線、セルスタイルのインデックス `0` と、塗りつぶしのインデックス `0`（`none`）、`1`（`gray125`）が最初から存在します。そのため、重複しない最初の `wb.ooxml.addFont()` / `wb.ooxml.addBorder()` は `1`、新しい最初の `wb.ooxml.addFill()` は `2` を返します。CJK ロケールの `createForProfile()` ではインデックス `1` にふりがなフォントがすでに存在する場合があるため、スタイル表が空だと仮定せず、返り値のインデックスを使ってください。
 
 パーツ単位のメンバー（フォント、塗り、罫線、数値書式、XF の各テーブル、差分書式、パススルーパーツ）は `wb.ooxml` に、セル・行・列の XF インデックスやワークシート要素の XML 断片は `ws.ooxml` にあります（Python は `wb.ooxml.get_font(...)`、`ws.ooxml.get_auto_filter_xml()`）。`wb.setDefaultFont()` はフォントスロット `0` を置き換えます。`wb.ooxml.setFont()` は既存の任意のフォントスロットをその場で置き換えます。`Font.scheme` は読み込み時にテーマフォントへのリンクを保ち、保存時にはテーマにリンクしたフォントを、プロファイルの文字体系に対するテーマのフォント名で書きます（[ファイル形式](/ja/workbook/file-formats#fonts-and-styles-in-a-saved-file)）。別のフォント名を指定し、`scheme` を指定しないフォントの部分更新（`updateCellFormat` の `font.name`）は、Excel がフォント名を変えたときと同じく `scheme` も `None` にします。テーマにリンクしたフォントは、保存している名前にかかわらずテーマのフォントで描かれるためです。サイズだけの更新や同じ名前の更新はリンクを保ち、`scheme` を指定すればそれが優先され、`charset` は指定しない限り保たれます。`setDefaultFont`、`wb.ooxml.setFont`、`addFont` は、渡したレコードをそのまま書きます。セルの実効書式には行や列の設定も使われますが、セルに明示したスタイル `0` はそれらに優先し、書式未設定とは区別されます。
 
-`ws.updateCellFormat(range, patch)` は、セルの書式を設定する高レベルの方法です。1 回の呼び出しで、数値書式、フォント、塗り、罫線、配置、保護のパッチを範囲内のすべてのセルにマージし、`ws.getCellFormat(cell)` は結果の `CellFormat` を読み取ります。省略したキーは値を保ち、`null`（Python は `None`）は消去できるキーを消去します。列全体（`"D:D"`）、行全体（`"3:3"`）、シート全体の範囲は、その軸に書式を設定するので、あとからそこに入力したセルにも書式が付きます。同じ書式は 1 つのスタイルレコードを共有するため、`wb.ooxml` と `ws.ooxml` にある以下のインデックスを使う呼び出しは、`cellXfs` を自分で管理するコード向けです。列や行の書式は `ws.updateCellFormat('B:B', patch)`、`ws.updateCellFormat('3:3', patch)` で設定します。パッチ内の色は `'#RRGGBB'` 文字列か `Color` です。Python では `ws.update_cell_format(range, number_format=..., font={...})` と書きます。[値を読み書きする](/ja/tasks/cells#セルの書式を設定する)も参照してください。
+`ws.updateCellFormat(range, patch)` は、セルの書式を設定する高レベルの方法です。1 回の呼び出しで、数値書式、フォント、塗り、罫線、配置、保護のパッチを範囲内のすべてのセルにマージし、`ws.getCellFormat(cell)` は結果の `CellFormat` を読み取ります。省略したキーは値を保ち、`null`（Python は `None`）は消去できるキーを消去します。列全体（`"D:D"`）、行全体（`"3:3"`）、シート全体の範囲は、その軸に書式を設定するので、あとからそこに入力したセルにも書式が付きます。同じ書式は 1 つのスタイルレコードを共有するため、`wb.ooxml` と `ws.ooxml` にある以下のインデックスを使う呼び出しは、`cellXfs` を自分で管理するコード向けです。列や行の書式は `ws.updateCellFormat('B:B', patch)`、`ws.updateCellFormat('3:3', patch)` で設定します。パッチ内の色は `'#RRGGBB'` 文字列か `Color` です。Python では `ws.update_cell_format(range, number_format=..., font={...})` と書きます。[値を読み書きする](/ja/tasks/cells#format-cells)も参照してください。
 
 `ws.ooxml.setColumnXfIndex()` / `set_column_xf_index()` と `ws.ooxml.setRowXfIndex()` / `set_row_xf_index()` は、両端を含む列または行の範囲 `(first, last, xfIndex)`、または A1 形式の範囲（`'B:D'`、`'3:5'`）とインデックスでスタイル XF を設定します。`ws.ooxml.getColumnXfIndex(col)` と `getRowXfIndex(row)` はインデックスを読み戻し、なければ `null` です。`resetColumnXfIndex()` / `resetRowXfIndex()` はそのスタイル設定だけを削除し、範囲の幅または高さ、非表示、アウトラインの属性を保持します。後から書き込む未設定セルは列または行のスタイルを受け取り、両方が範囲を覆う場合は行のスタイルが優先されます。
 
-`ws.ooxml.setCellXfIndex(row, col, 0)` は明示的な標準スタイルであり、行や列のスタイルに優先します。空白セルが存在するのは、そのセル自身の書式がある間だけです。自身の書式とは、既定以外の書式か、行または列の書式を上書きする明示的な既定の書式を指します。そのため、行や列の書式がない空白セルに `0` を設定しても何も保存されず、自身の書式を持たない空白セルに `setBlank` を使うとセルは削除されます。`ws.ooxml.resetCellXfIndex()` / `reset_cell_xf_index()` はセルの直接指定を削除し、空白セルが再び行または列のスタイルを継承できるようにします。その書式しか持たない空白セルは削除されます。値、数式、コメントは保持され、存在しないセルは作成されません。空白でないセルは既定 XF の所有を維持します。`ws.ooxml.getCellXfIndex(cell)`（Python は `get_cell_xf_index`）は、セル自身の XF インデックスを返します。内容があって自身の書式を持たないセルは `0` で、内容も自身の書式もない位置は `null`（`None`）です。行や列の書式を継承しているだけの空白セルも `null` になります。`ws.ooxml.listCellXfIndices(range?)`（Python は `list_cell_xf_indices`）は、自身の書式が `0` 以外のセルを書式付きの空白セルも含めて列挙します。`listCells` はこれらの空白セルを含みません。`ws.ooxml.getEffectiveStyle(row, col).source` / `get_effective_style(row, col).source` で、継承したスタイルとセルの直接指定を区別できます。
+`ws.ooxml.setCellXfIndex(row, col, 0)` は明示的な標準スタイルであり、行や列のスタイルに優先します。空白セルが存在するのは、そのセル自身の書式がある間だけです。自身の書式とは、既定以外の書式か、行または列の書式を上書きする明示的な既定の書式を指します。そのため、行や列の書式がない空白セルに `0` を設定しても何も保存されず、自身の書式を持たない空白セルに `setBlank` を使うとセルは削除されます。`ws.ooxml.resetCellXfIndex()` / `reset_cell_xf_index()` はセルの直接指定を削除し、空白セルが再び行または列のスタイルを継承できるようにします。その書式しか持たない空白セルは削除されます。行または列の書式が後で取り除かれた明示的な既定の書式は、メモリには残りますが保存されず、その削除の後に `restoreRangeXfs` を実行しても元には戻りません。値、数式、コメントは保持され、存在しないセルは作成されません。空白でないセルは既定 XF の所有を維持します。`ws.ooxml.getCellXfIndex(cell)`（Python は `get_cell_xf_index`）は、セル自身の XF インデックスを返します。内容があって自身の書式を持たないセルは `0` で、内容も自身の書式もない位置は `null`（`None`）です。行や列の書式を継承しているだけの空白セルも `null` になります。`ws.ooxml.listCellXfIndices(range?)`（Python は `list_cell_xf_indices`）は、自身の書式が `0` 以外のセルを書式付きの空白セルも含めて列挙します。`listCells` はこれらの空白セルを含みません。`ws.ooxml.getEffectiveStyle(row, col).source` / `get_effective_style(row, col).source` で、継承したスタイルとセルの直接指定を区別できます。
 
 JavaScript の `wb.setCellStyle(record)` は `CellStyleInput` を受け取ります。必須は `name` だけで、`styleXfIndex`、`builtinId`、`outlineLevel`、`hidden`、`customBuiltin` は省略できます。`getCellStyle` が返す `CellStyle` はそのまま渡せます。Python は snake_case のフィールドを持つ `CellStyle` を `wb.set_cell_style()` に渡します。XF はセル XF ではなく、名前付きスタイルの基底を指定します。`wb.removeCellStyle(name)` / `remove_cell_style(name)` で名前付きスタイルを削除できます。この 3 つは組み込みスタイルを、保存されている名前でも、ワークブックのプロファイルの言語での名前でも見つけます。たとえば `getCellStyle('Comma')` と、`ja_JP` での `getCellStyle('桁区切り [0.00]')` は同じレコードを読みます。組み込みスタイルに対する `setCellStyle` は `builtinId` と `outlineLevel` を保ち、レコードの `builtinId` が異なる場合は `StatusCode.AlreadyExists` で失敗します。`wb.ooxml.setCellStyleXf()` は、変更したスロットを使う組み込みスタイルすべてに `customBuiltin` を付けます。Excel が組み込みスタイルの書式を編集したときと同じで、これにより保存時にもそのスタイルが残ります。保存時のスタイルの書き方は[ファイル形式](/ja/workbook/file-formats#fonts-and-styles-in-a-saved-file)を参照してください。テーマ、解決済みの色、実効書式、表示文字列は [表示とレイアウト](/ja/workbook/presentation) を参照してください。
 
@@ -323,9 +323,9 @@ with Workbook.create_default() as wb:
 
 `getWorkbookProtection()` / `setWorkbookProtection(protection)` は `<workbookProtection>` を読み取り、置き換えます。引数は `WorkbookProtectionInput` で、どのキーも省略できます（省略したフラグは `false`、スピン回数は `0`、文字列は省略か `null` で未設定）。読み取りが返す `WorkbookProtection` はそのまま渡せます。キーは `lockStructure`、`lockWindows`、`lockRevision`、従来形式のパスワードハッシュ、`workbook*` と `revisions*` のアルゴリズム・ハッシュ・ソルト・スピン回数です。ハッシュはホストが計算した値のまま保存され、エンジンはロックを強制せず、レコードがモデル化していない属性は保持されます。すべて空のレコードを渡すと要素を削除します。Python では `get_workbook_protection()` / `set_workbook_protection()` で、`WorkbookProtectionInput` か `WorkbookProtection` を渡します。
 
-シートの `<protectedRange>` は `ws.listProtectedRanges()` で列挙し、`ws.addProtectedRange(input)`、`ws.updateProtectedRange(protectedRange, patch)`、`ws.removeProtectedRange(protectedRange)` で管理します。`protectedRange` はエントリの番号か名前です。各エントリは `name`（空でなく、シート内で一意）、1 つ以上の `CellRect` か A1 形式の範囲（または A1 文字列 1 つ）を並べた `ranges`、パスワードハッシュ、アルゴリズム、ソルト、スピン回数、セキュリティ記述子のフィールドを持ちます。範囲は行・列の編集に追随して移動します。更新ではパッチに書いたキーだけが変わります。`ranges` を省略すると、エンジンが解析できなかった範囲も含めて保存済みの範囲が残り、空の `ranges` は `StatusCode.InvalidArgument` で失敗します。追加では `name` と `ranges` が必須で、ほかのキーは省略すると未設定です（`ProtectedRangeInput`）。1 から 255 の UTF-16 単位に収まらない `name` や 8,191 を超える矩形は、Excel と同じ上限で `StatusCode.InvalidArgument` になります。この上限を超える範囲をファイルから読み込んだ場合は、保存されているとおりに読み戻します。`listProtectedRanges()` で読んだ `ProtectedRange` はそのまま入力にもパッチにも渡せ、`legacyPasswordHash: null` で従来形式のハッシュを消去できます。Python では `list_protected_ranges()`、`add_protected_range()`、`update_protected_range()`（キーワード専用で既定値は `UNCHANGED`）、`remove_protected_range()` です。
+シートの `<protectedRange>` は `ws.listProtectedRanges()` で列挙し、`ws.addProtectedRange(input)`、`ws.updateProtectedRange(protectedRange, patch)`、`ws.removeProtectedRange(protectedRange)` で管理します。`protectedRange` はエントリの番号か名前です。各エントリは `name`（空でなく、シート内で一意）、1 つ以上の `CellRect` か A1 形式の範囲（または A1 文字列 1 つ）を並べた `ranges`、パスワードハッシュ、アルゴリズム、ソルト、スピン回数、セキュリティ記述子のフィールドを持ちます。範囲は行・列の編集に追随して移動します。更新ではパッチに書いたキーだけが変わります。`ranges` を省略すると、エンジンが解析できなかった範囲も含めて保存済みの範囲が残り、空の `ranges` は `StatusCode.InvalidArgument` で失敗します。追加では `name` と `ranges` が必須で、ほかのキーは省略すると未設定です（`ProtectedRangeInput`）。1 から 255 の UTF-16 単位に収まらない `name` や 8,191 を超える矩形は、Excel と同じ上限で `StatusCode.InvalidArgument` になります。この上限を超える範囲をファイルから読み込んだ場合は、保存されているとおりに読み戻します。`.xlsx` の保護範囲にある `<securityDescriptor>` 子要素はセキュリティ記述子として読み込み、Excel と同じく属性として書き戻します。`listProtectedRanges()` で読んだ `ProtectedRange` はそのまま入力にもパッチにも渡せ、`legacyPasswordHash: null` で従来形式のハッシュを消去できます。Python では `list_protected_ranges()`、`add_protected_range()`、`update_protected_range()`（キーワード専用で既定値は `UNCHANGED`）、`remove_protected_range()` です。
 
-### テーブルと AutoFilter
+### テーブルと AutoFilter {#tables-and-autofilter}
 
 WASM、Native Node、Python はシートでワークシートテーブルを作成できます。`ws.addTable(input)`（Python は `add_table()`）は `Table` ハンドルを返し、`ws.table(ref)` は既存のテーブルを取得し、`ws.listTables()` は一覧を返し、`ws.removeTable(ref)` は削除します。`ref` は、そのシート上のインデックス（`ws.listTables()` が返す位置）、`name`（`ws.removeTable('Sales')`）、または `Table` です。存在しない名前は `StatusCode.NotFound` を投げます。テーブル名はワークブック内で一意なので、`wb.table(name)` はどのシートのテーブルも名前で取得します。新しいテーブルは、`styleName` を省略するとワークブックの `tableStyleName` の既定値（`wb.updateTableStyleDefaults({ tableStyleName: 'TableStyleLight9' })`）を使い、未設定なら行の縞模様つきの `TableStyleMedium2` です。新しいピボットも同じ既定値から `pivotStyleName` を取ります。ハンドルは、テーブルの追加・削除、行や列の編集、テーブルの名前変更があっても対象のテーブルに追随します。テーブルを削除すると、`workbook` 以外のメンバーはすべて `StatusCode.NotFound` を投げます。テーブルの `columns` を指定する場合は `range` の列幅と一致させます。見出し行がある場合、文字が入っている見出しセルはその名前と一致している必要があり、空の見出しセルには名前が書き込まれます。`columns` を省略すると、列名は見出しセルから読み取られます。見出し行だけの `range` には下に空のデータ行が 1 行加わり、テーブルの列にある埋まったセルは下へ移動します。グリッドの最終行では `StatusCode.PreconditionFailed` を送出します。部分更新では省略したメタデータが保持され、既存テーブルの AutoFilter はテーブルの `range` だけを書き換えて追従します。
 

@@ -34,7 +34,7 @@ Python ABI タグ・プラットフォームタグ・ネイティブコードの
 | ページ設定とテキスト | `PageOrder`、`PaperSize`（用紙コードの名前付き定数。フィールドは `int` のまま）、`PhoneticType`、`PhoneticAlignment`、`WidthPlatform`、`FontScheme`、`FunctionAvailability` |
 | テーマとスタイル | `ColorContext`、`ColorResolution`、`ThemeSource`、`EffectiveStyleSource` |
 | 画像と描画 | `ImageFormat`、`DrawingObjectKind`、`AnchorKind`、`AnchorEditAs` |
-| ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind` |
+| ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind`、`PivotCellExpansion` |
 | テキスト照合 | `CollationStrength`（`COMPARE = 0`、`DYNAMIC = 1`、`CLASSIC_EXACT = 2`） |
 | ワークブック状態 | `CalcMode`（`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` のときだけ計算し、`AUTO_NO_TABLE` はデータテーブルを除いた `AUTO`）、`CompatibilityVersion`、`RefMode`、`SheetVisibility`、`WorkbookFormat`、`ExternalLinkKind` |
 | ログ | `LogLevel`（`DEBUG = 0`、`INFO = 1`、`WARN = 2`、`ERROR = 3`、`OFF = 4`） |
@@ -52,7 +52,7 @@ with Workbook.create_default() as wb:
     print(ws["A1"])  # 6.0
 ```
 
-`create_default()` は Calibri 11 を含む通常の 1 シートワークブックを作成します。`create_for_profile(profile_id)` は選択したプロファイルを記録し、本文用フォントと必要なロケールのふりがな用フォント、ローカライズされた `Normal` スタイルと最初のシート名、セル XF の配置、ふりがな設定、ページ余白、Mac の行の高さと基本列幅といった新規ワークブックの既定値を適用します。テーマパーツは書き込まないため、作成直後のワークブックは既定の Office テーマを使うものとして読まれます。Windows の行・列の寸法はエンジンの既定値です。`Workbook.load(source)` は `bytes`・`bytearray`・`memoryview`、ファイルパス（`str` または `os.PathLike`）、バイナリストリームを受け取り、`.xlsx` か `.xlsb` かをバイト列から判別します。`profile_id=` を渡すと、数式を再計算待ちにせずにプロファイルを指定して読み込みます。空の入力は `InvalidArgumentError`、ワークブックのパッケージではないバイト列は `InvalidFileError` です。`Workbook()` を直接呼ぶと `TypeError` になります。
+`create_default()` は Calibri 11 を含む通常の 1 シートワークブックを作成します。`create_for_profile(profile_id)` は選択したプロファイルを記録し、本文用フォントと必要なロケールのふりがな用フォント、ローカライズされた `Normal` スタイルと最初のシート名、セル XF の配置、ふりがな設定、ページ余白、Mac の行の高さと基本列幅といった新規ワークブックの既定値を適用します。テーマパーツは書き込まないため、作成直後のワークブックは既定の Office テーマを使うものとして読まれます。Windows のプロファイルでは、新しいワークブックは表示倍率 100% で標準フォントが取る既定の行の高さを明示し、列の寸法はエンジンの既定値です。`Workbook.load(source)` は `bytes`・`bytearray`・`memoryview`、ファイルパス（`str` または `os.PathLike`）、バイナリストリームを受け取り、`.xlsx` か `.xlsb` かをバイト列から判別します。`profile_id=` を渡すと、数式を再計算待ちにせずにプロファイルを指定して読み込みます。空の入力は `InvalidArgumentError`、ワークブックのパッケージではないバイト列は `InvalidFileError` です。`Workbook()` を直接呼ぶと `TypeError` になります。
 
 ## シート {#sheets-and-handles}
 
@@ -85,7 +85,7 @@ with Workbook.create_default() as wb:
 
 セルを引数に取るメソッドは、`(row, col)` の組の代わりに A1 文字列 1 つも受け取ります（`ws.set_number("A1", 5)`、`ws.evaluate_cf_formula("B2", "A1", "=TRUE")`）。セルの組を 2 つ取るメソッドは、両方を座標で渡すか両方を A1 で渡すかのどちらかで、混在させると `TypeError` になります。座標は位置引数だけで受け付け、`row=` と `col=` は使えません。その後ろの引数はキーワードで渡せます（`ws.set_value("A1", value=1)`）。シート名の接頭辞が付いた文字列、1 セルを期待する位置の範囲、アドレスではない文字列（`"Sheet1!A1"`、`"A1:B2"`、`""`）は `InvalidArgumentError` を送出します。矩形の引数は `CellRect` に加えて `"A1:B2"` も受け取り、それ以外の値は `TypeError` です（`Sheet.get_values range must be a CellRect or an A1 string`）。レコードは、セルや範囲を持つ位置のどこでも A1 文字列を受け取ります（`PivotInput.anchor="E1"`、入力規則や条件付き書式の範囲、印刷範囲）。範囲のリストを期待する位置には文字列 1 つを渡せます。宣言より多い位置引数を渡すと `TypeError`（`formulon: takes at most 2 positional arguments with cells as A1 strings`）になります。
 
-`ws.get_values(range)` はブロックの行をネイティブ値のリストのリストで返し、空のセルは `None`、スピルした値も含みます。4,194,304 セルを超える範囲は `InvalidArgumentError` です。`ws.get_typed_values(range)` は同じブロックをタグ付きの `Value` で返します。`ws.set_values(a1, values)`（または `set_values(row, col, values)`）は、長方形の行の並びを `set_value` と同じ規則で書き込みます。先頭が `=` の文字列の扱いは [数式とテキスト](#formulas-text) にあります。最初のセルを書く前に、すべての要素と形を検証します。エンジン自身が途中で拒否した書き込みでは、それまでに書いたセルが残ります。`ws.list_cells(range=None)` は、値を持つセルだけを `RangeCell` レコード（`row`、`col`、`formula`、`value`（ネイティブ値）、`kind`）で返します。`ws.get_used_range()` は値か数式を持つセルの外接矩形 `CellRect` を返し（なければ `None`）、`ws.iter_rows(range=None)` は範囲（既定は使用範囲）の行をネイティブ値のリストとして順に返します。
+`ws.get_values(range)` はブロックの行をネイティブ値のリストのリストで返し、空のセルは `None`、スピルした値も含みます。4,194,304 セルを超える範囲は `SecurityError` です。`ws.get_typed_values(range)` は同じブロックをタグ付きの `Value` で返します。`ws.set_values(a1, values)`（または `set_values(row, col, values)`）は、長方形の行の並びを `set_value` と同じ規則で書き込みます。先頭が `=` の文字列の扱いは [数式とテキスト](#formulas-text) にあります。最初のセルを書く前に、すべての要素と形を検証します。エンジン自身が途中で拒否した書き込みでは、それまでに書いたセルが残ります。`ws.list_cells(range=None)` は、値を持つセルだけを `RangeCell` レコード（`row`、`col`、`formula`、`value`（ネイティブ値）、`kind`）で返します。`ws.get_used_range()` は値か数式を持つセルの外接矩形 `CellRect` を返し（なければ `None`）、`ws.iter_rows(range=None)` は範囲（既定は使用範囲）の行をネイティブ値のリストとして順に返します。
 
 ```python run [Python]
 from formulon import Workbook
@@ -144,7 +144,7 @@ with Workbook.create_default() as wb:
 
 `CalcMode.AUTO`（既定）では、値の読み取り（`get_value`、`ws[...]`、`get_values`、`get_typed_value`、`list_cells`、`get_display_text`）と `save` が、編集で再計算待ちになったセルを先に計算します。そのため書き込みの後の読み取りは、`recalc()` を呼ばなくても新しい値を返します。`CalcMode.MANUAL` では `recalc()` までは何も計算せず、読み取りはキャッシュ値を返します（なければ `None`）。`wb.recalc()` は再計算待ちのセルを今すぐ計算し、`wb.has_dirty_cells()` は再計算待ちのセルがあれば `True` です。
 
-Auto モードで保存されたファイルを読み込むと数式が再計算待ちになり、最初の読み取りか `save` で再計算されます。Manual モードで保存されたファイルは Manual モードのまま開き、キャッシュ値を保ちます（[ファイルに保存された値を読む](/ja/workbook/recalculation#ファイルに保存された値を読む)）。Auto モードで保存されたファイルの値を読むには、`load` の直後に `wb.set_calc_mode(CalcMode.MANUAL)` を呼び、変更せずに保存するには `wb.set_calc_on_save(False)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalc_viewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
+Auto モードで保存されたファイルを読み込むと数式が再計算待ちになり、最初の読み取りか `save` で再計算されます。Manual モードで保存されたファイルは Manual モードのまま開き、キャッシュ値を保ちます（[ファイルに保存された値を読む](/ja/workbook/recalculation#reading-the-values-stored-in-a-file)）。Auto モードで保存されたファイルの値を読むには、`load` の直後に `wb.set_calc_mode(CalcMode.MANUAL)` を呼び、変更せずに保存するには `wb.set_calc_on_save(False)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalc_viewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
 
 ```python run [Python]
 from formulon import Workbook
@@ -572,7 +572,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 
 `ws.set_formula()` は、不正な数式テキストを `FormulaSyntaxError`（[エラー処理](#error-handling) を参照）で拒否し、以前の数式とキャッシュ値を変更しません。XLSX や XLSB ファイルにすでに保存されている不正な数式は読み込みでき、`recalc()` の後のセルの値は `#NAME?` になります。ワンショットの `formulon.evaluate_formula()` も、解析できないテキストには同じエラーを送出します。
 
-`ws.list_cells(range=None)` は、値を持つセルを行優先の順に `RangeCell` レコードで列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.list_cell_xf_indices()`、「ふりがなの表示」フラグを持つセルは `ws.list_show_phonetic_cells()` で、空白セルも含めて列挙できます。`ws.get_cells_in_range()` と違い、カーソルと上限はありません。詳しくは [ワークブック操作](/ja/workbook/operations) の「範囲を調べる」を参照してください。
+`ws.list_cells(range=None)` は、値を持つセルを行優先の順に `RangeCell` レコードで列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.list_cell_xf_indices()`、「ふりがなの表示」フラグを持つセルは `ws.list_show_phonetic_cells()` で、空白セルも含めて列挙できます。`ws.get_cells_in_range()` と違い、カーソルと上限はありません。詳しくは [ワークブック操作](/ja/workbook/operations#inspect-a-range) を参照してください。
 
 ## 保存時の診断
 
@@ -582,7 +582,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 | --- | --- | --- |
 | `SaveDiagnostics` | `downgraded_formula_count` | キャッシュ値のリテラルとして出力した数式セル。XLSX では常にゼロ。 |
 |  | `deferred_feature_count` | 書き出しで省いた機能、またはそのままの形でだけ保った機能（XLSB ではレコードに落とし込めなかったシート機能、XLSX ではモデルで表せないリッチデータの構成）。 |
-|  | `dropped_part_count` | どちらのライターでも破棄したパススルーパーツ。 |
+|  | `dropped_part_count` | どちらのライターでも破棄したパススルーパーツ。保存でモデルから書き直すパーツと、設計上省くパーツは数えません。スタイルパーツ、ピボットテーブルのパーツ、ノートの VML 描画、`.xlsb` のシートのバイナリインデックス、計算チェーン、揮発性依存関係、外部リンクのパーツが該当します。 |
 |  | `dropped_relationship_count` | 参照先パーツを破棄したために破棄したリレーションシップ。`dropped_part_count` と同じ損失を指す場合があります。 |
 |  | `renumbered_part_count` | ライターが割り当てたパーツ ID で出力したテーブル。XLSB では常にゼロ。 |
 | `ReadDiagnostics` | `undecoded_formula_count` | デコードできなかった保存済み数式。XLSB のみ。 |
@@ -608,7 +608,7 @@ with Workbook.create_default() as wb:
 
 ## 時計の固定
 
-ワークブックの時計を固定していないと、`NOW()`、`TODAY()`、ピボットの相対期間フィルターはホストの時計を読みます。再計算の中で結果をそろえたいとき、またホストをまたいで再現したいときは、ワークブックを 1 つのローカル日時に固定します。
+ワークブックの時計を固定していないと、`NOW()`、`TODAY()`、ピボットの相対期間フィルターはホストの時計を読みます。Python パッケージはローカル時刻で読み、読み取りのたびにホストから UTC オフセットを取得するため、有効な `TZ` と夏時間の切り替えに従います。再計算の中で結果をそろえたいとき、またホストをまたいで再現したいときは、ワークブックを 1 つのローカル日時に固定します。
 
 ```python run [Python]
 import datetime
@@ -668,7 +668,7 @@ elif value.kind is ValueKind.ERROR:
 | `InvalidArgumentError` | `ValueError` | `StatusCode.INVALID_ARGUMENT`。空のワークブックのバイト列や不明なプロファイル ID など |
 | `NotFoundError` | `KeyError` | 何にも一致しない名前やキー。削除したシートのハンドル、テーブル・ピボット・ルール・保護範囲の名前、`ws.chart()`・`ws.drawing()`・`ws.remove_drawing()` に渡した存在しない id を含む |
 | `IndexOutOfRangeError` | `IndexError` | コレクションの末尾を超えたインデックス。シートのインデックスを含む |
-| `SecurityError` | | `StatusCode.SECURITY_RESOURCE_LIMIT`（6005）。エンジン独自の上限（Excel の制限ではないもの）を超える入力や範囲。予算を超えるファイル、134,217,728 セルを超える書式付きの範囲など。メッセージには対象と 2 つの数値が入る |
+| `SecurityError` | | `StatusCode.SECURITY_RESOURCE_LIMIT`（6005）。エンジン独自の上限（Excel の制限ではないもの）を超える入力や範囲。予算を超えるファイル、134,217,728 セルを超える書式付きの範囲など。エラーのコンテキストは `part=<名前> requested=<n> limit=<n>` の形 |
 | `WorkbookClosedError` | `ValueError` | 閉じたワークブックや、その `Sheet` ハンドル、オブジェクトのハンドルに対する呼び出し |
 
 `FormulaSyntaxError` は失敗した位置を持ちます。`parse_error` は `code`（`ParseErrorCode`）、`start`、`end`、`line`、`column` を持つ `ParseError` で。エンジンが位置を記録しなかった場合は `None` です。`start` と `end` は渡したテキストの UTF-16 オフセット（`end` は含まない）、`line` と `column` は 1 始まりです。数式をどこから入力しても同じエラーになります。セル、`=` で始まる文字列、アドホックな評価、定義名、条件付き書式や入力規則の数式、テーブル列の数式、ピボットの集計フィールド、`parse_reference` が対象です。`#NAME?` は、構文が正しく未知の名前を含む数式にだけ使われます。

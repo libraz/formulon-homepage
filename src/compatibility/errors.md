@@ -97,7 +97,7 @@ These are the `code` of the thrown `FormulonError`, written as `StatusCode` memb
 
 | Status | Returned when |
 | --- | --- |
-| `InvalidArgument` (2) | A count or outline level (above 7) is out of range, a negative row, column, count or length, an A1 address passed to a sheet handle carries a sheet name, spans more than one cell, or is not an address, a block read exceeds 4,194,304 cells, a conditional-format rule is added with an id the sheet already uses, or a chart series has more points than an Excel column holds. |
+| `InvalidArgument` (2) | A count or outline level (above 7) is out of range, a negative row, column, count or length, an A1 address passed to a sheet handle carries a sheet name, spans more than one cell, or is not an address, a conditional-format rule is added with an id the sheet already uses, or a chart series has more points than an Excel column holds. |
 | `IndexOutOfRange` (13) | An index into a collection, such as an `xf_index` outside the cell-XF table or a `remapRangeXfs` target, is past its end. |
 | `SheetIndexOutOfRange` (10) | A sheet index is past the last sheet. |
 | `AlreadyExists` (7) | A sheet, defined name, table, table style, cell style, person, threaded comment, slicer, protected range, pivot cache id, pivot field or pivot item takes a name or id that is already in use. |
@@ -105,9 +105,33 @@ These are the `code` of the thrown `FormulonError`, written as `StatusCode` memb
 | `InvalidSheetName` (11) | A sheet name is empty, too long, contains a forbidden character, or begins or ends with an apostrophe; under `win-*` profiles, `History` in any case. |
 | `IoSheetCorrupt` (5012) | A loaded `.xlsx` or `.xlsb` carries a sheet name that begins or ends with an apostrophe. |
 | `IoFeatureNotWritable` (5028) | An `.xlsb` save meets a feature the XLSB writer cannot write. Nothing is written; the error's `context` names the feature with `kind=` and, for a sheet-scoped one, the sheet with `sheet_index=`. |
-| `SecurityResourceLimit` (6005) | An engine ceiling that is not an Excel limit is exceeded: a file over a [load limit](/compatibility/file-format-support#load-limits), such as an oversized part, too many parts or a pivot cache above 2^25 record slots, or a range-formatting call (`setRangeXfIndex`, `remapRangeXfs`, `setHyperlink`, `removeHyperlink`, `clearHyperlinks`) over 134,217,728 cells that is not a whole row or column. The context names both numbers (`cells=135266175 limit=134217728`). Python raises `SecurityError`. The status 5002 is retired and never reused. |
+| `SecurityResourceLimit` (6005) | An engine ceiling that is not an Excel limit is exceeded: a file over a [load limit](/compatibility/file-format-support#load-limits), such as an oversized part, too many parts or a pivot cache above 2^25 record slots, or a range-formatting call (`setRangeXfIndex`, `remapRangeXfs`, `setHyperlink`, `removeHyperlink`, `clearHyperlinks`) over 134,217,728 cells that is not a whole row or column. The context leads with `part=<name> requested=<n> limit=<n>` (`part=styled_range_cells requested=135266175 limit=134217728` for a styled range); the message is prose. [Engine ceilings](#engine-ceilings) lists the parts. Python raises `SecurityError`. The status 5002 is retired and never reused. |
 | `GraphRecalcReentrant` (4005) | A `Workbook` method is called from its own iterative progress callback; the JS packages throw it as a `FormulonError` and change nothing. |
 | `BindingUtf8EncodingError` (7002) | A C ABI text argument is not well-formed UTF-8. |
+
+### Engine ceilings {#engine-ceilings}
+
+Every engine ceiling that is not an Excel limit fails with `SecurityResourceLimit` (6005; Python `SecurityError`), and the error context leads with `part=<name> requested=<n> limit=<n>`:
+
+| `part` | Ceiling |
+| --- | --- |
+| `sheets` | Adding or copying a sheet past 65,535 sheets |
+| `styled_range_cells` | A range-formatting call over 134,217,728 cells that is not a whole row or column |
+| `values_range` | `getValues` or `getTypedValues` over 4,194,304 cells |
+| `ranges` | More than 16,384 ranges in one call; zero ranges is `InvalidArgument` |
+| `threads` | A thread count above 8; a negative count is `InvalidArgument` |
+| `print_pages` | A page grid over 2^24 pages |
+| `pivot_result_cells` | A PivotTable result over its cell limit |
+| `image_bytes` | A picture over 32 MiB |
+| `location_path` | A workbook location path over 1,024 bytes |
+| `sparkline_items` | A sparkline group of more than 65,536 sparklines |
+| `array_cells` | A legacy array formula over more than 10,000,000 cells |
+| `array_elements` | An `.xlsb` array constant of more than 65,536 elements, on load |
+| `gradient_stops` | More than 1,024 gradient stops in a fill, written or loaded; a load fails rather than drop stops |
+| `page_setup_xml`, `page_margins_xml`, `print_options_xml`, `header_footer_xml`, `sheet_pr_xml` | A raw print-settings XML fragment over its size limit |
+| `zip_parts`, `zip_total_bytes` | A file, or a drawing edit, whose package would exceed the reader's part or size limits |
+
+An array formula or dynamic array past its cell budget fails the same way when a file loads. Excel's own limits stay `InvalidArgument` with the same context keys: `manual_breaks` (more than 1,026 manual page breaks on an axis), `chart_points` (a chart series past an Excel column's rows), `pivot_field_items` (more than 1,048,576 items in a numeric pivot group; a refresh that rebuilds the group fails with `PreconditionFailed`), and a slicer column count past 20,000. The compression-ratio check keeps `IoZipBomb` with the key `zip_entry_ratio`.
 
 ## Formula syntax errors
 

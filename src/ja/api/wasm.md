@@ -75,7 +75,7 @@ console.log(wb.sheet('sheet1') === ws) // true
 
 レコードは、セルや範囲を取る位置のどこでも A1 文字列を受け取ります。`PivotInput.anchor` は `'E1'`、入力規則や条件付き書式の範囲は `'A1:B10'`、印刷範囲は文字列で、範囲の配列を期待する位置には文字列 1 つを渡せます。宣言された個数を超える位置引数は `TypeError("Sheet.setNumber takes at most 2 arguments")` になります。
 
-`ws.getValues(range?)` はブロックをネイティブ値の行として読み、空のセルは `null`、スピルした値も含みます。4,194,304 セルを超える範囲は `InvalidArgument` です。`ws.getTypedValues(range)` は同じブロックをタグ付きの `Value` で返します。`getValues`、`getTypedValues`、`getCellsInRange`、`iterRows`、`listCells` は、`range` を省略するか `null` にすると `ws.getUsedRange()` を対象にします。使用範囲のないシートは、行もセルも返さず、空のページになります。`ws.setValues(a1, values)`（または `setValues(row, col, values)`）は、`number | string | boolean | null | Date | ExcelError | Value` の長方形の配列を `setValue` と同じ規則で書き込みます。先頭が `=` の文字列の扱いは [数式とテキスト](#formulas-text) にあります。最初のセルを書く前に、すべての要素と形を検証します。データテーブルと重なるなど、エンジン自身が途中で拒否した書き込みでは、それまでに書いたセルが残ります。
+`ws.getValues(range?)` はブロックをネイティブ値の行として読み、空のセルは `null`、スピルした値も含みます。4,194,304 セルを超える範囲は `SecurityResourceLimit` です。`ws.getTypedValues(range)` は同じブロックをタグ付きの `Value` で返します。`getValues`、`getTypedValues`、`getCellsInRange`、`iterRows`、`listCells` は、`range` を省略するか `null` にすると `ws.getUsedRange()` を対象にします。使用範囲のないシートは、行もセルも返さず、空のページになります。`ws.setValues(a1, values)`（または `setValues(row, col, values)`）は、`number | string | boolean | null | Date | ExcelError | Value` の長方形の配列を `setValue` と同じ規則で書き込みます。先頭が `=` の文字列の扱いは [数式とテキスト](#formulas-text) にあります。最初のセルを書く前に、すべての要素と形を検証します。データテーブルと重なるなど、エンジン自身が途中で拒否した書き込みでは、それまでに書いたセルが残ります。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -141,7 +141,7 @@ console.log(ws.getTabColor().kind === formulon.ColorKind.Rgb) // true
 
 `CalcMode.Auto`（既定）では、値の読み取り（`getValue`、`getValues`、`getTypedValue`、`listCells`、`getDisplayText`）と `save` が、編集で再計算待ちになったセルを先に計算します。そのため書き込みの後の読み取りは、`recalc()` を呼ばなくても新しい値を返します。この読み取りは反復計算の進捗コールバックを呼ぶことがあり、再計算のステータス（`StatusCode` の 4000〜4006）で失敗することもあります。`CalcMode.Manual` では `recalc()` までは何も計算せず、読み取りはキャッシュ値を返します（なければ `null`）。`wb.recalc()` は再計算待ちのセルを今すぐ計算し、`wb.hasDirtyCells()` は再計算待ちのセルがあれば `true` です。
 
-Auto モードで保存されたファイルを読み込むと数式が再計算待ちになり、最初の読み取りか `save` で再計算されます。Manual モードで保存されたファイルは Manual モードのまま開き、キャッシュ値を保ちます（[ファイルに保存された値を読む](/ja/workbook/recalculation#ファイルに保存された値を読む)）。Auto モードで保存されたファイルの値を読むには、`load` の直後に `wb.setCalcMode(formulon.CalcMode.Manual)` を呼び、変更せずに保存するには `wb.setCalcOnSave(false)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalcViewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
+Auto モードで保存されたファイルを読み込むと数式が再計算待ちになり、最初の読み取りか `save` で再計算されます。Manual モードで保存されたファイルは Manual モードのまま開き、キャッシュ値を保ちます（[ファイルに保存された値を読む](/ja/workbook/recalculation#reading-the-values-stored-in-a-file)）。Auto モードで保存されたファイルの値を読むには、`load` の直後に `wb.setCalcMode(formulon.CalcMode.Manual)` を呼び、変更せずに保存するには `wb.setCalcOnSave(false)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalcViewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -207,7 +207,7 @@ try {
 | 自然キーの検索で見つからなかった場合（`getDefinedName`、`getComment`、`getDataTable`） | 例外ではなく `null` |
 | 参照として解釈できないテキストでの `parseReference` | パーサーの `code` と `parseError` を持つ `FormulonError` |
 | 名前や id が何にも解決されない場合（`removeTable('Missing')`、存在しない id での `ws.removeDrawing`、`ws.chart`） | `StatusCode.NotFound` の `FormulonError` |
-| エンジン独自の上限（Excel の制限ではないもの）を超える入力や範囲（予算を超えるファイル、134,217,728 セルを超える書式付きの範囲） | `StatusCode.SecurityResourceLimit`（6005）の `FormulonError`。メッセージには対象と 2 つの数値が入ります |
+| エンジン独自の上限（Excel の制限ではないもの）を超える入力や範囲（予算を超えるファイル、134,217,728 セルを超える書式付きの範囲） | `StatusCode.SecurityResourceLimit`（6005）の `FormulonError`。コンテキストは `part=<名前> requested=<n> limit=<n>` の形です |
 
 どちらのパッケージも、欠落した引数を `0`、`""`、`false`、空オブジェクトで補いません。したがって `ws.setNumber(0, 0)` は `TypeError` になります。Excel のセルエラーは値です。`ws.getValue('A1')` は `code`（`ErrorCode`）と、`'#DIV/0!'` のような文字列を返す `toString()` を持つ `ExcelError` を返します。`ErrorDisplayName[formulon.ErrorCode.Div0]` でもワークブックなしに同じ表記を取得できます。未知のコードにはエントリがなく、`undefined` を読みます。`getTypedValue` は同じセルを `{ kind: ValueKind.Error, errorCode }` で報告します。
 
@@ -281,7 +281,7 @@ console.log(JSON.stringify(formulon.ValueKind))
 | ページ設定とテキスト | `PageOrder`、`PaperSize`（用紙コードの名前付き定数。フィールドは数値のまま）、`PhoneticType`、`PhoneticAlignment`、`WidthPlatform`、`FontScheme` |
 | テーマとスタイル | `ColorContext`、`ColorResolution`、`ThemeSource`、`EffectiveStyleSource` |
 | 画像と描画 | `ImageFormat`、`DrawingObjectKind`、`AnchorKind`、`AnchorEditAs` |
-| ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind`、`PivotShowAsBase`（`Previous`、`Next`）、定数 `PIVOT_VALUES_FIELD` |
+| ピボットテーブル | `PivotAxis`、`PivotAggregation`、`PivotShowValuesAs`、`PivotFilterKind`、`PivotDatePeriod`、`PivotCalendar`、`PivotSortOrder`、`PivotReportLayout`、`PivotCellKind`、`PivotCellExpansion`、`PivotShowAsBase`（`Previous`、`Next`）、定数 `PIVOT_VALUES_FIELD` |
 | テキスト照合 | `CollationStrength`（`Compare = 0`、`Dynamic = 1`、`ClassicExact = 2`） |
 | ワークブック状態 | `CalcMode`（ファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` のときだけ計算し、`AutoNoTable` はデータテーブルを除いた `Auto` です）、`CompatibilityVersion`、`RefMode`、`SheetVisibility`、`WorkbookFormat`、`ExternalLinkKind` |
 | ログ | `LogLevel`（`Debug = 0`、`Info = 1`、`Warn = 2`、`Error = 3`、`Off = 4`） |
@@ -349,7 +349,7 @@ console.log(reloaded.sheet(0).getValue('A1')) // 42
 | --- | --- | --- |
 | `saveWithDiagnostics` | `downgradedFormulaCount` | キャッシュ値のリテラルとして出力した数式セル。XLSX では常にゼロ。 |
 |  | `deferredFeatureCount` | 書き出しで省いた機能、またはそのままの形でだけ保った機能（XLSB ではレコードに落とし込めなかったシート機能、XLSX ではモデルで表せないリッチデータの構成）。 |
-|  | `droppedPartCount` | どちらのライターでも破棄したパススルーパーツ。 |
+|  | `droppedPartCount` | どちらのライターでも破棄したパススルーパーツ。保存でモデルから書き直すパーツと、設計上省くパーツは数えません。スタイルパーツ、ピボットテーブルのパーツ、ノートの VML 描画、`.xlsb` のシートのバイナリインデックス、計算チェーン、揮発性依存関係、外部リンクのパーツが該当します。 |
 |  | `droppedRelationshipCount` | 参照先パーツを破棄したために破棄したリレーションシップ。`droppedPartCount` と同じ損失を指す場合があります。 |
 |  | `renumberedPartCount` | ライターが割り当てたパーツ ID で出力したテーブル。XLSB では常にゼロ。 |
 | `getDiagnostics` | `undecodedFormulaCount` | デコードできなかった保存済み数式。XLSB のみ。 |
@@ -383,7 +383,7 @@ console.log(wb.getPinnedNow()) // null
 
 新規ワークブックは `win-365-en_US` プロファイルを使います。`ProfileId` 型が 28 個の ID を列挙し、`wb.getProfileId()` と `wb.setProfileId(id)` で読み取りと選択をします。プロファイルはワークブックの状態で、ロケールに依存する評価、数値と日付の表示、テキスト比較、ローカライズされた Excel の名前を決めます。数式の入力は英語の正規表記のままで、表示用の数式を保存する前に、テキストヘルパーで変換します。プロファイル ID はファイルに書き込まれないため、読み込み後にもう一度設定してください。カタログには 28 個の ID があり、`{mac,win}-365-{ja_JP,en_US,de_DE,fr_FR,zh_CN,ko_KR,th_TH,es_ES,es_MX,pt_BR,ru_RU,zh_TW,it_IT,nl_NL}` です。すべての `mac-*` プロファイルと `win-365-ja_JP` のロケール情報は Excel で実測した値で、残り 13 個の Windows プロファイルは推定値です。
 
-`Workbook.createDefault()` は、Calibri 11 を含む通常の 1 シートの既定値を維持します。`Workbook.createForProfile(profileId)` は、選んだプロファイルを記録したうえで、そのプロファイルの新規ワークブック既定値を適用します。本文フォントと必要に応じた読み仮名フォント、`Normal` スタイル名と最初のシート名、セル XF の配置、読み仮名の設定、ページ余白、Mac の行高さと基本列幅です。テーマパーツは書き込まないため、作成直後のワークブックは既定の Office テーマを使うものとして読まれます。`win-*` の行・列の寸法はエンジンの既定値です。不明な ID は `StatusCode.InvalidArgument` で失敗します。
+`Workbook.createDefault()` は、Calibri 11 を含む通常の 1 シートの既定値を維持します。`Workbook.createForProfile(profileId)` は、選んだプロファイルを記録したうえで、そのプロファイルの新規ワークブック既定値を適用します。本文フォントと必要に応じた読み仮名フォント、`Normal` スタイル名と最初のシート名、セル XF の配置、読み仮名の設定、ページ余白、Mac の行高さと基本列幅です。テーマパーツは書き込まないため、作成直後のワークブックは既定の Office テーマを使うものとして読まれます。`win-*` プロファイルは表示倍率 100% の Windows 版 Excel を表します。新しいワークブックは標準フォントが取る既定の行の高さを明示し（`win-365-ja_JP` の 游ゴシック 11 は 18.75 pt）、列の寸法はエンジンの既定値です。不明な ID は `StatusCode.InvalidArgument` で失敗します。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -655,11 +655,11 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 ## メソッドの補足 {#method-notes}
 
-`ws.listCells(range?)` は、値を持つセルを行優先の順に `RangeCell[]` で列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.listCellXfIndices()`、「ふりがなの表示」フラグを持つセルは `ws.listShowPhoneticCells()` で、空白セルも含めて列挙できます。カーソルと上限を持つページ読みの `ws.getCellsInRange()` とは別です。詳しくは [ワークブック操作](/ja/workbook/operations)を参照してください。
+`ws.listCells(range?)` は、値を持つセルを行優先の順に `RangeCell[]` で列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.listCellXfIndices()`、「ふりがなの表示」フラグを持つセルは `ws.listShowPhoneticCells()` で、空白セルも含めて列挙できます。カーソルと上限を持つページ読みの `ws.getCellsInRange()` とは別です。詳しくは [ワークブック操作](/ja/workbook/operations#inspect-a-range) を参照してください。
 
 `ws.setCellPhoneticRuns()` は、注釈を付けるセルテキストを UTF-16 で重ならないように順に分割した読みを受け取ります。`ws.setCellPhoneticProperties()` は、読みとは独立にフォント、かな種別、配置を変更します。値を書き込むメソッドはすべて、読みの run とそのプロパティの両方を消すため、セルのテキストを書いた後で呼んでください。
 
-`wb.recalcParallel(threadCount)` は同期呼び出しで、`ParallelRecalcStats` を返します。既定の `@libraz/formulon` の入口ではこの呼び出しを直列に評価し、`workerThreadsStarted === 0` を報告します。`@libraz/formulon/threads` の入口ではワーカーを起動します。`0` は自動検出（最大 8 ワーカー）、`1` は呼び出しスレッドのまま、`2..8` はワーカー数の上限です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数や 8 を超える数は `InvalidArgument` です。
+`wb.recalcParallel(threadCount)` は同期呼び出しで、`ParallelRecalcStats` を返します。既定の `@libraz/formulon` の入口ではこの呼び出しを直列に評価し、`workerThreadsStarted === 0` を報告します。`@libraz/formulon/threads` の入口ではワーカーを起動します。`0` は自動検出（最大 8 ワーカー）、`1` は呼び出しスレッドのまま、`2..8` はワーカー数の上限です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数は `InvalidArgument`、8 を超える数は `SecurityResourceLimit` です。
 
 `wb.updateIterative({ enabled, maxIterations, maxChange })` は反復計算の設定を保存し、省略したキーは現在の値を保ちます。`wb.getIterative()` は設定を `IterativeSettings` オブジェクトで返します。`maxIterations` は `1..32767` でなければならず、それ以外は `InvalidArgument` を投げます。
 

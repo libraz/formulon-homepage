@@ -604,10 +604,10 @@ with Workbook.create_default() as wb:
 
 :::
 
-削除のあとで古い `Table` ハンドルを使うと、すべて `StatusCode.NotFound` になります。テーブルのスタイル、列名の変更、テーブルの AutoFilter は [ワークブック操作](/ja/workbook/operations) で扱っています。
+削除のあとで古い `Table` ハンドルを使うと、すべて `StatusCode.NotFound` になります。テーブルのスタイル、列名の変更、テーブルの AutoFilter は [ワークブック操作](/ja/workbook/operations#tables-and-autofilter) で扱っています。
 
 ## 次に読むもの
 
-- [ワークブック操作](/ja/workbook/operations): テーブルのすべてのオプション。
+- [ワークブック操作](/ja/workbook/operations#tables-and-autofilter): テーブルのすべてのオプション。
 - [名前を定義する](/ja/tasks/names): 数式で使えるもう 1 種類の名前。
 - [WASM API](/ja/api/wasm#tables) と [Python API](/ja/api/python#tables): テーブルのメンバーと [`Table` ハンドル](/ja/api/wasm#table-handle)（[Python](/ja/api/python#table-handle)）。

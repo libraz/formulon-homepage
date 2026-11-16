@@ -55,7 +55,7 @@ with formulon.Workbook.create_default() as wb:
 
 読み取りが計算を伴うことがあるので、再計算のステータス（`StatusCode.Graph*`）で失敗する場合があります。反復計算の進捗コールバックの中から読み取ると、`StatusCode.GraphRecalcReentrant` を投げます。
 
-### ネイティブ値とタグ付きの値
+### ネイティブ値とタグ付きの値 {#native-values-and-typed-values}
 
 `getValue`、`getValues`、`listCells`、`getCellsInRange`、`iterRows`、`evaluateFormula` はネイティブ値を返します。
 
@@ -191,7 +191,7 @@ with formulon.Workbook.create_default() as wb:
 
 `#NAME?` になるのは、構文が正しく、未知の名前を使っている数式です。ファイルから読み込んだ数式が構文エラーのときは、呼び出しではないので、従来どおり評価時に `#NAME?` になります。
 
-### 日付
+### 日付 {#dates}
 
 `setValue`、`setValues`、`ws[...] =` は、JavaScript の `Date`（ローカルのゲッターで読み、ミリ秒は切り捨てます。Python が naive な `datetime` を読むのと同じです）と、Python の `date`、`datetime`、`time` を受け付けます。API の `Date` 引数はどれも同じ読み方ですが、`ThreadedCommentInput.created` だけは UTC のゲッターで読みます。スレッド形式のコメントは時刻を UTC で保存するためです（[コメントと画像](/ja/workbook/comments-images) を参照）。値はブックの日付システムに従うシリアル値で保存されます。セルの実効の書式が General のときは、日付の書式も付きます。日付は組み込みの ID 14、時刻つきの日付は ID 22（ローカルの 0 時の JavaScript `Date` は日付として扱います）、時刻だけなら `h:mm:ss` です。ID 14 と 22 の中身はプロファイルによって変わり、en-US では `m/d/yy` と `m/d/yy h:mm`、ja-JP では `yyyy/m/d` と `yyyy/m/d h:mm` です。タイムゾーンつきの Python の `datetime` は `ValueError`、`timedelta` は `TypeError` です。
 
@@ -371,7 +371,7 @@ Python でレコードを取る add や set は dataclass を取り（`ws.set_au
 
 Python の `wb[key]` は、シーケンスと同じく負のインデックスを末尾から数えます。`wb[-1]` は最後のシートです。`wb.sheet(-1)` など位置を取る呼び出しは、負の位置を先頭より前として `IndexOutOfRangeError` を送出します。
 
-## エラー: 誤った呼び出しと拒否された値 {#errors}
+## エラー: 誤った呼び出しと拒否された値 {#errors-a-wrong-call-and-a-refused-value}
 
 引数のエラーは、WebAssembly パッケージ、ネイティブパッケージ、Python のどれでも `<Class>.<method> <path> <constraint>` の形で表示されます。
 
@@ -412,7 +412,7 @@ Sheet.remove_validation validation 99 is out of range (0 items)
 
 文字列の引数やフィールドは JavaScript の文字列だけを受け付けます。`ArrayBuffer` や 1 バイト単位の型付き配列を渡すと、WebAssembly 版でもネイティブ版でも `TypeError`（`must be a string`）になります。
 
-`recalcParallel()` が例です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数や 8 を超える数は `InvalidArgument` です。
+`recalcParallel()` が例です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数は `InvalidArgument`、8 を超える数は `SecurityResourceLimit` です。
 
 `#DIV/0!` のような Excel エラーはどちらでもなく、読み取る値です。[数式を評価する](/ja/start/evaluate) で例を示しています。構文を解析できない数式は、位置つきで拒否される値です。[構文エラー](#syntax-errors)を参照してください。
 

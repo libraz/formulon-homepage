@@ -97,7 +97,7 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 
 | ステータス | 返る場合 |
 | --- | --- |
-| `InvalidArgument`（2） | 個数やアウトラインレベル（7 超）が範囲外、行・列・個数・長さが負、シートハンドルに渡した A1 アドレスにシート名が付いている・複数セルにまたがっている・アドレスではない、ブロックの読み取りが 4,194,304 セルを超える、条件付き書式のルールをシートがすでに使っている id で追加した、またはグラフの系列の点数が Excel の 1 列に入る数を超える。 |
+| `InvalidArgument`（2） | 個数やアウトラインレベル（7 超）が範囲外、行・列・個数・長さが負、シートハンドルに渡した A1 アドレスにシート名が付いている・複数セルにまたがっている・アドレスではない、条件付き書式のルールをシートがすでに使っている id で追加した、またはグラフの系列の点数が Excel の 1 列に入る数を超える。 |
 | `IndexOutOfRange`（13） | コレクションのインデックスが末尾を超えている（たとえばセル XF テーブルの外の `xf_index` や `remapRangeXfs` の変換先）。 |
 | `SheetIndexOutOfRange`（10） | シートのインデックスが最後のシートを超えている。 |
 | `AlreadyExists`（7） | シート、定義名、テーブル、テーブルスタイル、セルスタイル、人物、スレッドコメント、スライサー、保護範囲、ピボットキャッシュ id、ピボットフィールド、ピボットアイテムに、すでに使われている名前または id を付けた。 |
@@ -105,9 +105,33 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 | `InvalidSheetName`（11） | シート名が空、長すぎる、使えない文字を含む、アポストロフィで始まるまたは終わる。`win-*` プロファイルでは、大文字小文字を問わず `History` も該当する。 |
 | `IoSheetCorrupt`（5012） | 読み込んだ `.xlsx` または `.xlsb` に、アポストロフィで始まるまたは終わるシート名がある。 |
 | `IoFeatureNotWritable`（5028） | `.xlsb` の保存で、XLSB ライターが書けない機能に当たった。何も書き込まない。エラーの `context` の `kind=` が機能を、シート単位の機能では `sheet_index=` がシートを示す。 |
-| `SecurityResourceLimit`（6005） | Excel の制限ではない、エンジン自身の上限を超えた。ファイルが [読み込みの上限](/ja/compatibility/file-format-support#読み込みの上限) を超える場合（大きすぎるパーツ、多すぎるパーツ、2^25 レコードスロットを超えるピボットキャッシュなど）と、範囲に書式を付ける呼び出し（`setRangeXfIndex`、`remapRangeXfs`、`setHyperlink`、`removeHyperlink`、`clearHyperlinks`）が、行全体でも列全体でもない 134,217,728 セル超の範囲を受けた場合です。コンテキストに両方の数値が入ります（`cells=135266175 limit=134217728`）。Python は `SecurityError` を送出します。ステータス 5002 は廃止され、番号は再利用しません。 |
+| `SecurityResourceLimit`（6005） | Excel の制限ではない、エンジン自身の上限を超えた。ファイルが [読み込みの上限](/ja/compatibility/file-format-support#load-limits) を超える場合（大きすぎるパーツ、多すぎるパーツ、2^25 レコードスロットを超えるピボットキャッシュなど）と、範囲に書式を付ける呼び出し（`setRangeXfIndex`、`remapRangeXfs`、`setHyperlink`、`removeHyperlink`、`clearHyperlinks`）が、行全体でも列全体でもない 134,217,728 セル超の範囲を受けた場合です。コンテキストは `part=<名前> requested=<n> limit=<n>` で始まり（書式を付ける範囲なら `part=styled_range_cells requested=135266175 limit=134217728`）、メッセージは文章です。対象の一覧は [エンジンの上限](#engine-ceilings) にあります。Python は `SecurityError` を送出します。ステータス 5002 は廃止され、番号は再利用しません。 |
 | `GraphRecalcReentrant`（4005） | `Workbook` のメソッドを、そのワークブック自身の反復計算の進捗コールバックから呼んだ。JS パッケージでは `FormulonError` として送出し、何も変更しない。 |
 | `BindingUtf8EncodingError`（7002） | C ABI のテキスト引数が整形式の UTF-8 でない。 |
+
+### エンジンの上限 {#engine-ceilings}
+
+Excel の制限ではない、エンジン自身の上限を超えると、すべて `SecurityResourceLimit`（6005。Python は `SecurityError`）で失敗します。エラーのコンテキストは `part=<名前> requested=<n> limit=<n>` で始まります。
+
+| `part` | 上限 |
+| --- | --- |
+| `sheets` | 65,535 枚を超えるシートの追加またはコピー |
+| `styled_range_cells` | 行全体でも列全体でもない、134,217,728 セルを超える範囲に書式を付ける呼び出し |
+| `values_range` | 4,194,304 セルを超える `getValues` と `getTypedValues` |
+| `ranges` | 1 回の呼び出しで 16,384 を超える範囲。範囲が 0 個なら `InvalidArgument` |
+| `threads` | 8 を超えるスレッド数。負の数は `InvalidArgument` |
+| `print_pages` | 2^24 ページを超えるページグリッド |
+| `pivot_result_cells` | セル数の上限を超えるピボットテーブルの結果 |
+| `image_bytes` | 32 MiB を超える画像 |
+| `location_path` | 1,024 バイトを超えるワークブックの保存場所のパス |
+| `sparkline_items` | 65,536 個を超えるスパークラインを持つグループ |
+| `array_cells` | 10,000,000 セルを超えるレガシー配列数式 |
+| `array_elements` | 読み込み時の、65,536 要素を超える `.xlsb` の配列定数 |
+| `gradient_stops` | 塗りつぶしにある 1,024 を超えるグラデーション分岐点（書き込みと読み込みの両方）。読み込みは分岐点を落とさずに失敗します |
+| `page_setup_xml`、`page_margins_xml`、`print_options_xml`、`header_footer_xml`、`sheet_pr_xml` | サイズの上限を超える、印刷設定の生の XML 断片 |
+| `zip_parts`、`zip_total_bytes` | パッケージがリーダーのパーツ数またはサイズの上限を超えるファイルや図形の編集 |
+
+配列数式や動的配列がセル数の予算を超える場合も、ファイルの読み込み時に同じ形で失敗します。Excel 自身の上限は `InvalidArgument` のままで、コンテキストには同じ形のキーが付きます。`manual_breaks`（1 つの軸で 1,026 を超える手動の改ページ）、`chart_points`（Excel の 1 列の行数を超えるグラフ系列）、`pivot_field_items`（数値のピボットグループで 1,048,576 を超える項目。グループを作り直す更新は `PreconditionFailed` で失敗します）と、20,000 を超えるスライサーの列数です。圧縮率の検査は `IoZipBomb` のままで、キーは `zip_entry_ratio` です。
 
 ## 数式の構文エラー {#formula-syntax-errors}
 

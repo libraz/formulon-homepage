@@ -132,3 +132,4 @@ A formula that does not parse raises `FormulaSyntaxError`, which is both a `Form
 - [Python API](/api/python) — top-level surface.
 - [Workbook lifecycle](/workbook/lifecycle) — engine flow behind the script.
 - [CI workbook regression](/scenarios/ci-regression) — pairing Python with snapshots.
+- [openpyxl returns None for formula cells](/scenarios/openpyxl-formula-values) — filling the cached values openpyxl reads.

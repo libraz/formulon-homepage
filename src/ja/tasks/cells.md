@@ -49,7 +49,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-種別まで区別したいとき、たとえば空白セルと空文字列を見分けたいときは、タグ付きの `Value` を返す `getTypedValue`（Python は `get_typed_value`）を使います。ネイティブ値とタグ付きの値の対応は [API の規約](/ja/guides/api-conventions) にあります。
+種別まで区別したいとき、たとえば空白セルと空文字列を見分けたいときは、タグ付きの `Value` を返す `getTypedValue`（Python は `get_typed_value`）を使います。ネイティブ値とタグ付きの値の対応は [API の規約](/ja/guides/api-conventions#native-values-and-typed-values) にあります。
 
 ## ブロックを読み書きする
 
@@ -133,7 +133,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-値を持つセルだけを並べるなら `listCells`、大きな範囲をカーソルで少しずつ読むなら `getCellsInRange` を使います。4 種類の読み取りの違いは [ワークブック操作](/ja/workbook/operations) で比べています。
+値を持つセルだけを並べるなら `listCells`、大きな範囲をカーソルで少しずつ読むなら `getCellsInRange` を使います。4 種類の読み取りの違いは [ワークブック操作](/ja/workbook/operations#inspect-a-range) で比べています。
 
 ## データ処理ライブラリに行を渡す
 
@@ -255,7 +255,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-1904 年日付システム（`getDate1904()`）では、すべてのシリアル値が 1,462 日ずれます。`Date` と `datetime` の値は、ワークブックが使っているほうのシステムに従います。細かい規則は [API の規約](/ja/guides/api-conventions) にあります。
+1904 年日付システム（`getDate1904()`）では、すべてのシリアル値が 1,462 日ずれます。`Date` と `datetime` の値は、ワークブックが使っているほうのシステムに従います。細かい規則は [API の規約](/ja/guides/api-conventions#dates) にあります。
 
 ## 表示形式を設定して表示文字列を読む
 
@@ -306,7 +306,7 @@ with Workbook.create_default() as wb:
 
 書式のほかの項目も同じパッチで設定できます。次の節で扱います。
 
-## セルの書式を設定する
+## セルの書式を設定する {#format-cells}
 
 同じ `updateCellFormat(range, patch)` で、範囲内のすべてのセルのフォント、塗りつぶし、罫線、配置、保護も変えられます。省いたキーは現在の値を保ち、`null`（Python は `None`）を渡すと、消せるキーの設定を消します。色は `"#RRGGBB"` 形式の文字列で指定し、`getCellFormat(cell)` で書式を読み戻せます。
 
@@ -356,7 +356,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-同じ書式は 1 つのスタイルレコードを共有するので、多くのセルに書式を付けてもスタイルテーブルは増えません。名前付きセルスタイルとスタイルレコードの層は [ワークブック操作](/ja/workbook/operations) で扱っています。
+同じ書式は 1 つのスタイルレコードを共有するので、多くのセルに書式を付けてもスタイルテーブルは増えません。名前付きセルスタイルとスタイルレコードの層は [ワークブック操作](/ja/workbook/operations#layout-styles-and-metadata) で扱っています。
 
 ## 列全体・行全体のサイズと書式を設定する
 

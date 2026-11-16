@@ -37,7 +37,7 @@ description: '.xlsx と .xlsb の機能ごとに、Formulon が読み込み、�
 
 `formulon recalc` は `-o` の拡張子で出力コンテナを選びます。拡張子は `.xlsx` か `.xlsb` で、それ以外の名前には `--format xlsx|xlsb` が必要です（指定がなければ終了コード 64）。バインディングは `save(format)`（Python では `save(format=...)`）に渡す `WorkbookFormat` で選びます。省略時は XLSX です。Python の `save(path)` は `.xlsx` か `.xlsb` の拡張子から形式を選び、それ以外の拡張子は `format=` を指定しない限り拒否します。JavaScript では `save('xlsb')` で XLSB を書き出します。読み込みはパッケージの内容を調べるため、入力ファイルの拡張子では形式を決めません。
 
-## 読み込みの上限
+## 読み込みの上限 {#load-limits}
 
 読み込み時にはパッケージの展開量に上限があり、細工されたファイルはメモリを使い果たす前に、送出された `FormulonError` で失敗します。エンジン自身が決めた上限はすべて `StatusCode.SecurityResourceLimit` で失敗し、エラーのコンテキストに上限の種類と両方の数値が入ります。`StatusCode.IoZipBomb` が残るのは圧縮率の検査だけです。Python ではコードを大文字のスネークケース（`StatusCode.SECURITY_RESOURCE_LIMIT`）で綴り、前者には `SecurityError`、後者には `InvalidFileError` を送出します。
 
@@ -60,11 +60,14 @@ XLSX では、上の表に示した型付き AutoFilter、画像操作、グラ�
 - テーブルとピボットテーブルのどちらでも使えないユーザー定義スタイル。
 - Excel が持てないシートの既定の列幅、基準の幅、行の高さ。形式の既定値で書き出します。
 - ブックにないウィンドウのシートビュー（書き出しません）と、未知の表示モードのシートビュー（標準として書き出します）。
-- `.xlsx` 由来のユーザー設定のビュー（ブックとシートの両方）と、`.xlsb` から読み込んだブックのユーザー設定のビューのうち、保存するどのシートにも残っていないもの。
-- 計算フィールドや四半期のグループ化を持つものなど、レコードに収まらないピボットテーブル。そのキャッシュと、同じキャッシュを使うほかのピボットテーブルも含みます。
+- `.xlsb` が保持できないユーザー設定のビュー（そのシートのビューも合わせて）。AutoFilter を持つビュー、`.xlsx` 由来で `includePrintSettings="0"` のビュー、`.xlsb` から読み込んだブックのビューのうち保存するどのシートにも残っていないもの。
+- 次のいずれかを持つピボットテーブル。エンジンはこれらをまだ `.xlsb` に書き出しません。そのキャッシュと、同じキャッシュを使うほかのピボットテーブルも含みます。
+  - 計算フィールド
+  - 共有アイテムを持たず、文字列と数値など複数の型の値がセルに混ざるキャッシュフィールド
+  - 計算の種類が、親列集計または親集計に対する比率、比率の累計、昇順または降順での順位のいずれかである値の表示
 - `.xlsx` 由来のテーブルスライサー。
 
-`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` の `deferredFeatureCount` / `deferred_feature_count` でこれらの件数を確認できます。詳しくは [ファイル形式](/ja/workbook/file-formats#xlsb) を参照してください。XLSB ライターがまったく書けない機能は省略の対象ではなく、保存が `StatusCode.IoFeatureNotWritable` で失敗し、何も書き込みません。バイナリのレコードに収まらない保護範囲やスパークラインのデータ範囲、最小値か最大値が数式のデータバーがこれにあたります。8 以上のアウトラインレベルは、`.xlsx` と同じく 7 として書き出し、報告しません。`workbookPr` の `dateCompatibility` と `allowRefreshQuery` のように、Excel 自身が `.xlsb` 保存で落とすブックの設定は、報告せずに省略します。`.xlsb` から読み込んだテーブルスライサーとユーザー設定のビューは、`.xlsb` で再保存しても残ります。そのほか、Formulon が意味を解釈しない機能は可能な範囲でパッケージ構造を保持するため、作成や描画は別のツールが担当できます。
+`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` の `deferredFeatureCount` / `deferred_feature_count` でこれらの件数を確認できます。通常の `save()` は省略した内容を報告しないため、それを知るには診断付きで保存してください。詳しくは [ファイル形式](/ja/workbook/file-formats#xlsb) を参照してください。XLSB ライターがまったく書けない機能は省略の対象ではなく、保存が `StatusCode.IoFeatureNotWritable` で失敗し、何も書き込みません。バイナリのレコードに収まらない保護範囲やスパークラインのデータ範囲、最小値か最大値が数式のデータバーがこれにあたります。8 以上のアウトラインレベルは、`.xlsx` と同じく 7 として書き出し、報告しません。`workbookPr` の `dateCompatibility` と `allowRefreshQuery` のように、Excel 自身が `.xlsb` 保存で落とすブックの設定は、報告せずに省略します。`.xlsb` から読み込んだテーブルスライサーとユーザー設定のビューは、`.xlsb` で再保存しても残ります。そのほか、Formulon が意味を解釈しない機能は可能な範囲でパッケージ構造を保持するため、作成や描画は別のツールが担当できます。
 
 ## 計算ルール
 

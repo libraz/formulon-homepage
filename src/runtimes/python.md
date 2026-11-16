@@ -90,3 +90,4 @@ A host-side failure such as invalid bytes or an out-of-range sheet raises `Formu
 - [Python API](/api/python) — top-level surface and method list.
 - [Workbook lifecycle](/workbook/lifecycle) — the same flow in engine terms.
 - [Python batch recalculation](/scenarios/python-batch) — end-to-end pipeline.
+- [openpyxl returns None for formula cells](/scenarios/openpyxl-formula-values) — recalculating a workbook openpyxl wrote.

@@ -21,7 +21,7 @@ description: ワークブックを開いてから保存するまでの流れで�
 
 ## プロファイルに合わせたワークブックを作成する
 
-`createDefault()` / `create_default()` は、既定の実行時プロファイル `win-365-en_US` と `Sheet1` という 1 枚のシートを持つワークブックを作成します。Excel が指定ロケールで新規作成するテンプレートから始める場合は、JavaScript（WASM と Native Node）で `Workbook.createForProfile(profileId)`、Python で `Workbook.create_for_profile(profile_id)` を呼び出します。このファクトリはプロファイル、本文フォント、ローカライズされた標準スタイル名と最初のシート名、ページ余白、Mac の行高と基準列幅を設定します。CJK ロケールには、ふりがなフォントと垂直方向中央揃えの標準スタイルも設定します。Mac の既定値は実測値、Windows の既定値は推定値です。テーマパーツは作成せず、エンジンは Office の既定テーマを解決します。
+`createDefault()` / `create_default()` は、既定の実行時プロファイル `win-365-en_US` と `Sheet1` という 1 枚のシートを持つワークブックを作成します。Excel が指定ロケールで新規作成するテンプレートから始める場合は、JavaScript（WASM と Native Node）で `Workbook.createForProfile(profileId)`、Python で `Workbook.create_for_profile(profile_id)` を呼び出します。このファクトリはプロファイル、本文フォント、ローカライズされた標準スタイル名と最初のシート名、ページ余白、Mac の行高と基準列幅、Windows の既定の行の高さを設定します。CJK ロケールには、ふりがなフォントと垂直方向中央揃えの標準スタイルも設定します。Mac の既定値は実測値です。Windows のプロファイルでは、Calibri、ＭＳ Ｐゴシック、游ゴシック、Meiryo UI の 8〜12、14、16、18 pt の既定の行の高さが実測値で、Aptos Narrow は Calibri 11 の 15 pt を使い、列の寸法は推定値です。テーマパーツは作成せず、エンジンは Office の既定テーマを解決します。
 
 ::: code-group
 
@@ -46,7 +46,7 @@ Native Node では、ステージ済みエントリの `createFormulon()` から
 
 `Workbook.load(bytes, { profileId })`（Python は `Workbook.load(source, profile_id=...)`）は、プロファイルを指定してファイルを読み込みます。省略すると、新しい既定のワークブックと同じく `win-365-en_US` になります。未知の ID や空の ID は `FormulonError`（`StatusCode.InvalidArgument`）を送出します。プロファイルを指定した読み込みは、ファイルが持つキャッシュ値と古い値の印をそのまま保ちます。読み込み中のシート名の検査は、既定のホストの規則で行います。読み込んだワークブックに `wb.setProfileId()` / `wb.set_profile_id()` を呼んでもプロファイルは変わりますが、すべての数式が再計算待ちになります。どちらの方法でも、新規作成用のフォント、シート名、余白などのテンプレート既定値は適用されません。
 
-## 開く
+## 開く {#open}
 
 `.xlsx` または `.xlsb` のバイト列を `Workbook.load` で読み込みます。`Uint8Array`、Node の `Buffer`、`ArrayBuffer` を渡せます（`Blob` は `await blob.arrayBuffer()` で読みます）。形式はファイル名ではなくパッケージの中身から判定します。読み込みに失敗すると `FormulonError` が投げられます。空の入力は `StatusCode.InvalidArgument`、ZIP パッケージではないバイト列は `StatusCode.Io*` のコードです。Python の `Workbook.load` はパスやバイナリのファイルオブジェクトも受け取り、失敗時は `FormulonError`（空の入力なら `InvalidArgumentError`）を送出します。
 
@@ -89,7 +89,7 @@ except InvalidArgumentError as e:
 
 :::
 
-リーダーは、セル、数式、スタイル、定義名、テーブル、コメント、ハイパーリンク、結合、入力規則、条件付き書式、ピボットキャッシュ、外部リンク表からモデルを組み立てます。モデル化していないパーツはバイト列のまま保持するので、ファイルを往復させても欠落しません。保持しているパーツのパスは `wb.ooxml.listPassthroughs()` / `wb.ooxml.list_passthroughs()` で列挙でき、あるパーツがこの形で保持されているかは `hasPassthrough(path)` / `has_passthrough(path)` で確かめられます。どちらもモデルが持たないパーツだけが対象です。モデルに取り込んだピボットテーブルは列挙されません。`.xlsb` ファイルにあってリーダーが読み取れないピボットテーブルは `ws.listPivots()` に現れず、そのパーツが列挙されます。読み込みの時点では何も計算せず、数式は再計算待ちになります。ピボットキャッシュを元の範囲から作り直すことはなく、`[1]Sheet1!A1` のような外部参照はファイルに保存されたキャッシュ値を読みます。参照元ワークブックを開いたり、ネットワーク先から取得したりはしません。形式ごとに何が保持されるかは [ファイル形式](/ja/workbook/file-formats) を参照してください。
+リーダーは、セル、数式、スタイル、定義名、テーブル、コメント、ハイパーリンク、結合、入力規則、条件付き書式、ピボットキャッシュ、外部リンク表からモデルを組み立てます。モデル化していないパーツはバイト列のまま保持するので、ファイルを往復させても欠落しません。保持しているパーツのパスは `wb.ooxml.listPassthroughs()` / `wb.ooxml.list_passthroughs()` で列挙でき、あるパーツがこの形で保持されているかは `hasPassthrough(path)` / `has_passthrough(path)` で確かめられます。どちらも、リーダーがモデル化せずにそのまま保持しているパーツだけが対象です。ワークブックがモデルから書き出すパーツは列挙されません。スタイルパーツとモデルに取り込んだすべてのピボットテーブル、シートのノートの VML 描画、`.xlsb` ではシートごとのバイナリインデックスと外部ブックリンクのパーツが該当します。計算チェーンと揮発性依存関係は保持しません。`.xlsb` ファイルにあってリーダーが読み取れないピボットテーブルは `ws.listPivots()` に現れず、そのパーツが列挙されます。読み込みの時点では何も計算せず、数式は再計算待ちになります。ピボットキャッシュを元の範囲から作り直すことはなく、`[1]Sheet1!A1` のような外部参照はファイルに保存されたキャッシュ値を読みます。参照元ワークブックを開いたり、ネットワーク先から取得したりはしません。形式ごとに何が保持されるかは [ファイル形式](/ja/workbook/file-formats) を参照してください。
 
 ::: warning WASM の Workbook ハンドルはネイティブメモリを保持する
 WASM の `Workbook` インスタンスは WASM ヒープ内の C++ メモリを所有し、解放の時期を自分で決められません。使い終わったら必ず `wb.dispose()` を呼ぶか、`using wb = ...` 宣言で解放してください。`dispose()` は何度呼んでも安全で、呼んだ後は `wb.disposed` が `true` になり、そのワークブックと `Sheet` ハンドルへの呼び出しはすべて `FormulonError`（`StatusCode.BindingInvalidHandle`）を投げます。どちらの npm パッケージも、解放し忘れたワークブックをガベージコレクターが回収したときに解放することがありますが、これはベストエフォートです。回収は遅れることも起きないこともあるので、メモリを決まった時点で戻したいときは `dispose()` を呼んでください。Python は `with Workbook.load(...)` ブロックが `close()` を呼び、閉じたワークブックは `WorkbookClosedError` を送出します。CLI プロセスでは解放の操作は不要です。
@@ -149,7 +149,7 @@ with Workbook.load(saved) as reloaded:
 
 :::
 
-JavaScript では `wb.save(formulon.WorkbookFormat.Xlsb)` で XLSB を書き出せます。Python の `wb.save("out.xlsx")` はファイルに書き出し、形式は拡張子 `.xlsx` または `.xlsb` から選びます。それ以外の拡張子では `format=` が必要で、パスなしの `save()` はバイト列を返します。ファイルが保存している値を再計算せずに読む場合や、保存済みの値をそのまま保存する場合は、Manual モードにして `calcOnSave` を切ります。[ファイルに保存された値を読む](/ja/workbook/recalculation#ファイルに保存された値を読む) を参照してください。
+JavaScript では `wb.save(formulon.WorkbookFormat.Xlsb)` で XLSB を書き出せます。Python の `wb.save("out.xlsx")` はファイルに書き出し、形式は拡張子 `.xlsx` または `.xlsb` から選びます。それ以外の拡張子では `format=` が必要で、パスなしの `save()` はバイト列を返します。ファイルが保存している値を再計算せずに読む場合や、保存済みの値をそのまま保存する場合は、Manual モードにして `calcOnSave` を切ります。[ファイルに保存された値を読む](/ja/workbook/recalculation#reading-the-values-stored-in-a-file) を参照してください。
 
 ワークブックを反復するとシートが順に得られます（JavaScript は `for (const ws of wb)`、Python は `for ws in wb`）。`ws.getUsedRange()` / `get_used_range()` は値を持つセルを囲む矩形を返し、空のシートでは `null`（`None`）です。
 

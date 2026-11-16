@@ -108,7 +108,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-定義名、条件付き書式、入力規則、テーブル、グラフの系列も同じ規則に従います。セルと一緒に移動するほかの要素は [ワークブック操作](/ja/workbook/operations) に挙げています。
+定義名、条件付き書式、入力規則、テーブル、グラフの系列も同じ規則に従います。セルと一緒に移動するほかの要素は [ワークブック操作](/ja/workbook/operations#structure) に挙げています。
 
 ## セルを挿入・削除する
 
@@ -218,6 +218,6 @@ with Workbook.create_default() as wb:
 
 ## 次に読むもの
 
-- [ワークブック操作](/ja/workbook/operations): 構造編集の規則の全体。
+- [ワークブック操作](/ja/workbook/operations#structure): 構造編集の規則の全体。
 - [エラーを処理する](/ja/tasks/errors): 拒否された編集と誤った呼び出しの見分け方。
 - [WASM API](/ja/api/wasm#sheets) と [Python API](/ja/api/python#sheets): シートと構造編集のメンバー。

@@ -412,7 +412,7 @@ A boolean argument or field takes `true` or `false` only. `setDate1904('yes')`, 
 
 A string argument or field takes a JavaScript string only. An `ArrayBuffer` or a one-byte typed array there throws `TypeError` (`must be a string`) in the WebAssembly and native packages alike.
 
-`recalcParallel()` shows the cases: `threadCount` is optional (0 = automatic, capped at 8); a non-number is `TypeError`, a fractional or non-finite number `RangeError`, a negative number or one above 8 `InvalidArgument`.
+`recalcParallel()` shows the cases: `threadCount` is optional (0 = automatic, capped at 8); a non-number is `TypeError`, a fractional or non-finite number `RangeError`, a negative number `InvalidArgument`, and one above 8 `SecurityResourceLimit`.
 
 An Excel error such as `#DIV/0!` is neither: it is a value you read, as [Evaluate a formula](/start/evaluate) shows. A formula that does not parse is a refused value with a position; see [Syntax errors](#syntax-errors).
 

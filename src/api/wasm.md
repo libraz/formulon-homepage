@@ -75,7 +75,7 @@ Every method with a cell argument takes either `(row, col)` or one A1 string in 
 
 Records take A1 strings wherever they hold a cell or a range: `PivotInput.anchor` is `'E1'`, a validation or conditional-format range is `'A1:B10'`, a print area is a string, and a single string stands in where an array of ranges is expected. Any other positional argument beyond a method's declared count throws `TypeError("Sheet.setNumber takes at most 2 arguments")`.
 
-`ws.getValues(range?)` reads a block as rows of native values, with `null` for an empty cell and spilled values included; a range of more than 4,194,304 cells throws `InvalidArgument`. `ws.getTypedValues(range)` returns the same block as tagged `Value`s. An omitted or `null` `range` selects `ws.getUsedRange()` for `getValues`, `getTypedValues`, `getCellsInRange`, `iterRows` and `listCells`; a sheet with no used range yields no rows, no cells and an empty page. `ws.setValues(a1, values)` (or `setValues(row, col, values)`) writes a rectangular array of `number | string | boolean | null | Date | ExcelError | Value` with the `setValue` rules, including the leading-`=` rule in [Formulas and text](#formulas-text). Every element and the shape are validated before the first cell is written. A write the engine itself refuses part-way, such as one that overlaps a data table, leaves the earlier cells in place.
+`ws.getValues(range?)` reads a block as rows of native values, with `null` for an empty cell and spilled values included; a range of more than 4,194,304 cells throws `SecurityResourceLimit`. `ws.getTypedValues(range)` returns the same block as tagged `Value`s. An omitted or `null` `range` selects `ws.getUsedRange()` for `getValues`, `getTypedValues`, `getCellsInRange`, `iterRows` and `listCells`; a sheet with no used range yields no rows, no cells and an empty page. `ws.setValues(a1, values)` (or `setValues(row, col, values)`) writes a rectangular array of `number | string | boolean | null | Date | ExcelError | Value` with the `setValue` rules, including the leading-`=` rule in [Formulas and text](#formulas-text). Every element and the shape are validated before the first cell is written. A write the engine itself refuses part-way, such as one that overlaps a data table, leaves the earlier cells in place.
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -207,7 +207,7 @@ try {
 | A lookup by natural key that finds nothing (`getDefinedName`, `getComment`, `getDataTable`) | `null`, not an exception |
 | `parseReference` with text that is not a reference | `FormulonError` with a parser `code` and `parseError` |
 | A name or id that resolves to nothing (`removeTable('Missing')`, `ws.removeDrawing`, `ws.chart` with an unknown id) | `FormulonError` with `StatusCode.NotFound` |
-| An input or range past one of the engine's own ceilings, not an Excel limit (an over-budget file, a styled range above 134,217,728 cells) | `FormulonError` with `StatusCode.SecurityResourceLimit` (6005), whose message names the part and both numbers |
+| An input or range past one of the engine's own ceilings, not an Excel limit (an over-budget file, a styled range above 134,217,728 cells) | `FormulonError` with `StatusCode.SecurityResourceLimit` (6005), whose context is `part=<name> requested=<n> limit=<n>` |
 
 Neither package substitutes `0`, `""`, `false`, or an empty object for a missing argument, so `ws.setNumber(0, 0)` throws `TypeError`. Excel cell errors are values: `ws.getValue('A1')` returns an `ExcelError` with `code` (an `ErrorCode`) and `toString()` such as `'#DIV/0!'`, and `ErrorDisplayName[formulon.ErrorCode.Div0]` gives the same literal without a workbook. An unknown code has no entry and reads `undefined`. `getTypedValue` reports the same cell as `{ kind: ValueKind.Error, errorCode }`.
 
@@ -281,7 +281,7 @@ The declarations also export these enum groups. `formulon.enumName(table, value)
 | Page setup and text | `PageOrder`, `PaperSize` (named paper codes; the field stays a number), `PhoneticType`, `PhoneticAlignment`, `WidthPlatform`, `FontScheme` |
 | Themes and styles | `ColorContext`, `ColorResolution`, `ThemeSource`, `EffectiveStyleSource` |
 | Images and drawings | `ImageFormat`, `DrawingObjectKind`, `AnchorKind`, `AnchorEditAs` |
-| PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind`, `PivotShowAsBase` (`Previous`, `Next`), plus the constant `PIVOT_VALUES_FIELD` |
+| PivotTables | `PivotAxis`, `PivotAggregation`, `PivotShowValuesAs`, `PivotFilterKind`, `PivotDatePeriod`, `PivotCalendar`, `PivotSortOrder`, `PivotReportLayout`, `PivotCellKind`, `PivotCellExpansion`, `PivotShowAsBase` (`Previous`, `Next`), plus the constant `PIVOT_VALUES_FIELD` |
 | Text collation | `CollationStrength` (`Compare = 0`, `Dynamic = 1`, `ClassicExact = 2`) |
 | Workbook state | `CalcMode` (saved in the file: `Auto` computes dirty cells before a read or save, `Manual` only on `recalc()`, and `AutoNoTable` is `Auto` without data tables), `CompatibilityVersion`, `RefMode`, `SheetVisibility`, `WorkbookFormat`, `ExternalLinkKind` |
 | Logging | `LogLevel` (`Debug = 0`, `Info = 1`, `Warn = 2`, `Error = 3`, `Off = 4`) |
@@ -349,7 +349,7 @@ console.log(reloaded.sheet(0).getValue('A1')) // 42
 | --- | --- | --- |
 | `saveWithDiagnostics` | `downgradedFormulaCount` | Formula cells emitted as cached literals; always zero for XLSX. |
 |  | `deferredFeatureCount` | Features the writer left out or kept only verbatim (for XLSB, sheet features not lowered to records; for XLSX, a rich-data layout the model cannot carry). |
-|  | `droppedPartCount` | Passthrough parts dropped by either writer. |
+|  | `droppedPartCount` | Passthrough parts dropped by either writer. Parts a save writes again from the model or leaves out by design are not counted: the styles part, PivotTable parts, the VML drawing of notes, an `.xlsb` sheet's binary index, the calculation chain, volatile dependencies and external-link parts. |
 |  | `droppedRelationshipCount` | Relationships dropped because their target part was dropped; this can describe the same loss as `droppedPartCount`. |
 |  | `renumberedPartCount` | Tables emitted under a writer-assigned part id; always zero for XLSB. |
 | `getDiagnostics` | `undecodedFormulaCount` | Stored formulas that could not be decoded; XLSB only. |
@@ -383,7 +383,7 @@ console.log(wb.getPinnedNow()) // null
 
 New workbooks use the `win-365-en_US` profile; the `ProfileId` type lists the 28 ids, and `wb.getProfileId()` / `wb.setProfileId(id)` read and select one. A profile is workbook state: it controls locale-sensitive evaluation, number and date rendering, text comparison, and localized Excel names. Formula input remains the English canonical spelling; use the text helpers to convert a displayed formula before storing it. The profile id is not written into the file, so apply it again after loading. The catalog contains 28 ids, `{mac,win}-365-{ja_JP,en_US,de_DE,fr_FR,zh_CN,ko_KR,th_TH,es_ES,es_MX,pt_BR,ru_RU,zh_TW,it_IT,nl_NL}`. Locale facts for every `mac-*` profile and `win-365-ja_JP` are measured against Excel; the other 13 Windows profiles use estimated locale data.
 
-`Workbook.createDefault()` keeps the ordinary one-sheet defaults, including Calibri 11. `Workbook.createForProfile(profileId)` also records the selected profile and applies its new-workbook defaults: body and optional phonetic fonts, the `Normal` style and first-sheet names, cell-xf alignment, phonetic settings, page margins, and the Mac row-height and base-column-width values. It writes no theme part, so a fresh workbook reads as using the default Office theme. The `win-*` row and column metrics use the engine defaults. An unknown id fails with `StatusCode.InvalidArgument`.
+`Workbook.createDefault()` keeps the ordinary one-sheet defaults, including Calibri 11. `Workbook.createForProfile(profileId)` also records the selected profile and applies its new-workbook defaults: body and optional phonetic fonts, the `Normal` style and first-sheet names, cell-xf alignment, phonetic settings, page margins, and the Mac row-height and base-column-width values. It writes no theme part, so a fresh workbook reads as using the default Office theme. A `win-*` profile means Windows Excel at 100% display scaling: the new workbook states the default row height its Normal font takes (18.75 pt for 游ゴシック 11 under `win-365-ja_JP`), and the column metrics use the engine defaults. An unknown id fails with `StatusCode.InvalidArgument`.
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -659,7 +659,7 @@ Types that several sections use: values, cell addresses and rectangles, and shee
 
 `ws.setCellPhoneticRuns()` accepts an ordered, non-overlapping UTF-16 partition of the annotated cell text. `ws.setCellPhoneticProperties()` changes its font, kana form, and alignment independently of those readings; every value setter clears both the runs and their properties, so call it after the cell's text.
 
-`wb.recalcParallel(threadCount)` is synchronous and returns `ParallelRecalcStats`. The default `@libraz/formulon` entry evaluates this call serially and reports `workerThreadsStarted === 0`. The `@libraz/formulon/threads` entry starts workers: a count of `0` selects automatic detection capped at 8 workers, `1` stays on the caller thread, and `2..8` sets the worker upper bound. `threadCount` is optional (0 = automatic, capped at 8); a non-number is `TypeError`, a fractional or non-finite number `RangeError`, a negative number or one above 8 `InvalidArgument`.
+`wb.recalcParallel(threadCount)` is synchronous and returns `ParallelRecalcStats`. The default `@libraz/formulon` entry evaluates this call serially and reports `workerThreadsStarted === 0`. The `@libraz/formulon/threads` entry starts workers: a count of `0` selects automatic detection capped at 8 workers, `1` stays on the caller thread, and `2..8` sets the worker upper bound. `threadCount` is optional (0 = automatic, capped at 8); a non-number is `TypeError`, a fractional or non-finite number `RangeError`, a negative number `InvalidArgument`, and one above 8 `SecurityResourceLimit`.
 
 `wb.updateIterative({ enabled, maxIterations, maxChange })` stores iterative-calculation settings; an omitted key keeps its value. `wb.getIterative()` reads them back as an `IterativeSettings` object; `maxIterations` must be in `1..32767`, and anything else throws `InvalidArgument`.
 
