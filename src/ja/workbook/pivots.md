@@ -521,7 +521,7 @@ with Workbook.create_default() as wb:
 
 ## 既存のピボットを設定する
 
-構造を変える設定ごとに、`Pivot` ハンドルの個別のメソッドがあります。フィールドやアイテムのプロパティは、パッチを取る `updateField` と `updateFieldItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去の形があるキー（フィールドの `customName`、`numberFormat`、`sortByField`、アイテムの `caption`）を消去します。パッチ全体を先に検査してから原子的に適用するため、拒否されたキーがあれば何も変わらず、空のパッチも何も変えません。アイテムは `addFieldItem` が返したインデックスで、フィールドはキャッシュ内の位置で指定します。フィールドの引数にはキャッシュフィールドのソース名（`'Region'`、大文字小文字は区別しません）も使え、`addDataField` とフィルターの `fieldIndex` も同様です。表に別名がない限り、Python では snake_case の名前を使います。
+構造を変える設定ごとに、`Pivot` ハンドルの個別のメソッドがあります。フィールドやアイテムのプロパティは、パッチを取る `updateField` と `updateFieldItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去の形があるキー（フィールドの `customName`、`numberFormat`、`sortByField`、アイテムの `caption`）を消去します。パッチ全体を先に検査してから原子的に適用するため、拒否されたキーがあれば何も変わらず、空のパッチも何も変えません。アイテムは `addFieldItem` が返したインデックスで、フィールドはキャッシュ内の位置で指定します。フィールドの引数にはキャッシュフィールドのソース名（`'Region'`。[名前と同じ規則](/ja/workbook/operations#names-merges-hyperlinks-and-outlines)で解決します）も使え、`addDataField` とフィルターの `fieldIndex` も同様です。表に別名がない限り、Python では snake_case の名前を使います。
 
 | 作業 | JavaScript（`pivot`） |
 | --- | --- |

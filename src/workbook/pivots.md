@@ -521,7 +521,7 @@ with Workbook.create_default() as wb:
 
 ## Configure an existing pivot
 
-Each structural setting is its own call on the `Pivot` handle; properties of a field or an item are changed with one patch call, `updateField` and `updateFieldItem`, in which an omitted key keeps its value and `null` clears a key that has a cleared form (`customName`, `numberFormat` and `sortByField` on a field, `caption` on an item). The whole patch is checked first and applied atomically, so a rejected key changes nothing, and an empty patch changes nothing. Items are addressed by the index `addFieldItem` returned, and a field by its position in the cache; a field argument also takes the source name of the cache field (`'Region'`, matched case-insensitively), and so does the `fieldIndex` of `addDataField` and a filter. Python uses the snake_case name unless the table shows otherwise.
+Each structural setting is its own call on the `Pivot` handle; properties of a field or an item are changed with one patch call, `updateField` and `updateFieldItem`, in which an omitted key keeps its value and `null` clears a key that has a cleared form (`customName`, `numberFormat` and `sortByField` on a field, `caption` on an item). The whole patch is checked first and applied atomically, so a rejected key changes nothing, and an empty patch changes nothing. Items are addressed by the index `addFieldItem` returned, and a field by its position in the cache; a field argument also takes the source name of the cache field (`'Region'`, resolved as [names are](/workbook/operations#names-merges-hyperlinks-and-outlines)), and so does the `fieldIndex` of `addDataField` and a filter. Python uses the snake_case name unless the table shows otherwise.
 
 | Task | JavaScript (`pivot`) |
 | --- | --- |

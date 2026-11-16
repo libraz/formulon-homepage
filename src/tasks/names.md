@@ -198,7 +198,7 @@ There is no rename call for a defined name. Defining the new name and removing t
 
 ## Match names regardless of case
 
-Names compare by Unicode simple case folding: `Budget` and `BUDGET` are the same name, and a formula's `=ä` finds a name `Ä`. A lookup, a formula and a replacement all use that rule. Tables, styles, pivots and sheet names follow it too.
+A name being added, renamed or copied collides with an existing one when the two are equal under Excel's text comparison, which folds letter case, full- and half-width forms and hiragana / katakana: `Budget` and `BUDGET` collide, and so do `データ` and `ﾃﾞｰﾀ`. A lookup by name takes an exact match first, then the one entry that differs only in letter case (Unicode simple case folding), then the single entry equal under the full comparison; two such entries with no closer match resolve nothing. A formula's `=ä` finds a name `Ä`. Tables, styles, pivots and sheet names follow the same rule.
 
 ::: code-group
 
