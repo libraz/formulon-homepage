@@ -350,7 +350,7 @@ console.log(reloaded.sheet(0).getValue('A1')) // 42
 | `saveWithDiagnostics` | `downgradedFormulaCount` | キャッシュ値のリテラルとして出力した数式セル。XLSX では常にゼロ。 |
 |  | `deferredFeatureCount` | 書き出しで省いた機能、またはそのままの形でだけ保った機能。XLSB では、レコードに落とし込めなかったシート機能、ブックの設定、ユーザー設定のテーブルスタイル、省略したユーザー設定のビュー、保存されていたとおりに保ったリッチ値。XLSX では、構成を作り直せないため保存されていたとおりに保ったリッチ値、XLSB 由来でリーダーが読み取れなかったピボットテーブル、XLSB 由来で XLSX の形を持たないユーザー設定のビュー。[ファイル形式](/ja/workbook/file-formats#xlsb) を参照。 |
 |  | `droppedPartCount` | どちらのライターでも破棄したパススルーパーツ。保存でモデルから書き直すパーツと、設計上省くパーツは数えません。スタイルパーツ、ピボットテーブルのパーツ、ノートの VML 描画、`.xlsb` のシートのバイナリインデックス、計算チェーン、揮発性依存関係、外部リンクのパーツが該当します。 |
-|  | `droppedRelationshipCount` | 参照先パーツを破棄したために破棄したリレーションシップ。`droppedPartCount` と同じ損失を指す場合があります。 |
+|  | `droppedRelationshipCount` | `droppedPartCount` に数えたパーツとともに破棄したリレーションシップ（パッケージ、ブック、XLSB ではシートの範囲）。保存でもう一度書き出すパーツ、設計上省くパーツ、`deferredFeatureCount` で報告するパーツへのリレーションシップは数えません。 |
 |  | `renumberedPartCount` | ライターが割り当てたパーツ ID で出力したテーブル。XLSB では常にゼロ。 |
 | `getDiagnostics` | `undecodedFormulaCount` | デコードできなかった保存済み数式。XLSB のみ。 |
 |  | `undecodedDefinedNameCount` | デコードできずに読み飛ばした定義名。XLSB のみ。 |

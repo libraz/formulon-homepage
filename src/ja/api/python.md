@@ -208,7 +208,7 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 ## 関数とメソッド {#functions-and-methods}
 
-パッケージの Python ソース（`formulon/__init__.py`、`workbook.py`、`sheet.py`、`table.py`、`pivot.py`、`pivot_cache.py`、`drawing.py`、`metadata.py`）から生成した一覧です。シグネチャは型注釈付きの `def` から、説明は docstring から取得しています。`formulon.` で始まる名前はモジュール関数、`Workbook.` で始まる名前はクラスメソッドまたは静的メソッド、`wb.` で始まる名前は `Workbook` のインスタンスメソッド、`ws.` で始まる名前は `Sheet` のインスタンスメソッド、`table.`、`pivot.`、`cache.`、`drawing.`、`picture.`、`chart.`、`shape.`、`slicer.` で始まる名前はそれぞれのハンドルクラスのメンバーです。`closed`、`workbook`、`index`、`name` はプロパティです。オーバーロードのある関数は、オーバーロードごとに 1 行ずつ載せています。説明列は docstring の最初の 1 文です。オーバーロードや setter に固有の docstring がなければ、そのオーバーロードか対応する getter の説明を使います。`wb.ooxml` と `ws.ooxml` のメンバーは [パーツ単位のメンバー](#ooxml) にあります。`Workbook` はコンテキストマネージャーでもあり、`with` ブロックを抜けると `close()` が呼ばれます。
+パッケージの Python ソース（`formulon/__init__.py`、`_workbook.py`、`_sheet.py`、`_table.py`、`_pivot.py`、`_pivot_cache.py`、`_drawing.py`、`_metadata.py`）から生成した一覧です。シグネチャは型注釈付きの `def` から、説明は docstring から取得しています。`formulon.` で始まる名前はモジュール関数、`Workbook.` で始まる名前はクラスメソッドまたは静的メソッド、`wb.` で始まる名前は `Workbook` のインスタンスメソッド、`ws.` で始まる名前は `Sheet` のインスタンスメソッド、`table.`、`pivot.`、`cache.`、`drawing.`、`picture.`、`chart.`、`shape.`、`slicer.` で始まる名前はそれぞれのハンドルクラスのメンバーです。`closed`、`workbook`、`index`、`name` はプロパティです。オーバーロードのある関数は、オーバーロードごとに 1 行ずつ載せています。説明列は docstring の最初の 1 文です。オーバーロードや setter に固有の docstring がなければ、そのオーバーロードか対応する getter の説明を使います。`wb.ooxml` と `ws.ooxml` のメンバーは [パーツ単位のメンバー](#ooxml) にあります。`Workbook` はコンテキストマネージャーでもあり、`with` ブロックを抜けると `close()` が呼ばれます。
 
 各節のメソッドの表の下にある 2 つ目の表は、その節に属するエクスポートされた型の一覧です。データクラス、`TypedDict`、列挙型、例外クラス、型エイリアス、定数を載せています。`__all__` の各名前を定義しているモジュールから読み取ります。行を開くと、レコードのフィールドが型注釈、既定値、直前の `#:` コメントとともに表示され、列挙型ならメンバーとその値が表示されます。非公開の基底クラスを継承するデータクラスは、基底クラスのフィールドを先に並べます。`Workbook`、`Sheet` と各ハンドルクラスにも行がありますが、メンバーは上のメソッドの表に載っています。どの節にも属さない型は [共通の型](#common-types) にあります。
 
@@ -583,7 +583,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 | `SaveDiagnostics` | `downgraded_formula_count` | キャッシュ値のリテラルとして出力した数式セル。XLSX では常にゼロ。 |
 |  | `deferred_feature_count` | 書き出しで省いた機能、またはそのままの形でだけ保った機能。XLSB では、レコードに落とし込めなかったシート機能、ブックの設定、ユーザー設定のテーブルスタイル、省略したユーザー設定のビュー、保存されていたとおりに保ったリッチ値。XLSX では、構成を作り直せないため保存されていたとおりに保ったリッチ値、XLSB 由来でリーダーが読み取れなかったピボットテーブル、XLSB 由来で XLSX の形を持たないユーザー設定のビュー。[ファイル形式](/ja/workbook/file-formats#xlsb) を参照。 |
 |  | `dropped_part_count` | どちらのライターでも破棄したパススルーパーツ。保存でモデルから書き直すパーツと、設計上省くパーツは数えません。スタイルパーツ、ピボットテーブルのパーツ、ノートの VML 描画、`.xlsb` のシートのバイナリインデックス、計算チェーン、揮発性依存関係、外部リンクのパーツが該当します。 |
-|  | `dropped_relationship_count` | 参照先パーツを破棄したために破棄したリレーションシップ。`dropped_part_count` と同じ損失を指す場合があります。 |
+|  | `dropped_relationship_count` | `dropped_part_count` に数えたパーツとともに破棄したリレーションシップ（パッケージ、ブック、XLSB ではシートの範囲）。保存でもう一度書き出すパーツ、設計上省くパーツ、`deferred_feature_count` で報告するパーツへのリレーションシップは数えません。 |
 |  | `renumbered_part_count` | ライターが割り当てたパーツ ID で出力したテーブル。XLSB では常にゼロ。 |
 | `ReadDiagnostics` | `undecoded_formula_count` | デコードできなかった保存済み数式。XLSB のみ。 |
 |  | `undecoded_defined_name_count` | デコードできずに読み飛ばした定義名。XLSB のみ。 |
