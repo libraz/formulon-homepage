@@ -31,6 +31,26 @@ The C calls are `fm_sheet_get_threaded_comment_count`, `fm_sheet_get_threaded_co
 
 `ws.addPicture(bytes, { name, description, hidden, anchor })` accepts a one-cell or two-cell `anchor` (`kind`, `editAs`, `fromRow`, `fromCol`, offsets, `toRow`, `toCol`, `widthEmu`, `heightEmu`; a one-cell picture when `kind` is left out) and returns the `Picture`. `bytes` is anything `load` accepts: a `Uint8Array`, an `ArrayBuffer` or another view. Existing absolute anchors can be read through `getDrawingProperties`, but this API cannot insert an absolute anchor. `editAs` (an `AnchorEditAs`; left out it is the anchor's own kind) controls how a two-cell picture follows edits. A zero width or height uses the probed pixel size in EMU. `ws.removeDrawing(objectOrId)` removes a picture, chart, shape or slicer frame, leaves the other drawing objects, and throws `StatusCode.NotFound` for an unknown id; unused media is removed when no object references it. Removing the last object of a sheet's drawing, by any removal or by a row or column delete, also removes the drawing part and the sheet's link to it, as Excel does. One-cell and two-cell picture anchors update with row and column insertions and deletions. A row or column delete that covers every row, or every column, of an object that moves and sizes with cells removes the object, as Excel does, together with any part only it used; this applies to pictures, charts, shapes, connectors, groups, form controls and OLE objects, in `.xlsx` and `.xlsb`. Once an object is removed, every member of its handle but `sheet`, `objectId` and `kind` throws `StatusCode.NotFound`.
 
+<DiagramGrid :panels="[
+  {
+    title: 'One-cell anchor',
+    regions: [
+      { range: 'B2:C3', label: 'B2:C3: the extent from widthEmu and heightEmu', tone: 'outline' },
+      { range: 'B2', label: 'B2: the from cell plus the offsets', tone: 'alt' }
+    ],
+    marks: [{ cell: 'B2', text: 'from' }]
+  },
+  {
+    title: 'Two-cell anchor',
+    regions: [
+      { range: 'B2:D4', label: 'B2:D4: the box from the from to the to cell', tone: 'card' },
+      { range: 'B2', label: 'B2: the from cell plus its offsets', tone: 'alt' },
+      { range: 'D4', label: 'D4: the to cell plus its offsets', tone: 'alt' }
+    ],
+    marks: [{ cell: 'B2', text: 'from' }, { cell: 'D4', text: 'to' }]
+  }
+]" label="Two grids with one picture each. In the first, a one-cell anchor starts at B2 and its extent comes from widthEmu and heightEmu. In the second, a two-cell anchor runs from B2 to D4 and the cells give the box." caption="A one-cell anchor is sized by widthEmu and heightEmu, a two-cell anchor by its to cell. An absolute anchor, which has no cell corners, can be read but not inserted." />
+
 `update(patch)` is one member of every drawing handle (`Picture`, `Chart`, `Shape`, `Slicer`). Its keys are `name`, `description` (`null` or an empty string removes it), `hidden` and `anchor`; a key left out is unchanged, and no other key accepts `null`. The anchor merges per key: an omitted key keeps the current value and an omitted `kind` keeps the object's kind, while a given `kind` converts the anchor. A `to*` key on a one-cell anchor, or a size on a two-cell one, throws `StatusCode.InvalidArgument`. The anchor `getDrawingProperties()` reads can be passed back unchanged: a two-cell anchor takes its box and ignores the size, a one-cell anchor takes the size. A slicer's name ties the drawing frame to the slicer parts, so `slicer.update({ name })` throws `StatusCode.PreconditionFailed`. `Shape.update` and `Slicer.update` also take their own keys, and apply the common keys first. `setZOrder(index)` and `snapshot()` are members of `Picture`, `Chart` and `Shape`, and a `Slicer` has `setZOrder`; a slicer has no `snapshot`. Python's `update(name=, description=, hidden=, anchor=)` takes the anchor as a `DrawingAnchorInput`, as in `picture.update(anchor=DrawingAnchorInput(from_row=2, from_col=0))`. `setZOrder(index)` moves the object to an index of `ws.listDrawings()`, where `0` is the back and the last index is the top. `snapshot()` captures an opaque, versioned byte string containing the object's list position, element, relationships, and media or chart parts. `ws.restoreDrawing(bytes)` replaces the object with the same id at its recorded position and returns its handle, or accepts `{ assignNewId: true }` (Python `assign_new_id=True`) to add a copy on top with a fresh id. A snapshot can be restored into another sheet. Parsed drawings are required, which includes drawings loaded from XLSB; a retained XLSB drawing the reader cannot lift reports `StatusCode.IoDrawingUnparseable`.
 
 The C calls are `fm_get_image_info`, `fm_sheet_get_drawing_object_count`, `fm_sheet_get_drawing_object_at`, `fm_sheet_get_picture`, `fm_sheet_add_picture`, `fm_sheet_remove_drawing`, `fm_sheet_update_drawing`, `fm_sheet_set_drawing_z_order`, `fm_sheet_snapshot_drawing`, and `fm_sheet_restore_drawing`; they take the sheet index and object id that a handle carries. The renderer and hit testing remain outside this API.
