@@ -29,6 +29,8 @@ The formula track has 14 Mac Excel 365 targets: the ja-JP primary and 13 locale 
 
 A target directory alone does not make a track a gate. The target manifest and its provenance record determine which captures participate in CTest. Other host and locale combinations remain research data until the manifest marks them active. The remaining Windows locale profiles are estimates based on Mac measurements and Windows host rules.
 
+The IronCalc corpus is a separate cross-check. It starts from xlsx fixtures maintained by the IronCalc project and imports their cached formula results. The importer records the workbook’s saving application and version, and excludes fixtures whose metadata does not identify an Excel product. These cached results come from varied Excel products and environments, so they are not a controlled capture for one named Excel 365 target. Run `make ironcalc-verify` to check this corpus.
+
 ## Run the captured tests
 
 From a Formulon source checkout, build the test binaries and run the oracle-labeled CTests:
