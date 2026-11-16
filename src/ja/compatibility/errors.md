@@ -81,7 +81,7 @@ Python の例外はすべて `FormulonError` のサブクラスで、`code` に�
 | `IoError` | それ以外の I/O ステータス（5000 から 5999）。`IO_IMAGE_UNSUPPORTED` などと、保存を拒否する `IO_WRITE_FAILED`、`IO_XLSB_RETAINED_PART_STALE`、`IO_FEATURE_NOT_WRITABLE` | なし |
 | `EvaluationError`、`FunctionError`、`RecalcError`、`SecurityError`、`BindingError`、`PivotError`、`PrintError` | その名前の範囲のステータスのうち、より狭いクラスがないもの | なし |
 
-より狭いクラスがないステータスは、その範囲のクラスが送出されます。どの範囲にも属さないステータスは `FormulonError` 自体が送出されます。`ws["A1"] = "=SUM("` や `set_formula` が失敗すると `FormulaSyntaxError` が、壊れたアーカイブを `Workbook.load` に渡すと `InvalidFileError` が送出されます。`str(e)` は `[CODE_NAME] message` の形（例: `[INVALID_ARGUMENT] unknown function`）で、構造化された詳細は `e.context` にあります。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.enumName(formulon.StatusCode, code)` で取得します（`'InvalidArgument'` など）。
+より狭いクラスがないステータスは、その範囲のクラスが送出されます。どの範囲にも属さないステータスは `FormulonError` 自体が送出されます。ホスト側のコードでは `FormulonError(code, message="", context="", parse_error=None)` で例外を作れます。返るのは、その `code` に対してエンジンが送出するのと同じサブクラスです。`ws["A1"] = "=SUM("` や `set_formula` が失敗すると `FormulaSyntaxError` が、壊れたアーカイブを `Workbook.load` に渡すと `InvalidFileError` が送出されます。`str(e)` は `[CODE_NAME] message` の形（例: `[INVALID_ARGUMENT] unknown function`）で、構造化された詳細は `e.context` にあります。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.enumName(formulon.StatusCode, code)` で取得します（`'InvalidArgument'` など）。
 
 ## バインディング引数の検証
 
