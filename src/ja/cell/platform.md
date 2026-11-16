@@ -75,7 +75,7 @@ Mac の画面では、ステータスバーの縮小・拡大ボタンと数式�
 
 Mac の関数の引数パレットはモーダルではありません。開くとインライン編集または数式バーの下書きを一時停止し、キャンセルで下書きの文字列、フォーカス、キャレットまたは選択範囲を復元します。複合数式の関数呼び出し内にキャレットがある場合も同じです。引数を編集すると、周囲の数式を保ったまま対象の関数呼び出しだけが変更されます。ピッカーは現在のワークブックから関数カタログを読み、カテゴリ別に表示します。「最近使った関数」には、マウント中のスプレッドシートで挿入に成功した関数を記録します。
 
-ホスト UI から開くには `instance.dialogs.open('functionArguments', { name?, category? })` を使います。`name` が関数名の場合は `category` を無視します。利用できるカテゴリは `all`、`recent`、`logical`、`lookup`、`text`、`datetime`、`math`、`financial`、`dynamicArray`、`statistical`、`engineering`、`information`、`database`、`compatibility`、`cube`、`web` です。
+ホスト UI から開くには `instance.dialogs.open('functionArguments', { name?, category? })` を使います。`name` が関数名の場合は `category` を無視します。利用できるカテゴリは `all`、`recent`、`logical`、`lookup`、`text`、`datetime`、`math`、`financial`、`dynamicArray`、`statistical`、`engineering`、`information`、`database`、`compatibility`、`cube`、`web` です。`instance.dialogs.close('functionArguments')` は、どちらのホストでも関数の引数の UI を閉じます。Mac ではこのパレットを閉じます。
 
 `host.functionArgumentHelp` には関数の正規名、0 始まりの引数インデックス、現在のロケールが渡されます。`label` を省略するとカタログの引数ラベルを使います。説明と参照リンクはホスト側のプロバイダーから取得します。パレットは引数インデックス `0` の戻り値からヘルプリンクを読みます。オブジェクト内のプロパティの順序は関係ありません。参照 URL は許可されたスキーム（`http:`、`https:`、`mailto:`、`tel:`）を使ってください。相対パスはリンクとして表示されません。
 
