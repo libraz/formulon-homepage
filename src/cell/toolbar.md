@@ -215,6 +215,8 @@ Arrange is one group shared by the chart, shape, and picture tabs: Bring Forward
 
 A table created from Format as Table, Insert > Table or `Ctrl+T` takes the workbook's default table style, and Table Style Medium 2 when none is set. The `insert.createTable` hook takes no argument.
 
+Review > Notes is a menu of New Note, Previous Note, Next Note, Show/Hide Note, Show All Notes, and Convert to Comments. New Note reads Edit Note on a cell that has a note, and is hidden when the policy or a locked cell keeps that note from changing. The two Show items read as pressed while on. Convert to Comments (`notesReview`) asks for confirmation, then turns every note of the workbook into a threaded comment as one undo step; it is available when some sheet holds a note, and a note the policy or a locked cell protects stays a note. Review > Comments > Show Comments (`showCommentsReview`) lists the active sheet's threads in a report, and the `review.showComments` hook replaces it.
+
 ## Host hooks {#host-callbacks}
 
 Some ribbon commands call into host or feature code: Spelling, Translate, and Check Accessibility in Review, the Draw tab's pen and eraser, the Automate script and add-in items, and a few others. `hooks` supplies host handlers for them, grouped by area:
