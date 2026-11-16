@@ -65,7 +65,6 @@ For XLSX, Formulon semantically owns the typed AutoFilter, picture, and chart op
   - a cache field without shared items whose cells hold more than one type of value, such as text and numbers;
   - alternative text;
   - a PivotChart over it (`chartFormat`);
-  - a blocked report ([When a report is blocked](/workbook/pivots#blocked-report));
 - table slicers from an `.xlsx` source.
 
 `wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` count these through `deferredFeatureCount` / `deferred_feature_count`. A plain `save()` does not report what it left out, so save with diagnostics to see it; see [File formats](/workbook/file-formats#xlsb). A feature the XLSB writer cannot write at all is not deferred: the save fails with `StatusCode.IoFeatureNotWritable` and writes nothing; such features are protected ranges and sparkline sources the binary records cannot hold, and a data bar whose minimum or maximum is a formula. An outline level of 8 or more is written as 7, as in `.xlsx`, without a report. Workbook settings that Excel itself drops from an `.xlsb` save, such as `workbookPr` `dateCompatibility` and `allowRefreshQuery`, are left out without a report. Table slicers and custom views loaded from an `.xlsb` file survive an `.xlsb` resave. Other features that Formulon does not semantically own are preserved as package structure where practical, so another tool can continue to own authoring or rendering.
