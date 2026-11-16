@@ -89,7 +89,7 @@ Excel は「何もない」状態を 3 種類区別します。一度も書き�
 
 ## 検索の経路と文字の位置
 
-近似検索では、型が混在する範囲や未整列の範囲を含むプローブから、Excel の検索経路を確認しています。`A1:A3` が `30`、`10`、`20` のとき、Excel の `=MATCH(15,A1:A3,1)` は `2` を返します（[golden: `match_unsorted_with_approx`](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/lookup.golden.json)、許容誤差 0）。これは 1 つの実測上の検索経路を固定する例です。近似検索で必要な整列済みの入力を、未整列でもよいとする保証ではありません。
+近似検索では、型が混在する範囲や未整列の範囲を含むプローブから、Excel の検索経路を確認しています。`A1:A3` が `30`、`10`、`20` のとき、Excel の `=MATCH(15,A1:A3,1)` は `2` を返します（[golden: `match_unsorted_with_approx`](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/lookup.golden.json)、許容誤差 0）。これは 1 つの実測上の検索経路を固定する例です。近似検索で必要な整列済みの入力を、未整列でもよいとする保証ではありません。`MATCH` は、Excel と同じく `lookup_array` を範囲か配列としてだけ受け取ります。`=MATCH(1,1,0)` と `=MATCH(1,1/(A1<>""),0)` は `#N/A` を返し、1 セルの参照と `{1}` は 1 セルの範囲として扱います。
 
 文字位置は、プロファイルではなくワークブックの[互換性バージョン](/ja/workbook/recalculation#compatibility-version)で決まります。Mac ja-JP の[文字列の golden](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/text.golden.json)では、バージョン 2 のワークブックで `=LEN("😀")` が `1`（`supp_len_emoji`）、`=FIND("b","a😀b𐐨c𠀀d")` が `3`（`supp_find_after_astral`）です。新しいワークブックはすべてバージョン 2 です。バージョン 1 のワークブック（バージョンを持たないファイルから読み込んだものを含みます）では、`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` がこうした文字を 2 文字分と数えます。バージョン 1 と 2 は Mac の Excel で実測し、Windows 側はバージョン 2 のワークブックの Windows ja-JP の golden に基づいています。比較時に同一視する文字は[文字列の照合](/ja/compatibility/text-collation)、実測の範囲は[ロケールプロファイル](/ja/compatibility/locale-profiles)を参照してください。
 
