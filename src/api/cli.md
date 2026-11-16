@@ -56,7 +56,7 @@ A cell-level Excel error is a successful result, not a failure: the command prin
 formulon eval [--json] [--local] [--repeat N] [--in FILE [--sheet S]] [shared options] [--] <formula | ->
 ```
 
-Evaluates one formula and prints the result. Without `--in`, the formula runs on a new workbook at `Sheet1!A1`. The formula may be passed with or without a leading `=`, or as `-` to read it from stdin.
+Evaluates one formula and prints the result. Without `--in`, the formula runs on a new workbook at `Sheet1!A1`. The formula may be passed with or without a leading `=`, or as `-` to read it from stdin. The formula and `--in` cannot both be `-`; that combination exits with status 64.
 
 | Flag | Effect |
 | --- | --- |
