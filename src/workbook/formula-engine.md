@@ -117,6 +117,20 @@ Formula text follows Excel's entry limits: grouping parentheses nest up to 256 d
 
 Formula entry rejects sheet- or workbook-qualified calls to built-in functions, such as `Sheet1!SUM(...)` or `[0]!LET(...)`, with `ParseErrorCode.EntryQualifiedBuiltin`. The rejection applies at every entry point, including cells, conditional formats, defined names, and validation formulas. Qualified calls to user-defined functions remain allowed.
 
+### Entry refusals
+
+Formula entry refuses text that Excel does not accept as typed, before anything changes. `parseError.code` names the reason:
+
+| `ParseErrorCode` | Refused text |
+| --- | --- |
+| `EntryWrongArity` | a built-in function called with an argument count it does not accept |
+| `EntryReferenceRequired` | a value given to a parameter that takes only a reference |
+| `EntryQualifiedBuiltin` | a built-in function name with a sheet or workbook qualifier |
+| `EntryRefusedWhitespace` | a tab, a carriage return, or a space between a function name and its `(` |
+| `EntryParamShapedName` | `_xlpm.` before a name shaped like a cell reference |
+| `EntryDoubleEquals` | a second leading `=`, as in `==A1` |
+| `EntryBomNotSupported` | a leading byte-order mark |
+
 ## Error behavior
 
 Excel errors are values, not host-language exceptions. The table below lists common values; [Error model](/compatibility/errors) contains the complete `ErrorCode` set:

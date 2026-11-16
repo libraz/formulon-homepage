@@ -117,6 +117,20 @@ with Workbook.create_default() as wb:
 
 `Sheet1!SUM(...)` や `[0]!LET(...)` のようにシートまたはワークブックで修飾した組み込み関数の呼び出しは、数式の入口で拒否されます。拒否は `ParseErrorCode.EntryQualifiedBuiltin` で報告され、セル、条件付き書式、定義名、入力規則を含むすべての入口に適用されます。ユーザー定義関数の修飾付き呼び出しは許可されます。
 
+### 入力時の拒否
+
+Excel がそのままの入力として受け付けない数式テキストは、数式の入口で拒否され、何も変更されません。理由は `parseError.code` でわかります。
+
+| `ParseErrorCode` | 拒否される入力 |
+| --- | --- |
+| `EntryWrongArity` | 組み込み関数を、受け付けない個数の引数で呼び出す |
+| `EntryReferenceRequired` | 参照だけを受け取る引数に値を渡す |
+| `EntryQualifiedBuiltin` | 組み込み関数名にシートまたはワークブックの修飾が付いている |
+| `EntryRefusedWhitespace` | タブ、復帰文字、関数名と `(` の間の空白 |
+| `EntryParamShapedName` | セル参照の形をした名前の前に `_xlpm.` が付いている |
+| `EntryDoubleEquals` | `==A1` のように先頭の `=` が 2 つある |
+| `EntryBomNotSupported` | 先頭にバイトオーダーマークがある |
+
 ## エラーの扱い
 
 Excel エラーはホスト言語の例外ではなく **値** として扱います。以下は代表例で、全 `ErrorCode` は [エラーモデル](/ja/compatibility/errors) にまとめています。
