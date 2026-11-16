@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "e8a25364f6fa1f82131a4d43ef595093060780f5",
+    "commit": "33579c1f8b3553b45ba1ec57c6a6432fbe39e1ab",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -25937,7 +25937,7 @@
         "name": "PrintTitlesInput",
         "kind": "interface",
         "signature": "interface PrintTitlesInput",
-        "summary": "Argument of `Sheet.setPrintTitles`: each axis is a `Span`, a span string (`$` allowed; the wrong axis or a malformed string fails with `StatusCode.InvalidArgument`) or `null` for no repeat.",
+        "summary": "Argument of `Sheet.setPrintTitles`: each axis is a `Span`, a span string (`$` allowed; a string that does not parse fails with the parser's status and `parseError`, a span on the wrong axis with `StatusCode.InvalidArgument`) or `null` for no repeat.",
         "family": "print",
         "anchor": "type-printtitlesinput",
         "fields": [
