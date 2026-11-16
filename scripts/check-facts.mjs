@@ -392,6 +392,93 @@ function checkProfileCoverage() {
       }
 }
 
+// --- 2e. Per-category function table in compatibility/formula-coverage ----------
+//
+// Rows follow the catalog's non-empty sections (11.3.1 to 11.3.13) in order. The rows must sum to the
+// function count; with the core repo present, each row's count is the size of its section in
+// tools/catalog/functions.txt at develop, and a function named in a row's note must be in that
+// section, with every unavailable or environment-bound name of the section listed when the
+// note names any.
+
+const CATEGORY_PAGES = {
+  'src/compatibility/formula-coverage.md': /^\|\s*Category\s*\|/,
+  'src/ja/compatibility/formula-coverage.md': /^\|\s*カテゴリ\s*\|/
+}
+
+function readCategoryTable(rel, header) {
+  const lines = fs.readFileSync(path.join(root, rel), 'utf-8').split('\n')
+  const start = lines.findIndex((line) => header.test(line))
+  if (start < 0) return null
+  const rows = []
+  for (let i = start + 2; i < lines.length && lines[i].startsWith('|'); i++) {
+    const cells = lines[i].split('|').slice(1, -1).map((cell) => cell.trim())
+    rows.push({ line: i + 1, count: Number(cells[1]), note: cells[2] ?? '' })
+  }
+  return rows
+}
+
+/** Catalog sections (number to names) and the names whose status is not plain `implemented`. */
+function readCatalogSections() {
+  const show = (file) =>
+    execFileSync('git', ['-C', CORE_REPO, 'show', `develop:${file}`], { encoding: 'utf-8', maxBuffer: 64 << 20 })
+  const sections = new Map()
+  let current = null
+  for (const raw of show('tools/catalog/functions.txt').split('\n')) {
+    const line = raw.trim()
+    const heading = line.match(/^#\s*11\.3\.(\d+)\s/)
+    if (heading) {
+      current = Number(heading[1])
+      sections.set(current, [])
+    } else if (line && !line.startsWith('#') && current !== null) sections.get(current).push(line)
+  }
+  const special = new Set()
+  for (const raw of show('tools/catalog/function_status.tsv').split('\n')) {
+    const [name, status] = raw.split('\t')
+    if (name && !name.startsWith('#') && (status === 'unavailable_stub' || status === 'environment_bound')) special.add(name)
+  }
+  return { sections, special }
+}
+
+let catalog = null
+if (fs.existsSync(path.join(CORE_REPO, '.git'))) {
+  try {
+    catalog = readCatalogSections()
+  } catch (error) {
+    notes.push(`Core function catalog could not be read (${error.message.split('\n')[0]}) — category table comparison skipped.`)
+  }
+} else {
+  notes.push('Core repo not checked out beside this one — category table comparison skipped.')
+}
+
+for (const [rel, header] of Object.entries(CATEGORY_PAGES)) {
+  const rows = readCategoryTable(rel, header)
+  if (!rows?.length) {
+    problems.push(`${rel} has no category table (header ${header}).`)
+    continue
+  }
+  const total = rows.reduce((sum, row) => sum + row.count, 0)
+  if (total !== facts.functionCount)
+    problems.push(`${rel} category rows sum to ${total} but facts.json functionCount = ${facts.functionCount}.`)
+  if (!catalog) continue
+  const sectionNumbers = [...catalog.sections].filter(([, names]) => names.length).map(([n]) => n).sort((a, b) => a - b)
+  if (rows.length !== sectionNumbers.length)
+    problems.push(`${rel} has ${rows.length} category rows but the catalog has ${sectionNumbers.length} sections at develop.`)
+  rows.forEach((row, i) => {
+    const names = catalog.sections.get(sectionNumbers[i])
+    if (!names) return
+    const where = `functions.txt section 11.3.${sectionNumbers[i]}`
+    if (row.count !== names.length)
+      problems.push(`${rel}:${row.line} says ${row.count} functions but ${where} has ${names.length} at develop.`)
+    const mentioned = [...row.note.matchAll(/`([A-Z][A-Z0-9_.]*)`/g)].map((m) => m[1])
+    for (const name of mentioned)
+      if (!names.includes(name)) problems.push(`${rel}:${row.line} names \`${name}\`, which is not in ${where}.`)
+    if (mentioned.length)
+      for (const name of names.filter((n) => catalog.special.has(n)))
+        if (!mentioned.includes(name))
+          problems.push(`${rel}:${row.line} does not name \`${name}\`, an unavailable or environment-bound function in ${where}.`)
+  })
+}
+
 // --- 3. No bare tool counts left in the sources ------------------------------
 
 const SWEEP_DIRS = ['src', '.vitepress']
