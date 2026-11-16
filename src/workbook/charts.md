@@ -45,7 +45,7 @@ Within a chart, a plot group is addressed by its index in `plots`, a series by i
 | `grouping` | `Clustered`, `Stacked`, `PercentStacked` or `Standard`; applies to bar, line and area. |
 | `direction` | `Columns`, `Rows` or `Auto`, which follows Excel. |
 | `headerRow`, `headerColumn` | Omitted follows Excel's header detection. |
-| `title` | Omitted gives Excel's automatic title; an empty string gives no title. |
+| `title` | Omitted gives Excel's automatic title and `null` gives no title; empty text is rejected with `StatusCode.InvalidArgument`. |
 | `legend` | A `ChartLegendPosition`. The default is `Bottom`; `null` (Python `None`) omits the legend. |
 | `name`, `description`, `hidden`, `anchor` | The `DrawingPlacementInput` keys, as for `addPicture`, at the top level of the options: object name and alternative text, visibility, and placement. An omitted `anchor.kind` is a two-cell anchor, and a zero `widthEmu` or `heightEmu` means Excel's default frame. |
 
@@ -76,7 +76,7 @@ In a patch, an `undefined` field means keep and `null` clears a field that has a
 
 `setTitle` accepts text, `null`, or `{ kind, text?, formula? }` (`ChartTitle` in Python). Use `ChartTitleKind.Auto` to return the chart to Excel's automatic title. The `title` patch on `updateAxis` accepts the same title object. Marker symbols include `x`, `star`, `plus`, `dot` and `dash`; `picture` markers can be read but cannot be set with a marker patch.
 
-An empty string for a series' `name`, `categories` or `x` removes that reference; an empty `values`, `y` or `size` is rejected.
+`null` for a series' `name`, `categories` or `x` removes that reference. An empty string is rejected with `StatusCode.InvalidArgument` for every series reference.
 
 ## Saving and structural edits
 

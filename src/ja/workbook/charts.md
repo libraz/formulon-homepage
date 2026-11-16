@@ -45,7 +45,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | `grouping` | `Clustered`、`Stacked`、`PercentStacked`、`Standard`。棒、折れ線、面に適用されます。 |
 | `direction` | `Columns`、`Rows`、`Auto`（Excel に従う）。 |
 | `headerRow`、`headerColumn` | 省略すると Excel の見出し判定に従います。 |
-| `title` | 省略すると Excel の自動タイトルになります。空文字列ならタイトルなしです。 |
+| `title` | 省略すると Excel の自動タイトル、`null` ならタイトルなしです。空の文字列は `StatusCode.InvalidArgument` で拒否されます。 |
 | `legend` | `ChartLegendPosition`。既定は `Bottom` で、`null`（Python は `None`）なら凡例を付けません。 |
 | `name`、`description`、`hidden`、`anchor` | `addPicture` と同じ `DrawingPlacementInput` のキーで、オプションの最上位に指定します。オブジェクト名と代替テキスト、表示状態、配置です。`anchor.kind` を省略すると 2 セルアンカーで、`widthEmu` または `heightEmu` が 0 なら Excel の既定サイズになります。 |
 
@@ -76,7 +76,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 
 `setTitle` は文字列、`null`、`{ kind, text?, formula? }`（Python は `ChartTitle`）を受け取ります。`ChartTitleKind.Auto` を指定すると Excel の自動タイトルに戻ります。`updateAxis` の `title` パッチにも同じタイトルオブジェクトを指定できます。マーカー記号には `x`、`star`、`plus`、`dot`、`dash` があります。`picture` マーカーは読み取れますが、マーカーパッチから設定できません。
 
-系列の `name`、`categories`、`x` に空文字列を渡すとその参照を削除します。`values`、`y`、`size` に空文字列を渡すと拒否されます。
+系列の `name`、`categories`、`x` に `null` を渡すと、その参照を削除します。空の文字列は、どの系列の参照でも `StatusCode.InvalidArgument` で拒否されます。
 
 ## 保存と構造の変更
 
