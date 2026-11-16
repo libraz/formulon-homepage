@@ -279,6 +279,8 @@ UI のどこからも読まれないキーは削除されました。そのキ�
 | `formatDialog`、`backstage`、`goToDialog` | `formatDialog.validationListSource`、`backstage.statusValue`、`goToDialog.selectionTooLarge` |
 | `mac` | `mac.data.consolidate.sourcesHint`、`mac.data.subtotal.unsupportedOption`、`mac.sparkline.outOfBounds`、`mac.slicer.table`、`mac.slicer.chooseTableAndColumn`、`mac.contextMenu.editPhonetic` |
 
+`buildRibbonModel` と `buildRibbonSearchIndex` は、最初の引数に言語を受け取り、`Strings` オブジェクトは受け取りません。言語を渡し、辞書はオプションで渡します（`buildRibbonModel('ja', { strings })`）。
+
 ### コマンド ID {#command-ids}
 
 `CommandId` は、`commands.execute` と `commands.can` が受け取る ID の型です。次の ID は削除されました。

@@ -185,7 +185,7 @@ const tab = ref<RibbonTab>('home')
 
 `ribbonTabs` を省略すると、既定のプラットフォームでは `EXCEL365_STANDARD_RIBBON_TABS`、Mac のプラットフォームでは `EXCEL365_MAC_RIBBON_TABS` を表示します。React と Vue のコンポーネントも同じ既定値です。描画、自動化、Acrobat のタブを出すには `RIBBON_TABS` または `[...EXCEL365_STANDARD_RIBBON_TABS, ...OPTIONAL_RIBBON_TABS]` を明示し、必要な処理をホストで接続した場合にだけ追加してください。`ribbonTabs` を明示すると Mac のタブ構成も置き換わります。タブは配列の順に表示され、キーボード操作では非表示または無効のタブを飛ばします。
 
-`buildRibbonModel(lang, { tabs, profile, contextualTabs })` は、リボンが描画するのと同じモデルを返します。タブは `id` と `label`、グループは `title`、コマンドは `id`、`label`、`title` と省略可能な `disabledReason` を持ちます。`profile` は `RibbonProfile` で、`default` か `excel365Mac` です。`contextualTabs` には `CHART_CONTEXTUAL_RIBBON_TABS` などのコンテキストタブの一覧を渡し（[コンテキストタブ](#contextual-tabs) を参照）、モデルの末尾に追加します。ホスト側のコマンドパレットを作る場合や、`execute()` に渡すコマンド ID を調べる場合に使います。
+`buildRibbonModel(lang, { tabs, profile, contextualTabs, strings })` は、リボンが描画するのと同じモデルを返します。タブは `id` と `label`、グループは `title`、コマンドは `id`、`label`、`title` と省略可能な `disabledReason` を持ちます。`profile` は `RibbonProfile` で、`default` か `excel365Mac` です。`contextualTabs` には `CHART_CONTEXTUAL_RIBBON_TABS` などのコンテキストタブの一覧を渡し（[コンテキストタブ](#contextual-tabs) を参照）、モデルの末尾に追加します。`strings` は、その言語に同梱された辞書のラベルを、カスタマイズした辞書などに置き換えます。レイアウトとフォントの一覧は、引き続き `lang` で決まります。ホスト側のコマンドパレットを作る場合や、`execute()` に渡すコマンド ID を調べる場合に使います。
 
 ```ts
 import { buildRibbonModel, type RibbonProfile } from '@libraz/formulon-cell/toolbar'

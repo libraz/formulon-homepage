@@ -279,6 +279,8 @@ Keys that no part of the UI reads were removed. A locale pack or a `strings` ove
 | `formatDialog`, `backstage`, `goToDialog` | `formatDialog.validationListSource`, `backstage.statusValue`, `goToDialog.selectionTooLarge` |
 | `mac` | `mac.data.consolidate.sourcesHint`, `mac.data.subtotal.unsupportedOption`, `mac.sparkline.outOfBounds`, `mac.slicer.table`, `mac.slicer.chooseTableAndColumn`, `mac.contextMenu.editPhonetic` |
 
+`buildRibbonModel` and `buildRibbonSearchIndex` take the locale as their first argument and no longer accept a `Strings` object there. Pass the locale and the dictionary as an option: `buildRibbonModel('ja', { strings })`.
+
 ### Command IDs {#command-ids}
 
 `CommandId` is the type of the IDs `commands.execute` and `commands.can` take. These IDs are gone:
