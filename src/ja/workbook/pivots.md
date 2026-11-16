@@ -521,7 +521,7 @@ with Workbook.create_default() as wb:
 
 ## 既存のピボットを設定する
 
-構造を変える設定ごとに、`Pivot` ハンドルの個別のメソッドがあります。フィールドやアイテムのプロパティは、パッチを取る `updateField` と `updateFieldItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去の形があるキー（フィールドの `customName`、`numberFormat`、`sortByField`、アイテムの `caption`）を消去します。パッチ全体を先に検査してから原子的に適用するため、拒否されたキーがあれば何も変わらず、空のパッチも何も変えません。アイテムは `addFieldItem` が返したインデックスで、フィールドはキャッシュ内の位置で指定します。フィールドの引数にはキャッシュフィールドのソース名（`'Region'`。[名前と同じ規則](/ja/workbook/operations#names-merges-hyperlinks-and-outlines)で解決します）も使え、`addDataField` とフィルターの `fieldIndex` も同様です。表に別名がない限り、Python では snake_case の名前を使います。
+構造を変える設定ごとに、`Pivot` ハンドルの個別のメソッドがあります。フィールドやアイテムのプロパティは、パッチを取る `updateField` と `updateFieldItem` の 1 回の呼び出しで変更します。省略したキーは値を保ち、`null` は消去の形があるキー（フィールドの `customName`、`numberFormat`、`sortByField`、アイテムの `caption`）を消去します。アイテムの `caption` に `''` を渡すと、Excel が保存するのと同じく空のラベルになり、`null` は名前の変更を取り消します。フィールドの `customName` と `numberFormat` では、`''` は `null` と同じ意味です。パッチ全体を先に検査してから原子的に適用するため、拒否されたキーがあれば何も変わらず、空のパッチも何も変えません。アイテムは `addFieldItem` が返したインデックスで、フィールドはキャッシュ内の位置で指定します。フィールドの引数にはキャッシュフィールドのソース名（`'Region'`。[名前と同じ規則](/ja/workbook/operations#names-merges-hyperlinks-and-outlines)で解決します）も使え、`addDataField` とフィルターの `fieldIndex` も同様です。表に別名がない限り、Python では snake_case の名前を使います。
 
 | 作業 | JavaScript（`pivot`） |
 | --- | --- |
@@ -562,7 +562,7 @@ with Workbook.create_default() as wb:
 
 `pivot.updateStyleOptions(patch)` / `update_style_options()` は、テーブルスタイル名（`styleName`。`null` は名前のないスタイル要素を書き込みます）と、行見出し・列見出し・縞模様（行）・縞模様（列）・最後の列の各トグルを設定します。省略したキーは値を保ち、トグルに `null` を渡すと `TypeError` です。新しいピボットは、ワークブックのテーブルスタイル既定値の `pivotStyleName`（未設定なら `PivotStyleLight16`）で、行見出し・列見出し・最後の列をオンにして始まります。定義にスタイル要素がない場合、`getStyleOptions()` は `null`（Python は `None`）を返します。
 
-名前を指定せずに追加または置換したデータフィールドには、プロファイルのピボット用語から名前が付きます。英語のプロファイルでは `Sum of Sales`、`ja_JP` では `合計 / Sales` です。
+名前を指定せずに追加または置換したデータフィールドには、プロファイルのピボット用語から名前が付きます。英語のプロファイルでは `Sum of Sales`、`ja_JP` では `合計 / Sales` です。名前に `''` を渡すと、Excel が保存するのと同じく空の見出しとして保持します。
 
 `pivot.updateField(fieldIndex, { sortOrder, sortByField })`（Python は `update_field(field_index, sort_order=..., sort_by_field=...)`、C は `fm_sheet_update_pivot_field`）は `PivotSortOrder` を受け取ります。`Manual`（`0`。Excel の既定）、`Ascending`（`1`）、`Descending`（`2`）のいずれかで、Python では `PivotSortOrder.MANUAL` / `ASCENDING` / `DESCENDING`、C では `FM_PIVOT_SORT_ORDER_MANUAL` / `_ASCENDING` / `_DESCENDING` です。それ以外の値は拒否されます。`Manual` はフィールドのアイテムを `addFieldItem()` で追加した順に保ち、`sortByField` は受け付けません。軸に置いたフィールドはすでにアイテムを並べているので、独自の順序にするには `clearFieldItems(field)` を呼んでから、望む順に追加し直します。`Ascending` や `Descending` を指定した場合は、追加し直したアイテムも並べ替えられます。`Manual` と `sortByField` の組み合わせは `StatusCode.InvalidArgument` で、保存時は `sortType="manual"` になります。それ以外の順序では、`sortByField` が `null` か空ならラベルで並べ替えます。ピボットテーブルの値フィールドを指定した `sortByField` は、そのフィールドの合計でアイテムを並べ替えます。この順序は `.xlsx` と `.xlsb` から読み込まれ、更新後も保たれ、どちらの形式にも Excel と同じ形で保存されます。昇順、降順の並べ替えは、ラベルによるものも値フィールドによるものも、Windows と Mac のどちらのプロファイルでも `.xlsb` に書き出します。ピボットテーブルのどの値フィールドにも一致しない `sortByField` は `StatusCode.NotFound` で失敗します。`showDetail` はフィールドのすべてのアイテムを展開または折りたたみます。読み取りでは、すべてのアイテムと既定のマーカーが展開されているときだけ `true` です。`updateField` や `updateFieldItem` で折りたたんだアイテムは、自身の行とその集計を残し、その下にある内側のフィールドの行を表示しないので、レポートはその分だけ行が減ります。ファイルから読み込んだピボットテーブルでも、API で作成または更新したピボットテーブルでも同じで、折りたたみは `.xlsx` と `.xlsb` に保存されます。ラベルで追加したアイテムはキャッシュの共有アイテムのうち同じラベルのものに結び付くため、保存される `<item x>` はキャッシュと一致します。
 

@@ -52,7 +52,7 @@ with Workbook.create_default() as wb:
 
 テーブルやピボットテーブルがスタイル名を受け取るところで、名前を検査します。`addTable`、`table.updateStyleOptions`、`pivot.updateStyleOptions`、`updateTableStyleDefaults` は、`table` / `pivot` フラグがその種類を除いているユーザー定義スタイルと、組み込みのスライサースタイルを `StatusCode.InvalidArgument` で拒否します。スタイル名を指定しない `addTable` と `addPivot` は、ワークブックの既定のスタイルがその種類を除いている場合に `StatusCode.PreconditionFailed` で失敗します。`setTableStyle` でスタイルを置き換えた結果、そのスタイルを使っているものの種類がフラグで除かれる場合は、`StatusCode.PreconditionFailed` で失敗し、何も変わりません。
 
-ワークシート単位の AutoFilter XML は、完全な `<autoFilter>` 要素を不透明な値として扱えます。`ws.ooxml.getAutoFilterXml()` / `ws.ooxml.setAutoFilterXml()`（Python は `ws.ooxml.get_auto_filter_xml()` / `set_auto_filter_xml()`）で読み書きします。フィルター条件、並べ替え状態、拡張ペイロードはそのまま保持されます。空の値を渡すと AutoFilter を削除し、空でない値は完全な `<autoFilter>` 要素である必要があります。
+ワークシート単位の AutoFilter XML は、完全な `<autoFilter>` 要素を不透明な値として扱えます。`ws.ooxml.getAutoFilterXml()` / `ws.ooxml.setAutoFilterXml()`（Python は `ws.ooxml.get_auto_filter_xml()` / `set_auto_filter_xml()`）で読み書きします。フィルター条件、並べ替え状態、拡張ペイロードはそのまま保持されます。`null`（Python は `None`）を渡すと AutoFilter を削除し、空の文字列は `StatusCode.InvalidArgument` で拒否します。置き換える値は完全な `<autoFilter>` 要素である必要があります。
 
 WASM・Native Node・Python は、シートとテーブルの型付き AutoFilter も公開します。条件を設定するだけでは行の表示状態は変わりません。評価して結果を確認するか、適用して行を表示・非表示にします。設定・適用・条件の解除・フィルターの削除の違いは [フィルターと入力規則](/ja/workbook/filters-validation) を参照してください。
 
