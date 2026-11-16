@@ -85,7 +85,7 @@ Python の例外はすべて `FormulonError` のサブクラスで、`code` に�
 
 ## バインディング引数の検証
 
-WASM と Native Node の JavaScript バインディングは、どちらもエンジン呼び出しの前にすべての位置引数を同じ規則で検査します。必須引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError`、有限でない値・小数・範囲外の整数は `RangeError` になります。負の位置または末尾を超えた位置は `StatusCode.IndexOutOfRange`（シートのインデックスは `StatusCode.SheetIndexOutOfRange`）の `FormulonError`、負の座標や数量（行、列、個数、長さ）は `StatusCode.InvalidArgument` の `FormulonError` になります。どちらのパッケージも、欠落した引数を `0`、`""`、`false`、空オブジェクトで補いません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。位置引数の 64 bit カーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。孤立した UTF-16 サロゲートを含む文字列フィールドは、その位置に U+FFFD を格納します。
+WASM と Native Node の JavaScript バインディングは、どちらもエンジン呼び出しの前にすべての位置引数を同じ規則で検査します。必須引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブ、配列、`null` は `TypeError`（ただしオプション引数の `null` はオプションなしとして扱います）、有限でない値・小数・範囲外の整数は `RangeError` になります。負の位置または末尾を超えた位置は `StatusCode.IndexOutOfRange`（シートのインデックスは `StatusCode.SheetIndexOutOfRange`）の `FormulonError`、負の座標や数量（行、列、個数、長さ）は `StatusCode.InvalidArgument` の `FormulonError` になります。どちらのパッケージも、欠落した引数を `0`、`""`、`false`、空オブジェクトで補いません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。位置引数の 64 bit カーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。孤立した UTF-16 サロゲートを含む文字列は、引数でもフィールドでも `StatusCode.BindingUtf8EncodingError` で拒否され、何も変更しません。
 
 `setIterativeProgress` に渡すような、関数でないコールバックは `TypeError` になります。型は正しくてもエンジンが拒否する引数（たとえば 7 を超えるアウトラインレベル）は、どちらの JavaScript パッケージでも `StatusCode.InvalidArgument`（2）の `FormulonError` を送出します。Python も整数に同じ規則を適用します。整数が必要な所に `float` や `bool` を渡すと `TypeError`、負の位置は `IndexOutOfRangeError`、負の座標や数量は `InvalidArgumentError`、引数の幅を超える整数は `ValueError` です。`Value` はペイロードが種類に合わないとき `ValueError` または `TypeError` を送出します。
 
