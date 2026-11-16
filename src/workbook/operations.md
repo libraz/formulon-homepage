@@ -600,6 +600,7 @@ The normal edit path and the ad-hoc path answer different questions. The first c
 
 - [Recalculation](/workbook/recalculation) — when edits become visible values.
 - [Comments and images](/workbook/comments-images) — threaded comments, persons, drawing objects, and picture anchors.
+- [Shapes, slicers and sparklines](/workbook/shapes-sparklines) — shapes, text boxes, connectors, table slicers, and sparkline groups.
 - [Surface matrix](/api/surfaces) — what each binding exposes.
 - [`Table` handle](/api/wasm#table-handle) ([Python](/api/python#table-handle)) — `insertRows`, `insertColumns` and the other table members.
 - [Compatibility / Errors](/compatibility/errors) — what edits to expect on malformed input.

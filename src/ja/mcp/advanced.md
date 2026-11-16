@@ -116,7 +116,7 @@ InvalidArgument: target Sheet needs the key sheet
 呼び出せるメソッドは手書きのリストではありません。サーバーはインストール済み `@libraz/formulon` パッケージの TypeScript 宣言を解析し、`Workbook` インターフェースから出発します。到達できる種類が返すインターフェースは、すべてハンドルの種類になります。返し方は、インターフェース名に対応する引数 1 つのアクセサー（`sheet(key)` は `Sheet` を返します）か、その型のプロパティ（`ooxml`）です。途中のアクセサーが受け取るキーが、その対象のキーになります。エンジンモジュール自体の関数は `Formulon` 種類にまとまります。メソッドは、次のどちらかに当てはまると除外され、それ以外はカタログに入ります。
 
 - **他のツールが受け持つもの。** `dispose` と `save` で始まるメソッドは除外します。閉じる操作と保存はセッション管理を通すからです。`formulon_close_workbook` と、`outputPath` を明示した `formulon_save_session` を使ってください。
-- **JSON で表せないもの。** 生のバイト列（`Uint8Array`、`BytesInput`）、コールバック、`Map`、イテレーターをシグネチャに含むメソッドは除外します。`applyTheme`、`saveTheme`、`setIterativeProgress`、`Sheet.addPicture`、`Sheet.restoreDrawing`、`Sheet.iterRows`、`Picture.snapshot`、`Chart.snapshot`、`SheetOoxml.snapshotRangeXfs`・`restoreRangeXfs`・`remapRangeXfs`、`Formulon.getImageInfo`・`setLogSink` が該当します。画像ファイルの挿入や画像バイトの取得には、[画像操作](/ja/mcp/layout-preview#images)の `formulon_image_operation` を使います。
+- **JSON で表せないもの。** 生のバイト列（`Uint8Array`、`BytesInput`）、コールバック、`Map`、イテレーターをシグネチャに含むメソッドは除外します。`applyTheme`、`saveTheme`、`setIterativeProgress`、`Sheet.addPicture`、`Sheet.restoreDrawing`、`Sheet.iterRows`、`Picture.snapshot`、`Chart.snapshot`、`SheetOoxml.snapshotRangeXfs`・`restoreRangeXfs`・`remapRangeXfs`、`Formulon.getImageInfo`・`setLogSink` が該当します。画像ファイルの挿入や画像バイトの取得には、[画像操作](/ja/mcp/drawings#images)の `formulon_image_operation` を使います。
 
 カタログには次の種類があります。
 

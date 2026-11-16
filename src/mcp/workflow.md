@@ -177,7 +177,7 @@ Five tools edit per-sheet objects. Each takes `sessionId`, an optional `sheet` (
 
 Called as `formulon_merge_operation` on a sheet with one merge, this fails with `IndexOutOfRange: merge index out of range (index=9 count=1)`; see [Responses and errors](#responses-and-errors). Rule types, styles, evaluation, and worked examples for validation and conditional formatting are in [Conditional formats and data validation](/mcp/conditional-formats-validation). The exact field lists are in the [tool reference](/mcp/tools#rich-workbook-objects).
 
-Three more tools cover drawing shapes, sparklines, and What-If data tables. They take A1 cell references on the selected sheet rather than zero-based numbers, and return the object they changed. Shapes are shown in [Layout and previews](/mcp/layout-preview#shapes). A sparkline group plots one data range into one cell per sparkline, and a data table fills a result range by substituting values into input cells:
+Three more tools cover drawing shapes, sparklines, and What-If data tables. They take A1 cell references on the selected sheet rather than zero-based numbers, and return the object they changed. Shapes are shown in [Pictures, shapes and themes](/mcp/drawings#shapes). A sparkline group plots one data range into one cell per sparkline, and a data table fills a result range by substituting values into input cells:
 
 #### `formulon_sparkline_operation`
 

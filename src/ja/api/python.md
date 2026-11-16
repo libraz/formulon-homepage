@@ -1,4 +1,5 @@
 ---
+outline: [2, 3]
 description: formulon Python パッケージのリファレンスです。Workbook と Sheet、Value、FormulonError、列挙型、各メソッドを説明します。
 ---
 
@@ -712,4 +713,5 @@ for blob in (saved, b""):
 - [表示とレイアウト](/ja/workbook/presentation) ─ 表示文字列、テーマ、スタイル、寸法、ページ分割
 - [フィルターと入力規則](/ja/workbook/filters-validation) ─ AutoFilter と候補値の検証
 - [コメントと画像](/ja/workbook/comments-images) ─ スレッドコメント、人物、描画オブジェクト、画像
+- [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) ─ 図形、テキストボックス、コネクタ、テーブルスライサー、スパークライングループ
 - [Python バッチ再計算](/ja/scenarios/python-batch) ─ エンドツーエンドのパイプライン

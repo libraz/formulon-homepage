@@ -1,4 +1,5 @@
 ---
+outline: [2, 3]
 description: Formulon の C11 ABI のリファレンスです。ライブラリのビルド、fm_workbook_t ハンドル、ポインタの所有権と有効期間の規則、関数ファミリーを扱います。
 ---
 
@@ -396,6 +397,7 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 - [表示とレイアウト](/ja/workbook/presentation) ─ 表示文字列、テーマ、スタイル、寸法、ページ分割
 - [フィルターと入力規則](/ja/workbook/filters-validation) ─ AutoFilter と候補値の検証
 - [コメントと画像](/ja/workbook/comments-images) ─ スレッドコメント、人物、描画オブジェクト、画像
+- [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) ─ 図形、テキストボックス、コネクタ、テーブルスライサー、スパークライングループ
 - [再計算](/ja/workbook/recalculation) ─ 変更されたセル、反復計算、時計に依存する関数
 - [ファイル形式](/ja/workbook/file-formats) ─ XLSX / XLSB の選択と保持境界
 - [ソースからビルド](/ja/development/build-from-source) ─ ネイティブライブラリとツールのビルド

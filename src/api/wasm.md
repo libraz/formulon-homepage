@@ -1,4 +1,5 @@
 ---
+outline: [2, 3]
 description: 'Reference for the @libraz/formulon WASM module: createFormulon, FormulonError, Value, the Workbook and Sheet handles, and every method, for browser and Node.'
 ---
 
@@ -813,6 +814,7 @@ The diagram below contrasts three paths through the same workbook:
 - [Presentation and geometry](/workbook/presentation) — display text, themes, styles, dimensions, and pagination.
 - [Filters and validation](/workbook/filters-validation) — AutoFilter state and proposed-value checks.
 - [Comments and images](/workbook/comments-images) — threaded comments, persons, drawing objects, and pictures.
+- [Shapes, slicers and sparklines](/workbook/shapes-sparklines) — shapes, text boxes, connectors, table slicers, and sparkline groups.
 - [Dynamic arrays](/workbook/dynamic-arrays) — spill semantics referenced above.
 - [Compatibility / Error model](/compatibility/errors) — what each error code means.
 - [File format support](/compatibility/file-format-support) — what XLSB currently round-trips.

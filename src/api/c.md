@@ -1,4 +1,5 @@
 ---
+outline: [2, 3]
 description: 'Reference for the Formulon C11 ABI: building the library, the fm_workbook_t handle, pointer ownership and lifetime rules, and every function family.'
 ---
 
@@ -396,6 +397,7 @@ Types that several sections use: values, cell addresses and rectangles, and shee
 - [Presentation and geometry](/workbook/presentation) — display text, themes, styles, dimensions, and pagination.
 - [Filters and validation](/workbook/filters-validation) — AutoFilter state and proposed-value checks.
 - [Comments and images](/workbook/comments-images) — threaded comments, persons, drawing objects, and pictures.
+- [Shapes, slicers and sparklines](/workbook/shapes-sparklines) — shapes, text boxes, connectors, table slicers, and sparkline groups.
 - [Recalculation](/workbook/recalculation) — dirty cells, iterative calculation, and clock-dependent functions.
 - [File formats](/workbook/file-formats) — XLSX/XLSB choice and preservation boundaries.
 - [Build from source](/development/build-from-source) — build the native library and tools.

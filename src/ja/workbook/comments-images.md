@@ -1,10 +1,10 @@
 ---
-description: セルのメモ、スレッド形式のコメント、画像、図形、テーブルのスライサー、スパークライングループを、画像データやアンカーも含めて扱う方法です。
+description: セルのメモ、スレッド形式のコメント、画像を、画像データやアンカーも含めて扱う方法です。
 ---
 
 # コメントと画像
 
-ワークブックモデルは、セルノート、スレッド形式の議論、人物、描画オブジェクト（画像、グラフ、図形、テーブルスライサー）を分けて扱います。スパークライングループは描画の隣にあるワークシート拡張リストに入っているため、このページで扱います。描画オブジェクトは `Drawing` ハンドルで、`Picture`、`Chart`、`Shape`、`Slicer` がそのサブクラスです。グラフも以下のメンバーを共有します。グラフの内容は [グラフ](/ja/workbook/charts) を参照してください。API は保存済みメタデータとメディアのバイト列を公開しますが、描画は行いません。
+ワークブックモデルは、セルノート、スレッド形式の議論、人物、描画オブジェクト（画像、グラフ、図形、テーブルスライサー）を分けて扱います。このページではメモ、スレッド形式のコメント、画像を扱い、図形、テーブルスライサー、スパークライングループは [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) で扱います。描画オブジェクトは `Drawing` ハンドルで、`Picture`、`Chart`、`Shape`、`Slicer` がそのサブクラスです。グラフも以下のメンバーを共有します。グラフの内容は [グラフ](/ja/workbook/charts) を参照してください。API は保存済みメタデータとメディアのバイト列を公開しますが、描画は行いません。
 
 ## スレッド形式のコメントと人物
 
@@ -85,64 +85,3 @@ with Workbook.create_default() as wb:
 ### セル内の画像 {#pictures-in-cells}
 
 Excel の「セルに配置」のようにセルに置いた画像は、値ではなくセルの属性です。`ws.getCellPicture(row, col)`（A1 形式のアドレスも可）は `CellPicture` を返します。これは画像の `PictureProperties`（`format`、`widthPx`、`heightPx`、`bytes`）に `altText` を加えたもので、セルに画像がなければ `null` です。ファイルから読み込んだ画像も、数式が返した画像も読み取れます。`ws.setCellPicture(row, col, { bytes, altText? })` で画像を置き、`ws.setCellPicture(row, col, null)` で取り除いてセルを空にします。画像を置くと、ほかの値の書き込みと同じくセルに `#VALUE!` を書きます。そのため配列数式の範囲内のセルでは拒否され、スピルを妨げることがあり、依存する数式は再計算待ちになります。PNG と JPEG は渡したとおりに保存し、ワークブックにすでにある画像と同じバイト列は、その画像を共有します。ほかの形式や空のバイト列は `StatusCode.IoImageUnsupported`、32 MiB を超える画像は `StatusCode.SecurityResourceLimit`、空の `altText` は `StatusCode.InvalidArgument`（代替テキストがない場合は `null` を渡します）で失敗し、失敗したときセルは元のままです。Python では `get_cell_picture()` と `set_cell_picture()` で、`CellPictureInput(bytes, alt_text=None)`、読み取った `CellPicture`、`None` のいずれかを渡し、フィールド名は `bytes`、`alt_text`、`format`、`width_px`、`height_px` です。数式の中では、画像のセルはキャッシュされた `#VALUE!` として評価されます。Excel では `=A1` が画像を返し、`TYPE` が 128 を返します（[残っている差分](/ja/compatibility/edge-cases#differences-that-remain)）。
-
-## 描画の図形
-
-`ws.listShapes()` は、シートの描画に含まれる `xdr:sp` の図形とテキストボックス、`xdr:cxnSp` の線とコネクタ、`xdr:grpSp` のグループを、背面から順に、ハンドルとして列挙します。グループの子は列挙されません。`shape.getProperties()` は `ShapeProperties` を返し、`objectId`、`kind`（`DrawingObjectKind`）、`presetGeometry`（プリセット図形。カスタム図形やグループでは `null`）、`text`（段落を `\n` で連結）、`textBox`、`fill`（`ChartFill`）、`line`（`ChartLine`。幅は `widthPt`）、`rotationDeg` を持ちます。`fill` と `line` は、図形に固有の塗りや線がなければ `null` で、図形のスタイルの塗りや線で描かれます。どちらも `color`、`transparencyPct`、明示的な塗りなし・線なしを表す `none` を持ち、`other` はレコードで表現できない塗り（グラデーション、パターン、画像）で `true` になり、読み取り専用です。名前、説明、表示状態、アンカーは、どの種類でも `getDrawingProperties()` で読みます。
-
-`ws.addShape(spec)` は図形を最前面に追加し、その `Shape` ハンドルを返します。描画のないシートには描画が作られ、既存の描画の内容は保持されます。`shape.update(patch)` は `patch` に指定したキーだけを適用し、図形の XML の残りはそのまま保ちます。図形のキー（`presetGeometry`、`text`、`textBox`、`fill`、`line`、`rotationDeg`）と、`update` の共通キー（先に適用されます）を受け取ります。`fill` と `line` はグラフと同じ塗り・線のパッチ（`{ color, transparencyPct, none }`。線は `widthPt` と `dash` も）で、グラフの系列と同じようにマージされます。`ws.removeDrawing(shape)` は図形、コネクタ、グループを子ごと削除します。更新で省略したキーは適用されません。`fill: null` または `line: null` は図形に固有の塗りや線を削除し、ほかのキーは `null` を受け付けません。未知のキーは `TypeError` で、`objectId` と `kind` は無視されるので、`getProperties()` で読んだ値をそのまま渡し直せます。挿入は `DrawingPlacementInput` の共通キー（`name`、`description`、`hidden`、`anchor`）を受け取ります。`anchor` は `kind` で指定しない限り 2 セルで、`to*` の範囲か 0 でないサイズが必要で、絶対位置にはなりません。`presetGeometry` の既定は `rect`、`name` の既定は `Shape <id>` です。線やコネクタのジオメトリを `presetGeometry` に指定するとコネクタになり、テキストは持てず、直線コネクタは幅または高さが 0 でもかまいません。`fill` や `line` を省略するか `null` にすると、図形はスタイルの塗りや線で描かれ、`none: true` で明示的な塗りなし・線なしになります。レコードで表現できない図形は `other` の塗りや空のフィールドで列挙され、保存してもそのまま通過します。図形は画像と同様に行・列の編集に追随します。
-
-::: code-group
-
-```js run [JavaScript]
-import createFormulon from '@libraz/formulon'
-
-const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
-const shape = ws.addShape({
-  anchor: { fromRow: 1, fromCol: 1, toRow: 4, toCol: 4 },
-  presetGeometry: 'roundRect',
-  text: 'Review',
-  fill: { color: '#FFF2CC' },
-})
-shape.update({ text: 'Approved', rotationDeg: 0 })
-const props = shape.getProperties()
-console.log(props.text, props.fill.color.argb.toString(16)) // Approved fffff2cc
-```
-
-```python run [Python]
-from formulon import ChartFill, DrawingAnchorInput, ShapeInput, Workbook
-
-with Workbook.create_default() as wb:
-    ws = wb[0]
-    shape = ws.add_shape(ShapeInput(
-        anchor=DrawingAnchorInput(from_row=1, from_col=1, to_row=4, to_col=4),
-        preset_geometry="roundRect",
-        text="Review",
-        fill=ChartFill(color="#FFF2CC"),
-    ))
-    shape.update(text="Approved", rotation_deg=0)
-    props = shape.get_properties()
-    print(props.text, hex(props.fill.color.argb))  # Approved 0xfffff2cc
-```
-
-:::
-
-図形の色は入力では `'#RRGGBB'` 文字列か `Color`、読み出しでは `Color` です。更新で省略したキーは変更されません。
-
-Python は `add_shape()` に `ShapeInput` を、`shape.update()` にキーワード引数（`preset_geometry`、`fill`、`line`、`anchor` など。既定値は `UNCHANGED` で、`fill=None` は図形に固有の塗りを削除します）を渡し、`list_shapes()` は `Shape` ハンドルのリストを返します。`shape.get_properties()` は `ShapeProperties` を返します。C の呼び出しは `fm_sheet_get_drawing_object_count` と `_at`（全種類の列挙）、`fm_sheet_get_shape`、`fm_sheet_add_shape`（`fm_drawing_anchor_t` を埋め込んだ `fm_shape_spec_t`）、`fm_sheet_update_shape`（`fm_shape_patch_t`）、共通フィールド用の `fm_sheet_update_drawing`、`fm_sheet_remove_drawing` で、読み出しのレコードは `fm_shape_info_t` です。
-
-## テーブルスライサー
-
-`ws.listSlicers()` は、シートが持つテーブルスライサーのハンドルを列挙し、`slicer.getProperties()` は `SlicerProperties` を返します。これは `caption`、スライサーキャッシュ（`cacheName`）、`tableName` と `columnName`、`styleName`（スタイルがなければ `null`）、`columnCount`、`rowHeightPt`（ポイント）、`sortOrder`（`SlicerSortOrder`）、`crossFilter`（`SlicerCrossFilter`）、そしてシートの描画内のフレームの ID である `objectId` を持ちます。名前とアンカーは `getDrawingProperties()` で読みます。スライサーはこの `objectId` で指定し、`ws.slicer(objectId)` がハンドルを返します。選択状態はスライサーではなくテーブルの AutoFilter に保存されます。ピボットキャッシュに接続したスライサーは、保存時にそのまま通過し、列挙されません。
-
-`ws.addSlicer(table, column, spec)` は、テーブル（`Table`、テーブル名、またはワークブック全体で数えたテーブル番号。`wb.listTables()` を参照）の列に対するスライサーを作成し、その `Slicer` ハンドルを返します。`column` は 0 始まりの位置か列名（大文字小文字を区別しません）です。テーブルは別のシートにあってもかまいません。スライサーとキャッシュのパーツ、リレーションシップ、コンテンツタイプ、`Slicer_*` の定義名、描画フレームがまとめて作られます。`spec` には 2 セルの `anchor`（`fromRow`、`fromCol`、`toRow`、`toCol`、または 0 でないサイズ。オフセットは省略でき、既定は 0 です）が必要で、`name` と `caption` の既定は列名、`rowHeightPt` の既定は 19 ポイント、`columnCount` の既定は 1 です。`slicer.update(patch)` はキャプション、`styleName`（`null` で削除）、項目の列数（`columnCount`）、行の高さ（`rowHeightPt`）、並べ替え順、クロスフィルターを変更し、`update` の共通キー（`description`、`hidden`、`anchor`）も受け取りますが、名前は変更できません。パッチの `objectId`、`cacheName`、`tableName`、`columnName` は無視されるので、`getProperties()` のレコードをそのまま渡し直せます。未知のキーは `TypeError` で、`styleName` と `description` 以外のキーの `null` も `TypeError` です。空の `styleName` は `StatusCode.InvalidArgument` です。`ws.removeDrawing(slicer)` はスライサーをフレームごと削除し、それを使うスライサーがなくなればキャッシュも削除します。最後の描画オブジェクトだった場合は、シートの描画も削除します。テーブルやシートの削除、スライサーのフレームの下にある行・列の削除でも、それに結び付いたスライサーが同じように削除されます。読み込んだスライサーは、すべてのパーツとともに再保存で保持され、フレームは行・列の編集に追随します。`.xlsx` から読み込んだテーブルスライサーは `.xlsb` に書き出されず、`deferredFeatureCount` に計上されます。
-
-Python では `list_slicers()`、`add_slicer(table, column, SlicerInput(...))`（`anchor` は必須の `DrawingAnchorInput` です）、`slicer.update()`、`remove_drawing()` を使います。C の呼び出しは `fm_sheet_get_slicer`、`fm_sheet_add_slicer`（`fm_slicer_spec_t`）、`fm_sheet_update_slicer`（`fm_slicer_patch_t`）、`fm_sheet_remove_drawing` で、読み出しのレコードは `fm_slicer_info_t` です。スライサーは `fm_sheet_get_drawing_object_count` と `_at` で列挙します。
-
-## スパークライングループ
-
-`ws.listSparklineGroups()` は、シートのワークシート拡張リストにある `x14:sparklineGroups` を、文書内の順序で列挙します。`SparklineGroup` は、`type`（`SparklineType`: `Line`、`Column`、`Stacked`）、系列・負の値・軸・マーカー・先頭・末尾・最高・最低の各色、対応する `markers`、`high`、`low`、`first`、`last`、`negative` の切り替え、`displayXAxis`、`displayHidden`、軸のスケール（`minAxisType`、`maxAxisType`、`manualMin`、`manualMax`）、日付軸（`dateAxis`、`dateAxisRange`）、`lineWidthPt`（線の太さ。単位はポイント）、`emptyCellsAs`（`BlanksAs` の `Zero`、`Gap`、`Span`。属性がなければ `Zero`）、`sparklines` を持ちます。各 `Sparkline` は、データの `source`（`SheetRect`。保存された範囲のテキストを解析できない場合は `null` で、往復のために保存テキストは保持されます）と、それを表示する `location` セル（`CellAddress`）です。入力では `source` に `SheetRect` かシート修飾付きの A1 形式の範囲（修飾のないものは受け取るシートで解決されます）、`location` に `CellAddress` か A1 形式のセルを渡します。`dateAxisRange` は `SheetRect` で、グループに日付範囲がない場合や保存テキストを解析できない場合は `null` です。入力は `SheetRect`、A1 形式の範囲、`null` を受け取ります。`addSparklineGroup` と `updateSparklineGroup` は、1 つの参照または定義名でない `source` や `dateAxisRange`（和集合、構造化参照、式、シート修飾付きの `#REF!`）を、Excel がそのようなブックを拒否するのと同じく `StatusCode.InvalidArgument` で拒否します。3-D 参照とブックをまたぐ範囲は受け付け、`#REF!` は参照元のないスパークラインとして保存します。`kind` が `ColorKind.None` の色は未設定で、境界値が設定されていない `manualMin` / `manualMax` は `null` です。
-
-`ws.addSparklineGroup(spec)` はグループを末尾に追加してその ID（`SparklineGroupId`）を返します。`spec.sparklines` には 1 つ以上のスパークラインが必要で、省略した他のフィールドは新規の折れ線グループの既定値になります。`ws.updateSparklineGroup(group, patch)` は部分更新です（`group` は ID か位置）。省略したキーは値が保たれ、`null` で消去できるのは `manualMin`、`manualMax`、`dateAxisRange` と 8 つの色だけで（ほかのキーは `TypeError`）、`listSparklineGroups()` のレコードをそのまま渡し直せます。モデル化された属性、色、日付範囲を書き換え、グループのスパークラインと、モデル化されていない属性や子要素（`uid`、未知の拡張）を保持します。`rightToLeft` は最初の点を右端に描く設定で、`.xlsx` と `.xlsb` で読み書きします。`spec.sparklines` を指定するとグループのスパークラインを置き換えます（空にはできず、省略すると保持されます）。`ws.removeSparklineGroup(group)` はグループを削除します。グループの `id` は不透明で、ワークブックを開いている間は、追加や削除、行の移動があっても有効で、読み込みのたびに振り直されます。数値は位置で、グループを追加・削除すると後ろの番号がずれます。未知の ID は `StatusCode.NotFound` を投げます。Python では `list_sparkline_groups()`、`add_sparkline_group()`、`update_sparkline_group()`（キーワード専用で既定値は `UNCHANGED`）、`remove_sparkline_group()` を使います。C の呼び出しは `fm_sheet_get_sparkline_group_count`、`fm_sheet_get_sparkline_group_at`、`fm_sheet_get_sparkline_group`（ID で取得）、`fm_sheet_get_sparkline_at`、`fm_sheet_add_sparkline_group`、`fm_sheet_update_sparkline_group`（`items` 引数がスパークラインを置き換え、`NULL` なら保持します）、`fm_sheet_remove_sparkline_group` です。スパークラインの `source` とグループの `dateAxisRange` は、Excel と同じく 1 つの参照か定義済みの名前です。3-D の範囲、別のブックの範囲、`#REF!` は受け付け、和集合、構造化参照、式は `StatusCode.InvalidArgument` で失敗します。`null`、空の文字列、`#REF!` はデータ範囲のないスパークラインとして保存します。スパークライングループは `.xlsb` にも書き出されます。`.xlsx` から読んだグループで、データ範囲が `.xlsb` に保存できない形のものがあると、保存は `StatusCode.IoFeatureNotWritable` で失敗します。

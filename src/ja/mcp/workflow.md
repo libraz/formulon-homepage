@@ -177,7 +177,7 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 
 結合が 1 つだけのシートで `formulon_merge_operation` にこれを渡すと、`IndexOutOfRange: merge index out of range (index=9 count=1)` で失敗します。[応答とエラー](#responses-and-errors)も参照してください。入力規則と条件付き書式のルールの種類、スタイル、評価、作業例は[条件付き書式と入力規則](/ja/mcp/conditional-formats-validation)にまとめています。フィールドの一覧は[ツールリファレンス](/ja/mcp/tools#rich-workbook-objects)を参照してください。
 
-図形、スパークライン、What-If データテーブルには、さらに 3 つのツールがあります。これらは 0 始まりの番号ではなく、選択したシート上の A1 セル参照を使い、変更したオブジェクトを返します。図形は[レイアウトとプレビュー](/ja/mcp/layout-preview#shapes)で扱います。スパークライングループは、スパークラインごとに 1 つのデータ範囲を 1 つのセルへ描画します。データテーブルは、入力セルへ値を代入して結果範囲を埋めます。
+図形、スパークライン、What-If データテーブルには、さらに 3 つのツールがあります。これらは 0 始まりの番号ではなく、選択したシート上の A1 セル参照を使い、変更したオブジェクトを返します。図形は[画像・図形・テーマ](/ja/mcp/drawings#shapes)で扱います。スパークライングループは、スパークラインごとに 1 つのデータ範囲を 1 つのセルへ描画します。データテーブルは、入力セルへ値を代入して結果範囲を埋めます。
 
 #### `formulon_sparkline_operation`
 

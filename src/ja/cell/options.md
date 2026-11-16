@@ -1,4 +1,5 @@
 ---
+outline: [2, 3]
 title: formulon-cell のオプション
 description: 表示 UI、編集セル、ナビゲーション範囲、メニュー、オーバーレイの配置を設定します。
 ---

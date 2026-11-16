@@ -1,4 +1,5 @@
 ---
+outline: [2, 3]
 description: 'Reference for the formulon Python package: the Workbook and Sheet classes, Value and ValueKind, FormulonError, enums, and every method, running on wasmtime.'
 ---
 
@@ -712,4 +713,5 @@ for blob in (saved, b""):
 - [Presentation and geometry](/workbook/presentation) — display text, themes, styles, dimensions, and pagination.
 - [Filters and validation](/workbook/filters-validation) — AutoFilter state and proposed-value checks.
 - [Comments and images](/workbook/comments-images) — threaded comments, persons, drawing objects, and pictures.
+- [Shapes, slicers and sparklines](/workbook/shapes-sparklines) — shapes, text boxes, connectors, table slicers, and sparkline groups.
 - [Python batch recalculation](/scenarios/python-batch) — end-to-end pipeline.

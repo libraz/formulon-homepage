@@ -601,6 +601,7 @@ WASM / Native Node の `formulon.listFunctionNames()`、Python の `formulon.lis
 
 - [再計算](/ja/workbook/recalculation) ─ 編集がいつ値に反映されるか
 - [コメントと画像](/ja/workbook/comments-images) ─ スレッドコメント、ユーザー、描画オブジェクト、画像のアンカー
+- [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) ─ 図形、テキストボックス、コネクタ、テーブルスライサー、スパークライングループ
 - [API 一覧](/ja/api/surfaces) ─ 各バインディングが公開する範囲の比較
 - [`Table` ハンドル](/ja/api/wasm#table-handle)（[Python](/ja/api/python#table-handle)） ─ `insertRows`、`insertColumns` などテーブルのメンバー
 - [互換性 / エラー](/ja/compatibility/errors) ─ 不正入力時の挙動

@@ -1,4 +1,5 @@
 ---
+outline: [2, 3]
 description: Excel なしで動かせるか、対応する関数・ロケール・.xlsx の範囲、実行環境の選び方、データの扱い、MCP、ライセンスをまとめた FAQ です。
 ---
 
@@ -249,7 +250,7 @@ Excel は Microsoft の製品および商標です。Formulon は独立した Ap
 
 ### `formulon-mcp` とは？
 
-`@libraz/formulon-mcp` は、Formulon のワークブック操作 API を stdio MCP サーバーとして公開するパッケージです。AI エージェントが `.xlsx` または `.xlsb` を開き、構造を調べ、セルやシートを編集し、文書を組み立てて装飾し、印刷設定を扱い、再計算して保存するための {{ MCP_TOOL_COUNT }} 個のツールを提供します。[画像操作](/ja/mcp/layout-preview#images)では画像を取得・挿入・削除でき、プレビューは対応する画像を描画して描画オブジェクトとページのメタデータを返します。Node.js 22 以上が必要です。
+`@libraz/formulon-mcp` は、Formulon のワークブック操作 API を stdio MCP サーバーとして公開するパッケージです。AI エージェントが `.xlsx` または `.xlsb` を開き、構造を調べ、セルやシートを編集し、文書を組み立てて装飾し、印刷設定を扱い、再計算して保存するための {{ MCP_TOOL_COUNT }} 個のツールを提供します。[画像操作](/ja/mcp/drawings#images)では画像を取得・挿入・削除でき、プレビューは対応する画像を描画して描画オブジェクトとページのメタデータを返します。Node.js 22 以上が必要です。
 
 ```sh
 npx -y @libraz/formulon-mcp

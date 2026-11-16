@@ -29,6 +29,7 @@ description: Formulon のワークブックエンジンの概要です。.xlsx�
 - [フィルターと入力規則](/ja/workbook/filters-validation) ─ 表示行の判定と入力候補の検証
 - [条件付き書式](/ja/workbook/conditional-formats) ─ ルール、差分書式、描画のための評価
 - [コメントと画像](/ja/workbook/comments-images) ─ スレッドでの会話と画像の配置
+- [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) ─ 図形、テキストボックス、コネクタ、テーブルスライサー、スパークライングループ
 - [グラフ](/ja/workbook/charts) ─ グラフの読み取り・作成・編集と、セル値に対する系列の解決
 - [ファイル形式](/ja/workbook/file-formats) ─ OOXML、XLSB、保持境界
 - [ピボットテーブル](/ja/workbook/pivots) ─ キャッシュに基づく集計の作成と確認

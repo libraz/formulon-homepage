@@ -1,4 +1,5 @@
 ---
+outline: [2, 3]
 title: formulon-cell options
 description: Choose the visible UI, editable cells, navigation bounds, menus, and overlay root.
 ---

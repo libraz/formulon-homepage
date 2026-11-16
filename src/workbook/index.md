@@ -29,6 +29,7 @@ If the distinction between a formula and its cached value is new, start with [Ba
 - [Filters and validation](/workbook/filters-validation) — visible rows and proposed-value checks.
 - [Conditional formats](/workbook/conditional-formats) — rules, differential formats, and evaluation for rendering.
 - [Comments and images](/workbook/comments-images) — threaded discussions and anchored pictures.
+- [Shapes, slicers and sparklines](/workbook/shapes-sparklines) — shapes, text boxes, connectors, table slicers, and sparkline groups.
 - [Charts](/workbook/charts) — read, create, and edit charts, and resolve their series against cell values.
 - [File formats](/workbook/file-formats) — OOXML, XLSB, and preservation boundaries.
 - [PivotTables](/workbook/pivots) — build and inspect cache-backed summaries.

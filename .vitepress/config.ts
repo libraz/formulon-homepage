@@ -277,6 +277,7 @@ const workbookSidebar = [
       { text: 'Filters and validation', link: '/workbook/filters-validation' },
       { text: 'Conditional formats', link: '/workbook/conditional-formats' },
       { text: 'Comments and images', link: '/workbook/comments-images' },
+      { text: 'Shapes, slicers and sparklines', link: '/workbook/shapes-sparklines' },
       { text: 'Charts', link: '/workbook/charts' },
       { text: 'PivotTables', link: '/workbook/pivots' }
     ]
@@ -345,6 +346,7 @@ const mcpSidebar = [
     items: [
       { text: 'Author documents', link: '/mcp/authoring' },
       { text: 'Layout and previews', link: '/mcp/layout-preview' },
+      { text: 'Pictures, shapes and themes', link: '/mcp/drawings' },
       { text: 'Formula audit', link: '/mcp/formula-audit' },
       { text: 'Tables and pivots', link: '/mcp/tables-pivots' },
       { text: 'Conditional formats and validation', link: '/mcp/conditional-formats-validation' }
@@ -533,6 +535,7 @@ const jaWorkbookSidebar = [
       { text: 'フィルターと入力規則', link: '/ja/workbook/filters-validation' },
       { text: '条件付き書式', link: '/ja/workbook/conditional-formats' },
       { text: 'コメントと画像', link: '/ja/workbook/comments-images' },
+      { text: '図形・スライサー・スパークライン', link: '/ja/workbook/shapes-sparklines' },
       { text: 'グラフ', link: '/ja/workbook/charts' },
       { text: 'ピボットテーブル', link: '/ja/workbook/pivots' }
     ]
@@ -601,6 +604,7 @@ const jaMcpSidebar = [
     items: [
       { text: '帳票の作成', link: '/ja/mcp/authoring' },
       { text: 'レイアウトとプレビュー', link: '/ja/mcp/layout-preview' },
+      { text: '画像・図形・テーマ', link: '/ja/mcp/drawings' },
       { text: '数式の監査', link: '/ja/mcp/formula-audit' },
       { text: 'テーブルとピボット', link: '/ja/mcp/tables-pivots' },
       { text: '条件付き書式と入力規則', link: '/ja/mcp/conditional-formats-validation' }

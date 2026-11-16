@@ -1,4 +1,5 @@
 ---
+outline: [2, 3]
 description: '@libraz/formulon の WASM モジュールのリファレンスです。createFormulon、FormulonError、Value 型、Workbook と Sheet のハンドル、各メソッドを説明します。'
 ---
 
@@ -813,6 +814,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 - [表示とレイアウト](/ja/workbook/presentation) ─ 表示文字列、テーマ、スタイル、寸法、ページ分割
 - [フィルターと入力規則](/ja/workbook/filters-validation) ─ AutoFilter と候補値の検証
 - [コメントと画像](/ja/workbook/comments-images) ─ スレッドコメント、人物、描画オブジェクト、画像
+- [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) ─ 図形、テキストボックス、コネクタ、テーブルスライサー、スパークライングループ
 - [動的配列](/ja/workbook/dynamic-arrays) ─ 上記で触れたスピルの挙動
 - [エラーモデル](/ja/compatibility/errors) ─ 各エラーコードの意味
 - [ファイル形式サポート](/ja/compatibility/file-format-support) ─ XLSB が現在どこまで往復保存できるか

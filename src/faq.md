@@ -1,4 +1,5 @@
 ---
+outline: [2, 3]
 description: 'Answers on running Formulon without Excel: function and locale coverage, .xlsx support, runtime choice, data privacy, MCP, and licensing.'
 ---
 
@@ -249,7 +250,7 @@ Excel is Microsoft's product and trademark. Formulon is an independent Apache-2.
 
 ### What is `formulon-mcp`?
 
-`@libraz/formulon-mcp` is a stdio MCP server exposing Formulon workbook operations to AI agents. It provides {{ MCP_TOOL_COUNT }} tools for opening `.xlsx` or `.xlsb` files, inspecting workbook structure, editing cells and sheets, building and styling documents, configuring printing, recalculating, and saving. [Image operations](/mcp/layout-preview#images) retrieve, insert, and remove pictures; previews render supported pictures and report drawing and page metadata. Node.js 22 or newer is required.
+`@libraz/formulon-mcp` is a stdio MCP server exposing Formulon workbook operations to AI agents. It provides {{ MCP_TOOL_COUNT }} tools for opening `.xlsx` or `.xlsb` files, inspecting workbook structure, editing cells and sheets, building and styling documents, configuring printing, recalculating, and saving. [Image operations](/mcp/drawings#images) retrieve, insert, and remove pictures; previews render supported pictures and report drawing and page metadata. Node.js 22 or newer is required.
 
 ```sh
 npx -y @libraz/formulon-mcp
