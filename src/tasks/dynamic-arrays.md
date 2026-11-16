@@ -94,7 +94,7 @@ with Workbook.create_default() as wb:
 
 ## Handle a #SPILL! collision
 
-When a cell inside the spill rectangle holds a value, the anchor returns `#SPILL!` and none of the result is written. `getSpill` on the anchor then reports `blocked: true` with the rectangle the result would fill, which is where to look for the obstruction. Its `cause` says what is in the way: `SpillCause.Merged` for a merge, `SpillCause.BeyondEdge` for a rectangle running past the sheet edge, whose `range` is then clipped to the grid, and `SpillCause.Occupied` for anything else. Clearing the obstruction lets the formula spill again at the next calculation.
+When a cell inside the spill rectangle holds a value, the anchor returns `#SPILL!` and none of the result is written. `getSpill` on the anchor then reports `blocked: true` with the rectangle the result would fill, which is where to look for the obstruction. Its `cause` says what is in the way: `SpillCause.Merged` for a merge, `SpillCause.BeyondEdge` for a rectangle running past the sheet edge, whose `range` is then clipped to the grid, and `SpillCause.Occupied` for anything else. A result larger than one cell is blocked by any merge it touches, including one anchored at the formula cell; a one-cell result at the top-left cell of a merge shows in the merged cell. Clearing the obstruction lets the formula spill again at the next calculation.
 
 ::: code-group
 
