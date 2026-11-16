@@ -562,7 +562,7 @@ with Workbook.create_default() as wb:
 
 `ws.get_cells_in_range(range=None, *, cursor=None, limit=None)` は、行優先の順序で `cells` と `next_cursor` を持つ `CellsInRange` を返します。各 `RangeCell` は `row`、`col`、`formula`、`value`（ネイティブ値）、`kind` を持ちます。`next_cursor` が `None` になるまで、返された値を次の呼び出しに渡します。`limit` を省略するか `0` にすると、上限の 65,536 セルになります。数式セル、空白でない値、スピル先のセルは含まれ、書式だけの空白セルは含まれません。`ws.get_invalid_cells()` も同じページングの規則です。
 
-寸法のメソッドは、96 DPI の画面モデルに `GeometryMode.DISPLAY` を、DPI に依存しないページ分割モデルに `GeometryMode.PRINT` を使います。`ws.get_display_text()` と `wb.format_value()` は、値が書式で表現できる範囲を超える場合に `########` とともに `DisplayStatus.OVERFLOW` を、書式コードが不正な場合に `DisplayStatus.INVALID_FORMAT` を返します。不正な書式は標準の表示にフォールバックします。
+寸法のメソッドは、96 DPI の画面モデルに `GeometryMode.DISPLAY` を、ページ分割モデル（Windows のプロファイルでは DPI に依存しないモデル、Mac のプロファイルでは画面のモデル）に `GeometryMode.PRINT` を使います。`ws.get_display_text()` と `wb.format_value()` は、値が書式で表現できる範囲を超える場合に `########` とともに `DisplayStatus.OVERFLOW` を、書式コードが不正な場合に `DisplayStatus.INVALID_FORMAT` を返します。不正な書式は標準の表示にフォールバックします。
 
 `formulon.get_image_info(data)` は、ワークブックを変更せずに PNG、JPEG、GIF、BMP の寸法を読み取ります。`ws.list_drawings()` はアンカー付きオブジェクトを `Drawing` ハンドルとして文書順に返します。`picture.get_properties()` は画像のバイト列をコピーし、`ws.add_picture()` は既存の描画内容を保ち、`ws.remove_drawing()` は画像、グラフ、図形、スライサーのフレームを削除して、ほかのオブジェクトが参照していなければメディアも解放します。スレッドコメントのメソッドは返信を含み、ユーザーのリストは `wb.list_people()` などで管理します。コメントやメンションが参照しているユーザーの削除は失敗します。
 

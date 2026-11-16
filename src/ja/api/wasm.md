@@ -769,7 +769,7 @@ console.log(ws.ooxml.listCellXfIndices()) // [ { row: 4, col: 2, xfIndex: 1 } ]
 
 `ws.getCellsInRange(range, { cursor, limit })` は、行優先の順序で `{ cells, nextCursor }` を返します。各 `RangeCell` は `row`、`col`、`formula`、`value`（ネイティブ値）、`kind` を持ちます。最初のページは `cursor` を省略し、`nextCursor` が `null` になるまで返された値を渡します。`limit` を省略するか `0` にすると、上限の 65,536 セルになります。第 2 引数は `PageOptions` オブジェクトで、`cursor` や `limit` を位置引数で渡すと `TypeError` を送出します。数式セル、空白でない値、スピル先のセルは含まれ、書式だけの空白セルは含まれません。`ws.getInvalidCells({ cursor, limit })` も同じオプションを取ります。
 
-寸法のメソッドは、96 DPI の画面モデルに `GeometryMode.Display` を、DPI に依存しないページ分割モデルに `GeometryMode.Print` を使います。表示系のメソッドは、無効な日付シリアルのように値が書式で表現できる範囲を超える場合に `########` とともに `DisplayStatus.Overflow` を、書式コードが不正な場合に `DisplayStatus.InvalidFormat` を返します。後者は標準の表示にフォールバックします。
+寸法のメソッドは、96 DPI の画面モデルに `GeometryMode.Display` を、ページ分割モデル（Windows のプロファイルでは DPI に依存しないモデル、Mac のプロファイルでは画面のモデル）に `GeometryMode.Print` を使います。表示系のメソッドは、無効な日付シリアルのように値が書式で表現できる範囲を超える場合に `########` とともに `DisplayStatus.Overflow` を、書式コードが不正な場合に `DisplayStatus.InvalidFormat` を返します。後者は標準の表示にフォールバックします。
 
 `wb.setCellStyle(record)` は名前付きセルスタイルを追加または置換します。JavaScript のレコードは `{ name, styleXfIndex?, builtinId?, outlineLevel?, hidden?, customBuiltin? }` で、省略したフィールドは `styleXfIndex: 0`、`null` の `builtinId`（カスタムスタイル）、`outlineLevel: 0`、2 つのフラグは `false` になります。`styleXfIndex` が指すのはセルごとの `cellXfs` ではなく、名前付きスタイルの `cellStyleXfs` テーブルです。
 
