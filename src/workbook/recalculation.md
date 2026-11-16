@@ -42,7 +42,7 @@ Call `recalc()` when:
 
 ### Reading the values stored in a file
 
-Loading a file marks every formula dirty, so the first read or `save()` in Auto mode recomputes them and replaces the values the file carried. A file saved in Manual mode is read the way Excel opens it: it stays in Manual mode and keeps its cached values, and only two kinds of formula start dirty. These are the formulas the file marks for recalculation and the formulas without a cached value. The first `recalc()` computes those and the cells that read them. To read the stored values of a file saved in Auto mode as they are, switch to Manual mode right after the load. `wb.setCalcOnSave(false)` additionally makes a Manual-mode `save()` write the stored values unchanged; in Auto mode `save()` always computes first.
+A file is read the way Excel opens it. A file saved in Auto mode that asks for a full calculation on load (`fullCalcOnLoad`), or whose `calcId` differs from the one the current Excel stamps, has every formula marked dirty, so the first read or `save()` recomputes them and replaces the values the file carried. Any other file keeps its cached values, and only two kinds of formula start dirty: the formulas the file marks for recalculation and the formulas without a cached value. A file saved in Manual mode stays in Manual mode, keeps its cached values the same way and ignores `fullCalcOnLoad`; there, the first `recalc()` computes the dirty formulas and the cells that read them. To read the stored values of a file saved in Auto mode as they are, switch to Manual mode right after the load. `wb.setCalcOnSave(false)` additionally makes a Manual-mode `save()` write the stored values unchanged; in Auto mode `save()` always computes first.
 
 ::: code-group
 
