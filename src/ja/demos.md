@@ -13,6 +13,8 @@ description: Formulon のドキュメントサイトにある対話型デモを�
 - [ワークブックを再計算する](/ja/start/recalculate): `.xlsx` を読み込むかサンプルを生成して再計算し、保存したバイト列をダウンロードできます。同じデモは[ブラウザーでのワークブックアップロード](/ja/scenarios/browser-upload)にもあります。
 - [依存関係の追跡](/ja/workbook/recalculation): 数式の連鎖でセルを選択し、先行セルと依存セルを深さを変えながら確認できます。
 - [反復計算](/ja/workbook/recalculation): 循環参照を解き、許容誤差を変えると残差の曲線がどう変わるかを見られます。
+- [読む / 保存する](/ja/workbook/lifecycle): ワークブックを読み込むかサンプルを生成して再計算し、保存したバイト列をダウンロードできます。
+- [数式と関数名を翻訳する](/ja/tasks/locale): 言語を切り替えて、保存された 1 つの数式が各言語でどう表示されるかを確認できます。
 
 ## ワークブック機能
 
@@ -21,12 +23,18 @@ description: Formulon のドキュメントサイトにある対話型デモを�
 - [ピボットテーブル](/ja/workbook/pivots): ピボットテーブルを設定し、エンジンが投影するセルを確認できます。
 - [行と列の挿入・削除](/ja/workbook/operations): 構造を編集し、編集前後の数式を比べられます。`#REF!` になる参照も確認できます。
 - [XLSX と XLSB の往復](/ja/workbook/file-formats): 1 つのワークブックを両方のコンテナーに書き出し、それぞれ読み戻せます。
+- [保存する前に値を確認する](/ja/tasks/validation): 0 以上 100 以下の規則に対して数値を検証し、続けて直接書き込んで保存されることを確認できます。
+- [描画用にレイアウトを読む](/ja/tasks/pivots): 行フィールド、列フィールド、集計方法を切り替えて、`getLayout()` が返すセルを確認できます。
+- [#REF! になる参照を確認する](/ja/tasks/structure): 数式が参照している行や列を削除して、操作前後の数式を見比べられます。
 
 ## 互換性
 
 - [互換性をどこまで詰めているか](/ja/compatibility/edge-cases): 浮動小数点、日付、型変換、ロケール、スピルの細かいケースを実行し、Excel から取得した値と結果を照合します。
 - [関数検索](/ja/compatibility/formula-coverage): 動作中のエンジンから読み出した関数カタログを検索し、引数の数と実装状況を確認できます。
 - [エラーモデル](/ja/compatibility/errors): 数式のエラー値と、不正なバイト列を読み込んだときのホスト側の失敗を見比べられます。
+- [エラー: 誤った呼び出しと拒否された値](/ja/guides/api-conventions#errors-a-wrong-call-and-a-refused-value): エラーを返す数式の評価と、投げられる読み込みの失敗を並べて見られます。
+- [認識対象の関数](/ja/workbook/formula-engine#認識対象の関数): 関数名や用途でカタログを検索できます。件数は実行中のエンジンから取得しています。
+- [Mac と Windows のテキスト照合](/ja/compatibility/text-collation): `MATCH`、`CODE`、`LENB` を 2 つの日本語プロファイルで実行して比べられます。
 
 ## formulon-cell の UI
 

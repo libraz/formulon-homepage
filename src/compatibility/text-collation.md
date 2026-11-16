@@ -51,6 +51,10 @@ The same formula can return different results on the two Japanese profiles. Each
 
 Other `win-*` profiles apply the same host rules to their own locale tables, so the width, kana, hyphen, and ligature rows carry over; Han order follows each locale. [How far compatibility goes](/compatibility/edge-cases#text-by-host) has a live demo of further Mac and Windows differences in `MATCH`, `CODE`, and `LENB`.
 
+Run `MATCH`, `CODE` and `LENB` formulas under both Japanese profiles in your browser and compare the results.
+
+<CompatCasesDemo group="text" />
+
 ## Measured distinctions
 
 The following examples are taken from the collation fixtures and unit tests. They describe the named profile and strength shown; they do not define a universal equivalence relation.

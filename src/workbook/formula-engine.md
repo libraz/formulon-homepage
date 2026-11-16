@@ -30,6 +30,10 @@ The catalog tracks {{ FUNCTION_COUNT }} Excel function names across math, statis
 
 The catalog contains **{{ FUNCTION_IMPLEMENTED }} real implementations, including {{ FUNCTION_ENV_BOUND }} environment-bound functions (`CELL`, `INFO`), plus {{ FUNCTION_STUBS }} unavailable stubs = {{ FUNCTION_COUNT }} recognized names**. See [Formula coverage](/compatibility/formula-coverage) for the category and availability breakdown.
 
+Search the catalog below by name or by what you want to do; the counts come from the running engine.
+
+<FunctionLookupDemo />
+
 ## References and arrays
 
 Range-shaped defined names evaluate as arrays, spill-phantom cells are enumerated, 1900/1904 date systems are carried through the evaluator, and whole-row/column and 3-D ranges resolve against the workbook model. Array broadcasting follows the function's Excel rules. To evaluate a formula without writing it into a cell, see [Ad-hoc formula evaluation](/workbook/operations#ad-hoc-formula-evaluation).

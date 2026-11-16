@@ -112,6 +112,10 @@ formulon eval --profile mac-365-de_DE --local '=SUMME(1;2,5)'
 
 :::
 
+Switch the locale to see one stored formula shown in each language.
+
+<LocaleSwitchDemo />
+
 `setFormula` does not accept localized text: `=SUMME(1;2)` fails to parse because `;` is not the canonical separator. Run the user's text through `canonicalizeFormula` first. A formula that does not parse in the given locale throws `FormulonError` (Python `FormulaSyntaxError`) with the error position.
 
 ## Read the locale's conventions

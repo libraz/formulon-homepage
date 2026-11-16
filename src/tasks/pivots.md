@@ -525,6 +525,10 @@ with Workbook.create_default() as wb:
 
 :::
 
+Change the row field, column field and aggregation to see the cells `getLayout()` returns.
+
+<PivotDemo />
+
 ## Sort, rename and query the pivot
 
 `updateField(field, patch)` changes a field's sort order, subtotals, number format and other properties, and the report is projected again at once. `rename` changes the pivot's name. `GETPIVOTDATA` reads a figure from the report by field and item, and takes the data field by its source name (`Sales`) or its own name (`Sum of Sales`).

@@ -1,5 +1,6 @@
 ---
 description: JavaScript と Python が共有する規則を説明します。値の読み取り、数式の入力、範囲、部分更新、検索、エラー、列挙型、層、オブジェクトの寿命を扱います。
+outline: [2, 3]
 ---
 
 # API の規約
@@ -415,6 +416,10 @@ Sheet.remove_validation validation 99 is out of range (0 items)
 `recalcParallel()` が例です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数は `InvalidArgument`、8 を超える数は `SecurityResourceLimit` です。
 
 `#DIV/0!` のような Excel エラーはどちらでもなく、読み取る値です。[数式を評価する](/ja/start/evaluate) で例を示しています。構文を解析できない数式は、位置つきで拒否される値です。[構文エラー](#syntax-errors)を参照してください。
+
+`=1/0` や `=SQRT(-1)` を評価し、`IFERROR` で包んだ結果と、16 バイトのノイズを読み込んだときに投げられる失敗を見比べられます。
+
+<ErrorsDemo />
 
 ## 列挙型
 

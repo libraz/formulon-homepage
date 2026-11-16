@@ -149,6 +149,10 @@ with Workbook.load(saved) as reloaded:
 
 :::
 
+Load a workbook or generate a sample, then watch it recalculate and download the saved bytes.
+
+<RecalcDemo />
+
 `wb.save(formulon.WorkbookFormat.Xlsb)` writes XLSB in JavaScript. Python's `wb.save("out.xlsx")` writes a file and picks the format from the `.xlsx` or `.xlsb` extension; any other extension needs `format=`, and `save()` without a path returns bytes. To read the values a file stores instead of recomputing them, or to save stored values unchanged, set Manual mode and turn off `calcOnSave`; see [Reading the values stored in a file](/workbook/recalculation#reading-the-values-stored-in-a-file).
 
 Iterating a workbook yields its sheets (`for (const ws of wb)` in JavaScript, `for ws in wb` in Python), and `ws.getUsedRange()` / `get_used_range()` returns the rectangle of populated cells, or `null` (`None`) for an empty sheet.

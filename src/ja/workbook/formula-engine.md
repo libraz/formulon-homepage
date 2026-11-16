@@ -30,6 +30,10 @@ Formulon は、数学、統計、論理、テキスト、日付 / 時刻、検�
 
 **{{ FUNCTION_IMPLEMENTED }} 件の実装（環境依存の関数 {{ FUNCTION_ENV_BOUND }} 件（`CELL`、`INFO`）を含む）と、{{ FUNCTION_STUBS }} 件の未提供スタブで、認識対象は合計 {{ FUNCTION_COUNT }} 件**です。カテゴリ別、状態別の内訳は [数式カバレッジ](/ja/compatibility/formula-coverage) を参照してください。
 
+関数名ややりたい操作で検索できます。件数は実行中のエンジンから取得しています。
+
+<FunctionLookupDemo />
+
 ## 参照と配列
 
 範囲形の定義名は配列として評価され、スピルによる仮想セルも列挙されます。1900 / 1904 日付システムは評価器まで伝わり、行全体 / 列全体や 3-D 範囲はワークブックモデルに基づいて解決されます。配列の要素数の拡張（ブロードキャスト）は関数ごとの Excel 規則に従います。数式をセルに書き込まずに評価する方法は [ワークブック操作 — アドホック数式評価](/ja/workbook/operations#ad-hoc-formula-evaluation) を参照してください。

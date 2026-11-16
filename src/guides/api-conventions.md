@@ -1,5 +1,6 @@
 ---
 description: 'The rules JavaScript and Python share: reads and values, formula input, ranges, partial updates, lookups, errors, enums, layers and object lifetime.'
+outline: [2, 3]
 ---
 
 # API conventions
@@ -415,6 +416,10 @@ A string argument or field takes a JavaScript string only. An `ArrayBuffer` or a
 `recalcParallel()` shows the cases: `threadCount` is optional (0 = automatic, capped at 8); a non-number is `TypeError`, a fractional or non-finite number `RangeError`, a negative number `InvalidArgument`, and one above 8 `SecurityResourceLimit`.
 
 An Excel error such as `#DIV/0!` is neither: it is a value you read, as [Evaluate a formula](/start/evaluate) shows. A formula that does not parse is a refused value with a position; see [Syntax errors](#syntax-errors).
+
+Try `=1/0` or `=SQRT(-1)`, then wrap the formula in `IFERROR`, and compare the result with the failure that loading 16 bytes of noise throws.
+
+<ErrorsDemo />
 
 ## Enums
 

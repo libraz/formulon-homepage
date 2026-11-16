@@ -112,6 +112,10 @@ formulon eval --profile mac-365-de_DE --local '=SUMME(1;2,5)'
 
 :::
 
+言語を切り替えて、保存された 1 つの数式が各言語でどう表示されるかを確認できます。
+
+<LocaleSwitchDemo />
+
 `setFormula` はローカライズされたテキストを受け付けません。`;` は正規形の区切り記号ではないため、`=SUMME(1;2)` は構文エラーになります。利用者のテキストは先に `canonicalizeFormula` に通してください。そのロケールで解析できない数式は、エラー位置付きの `FormulonError`（Python では `FormulaSyntaxError`）を投げます。
 
 ## ロケールの規則を読む

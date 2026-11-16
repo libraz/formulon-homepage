@@ -13,6 +13,8 @@ Each demo runs the real engine in your browser; nothing is sent to a server. Eac
 - [Recalculate a workbook](/start/recalculate): load an `.xlsx` or generate a sample, recalculate it, and download the saved bytes. The same demo appears in [Browser workbook upload](/scenarios/browser-upload).
 - [Dependency tracing](/workbook/recalculation): select a cell in a formula chain and see its precedents and dependents, with a depth control.
 - [Iterative calculation](/workbook/recalculation): solve a circular reference and watch the residual curve change as you adjust the tolerance.
+- [Read or save](/workbook/lifecycle): load a workbook or generate a sample, recalculate it, and download the saved bytes.
+- [Translate formulas and function names](/tasks/locale): switch the locale and see one stored formula in each language.
 
 ## Workbook features
 
@@ -21,12 +23,18 @@ Each demo runs the real engine in your browser; nothing is sent to a server. Eac
 - [PivotTables](/workbook/pivots): configure a pivot table and inspect the cells the engine projects.
 - [Inserting and deleting rows and columns](/workbook/operations): edit the structure and compare formulas before and after, including references that collapse to `#REF!`.
 - [XLSX and XLSB round trip](/workbook/file-formats): write one workbook into both containers and read each back.
+- [Check a value before you store it](/tasks/validation): check a number against a 0-through-100 rule, then write it directly and see it stored.
+- [Read the pivot layout for rendering](/tasks/pivots): change the row field, column field and aggregation and inspect the cells `getLayout()` returns.
+- [See what becomes #REF!](/tasks/structure): delete a row or column that a formula reads and compare the formulas before and after.
 
 ## Compatibility
 
 - [How far compatibility goes](/compatibility/edge-cases): run floating-point, date, coercion, locale and spill edge cases and compare each result with the value captured from Excel.
 - [Function lookup](/compatibility/formula-coverage): search the function catalog read from the running engine, with arity and implementation status.
 - [Error model](/compatibility/errors): compare a formula error value with a host failure from loading invalid bytes.
+- [Errors: a wrong call and a refused value](/guides/api-conventions#errors-a-wrong-call-and-a-refused-value): evaluate a formula that returns an error next to a load that throws.
+- [Function catalog](/workbook/formula-engine#function-catalog): search the catalog by name or purpose, with counts read from the running engine.
+- [Mac and Windows text collation](/compatibility/text-collation#mac-and-windows-profiles-use-different-models): run `MATCH`, `CODE` and `LENB` under both Japanese profiles.
 
 ## formulon-cell UI
 

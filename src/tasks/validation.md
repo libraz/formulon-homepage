@@ -198,6 +198,10 @@ with Workbook.create_default() as wb:
 
 :::
 
+Check a number against a rule that allows 0 through 100, then write it directly to see that the cell stores it anyway.
+
+<ValidationDemo />
+
 ## Find the cells that break their rules
 
 `getInvalidCells()` lists the populated cells whose value fails the rule that covers them, in row-major order, which is Excel's Circle Invalid Data. It returns one page at a time; pass `nextCursor` back to read the next page, until it is `null`.

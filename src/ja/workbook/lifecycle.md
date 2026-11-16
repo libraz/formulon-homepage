@@ -149,6 +149,10 @@ with Workbook.load(saved) as reloaded:
 
 :::
 
+ワークブックを読み込むかサンプルを生成して、再計算の結果を確認し、保存したバイト列をダウンロードできます。
+
+<RecalcDemo />
+
 JavaScript では `wb.save(formulon.WorkbookFormat.Xlsb)` で XLSB を書き出せます。Python の `wb.save("out.xlsx")` はファイルに書き出し、形式は拡張子 `.xlsx` または `.xlsb` から選びます。それ以外の拡張子では `format=` が必要で、パスなしの `save()` はバイト列を返します。ファイルが保存している値を再計算せずに読む場合や、保存済みの値をそのまま保存する場合は、Manual モードにして `calcOnSave` を切ります。[ファイルに保存された値を読む](/ja/workbook/recalculation#reading-the-values-stored-in-a-file)を参照してください。
 
 ワークブックを反復するとシートが順に得られます（JavaScript は `for (const ws of wb)`、Python は `for ws in wb`）。`ws.getUsedRange()` / `get_used_range()` は値を持つセルを囲む矩形を返し、空のシートでは `null`（`None`）です。
