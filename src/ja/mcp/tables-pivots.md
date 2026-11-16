@@ -68,7 +68,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 
 ### 更新と削除
 
-更新と削除にはワークブック全体で通し番号の `index`が必要です。
+更新と削除にはワークブック全体で通し番号の `index` が必要です。
 
 更新では `range` または `ref`、`name`、`style` または `styleName`、スタイルのトグル、`headerRow`、`totalsRow`、`columns` のいずれかを指定します。更新では `columns` の中の `name` は拒否されます。列名を変えるには、`formulon_workbook_call` で `Table.renameColumn` を呼び出します。更新は、先に `headerRow`、`totalsRow` の順でトグルを適用し、次に切り替え後の形に照らして `range` を検証し、最後に `columns` を適用します。新しい範囲は既存テーブルと同じシートにあり、列数を変えないでください。空文字列のスタイルは `TableStyle` を消します。更新と削除では、変更または削除されたテーブルが作成時と同じ表現で返ります。
 
@@ -138,7 +138,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 次のプロンプトは、入力一覧、ネイティブテーブル、レポートのピボットテーブルを分けて作成します。
 
 ```text
-`sales-report` というワークブックセッションを開いてください。最初のシート名を Data に変更し、Report というシートを追加します。Data!A1:C5 に Region、Product、Amount の売上一覧を書き込みます。Sales という名前のネイティブテーブルを TableStyle 付きで作成し、一覧からグローバルなインデックスを取得してください。North の売上を 6 行目へ追加してテーブルをそこまで拡張し、合計行をオンにします。Report!A1 に SalesByProduct を作成し、Region を行、Product を列に配置し、Amount から sum 集計の Revenue と average 集計の Average amount という 2 つの値フィールドを作ります。すべての入力見出しを 1 回ずつ割り当て、`tabular` レイアウトと両方の総計帯を有効にし、`sourceLimit` を 50 にします。入力データとネイティブのピボットテーブルのレイアウトを読み取り、元の売上一覧を /tmp/sales-report.png へプレビューし、/tmp/sales-report.xlsx に保存して損失情報を確認し、セッションを閉じてください。
+"sales-report" という名前のワークブックセッションを作成してください。最初のシート名を Data に変更し、Report というシートを追加します。Data!A1:C5 に Region、Product、Amount の売上一覧を書き込みます。Sales という名前のネイティブテーブルを TableStyle 付きで作成し、一覧からグローバルなインデックスを取得してください。North の売上を 6 行目へ追加してテーブルをそこまで拡張し、合計行をオンにします。Report!A1 に SalesByProduct を作成し、Region を行、Product を列に配置し、Amount から sum 集計の Revenue と average 集計の Average amount という 2 つの値フィールドを作ります。すべての入力見出しを 1 回ずつ割り当て、tabular レイアウトと両方の総計帯を有効にし、sourceLimit を 50 にします。入力データとネイティブのピボットテーブルのレイアウトを読み取り、元の売上一覧を /tmp/sales-report.png へプレビューし、/tmp/sales-report.xlsx に保存して損失情報を確認し、セッションを閉じてください。
 ```
 
 ワークブックを開き、入力シートとレポートシートを作ります。空のセッションの最初のシートは、`Data!` の範囲へ書き込む前に名前を変更します。
@@ -205,7 +205,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-ワークブックに先行するネイティブテーブルがなければ、意味のある結果は `table.index: 0`、`table.ref: "A1:C5"`、`table.sheetName: "Data"` です。シートごとに 0 から始まると仮定せず、この番号を保持します。
+ワークブックに先行するネイティブテーブルがなければ、結果は `table.index: 0`、`table.ref: "A1:C5"`、`table.sheetName: "Data"` です。シートごとに 0 から始まると仮定せず、この番号を保持します。
 
 テーブルを一覧し、入力行を追加し、テーブルをその行まで広げてから、合計行をオンにします。
 
@@ -276,7 +276,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-結果には `source`（`sheet`、`sheetName`、`ref`、`headers`、見出しを除くデータ行数の `rows`）、解決済みの `target`、数値の `cacheId`、数値の `pivotIndex`、`spill`、`layout`、`status` が含まれます。`layout` は、描画領域を 0 始まりの `firstRow`、`firstCol`、`lastRow`、`lastCol` で示す `rect` と、レポートのセルを持つ `cells` からなります。このデータでは `spill.blocked` は `false`、入力の `rows` は `5` で、レポートの `layout.cells` には East、West、South、North の行が入ります。Revenue はそれぞれ 30、5、7、12 で、行の総計は 54 です。平均値のフィールドは分離され、指定した `#,##0.00` 形式を使います。
+結果には `source`（`sheet`、`sheetName`、`ref`、`headers`、見出しを除くデータ行数の `rows`）、解決済みの `target`、数値の `cacheId`、数値の `pivotIndex`、`spill`、`layout`、`status` が含まれます。`layout` は、描画領域を 0 始まりの `firstRow`、`firstCol`、`lastRow`、`lastCol` で示す `rect` と、レポートのセルを持つ `cells` からなります。このデータでは `spill.blocked` は `false`、入力の `rows` は `5` で、レポートの `layout.cells` には East、West、South、North の行が入ります。Revenue はそれぞれ 30、5、7、12 で、行の総計は 54 です。平均値のフィールドは別に集計され、指定した `#,##0.00` 形式を使います。
 
 保存前に入力を読み取ります。エンジンはレポートを `target` からのセルにも書き込むので、`Report!A1` からの範囲を `formulon_get_range` で読むと `layout.cells` と同じ値が得られます。
 

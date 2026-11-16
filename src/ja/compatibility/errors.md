@@ -27,7 +27,7 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 
 ホスト失敗はその経路で受け取り、再試行するか統合コードを直します。セルエラーはデータなので、インラインに表示して処理を続けます。
 
-| Error | 意味 |
+| エラー | 意味 |
 | --- | --- |
 | `#DIV/0!` | 0 除算 |
 | `#VALUE!` | 型または値の不一致 |
@@ -36,14 +36,14 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 | `#NUM!` | 数値オーバーフロー / 不正な数値範囲 |
 | `#N/A` | 値が利用できない |
 | `#NULL!` | 範囲交差が空 |
-| `#SPILL!` | 動的配列の spill 衝突 |
+| `#SPILL!` | 動的配列のスピルの衝突 |
 | `#CALC!` | エンジンが結果を返せない |
 | `#GETTING_DATA` | 外部参照の取得中 |
 | `#FIELD!` | リッチデータ型のフィールド参照が無効 |
 | `#BLOCKED!` | ワークブックまたはデータ型ポリシーにより操作がブロックされた |
 | `#CONNECT!` | 外部データ接続の失敗 |
 | `#EXTERNAL!` | 外部関数または外部依存のエラー |
-| `#BUSY!` | 処理が実行中（Real-Time-Data プロバイダーなど） |
+| `#BUSY!` | 操作が現在ビジー状態（Real-Time-Data プロバイダーなど） |
 | `#PYTHON!` | `PY` セルの評価中に発生したエラー |
 | `#UNKNOWN!` | 認識できない、または対応付けのないエラーコード |
 
@@ -101,11 +101,11 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 | `IndexOutOfRange`（13） | コレクションのインデックスが末尾を超えている（たとえばセル XF テーブルの外の `xf_index` や `remapRangeXfs` の変換先）。 |
 | `SheetIndexOutOfRange`（10） | シートのインデックスが最後のシートを超えている。 |
 | `AlreadyExists`（7） | シート、定義名、テーブル、テーブルスタイル、セルスタイル、人物、スレッドコメント、スライサー、保護範囲、ピボットキャッシュ id、ピボットフィールド、ピボットアイテムに、すでに使われている名前または id を付けた。 |
-| `PreconditionFailed`（9） | 最後のシートまたは表示中の唯一のシートを削除・非表示にしようとした、非表示のシートをアクティブにしようとした、テーブルの範囲や新しいピボットテーブルの範囲が別のオブジェクトと重なる、ピボットテーブルを別のピボットテーブルの上へ移動しようとした、ピボットテーブルが使っているピボットキャッシュを削除しようとした、行・列の挿入と削除がデータテーブル、従来の配列ブロック、ピボットテーブルを横切る、またはそれらやテーブルをグリッドの端より先へ押し出す。データテーブルの結果範囲へセルを書き込む。 |
+| `PreconditionFailed`（9） | 最後のシートまたは表示中の唯一のシートを削除・非表示にしようとした、非表示のシートをアクティブにしようとした、テーブルの範囲や新しいピボットテーブルの範囲が別のオブジェクトと重なる、ピボットテーブルを別のピボットテーブルの上へ移動しようとした、ピボットテーブルが使っているピボットキャッシュを削除しようとした、行・列の挿入と削除がデータテーブル、旧来の配列ブロック、ピボットテーブルを横切る、またはそれらやテーブルをグリッドの端より先へ押し出す。データテーブルの結果範囲へセルを書き込む。 |
 | `InvalidSheetName`（11） | シート名が空、長すぎる、使えない文字を含む、アポストロフィで始まるまたは終わる。`win-*` プロファイルでは、大文字小文字を問わず `History` も該当する。 |
 | `IoSheetCorrupt`（5012） | 読み込んだ `.xlsx` または `.xlsb` に、アポストロフィで始まるまたは終わるシート名がある。 |
 | `IoFeatureNotWritable`（5028） | `.xlsb` の保存で、XLSB ライターが書けない機能に当たった。何も書き込まない。エラーの `context` の `kind=` が機能を、シート単位の機能では `sheet_index=` がシートを示す。 |
-| `SecurityResourceLimit`（6005） | Excel の制限ではない、エンジン自身の上限を超えた。ファイルが [読み込みの上限](/ja/compatibility/file-format-support#load-limits) を超える場合（大きすぎるパーツ、多すぎるパーツ、2^25 レコードスロットを超えるピボットキャッシュなど）と、範囲に書式を付ける呼び出し（`setRangeXfIndex`、`remapRangeXfs`、`setHyperlink`、`removeHyperlink`、`clearHyperlinks`）が、行全体でも列全体でもない 134,217,728 セル超の範囲を受けた場合です。コンテキストは `part=<名前> requested=<n> limit=<n>` で始まり（書式を付ける範囲なら `part=styled_range_cells requested=135266175 limit=134217728`）、メッセージは文章です。対象の一覧は [エンジンの上限](#engine-ceilings) にあります。Python は `SecurityError` を送出します。ステータス 5002 は廃止され、番号は再利用しません。 |
+| `SecurityResourceLimit`（6005） | Excel の制限ではない、エンジン自身の上限を超えた。ファイルが [読み込みの上限](/ja/compatibility/file-format-support#load-limits) を超える場合（大きすぎるパーツ、多すぎるパーツ、2^25 レコードスロットを超えるピボットキャッシュなど）と、範囲に書式を付ける呼び出し（`setRangeXfIndex`、`remapRangeXfs`、`setHyperlink`、`removeHyperlink`、`clearHyperlinks`）が、行全体でも列全体でもない 134,217,728 セル超の範囲を受けた場合。コンテキストは `part=<名前> requested=<n> limit=<n>` で始まり（書式を付ける範囲なら `part=styled_range_cells requested=135266175 limit=134217728`）、メッセージは文章。対象の一覧は [エンジンの上限](#engine-ceilings) にある。Python は `SecurityError` を送出する。ステータス 5002 は廃止済みで、番号は再利用しない。 |
 | `GraphRecalcReentrant`（4005） | `Workbook` のメソッドを、そのワークブック自身の反復計算の進捗コールバックから呼んだ。JS パッケージでは `FormulonError` として送出し、何も変更しない。 |
 | `BindingUtf8EncodingError`（7002） | C ABI のテキスト引数が整形式の UTF-8 でない。 |
 
@@ -125,11 +125,11 @@ Excel の制限ではない、エンジン自身の上限を超えると、す�
 | `image_bytes` | 32 MiB を超える画像 |
 | `location_path` | 1,024 バイトを超えるワークブックの保存場所のパス |
 | `sparkline_items` | 65,536 個を超えるスパークラインを持つグループ |
-| `array_cells` | 10,000,000 セルを超えるレガシー配列数式 |
+| `array_cells` | 10,000,000 セルを超える旧来の配列数式 |
 | `array_elements` | 読み込み時の、65,536 要素を超える `.xlsb` の配列定数 |
 | `gradient_stops` | 塗りつぶしにある 1,024 を超えるグラデーション分岐点（書き込みと読み込みの両方）。読み込みは分岐点を落とさずに失敗します |
 | `page_setup_xml`、`page_margins_xml`、`print_options_xml`、`header_footer_xml`、`sheet_pr_xml` | サイズの上限を超える、印刷設定の生の XML 断片 |
-| `zip_parts`、`zip_total_bytes` | パッケージがリーダーのパーツ数またはサイズの上限を超えるファイルや図形の編集 |
+| `zip_parts`、`zip_total_bytes` | パッケージがリーダーのパーツ数またはサイズの上限を超えるファイルや描画の編集 |
 
 配列数式や動的配列がセル数の予算を超える場合も、ファイルの読み込み時に同じ形で失敗します。Excel 自身の上限は `InvalidArgument` のままで、コンテキストには同じ形のキーが付きます。`manual_breaks`（1 つの軸で 1,026 を超える手動の改ページ）、`chart_points`（Excel の 1 列の行数を超えるグラフ系列）、`pivot_field_items`（数値のピボットグループで 1,048,576 を超える項目。グループを作り直す更新は `PreconditionFailed` で失敗します）と、20,000 を超えるスライサーの列数です。圧縮率の検査は `IoZipBomb` のままで、キーは `zip_entry_ratio` です。
 
@@ -166,7 +166,7 @@ Excel の制限ではない、エンジン自身の上限を超えると、す�
 
 ## C ABI の値種別
 
-| Kind | 意味 |
+| 種別 | 意味 |
 | --- | --- |
 | `FM_VALUE_KIND_BLANK` | 空セル |
 | `FM_VALUE_KIND_NUMBER` | IEEE-754 double |

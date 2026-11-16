@@ -12,11 +12,11 @@ description: 'Formulon が認識する Excel 関数名のうち、ローカル�
 
 ## 概要
 
-Formulon は **{{ FUNCTION_COUNT }}** 件の Excel 関数名を認識します。**{{ FUNCTION_IMPLEMENTED }} 件の実装（環境依存の `CELL`、`INFO` を含む）と、{{ FUNCTION_STUBS }} 件の未提供スタブ**に分かれます。
+Formulon は **{{ FUNCTION_COUNT }}** 件の Excel 関数名を認識します。**{{ FUNCTION_IMPLEMENTED }} 件の実装（環境依存の {{ FUNCTION_ENV_BOUND }} 件、`CELL` と `INFO` を含む）と、{{ FUNCTION_STUBS }} 件の未提供スタブ**に分かれます。
 
 | 状態 | 件数 | 意味 |
 | --- | ---: | --- |
-| 実装済み | {{ FUNCTION_IMPLEMENTED }} | ローカルで評価する。`CELL`、`INFO` の結果はワークブック / ホスト状態に依存する |
+| 実装済み | {{ FUNCTION_IMPLEMENTED }} | ローカルで評価する。{{ FUNCTION_ENV_BOUND }} 件（`CELL`、`INFO`）の結果はワークブック / ホスト状態に依存する |
 | 外部サービススタブ | {{ FUNCTION_STUBS }} | 名前と引数数は認識するが、必要な外部サービスが Formulon の外にあるため、決定的な Excel エラーを返す |
 | **認識対象の合計** | **{{ FUNCTION_COUNT }}** | |
 
@@ -51,7 +51,7 @@ Formulon は認識する関数のほとんどをローカルで評価します�
 | 情報 | 19 | 環境依存の `CELL` と `INFO` を含む。このカテゴリに外部サービススタブはない |
 | データベース | 12 | ローカル実装 |
 | Web | 4 | `ENCODEURL` と `FILTERXML` は実装済み。`WEBSERVICE` と `PY` は外部サービススタブ |
-| キューブ | 7 | 接続関数として名前は認識するが、ライブ OLAP 接続は Formulon の対象外 |
+| キューブ | 7 | 外部サービススタブとして名前を認識する。ライブ OLAP 接続は Formulon の対象外 |
 | 2024 / 2025 追加関数 | 6 | `COPILOT`、`TRANSLATE`、`DETECTLANGUAGE` などの外部サービススタブを含む |
 
 ## 関数名とローカライズされた数式テキスト
@@ -64,7 +64,7 @@ Formulon は認識する関数のほとんどをローカルで評価します�
 
 ## 外部サービススタブ
 
-次の関数名は意図的に認識します。未知関数として処理するのではなく、予測可能な Excel 風のエラーに落とすためです。いずれも Formulon がローカル計算として扱う範囲の外にあります。
+次の関数名は意図的に認識します。解析の途中で未知の名前として `#NAME?` にするのではなく、予測可能な Excel 風のエラーに落とすためです。いずれも Formulon がローカル計算として扱う範囲の外にあります。
 
 | 関数 | ローカル実装ではない理由 | Formulon の挙動 |
 | --- | --- | --- |

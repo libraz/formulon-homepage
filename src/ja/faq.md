@@ -24,13 +24,13 @@ Excel を使うのは、開発・検証時に *Oracle データ*（実 Excel が
 
 Formulon は **{{ FUNCTION_COUNT }}** 件の Excel 関数名を認識します。そのうち **{{ FUNCTION_IMPLEMENTED }}** 件が実装済みで、この中には環境に依存する `CELL` / `INFO` の {{ FUNCTION_ENV_BOUND }} 件も含まれます。残る {{ FUNCTION_STUBS }} 件は、関数名と引数を認識して利用不可のエラーを返す外部サービススタブです。
 
-外部サービススタブには `COPILOT`、`PY`、`IMAGE`、`RTD`、`STOCKHISTORY`、`WEBSERVICE`、`TRANSLATE`、`DETECTLANGUAGE`、CUBE 関数群があります。名前と引数の形は認識しますが、ローカルでは実行しません。詳しくは [数式カバレッジ](/ja/compatibility/formula-coverage)。
+外部サービススタブには `COPILOT`、`PY`、`IMAGE`、`RTD`、`STOCKHISTORY`、`WEBSERVICE`、`TRANSLATE`、`DETECTLANGUAGE`、CUBE 関数群があります。名前と引数の形は認識しますが、ローカルでは実行しません。詳しくは[数式カバレッジ](/ja/compatibility/formula-coverage)を参照してください。
 
 ### `COPILOT`、`PY`、`STOCKHISTORY`、`WEBSERVICE` は実行できますか？
 
 できません。これらは Microsoft 365 のクラウドサービス、クラウド Python 実行環境、市場データサービス、HTTP 通信、OLAP 接続など、Formulon の外にある実行環境を必要とします。
 
-Formulon はこれらの関数名を認識し、未対応サービスのエラーを返します。外部サービスを内蔵したり、代替サービスへ接続したりする機能はありません。
+Formulon はこれらの関数名を認識します。未知の関数名として構文解析で失敗するのではなく、Excel と同じ形で予測可能に失敗するようにするためです。外部サービスを内蔵したり、代替サービスへ接続したりする機能はありません。
 
 ### 数式の結果は Excel と完全に一致しますか？
 
@@ -48,7 +48,7 @@ Formulon は `win-365-ja_JP` などのプロファイルごとに、実 Excel �
   caption="Excel との差異は理由つきで記録され、原因不明の不一致として放置されません。"
 />
 
-実 Excel を参照実装とし、その実測挙動を Oracle データとして取得します。それを `win-365-ja_JP` のような名前付きプロファイルにまとめ、参照実装との差分のうち許容するものは理由と最終確認済みの Excel ビルドとともに `divergence.yaml` に記録します。説明のつかない不一致として Formulon の出力に残すのではなく、明示的に管理する仕組みです。パイプライン全体は [Oracle テスト](/ja/compatibility/oracle-testing) を参照してください。
+実 Excel を参照実装とし、その実測挙動を Oracle データとして取得します。それを `win-365-ja_JP` のような名前付きプロファイルにまとめ、参照実装との差分のうち許容するものは理由と最終確認済みの Excel ビルドとともに `divergence.yaml` に記録します。説明のつかない不一致として Formulon の出力に残すのではなく、明示的に管理する仕組みです。パイプライン全体は[Oracle テスト](/ja/compatibility/oracle-testing)を参照してください。
 
 業務上重要なワークブックは、対象プロファイルと Formulon のバージョンを固定し、代表的な検証ファイルを持つ運用にしてください。
 
@@ -62,7 +62,7 @@ Formulon は `win-365-ja_JP` などのプロファイルごとに、実 Excel �
 
 用途に応じて選んでください。VBA、Power Query、外部データ接続、最終的な見た目の確認が必要なら Excel が適しています。デスクトップのオフィスソフトは、ファイルの一括変換に向く場合があります。数式だけが必要で `.xlsx` の読み込み・保存がいらないなら、数式専用のライブラリで足ります。クラウド表計算 API は、データがすでにそのサービスにある場合に便利です。
 
-Formulon は別の場所を狙っています。デスクトップアプリを自動操作したり、ワークブックをホスト型表計算サービスへ送ったりせず、ローカルで組み込める `.xlsx` 計算とワークブック変更が必要なアプリケーション向けです。
+Formulon が想定しているのは別の用途です。デスクトップアプリを自動操作したり、ワークブックをホスト型表計算サービスへ送ったりせず、ローカルで組み込める `.xlsx` 計算とワークブック変更が必要なアプリケーション向けです。
 
 ### Excel 互換はそもそも無理では？
 
@@ -80,11 +80,11 @@ Excel の全機能に対する互換性は保証していません。Formulon �
 
 WASM、Python、Native Node、CLI、MCP は `.xlsx` と `.xlsb` を読み込めます。入力形式はファイルの内容から判定します。出力形式を明示するには `WorkbookFormat` を `save(format)`（Python では `save(format=...)`）に渡します。バイト列として保存するときの既定は XLSX です。Python の `save(path)` と CLI の `recalc -o` は `.xlsx` / `.xlsb` の拡張子から形式を決め、それ以外の拡張子は形式を指定しない限り拒否します（Python は `format=`、CLI は `--format xlsx|xlsb`）。MCP の出力先は `.xlsx` または `.xlsb` に限られ、それぞれの拡張子に対応する形式を選びます。
 
-`.xlsb`（MS-XLSB）の対応範囲は機能によって異なります。モデル化して書き出す要素、内容を解釈せず保持する要素、保存を保留または省略する要素があります。非対応数式は保存済みの計算結果に置き換わる場合があります。最新の詳細は [ファイル形式の比較表](/ja/compatibility/file-format-support) を参照してください。`saveWithDiagnostics` / `save_with_diagnostics` では `deferredFeatureCount` などのカウンターから、保存を保留または省略したデータを確認できます。
+`.xlsb`（MS-XLSB）の対応範囲は機能によって異なります。モデル化して書き出す要素、内容を解釈せず保持する要素、保存を保留または省略する要素があります。非対応数式は保存済みの計算結果に置き換わる場合があります。最新の詳細は[ファイル形式の比較表](/ja/compatibility/file-format-support)を参照してください。`saveWithDiagnostics` / `save_with_diagnostics` では `deferredFeatureCount` などのカウンターから、保存を保留または省略したデータを確認できます。
 
 XLSB のピボットテーブルとそのキャッシュは、XLSX と同じくモデルに取り込みます。XLSB への保存では、エンジンがまだ XLSB に書き出さない機能を持つピボットテーブルを書き出さず、報告します。外部参照は `[Book1.xlsx]Sheet1!A1` のようなブック名やパスを受け付け、XLSX・XLSB にリンク情報と一緒に保存できます。評価には取得済みの外部キャッシュ値を使い、リンク先のファイルは取得しません。ふりがなは、各注釈が対応する元の文字範囲も保持します。
 
-`.xlsm` / `.xltm` のようなマクロ付き OOXML パッケージは、`vbaProject.bin` をバイト列として保持するテストがあります。ただし、VBA は実行しません。旧 `.xls`（BIFF / Excel 97-2003）は対象外です。
+`.xlsm` / `.xltm` のようなマクロ付き OOXML パッケージは、`vbaProject.bin` をバイト列として保持するテストがあります。ただし、VBA は実行しません。旧 `.xls`（BIFF）は対象外です。
 
 ### VBA は実行しますか？
 
@@ -92,17 +92,17 @@ XLSB のピボットテーブルとそのキャッシュは、XLSX と同じく�
 
 ### Power Query、DAX、外部接続は使えますか？
 
-使えません。Power Query、DAX、ライブ外部接続、Web / OData / OLAP からのデータ更新は Formulon の対象外です。外部データを更新したい場合は、上流で Excel や別のデータ処理基盤を使い、更新後の `.xlsx` を Formulon に渡してください。
+使えません。Power Query、DAX、ライブ外部接続、Web / OData / OLAP からのデータ更新は Formulon の対象外です。外部データを更新したい場合は、上流でデータを更新し、更新後の `.xlsx` を Formulon に渡してください。
 
 ### ピボットテーブルは対応していますか？
 
-ピボットキャッシュとピボットテーブルの構造保持、操作、レイアウト取得、キャッシュの参照元シート情報の取得、キャッシュ内の項目番号による絞り込みは、C API、Native Node、WASM、Python で使えます。XLSB のピボットテーブルも XLSX と同じく読み取りと編集ができます。詳しくは [ピボットテーブル](/ja/workbook/pivots)。
+ピボットキャッシュとピボットテーブルの構造保持、操作、レイアウト取得、キャッシュの参照元シート情報の取得、キャッシュ内の項目番号による絞り込みは、C API、Native Node、WASM、Python で使えます。XLSB のピボットテーブルも XLSX と同じく読み取りと編集ができます。詳しくは[ピボットテーブル](/ja/workbook/pivots)。
 
 `cache.refresh()` で、同じワークブック内のワークシートの範囲、定義名、テーブルからピボットキャッシュを作り直せます。外部データ接続を再実行する機能はありません。その処理は Excel で行ってください。
 
 ### 印刷設定や改ページは保持できますか？
 
-`.xlsx` のページ設定、余白、ヘッダー / フッター、印刷オプション、プリンター設定、改ページのメタデータは読み込み・保存で保持できます。WASM、Native Node、Python、C ABI では、専用の設定メソッドで印刷設定を変更し、取得できます。`ws.getPagination()`（Python では `ws.get_pagination()`）は指定範囲の最初と最後のセルを含めてページ分割を計算します。
+`.xlsx` のページ設定、余白、ヘッダー / フッター、印刷オプション、プリンター設定、改ページのメタデータは読み込み・保存で保持できます。WASM、Native Node、Python、C ABI では、専用の設定メソッドで印刷設定を変更し、取得できます。`ws.getPagination()`（Python では `ws.get_pagination()`）は、終端を含む印刷範囲と改ページを解決します。
 
 Formulon は印刷プレビュー UI や PDF レンダラーではありません。最終的なページ描画は Excel や別のレンダリング層で確認してください。
 
@@ -110,7 +110,7 @@ Formulon は印刷プレビュー UI や PDF レンダラーではありませ�
 
 Formulon 本体はヘッドレスエンジンです。セルグリッドの表示や操作 UI は本体の責務ではありません。
 
-[`@libraz/formulon-cell`](/ja/cell/) は、React / Vue アダプターを備えたブラウザ向けの表計算 UI キットです。[埋め込み](/ja/cell/embedding)、[設定オプション](/ja/cell/options)、[モーダル](/ja/cell/modals) のガイドを参照してください。
+[`@libraz/formulon-cell`](/ja/cell/) は、React / Vue アダプターを備えたブラウザ向けの表計算 UI キットです。[埋め込み](/ja/cell/embedding)、[設定オプション](/ja/cell/options)、[モーダル](/ja/cell/modals)のガイドを参照してください。
 
 ### シートを作り直さずに言語を変えられますか？
 
@@ -118,9 +118,9 @@ Formulon 本体はヘッドレスエンジンです。セルグリッドの表�
 
 ### ユーザーがアップロードした任意の `.xlsx` を安全に処理できますか？
 
-任意のスプレッドシートファイルを無害なものとして扱わないでください。Formulon は VBA、Power Query、外部接続、HTTP 経由の数式関数を実行しません。ただし、複雑な ZIP / XML データを解析し、CLI や MCP ではファイルも読み書きします。
+任意のスプレッドシートファイルを無害なものとして扱わないでください。Formulon は VBA、Power Query、外部接続、HTTP 経由の数式関数を実行しません。ただし、複雑な ZIP / XML のワークブックデータを解析し、使うインターフェースによってはファイルも読み書きします。
 
-信頼できないアップロードを扱う場合は、Formulon をアクセス権限を制限したプロセスなどで実行し、ファイルサイズと実行時間に上限を設けてください。ブラウザではワーカーを使うと、解析や再計算を画面の処理から分離できます。パッケージのバージョンを管理し、更新時も代表的なファイルで検証してください。
+信頼できないアップロードを扱う場合は、プロセスとファイルシステムの権限を制限し、ファイルサイズと実行時間に上限を設けてください。ブラウザではワーカーを使うと、解析や再計算を画面の処理から分離できます。パッケージのバージョンを管理し、更新時も代表的なファイルで検証してください。
 
 ### チャート、図形、画像、書式は再計算されますか？
 
@@ -134,13 +134,13 @@ Formulon の計算エンジンは多くのワークブック構造を読み取�
 
 C++17 を選んだのは、複数の環境に移植しやすくするためです。同じ計算ソースから、Emscripten / WASM、npm、PyPI、CLI、ネイティブ組み込み向けにビルドします。コアのビルドには C++17 対応のコンパイラが必要です。
 
-実装では、C ABI、戻り値によるエラー処理、インライン化の抑制、WASM のサイズ上限によって、バインディングと生成物を管理します。C++17、`Expected<T, Error>`、コアでの例外・RTTI の不使用、Google スタイルの書式設定を共通の規約にしています。
+実装では、C ABI、戻り値によるエラー処理、制御したインライン化、WASM のサイズ上限によって、バインディングと生成物を管理します。C++17、`Expected<T, Error>`、コアでの例外・RTTI の不使用、Google スタイルの書式設定を共通の規約にしています。
 
 ### なぜ Rust ではないのですか？
 
-Rust のメモリ安全性には利点があります。Formulon では、OOXML の解析、ZIP 処理、正規表現、数値変換に miniz、pugixml、PCRE2、double-conversion などの C / C++ ライブラリを使っています。C++ で実装すると、それらを呼び出すための言語間の接続層を増やさず、C ABI、Emscripten、ネイティブ組み込みにも対応できます。
+Rust はこの問題の一部には妥当な言語で、メモリ安全性の利点も確かです。Formulon は既存の C / C++ の基盤を前提に作られています。OOXML の解析、ZIP 処理、正規表現、数値変換、C ABI のパッケージング、Emscripten、ネイティブ組み込みがその例です。C++ を使うと、miniz、pugixml、PCRE2、double-conversion などのライブラリの周りに FFI 層を足さずに、その基盤を直接扱えます。
 
-互換性の難所は、Excel の型変換、エラー伝播、ロケール、日付、動的配列、OOXML の読み込み・保存などの挙動を再現することです。Rust を選んでも、その検証作業は必要です。Formulon は既存の C++17 実装を、書式チェック、Oracle データとの比較、CTest で検証する構成を採用しています。
+互換性の主なリスクも、メモリ安全性だけではありません。難しいのは Excel の挙動で、型変換の規則、エラー伝播、ロケール処理、日付、動的配列、OOXML の読み込み・保存、Oracle データのずれがあります。Rust は多くの実装リスクを減らせますが、表計算の仕様に取り組む作業はなくなりません。Formulon が土台にしているのは、C++17 の規約、C ABI の境界、フォーマッター、Oracle / CTest のゲートです。新しい表計算エンジンを C++ で書くことを勧めているわけではありません。
 
 ### どの実行環境を選べばよいですか？
 
@@ -155,7 +155,7 @@ Rust のメモリ安全性には利点があります。Formulon では、OOXML 
 | CI やシェルから使いたい | GitHub Releases の CLI |
 | AI エージェントにワークブック操作を渡したい | `@libraz/formulon-mcp` |
 
-詳しくは [実行入口を選ぶ](/ja/start/choose-runtime) を参照してください。
+詳しくは[実行入口を選ぶ](/ja/start/choose-runtime)を参照してください。
 
 ### Python wheel に Cython / NumPy / pybind11 は必要ですか？
 
@@ -173,7 +173,7 @@ Rust のメモリ安全性には利点があります。Formulon では、OOXML 
 
 どちらのパッケージも、エンジン呼び出しの前にすべての位置引数を検査します。必須引数の欠落、プリミティブ型またはネストしたフィールドの型の誤り、関数でないコールバック、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError`、有限でない値・小数・範囲外の整数は `RangeError` になります。負の位置は `IndexOutOfRange`、負の座標や数量は `InvalidArgument` です。欠落した必須引数を既定値で補うことはありません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。形式は正しくてもエンジンが拒否する引数は `FormulonError` を送出し、たとえば `StatusCode.InvalidArgument`（2）になります。64 bit のカーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。
 
-`Workbook.load` は `Uint8Array`、そのほかの型付き配列、`ArrayBufferView`、`ArrayBuffer` を受け取ります。画像 API には `Uint8Array` が必要です。Node の `Buffer` は `Uint8Array` なので使えますが、文字列と `Blob` は使えません（`Blob` は `await blob.arrayBuffer()` で読み取ります）。文字列の引数と項目は、ネストしたものも含めて JavaScript の文字列だけを受け取ります。バッファーや型付き配列は `TypeError` です。これらのバインディング入力エラーは、`FormulonError` や Excel のセルエラー値とは別のものです。詳しくは [エラーモデル](/ja/compatibility/errors) を参照してください。
+`Workbook.load` は `Uint8Array`、そのほかの型付き配列、`ArrayBufferView`、`ArrayBuffer` を受け取ります。画像 API には `Uint8Array` が必要です。Node の `Buffer` は `Uint8Array` なので使えますが、文字列と `Blob` は使えません（`Blob` は `await blob.arrayBuffer()` で読み取ります）。文字列の引数と項目は、ネストしたものも含めて JavaScript の文字列だけを受け取ります。バッファーや型付き配列は `TypeError` です。これらのバインディング入力エラーは、`FormulonError` や Excel のセルエラー値とは別のものです。詳しくは[エラーモデル](/ja/compatibility/errors)を参照してください。
 
 ### オフラインで動きますか？
 
@@ -189,13 +189,13 @@ Rust のメモリ安全性には利点があります。Formulon では、OOXML 
 
 ### ブラウザでは COOP / COEP ヘッダーが必要ですか？
 
-必要なのは pthread 版の WASM だけです。既定の `@libraz/formulon` は共有メモリを使わず、ブラウザのクロスオリジン分離を必要としません。`@libraz/formulon/threads` は `SharedArrayBuffer` が必要で、ない環境では初期化関数が失敗します。ヘッダーと、分離が必要なものの一覧は[クロスオリジン分離](/ja/runtimes/wasm#cross-origin-isolation)にまとめています。UI キットの設定は [formulon-cell のバンドラ設定](/ja/cell/bundler) を参照し、エンジン初期化の失敗は `onError` または `try` / `catch` で処理してください。
+必要なのは pthread 版の WASM だけです。既定の `@libraz/formulon` は共有メモリを使わず、ブラウザのクロスオリジン分離を必要としません。`@libraz/formulon/threads` は `SharedArrayBuffer` が必要で、ない環境では初期化関数が失敗します。ヘッダーと、分離が必要なものの一覧は[クロスオリジン分離](/ja/runtimes/wasm#cross-origin-isolation)にまとめています。UI キットの設定は[formulon-cell のバンドラ設定](/ja/cell/bundler)を参照し、エンジン初期化の失敗は `onError` または `try` / `catch` で処理してください。
 
 ### Vite のビルド警告は問題ですか？
 
 ブラウザ向けのバンドラーでは、`node:module` や `node:worker_threads` をブラウザ用の出力から除外したという警告が出ることがあります。WASM の初期化コードには Node.js 用の分岐があり、threads 版には `node:worker_threads` の分岐も含まれるためです。ブラウザでは使わない分岐なので、多くの場合は動作に影響しません。
 
-ビルドが失敗する場合は、ワーカーを ES モジュール形式にし、ビルドターゲットを `es2022` 以上にしてください。詳しくは [トラブルシュート](/ja/start/troubleshooting)。
+ビルドが失敗する場合は、ワーカーを ES モジュール形式にし、ビルドターゲットを `es2022` 以上にしてください。詳しくは[トラブルシュート](/ja/start/troubleshooting)を参照してください。
 
 ## 使いどころ
 
@@ -203,13 +203,13 @@ Rust のメモリ安全性には利点があります。Formulon では、OOXML 
 
 Excel ワークブックをアプリや業務フローの一部として扱う用途に向いています。たとえば、ブラウザ上の見積もり・料金計算、サーバー側の帳票計算、CI での計算差分検査、Python バッチ、AI エージェントによるワークブック編集です。
 
-反対に、Excel そのものを置き換えるデスクトップ UI、VBA 実行環境、Power Query / DAX 実行基盤、外部データ接続の更新基盤として使うものではありません。用途別の詳しい紹介は [利用例](/ja/scenarios/) を参照してください。
+反対に、Excel そのものを置き換えるデスクトップ UI、VBA 実行環境、Power Query / DAX 実行基盤、外部データ接続の更新基盤として使うものではありません。用途別の詳しい紹介は[利用例](/ja/scenarios/)を参照してください。
 
 ### 速いですか？
 
-処理速度はワークブックごとに変わります。ワークブックの構造、数式の種類、動的配列、共有数式、ファイルサイズに加えて、読み込み・再計算・保存のどこを測るか、呼び出し元の言語の処理時間を含めるかにも左右されます。
+表計算の速度を 1 つのベンチマーク値で言い表すことはできません。処理時間は、ワークブックの構造、数式の種類、動的配列、共有数式、ファイルサイズに加えて、読み込み・再計算・保存のどこを測るか、呼び出し元の言語の処理時間を含めるかにも左右されます。
 
-WASM、Python、CLI、Native Node は同じ C++ コアを使います。応答時間や運用コストを見積もるには、実際に扱う代表的なワークブックで測定してください。メモリにも上限があります。WASM の実行環境は 32 ビットのアドレス空間で、Python のプロセスはメモリを返却しないエンジンインスタンスを 1 つ共有します。[メモリの上限](/ja/runtimes/wasm#memory-limits) と [スレッドとメモリ](/ja/runtimes/python#threads-and-memory) を参照してください。
+実際に言えるのは構成面の話です。各ランタイムは 1 つのネイティブ C++ コアを共有し、WASM、Python、CLI、Native Node はそのコアを包むパッケージ形態です。応答時間や運用コストを見積もるには、実際に扱う代表的なワークブックで測定してください。メモリにも上限があります。WASM の実行環境は 32 ビットのアドレス空間で、Python のプロセスはメモリを返却しないエンジンインスタンスを 1 つ共有します。[メモリの上限](/ja/runtimes/wasm#memory-limits)と[スレッドとメモリ](/ja/runtimes/python#threads-and-memory)を参照してください。
 
 ### 本番投入できますか？
 
@@ -225,7 +225,7 @@ WASM、Python、CLI、Native Node は同じ C++ コアを使います。応答�
 
 ### 値を読む前に `recalc()` を呼ぶ必要はありますか？
 
-ありません。既定の `CalcMode.Auto` では、`getValue`、`getValues`、`getDisplayText`（Python は `get_value`、`get_values`、`get_display_text`）と `save()` が、編集で再計算待ちになったセルを先に計算してから答えます。そのため、書き込みの後に読めば新しい値が見えます。`recalc()` は「再計算待ちのセルを今すぐ計算する」ための呼び出しとして残ります。再計算の失敗を決まった位置で表面化させたいとき、`recalcParallel` を実行するとき、`CalcMode.Manual` に切り替えて編集をまとめるときに使います。`CalcMode.Manual` では読み取りがキャッシュ値を返し、キャッシュがなければ `null`（Python は `None`）です。編集が再計算を待っているかどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で確認できます。[再計算](/ja/workbook/recalculation) を参照してください。
+ありません。既定の `CalcMode.Auto` では、`getValue`、`getValues`、`getDisplayText`（Python は `get_value`、`get_values`、`get_display_text`）と `save()` が、編集で再計算待ちになったセルを先に計算してから答えます。そのため、書き込みの後に読めば新しい値が見えます。`recalc()` は「再計算待ちのセルを今すぐ計算する」ための呼び出しとして残ります。再計算の失敗を決まった位置で表面化させたいとき、`recalcParallel` を実行するとき、`CalcMode.Manual` に切り替えて編集をまとめるときに使います。`CalcMode.Manual` では読み取りがキャッシュ値を返し、キャッシュがなければ `null`（Python は `None`）です。編集が再計算を待っているかどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で確認できます。[再計算](/ja/workbook/recalculation)を参照してください。
 
 ### ファイルに保存されている値を、再計算せずに読むには？
 
@@ -249,13 +249,13 @@ Excel は Microsoft の製品および商標です。Formulon は独立した Ap
 
 ### `formulon-mcp` とは？
 
-`@libraz/formulon-mcp` は、Formulon のワークブック操作 API を stdio MCP サーバーとして公開するパッケージです。AI エージェントが `.xlsx` または `.xlsb` を開き、構造を調べ、セルやシートを編集し、文書を組み立てて装飾し、印刷設定を扱い、再計算して保存するための {{ MCP_TOOL_COUNT }} 個のツールを提供します。[画像操作](/ja/mcp/layout-preview#images) では画像を取得・挿入・削除でき、プレビューは対応する画像を描画して描画オブジェクトとページのメタデータを返します。Node.js 22 以上が必要です。
+`@libraz/formulon-mcp` は、Formulon のワークブック操作 API を stdio MCP サーバーとして公開するパッケージです。AI エージェントが `.xlsx` または `.xlsb` を開き、構造を調べ、セルやシートを編集し、文書を組み立てて装飾し、印刷設定を扱い、再計算して保存するための {{ MCP_TOOL_COUNT }} 個のツールを提供します。[画像操作](/ja/mcp/layout-preview#images)では画像を取得・挿入・削除でき、プレビューは対応する画像を描画して描画オブジェクトとページのメタデータを返します。Node.js 22 以上が必要です。
 
 ```sh
 npx -y @libraz/formulon-mcp
 ```
 
-詳しくは [MCP](/ja/mcp/)。
+詳しくは [MCP](/ja/mcp/) を参照してください。
 
 ### エージェントから任意コードを実行できますか？
 

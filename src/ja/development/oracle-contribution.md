@@ -11,7 +11,7 @@ Oracle の生成では、実際の Excel から結果を取得します。検証
 :::
 
 ::: warning Microsoft 365 が必要です
-Oracle の取得には Microsoft 365 の Excel を使います。4 つの取得コマンド（`oracle-gen` / `oracle-gen-cf` / `oracle-gen-chart` / `oracle-gen-workbook`）は起動時に `=ARRAYTOTEXT(1)` を評価し、Excel が認識しない場合は中止します。Office 2019 以前では、新しい関数を正しく取得できません。
+Oracle の取得には Microsoft 365 の Excel を使います。4 つの取得コマンド（`oracle-gen` / `oracle-gen-cf` / `oracle-gen-chart` / `oracle-gen-workbook`）は起動時に `=ARRAYTOTEXT(1)` を評価し、Excel が認識しない場合は中止します。Office 2019 以前では、新しい関数を確実には取得できません。
 :::
 
 ## 提供の流れ
@@ -71,8 +71,8 @@ make oracle-promote TRACK=workbook TARGET=<name>
 
 マニフェストのターゲットとロケールが Excel 環境に合っていること、取得したビルドと OS が記録されていること、ゴールデンがトラックに対応したディレクトリにあることを確認します。取得時に生成された来歴ファイルも含めてください。ケース定義と差分を確認し、個人情報を誤って含めていないか確認してから提出します。
 
-## 次に読むページ
+## 次に読むもの
 
-- [互換性モデル](/ja/compatibility/model) — プロファイルごとの測定の目的。
-- [Oracle テスト](/ja/compatibility/oracle-testing) — 検証と差分記録の仕組み。
-- [ロケールプロファイル](/ja/compatibility/locale-profiles) — 提供中のプロファイル。
+- [互換性モデル](/ja/compatibility/model) ─ プロファイルごとの測定の目的
+- [Oracle テスト](/ja/compatibility/oracle-testing) ─ 検証と差分記録の仕組み
+- [ロケールプロファイル](/ja/compatibility/locale-profiles) ─ 提供中のプロファイル

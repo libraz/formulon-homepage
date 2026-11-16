@@ -23,7 +23,7 @@ description: 'Formulon のバインディングが担う役割と担わない役
   { title: 'バインディング', nodes: [
     { label: 'WASM', note: 'シングルと pthread の入口' },
     { label: '@libraz/formulon-native', note: 'ソースからビルド、npm 未公開' },
-    { label: 'Python', note: 'コンテキストマネージャー' },
+    { label: 'Python', note: 'コンテキストマネージャー・bytes' },
     { label: 'CLI', note: 'argv・stdio・終了コード' },
     { label: 'MCP', note: 'JSON 入出力・セッション' }
   ] },

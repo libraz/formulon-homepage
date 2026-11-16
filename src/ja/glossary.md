@@ -4,13 +4,13 @@ description: 再計算待ちのセル、参照元・参照先、スピル、ラ�
 
 # 用語集
 
-ワークブックのデータ、計算、エンジンを呼び出す仕組みに関する言葉をまとめています。初めて読む場合は [基本概念](/ja/start/concepts) から進めてください。
+ワークブックのデータ、計算、エンジンを呼び出す仕組みに関する言葉をまとめています。初めて読む場合は[基本概念](/ja/start/concepts)から進めてください。
 
 ## パッケージと設定
 
 | 用語 | 意味 | 詳細 |
 | --- | --- | --- |
-| ヘッドレス | 表計算アプリケーションの操作画面を使わずに動くこと | [Formulon を使う理由](/ja/why) |
+| ヘッドレス | 表計算アプリケーションの操作画面を使わずに動くこと | [Formulon が必要な理由](/ja/why) |
 | 実行環境（runtime） | ブラウザや Node プロセスなど、アプリケーションが動く環境 | [実行環境](/ja/runtimes/) |
 | 実行入口（surface） | WASM、Python、CLI など、ホストから見える API と配布形式の組 | [実行入口を選ぶ](/ja/start/choose-runtime) |
 | バインディング | 共通のコアをホスト言語から呼び出せるようにするコード | [バインディング](/ja/development/bindings) |
@@ -29,7 +29,7 @@ description: 再計算待ちのセル、参照元・参照先、スピル、ラ�
 | A1 形式のアドレス | `Summary!B2` などのセル名や範囲名。API に数値で渡す番号は 0 から始まります | [基本概念](/ja/start/concepts) |
 | キャッシュ値 | 数式の保存済みの計算結果。再計算するまで古い値のことがあります | [再計算](/ja/workbook/recalculation) |
 | 表示文字列 | 値に表示形式を適用した文字列。元の値や数式の文字列とは別です | [表示とレイアウト](/ja/workbook/presentation) |
-| 再計算待ちのセル（dirty cell） | 計算結果を更新する必要があるセル | [再計算](/ja/workbook/recalculation) |
+| 再計算待ちのセル（dirty cell） | 編集または読み込みの後で、計算結果が古くなっているセル。計算が処理の対象にするセル | [再計算](/ja/workbook/recalculation) |
 | 参照元セル（precedents） | ある数式が読むセル。B1 が `=A1*2` の場合、A1 は B1 の参照元です | [依存関係の追跡](/ja/workbook/recalculation) |
 | 参照先セル（dependents） | あるセルを読む数式セル。同じ例で、B1 は A1 の参照先です | [依存関係の追跡](/ja/workbook/recalculation) |
 | 依存グラフ | 再計算が必要な数式と、その計算順序を決めるための関係を表したもの | [再計算](/ja/workbook/recalculation) |

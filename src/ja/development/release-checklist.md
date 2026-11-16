@@ -20,7 +20,7 @@ WASM、Native Node、Python wheel、CLI バイナリを、コアの同じ Git �
 - [ ] JavaScript / Python / CLI / ネイティブ成果物を同一リビジョンからビルド
 - [ ] 各パッケージ API のスモークテスト
 - [ ] 利用可能な実行環境をステージ後に `make parity-test` で比較
-- [ ] 兄弟チェックアウトからコア WASM と cell パッケージをステージングした後、`yarn demos:prepare` でホームページのデモ用スナップショットを更新し、`vendor/manifest.json` のソースコミット、ソース差分 SHA-256、アーカイブ SHA-256 を確認する。その後 `yarn check:demos` と、兄弟チェックアウトなしの通常のホームページビルドを実行する
+- [ ] 兄弟チェックアウトからコア WASM と cell パッケージをステージングした後、`yarn demos:prepare` でホームページのデモ用スナップショットを更新し、`vendor/manifest.json` のソースコミット、ソース差分 SHA-256、アーカイブ SHA-256 を確認します。その後 `yarn check:demos` と、兄弟チェックアウトなしの通常のホームページビルドを実行します
 - [ ] ビルドディレクトリで `ctest -R RegistryCatalog.CoverageReport -V` を実行し、変化があれば [数式カバレッジ](/ja/compatibility/formula-coverage) を更新（診断専用で常に成功し、カバレッジ比率は標準出力に出ます）
 - [ ] [互換性](/ja/compatibility/) のステータス表現を確認
 - [ ] 変更履歴と `src/data/facts.json` の `docsVersion` を更新します。ドキュメントのバージョンは、サイトが `docsVersion` から展開するプレースホルダー `{{ DOCS_VERSION }}` として 1 か所だけに書き、関数の個数も同じファイルから取得します。どのページにもリテラルでは書きません
@@ -66,7 +66,7 @@ WASM、Native Node、Python wheel、CLI バイナリを、コアの同じ Git �
   { label: 'main の CI 成功', note: 'タグ付けの前提' },
   { label: '注釈付きタグを push', note: 'git tag -a vX.Y.Z' },
   { label: 'release.yml + prebuild.yml', note: '同じタグから起動' },
-  { label: '成果物を確認', note: 'パッケージ・Release・CLI' }
+  { label: '成果物を確認', note: 'パッケージ・Release・CLI・アドオン' }
 ]" />
 
 <DiagramLayers

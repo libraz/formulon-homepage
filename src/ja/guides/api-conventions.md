@@ -327,7 +327,7 @@ with formulon.Workbook.create_default() as wb:
 
 - シートやワークブックに 1 つだけ持つレコード（シート保護、オートフィルター、固定時刻、テーマ、グラフのタイトルや凡例）は、`set<X>(record)` で置き換え、`set<X>(null)` で削除します。これらに `remove<X>` はなく、`update<X>(patch)` はマージです。`ws.setSheetProtection(null)` はシートの保護を外し、`ws.updateSheetProtection({ allowFormatCells: true })` はフラグを 1 つだけ変更します。
 - `reset<X>` は既定値に戻します（`resetRowHeight`、`resetColumnWidth`、`resetTheme`、XF 層の `ws.ooxml.resetCellXfIndex`）。`remove<X>` は対象がなければ `StatusCode.NotFound` で失敗し、`clear<X>` は消すものがなければ何もしません。
-- パッチで `null`（Python は `None`）を受け付けるのは、消去できるキーだけです。パッチ型の `Clearable` パラメーター、つまり `Patch<T, Clearable>` に挙げたキーがそれにあたります（`SheetProtectionPatch` が消去できるのは `algorithmName`、`hashValue`、`saltValue`、`legacyPasswordHash`、`spinCount` です）。`null` でそのキーを消去し、TypeScript ではほかのキーに `null` を渡すとコンパイルエラーで、実行時には `TypeError` です。
+- パッチで `null`（Python は `None`）を受け付けるのは、消去できるキーだけです。パッチ型の `Clearable` パラメーター、つまり `Patch<T, Clearable>` に挙げたキーがそれにあたります（`SheetProtectionPatch` が消去できるのは `algorithmName`、`hashValue`、`saltValue`、`legacyPasswordHash`、`spinCount` です）。`null` はそのキーを消去します。TypeScript ではほかのキーに `null` を渡すとコンパイルエラー、実行時には `TypeError` です。
 - 空のパッチは何も変更しません。
 - 未知のキーは、どの深さでも `TypeError` です。`{ font: { bogus: 1 } }` のような綴りの誤りは、無視されずに失敗します。ゲッターが返すレコードのキーは既知です。レコードにあってパッチにないキー（`objectId`、`kind`、`columns`）は無視されます。
 - 入力レコード（`TableInput`、`ChartInput`、`FontInput`、`CommentInput` などの `*Input` 型）は、設定する内容を書き、残りは既定値になります。省略したキーは文書化された既定値を取り、`null` は型が認める場所でだけ受け付けます。セッターはゲッターが返すレコードも受け付けるので、`ws.setComment('A1', ws.getComment('B1'))` や `wb.setWorkbookProtection(wb.getWorkbookProtection())` に変換は要りません。設定できないキーは無視されます。入力レコードの未知のキーは `TypeError` です。
@@ -437,7 +437,7 @@ C ライブラリが値の集合を定義しているものは、数値の表で
 - ワークブック: セル XF、フォント、塗り、罫線、表示形式、DXF、セルスタイル XF の各テーブル（`getCellXf`、`addCellXf`、`listFonts`、`addNumberFormat` など、各族のメソッド）、名前付きセルスタイル、パススルーのパーツ。
 - シート: 保存されている XML 断片（`getPageSetupXml` とその setter。オートフィルタ、余白、印刷オプション、ヘッダーとフッター、シートのプロパティも同様）、セル・行・列の XF インデックス、列と行のスタイル。
 
-日常の作業に必要なものは、`wb` と `ws` に直接あります。`updateCellFormat` と `getCellFormat` は書式を名前で変更・読み取りし、`updateCellFormat('B:B', …)` は列全体を整えます。`setDefaultFont` とテーマのメンバーはこれまでの場所にあります。エンジンが描画に使うスタイルを返す `ws.ooxml.getEffectiveStyle(row, col)` や `ws.ooxml.resetCellXfIndex(row, col)` など、XF 層の読み取りとリセットは `ooxml` にあります。ファイル自身のテーブルを扱う作業のときに `ooxml` を使ってください。`ooxml` プロパティは常に同じオブジェクトを返し、メンバーは `wb` や `ws` には重ねて置いていません。
+日常の作業に必要なものは、`wb` と `ws` に直接あります。`updateCellFormat` と `getCellFormat` は書式を名前で変更・読み取りし、`updateCellFormat('B:B', …)` は列全体を整えます。`setDefaultFont` とテーマのメンバーは変わらず `wb` と `ws` にあります。エンジンが描画に使うスタイルを返す `ws.ooxml.getEffectiveStyle(row, col)` や `ws.ooxml.resetCellXfIndex(row, col)` など、XF 層の読み取りとリセットは `ooxml` にあります。ファイル自身のテーブルを扱う作業のときに `ooxml` を使ってください。`ooxml` プロパティは常に同じオブジェクトを返し、メンバーは `wb` や `ws` には重ねて置いていません。
 
 ::: code-group
 
@@ -489,10 +489,10 @@ key は `SheetRef` で、シートを対象にするワークブックのメソ�
 - **`add*` の戻り値は 3 通りです。** 追加したものを続けて操作するオブジェクトなら、ハンドルを返します（`addSheet`、`addTable`、`addPivot`、`addChart`、`addShape`、`addSlicer`、`addPicture`、`addPivotCache`）。以降の呼び出しがその番号でレコードを指すなら、新しいレコードのインデックスか ID を返します（`addValidation`、`addCfRule`、`addProtectedRange`、`addSparklineGroup`、`addFont`、`addCellXf`）。位置やキーのほかに識別するものがないレコードなら、作ったものを返します。`addMerge` は保存された `CellRect`、`addDataTable` は結果範囲の左上の `CellAddress`、`addPerson` は保存された ID です。
 - **Python は `get_` と `set_` のメソッドを保ちます。** 名前は JavaScript の名前の snake_case 形で、多くのゲッターがセル・範囲・キーを引数に取るためです。プロパティでは引数を渡せません。組み込み名と同じ名前の引数は、その名前のままです。
 - **`setComment` は置き換え、`setHyperlink` は同じ範囲のリンクを置き換えます。** セルに付けられるコメントは 1 つなので、`setComment(cell, comment)` は設定するか置き換えます。ハイパーリンクは Excel と同じく重なり合えます。`setHyperlink(link)` は `link.range` とまったく同じ範囲のリンクを置き換え、それ以外は追加します。`removeHyperlink(range)` は範囲と交わるリンクをすべて削除します。リンクを 1 つだけ削除するには、`listHyperlinks()` での位置を `removeHyperlinkAt(hyperlinkIndex)` に渡します。
-- **テーブルとピボットはシートに属します。** `ws.addTable(input)`、`ws.table(ref)`、`ws.pivot(ref)` は同じ形で動き、テーブルのインデックスはシート内で通しです。テーブル名はワークブック内で一意なので、`wb.table(name)` がワークブック全体を名前で探す唯一のメソッドで、どこからでも見つかります。
+- **テーブルとピボットはシートに属します。** `ws.addTable(input)`、`ws.table(ref)`、`ws.pivot(ref)` は同じ形で動き、テーブルのインデックスはそのシート内だけで通用します。テーブル名はワークブック内で一意なので、`wb.table(name)` がワークブック全体を名前で探す唯一のメソッドで、どこからでも見つかります。
 - **負の位置はエラーです。** 位置を取る呼び出しでは `StatusCode.IndexOutOfRange`（シートは `SheetIndexOutOfRange`）です。Python の `wb[-1]` だけは、シーケンスと同じく最後のシートを返します。
 - **JavaScript のエラークラスは 1 つです。** `FormulonError` が `code`、`message`、`context`、構文エラーでは `parseError` を持ちます。Python は同じステータスにサブクラスを用意しています。
-- **別のシートのセルを指すには、シートのハンドルを使います。** `wb.sheet('Sheet1').getValue('A1')` で別のシートのセルを読めます。`ws.getValue('Sheet1!A1')` はこの書き方を案内して拒否されます。
+- **別のシートのセルを指すには、シートのハンドルを使います。** `wb.sheet('Sheet1').getValue('A1')` で別のシートのセルを読めます。`ws.getValue('Sheet1!A1')` は拒否され、エラーでシートのハンドルを使うよう案内されます。
 
 ## 次に読むもの
 

@@ -21,7 +21,7 @@ Formulon は互換性を *測定できる性質* として扱います。漠然�
   { label: '互換性プロファイル', note: '例: win-365-ja_JP（検証済み）' }
 ]" />
 
-Oracle テストでは、検証用ワークブックを再計算し、Excel から取得した期待値と比較します。通常の API 呼び出しが期待値との比較を自動で行うわけではありません。
+Oracle テストでは、検証用ワークブックを再計算し、Excel から取得した期待値と比較します。アプリケーションは同じエンジンを実行しますが、Oracle データとの比較は自動では行いません。
 
 <DiagramLayers
   label="Oracle テストでは、検証用ワークブックと互換性プロファイルを Formulon エンジンに渡し、計算値を取得済みの Excel の値と比較します。結果は、差分なし、追跡済みの差分、バグである未追跡の差分のいずれかです。"
@@ -52,7 +52,7 @@ Formulon のプロファイルは `{mac,win}-365-{ja_JP,en_US,de_DE,fr_FR,zh_CN,
 
 差分レジストリには、意図的に異なる動作のほか、Excel が再現可能な値を返さないケース、取得ツールの制約、未解決の実装差分も記録します。各項目の `cause`、対象プロファイル、理由、最後に確認した Excel ビルドを確認してください。`mode: skip-oracle` は比較を実行しない指定であり、一致を確認したことにはなりません。許容誤差付きで比較するケースも、その範囲での一致を示します。
 
-反復計算を無効にした複数セルの循環参照は、入力順序を保存ファイルから復元できないため `#REF!` を返します。自分自身だけを巡る循環は Excel と同じく 0 です。配列のメモリ上限や外部サービスにも境界があります。具体例は [Excel 互換の到達点](/ja/compatibility/edge-cases)、分類と合格条件は [Oracle テスト](/ja/compatibility/oracle-testing)を参照してください。
+反復計算を無効にした複数セルの循環参照は、入力順序を保存ファイルから復元できないため `#REF!` を返します。自分自身だけを巡る循環は Excel と同じく 0 です。配列のメモリ上限や外部サービスにも境界があります。具体例は [互換性をどこまで詰めているか](/ja/compatibility/edge-cases)、分類と合格条件は [Oracle テスト](/ja/compatibility/oracle-testing)を参照してください。
 
 ## 運用ルール
 
@@ -66,7 +66,7 @@ Formulon のプロファイルは `{mac,win}-365-{ja_JP,en_US,de_DE,fr_FR,zh_CN,
 ## 次に読むもの
 
 - [ロケールプロファイル](/ja/compatibility/locale-profiles) ─ プロファイル一覧
-- [テキスト照合](/ja/compatibility/text-collation) ─ 比較、並べ替え、検索の強度
+- [テキスト照合](/ja/compatibility/text-collation) ─ プロファイル別の比較、並べ替え、検索の強度
 - [ワークブックの言語](/ja/workbook/language) ─ 数式テキストと関数名のローカライズ
 - [セルの言語切り替え](/ja/cell/language-switching) ─ エディター言語の実行時切り替え
 - [Oracle テスト](/ja/compatibility/oracle-testing) ─ プロファイルをどう検証するか

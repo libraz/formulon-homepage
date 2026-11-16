@@ -14,7 +14,7 @@ Formulon は、Excel を動かさずに Excel ワークブックを計算した�
   ] },
   { title: '実行入口', nodes: [
     { label: '@libraz/formulon', note: 'WASM・ブラウザと Node' },
-    { label: '@libraz/formulon-native', note: 'Node アドオン・要ビルド' },
+    { label: '@libraz/formulon-native', note: 'Node アドオン・ソースからビルド' },
     { label: 'formulon（PyPI）', note: 'Python wheel' },
     { label: 'formulon CLI', note: 'シェルと CI' },
     { label: '@libraz/formulon-mcp', note: 'MCP サーバー' }
@@ -42,7 +42,7 @@ Formulon は、Excel を動かさずに Excel ワークブックを計算した�
 
 ## 対象にしないこと
 
-エンジン自体にはユーザーインターフェイスがなく、グラフも描画しません。ブラウザで表計算 UI が必要なら、エンジンの上に作った [formulon-cell](/ja/cell/) が UI を提供し、主なグラフの種類も描画します（ベータ版です）。VBA、Power Query、DAX の実行、外部データの更新、旧形式の `.xls` の読み込みには対応していません。これらを外しているので、エンジンを小さく保ち、組み込みやすく、テストしやすくできています。
+エンジン自体にはユーザーインターフェイスがなく、グラフも描画しません。ブラウザで表計算 UI が必要なら、エンジンの上に作った [formulon-cell](/ja/cell/) が UI を提供し、主なグラフの種類も描画します（ベータ版です）。VBA、Power Query、DAX の実行、外部データの更新、旧形式の `.xls` の読み込みには対応していません。これらを対象外にしているため、エンジンは組み込みとテストがしやすい小ささに収まっています。
 
 ## 現在の状況
 
@@ -50,6 +50,6 @@ Formulon は 1.0 前で、最初の安定版までに API やパッケージ構�
 
 ## 次に読むもの
 
-- [利用例](/ja/scenarios/) ─ ブラウザでのアップロード、Node サービス、Python の一括処理、CI の回帰検査、エージェント
-- [数式カバレッジ](/ja/compatibility/formula-coverage) ─ 実行できる関数と、{{ FUNCTION_STUBS }} 個が実行できない理由
-- [FAQ](/ja/faq) ─ ライセンス、実行環境、安全性についての質問
+- [利用例](/ja/scenarios/): ブラウザでのアップロード、Node サービス、Python の一括処理、CI の回帰検査、エージェント
+- [数式カバレッジ](/ja/compatibility/formula-coverage): 実行できる関数と、{{ FUNCTION_STUBS }} 個が実行できない理由
+- [FAQ](/ja/faq): ライセンス、実行環境、安全性についての質問

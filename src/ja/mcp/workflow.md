@@ -60,7 +60,7 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 
 `dirty` は、メモリ上のワークブックが最後に損失なく保存できた状態と異なる可能性を示します。書き込みや再計算で `dirty` になる場合があります。このフラグだけでは、すべての数式キャッシュが最新かどうかは分かりません。すべての数式結果を更新してから保存するには、`formulon_recalc_session` を呼んでください。部分再計算や保存だけでは、対象外のキャッシュが古いまま残ることがあります。
 
-自動計算のファイルを開くと 1 度再計算し、手動計算のワークブックはキャッシュ済みの値を保ちます。新規セッションの最初のシート名は Excel プロファイルで決まり、`sourcePath` はありません。`Sheet1` を使う手順では `profile: "win-365-en_US"` を明示し、それ以外のプロファイルでは調査結果からシート名を取得してください。
+自動計算のファイルを開くと 1 度再計算するため、最初の数式の読み取りは、古いキャッシュの空白ではなく計算済みの値になります。手動計算で保存されたワークブックは、キャッシュ済みの値を保ちます。新規セッションの最初のシート名は Excel プロファイルで決まり、`sourcePath` はありません。`Sheet1` を使う手順では `profile: "win-365-en_US"` を明示してください。それ以外では、選んだプロファイルについて inspect が返すシート名を使います。
 
 セルの位置を指定する前に構造を調べます。
 
@@ -72,7 +72,9 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 }
 ```
 
-`formulon_inspect_session` は `session` と、`sheets`、`definedNames`、ネイティブ `tables` を含むワークブック概要を返します。`includeCells` を `true` にするとセルの疎な一覧を含めます。`maxCellsPerSheet` の既定値は 200、上限は 10,000 です。`cellCount` と `cells` は内容のあるセルだけ（明示した空白セルとスピル先を含む）を数え、書式だけのセルは含みません。`formulon_get_range` は値と数式を読むツールのため、書式だけの空白セルを含む数式のない空白を省略します。使用範囲、結合、寸法、表示、保護、数式、スタイルが必要な場合は `formulon_inspect_layout` を使います。既定ではセルを含め、選択したシートごとに 10,000 セルまで返します。各シートにはタブの表示状態 `visibility`（`visible`、`hidden`、`veryHidden`）が `view` と並んで入ります。`usedRange`、`cellCount`、`cells` は内容のあるセルだけを数えます。解決済みのスタイル情報が必要なら `includeStyles: true` を指定します。このとき、書式だけで内容のないセルは `formattedCells` に列挙され、その数が `formattedCellCount` に入ります。`formulon_detect_regions` と `formulon_analyze_workbook` は、構造が分からないシートを調べるための一定の規則に基づく分類・検出結果を返します。同じ入力には同じ結果を返しますが、元データを読む代わりにはなりません。`formulon_list_sessions` は開いているセッションを一覧し、`formulon_session_metadata` は登録済みの関数名またはワークブックの外部リンクを返します。
+`formulon_inspect_session` は `session` と、`sheets`、`definedNames`、ネイティブ `tables` を含むワークブック概要を返します。`includeCells` を `true` にするとセルの疎な一覧を含めます。`maxCellsPerSheet` の既定値は 200、上限は 10,000 です。`cellCount` と `cells` は内容のあるセルだけ（明示した空白セルとスピル先を含む）を数え、書式だけのセルは含みません。`formulon_get_range` は値と数式を読むツールで、数式のない空白セルは書式付きのものも含めて省略します。
+
+使用範囲、結合、寸法、表示、保護、数式、スタイルが必要な場合は `formulon_inspect_layout` を使います。既定ではセルを含め、選択したシートごとに 10,000 セルまで返します。各シートにはタブの表示状態 `visibility`（`visible`、`hidden`、`veryHidden`）が `view` と並んで入ります。`usedRange`、`cellCount`、`cells` は内容のあるセルだけを数えます。解決済みのスタイル情報が必要なら `includeStyles: true` を指定します。このとき、書式だけで内容のないセルは `formattedCells` に列挙され、その数が `formattedCellCount` に入ります。`formulon_detect_regions` と `formulon_analyze_workbook` は、構造が分からないシートに対して、同じ入力なら同じ結果になるヒントを返します。元データを読む代わりにはなりません。`formulon_list_sessions` は開いているセッションを一覧し、`formulon_session_metadata` は登録済みの関数名またはワークブックの外部リンクを返します。
 
 ## Excel プロファイル {#excel-profile}
 
@@ -93,7 +95,7 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 
 ## 値と数式を読む
 
-表や確認範囲には矩形の A1 範囲を使い、単一セルにはセルツールを使います。
+表には範囲を限定した A1 範囲を、単一セルの確認には 1 セルの参照を使います。
 
 ```json
 {
@@ -106,7 +108,9 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 
 `formulon_get_range` は疎な一覧を返します。エンジンは指定範囲の値や数式があるセルとスピル先を列挙し、書式だけの空白セルは省略します。返す件数は `maxCells`（既定 10,000、最大 50,000）で制限し、それを超えるセルがある場合だけ `truncated` が真になります。矩形の走査面積には上限がありません。返されるセルには A1 参照、0 始まりの座標、`{kind, ...}` 形式の値が入ります。`includeFormulas` を指定すると `formula` が追加されます。日付、通貨、パーセント書式の数値セルには `numberFormat`、`formatKind`、`formatted` が付く場合があります。General 以外の数値書式では、取得できればエンジンの表示用 `text` も付きます。`textStatus` は `overflow` または `invalidFormat` を表します。
 
-`formulon_get_cell` は `sessionId` と `path` のどちらか一方だけを受け取ります。`a1`、または `row` と `col` を指定し、`sheet` の既定値は 0 です。既定の `recalc: true` はセッションを再計算してから読むため、セッションは変更あり（dirty）になります。計算キャッシュを変えずに読む場合は `false` を指定します。手動計算では、入力の変更に値が追いついていない数式セルに `stale: true` が付きます（`formulon_get_range` も同じです）。セッションを保存するとそれらの数式が計算されて印が消えます（ワークブックの `calcOnSave` が無効な場合を除く）。パス読み込みは 1 回限りで、セッションを作らず、`FORMULON_MCP_PROFILE` も適用しません。ロケールに依存する読み取りには `sessionId` を使います。`formulon_eval_formula` はセルを書き込まずに数式を評価し、セッション指定時はそのセッションのプロファイルで参照、定義名、`ROW()`、`COLUMN()` を解決します。`row` と `col` は既定値 0 です。グローバルモードはエンジンの既定プロファイルを使うため、ロケールに依存する数式にはプロファイル付きセッションを使ってください。
+`formulon_get_cell` は `sessionId` と `path` のどちらか一方だけを受け取ります。`a1`、または `row` と `col` を指定し、`sheet` の既定値は 0 です。既定の `recalc: true` はセッションを再計算してから読むため、セッションは変更あり（dirty）になります。計算キャッシュを変えずに読む場合は `false` を指定します。手動計算では、入力の変更に値が追いついていない数式セルに `stale: true` が付きます（`formulon_get_range` も同じです）。セッションを保存するとそれらの数式が計算されて印が消えます（ワークブックの `calcOnSave` が無効な場合を除く）。パス読み込みは 1 回限りで、セッションを作らず、`FORMULON_MCP_PROFILE` も適用しません。ロケールに依存する読み取りには `sessionId` を使います。
+
+`formulon_eval_formula` はセルを書き込まずに数式を 1 つ評価します。セッション指定では、ワークブックの参照と定義名を解決し、`row` と `col`（どちらも既定値 0）を相対参照と `ROW()` / `COLUMN()` の基準にして、そのセッションのプロファイルを使います。グローバルモードではエンジンの既定プロファイルで評価し、`FORMULON_MCP_PROFILE` は使えません。ロケールに依存する数式にはプロファイル付きセッションを使ってください。先頭の `=` は省略できます。
 
 `formulon_trace` は 1 つのセルの参照関係をたどります。`precedents` はそのセルが参照するセル、`dependents` はそのセルを参照するセル、`spillInfo` は、動的配列数式のスピル範囲を範囲内のどのセルでも返し、ピボットテーブルのレポートの範囲をその起点のセルで返します。拒否されたスピルやブロックされたレポートでは、必要な範囲と `cause` を返します。それ以外のセルでは `spill: null` です。結果はシート名付きの A1 参照です。`depth`（既定 1、最大 32）を増やすと、さらに先までたどります。
 
@@ -126,7 +130,7 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 }
 ```
 
-変更の型は `number`、`bool`、`text`、`blank`、`formula` です。`a1`、または `sheet` と 0 始まりの `row`、`col` でセルを指定します。1 回のバッチは 1 から 10,000 件で、`recalc` の既定値は `true` です。応答には `session`、`applied`、`errorCells` が入ります。
+変更の型は `number`、`bool`、`text`、`blank`、`formula` です。`a1`、または `sheet` と 0 始まりの `row`、`col` でセルを指定します。1 回のバッチは 1 から 10,000 件で、`recalc` の既定値は `true` です。応答には、`session`、成功した書き込みごとの `applied`、結果が Excel エラーになった数式の `errorCells` が入ります。
 
 矩形の表には `formulon_set_range` が適しています。
 
@@ -143,9 +147,11 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 }
 ```
 
-`values` は数値、真偽値、文字列、`{"f":"=..."}`、`{"blank":true}`、セルを飛ばす `null` を受け取ります。応答には開始と終了の参照、`cellsWritten`、`errorCells` が入ります。セル変更は最初の書き込み前にアドレスを検証しますが、ネイティブエンジンが途中で失敗すると先に完了した書き込みが残り、セッションは変更あり（dirty）のままです。成功応答では適用結果を確認し、MCP ツールエラーの後は再試行前に対象範囲を読み取ってください。
+`values` は行優先の配列で、数値、真偽値、文字列、数式の `{"f":"=..."}`、消去する `{"blank":true}`、セルを飛ばす `null` を受け取ります。`start` は A1 の起点で、起点にシート名がないときは `sheet` が代わりになります。応答には開始と終了の参照、`cellsWritten`、`errorCells` が入ります。
 
-`formulon_sheet_operation` は `add`、`remove`、`rename`、`move` を処理します。対応するフィールドは `name`、`index`、`newName`、`fromIndex`、`toIndex` です。`formulon_set_defined_name` は `sheet` を省略するとワークブックスコープ、指定するとシートローカルスコープになり、空の `formula` で名前を削除します。保存された名前の式は先頭の `=` なしで読み返されます。`comment` と `hidden` は名前のメモと名前の管理での表示を設定し、式を置換しても指定しない限り保持されます。`_xlnm.Print_Area` と `_xlnm.Print_Titles` はシートローカルで指定します。`formulon_edit_structure` は行や列を挿入・削除し、`formulon_set_sheet_view` はズーム、固定行・列、分割位置、スクロールの起点、数式とアウトライン記号の表示、アクティブシート、`hidden` または `visibility` を設定します。固定行・列を変更するときは `freezeRows` と `freezeCols` の両方を指定してください。片方を省略すると、その固定数は以前の値ではなく `0` になります。エンジンは最後の表示シートを隠せません。各フィールドは[レイアウトとプレビュー](/ja/mcp/layout-preview#sheet-view)を参照してください。
+セル変更は最初の書き込み前にアドレスを検証しますが、ネイティブエンジンが途中で失敗すると先に完了した書き込みが残り、セッションは変更あり（dirty）のままです。成功応答では適用結果を確認し、MCP ツールエラーの後は再試行前に対象範囲を読み取ってください。
+
+シートの順序、定義名、行、列、シートビューには構造ツールを使います。`formulon_sheet_operation` は `add`、`remove`、`rename`、`move` を処理します。対応するフィールドは `name`、`index`、`newName`、`fromIndex`、`toIndex` です。`formulon_set_defined_name` は `sheet` を省略するとワークブックスコープ、指定するとシートローカルスコープになり、空の `formula` で名前を削除します。保存された名前の式は先頭の `=` なしで読み返されます。`comment` と `hidden` は名前のメモと名前の管理での表示を設定し、式を置換しても指定しない限り保持されます。`_xlnm.Print_Area` と `_xlnm.Print_Titles` は、Excel に適用させるにはシートローカルでなければなりません。`formulon_edit_structure` は行や列を挿入・削除し、影響を受ける参照はエンジンが書き換えます。`formulon_set_sheet_view` はズーム、固定行・列、分割位置、スクロールの起点、数式とアウトライン記号の表示、アクティブシート、2 状態の `hidden` または 3 状態の `visibility` を設定します。固定行・列を変更するときは `freezeRows` と `freezeCols` の両方を指定してください。片方を省略すると、その固定数は以前の値ではなく `0` になります。エンジンは最後の表示シートを隠せません。各フィールドは[レイアウトとプレビュー](/ja/mcp/layout-preview#sheet-view)を参照してください。
 
 ## コメント、リンク、入力規則、結合 {#sheet-objects}
 
@@ -210,11 +216,18 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 }
 ```
 
-これは `formulon_recalc_session` です。`{ "session": ..., "status": ..., "circularReferences": [...] }` を返します。`circularReferences` は未解決の循環参照にあるセルすべて（`Sheet1!C1`）の一覧で、反復計算では空です。数式キャッシュがワークブック状態であるためセッションは変更あり（dirty）になります。`formulon_set_cells`、`formulon_set_range`、`formulon_replace_cells`、`formulon_get_cell` の `recalc` は既定値が `true` です。`formulon_get_range`、`formulon_preview_range`、`formulon_audit_formulas` の既定値は `false` です。`recalc: false` で複数変更後の再計算を 1 回にまとめられます。
+これは `formulon_recalc_session` の呼び出しです。`{ "session": ..., "status": ..., "circularReferences": [...] }` を返し、数式キャッシュはワークブックの状態なので、セッションを変更あり（dirty）にします。`circularReferences` は未解決の循環参照にあるセルすべて（`Sheet1!C1`）の一覧で、反復計算では空です。次の呼び出しも、指定すれば再計算します。
+
+- `formulon_set_cells` と `formulon_set_range`: `recalc` の既定値は `true` です。
+- `formulon_replace_cells`: `recalc` の既定値は `true` です。
+- `formulon_get_cell`: `recalc` の既定値は `true` です。
+- `formulon_get_range`、`formulon_preview_range`、`formulon_audit_formulas`: `recalc` の既定値は `false` です。
+
+`recalc: false` を明示すると、バッチ内の再計算の繰り返しを避けられます。複数の変更を適用し、`formulon_recalc_session` を 1 回呼んでから、依存する範囲を読みます。
 
 ## 検索と置換
 
-`formulon_find_cells` はセルの文字列、数式文字列、または両方を検索します。`target: "texts"` では文字列セルに加えて、数値と真偽値の定数を文字列として検索します（例: `42`、`TRUE`、`FALSE`）。数式の計算結果は検索しません。
+セルの文字列、数式の文字列、または両方を検索します。
 
 ```json
 {
@@ -228,7 +241,9 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 }
 ```
 
-応答には `results`、`count`、`truncated` が入り、各結果にはシート、A1 参照、対象種別、一致した文字列が入ります。`target` の既定値は `both`、`maxResults` の既定値は 1,000、上限は 10,000 です。`sheet` を省略すると全シートを検索します。`formulon_replace_cells` は `replacement` を追加します。置換できるのは文字列セルと数式の文字列で、数値・真偽値の定数は置換しません。`maxReplacements` を省略すると `maxResults` の値を使います。両方省略した場合は 1,000 件です。`maxReplacements` を指定した場合、その値が置換件数の上限になります。置換は元の文字列や数式をエンジン経由で書き戻し、置換ごとに `before`、`after`、ステータスを返します。既定では置換後に再計算します。正規表現はグローバル指定でコンパイルされ、大文字と小文字の区別は `matchCase` で決まります。`wholeCell` は `regex: false` の場合だけ有効です。正規表現でセル全体に一致させるには、`^` と `$` を使います。
+`formulon_find_cells` の応答には `results`、`count`、`truncated` が入り、各結果にはシート、A1 参照、対象種別（`text` または `formula`）、一致した文字列が入ります。`target` の既定値は `both` です。`target: "texts"` は、数値と真偽値の定数も文字列として検索します（例: `42`、`TRUE`、`FALSE`）が、数式の計算結果は検索しません。`maxResults` の既定値は 1,000、上限は 10,000 です。`sheet` を省略すると全シートを検索します。
+
+`formulon_replace_cells` は `replacement` を追加します。置換できるのは文字列セルと数式の文字列で、数値・真偽値の定数は置換しません。`maxReplacements` を省略すると `maxResults` の値を使います。両方省略した場合は 1,000 件です。`maxReplacements` を指定した場合、その値が置換件数の上限になり、`maxResults` が追加の上限を課すことはありません。置換は元の文字列や数式をエンジン経由で書き戻し、置換ごとに `before`、`after`、ステータスを返します。既定では置換後に再計算します。正規表現はグローバル指定でコンパイルされ、大文字と小文字の区別は `matchCase` で決まります。`wholeCell` は `regex: false` の場合だけ有効です。正規表現でセル全体に一致させるには、`^` と `$` を使います。
 
 ## プレビューと保存
 
@@ -248,7 +263,9 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 }
 ```
 
-`formulon_preview_range` は最初に画像コンテンツ、次に JSON メタデータを返します。メタデータには範囲、サイズ、フォント、ページ数、改ページ、セル位置、警告が入ります。`scale` は 0.25 から 2、範囲は 10,000 セル、画像の各辺は 4,096 ピクセル、総ピクセル数は 8,000,000、SVG は 4 MiB が上限です。`outputPath` は `.png` または `.svg` で終わる必要があります。結合セルを途中で切る範囲は拒否されます。
+`formulon_preview_range` は最初に画像コンテンツ、次に JSON メタデータを返します。メタデータには範囲、サイズ、フォント、ページ数、改ページ、セル位置、警告が入ります。`scale` は 0.25 から 2、範囲は 10,000 セル、画像の各辺は 4,096 ピクセル、総ピクセル数は 8,000,000、SVG は 4 MiB が上限です。`outputPath` の拡張子は `.png` または `.svg` にできます。結合セルを途中で切る範囲は拒否されます。
+
+新しい保存先を明示して保存します。
 
 ```json
 {
@@ -257,11 +274,13 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 }
 ```
 
-`formulon_save_session` は `session`、`outputPath`、バイト数、`format`、任意の `losses` を返します。`.xlsx` と `.xlsb` は拡張子で選ばれます。保存は自動再計算を行いません。ただし手動計算では、保留中の数式を先に計算します（`calcOnSave` が無効な場合を除く）。`.xlsb` の保存では、セッションで作ったものを含めてピボットテーブルを書き出し、`.xlsx` から開いたワークブックのカスタムビューも書き出します。バイナリ形式が保持できない内容は省き、`losses.deferredFeatures` に数えます。最小値か最大値が数式のデータバーを含む `.xlsb` の保存は `IoFeatureNotWritable` で失敗し、何も書き出しません。内容を削除または格下げした保存後はセッションが変更あり（dirty）のままです。保存先は常に明示してください。省略時は既存セッションの出力先または入力パスへフォールバックしますが、新規セッションではエラーになります。
+`formulon_save_session` は `session`、`outputPath`、バイト数、`format`、任意の `losses` を返します。`.xlsx` と `.xlsb` は拡張子で選ばれます。保存は自動再計算を行いません。ただし手動計算では、保留中の数式を先に計算します（`calcOnSave` が無効な場合を除く）。`.xlsb` の保存では、セッションで作ったものを含めてピボットテーブルを書き出し、`.xlsx` から開いたワークブックのカスタムビューも書き出します。バイナリ形式が保持できない内容は省き、`losses.deferredFeatures` に数えます。最小値か最大値が数式のデータバーを含む `.xlsb` の保存は `IoFeatureNotWritable` で失敗し、何も書き出しません。書き出し側が内容を削除または格下げした場合、セッションは変更あり（dirty）のままです。出力を後続の処理へ渡す前に、必ず `losses` を確認してください。
+
+`outputPath` を省略すると、サーバーは以前の出力先または元の入力パスへフォールバックできます。元ファイルを残す必要がある手順では、常に保存先を明示してください。新規セッションにはフォールバックがなく、パスを省略すると `outputPath is required for a new workbook session` で失敗します。
 
 ## 応答とエラー {#responses-and-errors}
 
-高レベルツールの成功応答は MCP の `content` に JSON テキストとして入ります。セルの値は次の形式です。
+高レベルツールの成功応答は MCP の `content` に JSON テキストとして入ります。共通の `session` オブジェクトには、次の呼び出しに必要な状態が入ります。セルの値は次の形式です。
 
 ```json
 [
@@ -271,20 +290,24 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 ]
 ```
 
-空白、真偽値、配列、参照、ラムダ値も `kind` を保持します。`formulon_table_operation` や `formulon_recalc_session` のように、エンジン呼び出しの結果を報告するツールは、それぞれのフィールド（`table`、`circularReferences`）と並べて `"status": { "ok": true, "status": 0, "message": "", "context": "" }` を返します。失敗時は MCP `isError: true` を返し、内容は 2 つの項目です。1 つ目は `<StatusName>: <message> (<context>)` のテキスト（context がなければ括弧なし）、2 つ目は JSON の `{code, message, context}` です。エンジンの失敗もサーバーが出すエラーも同じ形式で、数式の構文エラーでは JSON に位置を示す `parseError` が加わります。
+空白、真偽値、配列、参照、ラムダ値も `kind` を保持します。`formulon_table_operation` や `formulon_recalc_session` のように、エンジン呼び出しの結果を報告するツールは、それぞれのフィールド（`table`、`circularReferences`）と並べて `"status": { "ok": true, "status": 0, "message": "", "context": "" }` を返します。
+
+失敗時は MCP `isError: true` を返し、内容は 2 つの項目です。1 つ目は `<StatusName>: <message> (<context>)` のテキスト（context がなければ括弧なし）、2 つ目は JSON の `{code, message, context}` です。エンジンの失敗もサーバーが出すエラーも同じ形式で、数式の構文エラーでは JSON に位置を示す `parseError` が加わります。
 
 ```text
 NotFound: session not found (session=nope)
 {"code":"NotFound","message":"session not found","context":"session=nope"}
 ```
 
-ネイティブ処理が途中で失敗すると部分的な変更が残る場合があるため、変更あり（dirty）と対象範囲を確認してください。
+主な原因は、未知のセッション、必須の操作フィールドの欠落、シートと範囲の矛盾、未対応の拡張子、エンジンのステータス失敗、読み書きできないパスです。サーバーは可能な限り変更の前に検証しますが、ネイティブ処理の失敗では部分的な変更が残る場合があります。セッションの `dirty` フラグを確認し、次の範囲を読み取ってください。
 
 ## テンプレート編集の例
 
-次のプロンプトは、入力、変更、プレビュー、保存、終了を明示しています。保存先の `review` と `out` ディレクトリは、サーバーを起動するホスト側で事前に作成してください。ワークブックには `Summary` シートと、`B4` が依存する数式があるものとします。
+エージェントには、具体的なファイルと保存先を渡します。
 
-> input.xlsx をセッション monthly-edit で編集します。Summary!B2 を 2026-10 に変更し、元ファイルは残してください。Summary!B4 を再計算し、Summary!A1:H24 を review/summary.png に描画し、ワークブックを out/next-month.xlsx に保存して損失情報を確認し、セッションを閉じてください。
+> `input.xlsx` をセッション `monthly-edit` で編集します。`Summary!B2` を `2026-10` に変更し、元ファイルは残してください。`Summary!B4` を再計算し、`Summary!A1:H24` を `review/summary.png` に描画し、ワークブックを `out/next-month.xlsx` に保存して損失情報を確認し、セッションを閉じてください。
+
+主な MCP 呼び出しは次のとおりです。
 
 ```json
 {
@@ -353,4 +376,4 @@ NotFound: session not found (session=nope)
 }
 ```
 
-後続の読み取りが不要な単一の書き込みなら、`formulon_update_workbook` で読み込みまたは新規作成、変更、任意の再計算、保存をまとめられます。`outputPath` は必須で、変更は 1 から 10,000 件です。対応する単発の読み取りは `formulon_inspect_workbook` で、再計算の既定値は `false` です。
+後続の読み取りが不要な単一の書き込みなら、`formulon_update_workbook` で読み込みまたは新規作成、0 始まりの変更、任意の再計算、保存をまとめられます。`outputPath` は必須で、変更は 1 から 10,000 件を受け付け、概要と保存時の診断を返します。対応する単発の読み取りは `formulon_inspect_workbook` で、再計算の既定値は `false` です。
