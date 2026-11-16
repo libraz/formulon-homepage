@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "3e60ced8d179e85b62a2480bbd99b1f45826a1ca",
+    "commit": "0a0ac15c850b5117b643a3fbdc7a521a4659215f",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -4319,9 +4319,17 @@
         "name": "picture.getProperties",
         "owner": "Picture",
         "signature": "getProperties(): PictureProperties",
-        "summary": "Reads the picture's format, pixel size and a copy of its media bytes.",
+        "summary": "Reads the picture's format, pixel size, a copy of its media bytes, rotation and flips.",
         "family": "picture",
         "ledger": "image.get"
+      },
+      {
+        "name": "picture.update",
+        "owner": "Picture",
+        "signature": "update(patch: PicturePatch & DrawingPatch): void",
+        "summary": "Applies the fields `patch` names: the `PicturePatch` keys and the `DrawingPatch` keys (name, description, hidden, anchor).",
+        "family": "picture",
+        "ledger": "picture.update"
       },
       {
         "name": "picture.setZOrder",
@@ -8713,9 +8721,17 @@
         "name": "picture.get_properties",
         "owner": "Picture",
         "signature": "get_properties() -> PictureProperties",
-        "summary": "Return the picture's format, pixel size and a copy of its media bytes.",
+        "summary": "Return the picture's format, pixel size, a copy of its media bytes, rotation and flips.",
         "family": "picture",
         "ledger": "image.get"
+      },
+      {
+        "name": "picture.update",
+        "owner": "Picture",
+        "signature": "update(*, name: Union[str, Unchanged] = UNCHANGED, description: Union[str, None, Unchanged] = UNCHANGED, hidden: Union[bool, Unchanged] = UNCHANGED, anchor: Union[DrawingAnchorInput, Unchanged] = UNCHANGED, rotation_deg: Union[float, Unchanged] = UNCHANGED, flip_h: Union[bool, Unchanged] = UNCHANGED, flip_v: Union[bool, Unchanged] = UNCHANGED) -> None",
+        "summary": "Apply the arguments that are given to the picture; the rest of its XML is kept.",
+        "family": "picture",
+        "ledger": "picture.update"
       },
       {
         "name": "chart.get_properties",
@@ -8864,7 +8880,7 @@
       {
         "name": "shape.update",
         "owner": "Shape",
-        "signature": "update(*, name: Union[str, Unchanged] = UNCHANGED, description: Union[str, None, Unchanged] = UNCHANGED, hidden: Union[bool, Unchanged] = UNCHANGED, anchor: Union[DrawingAnchorInput, Unchanged] = UNCHANGED, preset_geometry: Union[str, Unchanged] = UNCHANGED, text: Union[str, Unchanged] = UNCHANGED, text_box: Union[bool, Unchanged] = UNCHANGED, fill: Union[ChartFill, ChartFillPatch, None, Unchanged] = UNCHANGED, line: Union[ChartLine, ChartLinePatch, None, Unchanged] = UNCHANGED, rotation_deg: Union[float, Unchanged] = UNCHANGED) -> None",
+        "signature": "update(*, name: Union[str, Unchanged] = UNCHANGED, description: Union[str, None, Unchanged] = UNCHANGED, hidden: Union[bool, Unchanged] = UNCHANGED, anchor: Union[DrawingAnchorInput, Unchanged] = UNCHANGED, preset_geometry: Union[str, Unchanged] = UNCHANGED, text: Union[str, Unchanged] = UNCHANGED, text_box: Union[bool, Unchanged] = UNCHANGED, fill: Union[ChartFill, ChartFillPatch, None, Unchanged] = UNCHANGED, line: Union[ChartLine, ChartLinePatch, None, Unchanged] = UNCHANGED, rotation_deg: Union[float, Unchanged] = UNCHANGED, flip_h: Union[bool, Unchanged] = UNCHANGED, flip_v: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Apply the arguments that are given to the shape; the rest of its XML is kept.",
         "family": "shape",
         "ledger": "shape.update"
@@ -11245,6 +11261,20 @@
         "summary": "Returns the media bytes and header info of the picture `object_id`.",
         "family": "images",
         "ledger": "image.get"
+      },
+      {
+        "name": "fm_sheet_get_picture_info",
+        "signature": "fm_status_t fm_sheet_get_picture_info(const fm_workbook_t* wb, size_t sheet_index, uint32_t object_id, int32_t* out_present, fm_picture_info_t* out)",
+        "summary": "Reads the transform of the picture object `object_id`.",
+        "family": "images",
+        "ledger": "picture_info.get"
+      },
+      {
+        "name": "fm_sheet_update_picture",
+        "signature": "fm_status_t fm_sheet_update_picture(fm_workbook_t* wb, size_t sheet_index, uint32_t object_id, const fm_drawing_patch_t* common, const fm_picture_patch_t* picture)",
+        "summary": "Merges `common` (as `fm_sheet_update_drawing` applies it) and `picture` (the transform fields) into the picture `object_id` as one edit, keeping the rest of its XML.",
+        "family": "images",
+        "ledger": "picture.update"
       },
       {
         "name": "fm_sheet_get_cell_picture",
@@ -21415,7 +21445,7 @@
       {
         "name": "CellPicture",
         "kind": "interface",
-        "signature": "interface CellPicture extends PictureProperties",
+        "signature": "interface CellPicture extends ImageProperties",
         "summary": "A picture placed in a cell, as `Sheet.getCellPicture(row, col)` reads it: the image file as stored (PNG or JPEG), its format and pixel size, and its alt text.",
         "family": "images",
         "anchor": "type-cellpicture",
@@ -21862,20 +21892,72 @@
         "ledger": "record.image_info"
       },
       {
-        "name": "PictureProperties",
+        "name": "ImageProperties",
         "kind": "interface",
-        "signature": "interface PictureProperties extends ImageInfo",
-        "summary": "Return type of `Picture.getProperties()`: the picture's format, pixel size and a copy of its media bytes.",
+        "signature": "interface ImageProperties extends ImageInfo",
+        "summary": "An image as stored: its format, pixel size and a copy of its media bytes.",
         "family": "images",
-        "anchor": "type-pictureproperties",
+        "anchor": "type-imageproperties",
         "fields": [
           {
             "name": "bytes",
             "type": "Uint8Array<ArrayBuffer>",
-            "summary": "A copy of the picture's media bytes."
+            "summary": "A copy of the image's media bytes."
           }
         ],
         "ledger": "record.image"
+      },
+      {
+        "name": "PicturePatch",
+        "kind": "interface",
+        "signature": "interface PicturePatch",
+        "summary": "The picture-specific keys of `Picture.update`, each optional; a key left out is unchanged and no key accepts `null`.",
+        "family": "images",
+        "anchor": "type-picturepatch",
+        "fields": [
+          {
+            "name": "rotationDeg?",
+            "type": "number",
+            "summary": "The new clockwise rotation in degrees, stored as given to 1/60000 degree; 0 removes it."
+          },
+          {
+            "name": "flipH?",
+            "type": "boolean",
+            "summary": "Whether the picture is flipped horizontally; `false` removes the attribute."
+          },
+          {
+            "name": "flipV?",
+            "type": "boolean",
+            "summary": "Whether the picture is flipped vertically; `false` removes the attribute."
+          }
+        ],
+        "ledger": "record.picture_patch"
+      },
+      {
+        "name": "PictureProperties",
+        "kind": "interface",
+        "signature": "interface PictureProperties extends ImageProperties",
+        "summary": "Return type of `Picture.getProperties()`: the picture's `ImageProperties` and its transform.",
+        "family": "images",
+        "anchor": "type-pictureproperties",
+        "fields": [
+          {
+            "name": "rotationDeg",
+            "type": "number",
+            "summary": "Clockwise rotation in degrees, as stored: 360 reads 360 and -90 reads -90."
+          },
+          {
+            "name": "flipH",
+            "type": "boolean",
+            "summary": "`true` when the picture is flipped horizontally."
+          },
+          {
+            "name": "flipV",
+            "type": "boolean",
+            "summary": "`true` when the picture is flipped vertically."
+          }
+        ],
+        "ledger": "record.picture_info"
       },
       {
         "name": "RestoreDrawingOptions",
@@ -21929,7 +22011,17 @@
           {
             "name": "rotationDeg?",
             "type": "number",
-            "summary": "Clockwise rotation in degrees."
+            "summary": "Clockwise rotation in degrees, stored as given to 1/60000 degree; 0 for none."
+          },
+          {
+            "name": "flipH?",
+            "type": "boolean",
+            "summary": "Whether the shape is flipped horizontally; omitted is not flipped, and `null` is a `TypeError`."
+          },
+          {
+            "name": "flipV?",
+            "type": "boolean",
+            "summary": "Whether the shape is flipped vertically; omitted is not flipped, and `null` is a `TypeError`."
           }
         ],
         "ledger": "record.shape_input"
@@ -21970,7 +22062,17 @@
           {
             "name": "rotationDeg?",
             "type": "number",
-            "summary": "The new clockwise rotation in degrees."
+            "summary": "The new clockwise rotation in degrees, stored as given to 1/60000 degree; 0 removes it."
+          },
+          {
+            "name": "flipH?",
+            "type": "boolean",
+            "summary": "Whether the shape is flipped horizontally; `false` removes the attribute."
+          },
+          {
+            "name": "flipV?",
+            "type": "boolean",
+            "summary": "Whether the shape is flipped vertically; `false` removes the attribute."
           }
         ],
         "ledger": "record.shape_patch"
@@ -22021,7 +22123,17 @@
           {
             "name": "rotationDeg",
             "type": "number",
-            "summary": "Clockwise rotation in degrees."
+            "summary": "Clockwise rotation in degrees, as stored: 360 reads 360 and -90 reads -90."
+          },
+          {
+            "name": "flipH",
+            "type": "boolean",
+            "summary": "`true` when the shape is flipped horizontally."
+          },
+          {
+            "name": "flipV",
+            "type": "boolean",
+            "summary": "`true` when the shape is flipped vertically."
           }
         ],
         "ledger": "record.shape"
@@ -36312,7 +36424,7 @@
       {
         "name": "CellPicture",
         "kind": "dataclass",
-        "signature": "@dataclass(frozen=True) class CellPicture(PictureProperties)",
+        "signature": "@dataclass(frozen=True) class CellPicture(ImageProperties)",
         "summary": "A picture placed in a cell (`Sheet.get_cell_picture`): the image file as stored (PNG or JPEG), its format and pixel size, and its alt text.",
         "family": "images",
         "anchor": "type-cellpicture",
@@ -36657,20 +36769,46 @@
         "ledger": "record.image_info"
       },
       {
-        "name": "PictureProperties",
+        "name": "ImageProperties",
         "kind": "dataclass",
-        "signature": "@dataclass(frozen=True) class PictureProperties(ImageInfo)",
-        "summary": "A picture's `ImageInfo` and a copy of its media bytes (`Picture.get_properties`).",
+        "signature": "@dataclass(frozen=True) class ImageProperties(ImageInfo)",
+        "summary": "An image's `ImageInfo` and a copy of its media bytes.",
         "family": "images",
-        "anchor": "type-pictureproperties",
+        "anchor": "type-imageproperties",
         "fields": [
           {
             "name": "bytes",
             "type": "bytes",
-            "summary": "A copy of the picture's media bytes."
+            "summary": "A copy of the image's media bytes."
           }
         ],
         "ledger": "record.image"
+      },
+      {
+        "name": "PictureProperties",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class PictureProperties(ImageProperties)",
+        "summary": "A picture's `ImageProperties` and its transform (`Picture.get_properties`).",
+        "family": "images",
+        "anchor": "type-pictureproperties",
+        "fields": [
+          {
+            "name": "rotation_deg",
+            "type": "float",
+            "summary": "Clockwise rotation in degrees, as stored: 360 reads 360 and -90 reads -90."
+          },
+          {
+            "name": "flip_h",
+            "type": "bool",
+            "summary": "`True` when the picture is flipped horizontally."
+          },
+          {
+            "name": "flip_v",
+            "type": "bool",
+            "summary": "`True` when the picture is flipped vertically."
+          }
+        ],
+        "ledger": "record.picture_info"
       },
       {
         "name": "ShapeInput",
@@ -36708,7 +36846,17 @@
           {
             "name": "rotation_deg",
             "type": "Optional[float] = None",
-            "summary": "Clockwise rotation in degrees."
+            "summary": "Clockwise rotation in degrees, stored as given to 1/60000 degree; a value that is not finite or beyond about +/-35791 degrees is an `InvalidArgumentError`."
+          },
+          {
+            "name": "flip_h",
+            "type": "Optional[bool] = None",
+            "summary": "Whether the shape is flipped horizontally; `None` is not flipped."
+          },
+          {
+            "name": "flip_v",
+            "type": "Optional[bool] = None",
+            "summary": "Whether the shape is flipped vertically; `None` is not flipped."
           }
         ],
         "ledger": "record.shape_input"
@@ -36759,7 +36907,17 @@
           {
             "name": "rotation_deg",
             "type": "float",
-            "summary": "Clockwise rotation in degrees."
+            "summary": "Clockwise rotation in degrees, as stored: 360 reads 360 and -90 reads -90."
+          },
+          {
+            "name": "flip_h",
+            "type": "bool",
+            "summary": "`True` when the shape is flipped horizontally."
+          },
+          {
+            "name": "flip_v",
+            "type": "bool",
+            "summary": "`True` when the shape is flipped vertically."
           }
         ],
         "ledger": "record.shape"
@@ -51046,6 +51204,88 @@
         "ledger": "record.image_info"
       },
       {
+        "name": "fm_picture_info_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_picture_info_t",
+        "summary": "The transform of a picture object: the record `fm_sheet_get_picture_info` reads.",
+        "family": "images",
+        "anchor": "type-fm_picture_info_t",
+        "fields": [
+          {
+            "name": "struct_size",
+            "type": "uint32_t",
+            "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
+          },
+          {
+            "name": "object_id",
+            "type": "uint32_t",
+            "summary": "The object's id in the sheet's drawing."
+          },
+          {
+            "name": "rotation_deg",
+            "type": "double",
+            "summary": "Clockwise rotation in degrees, stored as given to 1/60000 degree (360 reads 360, -90 reads -90)."
+          },
+          {
+            "name": "flip_h",
+            "type": "int32_t",
+            "summary": "`1` when the picture is flipped horizontally (`a:xfrm/@flipH`)."
+          },
+          {
+            "name": "flip_v",
+            "type": "int32_t",
+            "summary": "`1` when the picture is flipped vertically (`a:xfrm/@flipV`)."
+          }
+        ],
+        "ledger": "record.picture_info"
+      },
+      {
+        "name": "fm_picture_patch_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_picture_patch_t",
+        "summary": "Partial update of the transform of a picture (`fm_sheet_update_picture`), following the header's patch rules (Patches, above).",
+        "family": "images",
+        "anchor": "type-fm_picture_patch_t",
+        "fields": [
+          {
+            "name": "struct_size",
+            "type": "uint32_t",
+            "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
+          },
+          {
+            "name": "rotation_deg_op",
+            "type": "fm_patch_op_t",
+            "summary": "Patch operation for `rotation_deg`: leave it unchanged or set it; `CLEAR` is not accepted."
+          },
+          {
+            "name": "rotation_deg",
+            "type": "double",
+            "summary": "The new clockwise rotation in degrees."
+          },
+          {
+            "name": "flip_h_op",
+            "type": "fm_patch_op_t",
+            "summary": "Patch operation for `flip_h`: leave it unchanged or set it; `CLEAR` is not accepted."
+          },
+          {
+            "name": "flip_h",
+            "type": "int32_t",
+            "summary": "Whether the picture is flipped horizontally, `0` or `1`."
+          },
+          {
+            "name": "flip_v_op",
+            "type": "fm_patch_op_t",
+            "summary": "Patch operation for `flip_v`: leave it unchanged or set it; `CLEAR` is not accepted."
+          },
+          {
+            "name": "flip_v",
+            "type": "int32_t",
+            "summary": "Whether the picture is flipped vertically, `0` or `1`."
+          }
+        ],
+        "ledger": "record.picture_patch"
+      },
+      {
         "name": "fm_shape_info_t",
         "kind": "struct",
         "signature": "typedef struct { … } fm_shape_info_t",
@@ -51081,7 +51321,7 @@
           {
             "name": "rotation_deg",
             "type": "double",
-            "summary": "Clockwise rotation in degrees; an input in [-3600, 3600] is stored normalised to [0, 360), and a value outside that range or not finite is `FM_STATUS_INVALID_ARGUMENT` (2)."
+            "summary": "Clockwise rotation in degrees, stored as given to 1/60000 degree (360 reads 360, -90 reads -90); an input that is not finite, or whose 1/60000-degree count does not fit an int32 (about +/-35791 degrees), is `FM_STATUS_INVALID_ARGUMENT` (2)."
           },
           {
             "name": "text_box",
@@ -51097,6 +51337,16 @@
             "name": "text",
             "type": "const char*",
             "summary": "The shape's text, paragraphs joined with a newline."
+          },
+          {
+            "name": "flip_h",
+            "type": "int32_t",
+            "summary": "`1` when the shape is flipped horizontally (`a:xfrm/@flipH`)."
+          },
+          {
+            "name": "flip_v",
+            "type": "int32_t",
+            "summary": "`1` when the shape is flipped vertically (`a:xfrm/@flipV`)."
           }
         ],
         "ledger": "record.shape"
@@ -51163,6 +51413,26 @@
             "name": "text",
             "type": "const char*",
             "summary": "The new text, paragraphs joined with a newline; applies to a shape only and keeps the first paragraph's properties and the first run's formatting."
+          },
+          {
+            "name": "flip_h_op",
+            "type": "fm_patch_op_t",
+            "summary": "Patch operation for `flip_h`: leave it unchanged or set it; `CLEAR` is not accepted."
+          },
+          {
+            "name": "flip_h",
+            "type": "int32_t",
+            "summary": "Whether the shape is flipped horizontally, `0` or `1`."
+          },
+          {
+            "name": "flip_v_op",
+            "type": "fm_patch_op_t",
+            "summary": "Patch operation for `flip_v`: leave it unchanged or set it; `CLEAR` is not accepted."
+          },
+          {
+            "name": "flip_v",
+            "type": "int32_t",
+            "summary": "Whether the shape is flipped vertically, `0` or `1`."
           }
         ],
         "ledger": "record.shape_patch"
@@ -51198,7 +51468,7 @@
           {
             "name": "rotation_deg",
             "type": "double",
-            "summary": "Clockwise rotation in degrees; 0 for none."
+            "summary": "Clockwise rotation in degrees, as `fm_shape_info_t::rotation_deg`; 0 for none."
           },
           {
             "name": "text_box",
@@ -51214,6 +51484,16 @@
             "name": "text",
             "type": "const char*",
             "summary": "The shape's text, paragraphs joined with a newline; `NULL` and an empty string both mean none (api-conventions §5 rule 30)."
+          },
+          {
+            "name": "flip_h",
+            "type": "int32_t",
+            "summary": "Horizontal flip, an `fm_tristate_t`: only `FM_TRISTATE_TRUE` writes `flipH`; a value outside the enumeration is `FM_STATUS_INVALID_ARGUMENT` (2)."
+          },
+          {
+            "name": "flip_v",
+            "type": "int32_t",
+            "summary": "Vertical flip, as `flip_h`."
           }
         ],
         "ledger": "record.shape_spec"
