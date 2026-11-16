@@ -31,6 +31,18 @@ export const DOCS_VERSION: string = facts.docsVersion
 /** Tools exposed by `@libraz/formulon-mcp`, counted from `src/mcp/tools.md`. */
 export const MCP_TOOL_COUNT: number = facts.mcpToolCount
 
+/** Excel function names the engine recognizes, from the core catalog. */
+export const FUNCTION_COUNT: number = facts.functionCount
+
+/** Recognized names with a real implementation, environment-bound ones included. */
+export const FUNCTION_IMPLEMENTED: number = facts.functionImplemented
+
+/** Recognized names that are unavailable-service stubs. */
+export const FUNCTION_STUBS: number = facts.functionCount - facts.functionImplemented
+
+/** Implemented functions whose result depends on workbook or host state (`CELL`, `INFO`). */
+export const FUNCTION_ENVIRONMENT_BOUND: number = facts.functionEnvironmentBound
+
 /** WASM size budgets, mirroring the core repo's `tools/bench/wasm_size_report.sh`. */
 export const WASM_SIZE_BUDGET: { uncompressed: Budget; brotli: Budget } = {
   uncompressed: facts.wasmSizeBudget.uncompressed,

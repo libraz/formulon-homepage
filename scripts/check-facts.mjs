@@ -397,6 +397,9 @@ function checkProfileCoverage() {
 const SWEEP_DIRS = ['src', '.vitepress']
 const SKIP = new Set(['node_modules', 'dist', 'cache', '.git'])
 const BARE_COUNT = /\b(\d{2})\s*(tools|ツール)\b/
+// The environment-bound count (`CELL`, `INFO`) next to its wording, in either language.
+const ENV_BOUND_LITERAL =
+  /\b(\d+) environment-bound|\b(\d+) \(`CELL`, `INFO`\)|`CELL` \/ `INFO` の (\d+) 件|環境依存の (\d+) 件/
 const BARE_FUNCTION_COUNT = new RegExp(
   `\\b(${facts.functionCount}|${facts.functionImplemented}|${facts.functionCount - facts.functionImplemented})\\b`
 )
@@ -459,12 +462,22 @@ for (const dir of SWEEP_DIRS) {
         sweepProfileClaims(rel, line, i + 1)
         // The 15-stub figure is also a plain count elsewhere, so only the two large totals and
         // the stub count next to "function" are swept.
-        if (rel.endsWith('.md')) {
+        if (rel.endsWith('.md') || rel.endsWith('.vue')) {
           const count = line.match(BARE_FUNCTION_COUNT)
-          if (count && (count[1] !== String(facts.functionCount - facts.functionImplemented) || /function|関数|stub|スタブ/i.test(line)))
+          const stubContext = rel.endsWith('.vue') ? /function|関数|stub|スタブ|remaining|other|残り|残る/i : /function|関数|stub|スタブ/i
+          if (count && (count[1] !== String(facts.functionCount - facts.functionImplemented) || stubContext.test(line)))
             problems.push(
               `${rel}:${i + 1} writes the function count "${count[1]}" as a literal. ` +
-                'Use {{ FUNCTION_COUNT }}, {{ FUNCTION_IMPLEMENTED }} or {{ FUNCTION_STUBS }}.'
+                (rel.endsWith('.vue')
+                  ? 'Import FUNCTION_COUNT, FUNCTION_IMPLEMENTED or FUNCTION_STUBS from @/data/facts.'
+                  : 'Use {{ FUNCTION_COUNT }}, {{ FUNCTION_IMPLEMENTED }} or {{ FUNCTION_STUBS }}.')
+            )
+          const bound = line.match(ENV_BOUND_LITERAL)
+          if (bound)
+            problems.push(
+              `${rel}:${i + 1} writes the environment-bound count "${bound.slice(1).find(Boolean)}" as a literal ` +
+                `(facts.json functionEnvironmentBound = ${facts.functionEnvironmentBound}). ` +
+                (rel.endsWith('.vue') ? 'Import FUNCTION_ENVIRONMENT_BOUND from @/data/facts.' : 'Use {{ FUNCTION_ENV_BOUND }}.')
             )
         }
       })

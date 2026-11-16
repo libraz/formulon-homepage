@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useData } from 'vitepress'
 import { computed } from 'vue'
+import { FUNCTION_COUNT, FUNCTION_IMPLEMENTED, FUNCTION_STUBS } from '@/data/facts'
 
 type Reason = { key: string; title: string; body: string; link: string }
 
@@ -47,8 +48,8 @@ const copy = computed(() =>
           },
           {
             key: 'Coverage',
-            title: '511 / 526 関数をローカル実行',
-            body: '残る 15 件は Microsoft 365 のサービス依存で、固定のエラーを返します。',
+            title: `${FUNCTION_IMPLEMENTED} / ${FUNCTION_COUNT} 関数をローカル実行`,
+            body: `残る ${FUNCTION_STUBS} 件は Microsoft 365 のサービス依存で、固定のエラーを返します。`,
             link: '/ja/compatibility/formula-coverage'
           }
         ] as Reason[]
@@ -94,8 +95,8 @@ const copy = computed(() =>
           },
           {
             key: 'Coverage',
-            title: '511 of 526 functions run locally',
-            body: 'The other 15 depend on Microsoft 365 services and return a fixed error.',
+            title: `${FUNCTION_IMPLEMENTED} of ${FUNCTION_COUNT} functions run locally`,
+            body: `The other ${FUNCTION_STUBS} depend on Microsoft 365 services and return a fixed error.`,
             link: '/compatibility/formula-coverage'
           }
         ] as Reason[]

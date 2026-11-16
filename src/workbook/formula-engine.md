@@ -28,7 +28,7 @@ The discriminator on a tagged cell or formula result. The kinds are `Blank`, `Nu
 
 The catalog tracks {{ FUNCTION_COUNT }} Excel function names across math, statistical, logical, text, date/time, lookup, financial, engineering, information, database, web, cube, and recent (LET / LAMBDA / dynamic array) families. That is the recognition catalog, not a claim that every Microsoft 365 service-backed function is locally implemented.
 
-The catalog contains **{{ FUNCTION_IMPLEMENTED }} real implementations, including 2 environment-bound functions (`CELL`, `INFO`), plus {{ FUNCTION_STUBS }} unavailable stubs = {{ FUNCTION_COUNT }} recognized names**. See [Formula coverage](/compatibility/formula-coverage) for the category and availability breakdown.
+The catalog contains **{{ FUNCTION_IMPLEMENTED }} real implementations, including {{ FUNCTION_ENV_BOUND }} environment-bound functions (`CELL`, `INFO`), plus {{ FUNCTION_STUBS }} unavailable stubs = {{ FUNCTION_COUNT }} recognized names**. See [Formula coverage](/compatibility/formula-coverage) for the category and availability breakdown.
 
 ## References and arrays
 

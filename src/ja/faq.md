@@ -22,7 +22,7 @@ Excel を使うのは、開発・検証時に *Oracle データ*（実 Excel が
 
 ### Excel 関数は何件使えますか？
 
-Formulon は **{{ FUNCTION_COUNT }}** 件の Excel 関数名を認識します。そのうち **{{ FUNCTION_IMPLEMENTED }}** 件が実装済みで、この中には環境に依存する `CELL` / `INFO` の 2 件も含まれます。残る {{ FUNCTION_STUBS }} 件は、関数名と引数を認識して利用不可のエラーを返す外部サービススタブです。
+Formulon は **{{ FUNCTION_COUNT }}** 件の Excel 関数名を認識します。そのうち **{{ FUNCTION_IMPLEMENTED }}** 件が実装済みで、この中には環境に依存する `CELL` / `INFO` の {{ FUNCTION_ENV_BOUND }} 件も含まれます。残る {{ FUNCTION_STUBS }} 件は、関数名と引数を認識して利用不可のエラーを返す外部サービススタブです。
 
 外部サービススタブには `COPILOT`、`PY`、`IMAGE`、`RTD`、`STOCKHISTORY`、`WEBSERVICE`、`TRANSLATE`、`DETECTLANGUAGE`、CUBE 関数群があります。名前と引数の形は認識しますが、ローカルでは実行しません。詳しくは [数式カバレッジ](/ja/compatibility/formula-coverage)。
 

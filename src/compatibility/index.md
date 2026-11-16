@@ -20,7 +20,7 @@ To see how closely Formulon follows Excel in practice, start with [How far compa
 4. Review [Error model](/compatibility/errors) so spreadsheet errors and host failures are handled separately.
 
 ::: info Current status
-Formulon remains pre-1.0. Of the **{{ FUNCTION_COUNT }}** recognized names, **{{ FUNCTION_IMPLEMENTED }}** are real implementations, including the 2 environment-bound functions (`CELL`, `INFO`), and **{{ FUNCTION_STUBS }}** are intentional unavailable service stubs. APIs can still change, so pin versions and keep a small workbook fixture set when results matter.
+Formulon remains pre-1.0. Of the **{{ FUNCTION_COUNT }}** recognized names, **{{ FUNCTION_IMPLEMENTED }}** are real implementations, including the {{ FUNCTION_ENV_BOUND }} environment-bound functions (`CELL`, `INFO`), and **{{ FUNCTION_STUBS }}** are intentional unavailable service stubs. APIs can still change, so pin versions and keep a small workbook fixture set when results matter.
 :::
 
 ## Coverage areas

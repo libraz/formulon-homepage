@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { useData } from 'vitepress'
 import { computed } from 'vue'
-import { DOCS_VERSION, MCP_TOOL_COUNT } from '@/data/facts'
+import {
+  DOCS_VERSION,
+  FUNCTION_COUNT,
+  FUNCTION_IMPLEMENTED,
+  FUNCTION_STUBS,
+  MCP_TOOL_COUNT
+} from '@/data/facts'
 
 const { lang } = useData()
 const isJa = computed(() => lang.value === 'ja')
@@ -21,11 +27,13 @@ const copy = computed(() =>
         demo: { text: 'デモを試す', link: '/ja/demos' },
         stats: [
           { value: `v${DOCS_VERSION}`, label: 'ドキュメント対象' },
-          { value: '511 / 526', label: 'ローカル実装 / 認識対象' },
+          {
+            value: `${FUNCTION_IMPLEMENTED} / ${FUNCTION_COUNT}`,
+            label: 'ローカル実装 / 認識対象'
+          },
           { value: String(MCP_TOOL_COUNT), label: 'MCP ツール' }
         ] as Stat[],
-        coverageNote:
-          '残り 15 件は Copilot、クラウド Python、画像取得、株価取得、CUBE 接続など外部サービス依存です。',
+        coverageNote: `残り ${FUNCTION_STUBS} 件は Copilot、クラウド Python、画像取得、株価取得、CUBE 接続など外部サービス依存です。`,
         coverageLink: { text: '理由を見る', link: '/ja/compatibility/formula-coverage' },
         flow: ['読み込み', '再計算', '保存形式へ変換', '出力'],
         sheetTitle: 'quarterly-plan.xlsx',
@@ -50,11 +58,13 @@ const copy = computed(() =>
         demo: { text: 'Try the live demos', link: '/demos' },
         stats: [
           { value: `v${DOCS_VERSION}`, label: 'Documentation target' },
-          { value: '511 / 526', label: 'Local / recognized functions' },
+          {
+            value: `${FUNCTION_IMPLEMENTED} / ${FUNCTION_COUNT}`,
+            label: 'Local / recognized functions'
+          },
           { value: String(MCP_TOOL_COUNT), label: 'MCP tools' }
         ] as Stat[],
-        coverageNote:
-          'The remaining 15 require external services such as Copilot, cloud Python, image fetch, market data, or CUBE connections.',
+        coverageNote: `The remaining ${FUNCTION_STUBS} require external services such as Copilot, cloud Python, image fetch, market data, or CUBE connections.`,
         coverageLink: { text: 'See why', link: '/compatibility/formula-coverage' },
         flow: ['parse', 'recalc', 'serialize', 'export'],
         sheetTitle: 'quarterly-plan.xlsx',

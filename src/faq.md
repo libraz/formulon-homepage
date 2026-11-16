@@ -22,7 +22,7 @@ The default profile is `win-365-en_US`, modelled on Excel 365 for Windows with t
 
 ### How many Excel functions can it run?
 
-Formulon recognizes **{{ FUNCTION_COUNT }}** Excel function names. **{{ FUNCTION_IMPLEMENTED }}** are real implementations, including 2 environment-bound functions (`CELL`, `INFO`), and {{ FUNCTION_STUBS }} are unavailable service stubs.
+Formulon recognizes **{{ FUNCTION_COUNT }}** Excel function names. **{{ FUNCTION_IMPLEMENTED }}** are real implementations, including {{ FUNCTION_ENV_BOUND }} environment-bound functions (`CELL`, `INFO`), and {{ FUNCTION_STUBS }} are unavailable service stubs.
 
 The unavailable stubs include `COPILOT`, `PY`, `IMAGE`, `RTD`, `STOCKHISTORY`, `WEBSERVICE`, `TRANSLATE`, `DETECTLANGUAGE`, and the CUBE functions. These names are recognized so failures are deterministic. See [Formula coverage](/compatibility/formula-coverage).
 

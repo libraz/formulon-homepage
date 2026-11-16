@@ -12,11 +12,11 @@ The {{ FUNCTION_COUNT }}-function number is the count of Excel function names Fo
 
 ## Summary
 
-Formulon recognizes **{{ FUNCTION_COUNT }}** Excel function names: **{{ FUNCTION_IMPLEMENTED }} real implementations, including 2 environment-bound (`CELL`, `INFO`), plus {{ FUNCTION_STUBS }} unavailable stubs**.
+Formulon recognizes **{{ FUNCTION_COUNT }}** Excel function names: **{{ FUNCTION_IMPLEMENTED }} real implementations, including {{ FUNCTION_ENV_BOUND }} environment-bound (`CELL`, `INFO`), plus {{ FUNCTION_STUBS }} unavailable stubs**.
 
 | Status | Count | Meaning |
 | --- | ---: | --- |
-| Real implementation | {{ FUNCTION_IMPLEMENTED }} | Evaluated locally; 2 (`CELL`, `INFO`) depend on workbook or host state |
+| Real implementation | {{ FUNCTION_IMPLEMENTED }} | Evaluated locally; {{ FUNCTION_ENV_BOUND }} (`CELL`, `INFO`) depend on workbook or host state |
 | Unavailable service stub | {{ FUNCTION_STUBS }} | Recognized by name and arity, but returns a deterministic Excel error because the required external service is outside Formulon |
 | **Total recognized** | **{{ FUNCTION_COUNT }}** | |
 
