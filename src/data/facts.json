@@ -8,6 +8,7 @@
   "localeCount": 14,
   "measuredProfileCount": 15,
   "mcpToolCount": 48,
+  "mcpServerVersion": "0.11.0",
   "wasmSizeBudget": {
     "$comment": "Mirrors the defaults in the core repo's tools/bench/wasm_size_report.sh.",
     "uncompressed": {

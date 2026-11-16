@@ -509,6 +509,86 @@ for (const [rel, header] of Object.entries(CATEGORY_PAGES)) {
   })
 }
 
+// --- 2f. Package versions written in the pages -----------------------------------
+//
+// The MCP server version is facts.json `mcpServerVersion`, compared with the formulon-mcp
+// repo's package.json on main when it is checked out. The formulon-cell versions in install
+// commands describe what the site itself installs, so they are checked against this repo's
+// package.json dependencies, which also works in CI.
+
+const MCP_REPO = path.resolve(root, '../formulon-mcp')
+
+if (fs.existsSync(path.join(MCP_REPO, '.git'))) {
+  try {
+    const manifest = JSON.parse(
+      execFileSync('git', ['-C', MCP_REPO, 'show', 'main:package.json'], { encoding: 'utf-8' })
+    )
+    if (manifest.version !== facts.mcpServerVersion)
+      problems.push(
+        `facts.json mcpServerVersion = ${facts.mcpServerVersion} but formulon-mcp package.json on main is ${manifest.version}. ` +
+          'The MCP repo owns this number; follow it.'
+      )
+  } catch (error) {
+    notes.push(`formulon-mcp package.json could not be read (${error.message.split('\n')[0]}) — MCP version comparison skipped.`)
+  }
+} else {
+  notes.push('formulon-mcp not checked out beside this one — MCP version comparison skipped.')
+}
+
+const siteDependencies = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf-8')).dependencies
+const SEMVER = '(\\d+\\.\\d+\\.\\d+)'
+const MCP_VERSION_WORDING = new RegExp(
+  [
+    `formulon-mcp@${SEMVER}`,
+    `published server is \`${SEMVER}\``,
+    `cover server \`${SEMVER}\``,
+    `Omit \`@${SEMVER}\``,
+    `サーバー \`${SEMVER}\``,
+    `現在の公開版は \`${SEMVER}\``,
+    `\`@${SEMVER}\` を省略`
+  ].join('|'),
+  'g'
+)
+const CELL_VERSION_WORDING = new RegExp(`(@libraz/formulon-cell(?:-vue)?)@${SEMVER}`, 'g')
+const VERSION_PAGES = {
+  mcp: { 'mcp/install.md': 10, 'mcp/index.md': 1 },
+  cell: { 'start/install.md': 3 }
+}
+const versionHits = new Map()
+
+function sweepVersionClaims(rel, line, lineNo) {
+  if (/(^|\/)mcp\//.test(rel) || line.includes('formulon-mcp@'))
+    for (const m of line.matchAll(MCP_VERSION_WORDING)) {
+      const version = m.slice(1).find(Boolean)
+      versionHits.set(`mcp|${rel}`, (versionHits.get(`mcp|${rel}`) ?? 0) + 1)
+      if (version !== facts.mcpServerVersion)
+        problems.push(
+          `${rel}:${lineNo} writes the MCP server version "${version}", but facts.json mcpServerVersion = ${facts.mcpServerVersion} ` +
+            '(formulon-mcp package.json on main).'
+        )
+    }
+  for (const m of line.matchAll(CELL_VERSION_WORDING)) {
+    versionHits.set(`cell|${rel}`, (versionHits.get(`cell|${rel}`) ?? 0) + 1)
+    if (m[2] !== siteDependencies[m[1]])
+      problems.push(
+        `${rel}:${lineNo} writes ${m[1]}@${m[2]}, but this site's package.json depends on ${m[1]} ${siteDependencies[m[1]]}.`
+      )
+  }
+}
+
+function checkVersionCoverage() {
+  for (const [kind, pages] of Object.entries(VERSION_PAGES))
+    for (const [page, least] of Object.entries(pages))
+      for (const rel of [`src/${page}`, `src/ja/${page}`]) {
+        const have = versionHits.get(`${kind}|${rel}`) ?? 0
+        if (have < least)
+          problems.push(
+            `${rel} should state the ${kind} version at least ${least} time(s) but ${have} found. ` +
+              'The wording changed or the version was dropped; keep the claim or update VERSION_PAGES in scripts/check-facts.mjs.'
+          )
+      }
+}
+
 // --- 3. No bare tool counts left in the sources ------------------------------
 
 const SWEEP_DIRS = ['src', '.vitepress']
@@ -577,6 +657,7 @@ for (const dir of SWEEP_DIRS) {
           )
         sweepLimitClaims(rel, line, i + 1)
         sweepProfileClaims(rel, line, i + 1)
+        sweepVersionClaims(rel, line, i + 1)
         // The 15-stub figure is also a plain count elsewhere, so only the two large totals and
         // the stub count next to "function" are swept.
         if (rel.endsWith('.md') || rel.endsWith('.vue')) {
@@ -603,6 +684,7 @@ for (const dir of SWEEP_DIRS) {
 
 checkLimitCoverage()
 checkProfileCoverage()
+checkVersionCoverage()
 
 // --- report ------------------------------------------------------------------
 
