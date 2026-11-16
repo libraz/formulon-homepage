@@ -57,6 +57,10 @@ The built-in Mac ribbon is available through `ui.platform: 'mac'`. Its Draw tab 
 
 View > Focus Cell on the Mac ribbon is a menu of Focus Cell, Focus Cell Color, and Show Auto-Highlight. Focus Cell, checked while on, bands the active cell's row and column across the sheet in light green. The selection is left out of the band, the row and column headers are not banded, and a cell with a fill of its own keeps its fill. Show Auto-Highlight is on by default: when Enter in Find lands on a hit, the hit's row and column are banded the same way until the selection changes other than by a Find hit or the Find box closes. Both are view settings of the spreadsheet and are not saved with the workbook. Focus Cell Color is unavailable.
 
+The Sheet View group on the View tab keeps named views of a sheet: its AutoFilter ranges and criteria, sort key, frozen panes, and hidden rows and columns. Its switcher selects Default or a saved view. New (`mac.view.sheetViewNew`) opens a Temporary View, Keep (`mac.view.sheetViewKeep`) saves it under a name, Exit (`mac.view.sheetViewExit`) returns to Default, and Options (`mac.view.sheetViewOptions`) opens the Sheet View options window. The window lists Default and the sheet's saved views, with Rename, Duplicate, and Delete above the list and Switch to as the default button. A name cannot be empty, cannot contain a semicolon, and cannot repeat another view of the sheet; Default cannot be renamed.
+
+The Preferences window (`dialogs.open('preferences')`) has four panes under two groups. View and AutoCorrect sit under Authoring: View holds the Zero values setting of the active sheet, and AutoCorrect holds the AutoCorrect options. Calculation and Error Checking sit under Formulas and Lists: Calculation holds the calculation mode and iteration settings, and Error Checking turns background checking on, resets ignored errors, and switches each error rule. The window opens on Show All unless a pane is named.
+
 With the shortcuts feature enabled, the grid supports these Mac bindings:
 
 | Shortcut | Action |
