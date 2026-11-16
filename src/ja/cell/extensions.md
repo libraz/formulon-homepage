@@ -25,7 +25,7 @@ const instance = await mount(host, {
 instance.update({ ui: { profile: 'standard', features: { clipboard: false } } })
 ```
 
-`update({ ui })` は `ui` 全体を置き換えるため、変更したキーだけでなく、プロファイルとすべてのスイッチを渡し直してください。`@libraz/formulon-cell/extensions` の `resolveSpreadsheetUiOptions(ui)` は、`ui` の値が解決されるプロファイル、プラットフォーム、テーマ、リボンと印刷のスイッチ、機能フラグを返します。現在のスイッチを表示するホストのパネルで使えます。`ALL_FEATURE_IDS` はすべての機能 ID の一覧で、`isFeatureDefaultOff(id)` は、スイッチを省略したときにオフになるか（`watchWindow`、`slicer`、`viewToolbar`、`localeSwitcher`）オンになるかを返します。これらのスイッチにかかわらず、[操作ポリシー](/ja/cell/options#interaction-policy) はユーザーが実行できる操作を制限します。
+`update({ ui })` は `ui` 全体を置き換えるため、変更したキーだけでなく、プロファイルとすべてのスイッチを渡し直してください。`@libraz/formulon-cell/extensions` の `resolveSpreadsheetUiOptions(ui)` は、`ui` の値が解決されるプロファイル、プラットフォーム、テーマ、印刷のスイッチ、機能フラグを返します。現在のスイッチを表示するホストのパネルで使えます。`ALL_FEATURE_IDS` はすべての機能 ID の一覧で、`isFeatureDefaultOff(id)` は、スイッチを省略したときにオフになるか（`watchWindow`、`slicer`、`viewToolbar`、`localeSwitcher`）オンになるかを返します。これらのスイッチにかかわらず、[操作ポリシー](/ja/cell/options#interaction-policy) はユーザーが実行できる操作を制限します。
 
 ## 組み込み拡張を選んで追加する
 

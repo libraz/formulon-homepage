@@ -25,7 +25,7 @@ const instance = await mount(host, {
 instance.update({ ui: { profile: 'standard', features: { clipboard: false } } })
 ```
 
-`update({ ui })` replaces `ui` as a whole, so pass the profile and every switch again rather than only the changed key. `resolveSpreadsheetUiOptions(ui)` from `@libraz/formulon-cell/extensions` returns the profile, platform, theme, ribbon and print switches, and feature flags a `ui` value resolves to, for a host panel that shows the current switches. `ALL_FEATURE_IDS` lists every feature id, and `isFeatureDefaultOff(id)` tells whether a switch that is left out means off (`watchWindow`, `slicer`, `viewToolbar`, and `localeSwitcher`) rather than on. An [interaction policy](/cell/options#interaction-policy) limits what users may do whatever these switches say.
+`update({ ui })` replaces `ui` as a whole, so pass the profile and every switch again rather than only the changed key. `resolveSpreadsheetUiOptions(ui)` from `@libraz/formulon-cell/extensions` returns the profile, platform, theme, `print` switch, and feature flags a `ui` value resolves to, for a host panel that shows the current switches. `ALL_FEATURE_IDS` lists every feature id, and `isFeatureDefaultOff(id)` tells whether a switch that is left out means off (`watchWindow`, `slicer`, `viewToolbar`, and `localeSwitcher`) rather than on. An [interaction policy](/cell/options#interaction-policy) limits what users may do whatever these switches say.
 
 ## Add a built-in extension selectively
 

@@ -11,6 +11,15 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 
 このリリースには `@libraz/formulon` 0.19 が必要です。エンジン側の変更は[アップグレード](/ja/guides/upgrading)を参照してください。ルートのエントリーポイントがエクスポートするのは、`mount()`、`Workbook` と `Sheet` のファサード、ポリシーのヘルパーと、それらのシグネチャが使う型です。それ以外はサブパスへ移るか、内部実装になりました。
 
+エンジンのレコードを読むコードは、エンジンのモデルに合わせます。
+
+- フォントの `size` は `sizePt` です。塗りつぶしの `fg`、`bg`、`fgArgb`、`bgArgb` は `foreground` と `background` になりました。色は塗りつぶしでも罫線の各辺でも、`ColorSpec` と `colorArgb` に代わって `Color`（`kind: ColorKind`、`argb`、`theme`、`tint`、`indexed`）です。
+- 以前 `-1` や `''` で表していた「値なし」は `null` です。タイトルのないグラフは `null` を返し、`ChartTitleKind` に `None` はありません。
+- 次の列挙型は数値が変わったので、`@libraz/formulon` の名前付きのメンバーと比べます。`PivotSortOrder`（`Manual` が 2 から 0、`Descending` が 0 から 2）、`Default`（0）が加わった `AnchorKind` と `AnchorEditAs`、`Absent` がなくなった `ChartAxisCrosses`、`None` がなくなった `ChartLegendPosition`、`Unknown` がなくなった `WorkbookFormat` です。
+- 置き換えられた列挙型: 条件付き書式の `cellIs` ルール、入力規則、カスタムフィルターでは `FilterOperator` に代わって `ComparisonOperator` を使います。`ChartBlanksAs` と `SparklineEmptyCells` は `BlanksAs`、`PivotDateGrouping` はビットフラグの `PivotDatePeriod`、`PivotFilterType` は `PivotFilterKind` になりました。
+- 名前が変わったメンバー: `PivotAxis.Col` は `Column`、`PivotCellKind.ColLabel` と `ColSubtotal` は `ColumnLabel` と `ColumnSubtotal` です。`PivotShowValuesAs.PercentOfCol`、`RunningTotalInCol`、`PercentOfParentCol` は末尾が `Column` になり、`ChartPlotType.Chartex` は `Extended` です。
+- 条件付き書式を読むとエンジンのルールのレコードが返り、数式のオペランドは `=` で始まります。以前の形と比べている箇所では `=` を取り除きます。
+
 1. `@libraz/formulon-cell`、使っているアダプター、`@libraz/formulon` を新しいバージョンに固定します。`zustand` は peer ではなく formulon-cell の依存になったので、ホスト自身が使っていなければ依存から外します。
 2. TypeScript のコンパイラーを実行します。削除されたエクスポート、削除された `Strings` のキー、名前の変わったオプションはコンパイルエラーになります。
 3. [コマンド ID](#command-ids) に挙げた ID を検索します。文字列の ID はコンパイラーでは検査されません。
@@ -22,13 +31,24 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 | --- | --- |
 | `Spreadsheet.mount(host, { workbook: handle, features, toolbar: true })` | `mount(host, { workbook, ui: { profile, features }, toolbar: ribbon() })` |
 | `presets.standard()` | `ui: { profile: 'standard' }`。プロファイルの機能スイッチを読むには `/extensions` の `resolveSpreadsheetUiOptions({ profile: 'standard' }).features` を使います |
-| `await WorkbookHandle.createDefault({ preferStub: true })` / `await WorkbookHandle.loadBytes(bytes)` | `await Workbook.createDefault({ engine: 'stub' })` / `await Workbook.load(bytes)`。どちらも以前と同じく `Promise` を返します。セルとシートのメソッドは `workbook.sheet(ref)` にあります。エンジンが代替に切り替わることはないので、`onFallback` はなくなりました |
+| `await WorkbookHandle.createDefault({ preferStub: true })` / `await WorkbookHandle.loadBytes(bytes)` | `await Workbook.createDefault({ engine: 'stub' })` / `await Workbook.load(bytes)`。どちらも以前と同じく `Promise` を返します。セルとシートのメソッドは `workbook.sheet(ref)` にあります。エンジンが代替に切り替わることはないので、`onFallback` はなくなりました。`isUsingStub()` は `workbook.engine === 'stub'` です。エンジンがすべての機能を備えるため、`handle.capabilities` と `EngineCapabilities` はなくなりました。スタブエンジンにないメンバーは、`StatusCode.NotImplemented` の `FormulonError` を投げます |
 | `handle.setCalcMode(mode)` / `setIterative(...)` | `workbook.setCalcMode(mode)` / `updateIterative({ enabled, maxIterations, maxChange })` |
+| `handle.version` | `workbook.engineVersion`。ワークブックが動いている計算エンジンのバージョンです。スタブエンジンは `'stub'` を返します |
+| `{ kind: 'number', value }` を返していた `handle.getValue({ sheet, row, col })` | `workbook.sheet(ref).getValue('A1')`。値をそのまま返します。空白のセルは `null`、数値、真偽値、文字列はその値、エラー値は `ExcelError` です。種類付きの `{ kind: ValueKind.Number, number }` の形は `getTypedValue('A1')` で受け取ります |
+| `handle.evaluateFormulaArray(...)` とその `EvalArrayResult` | 種類付きの `Value` の行は `sheet.evaluateTypedFormulaArray(at, formula)`、値そのものの行は `sheet.evaluateFormulaArray(at, formula)` で受け取ります。後者では範囲内の空白セルは `0` になります。結果が単一の値なら 1 行 1 値です。解析できない数式は `FormulonError` を投げます |
+| `handle.spreadsheetProfileId()`（`'windows-en_US'`、`'mac-ja_JP'`） | `workbook.getProfileId()`。エンジンの ID（`'win-365-en_US'`、`'mac-365-ja_JP'`）を返します。`id.startsWith('windows-')` のような判定は `id.startsWith('win-')` にします。`startsWith('mac-')` はそのまま使えます |
+| 取得できないと `null` を返し、`dateOrder` が `'mdy'`、`'ymd'`、`'dmy'` だった `handle.localeFacts()` | `workbook.getLocaleFacts()`。失敗すると例外を投げます。`dateOrder` はエンジンの数値で、`0` が月日年、`1` が年月日、`2` が日月年です |
+| `localizeFormulaText(formula, profile)` | `workbook.localizeFormula(formula)`。ワークブック自身のプロファイルを使い、別のプロファイルは指定できません。エンジンが数式をローカライズできないときは例外を投げます |
+| `handle.spillInfo(sheet, row, col)`（`{ anchorRow, anchorCol, rows, cols }`） | `sheet.getSpill(row, col)`。`range` がスピルの範囲、`anchor` が数式のあるセルです。`#SPILL!` になったアンカーでは `blocked: true` になり、範囲は埋めようとした矩形、`cause` はその原因です |
+| `handle.save()`（バイト列）/ `handle.saveWithDiagnostics('xlsb')`（`{ bytes, diagnostics }`） | `workbook.save({ format: 'xlsb' })`。`{ bytes, format, losses }` を返します。`format` の既定は読み込んだときの形式で、`diagnostics` は `losses` になりました |
+| `insertRows(store, wb, history, atRow, count)`。`insertColumns` も同様 | `sheet.insertRows(first, last)`。0 始まりの閉区間で指定し、A1 形式なら `sheet.insertRows('3:5')` です。行 3 に 3 行を挿入していた `insertRows(…, 2, 3)` は `sheet.insertRows(2, 4)` になります |
+| ピクセル単位で真偽値を返していた `handle.setColumnWidth(sheet, first, last, px)` / `setRowHeight(sheet, row, px)` | `sheet.setColumnWidth(first, last, chars)` または `setColumnWidth('B:D', chars)` は、保存される文字数単位の幅（0〜255）を受け取ります。`sheet.setRowHeight(first, last, pt)` はポイント単位（0〜409）です。どちらも失敗すると例外を投げます。`instance.measureColumnWidths` のピクセル幅は `sheet.convertColumnPtToChars(px * 0.75)` で変換します |
+| `defaultRowHeight` と `defaultColWidth` がピクセル単位だった `handle.getSheetDefaultLayoutPx(sheet)` | `workbook.sheet(ref).getFormatDefaults()`。`effectiveDefaultRowHeightPt` はポイント単位、`effectiveDefaultColumnWidthChars` は文字数単位です。1 行の高さは `getRowHeightPt(row)` で読みます |
 | セルに表示形式を付けるための `handle.getCellXfIndex` / `getCellXf` / `addNumFmtCode` / `addXfRecord` / `setCellXfIndex` | `workbook.sheet(ref).updateCellFormat('B12', { numberFormat: '0.0%' })`。A1 形式のセルか範囲を受け取ります |
-| `instance.setTheme('ink')` などの `set*` メソッド | `instance.update({ theme: 'ink' })`。キーは `policy`、`viewport`、`contextMenu`、`overlays`、`ui`、`extensions`、`locale`、`theme`、`toolbar`、`workbook`、`uploadStatus`、`macroRecording` です。`setFeatures` は `ui.features`、`setPrinterProfiles` / `setPrinterProfileId` は `host.printerProfiles` / `host.printerProfileId` です |
-| `instance.openFormatDialog()` などの `open*` メソッド、`closeFindReplace`、`closeWatchWindow`、`toggleWatchWindow` | `instance.dialogs.open(id)` / `dialogs.close(id)`。ID はメソッド名から `open` と `Dialog` を除いたもので、`'format'`、`'dataValidation'`、`'pivotTable'` のようになります。メソッドの引数はオプションになり、`openFormatDialog('font')` は `dialogs.open('format', { tab: 'font' })`、`openPivotFieldList(sheet, index)` は `dialogs.open('pivotFieldList', { sheet, pivotIndex: index })` です |
+| `instance.setTheme('ink')` などの `set*` メソッド | `instance.update({ theme: 'ink' })`。キーは `policy`、`viewport`、`contextMenu`、`overlays`、`ui`、`extensions`、`locale`、`theme`、`toolbar`、`workbook`、`uploadStatus`、`macroRecording` です。`setFeatures` は `ui.features`、`setPrinterProfiles` / `setPrinterProfileId` は `host.printerProfiles` / `host.printerProfileId` です。`setPolicy()`、`setUi()`、`setExtensions(undefined)` のように `undefined` で元に戻していた呼び出しは `update({ policy: null })` にします。どのキーも同様で、`null` は既定（`theme` は `'paper'`、`locale` は `'en'`、`toolbar` はなし、`viewport` は制限なし）に戻し、`undefined` はそのキーを変えません。`update({ workbook: null })` は例外を投げます |
+| `instance.openFormatDialog()` などの `open*` メソッド、`closeFindReplace`、`closeWatchWindow`、`toggleWatchWindow` | `instance.dialogs.open(id)` / `dialogs.close(id)`。ID はメソッド名から `open` と `Dialog` を除いたもので、`'format'`、`'dataValidation'`、`'pivotTable'` のようになります。メソッドの引数はオプションになり、`openFormatDialog('font')` は `dialogs.open('format', { tab: 'font' })`、`openPivotFieldList(sheet, index)` は `dialogs.open('pivotFieldList', { sheet, pivotIndex: index })` です。ほかの位置引数も同じ名前のオプションのキーになります。`openFindReplace('replace')` は `{ tab: 'replace' }` で、`pageSetup` と `chartSettings` も同様です。`openFilterDropdown(range, col)` は `{ range, col }`、`openFunctionArguments(name, { category })` は `{ name, category }`、`openPivotTableDialog({ placement })` は `{ placement }` です。`openChartSettings`、`openPivotFieldList`、`openActivePivotFieldList` は開いたかどうかを返していましたが、`dialogs.open` は何も返しません。`'unsupported-platform'`、`'feature-disabled'`、`'policy-denied'`、`'protected'` のときは例外を投げ、開く対象のグラフやピボットテーブルがないときは何もしません。事前に確かめるには `dialogs.canOpen(id)` を使います |
 | `instance.followActiveHyperlink()` | `instance.commands.execute('openHyperlink')` |
-| `instance.pasteSpecial`、`undo`、`redo`、`recalc`、`locale`、`use`、`remove`、`off` | `clipboard.pasteSpecial(options)`、`history.undo()`、`history.redo()`、`workbook.recalc()`、`i18n.locale`、`extensions.add`、`extensions.remove`、`on` が返す解除関数 |
+| `instance.pasteSpecial`、`undo`、`redo`、`recalc`、`locale`、`use`、`remove`、`off` | `clipboard.pasteSpecial(options)`、`history.undo()`、`history.redo()`、`workbook.recalc()`、`i18n.locale`、`extensions.add`、`extensions.remove`、`on` が返す解除関数。`pasteSpecial` は `ChangeBatchResult` を返すので、`if (clipboard.pasteSpecial(options))` は `clipboard.pasteSpecial(options).status === 'applied'` にします |
 | `toggleSheetProtection`、`setSheetProtected`、`isSheetProtected` | `Sheet.protect`、`Sheet.unprotect`、`Sheet.getSheetProtection` |
 | `addSlicer`、`removeSlicer` | `Sheet.addSlicer`、`Sheet.removeDrawing` |
 | `tracePrecedents`、`traceDependents`、`clearTraces` | `instance.audit.tracePrecedents(at)`、`audit.traceDependents(at)`、`audit.clear()`。トレースのメソッドは、トレースの起点にする A1 形式のアドレスを受け取ります |
@@ -38,6 +58,8 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 | `on('changeBatch')`、`on('cellChange', ({ addr, value, formula }) => …)`、`on('workbookChange')` | `on('change')`、`on('cell', ({ sheet, at, value }) => …)`、`on('workbook')`。セルのイベントは数式を持たなくなったので、`instance.workbook.sheet(e.sheet).getFormula(e.at.row, e.at.col)` で読みます（定数なら `null`） |
 | `on('selectionChange', ({ active, range }) => …)` | `selection.on('change', ({ sheet, active, range }) => …)`。`active` は `{ row, col }`、`range` は `{ firstRow, firstCol, lastRow, lastCol }` です |
 | `ui: { profile: 'excel365' }` | `ui: { profile: 'full' }`。`'full'` が既定なので、`profile` を省いてもかまいません |
+| マウント要素への `host.focus()`、または `document.activeElement === host` | `instance.focus()`。シートにフォーカスがあるかは `document.activeElement` を `host.querySelector('.fc-host__grid')` と比べて調べます。スプレッドシート内のどこかにあるかは `host.contains(document.activeElement)` で調べます |
+| リボンのための `ui: { profile: 'full' }` や `ui: { features: { ribbon: true } }`、`ui: { features: { ribbon: false } }`、`resolveSpreadsheetUiOptions()` の戻り値の `ribbon` | リボンは `@libraz/formulon-cell/toolbar` の `toolbar: ribbon()` でマウントします。リボンが不要なら `toolbar` を省きます。`ui` のプロファイルやスイッチではリボンはマウントされません |
 | オプションの `getWorkbookName`、`printerProfiles`、`printerProfileId`、`refreshPrinterProfiles`、`captureScreenClip`、`getFunctionArgumentHelp` | `host: { workbookName, printerProfiles, printerProfileId, refreshPrinterProfiles, captureScreenClip, functionArgumentHelp }`。`workbookName` と `refreshPrinterProfiles` は、返すものがないとき `undefined` ではなく `null` を返します |
 | `instance.toolbar.setActiveTab(tab)`、`setDisplayMode`、`setFormulaBarVisible`、`setBackstageOpen`、対応する `get*()` メソッド、`applyCommand(id)` | `instance.toolbar.update({ activeTab, displayMode, formulaBarVisible, backstageOpen })`、同じ名前のプロパティ、`execute(id)` |
 | `Spreadsheet.mountToolbar(el, instanceRef, options)` | `@libraz/formulon-cell/toolbar` の `await mountToolbar(el, spreadsheet, options)` |
@@ -46,7 +68,7 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 | `findAll(state, opts)` / `replaceAll(...)` | `sheet.findAll({ query, ... })` / `sheet.replaceAll({ query, replacement })`。ウォッチのヘルパーは `instance.watches` です |
 | マウントオプションの `functions` と `formula.evaluate` | ワークブックの LAMBDA 定義名。セルエディター向けの呼び出しの説明は `formulaHints` で渡します |
 
-`SpreadsheetInstance` は `mount()` が返すクラスです。`instance.store`、`instance.formula`、`instance.features` に代わるものはインスタンスにはありません。プロファイルの機能スイッチは `/extensions` の `resolveSpreadsheetUiOptions` で解決します。`instance.toolbar` は `InstanceRibbon`（`activeTab`、`update`、`execute`、`focusActiveTab`、`on('change')`）を返します。
+`SpreadsheetInstance` は `mount()` が返すクラスです。`instance.store`、`instance.formula`、`instance.features` に代わるものはインスタンスにはありません。プロファイルの機能スイッチは `/extensions` の `resolveSpreadsheetUiOptions` で解決します。`instance.toolbar` は `InstanceRibbon`（`activeTab`、`update`、`execute`、`focusActiveTab`、`on('change')`）を返します。`refreshPrinterProfiles()` は更新後のプロファイルを返さずに解決し、`formatPainter` と `borderDraw` は機能が無効なとき `undefined` ではなく `null` です。
 
 `CellRegistry` は `instance.cells` に置き換わりました。`registerFormatter`、`unregisterFormatter`、`resolveDisplay`、`formatterIds`、`subscribe` はそれぞれ `add`、`remove`、`get`、`list`、`on('change')` になり、フォーマッターは `CellFormatter` です。`instance.history` は `clear` を残し、`canUndo`、`canRedo`、`canRepeat` は読み取り専用のプロパティ、`undo()` と `redo()` は戻り値なし、`repeatLast()` は `repeat()`、`subscribe` は `on('change')` になりました。ほかのメンバーは削除されています。
 
@@ -54,7 +76,7 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 
 ### ビューポート {#viewport}
 
-`viewport` オプションと `update({ viewport })` は、`ViewportOptions` に代わって `ViewportConfig` を受け取ります。形は `{ mode: 'auto' }` か `{ mode: 'fixed', range }` で、`range` は A1 形式の範囲です。`ViewportOptions` はルートのエントリーポイントから削除されました。どちらのモードも `selectable`、`tabNavigation`、`tabBoundary` を受け付けます。`'auto'` モードでは、Tab のオプションは `selectable` と組み合わせたときだけ働きます。
+`viewport` オプションと `update({ viewport })` は、`ViewportOptions` に代わって `ViewportConfig` を受け取ります。形は `{ mode: 'auto' }` か `{ mode: 'fixed', range }` で、`range` は A1 形式の範囲です。`ViewportOptions` はルートのエントリーポイントから削除されました。どちらのモードも `selectable`、`tabNavigation`、`tabBoundary` を受け付けます。`'auto'` モードでは、Tab のオプションは `selectable` と組み合わせたときだけ働きます。`tabBoundary` を指定しない場合、グリッドがスプレッドシートの唯一の領域なら `'leave'` になります。グリッドだけのスプレッドシートで、ビューポートの端で Tab がグリッドにとどまることを前提にしていたなら、`tabBoundary: 'stop'` を指定します。
 
 | 0.14 | 現在 |
 | --- | --- |
@@ -65,6 +87,14 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 | `autoExpand` | 削除します。ナビゲーションには影響せず、`range` と組み合わせるとマウントが例外を投げるだけでした |
 | `instance.setViewportOptions(options)` | `instance.update({ viewport })`。`update({ viewport: null })` で制限を外します |
 
+### キーボード {#keyboard}
+
+キーボードフォーカスを受けるのは、`mount` に渡した要素ではなくシートのグリッドで、グリッドがシートの唯一の Tab ストップです。マウント要素はフォーカスを受けなくなり、グリッドのキー操作はグリッドの中で押したキーにだけ働きます。グリッドにフォーカスを移すには `instance.focus()` を呼びます。
+
+Watch Window とピボットテーブルのフィールドリストで `Escape` を押すと、どちらのプラットフォームでもフォーカスはシートに移り、ペインは開いたままです。ペインは閉じるボタンで閉じます。ホストのコードからは `dialogs.close('watchWindow')` か `dialogs.close('pivotFieldList')` で閉じます。
+
+モーダルダイアログの中で押したキーは、ダイアログの外へバブリングしなくなりました。`document` や `window` のバブリングフェーズの `keydown` リスナーでこれらのキーを扱っていたホストのショートカットは、キャプチャフェーズ（`addEventListener('keydown', fn, true)`）で登録すれば、引き続きキーを受け取れます。[ダイアログの動作](/ja/cell/modals#dialog-behavior) を参照してください。
+
 ### セル書き込みの結果 {#change-batch-result}
 
 セルを書き込むバッチは、どれも 1 つの `ChangeBatchResult` を返します。`status` は `'applied'` か `'refused'` で、`applied` は内容が変わったセルの `{ sheet, at }` の一覧、`range` はバッチが書き込んだ矩形、`rejections` はバッチを拒否した 1 件の `BatchRejection { sheet, at, code, reason }` です。バッチはすべて適用されるか、何も適用されないかのどちらかです。
@@ -73,7 +103,7 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 - `applyChanges` は、1 件でも拒否された変更があれば何も書き込みません。履歴モードが `'reset'` の場合も含め、操作ポリシーとシートの保護で判定します。判定を通さない書き込みには、`Sheet` のセッターと `Sheet.importCsv` を使います。
 - `importCSV`、`applyPasteSpecial`、`SpreadsheetInstance.pasteSpecial`、`clipboard.pasteSpecial` は `ChangeBatchResult` を返します。`ImportResult` と `PasteSpecialResult` は削除されました。
 - `'noop'` のステータスはなくなりました。何も変えないバッチは、空の `applied` を持つ `'applied'` です。`'rejected'` は `'refused'`、`rejected` は `rejections` になり、`revision` は結果ではなくインスタンスから読みます。権限のコード `'unsupported'` は `'effectTooLarge'` になりました。範囲や結合セルが大きすぎて判定できないバッチや操作は、このコードで拒否されます。
-- `InteractionPolicy.batchDenied`、`BatchDeniedMode`、`moveCells` の操作は削除されました。バッチは最初に拒否されたセルで拒否され、切り取り、ドラッグでの移動、コピーしたセルの挿入は、それぞれが行う貼り付けと挿入として判定します。
+- `InteractionPolicy.batchDenied`、`BatchDeniedMode`、`moveCells` の操作は削除されました。バッチは最初に拒否されたセルで拒否され、切り取り、ドラッグでの移動、コピーしたセルの挿入は、それぞれが行う貼り付けと挿入として判定します。`batchDenied: 'reject'` は削除します。`'skipIneligible'` に代わるものはないので、適用できるセルだけを別の `applyChanges` のバッチで適用します。`moveCells` に付けていた制限は、`paste` と挿入の操作に付けます。
 - `RecalcEvent.dirty` は `ChangedCell` の一覧である `RecalcEvent.cells` になりました。`BatchRejection.addr` は `sheet` と `at` に分かれ、`reason` は常に設定されます。
 
 ### 削除されたエクスポート {#removed-exports}
@@ -91,6 +121,19 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 | 操作と履歴の内部実装 | `applyChanges`、`commands.can` / `commands.execute`、`instance.history` |
 | ストアと `WorkbookHandle` を受け取っていたコマンドのヘルパー | `commands.execute`、`dialogs.open`、`Workbook` / `Sheet` のファサード、`audit`、`watches`、`Sheet.findAll` / `replaceAll` |
 | リボン、ダイアログ、エディターの内部実装 | `ribbon()` と `mountToolbar`。公開されているリボンの部品は `@libraz/formulon-cell/toolbar`、ロケールの辞書（`de`、`en`、`fr`、`ja`、`ko`、`th`、`zh`）は `@libraz/formulon-cell/i18n/<locale>` にあります |
+
+これらのグループに含まれる個々のエクスポートは、次のように置き換えます。
+
+| 削除されたもの | 代わりに使うもの |
+| --- | --- |
+| `suggestFunctions(text, caret, max)` | `workbook.suggestFunctions(text, caret, { max })?.names` |
+| `findActiveSignature(text, caret, { listSeparator })` | `workbook.functionCallAt(text, caret)`。`argIndex` が以前の `activeArgIndex` にあたり、区切り文字はワークブックから読み取ります |
+| `FUNCTION_SIGNATURES[name]`、`FUNCTION_DESCRIPTIONS[name]` | `workbook.describeFunction(name)?.args`、`workbook.describeFunction(name)?.description` |
+| これらのヘルパーの `names` と `getCustomFunctionArgs` 引数 | なし。ワークブック自身の LAMBDA の名前が候補になり、`{ sheet }` でシートの名前が加わります。[ワークブックの関数ヘルプ](/ja/cell/custom-cells#function-help) を参照 |
+| `formatCell(value)` | `sheet.getDisplayText('A1').text` または `getDisplayText(row, col)`。グリッドに表示される文字列で、標準の書式も含みます |
+| `mutators.setActive`、`mutators.setRange` | `instance.selection.set(ref)` |
+| `getPageSetup(state, sheet)` | `workbook.sheet(ref).getPageSetup()` |
+| `createSpreadsheetStore` | なし。インスタンスの API で同じ状態を読み書きします |
 
 <details>
 <summary>レガシーのマウント: 14 件</summary>
@@ -238,7 +281,7 @@ UI のどこからも読まれないキーは削除されました。そのキ�
 | 削除された ID | 代わりに使うもの |
 | --- | --- |
 | `mac.view.zeros` | ゼロ値の表示は Mac の環境設定ウィンドウに移りました。`dialogs.open('preferences')` で表示のパネルが開きます。既定のプロファイルには `viewZeros` が残り、そこでは `dialogs.open('preferences')` が `unsupported-platform` を投げます |
-| `mac.view.sheetViewSave`、`mac.view.sheetViewDelete` | `mac.view.sheetViewNew`、`mac.view.sheetViewKeep`、`mac.view.sheetViewExit`、`mac.view.sheetViewOptions` |
+| `mac.view.sheetViewSave`、`mac.view.sheetViewDelete` | 保存は `mac.view.sheetViewKeep`、削除はシートビューのオプションのウィンドウ（`mac.view.sheetViewOptions`）の削除です。シートビューのほかのコマンドは `mac.view.sheetViewNew` と `mac.view.sheetViewExit` です |
 | `mac.view.show` | コントロールごとのコマンド。`mac.view.navigation`、`mac.view.ruler`、`mac.view.gridlines`、`mac.view.formulaBar`、`mac.view.headings`、`mac.view.dataTypeIcons`、`mac.view.cellFocus` |
 | `mac.automate.gallery` | 「スクリプトの表示」メニュー。その「サンプル」で同じスクリプトの一覧が開きます |
 | `showHideNoteReview`、`showAllNotesReview` | 既定のプロファイルの校閲タブにあるメモのメニュー `notesReview`。コメントの表示は `showCommentsReview` です |

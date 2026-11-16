@@ -135,7 +135,7 @@ namesButton.addEventListener('click', () => {
 })
 ```
 
-`open(id, options?)` throws `feature-disabled` when the dialog's feature is off, `unsupported-platform` when the platform profile has no such dialog, and `policy-denied` or `protected` when the interaction policy or sheet protection blocks it, deciding it as the ribbon decides the command that opens the same dialog. `canOpen(id)` answers first, and `close(id)` closes a dialog and does nothing when it is not open.
+`open(id, options?)` throws `feature-disabled` when the dialog's feature is off, `unsupported-platform` when the platform profile has no such dialog, and `policy-denied` or `protected` when the interaction policy or sheet protection blocks it, deciding it as the ribbon decides the command that opens the same dialog. `canOpen(id)` answers first, and `close(id)` closes a dialog and does nothing when it is not open. `accessibilityChecker` opens the Accessibility pane on the Mac platform and, on the default platform, a report of the accessibility issues in the selection, as the ribbon's button does.
 
 | Dialog id | Options | Feature that must be on |
 | --- | --- | --- |
@@ -150,7 +150,7 @@ namesButton.addEventListener('click', () => {
 | `goTo`, `goToSpecial` | None | `gotoSpecial` |
 | `iterative` | None | `iterative` |
 | `functionArguments` | `{ name?, category? }` | `fxDialog` |
-| `quickAnalysis` | None | `quickAnalysis` |
+| `quickAnalysis` | None | `quickAnalysis`. Default platform only. |
 | `chartSettings` | `{ tab? }`: `elements`, `styles`, `filters`, or `selectData`. Does nothing when no chart is selected. | `charts` |
 | `workbookObjects`, `pivotFieldList`, `activePivotFieldList`, `pivotFieldSettings`, `pivotOptions` | `pivotFieldList` and `pivotOptions`: `{ sheet?, pivotIndex? }` | `workbookObjects` |
 | `pivotTable` | `{ placement? }`: `new` or `existing` | `pivotTableDialog` (`ui.features.pivotTable`) |
@@ -180,7 +180,13 @@ When a dialog is replaced through `extensions`, `dialogs.open()` keeps targeting
 
 ## Dialog behavior {#dialog-behavior}
 
-A dialog hands focus to the sheet when it closes, not to the control that opened it, whether it was opened from the ribbon, a context menu, or `dialogs.open()`. The Mac Formula Builder pane does the same when it closes, unless a suspended cell or formula-bar edit takes focus back. `Shift+F3` opens Insert Function, as the ribbon's Insert Function button does (the Formula Builder pane on the Mac platform), when the interaction policy allows it; closing it by Cancel, `Escape`, or inserting a function also returns focus to the sheet, and focus the user moved outside the dialog stays where it is.
+A dialog that closes hands focus back to the control that opened it, such as a host button that called `dialogs.open()`, while that control is still on the page; otherwise focus goes to the sheet. A dialog opened from the ribbon also hands focus to the sheet. Focus the user moved outside the dialog stays where it is. The Mac Formula Builder pane hands focus to the sheet when it closes, unless a suspended cell or formula-bar edit takes focus back. `Shift+F3` opens Insert Function, as the ribbon's Insert Function button does (the Formula Builder pane on the Mac platform), when the interaction policy allows it.
+
+Panels that float over the grid close on `Escape`, and focus returns as it does from a dialog: Find, the filter dropdown, chart settings, the note and comment editor, Quick Analysis, and the Workbook Objects list.
+
+The Watch Window, the PivotTable field list, and on the Mac platform the Accessibility Assistant, Workbook Links, and Formula Builder panes are docked beside or below the grid. `Escape` in a docked pane moves focus to the sheet and leaves the pane open; its Close button closes it.
+
+Keys pressed in a modal dialog stay with the dialog: the ribbon shortcuts `Ctrl+F1` and `Alt`, the region keys `F6` and `Shift+F6`, and the title bar search shortcuts `Alt+Q` and `Ctrl+Cmd+U`, do nothing there. The keys do not bubble out of the dialog, so a `keydown` listener on the host page, `document`, or `window` sees them only in the capture phase (`addEventListener('keydown', fn, true)`). Their default actions are not prevented.
 
 A list outside the grid is one Tab stop, and the arrow keys, `Home`, and `End` move inside it: the Mac Formula Builder function list, the Watch Window, the Find All results, the Go To list, and the name box dropdown. `Tab` or `Shift+Tab` in the name box dropdown closes it and moves on from the name box. `Delete` on a Watch Window row removes that watch and moves focus to the next row.
 
@@ -189,7 +195,11 @@ Behavior of the built-in dialogs that affect workbook data:
 - **Name Manager** (`dialogs.open('namedRange')`): names may contain Japanese and other non-ASCII text, and full-width ASCII is folded before the cell-reference, `TRUE`/`FALSE`, and punctuation checks. New Name refuses a name that already exists in its scope and words invalid and duplicate names differently. Renaming in Edit is one undo step, and the scope is read-only while editing. New Name pre-fills the selection as an absolute sheet reference. `dialogs.open('defineName')` opens New Name alone. The Name Box accepts sheet-qualified and multi-area references, and formula autocomplete offers defined and table names next to functions.
 - **Go To** (`dialogs.open('goTo')`): lists range names and the last four jumps, and accepts names, sheet-qualified references, and multi-area references. Its Special button opens Go To Special.
 - **Go To Special** (`dialogs.open('goToSpecial')`): offers the desktop options, including current region, current array, row and column differences, precedents and dependents, last cell, visible cells, and the All/Same choices for conditional formats and data validation. A single selected cell searches the used range; a multi-cell selection searches only inside it. Matches merge into rectangles. No match, or more than 100,000 cells, raises an alert and leaves the selection unchanged. The ribbon's quick actions use the same search.
+
+- **Create from Selection**: opens the Create Names dialog, with checkboxes for the top row, left column, bottom row and right column in any combination; the top row and left column start checked when they hold text. All the names are created as one undo step and refer to sheet-qualified ranges, a label that cannot be a name as written is adjusted the way the desktop adjusts it, and replacing an existing name asks first.
 - **Phonetic Settings**: in the Home font group of both ribbons. The guide's kana form (hiragana, full-width katakana, or half-width katakana) and alignment (left, centered, or distributed) are stored per cell in the workbook; a cell with none uses full-width katakana aligned left. A guide is drawn, and row height reserved for it, only on cells whose Show Phonetic flag is on.
 - **PivotTable**: the dialog edits an existing report from its stored definition (fields, order, data fields, number formats, item visibility, grand totals) and deletes a whole report as one undo step. Captions such as Row Labels and Grand Total follow the UI language, and typing, pasting, clearing, or deleting over a report is refused. A right click on a report cell opens the pivot menu. Creating a report on a new worksheet is one undo step.
+
+- **Insert Cells and Delete Cells** (shift down, right, up or left): run in the engine, which moves formulas, merges, conditional formats, validations, notes, comments and tables with the cells and refuses a shift that would push data off the sheet. The stub engine refuses them.
 - **Allow Edit Ranges** (Review → Protect): lists ranges that stay editable on a protected sheet; the manager is unavailable while the sheet is protected. A range with a password asks for it once per session, on every edit path that can write into it: paste, fill, Clear, sort, Find/Replace, format commands, merge, comments, and the formula bar, among others. An edit that also touches locked cells outside every allowed range is refused before any prompt.
 - **Calculation options** (`dialogs.open('iterative')`, feature `iterative`): calculation mode, iteration, R1C1 reference style, precision as displayed, the 1904 date system, and recalculation before saving. These settings are stored in the workbook.

@@ -21,6 +21,7 @@ description: パッケージの入口、スプレッドシートのマウント�
 | formulon-cell による拒否を他のエラーと区別する | `@libraz/formulon-cell` → `spreadsheetFailureOf` |
 | ロケール辞書を 1 つ読み込む | `@libraz/formulon-cell/i18n/en`（`ja`、`de`、`fr`、`zh`、`ko`、`th` も同様） |
 | スプレッドシートなしでグラフの描画要素を配置する | `@libraz/formulon-cell/charts` → `layoutChart`。[グラフ](#charts) を参照 |
+| ほかのフレームワークのコンポーネントにスプレッドシートを結び付ける | `@libraz/formulon-cell/adapter` → `optionsFromProps`、`reconcileProps`、`subscribeToSpreadsheet` など、React と Vue のパッケージが土台にしているヘルパー |
 | React のコンポーネントとフック | `@libraz/formulon-cell-react` |
 | Vue のコンポーネントとコンポーザブル | `@libraz/formulon-cell-vue` |
 | スタイル | `@libraz/formulon-cell/styles.css`（グリッド、ダイアログ、リボン、全テーマ） |
@@ -50,7 +51,9 @@ function closeView() {
 
 新しいワークブックには `Workbook.createDefault()` を、ファイルや API から得た `.xlsx` または `.xlsb` のバイト列には `Workbook.load()` を使います。ホストで先にデータを準備・読み込みする場合は、そのワークブックを `mount()` に渡します。`save()` は `{ bytes, format, losses }` を返し、`format` を指定しない限り読み込んだときの形式で書き出します。ファイルに残る内容、読み込みと保存の損失の読み方、`.xlsb` の書き出しは [ホスト統合](/ja/cell/host-integration#saved-state) を参照してください。`createDefault({ locale, platform })` は `default` または `mac` プラットフォームの既定値でワークブックを作成し、`load(bytes, { locale, platform })` はそのホストプロファイルでファイルを開きます。詳しくは [プラットフォームと Mac UI](/ja/cell/platform#sheet-geometry) を参照してください。
 
-`workbook.sheet(ref)` は位置、名前、ファサードのいずれかで `Sheet` を返します。セル操作のメンバーは `sheet.setValue('B4', 100)`、`sheet.getValue('B4')` のように A1 形式の文字列を受け取り、エンジンの `Sheet` の同名メンバーと同じです。複数セルへの書き込みを `workbook.batch(() => { … })` で囲むと、セルごとではなく、再計算 1 回、元に戻す単位 1 つになります。`workbook.on('change', listener)` は、操作ごとに変わったセルとその他の部分を通知します。インスタンスが破棄するワークブックは [インストール](/ja/cell/install#host-sizing) で説明しています。
+`workbook.sheet(ref)` は位置、名前、ファサードのいずれかで `Sheet` を返します。セル操作のメンバーは `sheet.setValue('B4', 100)`、`sheet.getValue('B4')` のように A1 形式の文字列を受け取り、エンジンの `Sheet` の同名メンバーと同じです。複数セルへの書き込みを `workbook.batch(() => { … })` で囲むと、セルごとではなく、再計算 1 回、元に戻す単位 1 つになります。`workbook.on('change', listener)` は、操作ごとに変わったセルとその他の部分を、書き込みの `origin` とともに通知します。1 つのイベントが持つ `origin` は 1 つです。`Workbook` や `Sheet` のセッターと `batch()` は、戻る前に同期的に通知します。それ以外の書き込み、つまり `instance.applyChanges()` やグリッドでの編集は、1 マイクロタスク後に通知されます。そのときには書き込んだ値が読め、インスタンスの同期的な `cell` イベントと `change` イベントはすでに届いています。`workbook.engineVersion` はワークブックが動いている計算エンジンのバージョンです。`workbook.engine` は通常 `'wasm'` で、オプトインのスタブエンジンでは `'stub'` になり、そのとき `engineVersion` も `'stub'` です。インスタンスが破棄するワークブックは [インストール](/ja/cell/install#host-sizing) で説明しています。
+
+シート名とテーブル名は、エンジンの名前規則で解決します。`sheet.copy({ insertBefore, newName })` は、セル、書式、オブジェクトを含めてシートをコピーします。`sheet.findAll({ query, matchCase, matchEntireCell, matchByte, lookIn, searchBy, range })` は、値、数式、メモ、スレッド形式のコメントからクエリに一致するセルを、［検索］ダイアログと同じ比較で一覧にします。`sheet.replaceAll({ ..., replacement })` は定数または数式を 1 回の元に戻す単位で置換します。ほかの `Sheet` の書き込みと同じく、インタラクションポリシーの対象にはなりません。`workbook.getCalcMode()` / `setCalcMode()` と `getIterative()` / `updateIterative()` は計算の設定を読み書きします。手動計算を抜けると、手動の間の編集で再計算待ちになったセルを計算し、マウントしたリボンは新しいモードを表示し、`workbook.on('change')` は `'calc'` の部分を通知します。エンジンでの失敗は `FormulonError` として送出されます。省略可能な一覧（結合、ハイパーリンク、条件付き書式、テーブル、外部リンク、パススルーパーツ）の読み取りは、エンジンが一覧を返せないとき空の一覧を返します。
 
 ## マウントと実行中のインスタンス
 
@@ -90,9 +93,10 @@ instance.dispose()
 | `extensions` | `add(extension)`、`remove(id)`、`get(id)`、`list()`。[拡張](/ja/cell/extensions) を参照してください。 |
 | `i18n` | UI の `locale` と `strings`、`override(locale, strings)`、`on('change')`。[国際化](/ja/cell/i18n) を参照してください。 |
 | `cells`、`formulaHints` | 表示フォーマッターと、入力候補に出す名前。[セルの独自表示と数式ヒント](/ja/cell/custom-cells) を参照してください。 |
-| `clipboard`、`formatPainter`、`borderDraw` | コピーと貼り付け、書式のコピー、罫線の作成のハンドル。対応する機能が無効なときは `null` です。 |
+| `clipboard`、`formatPainter`、`borderDraw` | コピーと貼り付け、書式のコピー、罫線の作成のハンドル。対応する機能が無効なときは `null` です。`clipboard.pasteSpecial(options)` は `ChangeBatchResult` を返します。 |
 | `toolbar` | `update({ toolbar: ribbon() })` でグリッドの上に置いたリボン。ない場合は `null` です。[リボンツールバー](/ja/cell/toolbar#toolbarinstance) を参照してください。 |
 | `measureColumnWidths(range)`、`measureRowHeights(range)` | A1 形式の範囲の列や行に合わせたサイズ（ピクセル）。シートのサイズは変えません。 |
+| `focus()` | キーボードフォーカスをシートのグリッドに移します。グリッドはシートの唯一の Tab ストップです。 |
 | `print(mode?)`、`printDocument()`、`refreshPrinterProfiles()`、`captureScreenClip()` | ホスト向けの印刷とキャプチャの操作。[ホスト統合](/ja/cell/host-integration) を参照してください。 |
 | `on(event, listener)` | インスタンスのイベントを購読します。戻り値の関数で購読を解除します。 |
 | `disposed`、`dispose()` | マウントした UI を解放します。`dispose()` の後は他のメンバーがすべて `disposed` を送出します。インスタンスは `Symbol.dispose` も実装しています。 |
@@ -113,7 +117,7 @@ instance.dispose()
 | `cell` | `{ sheet, at, value, origin }` | 変わった値を 1 つずつ反映します。 |
 | `workbook` | `{ workbook }` | ワークブックの差し替えに反応します。 |
 | `recalc` | `{ cells }`。再計算が応答した書き込み | 計算結果に依存するホスト側の表示を更新します。再計算された依存先は含まれません。 |
-| `update` | `{ keys, source }` | API またはユーザーが変更したオプションを保存します。`source` は `'api'` か `'user'` です。 |
+| `update` | `{ keys, source }` | API またはユーザーが変更したオプションを保存します。`source` は `'api'` か `'user'` です。`update()` からの通知では、`keys` はパッチで渡したすべてのキーで、現在と同じ値を設定したキーも含みます。`'user'` の通知では、値が変わったキーだけが入ります。 |
 | `error` | `{ error, source }` | どの呼び出しからも送出できなかった失敗を通知します。`'extension'`、`'host'`、`'engine'`、`'workbook'` のいずれかです。 |
 
 選択範囲と言語の変更には、それぞれ専用の購読があります。

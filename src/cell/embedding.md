@@ -71,6 +71,8 @@ const instance = await mount(host, {
 workbook.sheet(0).setValue('B3', 'Ada Lovelace')
 ```
 
+Tab and Shift+Tab move through the declared cells. The `embedded` profile shows only the grid, so `tabBoundary` defaults to `'leave'`: Tab past the last cell, and Shift+Tab before the first, move on to the page, and `F6`, with no other region to move to, is left to the page. Set `tabBoundary: 'stop'` to keep Tab in the cells. A grid embedded in a form needs a viewport range or selectable cells, as here, for Tab to have an edge to leave from. See [Viewport and keyboard navigation](/cell/options#viewport).
+
 `fixedFormPolicy()` accepts a range list, an `EditableCells` predicate, or an object containing `ranges` or `predicate`. The helper allows value entry, clearing, paste, and fill in the declared cells. Use an explicit `InteractionPolicy` when the form needs a different set of operations; [Options](/cell/options#interaction-policy) lists the fields and explains how a policy also limits the built-in UI.
 
 <CellEmbedDemo scenario="form" />

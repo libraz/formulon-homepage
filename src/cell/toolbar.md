@@ -55,7 +55,7 @@ function close() {
 }
 ```
 
-`mountToolbar(host, instance, options)` resolves with the mounted `Toolbar`. Its options are the [ribbon options](#ribbon-options) plus `signal`: an aborted signal rejects with the signal's reason, before `host` is touched when it is already aborted. `Toolbar` also implements `Symbol.dispose` and has a `disposed` flag.
+`mountToolbar(host, instance, options)` resolves with the mounted `Toolbar`. Its options are the [ribbon options](#ribbon-options) plus `signal`: an aborted signal rejects with the signal's reason, before `host` is touched when it is already aborted. `Toolbar` also implements `Symbol.dispose` and has a `disposed` flag. The separate ribbon is the first stop of the spreadsheet's `F6` cycle until it is disposed; see [Viewport and keyboard navigation](/cell/options#viewport).
 
 The ribbon shell is a flex item. The framework components render a `display: contents` wrapper so the ribbon takes part in the parent's flex column; give a vanilla `toolbarHost` the same treatment, or make it a flex column itself.
 
@@ -160,12 +160,12 @@ Every field is optional, so `ribbon()` and `mountToolbar(host, instance)` use th
 | `activeTab`, `displayMode`, `formulaBarVisible`, `backstageOpen` | The ribbon's current state. |
 | `update(patch)` | Apply any of `activeTab`, `displayMode`, `formulaBarVisible`, and `backstageOpen`. A tab that is not rendered is ignored. |
 | `execute(commandId)` | Run a ribbon command or a dropdown menu item on the current selection through the same path as a click. Throws `policy-denied` when the interaction policy refuses it. |
-| `focusActiveTab()` | Focus the active tab button, for F6-style landmark cycling. Returns whether focus moved. |
+| `focusActiveTab()` | Focus the active tab button, as `F6` does when it reaches the ribbon. Returns whether focus moved. |
 | `on('change', listener)` | Receive the state after the active tab, display mode, formula bar toggle, or backstage changes. |
 
 A `Toolbar` adds `dispose()`, `disposed`, and `Symbol.dispose`. `instance.commands.execute(id)` runs the ribbon's button commands without a ribbon mounted. It takes a `CommandId`, the set of button-level commands generated from the ribbon model. An item of a dropdown menu, such as `mac.data.goalSeek` or `mac.data.dataTable`, is not a `CommandId` and runs through the toolbar's `execute()`.
 
-Selecting the File tab switches the active tab and reports `activeTab: 'file'` through `on('change')`; the host renders its own file menu or backstage from that. Users can also change the display mode by double-clicking the active tab or pressing `Ctrl+F1`. Arrow keys, `Home`, and `End` move between tabs. `Alt+Down` on a focused split button opens its menu, as clicking its arrow does, and puts focus on the first item the menu shows; on a disabled button it does nothing. Every ribbon dropdown, Number Format included, shows the keyboard focus ring when it has focus.
+Selecting the File tab switches the active tab and reports `activeTab: 'file'` through `on('change')`; the host renders its own file menu or backstage from that. `Escape` while `backstageOpen` is set closes the backstage and focuses the File tab. Users can also change the display mode by double-clicking the active tab or pressing `Ctrl+F1`. Arrow keys, `Home`, and `End` move between tabs. `Alt+Down` on a focused split button opens its menu, as clicking its arrow does, and puts focus on the first item the menu shows; on a disabled button it does nothing. Every ribbon dropdown, Number Format included, shows the keyboard focus ring when it has focus.
 
 A dropdown that shows its current value, such as Font Size or Number Format, is named with that value, for example "Font Size: 11", so the accessible name contains the visible text. A label that already ends in a colon takes the value after a space ("Width: Automatic").
 
@@ -208,10 +208,12 @@ The ribbon adds tabs after the regular ones while an object is selected or the a
 | Shape | Shape Format | Shape Fill, Shape Outline (color, Weight, Dashes), and Arrange. |
 | Picture | Picture Format | Arrange. |
 | Cell inside a table | Table Design | Table Name, the style options (Header Row, Total Row, Banded Rows, First Column, Last Column, Banded Columns), the table styles, and Tools: Summarize with PivotTable, Remove Duplicates, Convert to Range, and Insert Slicer. |
-| Cell inside a PivotTable | PivotTable Analyze, Design | The PivotTable commands, including Insert Slicer. Hidden on a protected sheet that does not allow using PivotTables. |
+| Cell inside a PivotTable | PivotTable Analyze, Design | The PivotTable commands, including Insert Slicer. PivotTable Analyze › Show has +/- Buttons and Field Headers (`pivotButtons`, `pivotHeaders`), pressed while the report shows them; each turns the report's setting over as one undo step, the setting the PivotTable Options dialog edits. With +/- Buttons off the row labels draw no collapse buttons and move left by the button's width, and with Field Headers off the Row Labels caption cell is blank, with no drop-down. Hidden on a protected sheet that does not allow using PivotTables. |
 | Cell hosting a sparkline | Sparkline | Edit Data, Line, Column, and Win/Loss, the Show checkboxes, the Style strip, Sparkline Color and Marker Color, Axis, Group, Ungroup, and Clear. |
 
 Arrange is one group shared by the chart, shape, and picture tabs: Bring Forward, Send Backward, and Selection Pane act on the selected object. Inserting or pasting an object selects it and opens its first tab; deselecting it returns to the tab that was active before. Color menus show the workbook theme's colors. A host can open the selected chart's settings with `instance.dialogs.open('chartSettings', { tab })`, where `tab` is `'elements'` (default), `'styles'`, or `'filters'`; it does nothing when no chart is selected.
+
+A table created from Format as Table, Insert > Table or `Ctrl+T` takes the workbook's default table style, and Table Style Medium 2 when none is set. The `insert.createTable` hook takes no argument.
 
 ## Host hooks {#host-callbacks}
 
@@ -242,7 +244,7 @@ On the Mac platform the ribbon uses `EXCEL365_MAC_RIBBON_TABS`, which has no Fil
 instance.commands.execute('mac.data.whatIf')
 ```
 
-The Mac Draw tab keeps its ink in the mounted session; the `drawing` hook applies to the default platform's Draw tab. [Platform and Mac UI](/cell/platform#mac-ribbon-dialogs) lists the Mac dialogs, their command IDs, and their limits.
+The Mac Draw tab keeps its ink in the mounted session; the `drawing` hook applies to the default platform's Draw tab, whose Pen and Eraser stay greyed out while the host supplies no `drawing.setInkMode`. [Platform and Mac UI](/cell/platform#mac-ribbon-dialogs) lists the Mac dialogs, their command IDs, and their limits.
 
 ## Styling {#styling}
 

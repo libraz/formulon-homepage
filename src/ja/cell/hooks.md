@@ -282,7 +282,7 @@ export function ApproveButton({ spreadsheet }: { spreadsheet: SpreadsheetInstanc
 }
 ```
 
-`commands.can()` の答えはポリシー、保護、選択範囲によって変わるため、`update`、`change`、選択範囲の変更の後には確かめ直してください。拒否の `reason` は `code` と対になる英語の文字列で、スプレッドシート自身の UI はローカライズした理由を表示します。
+`commands.can()` の答えはポリシー、保護、選択範囲によって変わるため、`update`、`change`、選択範囲の変更の後には確かめ直してください。拒否の `reason` は `code` と対になる英語の文字列です。組み込みの拒否には `reasonKey` も付いており、ホストはこの固定のキーで理由を翻訳できます。ホストが指定した理由には付きません。スプレッドシート自身の UI はローカライズした理由を表示します。
 
 ## ユースケース: ホスト側のコントロールをローカライズする
 

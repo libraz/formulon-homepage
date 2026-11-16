@@ -62,6 +62,8 @@ function disposeView() {
 
 ::: tip Two locale arguments
 The `locale` passed to `Workbook.createDefault()` sets locale-dependent defaults for the new workbook, including its font and default row height. With `platform: 'mac'`, it creates the workbook from the matching measured Mac profile, which also sets the first sheet name and other workbook defaults. The `locale` passed to `mount()` selects the UI language and Excel profile (number formats, separators, and localized function names). Both default to `en`.
+
+A new workbook takes the engine's defaults for its language: font 0 is the profile's theme-linked minor font (Aptos Narrow 11 for English, German and French; 游ゴシック 11 for Japanese; 等线 11 for Chinese; 맑은 고딕 11 for Korean; Tahoma 11 for Thai) and the row height is 18.75 pt for Japanese and 15 pt otherwise, on added sheets too. `Workbook.createDefault` rejects when the profile cannot load.
 :::
 
 `Workbook.load(bytes, { locale, platform })` takes the same two options and opens the file under that profile; a file keeps its own defaults. A mount without `workbook` creates one itself, using the mount's `locale` and an explicit `ui.platform` (`mac` or `default`), and disposes it with the instance.
@@ -106,7 +108,7 @@ A workbook passed to `mount()` remains caller-owned: dispose it when the applica
 
 ## Optional stub engine
 
-`Workbook.createDefault({ engine: 'stub' })` is an explicit in-memory engine choice for tests and small demos. It is useful when the host does not want to load WASM, but it does not provide the same workbook surface as the default engine; `workbook.engine` reports `'stub'`. Keep the choice visible in test or demo code rather than making it an automatic fallback.
+`Workbook.createDefault({ engine: 'stub' })` is an explicit in-memory engine choice for tests and small demos. It is useful when the host does not want to load WASM, but it does not provide the same workbook surface as the default engine; `workbook.engine` reports `'stub'`. Keep the choice visible in test or demo code rather than making it an automatic fallback. A member the stub engine lacks throws a `FormulonError` with `StatusCode.NotImplemented`. The stub has no workbook profiles, so a stub workbook carries no locale font.
 
 ## Type declarations
 

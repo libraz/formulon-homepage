@@ -11,6 +11,15 @@ formulon-cell is before 1.0, so a minor release may change the API incompatibly.
 
 The release requires `@libraz/formulon` 0.19, whose own changes are on [Upgrading](/guides/upgrading). The root entry now exports `mount()`, the `Workbook` and `Sheet` facade, the policy helpers and the types their signatures use; everything else moved to a subpath or became internal.
 
+Code that reads engine records follows the engine's model:
+
+- A font's `size` is `sizePt`. A fill's `fg`, `bg`, `fgArgb` and `bgArgb` are `foreground` and `background`, and a colour, on fills and border sides alike, is a `Color` (`kind: ColorKind`, `argb`, `theme`, `tint`, `indexed`) in place of `ColorSpec` and `colorArgb`.
+- An absent value is `null` where `-1` or `''` used to mean absent; a chart without a title reads `null`, and `ChartTitleKind` has no `None`.
+- Compare enums by their named members from `@libraz/formulon`, since these numbers changed: `PivotSortOrder` (`Manual` 2 → 0, `Descending` 0 → 2); `AnchorKind` and `AnchorEditAs`, which gain `Default` 0; `ChartAxisCrosses`, which has no `Absent`; `ChartLegendPosition`, which has no `None`; and `WorkbookFormat`, which has no `Unknown`.
+- Replaced enums: `ComparisonOperator` serves conditional-format `cellIs` rules, data validation and custom filters in place of `FilterOperator`; `BlanksAs` replaces `ChartBlanksAs` and `SparklineEmptyCells`; `PivotDatePeriod`, a set of bit flags, replaces `PivotDateGrouping`; and `PivotFilterKind` replaces `PivotFilterType`.
+- Renamed members: `PivotAxis.Col` is `Column`, `PivotCellKind.ColLabel` and `ColSubtotal` are `ColumnLabel` and `ColumnSubtotal`, `PivotShowValuesAs.PercentOfCol`, `RunningTotalInCol` and `PercentOfParentCol` end in `Column`, and `ChartPlotType.Chartex` is `Extended`.
+- A conditional-format read is the engine's rule record, and its formula operands start with `=`; strip it where the old form was compared.
+
 1. Pin the new versions of `@libraz/formulon-cell`, the adapter you use, and `@libraz/formulon`. `zustand` is now a dependency of formulon-cell rather than a peer, so drop it from your own dependencies unless you use it yourself.
 2. Run the TypeScript compiler. A removed export, a removed `Strings` key or a renamed option is a compile error.
 3. Search for the command IDs listed under [Command IDs](#command-ids); a string ID is not checked by the compiler.
@@ -22,13 +31,24 @@ The release requires `@libraz/formulon` 0.19, whose own changes are on [Upgradin
 | --- | --- |
 | `Spreadsheet.mount(host, { workbook: handle, features, toolbar: true })` | `mount(host, { workbook, ui: { profile, features }, toolbar: ribbon() })` |
 | `presets.standard()` | `ui: { profile: 'standard' }`; `resolveSpreadsheetUiOptions({ profile: 'standard' }).features` from `/extensions` reads a profile's switches |
-| `await WorkbookHandle.createDefault({ preferStub: true })` / `await WorkbookHandle.loadBytes(bytes)` | `await Workbook.createDefault({ engine: 'stub' })` / `await Workbook.load(bytes)`, with cell and sheet methods on `workbook.sheet(ref)`; both still return a `Promise`. `onFallback` is gone, since the engine never falls back |
+| `await WorkbookHandle.createDefault({ preferStub: true })` / `await WorkbookHandle.loadBytes(bytes)` | `await Workbook.createDefault({ engine: 'stub' })` / `await Workbook.load(bytes)`, with cell and sheet methods on `workbook.sheet(ref)`; both still return a `Promise`. `onFallback` is gone, since the engine never falls back. `isUsingStub()` is `workbook.engine === 'stub'`. `handle.capabilities` and `EngineCapabilities` are gone, since the engine provides every capability; a member the stub engine lacks throws a `FormulonError` with `StatusCode.NotImplemented` |
 | `handle.setCalcMode(mode)` / `setIterative(...)` | `workbook.setCalcMode(mode)` / `updateIterative({ enabled, maxIterations, maxChange })` |
+| `handle.version` | `workbook.engineVersion`, the version of the calc engine the workbook runs on; the stub engine reports `'stub'` |
+| `handle.getValue({ sheet, row, col })`, which returned `{ kind: 'number', value }` | `workbook.sheet(ref).getValue('A1')`, which returns plain data: `null` for a blank cell, a number, boolean or string, or an `ExcelError` for an error value. `getTypedValue('A1')` returns the tagged `{ kind: ValueKind.Number, number }` form |
+| `handle.evaluateFormulaArray(...)` and its `EvalArrayResult` | `sheet.evaluateTypedFormulaArray(at, formula)` for rows of tagged `Value`, or `sheet.evaluateFormulaArray(at, formula)` for rows of plain values, with a blank range cell read as `0`. A scalar result is one row of one value, and a formula that does not parse throws `FormulonError` |
+| `handle.spreadsheetProfileId()` (`'windows-en_US'`, `'mac-ja_JP'`) | `workbook.getProfileId()`, which returns the engine's id (`'win-365-en_US'`, `'mac-365-ja_JP'`). A check such as `id.startsWith('windows-')` becomes `id.startsWith('win-')`; `startsWith('mac-')` still holds |
+| `handle.localeFacts()`, `null` when unavailable, with `dateOrder` `'mdy'`, `'ymd'` or `'dmy'` | `workbook.getLocaleFacts()`, which throws on failure; `dateOrder` is the engine's number: `0` month-day-year, `1` year-month-day, `2` day-month-year |
+| `localizeFormulaText(formula, profile)` | `workbook.localizeFormula(formula)`, in the workbook's own profile with no override; it throws when the engine cannot localize the formula |
+| `handle.spillInfo(sheet, row, col)` (`{ anchorRow, anchorCol, rows, cols }`) | `sheet.getSpill(row, col)`, whose `range` is the region and `anchor` its formula cell. A `#SPILL!` anchor reads `blocked: true` with the rectangle it tried to fill and its `cause` |
+| `handle.save()` (bytes) / `handle.saveWithDiagnostics('xlsb')` (`{ bytes, diagnostics }`) | `workbook.save({ format: 'xlsb' })`, which returns `{ bytes, format, losses }`. `format` defaults to the format the file was loaded in, and `losses` replaces `diagnostics` |
+| `insertRows(store, wb, history, atRow, count)`, likewise `insertColumns` | `sheet.insertRows(first, last)` over a closed, zero-based span, or `sheet.insertRows('3:5')` in A1 form: `insertRows(…, 2, 3)` inserted three rows at row 3 and is `sheet.insertRows(2, 4)` |
+| `handle.setColumnWidth(sheet, first, last, px)` / `setRowHeight(sheet, row, px)`, in pixels, returning a boolean | `sheet.setColumnWidth(first, last, chars)` or `setColumnWidth('B:D', chars)`, the stored width in characters from 0 to 255, and `sheet.setRowHeight(first, last, pt)` in points from 0 to 409; both throw on failure. A pixel width from `instance.measureColumnWidths` goes through `sheet.convertColumnPtToChars(px * 0.75)` |
+| `handle.getSheetDefaultLayoutPx(sheet)`, whose `defaultRowHeight` and `defaultColWidth` are in pixels | `workbook.sheet(ref).getFormatDefaults()`: `effectiveDefaultRowHeightPt` in points and `effectiveDefaultColumnWidthChars` in characters. One row's height is `getRowHeightPt(row)` |
 | `handle.getCellXfIndex` / `getCellXf` / `addNumFmtCode` / `addXfRecord` / `setCellXfIndex` to give a cell a number format | `workbook.sheet(ref).updateCellFormat('B12', { numberFormat: '0.0%' })`, which takes an A1 cell or range |
-| `instance.setTheme('ink')` and the other `set*` methods | `instance.update({ theme: 'ink' })`, with the keys `policy`, `viewport`, `contextMenu`, `overlays`, `ui`, `extensions`, `locale`, `theme`, `toolbar`, `workbook`, `uploadStatus` and `macroRecording`; `setFeatures` is `ui.features`, and `setPrinterProfiles` / `setPrinterProfileId` are `host.printerProfiles` / `host.printerProfileId` |
-| `instance.openFormatDialog()` and the other `open*` methods, `closeFindReplace`, `closeWatchWindow`, `toggleWatchWindow` | `instance.dialogs.open(id)` / `dialogs.close(id)`; the ID is the method name without `open` and `Dialog`, as in `'format'`, `'dataValidation'` and `'pivotTable'`, and the method's arguments become options: `openFormatDialog('font')` is `dialogs.open('format', { tab: 'font' })` and `openPivotFieldList(sheet, index)` is `dialogs.open('pivotFieldList', { sheet, pivotIndex: index })` |
+| `instance.setTheme('ink')` and the other `set*` methods | `instance.update({ theme: 'ink' })`, with the keys `policy`, `viewport`, `contextMenu`, `overlays`, `ui`, `extensions`, `locale`, `theme`, `toolbar`, `workbook`, `uploadStatus` and `macroRecording`; `setFeatures` is `ui.features`, and `setPrinterProfiles` / `setPrinterProfileId` are `host.printerProfiles` / `host.printerProfileId`. A reset by `undefined`, as in `setPolicy()`, `setUi()` or `setExtensions(undefined)`, is `update({ policy: null })` and likewise for any key: `null` restores the default (`theme` `'paper'`, `locale` `'en'`, no `toolbar`, an unrestricted `viewport`), and `undefined` leaves the key as it is. `update({ workbook: null })` throws |
+| `instance.openFormatDialog()` and the other `open*` methods, `closeFindReplace`, `closeWatchWindow`, `toggleWatchWindow` | `instance.dialogs.open(id)` / `dialogs.close(id)`; the ID is the method name without `open` and `Dialog`, as in `'format'`, `'dataValidation'` and `'pivotTable'`, and the method's arguments become options: `openFormatDialog('font')` is `dialogs.open('format', { tab: 'font' })` and `openPivotFieldList(sheet, index)` is `dialogs.open('pivotFieldList', { sheet, pivotIndex: index })`. Other positional arguments become option keys of the same name: `openFindReplace('replace')` is `{ tab: 'replace' }`, likewise `pageSetup` and `chartSettings`; `openFilterDropdown(range, col)` is `{ range, col }`, `openFunctionArguments(name, { category })` is `{ name, category }`, and `openPivotTableDialog({ placement })` is `{ placement }`. `openChartSettings`, `openPivotFieldList` and `openActivePivotFieldList` returned whether they opened anything; `dialogs.open` returns nothing, throws for `'unsupported-platform'`, `'feature-disabled'`, `'policy-denied'` and `'protected'`, and does nothing when there is no chart or PivotTable to open on, so ask `dialogs.canOpen(id)` first |
 | `instance.followActiveHyperlink()` | `instance.commands.execute('openHyperlink')` |
-| `instance.pasteSpecial`, `undo`, `redo`, `recalc`, `locale`, `use`, `remove`, `off` | `clipboard.pasteSpecial(options)`, `history.undo()`, `history.redo()`, `workbook.recalc()`, `i18n.locale`, `extensions.add`, `extensions.remove`, and the disposer `on` returns |
+| `instance.pasteSpecial`, `undo`, `redo`, `recalc`, `locale`, `use`, `remove`, `off` | `clipboard.pasteSpecial(options)`, `history.undo()`, `history.redo()`, `workbook.recalc()`, `i18n.locale`, `extensions.add`, `extensions.remove`, and the disposer `on` returns. `pasteSpecial` returns a `ChangeBatchResult`, so `if (clipboard.pasteSpecial(options))` becomes `clipboard.pasteSpecial(options).status === 'applied'` |
 | `toggleSheetProtection`, `setSheetProtected`, `isSheetProtected` | `Sheet.protect`, `Sheet.unprotect`, `Sheet.getSheetProtection` |
 | `addSlicer`, `removeSlicer` | `Sheet.addSlicer`, `Sheet.removeDrawing` |
 | `tracePrecedents`, `traceDependents`, `clearTraces` | `instance.audit.tracePrecedents(at)`, `audit.traceDependents(at)`, `audit.clear()`; the trace methods take the A1 address to trace from |
@@ -38,6 +58,8 @@ The release requires `@libraz/formulon` 0.19, whose own changes are on [Upgradin
 | `on('changeBatch')`, `on('cellChange', ({ addr, value, formula }) => …)`, `on('workbookChange')` | `on('change')`, `on('cell', ({ sheet, at, value }) => …)`, `on('workbook')`; the cell event no longer carries the formula, which `instance.workbook.sheet(e.sheet).getFormula(e.at.row, e.at.col)` reads (`null` for a constant) |
 | `on('selectionChange', ({ active, range }) => …)` | `selection.on('change', ({ sheet, active, range }) => …)`, where `active` is `{ row, col }` and `range` is `{ firstRow, firstCol, lastRow, lastCol }` |
 | `ui: { profile: 'excel365' }` | `ui: { profile: 'full' }`, or leave `profile` out: `'full'` is the default |
+| `host.focus()` on the mount element, or `document.activeElement === host` | `instance.focus()`. To check that the sheet has focus, compare `document.activeElement` with `host.querySelector('.fc-host__grid')`, or use `host.contains(document.activeElement)` for focus anywhere in the spreadsheet |
+| `ui: { profile: 'full' }` or `ui: { features: { ribbon: true } }` for a ribbon; `ui: { features: { ribbon: false } }`; `ribbon` in what `resolveSpreadsheetUiOptions()` returns | `toolbar: ribbon()` from `@libraz/formulon-cell/toolbar` mounts the ribbon; leave `toolbar` out for none. No `ui` profile or switch mounts one |
 | The `getWorkbookName`, `printerProfiles`, `printerProfileId`, `refreshPrinterProfiles`, `captureScreenClip` and `getFunctionArgumentHelp` options | `host: { workbookName, printerProfiles, printerProfileId, refreshPrinterProfiles, captureScreenClip, functionArgumentHelp }`; `workbookName` and `refreshPrinterProfiles` return `null` rather than `undefined` when they have nothing |
 | `instance.toolbar.setActiveTab(tab)`, `setDisplayMode`, `setFormulaBarVisible`, `setBackstageOpen`, the matching `get*()` methods, `applyCommand(id)` | `instance.toolbar.update({ activeTab, displayMode, formulaBarVisible, backstageOpen })`, the properties of the same names, `execute(id)` |
 | `Spreadsheet.mountToolbar(el, instanceRef, options)` | `await mountToolbar(el, spreadsheet, options)` from `@libraz/formulon-cell/toolbar` |
@@ -46,7 +68,7 @@ The release requires `@libraz/formulon` 0.19, whose own changes are on [Upgradin
 | `findAll(state, opts)` / `replaceAll(...)` | `sheet.findAll({ query, ... })` / `sheet.replaceAll({ query, replacement })`; the watch helpers are `instance.watches` |
 | The `functions` mount option and `formula.evaluate` | LAMBDA defined names in the workbook; `formulaHints` describes calls for the cell editor |
 
-`SpreadsheetInstance` is the class `mount()` returns. `instance.store`, `instance.formula` and `instance.features` have no replacement on it; `resolveSpreadsheetUiOptions` from `/extensions` resolves a profile's switches. `instance.toolbar` returns an `InstanceRibbon` (`activeTab`, `update`, `execute`, `focusActiveTab`, `on('change')`).
+`SpreadsheetInstance` is the class `mount()` returns. `instance.store`, `instance.formula` and `instance.features` have no replacement on it; `resolveSpreadsheetUiOptions` from `/extensions` resolves a profile's switches. `instance.toolbar` returns an `InstanceRibbon` (`activeTab`, `update`, `execute`, `focusActiveTab`, `on('change')`). `refreshPrinterProfiles()` resolves with nothing rather than the refreshed profiles, and `formatPainter` and `borderDraw` are `null`, not `undefined`, when the feature is off.
 
 `instance.cells` replaces `CellRegistry`: `registerFormatter`, `unregisterFormatter`, `resolveDisplay`, `formatterIds` and `subscribe` are `add`, `remove`, `get`, `list` and `on('change')`, and a formatter is a `CellFormatter`. `instance.history` keeps `clear`; `canUndo`, `canRedo` and `canRepeat` are read-only properties, `undo()` and `redo()` return nothing, `repeat()` replaces `repeatLast()`, and `on('change')` replaces `subscribe`. Its other members are gone.
 
@@ -54,7 +76,7 @@ The release requires `@libraz/formulon` 0.19, whose own changes are on [Upgradin
 
 ### Viewport {#viewport}
 
-The `viewport` option and `update({ viewport })` take a `ViewportConfig`, `{ mode: 'auto' }` or `{ mode: 'fixed', range }` with `range` an A1 range, in place of `ViewportOptions`, which is removed from the root entry. Both modes take `selectable`, `tabNavigation` and `tabBoundary`; in `'auto'` mode the Tab options take effect only together with `selectable`.
+The `viewport` option and `update({ viewport })` take a `ViewportConfig`, `{ mode: 'auto' }` or `{ mode: 'fixed', range }` with `range` an A1 range, in place of `ViewportOptions`, which is removed from the root entry. Both modes take `selectable`, `tabNavigation` and `tabBoundary`; in `'auto'` mode the Tab options take effect only together with `selectable`. An unset `tabBoundary` is `'leave'` when the grid is the spreadsheet's only region, so a grid-only spreadsheet that relied on Tab staying in the grid at the viewport edge sets `tabBoundary: 'stop'`.
 
 | 0.14 | Now |
 | --- | --- |
@@ -65,6 +87,14 @@ The `viewport` option and `update({ viewport })` take a `ViewportConfig`, `{ mod
 | `autoExpand` | Delete it. It never changed navigation; together with `range` it only made the mount throw |
 | `instance.setViewportOptions(options)` | `instance.update({ viewport })`; `update({ viewport: null })` lifts the limits |
 
+### Keyboard {#keyboard}
+
+The sheet's grid, not the element passed to `mount`, takes keyboard focus and is the sheet's one Tab stop. The mount element is no longer focusable, and grid keys act only when pressed in the grid. `instance.focus()` moves focus to the grid.
+
+`Escape` in the Watch Window or the PivotTable field list, on both platforms, moves focus to the sheet and leaves the pane open; the pane closes by its Close button. Host code closes either pane with `dialogs.close('watchWindow')` or `dialogs.close('pivotFieldList')`.
+
+Keys pressed in a modal dialog no longer bubble out of it. A host shortcut that acted on them through a bubble-phase `keydown` listener on `document` or `window` registers it in the capture phase, `addEventListener('keydown', fn, true)`, to keep seeing them. See [Dialog behavior](/cell/modals#dialog-behavior).
+
 ### Results of cell writes {#change-batch-result}
 
 Every batch of cell writes returns one `ChangeBatchResult`: `status` is `'applied'` or `'refused'`, `applied` lists the `{ sheet, at }` cells whose content changed, `range` is the rectangle the batch wrote, and `rejections` holds the one `BatchRejection { sheet, at, code, reason }` that refused it. A batch is all or nothing.
@@ -73,7 +103,7 @@ Every batch of cell writes returns one `ChangeBatchResult`: `status` is `'applie
 - `applyChanges` writes nothing when any change is refused, and is decided by the interaction policy and sheet protection whatever its history mode, `'reset'` included. Ungated writes go through the `Sheet` setters and `Sheet.importCsv`.
 - `importCSV`, `applyPasteSpecial`, `SpreadsheetInstance.pasteSpecial` and `clipboard.pasteSpecial` return a `ChangeBatchResult`; `ImportResult` and `PasteSpecialResult` are removed.
 - The `'noop'` status is gone: a batch that changes nothing is `'applied'` with an empty `applied`. The `'rejected'` status is `'refused'`, `rejected` is `rejections`, and `revision` is read from the instance instead of the result. The `'unsupported'` permission code is `'effectTooLarge'`: a batch or operation whose range or merged cells are too large to authorize is refused with it.
-- `InteractionPolicy.batchDenied`, `BatchDeniedMode` and the `moveCells` interaction operation are removed. A batch is refused by its first refused cell, and cut, drag-move and Insert Copied Cells are decided as the paste and insert they perform.
+- `InteractionPolicy.batchDenied`, `BatchDeniedMode` and the `moveCells` interaction operation are removed. A batch is refused by its first refused cell, and cut, drag-move and Insert Copied Cells are decided as the paste and insert they perform. Delete `batchDenied: 'reject'`. `'skipIneligible'` has no replacement: apply the eligible cells as their own `applyChanges` batch. A restriction on `moveCells` becomes one on `paste` and the insert operations.
 - `RecalcEvent.dirty` is `RecalcEvent.cells`, a list of `ChangedCell`. `BatchRejection.addr` is `sheet` and `at`, and `reason` is always set.
 
 ### Removed exports {#removed-exports}
@@ -91,6 +121,19 @@ Removed from the root entry:
 | Interaction and history internals | `applyChanges`, `commands.can` / `commands.execute` and `instance.history` |
 | Command helpers that took the store and a `WorkbookHandle` | `commands.execute`, `dialogs.open`, the `Workbook` / `Sheet` facade, `audit`, `watches` and `Sheet.findAll` / `replaceAll` |
 | Ribbon, dialog and editor internals | `ribbon()` and `mountToolbar`; the public ribbon pieces are in `@libraz/formulon-cell/toolbar`, and the locale dictionaries (`de`, `en`, `fr`, `ja`, `ko`, `th`, `zh`) in `@libraz/formulon-cell/i18n/<locale>` |
+
+Single exports from those groups map as follows:
+
+| Removed | Use instead |
+| --- | --- |
+| `suggestFunctions(text, caret, max)` | `workbook.suggestFunctions(text, caret, { max })?.names` |
+| `findActiveSignature(text, caret, { listSeparator })` | `workbook.functionCallAt(text, caret)`. Its `argIndex` is the former `activeArgIndex`, and the separator comes from the workbook |
+| `FUNCTION_SIGNATURES[name]`, `FUNCTION_DESCRIPTIONS[name]` | `workbook.describeFunction(name)?.args`, `workbook.describeFunction(name)?.description` |
+| The `names` and `getCustomFunctionArgs` arguments of those helpers | None. The workbook's own LAMBDA names are offered, and `{ sheet }` adds a sheet's. See [Function help from the workbook](/cell/custom-cells#function-help) |
+| `formatCell(value)` | `sheet.getDisplayText('A1').text`, or `getDisplayText(row, col)`: the text the grid shows, General format included |
+| `mutators.setActive`, `mutators.setRange` | `instance.selection.set(ref)` |
+| `getPageSetup(state, sheet)` | `workbook.sheet(ref).getPageSetup()` |
+| `createSpreadsheetStore` | None. The instance API reads and changes that state |
 
 <details>
 <summary>The legacy mount: 14 names</summary>
@@ -238,7 +281,7 @@ Keys that no part of the UI reads were removed. A locale pack or a `strings` ove
 | Removed ID | Use instead |
 | --- | --- |
 | `mac.view.zeros` | Zero values is in the Mac Preferences window: `dialogs.open('preferences')` opens it on its View pane. The default profile keeps `viewZeros`, and there `dialogs.open('preferences')` throws `unsupported-platform` |
-| `mac.view.sheetViewSave`, `mac.view.sheetViewDelete` | `mac.view.sheetViewNew`, `mac.view.sheetViewKeep`, `mac.view.sheetViewExit`, `mac.view.sheetViewOptions` |
+| `mac.view.sheetViewSave`, `mac.view.sheetViewDelete` | `mac.view.sheetViewKeep` in place of Save, and Delete in the Sheet View Options window (`mac.view.sheetViewOptions`) in place of Delete; `mac.view.sheetViewNew` and `mac.view.sheetViewExit` are the other sheet view commands |
 | `mac.view.show` | One command per control: `mac.view.navigation`, `mac.view.ruler`, `mac.view.gridlines`, `mac.view.formulaBar`, `mac.view.headings`, `mac.view.dataTypeIcons`, `mac.view.cellFocus` |
 | `mac.automate.gallery` | The View Scripts menu; View Scripts › Samples opens the same script list |
 | `showHideNoteReview`, `showAllNotesReview` | `notesReview`, the Notes menu of the default profile's Review tab; `showCommentsReview` is Show Comments |

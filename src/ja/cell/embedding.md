@@ -71,6 +71,8 @@ const instance = await mount(host, {
 workbook.sheet(0).setValue('B3', 'Ada Lovelace')
 ```
 
+Tab と Shift+Tab は宣言したセルの間を移動します。`embedded` プロファイルはグリッドだけを表示するため、`tabBoundary` の既定は `'leave'` になります。最後のセルでの Tab と最初のセルでの Shift+Tab はページへ移り、ほかに移れる領域のない `F6` はページ側に任されます。Tab をセルの中にとどめるには `tabBoundary: 'stop'` を指定します。フォームに埋め込むグリッドには、この例のようにビューポートの範囲か選択できるセルを指定してください。指定がないと、Tab でグリッドを出るための端がありません。[ビューポートとキーボードナビゲーション](/ja/cell/options#viewport) を参照してください。
+
 `fixedFormPolicy()` は範囲の配列、`EditableCells` の判定関数、または `ranges` / `predicate` を持つオブジェクトを受け取ります。ヘルパーは宣言したセルへの値入力、値の消去、貼り付け、オートフィルを許可します。フォームに別の操作を許可する場合は `InteractionPolicy` を明示します。フィールドの一覧と、ポリシーが組み込み UI も制限する点は [オプション](/ja/cell/options#interaction-policy) で説明しています。
 
 <CellEmbedDemo scenario="form" />

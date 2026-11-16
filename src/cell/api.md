@@ -21,6 +21,7 @@ Most applications use three pieces from `@libraz/formulon-cell`: `Workbook` for 
 | Tell a formulon-cell refusal from other errors | `@libraz/formulon-cell` → `spreadsheetFailureOf` |
 | Load one locale dictionary | `@libraz/formulon-cell/i18n/en` (also `ja`, `de`, `fr`, `zh`, `ko`, `th`) |
 | Lay out chart drawing elements without a spreadsheet | `@libraz/formulon-cell/charts` → `layoutChart`; see [Charts](#charts) |
+| Bind the spreadsheet to another framework's components | `@libraz/formulon-cell/adapter` → `optionsFromProps`, `reconcileProps`, `subscribeToSpreadsheet` and the other helpers the React and Vue packages are built on |
 | React component and hooks | `@libraz/formulon-cell-react` |
 | Vue component and composables | `@libraz/formulon-cell-vue` |
 | Styles | `@libraz/formulon-cell/styles.css` (grid, dialogs, ribbon, all themes) |
@@ -50,7 +51,9 @@ function closeView() {
 
 Use `Workbook.createDefault()` for a new workbook and `Workbook.load()` for `.xlsx` or `.xlsb` bytes obtained from a file or an API. Pass the workbook to `mount()` when the host must prepare or load data first. `save()` returns `{ bytes, format, losses }`, written in the format the workbook was loaded from unless `format` says otherwise; [Host integration](/cell/host-integration#saved-state) lists what the file keeps, how to read load and save losses, and how to write `.xlsb`. `createDefault({ locale, platform })` creates a workbook with the defaults of the `default` or `mac` platform, and `load(bytes, { locale, platform })` opens a file under that host profile; see [Platform and Mac UI](/cell/platform#sheet-geometry).
 
-`workbook.sheet(ref)` returns a `Sheet` by position, name, or facade; its cell members take A1 text, as in `sheet.setValue('B4', 100)` and `sheet.getValue('B4')`, and are the engine's `Sheet` members of the same name. Wrap a multi-cell write in `workbook.batch(() => { … })` to recalculate once and record one undo step instead of one per cell. `workbook.on('change', listener)` reports the cells and other parts each operation changed. [Install](/cell/install#host-sizing) explains which workbook the instance disposes.
+`workbook.sheet(ref)` returns a `Sheet` by position, name, or facade; its cell members take A1 text, as in `sheet.setValue('B4', 100)` and `sheet.getValue('B4')`, and are the engine's `Sheet` members of the same name. Wrap a multi-cell write in `workbook.batch(() => { … })` to recalculate once and record one undo step instead of one per cell. `workbook.on('change', listener)` reports the cells and other parts each operation changed, with the `origin` of its writes; one event carries one origin. A `Workbook` or `Sheet` setter and `batch()` report it synchronously, before they return. A write made outside them, by `instance.applyChanges()` or an edit in the grid, is reported one microtask later, after the write's own values and the instance's synchronous `cell` and `change` events. `workbook.engineVersion` is the version of the calc engine the workbook runs on, and `workbook.engine` is `'wasm'`, or `'stub'` for the opt-in stub engine, whose `engineVersion` is `'stub'`. [Install](/cell/install#host-sizing) explains which workbook the instance disposes.
+
+Sheet and table names resolve with the engine's name rules. `sheet.copy({ insertBefore, newName })` copies a sheet with its cells, formats and objects. `sheet.findAll({ query, matchCase, matchEntireCell, matchByte, lookIn, searchBy, range })` lists the cells a query finds in values, formulas, notes or threaded comments, comparing as the Find dialog does, and `sheet.replaceAll({ ..., replacement })` replaces in constants or formulas as one undo step; like the other `Sheet` writes, it is not gated by the interaction policy. `workbook.getCalcMode()` / `setCalcMode()` and `getIterative()` / `updateIterative()` read and change the calculation settings: leaving Manual recalculates what the edits made under it left dirty, a mounted ribbon shows the new mode, and `workbook.on('change')` reports the `'calc'` part. An engine failure throws a `FormulonError`; a read of an optional list (merges, hyperlinks, conditional formats, tables, external links, passthrough parts) returns an empty list when the engine cannot provide one.
 
 ## Mounting and the live instance
 
@@ -90,9 +93,10 @@ The `SpreadsheetInstance` is the main host API:
 | `extensions` | `add(extension)`, `remove(id)`, `get(id)`, and `list()`; see [Extensions](/cell/extensions). |
 | `i18n` | The UI `locale` and `strings`, `override(locale, strings)`, and `on('change')`; see [Internationalization](/cell/i18n). |
 | `cells`, `formulaHints` | Display formatters and the names autocomplete offers; see [Custom cells and formula hints](/cell/custom-cells). |
-| `clipboard`, `formatPainter`, `borderDraw` | The copy and paste, Format Painter, and Draw Borders handles; `null` when the matching feature is off. |
+| `clipboard`, `formatPainter`, `borderDraw` | The copy and paste, Format Painter, and Draw Borders handles; `null` when the matching feature is off. `clipboard.pasteSpecial(options)` returns a `ChangeBatchResult`. |
 | `toolbar` | The ribbon `update({ toolbar: ribbon() })` placed above the grid, or `null`; see [Ribbon toolbar](/cell/toolbar#toolbarinstance). |
 | `measureColumnWidths(range)`, `measureRowHeights(range)` | Fitted sizes of the columns or rows of an A1 range, in pixels, without resizing the sheet. |
+| `focus()` | Move keyboard focus to the sheet's grid, the sheet's one Tab stop. |
 | `print(mode?)`, `printDocument()`, `refreshPrinterProfiles()`, `captureScreenClip()` | Host-facing print and capture actions; see [Host integration](/cell/host-integration). |
 | `on(event, listener)` | Subscribe to instance events; the returned function unsubscribes. |
 | `disposed`, `dispose()` | Release the mounted UI; after `dispose()` every other member throws `disposed`. The instance also implements `Symbol.dispose`. |
@@ -113,7 +117,7 @@ A refused call throws a `FormulonError`; `spreadsheetFailureOf(error)` returns i
 | `cell` | `{ sheet, at, value, origin }` | Mirror one changed value. |
 | `workbook` | `{ workbook }` | React to a workbook swap. |
 | `recalc` | `{ cells }`: the writes the recalculation answered | Refresh host content that depends on calculated cells. Recomputed dependents are not listed. |
-| `update` | `{ keys, source }` | Persist an option the API or the user changed; `source` is `'api'` or `'user'`. |
+| `update` | `{ keys, source }` | Persist an option the API or the user changed; `source` is `'api'` or `'user'`. From `update()`, `keys` lists every key the patch passed, including one set to its current value; a `'user'` update lists a key only when its value changed. |
 | `error` | `{ error, source }` | Report a failure no call could throw: `'extension'`, `'host'`, `'engine'`, or `'workbook'`. |
 
 Selection and language changes have their own subscriptions:

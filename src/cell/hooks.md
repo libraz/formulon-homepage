@@ -282,7 +282,7 @@ export function ApproveButton({ spreadsheet }: { spreadsheet: SpreadsheetInstanc
 }
 ```
 
-`commands.can()` follows the policy, the protection, and the selection, so ask again after an `update`, a `change`, or a selection change. The `reason` of a refusal is English text paired with its `code`; the spreadsheet's own UI shows the localized reason.
+`commands.can()` follows the policy, the protection, and the selection, so ask again after an `update`, a `change`, or a selection change. The `reason` of a refusal is English text paired with its `code`. A built-in refusal also carries `reasonKey`, a stable key a host can translate the reason by; a reason the host supplied has none. The spreadsheet's own UI shows the localized reason.
 
 ## Use case: localized host controls
 

@@ -106,6 +106,32 @@ const removeNet = instance.formulaHints.add({
 
 ヒントはワークシート関数を追加せず、計算エンジンがヒントを呼び出すこともありません。ワークブックに独自の関数を持たせるには、デスクトップアプリと同じく、数式が `LAMBDA` の定義名を使います。定義名はワークブックに保存され、エンジンが評価します。同じ名前のヒントを登録すると、エディターでその関数に引数ラベルと説明が付きます。
 
+## ワークブックの関数ヘルプ {#function-help}
+
+ホストが用意した数式の入力欄のために、ワークブックは、セルエディターのオートコンプリートと引数のヒントが使うのと同じ情報を返します。どのメソッドも、組み込み関数とワークブックの LAMBDA の定義名を対象にします。
+
+| メソッド | 戻り値 |
+| --- | --- |
+| `workbook.suggestFunctions(formula, caret, { sheet?, max? })` | `{ token, tokenStart, names }`。`caret` の前にある入力途中の名前、その開始位置、それを補完する名前を最大 `max` 件（既定は 8）返します。入力した文字で始まる名前が先に並びます。`caret` が関数名の位置になければ `null` |
+| `workbook.functionCallAt(formula, caret, { sheet? })` | `{ name, args, argIndex }`。`caret` を囲むいちばん内側の呼び出しの正規の関数名、引数のラベル、`caret` がある引数の位置（0 から数えます）を返します。引数のラベルがない既知の関数では `args` が空の配列です。呼び出しの外や、知らない名前では `null` |
+| `workbook.describeFunction(name, { sheet? })` | 組み込み関数か LAMBDA の名前について `{ name, localizedName, args, description }` を返します。名前は正規の名前でも、ワークブックの言語の名前でも指定できます。それ以外の名前では `null` |
+
+```ts
+// 日本語のロケールのワークブック
+const typed = '=ROUND(SUM(A1:A3), 2) + VLO'
+workbook.suggestFunctions(typed, typed.length)
+// { token: 'VLO', tokenStart: 24, names: ['VLOOKUP'] }
+
+workbook.functionCallAt('=ROUND(SUM(A1:A3), ', 19)
+// { name: 'ROUND', args: ['number', 'num_digits'], argIndex: 1 }
+
+workbook.describeFunction('ROUND')
+// { name: 'ROUND', localizedName: 'ROUND', args: ['number', 'num_digits'],
+//   description: '数値を指定した桁数で四捨五入します。' }
+```
+
+`caret` と `tokenStart` は、数式の中の UTF-16 のオフセットです。入力欄の `selectionStart` がそのまま使えます。候補の名前、引数の区切り文字、説明はワークブックのロケールに従い、ロケールを指定するオプションはありません。たとえばドイツ語のワークブックでは、`=SU` の候補に `SUMME` が入り、`describeFunction('SUMME')` は `name: 'SUM'` と `localizedName: 'SUMME'` を返します。`sheet` を省くと、ワークブック全体が範囲の LAMBDA の名前だけが対象です。`sheet` を渡すと、そのシートが範囲の名前も加わります。LAMBDA の引数はそのパラメーターで、説明は空です。マウントしたスプレッドシートの `formulaHints` は、そのスプレッドシート自身のセルエディターにだけ加わり、これらのメソッドには反映されません。
+
 ## 新しいワークブックに初期値を入れる {#seed-a-new-workbook}
 
 `seed(workbook)` はインスタンスが作成した `Workbook` を受け取り、最初の描画前に 1 回だけ実行されます。`workbook` と同時には指定できません。渡したワークブックに `seed` が実行されることはなく、両方を指定するとマウントは `TypeError` でリジェクトされます。ロケールの Excel プロファイルはすでに選ばれているため、`seed` で入れた数式は最初の描画と同じ設定で計算されます。`seed` が例外を送出するとマウントはリジェクトされ、ワークブックは解放されます。`seed` は主にデモやテストで使います。

@@ -106,6 +106,31 @@ Names are matched case-insensitively. Wrap an optional argument in brackets (`'[
 
 A hint does not add a worksheet function, and the calculator never calls it. A workbook gets a custom function the way the desktop app does: a defined name whose formula is a `LAMBDA`, saved with the workbook and evaluated by the engine. A hint with the same name gives that function argument labels and a description in the editor.
 
+## Function help from the workbook {#function-help}
+
+The workbook answers the same questions the cell editor's autocomplete and argument tips ask, for a host-owned formula field. Each method covers the built-in functions and the workbook's LAMBDA defined names.
+
+| Method | Returns |
+| --- | --- |
+| `workbook.suggestFunctions(formula, caret, { sheet?, max? })` | `{ token, tokenStart, names }`: the partial name before `caret`, where it starts, and up to `max` (default 8) names that complete it, names that start with the typed text first. `null` when the caret is not at a function name |
+| `workbook.functionCallAt(formula, caret, { sheet? })` | `{ name, args, argIndex }`: the innermost call around `caret` by its canonical name, its argument labels, and the argument the caret is in, counted from 0. A known function with no argument labels gives `args: []`. `null` outside a call, or for an unknown name |
+| `workbook.describeFunction(name, { sheet? })` | `{ name, localizedName, args, description }` for a built-in function or LAMBDA name, given canonical or in the workbook's language. `null` for any other name |
+
+```ts
+const typed = '=ROUND(SUM(A1:A3), 2) + VLO'
+workbook.suggestFunctions(typed, typed.length)
+// { token: 'VLO', tokenStart: 24, names: ['VLOOKUP'] }
+
+workbook.functionCallAt('=ROUND(SUM(A1:A3), ', 19)
+// { name: 'ROUND', args: ['number', 'num_digits'], argIndex: 1 }
+
+workbook.describeFunction('ROUND')
+// { name: 'ROUND', localizedName: 'ROUND', args: ['number', 'num_digits'],
+//   description: 'Rounds a number to a given precision.' }
+```
+
+`caret` and `tokenStart` are UTF-16 offsets into the formula, as an input's `selectionStart` gives them. Suggested names, the argument separator, and descriptions follow the workbook's locale, and there is no locale option: in a German workbook, `=SU` suggests `SUMME`, and `describeFunction('SUMME')` returns `name: 'SUM'` with `localizedName: 'SUMME'`. Without `sheet`, only the workbook-scoped LAMBDA names are included; `sheet` adds the names scoped to that sheet. A LAMBDA's arguments are its parameters, and its description is empty. A mounted spreadsheet's `formulaHints` add to its own cell editor only; these methods do not see them.
+
 ## Seed a new workbook {#seed-a-new-workbook}
 
 `seed(workbook)` receives the `Workbook` the instance creates and runs once, before the first render. It is not allowed together with `workbook`: a workbook passed in is never seeded, and passing both rejects the mount with a `TypeError`. The locale's Excel profile is already selected, so seeded formulas evaluate with the same settings as the first paint. A seed that throws rejects the mount and releases the workbook. `seed` is mostly useful for demos and tests.
