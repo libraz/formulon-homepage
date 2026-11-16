@@ -60,7 +60,7 @@ For XLSX, Formulon semantically owns the typed AutoFilter, picture, and chart op
 - a custom style usable by neither tables nor PivotTables;
 - a sheet default column width, base width or row height Excel cannot hold, which is written as the format's default;
 - a second sheet view of the first window beside its main view, which is left out, and a sheet view with an unknown view mode, which is written as normal;
-- custom views (View > Custom Views) that `.xlsb` cannot hold, each with its sheet views: a view with an AutoFilter, and a workbook custom view loaded from `.xlsb` that no saved sheet still carries;
+- custom views (View > Custom Views) that `.xlsb` cannot hold, each with its sheet views: a view whose AutoFilter `.xlsb` cannot state exactly, and a workbook custom view loaded from `.xlsb` that no saved sheet still carries;
 - a PivotTable with one of the following, which the engine does not write to `.xlsb` yet, together with its cache and the other PivotTables on that cache:
   - a calculated field;
   - a calculated item that refers to an item by its position;
