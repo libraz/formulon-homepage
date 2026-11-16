@@ -31,6 +31,16 @@ instance.update({ theme: 'contrast' })
 
 The Page Layout ribbon has separate workbook theme presets, `office` and `gray`. They edit the workbook's theme colors and major/minor fonts, persist through workbook save, and each preset action has its own undo/redo entry. A workbook theme therefore can change while the application remains on `paper`, `ink`, or `contrast`.
 
+<DiagramLayers
+  label="Two independent themes: the application theme, set with update({ theme }) and not saved in the workbook, and the workbook theme preset, applied from the Page Layout ribbon, saved with the workbook, and undoable."
+  caption="Changing one never changes the other."
+  :layers="[
+  { title: 'Two themes', nodes: [
+    { label: 'Application theme', note: 'paper, ink, contrast; update({ theme }); not saved' },
+    { label: 'Workbook theme preset', note: 'office, gray; Page Layout ribbon; saved, one undo step', tone: 'alt' }
+  ] }
+]" />
+
 ## Use a brand theme
 
 Any string can be used as a theme name. A custom name requires a complete CSS palette; it does not inherit `paper`, `ink`, or `contrast`. The common recipe keeps the built-in `paper` theme and scopes brand overrides to a host-owned wrapper:
@@ -71,7 +81,12 @@ The supported token names are declared in `styles/tokens.css`. Common groups are
 | Typography | `--fc-font-ui`, `--fc-font-mono`, `--fc-text-cell`, `--fc-cell-text-size`, `--fc-text-header` | Fonts and cell sizing. `--fc-cell-text-size` is the size the grid and the in-cell editor actually use and defaults to `--fc-text-cell`; the Mac platform sets it to 16px (12 pt), so override it there. |
 | Dialog surfaces | `--fc-radius-md`, `--fc-shadow-8`, `--fc-shadow-16` | Floating controls and dialogs. |
 
-Override tokens directly on `.fc-host`. Apply the same overrides to its `.fc-overlay-portal` when controls are outside the host subtree; the portal copies the theme name and the `--fc-*` custom properties set inline on the host element, such as `host.style.setProperty('--fc-accent', '#0f766e')`, and drops one when it is removed from the host. Variables declared in a stylesheet are not copied, so give them the `.fc-overlay-portal` selector as in the example below. An ancestor selector can scope those rules, but setting only ancestor variables does not override the bundled host declarations. Host CSS outside the package's cascade layers can override the default values.
+<CellTokenCascade :labels='{
+  paperNote: `.fc-host[data-fc-theme="paper"] — the default`,
+  attrNote: `selected by data-fc-theme, written by update({ theme })`
+}' />
+
+Override tokens directly on `.fc-host`. Apply the same overrides to its `.fc-overlay-portal` when controls are outside the host subtree; the portal copies the theme name and the `--fc-*` custom properties set inline on the host element, such as `host.style.setProperty('--fc-accent', '#0f766e')`, and drops one when it is removed from the host. Variables declared in a stylesheet are not copied, so give them the `.fc-overlay-portal` selector as in the example below. An ancestor selector can scope those rules, but setting only ancestor variables does not override the bundled host declarations.
 
 ```css
 .report-editor .fc-host,

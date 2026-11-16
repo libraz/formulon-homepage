@@ -21,7 +21,24 @@ formulon-cell はデスクトップの表計算ソフトと同じ挙動を目指
 | `@libraz/formulon-cell-react` | React 18 以降のアプリケーションで使います。 |
 | `@libraz/formulon-cell-vue` | Vue 3.3 以降のアプリケーションで使います。 |
 
-アダプターはコアパッケージを依存関係としてインストールし、自身のコンポーネント、フック、コンポーザブルと、それらの props の型だけをエクスポートします。`Workbook`、ポリシーヘルパー、型は `@libraz/formulon-cell` から、リボンの部品は `@libraz/formulon-cell/toolbar` から、拡張ファクトリーは `@libraz/formulon-cell/extensions` から読み込みます。
+<DiagramLayers
+  label="WASM エンジンの @libraz/formulon の上に formulon-cell のコアパッケージがあり、toolbar と extensions のサブパスも提供します。React と Vue のアダプター、またはプレーンな DOM ホストがコアをマウントします。"
+  caption="アダプターがエクスポートするのは自身のコンポーネントだけです。Workbook、ポリシーヘルパー、型はコアから読み込みます。"
+  :layers="[
+  { title: 'エンジン', nodes: [{ label: '@libraz/formulon', note: 'WASM 計算エンジン' }] },
+  { title: 'コア', nodes: [
+    { label: '@libraz/formulon-cell', note: 'Workbook、mount、ポリシーヘルパー、型' },
+    { label: '/toolbar', note: 'リボンの部品' },
+    { label: '/extensions', note: '拡張ファクトリー' }
+  ] },
+  { title: 'ホスト', nodes: [
+    { label: '@libraz/formulon-cell-react', note: 'React 18 以降' },
+    { label: '@libraz/formulon-cell-vue', note: 'Vue 3.3 以降' },
+    { label: 'プレーンな DOM ホスト', note: 'mount() を直接呼ぶ', tone: 'alt' }
+  ] }
+]" />
+
+アダプターはコアパッケージを依存関係としてインストールし、自身のコンポーネント、フック、コンポーザブルと、それらの props の型だけをエクスポートします。`Workbook`、ポリシーヘルパー、型は `@libraz/formulon-cell` から、リボンの部品は `/toolbar` から、拡張ファクトリーは `/extensions` から読み込みます。
 
 ## 目的に合わせた始め方
 

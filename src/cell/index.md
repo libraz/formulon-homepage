@@ -21,7 +21,24 @@ Install the core and adapter packages at the same version. The packages depend o
 | `@libraz/formulon-cell-react` | The host application uses React 18 or later. |
 | `@libraz/formulon-cell-vue` | The host application uses Vue 3.3 or later. |
 
-The adapters install the core package as a dependency and export only their components, hooks, composables, and the types of their props. `Workbook`, the policy helpers, and the types are imported from `@libraz/formulon-cell`, ribbon pieces from `@libraz/formulon-cell/toolbar`, and extension factories from `@libraz/formulon-cell/extensions`.
+<DiagramLayers
+  label="The WASM engine @libraz/formulon sits under the formulon-cell core package, which also ships the toolbar and extensions subpaths. The React and Vue adapters and a plain DOM host mount the core."
+  caption="Adapters re-export only their own components; Workbook, policy helpers, and types come from the core."
+  :layers="[
+  { title: 'Engine', nodes: [{ label: '@libraz/formulon', note: 'WASM calculation engine' }] },
+  { title: 'Core', nodes: [
+    { label: '@libraz/formulon-cell', note: 'Workbook, mount, policy helpers, types' },
+    { label: '/toolbar', note: 'Ribbon pieces' },
+    { label: '/extensions', note: 'Extension factories' }
+  ] },
+  { title: 'Host', nodes: [
+    { label: '@libraz/formulon-cell-react', note: 'React 18 or later' },
+    { label: '@libraz/formulon-cell-vue', note: 'Vue 3.3 or later' },
+    { label: 'Plain DOM host', note: 'Calls mount() directly', tone: 'alt' }
+  ] }
+]" />
+
+The adapters install the core package as a dependency and export only their components, hooks, composables, and the types of their props. Import `Workbook`, the policy helpers, and the types from `@libraz/formulon-cell`, ribbon pieces from `/toolbar`, and extension factories from `/extensions`.
 
 ## Choose a starting point
 

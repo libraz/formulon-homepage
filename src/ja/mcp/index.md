@@ -20,7 +20,8 @@ MCP（Model Context Protocol）は、Claude Code などの AI クライアント
 | [インストール](/ja/mcp/install) | Claude Code、Codex CLI、Claude Desktop などの MCP クライアントにサーバーを登録する |
 | [ワークフロー](/ja/mcp/workflow) | 開く、調べる、変更する、再計算する、プレビューする、保存する、閉じるまでの流れ。コメント、リンク、入力規則。セッション状態、変更あり（dirty）フラグ、損失情報、エラー |
 | [作成](/ja/mcp/authoring) | ブロックから請求書、フォーム、レポートなどを作り、名前付き範囲を調整する |
-| [レイアウトとプレビュー](/ja/mcp/layout-preview) | 参照レイアウトの再現、画像と図形の挿入、寸法・シートビュー・印刷設定、PNG または SVG プレビューの確認 |
+| [レイアウトとプレビュー](/ja/mcp/layout-preview) | 参照レイアウトの再現、寸法・シートビュー・印刷設定、PNG または SVG プレビューの確認 |
+| [画像・図形・テーマ](/ja/mcp/drawings) | 画像の挿入と移動、図形・テキストボックス・コネクタの描画、テーマの適用と保存 |
 | [数式監査](/ja/mcp/formula-audit) | 繰り返し計算範囲の数式抜け、定数、外れ値、数式エラーの確認 |
 | [テーブルとピボット](/ja/mcp/tables-pivots) | 範囲からネイティブのワークシートテーブル（Table）とピボットテーブル（PivotTable）を作る |
 | [条件付き書式と入力規則](/ja/mcp/conditional-formats-validation) | 値や数式でセルを強調し、ドロップダウンや入力制限を付け、一致するセルを確かめる |
@@ -62,7 +63,20 @@ MCP（Model Context Protocol）は、Claude Code などの AI クライアント
 
 シートは 0 始まりの番号または完全一致するシート名で指定します。数値の `row` と `col` は 0 始まりです。`Summary!B2` のような A1 参照は高レベルのセルツールで使えます。範囲読み取りとプレビューの A1 参照は、1 シート内の矩形範囲に限定されます。列全体、行全体、3-D 範囲は MCP の A1 パーサーで拒否されます。ただしスタイル適用（`formulon_style_range` と `formulon_apply_layout` の `style` 操作）は列全体と行全体を受け付けます。
 
-通常の作業には高レベルツールを使い、インストール済み `Workbook` API が必要な場合は高度な経路を使います。高レベル呼び出しは入力を検証し、用途に合わせた JSON を返し、セッションの状態を管理します。`formulon_workbook_call` は、インストール済みエンジンが宣言するメソッドだけを、それが属するハンドルに対して呼び出します。先に `formulon_workbook_api` でインストール済みのシグネチャ、対象、宣言を取得します。
+<DiagramLayers
+  label="AI エージェントは 2 つの経路のどちらかでセッションのワークブックに到達します。高レベルツールを使う経路と、formulon_workbook_api の後に formulon_workbook_call を使う高度な経路です。セッションのワークブックは @libraz/formulon の WASM エンジン上で動きます。"
+  caption="どちらの経路も同じセッションのワークブックを操作します。"
+  :layers="[
+  { title: 'エージェント', nodes: [{ label: 'AI エージェント', note: 'stdio 経由の MCP クライアント' }] },
+  { title: 'ツールの経路', nodes: [
+    { label: '高レベルツール', note: '入力の検証、用途に合わせた JSON、セッションの状態管理' },
+    { label: '高度な経路', note: 'formulon_workbook_api の後に formulon_workbook_call', tone: 'alt' }
+  ] },
+  { title: 'セッション', nodes: [{ label: 'セッションのワークブック', note: 'メモリ上に保持し、sessionId で指定' }] },
+  { title: 'エンジン', nodes: [{ label: '@libraz/formulon', note: 'サーバープロセス内で WASM として読み込む' }] }
+]" />
+
+通常の作業には高レベルツールを使い、インストール済み `Workbook` API が必要な場合は高度な経路を使います。`formulon_workbook_call` は、インストール済みエンジンが宣言するメソッドだけを、それが属するハンドルに対して呼び出します。先に `formulon_workbook_api` でインストール済みのシグネチャ、対象、宣言を取得します。
 
 ## ファイルと保存
 

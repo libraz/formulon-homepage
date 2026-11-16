@@ -331,6 +331,20 @@ const canUndo = useSpreadsheet(spreadsheet, (s) => s.history.canUndo)
 
 処理に合う最も狭い範囲を使います。
 
+<DiagramLayers
+  label="購読の持ち主は 4 つあります。コンポーネントの状態にはフック、コンポーネント内の副作用には useSpreadsheetEvent、マウント境界には onReady、onError、アダプターのイベントプロパティ、コンポーネントの外のサービスには instance.on を使います。"
+  caption="イベントの種類ではなく、処理が置かれる場所で持ち主を選びます。"
+  :layers="[
+  { title: 'コンポーネントの中', nodes: [
+    { label: '状態から再描画する', note: 'useSelection、useSpreadsheet、useI18n' },
+    { label: 'コンポーネント内の副作用', note: 'useSpreadsheetEvent' }
+  ] },
+  { title: 'マウント境界と外側', nodes: [
+    { label: 'マウント境界', note: 'onReady、onError、アダプターのイベントプロパティ' },
+    { label: 'コンポーネント外のサービス', note: 'instance.on()、selection.on()、i18n.on()。解除関数を保持する', tone: 'alt' }
+  ] }
+]" />
+
 - ホストのコンポーネントを現在のスプレッドシートの状態から再描画する場合は、`useSelection`、`useSpreadsheet`、`useI18n` を使います。
 - 適用された編集の件数や再計算の通知など、コンポーネント内の副作用を起こす特定のイベントには `useSpreadsheetEvent` を使います。
 - マウント境界の小さなコールバックには、`onReady`、`onError`、アダプターのイベントプロパティを使います。Vue のテンプレートでは、アダプターのケバブケースのイベント名を使います。

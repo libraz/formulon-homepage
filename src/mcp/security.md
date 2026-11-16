@@ -14,7 +14,18 @@ Changing the working directory does not restrict filesystem access. The server c
 
 A workbook save writes to a temporary file beside the destination and then renames it, so a failed save does not truncate an existing file at that path.
 
-`formulon_save_session` resolves its destination in this order: the explicit `outputPath`, the session's previous output path, then the original source path. Omitting the argument can overwrite the input workbook. Use a separate explicit output path for review workflows. Saving returns a byte count and diagnostics, not downloadable workbook bytes.
+<DiagramFlow
+  label="formulon_save_session resolves its destination from the explicit outputPath, then the session's previous output path, then the original source path. It writes a temporary file beside the destination and renames it onto the destination."
+  caption="Each source applies only when the one before it is absent; a new workbook with none of them is refused."
+  :steps="[
+  { label: 'Explicit outputPath', note: 'Used when given' },
+  { label: 'Previous output path', note: 'Used when the session has saved before' },
+  { label: 'Original source path', note: 'Overwrites the input workbook', tone: 'alt' },
+  { label: 'Temporary file', note: 'Written beside the destination' },
+  { label: 'Rename', note: 'Replaces the destination' }
+]" />
+
+Omitting `outputPath` can overwrite the input workbook. Use a separate explicit output path for review workflows. Saving returns a byte count and diagnostics, not downloadable workbook bytes.
 
 ## Session lifetime and isolation
 

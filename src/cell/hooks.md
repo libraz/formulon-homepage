@@ -331,6 +331,20 @@ Select only what the panel renders. Keep workbook operations on `SpreadsheetInst
 
 Use the narrowest boundary that matches the task:
 
+<DiagramLayers
+  label="Four subscription owners: hooks for component state, useSpreadsheetEvent for a component side effect, onReady, onError and adapter event props at the mount boundary, and instance.on for services outside a component."
+  caption="Pick the owner by where the work lives, not by which event fires."
+  :layers="[
+  { title: 'Inside a component', nodes: [
+    { label: 'Re-render from state', note: 'useSelection, useSpreadsheet, useI18n' },
+    { label: 'Side effect in a component', note: 'useSpreadsheetEvent' }
+  ] },
+  { title: 'At the mount or outside', nodes: [
+    { label: 'Mount boundary', note: 'onReady, onError, adapter event props' },
+    { label: 'Service outside a component', note: 'instance.on(), selection.on(), i18n.on(); keep the disposer', tone: 'alt' }
+  ] }
+]" />
+
 - Use `useSelection`, `useSpreadsheet`, or `useI18n` when a host component must re-render from current spreadsheet state.
 - Use `useSpreadsheetEvent` for a named event that triggers a side effect in the component, such as an applied edit counter or a recalculation notice.
 - Use `onReady`, `onError`, and the adapter's event props for a small mount-boundary callback. In Vue templates, use the adapter's kebab-case event spelling.

@@ -31,6 +31,16 @@ instance.update({ theme: 'contrast' })
 
 ページ レイアウトのリボンには、`office` と `gray` のワークブックテーマプリセットがあります。ワークブックのテーマ色と major / minor フォントを変更し、保存したファイルにも反映します。各プリセットの操作は個別の Undo / Redo 履歴になります。ワークブックテーマを変えても、アプリケーションテーマは `paper`、`ink`、`contrast` のままです。
 
+<DiagramLayers
+  label="独立した 2 つのテーマです。アプリケーションテーマは update({ theme }) で設定し、ワークブックには保存されません。ワークブックテーマプリセットはページ レイアウトのリボンから適用し、ワークブックと一緒に保存され、元に戻せます。"
+  caption="一方を変えても、もう一方は変わりません。"
+  :layers="[
+  { title: '2 つのテーマ', nodes: [
+    { label: 'アプリケーションテーマ', note: 'paper、ink、contrast。ブックに保存されない' },
+    { label: 'ワークブックテーマプリセット', note: 'office、gray。ページ レイアウトのリボン。保存され、1 回で元に戻せる', tone: 'alt' }
+  ] }
+]" />
+
 ## ブランドテーマを作る
 
 テーマ名には任意の文字列を使えます。独自の名前には完全な CSS パレットが必要で、`paper`、`ink`、`contrast` の色は自動で引き継がれません。通常は組み込みの `paper` を使い、ホスト側のラッパー内でブランド用の値だけを上書きします。
@@ -71,7 +81,20 @@ const instance = await mount(host, {
 | 文字組み | `--fc-font-ui`、`--fc-font-mono`、`--fc-text-cell`、`--fc-cell-text-size`、`--fc-text-header` | フォントとセルのサイズです。`--fc-cell-text-size` はグリッドとセル内エディターが実際に使うサイズで、既定値は `--fc-text-cell` です。Mac プラットフォームは 16px（12 pt）を設定するため、Mac ではこちらを上書きしてください。 |
 | ダイアログ | `--fc-radius-md`、`--fc-shadow-8`、`--fc-shadow-16` | 浮動 UI とダイアログです。 |
 
-トークンは `.fc-host` に直接指定します。ホスト要素の外に置かれるメニューやダイアログにも適用する場合は、対応する `.fc-overlay-portal` に同じ値を指定してください。ポータルが引き継ぐのは、テーマ名と、ホスト要素にインラインで設定された `--fc-*` カスタムプロパティ（たとえば `host.style.setProperty('--fc-accent', '#0f766e')`）です。ホストから削除したプロパティはポータルからも削除されます。スタイルシートで宣言した変数は引き継がれないため、下の例のように `.fc-overlay-portal` にも指定してください。祖先セレクターで範囲を限定できますが、祖先要素だけに変数を設定しても、ホストに定義されたパッケージの値は上書きできません。パッケージの CSS カスケードレイヤーの外側に書いたホスト CSS で、既定の値を上書きできます。
+<CellTokenCascade :labels='{
+  themeTag: `@layer fc.theme`,
+  paperNote: `.fc-host[data-fc-theme="paper"]（既定）`,
+  attrNote: `data-fc-theme で選択。update({ theme }) が書き込む`,
+  hostTag: `すべての @layer の外`,
+  host: `.fc-host またはその祖先に書いたホストの CSS`,
+  resolvedTag: `解決結果`,
+  resolved: `グリッドが描画に使う値`,
+  resolvedNote: `リボンの --fc-tb-accent は --fc-accent にフォールバック`,
+  caption: `下のバンドが上のバンドを上書きします。レイヤー外のホスト CSS は、セレクターに関係なく、同梱テーマのどの規則にも優先します。`,
+  aria: `formulon-cell のトークンの優先順位です。@layer fc.theme 内の同梱テーマファイルを、レイヤー外のホスト CSS が上書きし、グリッドが描画に使う値が決まります。`
+}' />
+
+トークンは `.fc-host` に直接指定します。ホスト要素の外に置かれるメニューやダイアログにも適用する場合は、対応する `.fc-overlay-portal` に同じ値を指定してください。ポータルが引き継ぐのは、テーマ名と、ホスト要素にインラインで設定された `--fc-*` カスタムプロパティ（たとえば `host.style.setProperty('--fc-accent', '#0f766e')`）です。ホストから削除したプロパティはポータルからも削除されます。スタイルシートで宣言した変数は引き継がれないため、下の例のように `.fc-overlay-portal` にも指定してください。祖先セレクターで範囲を限定できますが、祖先要素だけに変数を設定しても、ホストに定義されたパッケージの値は上書きできません。
 
 ```css
 .report-editor .fc-host,

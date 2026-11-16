@@ -20,7 +20,8 @@ MCP (Model Context Protocol) is the protocol an AI client such as Claude Code us
 | [Install](/mcp/install) | Registering the server with Claude Code, Codex CLI, Claude Desktop, or another MCP client |
 | [Workflow](/mcp/workflow) | The open, inspect, mutate, recalculate, preview, save, and close loop; comments, links, and validation; session state; dirty flags; losses; and errors |
 | [Authoring](/mcp/authoring) | Creating an invoice, form, report, or other workbook from blocks and then refining named ranges |
-| [Layout and preview](/mcp/layout-preview) | Matching a reference layout, inserting pictures and shapes, setting dimensions, sheet view, and print settings, and checking a PNG or SVG preview |
+| [Layout and preview](/mcp/layout-preview) | Matching a reference layout, setting dimensions, sheet view, and print settings, and checking a PNG or SVG preview |
+| [Pictures, shapes and themes](/mcp/drawings) | Inserting and moving pictures, drawing shapes, text boxes and connectors, and applying or saving a theme |
 | [Formula audit](/mcp/formula-audit) | Finding missing formulas, constants, outliers, and formula errors in a repeated calculation region |
 | [Tables and pivots](/mcp/tables-pivots) | Creating native worksheet Tables and PivotTables from a bounded source range |
 | [Conditional formats and validation](/mcp/conditional-formats-validation) | Highlighting cells by value or formula, adding dropdowns and input limits, and checking which cells match |
@@ -62,7 +63,20 @@ The server loads `.xlsx` and `.xlsb` paths, or creates a workbook when no input 
 
 Sheet references accept a zero-based sheet index or an exact sheet name. Cell and range coordinates are zero-based when sent as numeric `row` and `col` values. A1 addresses such as `Summary!B2` are easier to read and are accepted by the high-level cell tools. Range readers and preview tools require a bounded rectangular range on one sheet; whole-column, whole-row, and 3-D references are rejected by the MCP A1 parser, except that styling (`formulon_style_range` and the `style` operation of `formulon_apply_layout`) takes whole columns and rows.
 
-The tool surface has a high-level path for common work and an advanced path for the installed `Workbook` API. High-level calls validate their input, return domain-shaped JSON, and keep session bookkeeping. `formulon_workbook_call` reaches only the methods the installed engine declares, on the handle each belongs to, and should be used after `formulon_workbook_api` has returned the installed signature, target, and declarations.
+<DiagramLayers
+  label="An AI agent reaches the session workbook by one of two paths: the high-level tools, or the advanced path of formulon_workbook_api followed by formulon_workbook_call. The session workbook runs on the @libraz/formulon WASM engine."
+  caption="Both paths act on the same session workbook."
+  :layers="[
+  { title: 'Agent', nodes: [{ label: 'AI agent', note: 'MCP client over stdio' }] },
+  { title: 'Tool paths', nodes: [
+    { label: 'High-level tools', note: 'Validated input, domain JSON, session bookkeeping' },
+    { label: 'Advanced path', note: 'formulon_workbook_api, then formulon_workbook_call', tone: 'alt' }
+  ] },
+  { title: 'Session', nodes: [{ label: 'Session workbook', note: 'Held in memory, addressed by sessionId' }] },
+  { title: 'Engine', nodes: [{ label: '@libraz/formulon', note: 'Loaded as WASM in the server process' }] }
+]" />
+
+The tool surface has a high-level path for common work and an advanced path for the installed `Workbook` API. `formulon_workbook_call` reaches only the methods the installed engine declares, on the handle each belongs to, and should be used after `formulon_workbook_api` has returned the installed signature, target, and declarations.
 
 ## Files and saves
 
