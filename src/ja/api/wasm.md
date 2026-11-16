@@ -786,7 +786,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 
 `ws.getPagination()` は、解決済みの印刷レイアウトを 1 つの `Pagination` オブジェクトで返します。`printArea`、`rowBreaks`、`columnBreaks`、`pageCount`、`paper`、`margins`、`printable`、`scale`、`pageOrder`、`printTitles`、`pages`、`rowBreakManual`、`columnBreakManual` を持ちます。`paper` はポイント単位の寸法、向き、保存された用紙コードが既知だったかどうかを報告します。`pages` は物理ページを印刷順に並べます。印刷範囲が宣言されていない場合、`printArea` は空のままで、ページ分割は使用範囲にフォールバックします（`ws.getPrintArea()` は `null` を返します）。手動改ページの配列は、改ページの配列と並行します。
 
-`ws.evaluateFormula` と `ws.evaluateCfFormula` は、既存のワークブックに対して数式テキストを **変更せず、依存グラフにも参加せずに** 評価します。ローカルおよび他シートの参照、定義名、`ROW()` / `COLUMN()` の基準位置を解決します。条件付き書式の評価では、ルールのアンカーからの相対参照のずらしと、Excel と同じ述語の型変換も適用し、`evaluateCfFormula` は `boolean` を返します。1×1 の結果はスカラー、それ以外の形は 2 次元配列のネイティブ値で返ります。`evaluateTypedFormula` はタグ付きの `Value` を返し、配列は `ArrayValue` になります。アンカーのセル自身を読む数式は、自動計算では循環参照になり、そのセルに同じ数式を置いた場合と同じく 0 を返します。手動計算のとき、反復計算が有効なとき、`evaluateCfFormula` では、そのセルのキャッシュ値を読みます。
+`ws.evaluateFormula` と `ws.evaluateCfFormula` は、既存のワークブックに対して数式テキストを **変更せず、依存グラフにも参加せずに** 評価します。ローカルおよび他シートの参照、定義名、`ROW()` / `COLUMN()` の基準位置を解決します。条件付き書式の評価では、ルールのアンカーからの相対参照のずらしと、Excel と同じ述語の型変換も適用し、`evaluateCfFormula` は `boolean` を返します。1×1 の結果はスカラー、それ以外の形は 2 次元配列のネイティブ値で返ります。`evaluateTypedFormula` はタグ付きの `Value` を返し、配列は `ArrayValue` になります。アンカーのセル自身を読む数式は、Excel の Evaluate と同じく、どの計算モードでもそのセルの現在の値を読みます。循環参照にはなりません。
 
 `ws.evaluateFormulaArray` は `ws.evaluateFormula` の配列全体版です。同じ読み取り専用の解決規則で、依存グラフには参加しませんが、常に結果全体をネイティブ値の行（`NativeValue[][]`。スカラーは 1×1 の配列）として返します。`evaluateTypedFormulaArray` はタグ付きの `Value` の行を返します。範囲を表す定義名は `Array` 値として評価され、スピル先のセルは `listCells()` で列挙されます。
 

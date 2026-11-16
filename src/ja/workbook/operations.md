@@ -477,7 +477,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-この呼び出しはワークブックを変更せず、依存関係グラフにも登録されません。そのため、評価した数式が後の編集で再計算待ちになることもありません。`ws.evaluateFormula(cell, formula)` はネイティブ値を返します。結果が 1 つの値（1x1 の配列を含む）ならスカラー、それ以外はネイティブ値の 2 次元配列なので、`=SEQUENCE(3)` は 3 行を返します。`ws.evaluateFormulaArray()` / `evaluate_formula_array()` は常に 2 次元配列を返し、`evaluateTypedFormula` / `evaluateTypedFormulaArray` は型付きの `Value` を返します。アンカーのセル自身を読む数式は、自動計算では循環参照になり、そのセルに同じ数式を置いた場合と同じく 0 を返します。手動計算のとき、反復計算が有効なとき、`evaluateCfFormula` では、そのセルのキャッシュ値を読みます。数式が依存関係グラフに入らないためです。解析できない数式は、`setFormula` と同じく `parseError` を持つ `FormulonError` を投げます。同じ数式を実際のセルに書き込めば通常どおりスピルします。詳しくは [動的配列](/ja/workbook/dynamic-arrays) を参照してください。
+この呼び出しはワークブックを変更せず、依存関係グラフにも登録されません。そのため、評価した数式が後の編集で再計算待ちになることもありません。`ws.evaluateFormula(cell, formula)` はネイティブ値を返します。結果が 1 つの値（1x1 の配列を含む）ならスカラー、それ以外はネイティブ値の 2 次元配列なので、`=SEQUENCE(3)` は 3 行を返します。`ws.evaluateFormulaArray()` / `evaluate_formula_array()` は常に 2 次元配列を返し、`evaluateTypedFormula` / `evaluateTypedFormulaArray` は型付きの `Value` を返します。アンカーのセル自身を読む数式は、Excel の Evaluate と同じく、どの計算モードでもそのセルの現在の値を読みます。循環参照にはなりません。数式が依存関係グラフに入らないためです。解析できない数式は、`setFormula` と同じく `parseError` を持つ `FormulonError` を投げます。同じ数式を実際のセルに書き込めば通常どおりスピルします。詳しくは [動的配列](/ja/workbook/dynamic-arrays) を参照してください。
 
 新しい 1 シートのワークブックに対して評価するのは、モジュール関数の `formulon.evaluateFormula(formula)`（Python は `formulon.evaluate_formula(formula)`）です。自分のシートに対しては評価しません。
 

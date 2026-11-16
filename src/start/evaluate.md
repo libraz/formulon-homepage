@@ -125,7 +125,7 @@ console.log(formulon.canonicalizeFormula(displayed, profile)) // =SUM(1.5,TRUE)
 The one-shot helpers evaluate at `Sheet1!A1` in a new, empty workbook, so every cell reference reads a blank and `ROW()` / `COLUMN()` return `1`. To use the cells and defined names of an existing workbook, load it and call `evaluateFormula` on a `Sheet` handle (or its conditional-formatting counterpart, `evaluateCfFormula`). Both evaluate formula text as if it were entered at a given cell, without changing the workbook. On the command line, `formulon eval --in report.xlsx --sheet Data '=B4*1.1'` does the same at `A1` of one sheet of a file, without saving it.
 
 ::: warning Read-only
-`evaluateFormula` / `evaluateCfFormula` never mutate the workbook and never join the dependency graph: a formula that reads its own anchor cell is a self-cycle under automatic calculation and gives 0, as the same formula in that cell would; under manual calculation, with iterative calculation enabled, or in `evaluateCfFormula`, it reads that cell's cached value. The workbook is calculated first when its calculation mode is `Auto`, so the formula sees current values.
+`evaluateFormula` / `evaluateCfFormula` never mutate the workbook and never join the dependency graph: a formula that reads its own anchor cell reads that cell's current value in every calculation mode, as Excel's Evaluate does, and is not a self-cycle. The workbook is calculated first when its calculation mode is `Auto`, so the formula sees current values.
 :::
 
 ::: tip Array results
