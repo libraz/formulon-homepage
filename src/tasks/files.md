@@ -148,7 +148,7 @@ with Workbook.load("book.xlsb") as back:
 
 :::
 
-The XLSB writer does not emit everything the model can hold. `saveWithDiagnostics(format)` (Python `save_with_diagnostics(format=...)`) returns the bytes together with counters of what was left out, and a nonzero `deferredFeatureCount` means the XLSB file differs from the model.
+The XLSB writer does not emit everything the model can hold. `saveWithDiagnostics(format)` (Python `save_with_diagnostics(format=...)`) returns the bytes together with counters of what was left out, and a nonzero `deferredFeatureCount` means the XLSB file differs from the model. An XLSX save reports through the same counter, for example a custom view of an XLSB source that has no XLSX form.
 
 ::: code-group
 

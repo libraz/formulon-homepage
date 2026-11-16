@@ -148,7 +148,7 @@ with Workbook.load("book.xlsb") as back:
 
 :::
 
-XLSB のライターは、モデルが保持できる内容をすべて書き出すわけではありません。`saveWithDiagnostics(format)`（Python は `save_with_diagnostics(format=...)`）は、バイト列と一緒に書き出せなかった内容の件数を返します。`deferredFeatureCount` が 0 でなければ、XLSB ファイルはモデルと一致していません。
+XLSB のライターは、モデルが保持できる内容をすべて書き出すわけではありません。`saveWithDiagnostics(format)`（Python は `save_with_diagnostics(format=...)`）は、バイト列と一緒に書き出せなかった内容の件数を返します。`deferredFeatureCount` が 0 でなければ、XLSB ファイルはモデルと一致していません。XLSX への保存も同じ件数で報告します。たとえば、XLSB 由来で XLSX の形を持たないユーザー設定のビューが対象です。
 
 ::: code-group
 
