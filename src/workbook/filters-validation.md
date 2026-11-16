@@ -92,3 +92,9 @@ with Workbook.create_default() as wb:
 :::
 
 A sheet AutoFilter loaded from XLSB is read into the typed API like one from XLSX, and saving XLSB writes the sheet's filter and sort state. A date-group criterion in the rich-data form, and a top-ten or dynamic criterion without the bounds Excel computed when it last applied the filter, are left out of an XLSB save and reported ([File formats](/workbook/file-formats#xlsb)). Top-N or average criteria use all body rows. Validation rules are preserved, but no binding enforces them during mutation.
+
+### Data-validation defaults
+
+When `ws.addValidation()` / `add_validation()` omits `allowBlank`, it defaults to `true` in JavaScript and Python alike, as Excel's dialog does; set `allowBlank: false` (or `allow_blank=False`) to reject empty cells. `showInputMessage` and `showErrorMessage` default to `true` too. `showInCellDropdown` (Python: `show_in_cell_dropdown`) is `true` when the in-cell list arrow is shown, the opposite of the file's `showDropDown` attribute.
+
+Use `ws.validateValue(row, col, value)` / `validate_value()` to check a proposed value without storing it, and `ws.getInvalidCells(cursor, limit)` / `get_invalid_cells()` to inspect existing violations, paged as `getCellsInRange` is. The host decides whether to accept an edit; value setters do not enforce validation. See [Filters and validation](/workbook/filters-validation).

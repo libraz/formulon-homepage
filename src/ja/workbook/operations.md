@@ -58,6 +58,8 @@ Excel プロファイルから作成したワークブックに追加したシ�
 
 `wb.copySheet(source, { insertBefore, newName })` はシートを複製し、新しい `Sheet` を返します。`insertBefore` はシート、名前、位置（`SheetRef`）のいずれかで、コピーはその前に入ります。省略、`null`、シート数のいずれかなら最後のシートの後ろに追加されます。Python は `copy_sheet('Data', insert_before=None, new_name='Data copy')` です。`addSheet(name?, { insertBefore? })` も同じ方法で新しいシートを置き、`Sheet.move(insertBefore)` はシートを移動します。`insertBefore` は移動前の並びでの位置で、`null` なら末尾に移し、自分自身の前や次のシートの前への移動は何も変えません。`ws.getTabColor()` はタブの色を `Color` で返し、色がなければ `null` です。`ws.setTabColor(color)` は `'#RRGGBB'` 文字列か `Color` を受け取り、`null` で色を外します。Python では `get_tab_color()` と `set_tab_color()` です。`wb` はシートを順に返すイテラブルで、`for (const ws of wb)`、`for ws in wb` と書けます。
 
+シートの表示状態は 3 状態です。JavaScript は `SheetVisibility.Visible`、`Hidden`、`VeryHidden` と `ws.setVisibility(visibility)`、Python は `ws.set_visibility(visibility)` を使います。`ws.getVisibility()` / `get_visibility()` が報告し、ビューのレコードに `visibility` キーはありません。列挙にない値は `StatusCode.InvalidArgument` を、表示中の唯一のシートを非表示にする操作は `StatusCode.PreconditionFailed` を投げます。
+
 ## セル
 
 `Sheet` ハンドルで値を設定し、そのまま読み出します。各例は、そのコードブロック内でワークブックのライフサイクルを完結させています。
@@ -327,66 +329,7 @@ with Workbook.create_default() as wb:
 
 ### テーブルと AutoFilter {#tables-and-autofilter}
 
-WASM、Native Node、Python はシートでワークシートテーブルを作成できます。`ws.addTable(input)`（Python は `add_table()`）は `Table` ハンドルを返し、`ws.table(ref)` は既存のテーブルを取得し、`ws.listTables()` は一覧を返し、`ws.removeTable(ref)` は削除します。`ref` は、そのシート上のインデックス（`ws.listTables()` が返す位置）、`name`（`ws.removeTable('Sales')`）、または `Table` です。存在しない名前は `StatusCode.NotFound` を投げます。テーブル名はワークブック内で一意なので、`wb.table(name)` はどのシートのテーブルも名前で取得します。新しいテーブルは、`styleName` を省略するとワークブックの `tableStyleName` の既定値（`wb.updateTableStyleDefaults({ tableStyleName: 'TableStyleLight9' })`）を使い、未設定なら行の縞模様つきの `TableStyleMedium2` です。新しいピボットも同じ既定値から `pivotStyleName` を取ります。ハンドルは、テーブルの追加・削除、行や列の編集、テーブルの名前変更があっても対象のテーブルに追随します。テーブルを削除すると、`workbook` 以外のメンバーはすべて `StatusCode.NotFound` を投げます。テーブルの `columns` を指定する場合は `range` の列幅と一致させます。見出し行がある場合、文字が入っている見出しセルはその名前と一致している必要があり、空の見出しセルには名前が書き込まれます。`columns` を省略すると、列名は見出しセルから読み取られます。見出し行だけの `range` には下に空のデータ行が 1 行加わり、テーブルの列にある埋まったセルは下へ移動します。グリッドの最終行では `StatusCode.PreconditionFailed` を送出します。部分更新では省略したメタデータが保持され、既存テーブルの AutoFilter はテーブルの `range` だけを書き換えて追従します。
-
-テーブルの作成と名前変更では、Excel が受け付けない `displayName` に `StatusCode.InvalidArgument` を投げます。対象は `T1` のようなセル番地、`R2D2`（ドイツ語のプロファイルでは `Z1S1x`）のように、プロファイルの R1C1 表記の参照で始まる名前、`TRUE` と `FALSE`、数字で始まる名前、空白を含む名前、ほかのテーブルや定義名がすでに使っている名前です。名前は Unicode の単純なケースフォールディングで比較するため、`Sales` と `SALES` は衝突します。作成時は、ほかのテーブル、ピボットテーブル、データテーブル、複数セルの配列数式に重なる範囲と、結合セルの途中で切れる範囲も拒否します。範囲内に収まる結合セルは、Excel と同じく結合を解除します。`table.update` でテーブルの `range` を変更する場合も同じ重なりを拒否し、新しい範囲に結合セルがあれば拒否します。先頭行は動かせず、見出し行のあるテーブルにはデータ行が 1 行以上必要です。
-
-`table.name` は数式と `wb.table()` が使う名前で、`table.rename('Rev')` で変更します。`table.getProperties()` は `TableProperties` レコードを返し、真偽値の `headerRow` と `totalsRow`、各列の `totalsRowFunction`・`totalsRowLabel`・`totalsRowFormula`・`calculatedFormula` を含みます。Python の `table.get_properties()` も同じフィールドを返します。`table.getStyleOptions()` はテーブルの `<tableStyleInfo>`（`styleName`、`showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes`）を返し、`table.updateStyleOptions(patch)` は書いたキーだけを変更します。`styleName: null` でスタイルを外します。`table.renameColumn(column, name)`（Python は `rename_column`）は、0 始まりの位置で 1 列の名前を変更します。ヘッダーセルに上書き入力した場合と同じ動作で、最終的な名前を返します。空の名前にはプロファイルの `Column<N>` が付き、重複する名前には 2 以降で未使用の最小の番号が付き、その列への構造化参照は追従します。`table.update(patch)` はパッチに書いたキーだけを変更します。対象は `headerRow` / `totalsRow` フラグ、`columns`、そしてテーブルの大きさを変える `range`（A1 文字列か、テーブル自身のシートの `SheetRect`）です。Python では既定値が `UNCHANGED` のキーワード引数です。`table.update({ headerRow: false })` は、見出しのセルを書式ごと削除して範囲から先頭の行を外し、テーブルの AutoFilter を取り除きます。列名は残ります。オフの間、`[#Headers]` を指す参照は `#REF!` になり、データ行のないテーブルでは `StatusCode.PreconditionFailed` で拒否されます。`update({ headerRow: true })` は、1 行上がテーブルの列の範囲で空いていればそこに列名を書き込んでテーブルを上へ広げ、空いていなければテーブルの列を先頭のデータ行から 1 行下へ移動して、空いた行に列名を書き込みます。`table.update({ totalsRow: true })`（Python は `update(totals_row=True)`）は、テーブルの下に集計行を追加します。範囲は 1 行広がり、データ行はそのままで、新しい行に各列の集計セルが書き込まれます。一度も集計行を表示していないテーブルと、行の削除で集計行を失ったテーブルには、Excel と同じ既定値が入ります。先頭の列にはプロファイルの言語のラベル、最後の列には、データセルがすべて日付でない数値なら `Sum`、そうでなければ `Count` です（1 列だけのテーブルには関数だけが入ります）。それ以外のテーブルでは、各列に保存された設定が戻ります。テーブルの列の下にあるセルは、`CellShift.Down` を指定した `insertCells` と同じく 1 行下へ移動します。テーブルの列の下に、列をまたぐ結合、別のテーブル、ピボット、複数セルの配列数式、データテーブルがある場合は何も移動せず、すぐ下の行が空いていればその行を使います。空いていない場合と、テーブルがグリッドの最終行で終わっている場合は `StatusCode.PreconditionFailed` を送出し、何も変更しません。`update({ totalsRow: false })` は集計行を取り除き、範囲を 1 行縮めます。結果が変わらない切り替えは何もしません。パッチは先にトグルを見出し行、集計行の順に適用し、そのあとで `range` と `columns` を切り替え後の形に照らして検証します。`range` の先頭行が切り替え後の先頭行と異なると `StatusCode.InvalidArgument` になり、どこかで拒否されるとパッチは一切適用されません。`table.update({ columns })`（Python は `update(columns=[TableColumnPatch(...)])`）は、i 番目の要素で i 番目の列を変更します。キーは `totalsRowFunction`、`totalsRowLabel`、`totalsRowFormula`、`calculatedFormula` です。省略したキーは設定のまま変わらず、`null` は設定を消し、`{}` の列は変わりません。テーブルの列数より長い配列は `StatusCode.IndexOutOfRange` を送出します。`TableTotalsRowFunction.Custom` には空でない `totalsRowFormula` が必要で、空文字列は `StatusCode.InvalidArgument` です。読み取りが返す `TableColumn` も要素として渡せます（`name` は無視されます）。`totalsRowFunction` は `TableTotalsRowFunction`（`None`（0）、`Sum`、`Min`、`Max`、`Average`、`Count`、`CountNumbers`、`StdDev`、`Var`、`Custom`（9））です。集計行が表示されている間は、その列の集計セルが設定に追随します。組み込み関数なら `SUBTOTAL(109,Table[Column])` などの 1xx コード、カスタムなら指定した数式、それ以外ならラベルのテキストです。逆に集計セルへ書き込むと列の設定が変わります。文字列や数値はラベルに、エンジン自身が書く 1xx 番台の `SUBTOTAL` の数式はその関数に、それ以外の数式は `Custom` になり、セルを空にすると `None` になります。計算列は[テーブルに行と列を挿入する](/ja/tasks/tables#insert-rows-and-columns)で説明しています。`addTable({ totalsRow: true })` の `range` は、集計行をすでに含む範囲です。`ws.deleteRows` と `ws.deleteCells` は Excel のテーブルの規則に従います。見出し行を含み、テーブル全体は含まない範囲は `StatusCode.PreconditionFailed` を送出し、すべてのデータ行を含む範囲では先頭のデータ行が空の状態で残り、集計行を含む範囲は集計行をオフにして各列の集計の設定を消します（[テーブルから行を削除する](/ja/tasks/tables#delete-rows-from-a-table)）。
-
-`table.update()` に `name` を渡すと（Python は `table.update(name=...)`、C は `fm_sheet_rename_table`）、テーブルの名前を変更し、旧名を使う構造化参照を、セルの数式、定義名、条件付き書式、入力規則、計算列と集計行の数式、グラフ系列の中で書き換えます。そのテーブルを元にしたピボットキャッシュも追随します。参照としてテーブル名だけを書いた式は書き換えず、更新は全か無かで適用されます。
-
-`table.insertRows(first?, last?)` と `table.insertColumns(first?, last?)`（Python は `insert_rows`、`insert_columns`）は、Excel のテーブル行・テーブル列の挿入と同じように、テーブルの内側に行や列を挿入します。位置はシートの行・列ではなく、データ行とテーブル列の中で数えます。引数を省くと、集計行の上に 1 行、または最後の列の後ろに 1 列を追加します。動くのはテーブル自身の列（または行）にあるセルだけなので、テーブルの横にあるデータは動かず、数式と構造化参照は追従します。新しい行には計算列の数式が入り、新しい列の名前は左隣の列名かプロファイルの `Column<N>` から決まります。`first` が負か件数を超えると `StatusCode.IndexOutOfRange`、`last` が `first` より前かグリッドの外なら `StatusCode.InvalidArgument`、`first` を指定せずに `last` を渡すと `TypeError` です。集計行との関係と失敗する場合は [テーブルに行と列を挿入する](/ja/tasks/tables#insert-rows-and-columns) を参照してください。
-
-::: code-group
-
-```js run [JavaScript]
-import createFormulon from '@libraz/formulon'
-
-const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
-ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
-const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
-ws.setFormula('D1', '=B3')
-table.insertRows(1) // one data row before "West"
-table.insertColumns() // one column after "Sales"
-console.log(ws.getFormula('E1'), JSON.stringify(ws.getValues('A1:C1'))) // =B4 [["Region","Sales","Column1"]]
-```
-
-```python run [Python]
-from formulon import TableInput, Workbook
-
-with Workbook.create_default() as wb:
-    ws = wb[0]
-    ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
-    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
-    ws.set_formula("D1", "=B3")
-    table.insert_rows(1)  # one data row before "West"
-    table.insert_columns()  # one column after "Sales"
-    print(ws.get_formula("E1"), ws["A1:C1"])  # =B4 [['Region', 'Sales', 'Column1']]
-```
-
-:::
-
-ユーザー定義のテーブルスタイルとピボットテーブルスタイルは、`wb.listTableStyles()` で列挙し、`getTableStyle(name)` で名前を指定して読み、`setTableStyle(style)` で名前を指定して追加または置換し、`removeTableStyle(name)` で削除します。Python は `list_table_styles()`、`get_table_style()`、`set_table_style()`、`remove_table_style()` です。スタイルは、名前、使用できる対象を示す `table` / `pivot` フラグ（省略するとどちらも `true`）、書式を付けた領域ごとの `elements` の要素 `{ type, size?, dxfIndex? }` で構成されます。`type` は `TableStyleElementType`（`WholeTable`、`HeaderRow`、`FirstRowStripe` など）、`size` は縞の幅（省略すると 1）、`dxfIndex` は差分書式の指定です（`null` か省略は書式なしで領域だけを列挙します）。`setTableStyle` は `TableStyleInput` を受け取り、`getTableStyle` が返す `TableStyle` はそのまま渡せます。名前は組み込みのテーブル、ピボットテーブル、スライサーのスタイル名にできず、同じ種類の要素は 1 つまでです。要素の `dxfIndex` がワークブックの差分書式の数以上だと `StatusCode.IndexOutOfRange` で失敗します。読み込んだファイルのユーザー定義スタイルのうち、名前が組み込みスタイルと同じものは、デスクトップ版と同じく破棄し、その名前を指すテーブルとピボットテーブルは名前を保ちます。スタイルを削除すると、スタイルのフラグにかかわらず、そのスタイルを使っていたテーブルはすべて既定のテーブルスタイルに、ピボットテーブルはすべて既定のピボットテーブルスタイルに切り替わります。そのスタイルを指していた既定の指定は `TableStyleMedium2` / `PivotStyleLight16` に戻ります。`getTableStyleDefaults()` / `updateTableStyleDefaults({ tableStyleName, pivotStyleName })` はワークブックの既定のテーブルスタイル名とピボットテーブルスタイル名を読み書きします。`null` を渡すとその指定を削除し、空文字列は `StatusCode.InvalidArgument` で失敗します。
-
-テーブルやピボットテーブルがスタイル名を受け取るところで、名前を検査します。`addTable`、`table.updateStyleOptions`、`pivot.updateStyleOptions`、`updateTableStyleDefaults` は、`table` / `pivot` フラグがその種類を除いているユーザー定義スタイルと、組み込みのスライサースタイルを `StatusCode.InvalidArgument` で拒否します。スタイル名を指定しない `addTable` と `addPivot` は、ワークブックの既定のスタイルがその種類を除いている場合に `StatusCode.PreconditionFailed` で失敗します。`setTableStyle` でスタイルを置き換えた結果、そのスタイルを使っているものの種類がフラグで除かれる場合は、`StatusCode.PreconditionFailed` で失敗し、何も変わりません。
-
-ワークシート単位の AutoFilter XML は、完全な `<autoFilter>` 要素を不透明な値として扱えます。`ws.ooxml.getAutoFilterXml()` / `ws.ooxml.setAutoFilterXml()`（Python は `ws.ooxml.get_auto_filter_xml()` / `set_auto_filter_xml()`）で読み書きします。フィルター条件、並べ替え状態、拡張ペイロードはそのまま保持されます。空の値を渡すと AutoFilter を削除し、空でない値は完全な `<autoFilter>` 要素である必要があります。
-
-WASM・Native Node・Python は、シートとテーブルの型付き AutoFilter も公開します。条件を設定するだけでは行の表示状態は変わりません。評価して結果を確認するか、適用して行を表示・非表示にします。設定・適用・条件の解除・フィルターの削除の違いは [フィルターと入力規則](/ja/workbook/filters-validation) を参照してください。
-
-行・列の挿入 / 削除では、シートとテーブルの AutoFilter 範囲も対象データと一緒に移動します。編集で範囲全体がなくなった場合はフィルターを削除します。範囲内で列を挿入・削除すると、フィルター条件の列位置も移動します。
-
-シートの表示状態は 3 状態です。JavaScript は `SheetVisibility.Visible`、`Hidden`、`VeryHidden` と `ws.setVisibility(visibility)`、Python は `ws.set_visibility(visibility)` を使います。`ws.getVisibility()` / `get_visibility()` が報告し、ビューのレコードに `visibility` キーはありません。列挙にない値は `StatusCode.InvalidArgument` を、表示中の唯一のシートを非表示にする操作は `StatusCode.PreconditionFailed` を投げます。
-
-### ワークシートの印刷設定を作成する {#author-worksheet-print-settings}
-
-`Sheet` ハンドルは、ページ設定、余白、印刷オプション、ヘッダー / フッター、印刷範囲、印刷タイトル、手動の行 / 列改ページを型付きの設定メソッド（`updatePageSetup()`、`updatePageMargins()`、`updatePrintOptions()`、`updateHeaderFooter()`、`setPrintArea()`、`setPrintTitles()`、`setRowBreak()`、`setColumnBreak()`）で設定できます。`setRowBreak(row, { first?, last?, manual? })` は行の前の改ページを設定し、`setRowBreak(row, null)` は削除します。`setColumnBreak` は列について同じように動きます。`update*` メソッドはパッチを受け取ります。省略したキーは値を保ち、ヘッダーとフッターの文字列は `null` か `''` で消去します。ほかのキーには消去の形がなく、`differentOddEven` や `leftIn` のようなフラグや数値に `null` を渡すと `TypeError` です。余白の単位はインチ（`leftIn`、`rightIn`、`topIn`、`bottomIn`、`headerIn`、`footerIn`）、印刷倍率は百分率（`scalePct`）です。`getPrintArea()` は、印刷範囲が未設定のとき `null` を返します。Python は対応する `update_page_setup()`、`update_page_margins()`、`update_print_options()`、`update_header_footer()`、`set_print_area()`、`set_print_titles()`、`set_row_break()`、`set_column_break()` を公開します。モデル化していない項目には `ws.ooxml.setPageSetupXml()` などの生の XML を設定するメソッドも使えますが、不正な断片は拒否します。ヘッダー / フッターのセクション文字列は Excel のデコード済み構文を受け取り、文字どおりのアンパサンドは `&&` と書きます。
-
-各セッターには設定を読み戻すゲッターがあります。`getPageSetup()`、`getPageMargins()`、`getPrintOptions()`、`getHeaderFooter()`、`getPrintTitles()`（未設定なら `null`）で、Python では `get_page_setup()`、`get_page_margins()`、`get_print_options()`、`get_header_footer()`、`get_print_titles()` です。`ws.listRowBreaks()` と `ws.listColumnBreaks()` は改ページを `{ row, first, last, manual }` と `{ col, first, last, manual }` として列挙します（`first` と `last` は改ページが及ぶ範囲です）。`clearBreaks()` はすべてを削除します（Python は `list_row_breaks()`、`list_column_breaks()`、`clear_breaks()`）。型付きセッターが扱うワークシート要素の生の XML には、`ws.ooxml` に対応する読み取りメソッド `getPageMarginsXml()`、`getPrintOptionsXml()`、`getHeaderFooterXml()`、`getSheetPrXml()` があり、要素がなければ `null` を返します。書き込みは `set…Xml()` です（Python は `get_page_margins_xml()` など）。
-
-`ws.ooxml.setRangeXfIndex(range, xfIndex)`（Python は `ws.ooxml.set_range_xf_index(range, xf_index)`）は、セルスタイルの XF インデックスを両端を含む矩形へ 1 回で適用します。空白セルはそれを自身の書式として持つため、空の帳票領域にも罫線を設定できます。書式付きの空白セルは行ごとに列の連続区間として保持するので、矩形が使うメモリは行数に比例します。行全体または列全体は行や列の書式として書き込み、セルは増えません。そのため、そこでの `getCellXfIndex` は `null` を返し、有効なスタイルにはその書式が出ます。`0` を設定すると、空白セルが残るのは行または列の書式を上書きする位置だけです。セル XF 表の範囲を超えるインデックスは `StatusCode.IndexOutOfRange` で、これが最初に検査されます。134,217,728 セルまでの矩形はどれも受け付け、それを超える矩形は、行全体または列全体の選択でなければ `StatusCode.SecurityResourceLimit`（Python は `SecurityError`）で失敗し、何も変更しません。
+テーブルは専用のページで説明しています。[テーブルと AutoFilter](/ja/workbook/tables-autofilter) を参照してください。
 
 ### 属性だけを変更する範囲スタイル
 
@@ -394,11 +337,7 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 
 再マッピングは対象となる行・列のスタイルと既存セルの XF を書き換えますが、値と数式は変更しません。通常の有限範囲では空白セルもすべて自身の書式を持ちます。行・列またはワークシート全体の選択は行や列の書式として書き込み、空白セルが自身の書式を持つのは、行が列より優先される関係で解決結果が変わる位置だけです。`0` に変換された空白セルは、行または列の書式を上書きする位置にだけ残ります。変換先がセル XF 表の範囲外なら `StatusCode.IndexOutOfRange`（最初に検査します）、範囲が 134,217,728 セルを超え、行全体または列全体の選択でもなければ `StatusCode.SecurityResourceLimit` で、どちらも状態を変更せずに失敗します。`snapshotRangeXfs`、`restoreRangeXfs`、`listCellXfIndices` にはセル数の上限がありません。大きな矩形の面積に比例する結果は、範囲を分けて読みます。`snapshotRangeXfs` が書くのはバージョン 2 の取得データで、書式付き空白セルの連続区間を記録します。`restoreRangeXfs` はバージョン 1 も受け付け、取得データとして正しくないバイト列は `StatusCode.InvalidArgument` です。
 
-### 入力規則の既定値
-
-`ws.addValidation()` / `add_validation()` で `allowBlank` を省略すると、Excel のダイアログと同じく JavaScript も Python も `true` を使います。空セルを拒否する場合は `allowBlank: false`（Python は `allow_blank=False`）を指定してください。`showInputMessage` と `showErrorMessage` の既定値も `true` です。`showInCellDropdown`（Python は `show_in_cell_dropdown`）は、セル内のリスト矢印を表示するとき `true` で、ファイルの `showDropDown` 属性とは逆の向きです。
-
-入力候補は `ws.validateValue(row, col, value)` / `validate_value()` で保存せずに検証し、既存セルの違反は `ws.getInvalidCells(cursor, limit)` / `get_invalid_cells()` で調べられます（`getCellsInRange` と同じくページ単位で取得します）。編集を受け入れるかはホストが判断します。値を設定するメソッドは入力規則を強制しません。詳しくは [フィルターと入力規則](/ja/workbook/filters-validation) を参照してください。
+`ws.ooxml.setRangeXfIndex(range, xfIndex)`（Python は `ws.ooxml.set_range_xf_index(range, xf_index)`）は、セルスタイルの XF インデックスを両端を含む矩形へ 1 回で適用します。空白セルはそれを自身の書式として持つため、空の帳票領域にも罫線を設定できます。書式付きの空白セルは行ごとに列の連続区間として保持するので、矩形が使うメモリは行数に比例します。行全体または列全体は行や列の書式として書き込み、セルは増えません。そのため、そこでの `getCellXfIndex` は `null` を返し、有効なスタイルにはその書式が出ます。`0` を設定すると、空白セルが残るのは行または列の書式を上書きする位置だけです。セル XF 表の範囲を超えるインデックスは `StatusCode.IndexOutOfRange` で、これが最初に検査されます。134,217,728 セルまでの矩形はどれも受け付け、それを超える矩形は、行全体または列全体の選択でなければ `StatusCode.SecurityResourceLimit`（Python は `SecurityError`）で失敗し、何も変更しません。
 
 ### 条件付き書式
 
@@ -502,43 +441,6 @@ with Workbook.create_default() as wb:
 
 API で新しく作成したピボットテーブルは、保存前にキャッシュのワークシートソースを設定する必要があります。JavaScript では `PivotCache` ハンドルの `cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Data' })`、Python では `cache.set_worksheet_source(PivotWorksheetSourceInput(range='A1:C10', sheet='Data'))` を使います（`sheet` はシート名のない `range` を修飾し、修飾済みの範囲のシートと食い違うと `StatusCode.InvalidArgument` で失敗します）。`setWorksheetSource(null)`（Python は `set_worksheet_source(None)`）でソースを消去します。`getWorksheetSource()` はキャッシュにソースがなければ `null` を返し、あれば `range`（`SheetRect`。参照がない、または存在しないシートを指す場合は `null`）と `name` を持つソースを返します。シートが空でも宣言した範囲があれば十分です。ワークシートソースのない新規キャッシュをピボットが使っていると、保存は失敗します。どのピボットも使っていないキャッシュは、保存したファイルに含まれません。ファイルから読み込んだキャッシュには対応するソース情報が残りますが、元がワークシート以外や外部ソースの場合もあります。
 
-### ページ分割
-
-`ws.getPagination()` は、印刷範囲、自動改ページと手動改ページ、物理ページ数を求めます。
-
-::: code-group
-
-```js run [JavaScript]
-import createFormulon from '@libraz/formulon'
-
-const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
-ws.setValues('A1', [['Region', 'Sales'], ['East', 10]])
-ws.setPrintArea('A1:B2')
-const result = ws.getPagination()
-console.log(result.pageCount, result.printArea.length, result.rowBreaks, result.columnBreaks) // 1 1 [] []
-```
-
-```python run [Python]
-from formulon import Workbook
-
-with Workbook.create_default() as wb:
-    ws = wb[0]
-    ws["A1:B2"] = [["Region", "Sales"], ["East", 10]]
-    ws.set_print_area("A1:B2")
-    result = ws.get_pagination()
-    print(result.page_count, len(result.print_area), result.row_breaks, result.column_breaks)  # 1 1 [] []
-```
-
-```sh [CLI]
-formulon paginate --sheet 0 input.xlsx
-```
-
-:::
-
-結果の座標は 0 始まりで、印刷範囲は両端を含みます。結果には用紙、余白、印刷可能領域、倍率、ページ順、印刷タイトル、ページごとのレイアウト、手動改ページのフラグも含まれます。単位と配置の挙動は [表示とレイアウト](/ja/workbook/presentation) を参照してください。
-
 ## アドホック数式評価 {#ad-hoc-formula-evaluation}
 
 アドホック評価は、数式をどこにも書き込まずに「このセルでこの数式は何を返すか」を求めます。
@@ -580,6 +482,10 @@ with Workbook.create_default() as wb:
 新しい 1 シートのワークブックに対して評価するのは、モジュール関数の `formulon.evaluateFormula(formula)`（Python は `formulon.evaluate_formula(formula)`）です。自分のシートに対しては評価しません。
 
 `ws.evaluateCfFormula(row, col, anchorRow, anchorCol, formula)`（Python は `evaluate_cf_formula()`）は、条件付き書式の判定式を同じく読み取り専用で評価します。さらにルールの起点から相対参照をずらし、Excel の判定規則（エラー、空白、文字列、数値ゼロは `false`、それ以外の数値は `true`）を適用するので、そのセルで実際のルールを評価した結果と一致します。どちらも `boolean` を返します。
+
+下のパネルで試せます。数式を入力すると値と値の種類を確認でき、ワークブックのタブでは小さなサンプルシートに対して評価できます。`=1/0` のような数式は、例外ではなくエラー値として返ります。
+
+<FormulaEvalDemo />
 
 通常の編集経路とアドホック経路は異なる問いに答えます。前者はあとで読み返せる値を確定させ、後者は使い捨ての「もし」問い合わせです。
 

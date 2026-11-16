@@ -11,6 +11,7 @@ Each demo runs the real engine in your browser; nothing is sent to a server. Eac
 
 - [Evaluate a formula](/start/evaluate): type a formula and see the engine's result, its value kind, and how errors such as `#DIV/0!` come back as values.
 - [Recalculate a workbook](/start/recalculate): load an `.xlsx` or generate a sample, recalculate it, and download the saved bytes. The same demo appears in [Browser workbook upload](/scenarios/browser-upload).
+- [Ad-hoc formula evaluation](/workbook/operations#ad-hoc-formula-evaluation): evaluate a formula standalone or against a seeded sheet without writing it to a cell.
 - [Dependency tracing](/workbook/recalculation): select a cell in a formula chain and see its precedents and dependents, with a depth control.
 - [Iterative calculation](/workbook/recalculation): solve a circular reference and watch the residual curve change as you adjust the tolerance.
 - [Read or save](/workbook/lifecycle): load a workbook or generate a sample, recalculate it, and download the saved bytes.

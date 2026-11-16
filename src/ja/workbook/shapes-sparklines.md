@@ -71,4 +71,4 @@ Python では `list_slicers()`、`add_slicer(table, column, SlicerInput(...))`�
 
 - [コメントと画像](/ja/workbook/comments-images) ─ スレッドコメント、人物、画像のバイト列、描画アンカー
 - [グラフ](/ja/workbook/charts) ─ グラフの読み取り、作成、編集と、系列のセル値への解決
-- [テーブルと AutoFilter](/ja/workbook/operations#tables-and-autofilter) ─ スライサーが絞り込むテーブル
+- [テーブルと AutoFilter](/ja/workbook/tables-autofilter) ─ スライサーが絞り込むテーブル

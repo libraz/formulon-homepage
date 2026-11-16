@@ -92,3 +92,9 @@ with Workbook.create_default() as wb:
 :::
 
 XLSB から読み込んだシートの AutoFilter も、XLSX と同じく型付き API で扱えます。XLSB 保存ではシートのフィルターと並べ替えの状態を書き出します。リッチデータ形式の日付グループ条件と、Excel が最後にフィルターを適用したときに計算した境界を持たないトップテンまたは動的な条件は、XLSB 保存で省略して報告します（[ファイル形式](/ja/workbook/file-formats#xlsb)）。上位 N 件や平均の条件は全データ行を使います。入力規則は保持されますが、どのバインディングも変更時に規則を強制しません。
+
+### 入力規則の既定値 {#data-validation-defaults}
+
+`ws.addValidation()` / `add_validation()` で `allowBlank` を省略すると、Excel のダイアログと同じく JavaScript も Python も `true` を使います。空セルを拒否する場合は `allowBlank: false`（Python は `allow_blank=False`）を指定してください。`showInputMessage` と `showErrorMessage` の既定値も `true` です。`showInCellDropdown`（Python は `show_in_cell_dropdown`）は、セル内のリスト矢印を表示するとき `true` で、ファイルの `showDropDown` 属性とは逆の向きです。
+
+入力候補は `ws.validateValue(row, col, value)` / `validate_value()` で保存せずに検証し、既存セルの違反は `ws.getInvalidCells(cursor, limit)` / `get_invalid_cells()` で調べられます（`getCellsInRange` と同じくページ単位で取得します）。編集を受け入れるかはホストが判断します。値を設定するメソッドは入力規則を強制しません。詳しくは [フィルターと入力規則](/ja/workbook/filters-validation) を参照してください。

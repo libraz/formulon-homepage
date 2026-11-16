@@ -71,4 +71,4 @@ Table slicers loaded from an `.xlsx` source are not written to `.xlsb` and are c
 
 - [Comments and images](/workbook/comments-images) — threaded comments, persons, image bytes, and drawing anchors.
 - [Charts](/workbook/charts) — read, create, and edit charts, and resolve their series against cell values.
-- [Tables and AutoFilter](/workbook/operations#tables-and-autofilter) — the tables a slicer filters.
+- [Tables and AutoFilter](/workbook/tables-autofilter) — the tables a slicer filters.

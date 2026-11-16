@@ -26,6 +26,7 @@ If the distinction between a formula and its cached value is new, start with [Ba
 - [Dynamic arrays](/workbook/dynamic-arrays) — spill behavior and shape-sensitive recalculation.
 - [Workbook operations](/workbook/operations) — sheets, cells, styles, metadata, structures.
 - [Presentation and geometry](/workbook/presentation) — display text, themes, effective styles, dimensions, and pagination.
+- [Tables and AutoFilter](/workbook/tables-autofilter) — authoring tables, their columns and styles, and AutoFilter ranges.
 - [Filters and validation](/workbook/filters-validation) — visible rows and proposed-value checks.
 - [Conditional formats](/workbook/conditional-formats) — rules, differential formats, and evaluation for rendering.
 - [Comments and images](/workbook/comments-images) — threaded discussions and anchored pictures.

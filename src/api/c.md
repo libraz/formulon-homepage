@@ -395,6 +395,7 @@ Types that several sections use: values, cell addresses and rectangles, and shee
 
 - [Workbook operations](/workbook/operations) — coordinate model, edits, layout, and metadata.
 - [Presentation and geometry](/workbook/presentation) — display text, themes, styles, dimensions, and pagination.
+- [Tables and AutoFilter](/workbook/tables-autofilter) — table handles, columns, styles, and AutoFilter ranges.
 - [Filters and validation](/workbook/filters-validation) — AutoFilter state and proposed-value checks.
 - [Comments and images](/workbook/comments-images) — threaded comments, persons, drawing objects, and pictures.
 - [Shapes, slicers and sparklines](/workbook/shapes-sparklines) — shapes, text boxes, connectors, table slicers, and sparkline groups.

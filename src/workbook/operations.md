@@ -58,6 +58,8 @@ A sheet added to a workbook created from an Excel profile takes the first sheet'
 
 `wb.copySheet(source, { insertBefore, newName })` duplicates a sheet and returns the new `Sheet`. `insertBefore` is a sheet, a name or a position (a `SheetRef`) and the copy goes before it; left out, `null` or the sheet count it appends the copy after the last sheet. Python is `copy_sheet('Data', insert_before=None, new_name='Data copy')`. `addSheet(name?, { insertBefore? })` places a new sheet the same way, and `Sheet.move(insertBefore)` moves one: `insertBefore` is read in the list as it is before the move, `null` appends, and a move before itself or before the next sheet changes nothing. `ws.getTabColor()` returns the tab colour as a `Color`, or `null` when there is none, and `ws.setTabColor(color)` takes a `'#RRGGBB'` string or a `Color` (`null` removes it); Python spells them `get_tab_color()` and `set_tab_color()`. `wb` is iterable over its sheets (`for (const ws of wb)`, `for ws in wb`).
 
+Sheet visibility is a three-state value. JavaScript uses `SheetVisibility.Visible`, `Hidden`, and `VeryHidden` with `ws.setVisibility(visibility)`; Python uses `ws.set_visibility(visibility)`. `ws.getVisibility()` / `get_visibility()` reports it, and the view record has no `visibility` key. A value outside the enum, throws `StatusCode.InvalidArgument`; hiding the only visible sheet throws `StatusCode.PreconditionFailed`.
+
 ## Cells
 
 Set values on the `Sheet` handle and read them back. Each example owns its workbook for the duration of the block.
@@ -324,68 +326,9 @@ with Workbook.create_default() as wb:
 
 A sheet's `<protectedRange>` entries are listed with `ws.listProtectedRanges()` and managed with `ws.addProtectedRange(input)`, `ws.updateProtectedRange(protectedRange, patch)`, and `ws.removeProtectedRange(protectedRange)`, where `protectedRange` is the entry's index or its name. Each entry has a `name` (non-empty and unique on the sheet), a `ranges` list of one or more `CellRect` rectangles or A1 ranges (or one A1 string), and the password hash, algorithm, salt, spin count, and security descriptor fields. The ranges move with row and column edits. An update changes only the keys the patch names; leaving `ranges` out keeps the stored ranges, including any the engine could not parse, and an empty `ranges` fails with `StatusCode.InvalidArgument`. On add, `name` and `ranges` are required and every other key is absent when omitted (`ProtectedRangeInput`). A `name` outside 1 to 255 UTF-16 units or more than 8,191 rectangles fails with `StatusCode.InvalidArgument`, the limits Excel keeps; a loaded range beyond them reads back as stored. `<securityDescriptor>` child elements of a protected range in an `.xlsx` are read as its security descriptor and written back as the attribute, as Excel does. A `ProtectedRange` read back from `listProtectedRanges()` can be passed as the input or the patch, and `null` clears any of the five password fields, `legacyPasswordHash` included. Python uses `list_protected_ranges()`, `add_protected_range()`, `update_protected_range()` (keyword-only, defaulting to `UNCHANGED`), and `remove_protected_range()`.
 
-### Tables and AutoFilter
+### Tables and AutoFilter {#tables-and-autofilter}
 
-WASM, Native Node, and Python can author worksheet tables on a sheet. `ws.addTable(input)` (Python `add_table()`) returns a `Table` handle, `ws.table(ref)` looks one up, `ws.listTables()` lists them, and `ws.removeTable(ref)` removes one. `ref` is the table's index on that sheet, the position `ws.listTables()` reports, its `name` (`ws.removeTable('Sales')`), or a `Table`; an unknown name throws `StatusCode.NotFound`. `wb.table(name)` finds a table by name on any sheet, because a table name is unique in the workbook. A new table takes the workbook's `tableStyleName` default (`wb.updateTableStyleDefaults({ tableStyleName: 'TableStyleLight9' })`) when `styleName` is omitted, and `TableStyleMedium2` with row stripes when none is set; a new pivot takes `pivotStyleName` from the same defaults. The handle follows its table when tables are added or removed, rows or columns are edited, or the table is renamed, and once the table is removed every member but `workbook` throws `StatusCode.NotFound`. When given, the table's `columns` list has exactly one name per column in `range`; with a header row, each header cell that holds text must already carry its name, an empty one receives it, and without `columns` the names come from the header cells. A `range` of only the header row gets one blank data row below it, moving occupied cells in the table's columns down, and throws `StatusCode.PreconditionFailed` on the last row of the grid. Partial updates preserve omitted metadata, and an existing table AutoFilter is retargeted by changing only the table's `range`.
-
-Creating or renaming a table throws `StatusCode.InvalidArgument` for a `displayName` Excel would not accept: a cell address such as `T1`, a name starting with an R1C1 reference in the profile's letters, such as `R2D2` (`Z1S1x` under a German profile), `TRUE` or `FALSE`, a leading digit, a space, or a name another table or a defined name already uses. Names compare by Unicode simple case folding, so `Sales` and `SALES` collide. Creating one also refuses a range that overlaps another table, a PivotTable, a data table or a multi-cell array formula, or that cuts through merged cells. Merged cells wholly inside the range are unmerged, as in Excel. Changing a table's `range` refuses the same overlaps and any merged cell in the new range, keeps the first row where it is, and keeps at least one data row under a header row.
-
-`table.name` is the name formulas and `wb.table()` use, and `table.rename('Rev')` changes it. `table.getProperties()` returns a `TableProperties` record with the `headerRow` and `totalsRow` flags (booleans) and each column's `totalsRowFunction`, `totalsRowLabel`, `totalsRowFormula`, and `calculatedFormula`; Python's `table.get_properties()` yields the same fields. `table.getStyleOptions()` returns the table's `<tableStyleInfo>` (`styleName`, `showFirstColumn`, `showLastColumn`, `showRowStripes`, `showColumnStripes`) and `table.updateStyleOptions(patch)` changes only the keys it names; `styleName: null` removes the style. `table.renameColumn(column, name)` (Python `rename_column`) renames one column by its 0-based position, as typing over its header cell does, and returns the final name: an empty name takes the profile's `Column<N>`, a duplicate gains the lowest unused number from 2, and structured references to the column follow. `table.update(patch)` changes only the keys the patch names: the `headerRow` / `totalsRow` flags, `columns`, and `range`, which resizes the table and takes an A1 string or a `SheetRect` on the table's own sheet. `table.update({ headerRow: false })` deletes the header cells, formatting included, shrinks the range by its top row and drops the table's AutoFilter, keeping the column names; while it is off, `[#Headers]` references read `#REF!`, and a table without data rows refuses it with `StatusCode.PreconditionFailed`. `update({ headerRow: true })` writes the names into the row above when it is empty within the table's columns, growing the table upward, and otherwise moves the table's columns down one row from the first data row and writes them into the freed row. `table.update({ totalsRow: true })` (Python `update(totals_row=True)`) adds the totals row below the table: the range grows by one row, the data rows stay, and each column's totals cell is written in the new row. A table that has never shown its totals row, or lost it to a row delete, gets Excel's defaults: a label in the first column in the profile's language, and in the last column `Sum` when every data cell is a number that is not a date, otherwise `Count` (a one-column table gets only the function). Otherwise each column's saved settings are restored. The cells below the table's columns move down one row, as `insertCells` with `CellShift.Down` does. When a merge, another table, a pivot, a multi-cell array formula or a data table straddles the table's columns below it, nothing moves and the row directly below is used if it is free; otherwise, or when the table ends on the last row of the grid, the call throws `StatusCode.PreconditionFailed` and changes nothing. `update({ totalsRow: false })` removes the totals row and shrinks the range by one row. A toggle that changes nothing is a no-op. A patch applies its toggles first, the header row and then the totals row, and checks `range` and `columns` against the toggled shape; a `range` whose first row is not that shape's first row throws `StatusCode.InvalidArgument`, and any refusal leaves the whole patch unapplied. In Python these are keyword arguments defaulting to `UNCHANGED`. `table.update({ columns })` (Python: `update(columns=[TableColumnPatch(...)])`) patches column `i` with element `i`, through the keys `totalsRowFunction`, `totalsRowLabel`, `totalsRowFormula`, and `calculatedFormula`; an omitted key keeps the setting, `null` clears it, `{}` leaves a column alone, and an array longer than the table throws `StatusCode.IndexOutOfRange`. `TableTotalsRowFunction.Custom` requires a non-empty `totalsRowFormula`, an empty string is `StatusCode.InvalidArgument`, and the `TableColumn` a read returns passes as an element (its `name` is ignored). `totalsRowFunction` is a `TableTotalsRowFunction` (`None` (0), `Sum`, `Min`, `Max`, `Average`, `Count`, `CountNumbers`, `StdDev`, `Var`, `Custom` (9)). While the totals row is shown, the column's totals cell follows: `SUBTOTAL(109,Table[Column])` and the other 1xx codes for a built-in function, the formula for a custom one, else the label as text. Writing to the totals cell updates the column in turn: text or a number becomes the label, the engine's own `SUBTOTAL` 1xx formula becomes that function, any other formula is `Custom`, and clearing the cell sets `None`. [Insert rows and columns into a table](/tasks/tables#insert-rows-and-columns) covers calculated columns. `addTable({ totalsRow: true })` takes a `range` that already includes the totals row. `ws.deleteRows` and `ws.deleteCells` follow Excel's table rules: a span holding the header row but not the whole table throws `StatusCode.PreconditionFailed`, a span over every data row keeps the first data row emptied, and a span over the totals row turns it off and clears every column's totals settings ([Delete rows from a table](/tasks/tables#delete-rows-from-a-table)).
-
-Passing `name` to `table.update()` (Python: `table.update(name=...)`; C: `fm_sheet_rename_table`) renames the table and rewrites structured references to the old name in cell formulas, defined names, conditional formats, data validations, calculated-column and totals-row formulas, and chart series. A pivot cache sourced from the table follows. A bare table name used as a reference is not rewritten, and the update is all-or-nothing.
-
-`table.insertRows(first?, last?)` and `table.insertColumns(first?, last?)` (Python `insert_rows`, `insert_columns`) insert rows or columns inside a table, as Excel's table row and column insert do. The positions count data rows and table columns, not sheet rows and columns, and with no argument one row is appended above the totals row, or one column after the last. Only the cells of the table's own columns (or rows) move, so data beside the table stays put, while formulas and structured references follow. New rows take the formula of a calculated column; new columns are named from their left neighbour or the profile's `Column<N>`. A `first` that is negative or past the count throws `StatusCode.IndexOutOfRange`, a `last` below `first` or outside the grid throws `StatusCode.InvalidArgument`, and a `last` without `first` is a `TypeError`. See [Insert rows and columns into a table](/tasks/tables#insert-rows-and-columns) for the totals-row case and the failures.
-
-::: code-group
-
-```js run [JavaScript]
-import createFormulon from '@libraz/formulon'
-
-const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
-ws.setValues('A1', [['Region', 'Sales'], ['East', 120], ['West', 90]])
-const table = ws.addTable({ range: 'A1:B3', name: 'Sales' })
-ws.setFormula('D1', '=B3')
-table.insertRows(1) // one data row before "West"
-table.insertColumns() // one column after "Sales"
-console.log(ws.getFormula('E1'), JSON.stringify(ws.getValues('A1:C1'))) // =B4 [["Region","Sales","Column1"]]
-```
-
-```python run [Python]
-from formulon import TableInput, Workbook
-
-with Workbook.create_default() as wb:
-    ws = wb[0]
-    ws["A1:B3"] = [["Region", "Sales"], ["East", 120], ["West", 90]]
-    table = ws.add_table(TableInput(range="A1:B3", name="Sales"))
-    ws.set_formula("D1", "=B3")
-    table.insert_rows(1)  # one data row before "West"
-    table.insert_columns()  # one column after "Sales"
-    print(ws.get_formula("E1"), ws["A1:C1"])  # =B4 [['Region', 'Sales', 'Column1']]
-```
-
-:::
-
-Custom table and PivotTable styles are listed with `wb.listTableStyles()`, read by name with `getTableStyle(name)`, added or replaced by name with `setTableStyle(style)`, and removed with `removeTableStyle(name)`. Python uses `list_table_styles()`, `get_table_style()`, `set_table_style()`, and `remove_table_style()`. A style is a name, `table` and `pivot` flags saying which objects may use it (both `true` when omitted), and one `elements` entry per formatted region, `{ type, size?, dxfIndex? }`, where `type` is a `TableStyleElementType` (`WholeTable`, `HeaderRow`, `FirstRowStripe`, and so on), `size` is the stripe band size (1 when omitted), and `dxfIndex` points at a differential format (`null` or omitted lists the region without formatting). `setTableStyle` takes a `TableStyleInput`, and the `TableStyle` that `getTableStyle` returns passes back as is. The name must not be a built-in table, PivotTable or slicer style name, and each element type may appear once; an element `dxfIndex` past the workbook's differential formats fails with `StatusCode.IndexOutOfRange`. A loaded file's custom style whose name is a built-in one is dropped, as the desktop application drops it, and the tables and PivotTables naming it keep the name. Removing a style moves every table that used it to the default table style and every PivotTable to the default PivotTable style, whatever the style's flags say, and a default that named it reverts to `TableStyleMedium2` / `PivotStyleLight16`. `getTableStyleDefaults()` / `updateTableStyleDefaults({ tableStyleName, pivotStyleName })` read and write the workbook's default table and PivotTable style names; `null` unsets one, and an empty string fails with `StatusCode.InvalidArgument`.
-
-Style names are checked where a table or PivotTable takes one. `addTable`, `table.updateStyleOptions`, `pivot.updateStyleOptions` and `updateTableStyleDefaults` refuse a custom style whose `table` / `pivot` flag excludes that kind, and a built-in slicer style, with `StatusCode.InvalidArgument`. `addTable` without a style name and `addPivot` fail with `StatusCode.PreconditionFailed` when the workbook default excludes their kind. `setTableStyle` that replaces a style so that its flags exclude a kind one of its users still has fails with `StatusCode.PreconditionFailed` and changes nothing.
-
-Worksheet-level AutoFilter XML is available as an opaque, complete `<autoFilter>` fragment. `ws.ooxml.getAutoFilterXml()` / `ws.ooxml.setAutoFilterXml()` (Python `ws.ooxml.get_auto_filter_xml()` / `set_auto_filter_xml()`) read and write it. Filter criteria, sort state, and extension payloads are preserved verbatim. An empty fragment clears the AutoFilter; a non-empty replacement must be a complete `<autoFilter>` element.
-
-WASM, Native Node, and Python also expose typed sheet and table AutoFilters. Setting criteria does not change row visibility; evaluate them to inspect the result or apply them to hide and unhide rows. See [Filters and validation](/workbook/filters-validation) for the distinction between setting, applying, clearing, and removing filters.
-
-Row and column insert/delete operations move sheet and table AutoFilter ranges with their cells and remove a filter if an edit consumes its entire range. Filter-column offsets shift when columns are inserted or deleted inside the filtered range.
-
-Sheet visibility is a three-state value. JavaScript uses `SheetVisibility.Visible`, `Hidden`, and `VeryHidden` with `ws.setVisibility(visibility)`; Python uses `ws.set_visibility(visibility)`. `ws.getVisibility()` / `get_visibility()` reports it, and the view record has no `visibility` key. A value outside the enum, throws `StatusCode.InvalidArgument`; hiding the only visible sheet throws `StatusCode.PreconditionFailed`.
-
-### Author worksheet print settings
-
-The `Sheet` handle has typed setters for page setup, margins, print options, header/footer, print area, print titles, and manual row/column breaks (`updatePageSetup()`, `updatePageMargins()`, `updatePrintOptions()`, `updateHeaderFooter()`, `setPrintArea()`, `setPrintTitles()`, `setRowBreak()`, and `setColumnBreak()`). `setRowBreak(row, { first?, last?, manual? })` sets the break before a row and `setRowBreak(row, null)` removes it; `setColumnBreak` works the same way for columns. The `update*` methods take a patch: an omitted key keeps its value, and a header or footer text field is cleared by `null` or `''`. No other key has a cleared form: `null` for a flag or a number, such as `differentOddEven` or `leftIn`, throws `TypeError`. Margins are in inches (`leftIn`, `rightIn`, `topIn`, `bottomIn`, `headerIn`, `footerIn`) and the print scale is a percentage (`scalePct`). `getPrintArea()` returns `null` when no print area is set. Python exposes the corresponding `update_page_setup()`, `update_page_margins()`, `update_print_options()`, `update_header_footer()`, `set_print_area()`, `set_print_titles()`, `set_row_break()`, and `set_column_break()` methods. Raw XML setters such as `ws.ooxml.setPageSetupXml()` remain available for unmodeled fields, and malformed fragments are rejected. Header/footer section strings use Excel's decoded syntax; write a literal ampersand as `&&`.
-
-Each setter has a getter that reads the settings back: `getPageSetup()`, `getPageMargins()`, `getPrintOptions()`, `getHeaderFooter()` and `getPrintTitles()` (`null` when none is set), and in Python `get_page_setup()`, `get_page_margins()`, `get_print_options()`, `get_header_footer()` and `get_print_titles()`. `ws.listRowBreaks()` and `ws.listColumnBreaks()` list the breaks as `{ row, first, last, manual }` and `{ col, first, last, manual }`, where `first` and `last` are the span the break covers; `clearBreaks()` removes them all (Python `list_row_breaks()`, `list_column_breaks()`, `clear_breaks()`). The raw XML of the worksheet elements the typed setters cover has matching readers on `ws.ooxml`: `getPageMarginsXml()`, `getPrintOptionsXml()`, `getHeaderFooterXml()` and `getSheetPrXml()`, each `null` when the element is absent, with `set…Xml()` writers (Python `get_page_margins_xml()` and so on).
-
-`ws.ooxml.setRangeXfIndex(range, xfIndex)` (Python `ws.ooxml.set_range_xf_index(range, xf_index)`) applies a cell-style XF index across an inclusive rectangle in one call. Blank cells take it as their own format, which is useful for ruling an empty report area; they are stored as runs of columns in each row, so a rectangle costs memory in proportion to its rows. Whole rows or whole columns are written as row or column formats and add no cells, so `getCellXfIndex` reads `null` there while the effective style shows the format. Setting `0` leaves a blank only where it overrides a row or column format. An index past the cell-XF table throws `StatusCode.IndexOutOfRange`, checked first. Any rectangle up to 134,217,728 cells is accepted; a larger one that is not a whole row or column selection throws `StatusCode.SecurityResourceLimit` (Python `SecurityError`) and changes nothing.
+Tables are covered on their own page: see [Tables and AutoFilter](/workbook/tables-autofilter).
 
 ### Attribute-only range styles
 
@@ -393,11 +336,7 @@ Each setter has a getter that reads the settings back: `getPageSetup()`, `getPag
 
 The remap rewrites covered row and column styles and existing cell XFs while leaving values and formulas untouched. In a plain finite range every blank cell gets its own format; a row, column, or whole-sheet selection is written as row or column formats and gives a blank its own format only where row-over-column precedence would otherwise resolve differently. A blank remapped to `0` keeps a record only where that overrides a row or column format. The operation fails without mutation with `StatusCode.IndexOutOfRange` when a target is past the cell-XF table (checked first), and with `StatusCode.SecurityResourceLimit` when the range covers more than 134,217,728 cells and is not a whole row or column selection. `snapshotRangeXfs`, `restoreRangeXfs` and `listCellXfIndices` have no cell ceiling; a result sized by the area of a large rectangle is read range by range. `snapshotRangeXfs` writes version 2 of its capture, which records runs of formatted blanks, and `restoreRangeXfs` also accepts version 1; bytes that are not a valid capture throw `StatusCode.InvalidArgument`.
 
-### Data-validation defaults
-
-When `ws.addValidation()` / `add_validation()` omits `allowBlank`, it defaults to `true` in JavaScript and Python alike, as Excel's dialog does; set `allowBlank: false` (or `allow_blank=False`) to reject empty cells. `showInputMessage` and `showErrorMessage` default to `true` too. `showInCellDropdown` (Python: `show_in_cell_dropdown`) is `true` when the in-cell list arrow is shown, the opposite of the file's `showDropDown` attribute.
-
-Use `ws.validateValue(row, col, value)` / `validate_value()` to check a proposed value without storing it, and `ws.getInvalidCells(cursor, limit)` / `get_invalid_cells()` to inspect existing violations, paged as `getCellsInRange` is. The host decides whether to accept an edit; value setters do not enforce validation. See [Filters and validation](/workbook/filters-validation).
+`ws.ooxml.setRangeXfIndex(range, xfIndex)` (Python `ws.ooxml.set_range_xf_index(range, xf_index)`) applies a cell-style XF index across an inclusive rectangle in one call. Blank cells take it as their own format, which is useful for ruling an empty report area; they are stored as runs of columns in each row, so a rectangle costs memory in proportion to its rows. Whole rows or whole columns are written as row or column formats and add no cells, so `getCellXfIndex` reads `null` there while the effective style shows the format. Setting `0` leaves a blank only where it overrides a row or column format. An index past the cell-XF table throws `StatusCode.IndexOutOfRange`, checked first. Any rectangle up to 134,217,728 cells is accepted; a larger one that is not a whole row or column selection throws `StatusCode.SecurityResourceLimit` (Python `SecurityError`) and changes nothing.
 
 ### Conditional formats
 
@@ -501,43 +440,6 @@ with Workbook.create_default() as wb:
 
 Newly authored PivotTables must set a worksheet source on their cache before saving. Use `cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Data' })` on the `PivotCache` handle in JavaScript, or `cache.set_worksheet_source(PivotWorksheetSourceInput(range='A1:C10', sheet='Data'))` in Python (`sheet` qualifies an unqualified `range`; a qualified range whose sheet disagrees fails with `StatusCode.InvalidArgument`); `setWorksheetSource(null)` (Python `set_worksheet_source(None)`) clears it. `getWorksheetSource()` returns `null` when the cache has none, and otherwise the source with `range` as a `SheetRect` (`null` when the source has no reference or names a missing sheet) and the `name`. A declared range is enough even when the sheet has no data. Saving fails while a pivot uses a newly created cache that has no worksheet source; a cache no pivot uses is left out of the saved file. A loaded cache retains its supported source metadata, which may describe a non-worksheet or external source; the requirement here applies to newly authored worksheet caches.
 
-### Pagination
-
-`ws.getPagination()` resolves the print area, automatic and manual page breaks, and the physical page count:
-
-::: code-group
-
-```js run [JavaScript]
-import createFormulon from '@libraz/formulon'
-
-const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
-ws.setValues('A1', [['Region', 'Sales'], ['East', 10]])
-ws.setPrintArea('A1:B2')
-const result = ws.getPagination()
-console.log(result.pageCount, result.printArea.length, result.rowBreaks, result.columnBreaks) // 1 1 [] []
-```
-
-```python run [Python]
-from formulon import Workbook
-
-with Workbook.create_default() as wb:
-    ws = wb[0]
-    ws["A1:B2"] = [["Region", "Sales"], ["East", 10]]
-    ws.set_print_area("A1:B2")
-    result = ws.get_pagination()
-    print(result.page_count, len(result.print_area), result.row_breaks, result.column_breaks)  # 1 1 [] []
-```
-
-```sh [CLI]
-formulon paginate --sheet 0 input.xlsx
-```
-
-:::
-
-Coordinates in the result are zero-based, and print-area bounds are inclusive. The result also reports paper, margins, printable area, scale, page order, print titles, per-page layouts, and manual-break flags. See [Presentation and geometry](/workbook/presentation) for units and layout behavior.
-
 ## Ad-hoc formula evaluation {#ad-hoc-formula-evaluation}
 
 Ad-hoc evaluation answers "what would this formula return at this cell?" without writing it anywhere:
@@ -579,6 +481,10 @@ The call does not mutate the workbook or join the dependency graph, so nothing i
 The module-level `formulon.evaluateFormula(formula)` (Python `formulon.evaluate_formula(formula)`) evaluates against a fresh one-sheet workbook instead of a sheet of yours.
 
 `ws.evaluateCfFormula(row, col, anchorRow, anchorCol, formula)` (Python `evaluate_cf_formula()`) evaluates a conditional-format predicate under the same read-only rule. It also shifts relative references from the rule's anchor and applies Excel's predicate coercion (error, blank, text, and numeric zero are `false`; any other number is `true`), so the result matches what a real rule would evaluate to at that cell. Both return a `boolean`.
+
+Try it in the panel below: type a formula to see its value and kind, or switch to the workbook tab to evaluate against a small seeded sheet. A formula such as `=1/0` comes back as an error value, not an exception.
+
+<FormulaEvalDemo />
 
 The normal edit path and the ad-hoc path answer different questions. The first commits a value you can read again later; the second is a disposable "what if" query:
 

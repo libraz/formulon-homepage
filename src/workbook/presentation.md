@@ -69,9 +69,15 @@ Font records carry `outline`, `shadow`, `condense`, and `extend` toggles that ar
 
 `ws.ooxml.getEffectiveStyle(row, col)` resolves the cell, row, column, or default style and reports `EffectiveStyleSource`, font/fill/border indices, resolved colours, protection flags, and the number-format code. Conditional formatting is not included in this result; evaluate it separately with the conditional-format API.
 
+## Author worksheet print settings
+
+The `Sheet` handle has typed setters for page setup, margins, print options, header/footer, print area, print titles, and manual row/column breaks (`updatePageSetup()`, `updatePageMargins()`, `updatePrintOptions()`, `updateHeaderFooter()`, `setPrintArea()`, `setPrintTitles()`, `setRowBreak()`, and `setColumnBreak()`). `setRowBreak(row, { first?, last?, manual? })` sets the break before a row and `setRowBreak(row, null)` removes it; `setColumnBreak` works the same way for columns. The `update*` methods take a patch: an omitted key keeps its value, and a header or footer text field is cleared by `null` or `''`. No other key has a cleared form: `null` for a flag or a number, such as `differentOddEven` or `leftIn`, throws `TypeError`. Margins are in inches (`leftIn`, `rightIn`, `topIn`, `bottomIn`, `headerIn`, `footerIn`) and the print scale is a percentage (`scalePct`). `getPrintArea()` returns `null` when no print area is set. Python exposes the corresponding `update_page_setup()`, `update_page_margins()`, `update_print_options()`, `update_header_footer()`, `set_print_area()`, `set_print_titles()`, `set_row_break()`, and `set_column_break()` methods. Raw XML setters such as `ws.ooxml.setPageSetupXml()` remain available for unmodeled fields, and malformed fragments are rejected. Header/footer section strings use Excel's decoded syntax; write a literal ampersand as `&&`.
+
+Each setter has a getter that reads the settings back: `getPageSetup()`, `getPageMargins()`, `getPrintOptions()`, `getHeaderFooter()` and `getPrintTitles()` (`null` when none is set), and in Python `get_page_setup()`, `get_page_margins()`, `get_print_options()`, `get_header_footer()` and `get_print_titles()`. `ws.listRowBreaks()` and `ws.listColumnBreaks()` list the breaks as `{ row, first, last, manual }` and `{ col, first, last, manual }`, where `first` and `last` are the span the break covers; `clearBreaks()` removes them all (Python `list_row_breaks()`, `list_column_breaks()`, `clear_breaks()`). The raw XML of the worksheet elements the typed setters cover has matching readers on `ws.ooxml`: `getPageMarginsXml()`, `getPrintOptionsXml()`, `getHeaderFooterXml()` and `getSheetPrXml()`, each `null` when the element is absent, with `set…Xml()` writers (Python `get_page_margins_xml()` and so on).
+
 ## Pagination
 
-`ws.getPagination()` returns the declared print areas, physical page count, paper, margins (in inches, `leftIn` and so on), printable rectangle, scale (`scalePct`, a percentage), page order, print titles, each page layout, and whether each break is manual. If no print area is declared, `printArea` stays empty while pagination falls back to the used range. Configure the inputs with `ws.updatePageSetup`, `updatePageMargins`, `setPrintArea`, `setPrintTitles` (each axis of `{ rows, columns }` is a span such as `{ first: 0, last: 1 }`, a span string such as `'1:2'` or `'A:B'`, or `null` for no repeat; Python `PrintTitlesInput`), and `setRowBreak` and `setColumnBreak` (a `null` argument removes a break, and `clearBreaks` removes them all); `getPageSetup`, `getPageMargins`, `getPrintOptions`, `getHeaderFooter`, `getPrintTitles`, `listRowBreaks` and `listColumnBreaks` read the settings back, as [Operations](/workbook/operations#author-worksheet-print-settings) describes; `ws.getPrintArea()` returns `null` when none is declared.
+`ws.getPagination()` returns the declared print areas, physical page count, paper, margins (in inches, `leftIn` and so on), printable rectangle, scale (`scalePct`, a percentage), page order, print titles, each page layout, and whether each break is manual. If no print area is declared, `printArea` stays empty while pagination falls back to the used range. Configure the inputs with `ws.updatePageSetup`, `updatePageMargins`, `setPrintArea`, `setPrintTitles` (each axis of `{ rows, columns }` is a span such as `{ first: 0, last: 1 }`, a span string such as `'1:2'` or `'A:B'`, or `null` for no repeat; Python `PrintTitlesInput`), and `setRowBreak` and `setColumnBreak` (a `null` argument removes a break, and `clearBreaks` removes them all); `getPageSetup`, `getPageMargins`, `getPrintOptions`, `getHeaderFooter`, `getPrintTitles`, `listRowBreaks` and `listColumnBreaks` read the settings back, as [Author worksheet print settings](#author-worksheet-print-settings) describes; `ws.getPrintArea()` returns `null` when none is declared.
 
 The C layer exposes the same model through `fm_sheet_paginate` and the `fm_pagination_*` readers. Geometry, view, theme, and style calls are `fm_sheet_*`, `fm_workbook_get_theme_*`, `fm_workbook_reset_theme`, `fm_workbook_resolve_color`, and `fm_sheet_get_effective_style` in `src/c_api/formulon_c.h`.
 
@@ -107,3 +113,40 @@ with Workbook.create_default() as wb:
 :::
 
 The Python `Workbook` context manager closes the handle and raises `FormulonError` for host-side failures. JavaScript releases the handle with `dispose()` or a `using` declaration, and every failed call throws `FormulonError`. Image or chart rendering remains the caller's responsibility.
+
+### Pagination {#pagination-result}
+
+`ws.getPagination()` resolves the print area, automatic and manual page breaks, and the physical page count:
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValues('A1', [['Region', 'Sales'], ['East', 10]])
+ws.setPrintArea('A1:B2')
+const result = ws.getPagination()
+console.log(result.pageCount, result.printArea.length, result.rowBreaks, result.columnBreaks) // 1 1 [] []
+```
+
+```python run [Python]
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B2"] = [["Region", "Sales"], ["East", 10]]
+    ws.set_print_area("A1:B2")
+    result = ws.get_pagination()
+    print(result.page_count, len(result.print_area), result.row_breaks, result.column_breaks)  # 1 1 [] []
+```
+
+```sh [CLI]
+formulon paginate --sheet 0 input.xlsx
+```
+
+:::
+
+Coordinates in the result are zero-based, and print-area bounds are inclusive. The result also reports paper, margins, printable area, scale, page order, print titles, per-page layouts, and manual-break flags. See [Presentation and geometry](/workbook/presentation) for units and layout behavior.

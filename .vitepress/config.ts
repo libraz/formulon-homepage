@@ -274,6 +274,7 @@ const workbookSidebar = [
     text: 'Workbook features',
     items: [
       { text: 'Presentation and geometry', link: '/workbook/presentation' },
+      { text: 'Tables and AutoFilter', link: '/workbook/tables-autofilter' },
       { text: 'Filters and validation', link: '/workbook/filters-validation' },
       { text: 'Conditional formats', link: '/workbook/conditional-formats' },
       { text: 'Comments and images', link: '/workbook/comments-images' },
@@ -532,6 +533,7 @@ const jaWorkbookSidebar = [
     text: 'ワークブックの機能',
     items: [
       { text: '表示とレイアウト', link: '/ja/workbook/presentation' },
+      { text: 'テーブルと AutoFilter', link: '/ja/workbook/tables-autofilter' },
       { text: 'フィルターと入力規則', link: '/ja/workbook/filters-validation' },
       { text: '条件付き書式', link: '/ja/workbook/conditional-formats' },
       { text: 'コメントと画像', link: '/ja/workbook/comments-images' },

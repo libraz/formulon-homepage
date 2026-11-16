@@ -11,6 +11,7 @@ description: Formulon のドキュメントサイトにある対話型デモを�
 
 - [数式を評価する](/ja/start/evaluate): 数式を入力し、エンジンの結果と値の種類を確認できます。`#DIV/0!` などのエラーが値として返ることも見られます。
 - [ワークブックを再計算する](/ja/start/recalculate): `.xlsx` を読み込むかサンプルを生成して再計算し、保存したバイト列をダウンロードできます。同じデモは[ブラウザーでのワークブックアップロード](/ja/scenarios/browser-upload)にもあります。
+- [アドホック数式評価](/ja/workbook/operations#ad-hoc-formula-evaluation): 数式をセルに書き込まずに、単独で、またはサンプルシートに対して評価できます。
 - [依存関係の追跡](/ja/workbook/recalculation): 数式の連鎖でセルを選択し、先行セルと依存セルを深さを変えながら確認できます。
 - [反復計算](/ja/workbook/recalculation): 循環参照を解き、許容誤差を変えると残差の曲線がどう変わるかを見られます。
 - [読む / 保存する](/ja/workbook/lifecycle): ワークブックを読み込むかサンプルを生成して再計算し、保存したバイト列をダウンロードできます。

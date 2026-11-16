@@ -69,9 +69,15 @@ Mac のプロファイルでは、列の寸法は Mac の Excel に従います�
 
 `ws.ooxml.getEffectiveStyle(row, col)` はセル、行、列、既定値のいずれからスタイルを採用したかを解決し、`EffectiveStyleSource`、フォント・塗りつぶし・枠線のインデックス、解決済みカラー、保護フラグ、表示形式コードを返します。この結果に条件付き書式は含まれません。条件付き書式は専用 API で別に評価します。
 
+## ワークシートの印刷設定を作成する {#author-worksheet-print-settings}
+
+`Sheet` ハンドルは、ページ設定、余白、印刷オプション、ヘッダー / フッター、印刷範囲、印刷タイトル、手動の行 / 列改ページを型付きの設定メソッド（`updatePageSetup()`、`updatePageMargins()`、`updatePrintOptions()`、`updateHeaderFooter()`、`setPrintArea()`、`setPrintTitles()`、`setRowBreak()`、`setColumnBreak()`）で設定できます。`setRowBreak(row, { first?, last?, manual? })` は行の前の改ページを設定し、`setRowBreak(row, null)` は削除します。`setColumnBreak` は列について同じように動きます。`update*` メソッドはパッチを受け取ります。省略したキーは値を保ち、ヘッダーとフッターの文字列は `null` か `''` で消去します。ほかのキーには消去の形がなく、`differentOddEven` や `leftIn` のようなフラグや数値に `null` を渡すと `TypeError` です。余白の単位はインチ（`leftIn`、`rightIn`、`topIn`、`bottomIn`、`headerIn`、`footerIn`）、印刷倍率は百分率（`scalePct`）です。`getPrintArea()` は、印刷範囲が未設定のとき `null` を返します。Python は対応する `update_page_setup()`、`update_page_margins()`、`update_print_options()`、`update_header_footer()`、`set_print_area()`、`set_print_titles()`、`set_row_break()`、`set_column_break()` を公開します。モデル化していない項目には `ws.ooxml.setPageSetupXml()` などの生の XML を設定するメソッドも使えますが、不正な断片は拒否します。ヘッダー / フッターのセクション文字列は Excel のデコード済み構文を受け取り、文字どおりのアンパサンドは `&&` と書きます。
+
+各セッターには設定を読み戻すゲッターがあります。`getPageSetup()`、`getPageMargins()`、`getPrintOptions()`、`getHeaderFooter()`、`getPrintTitles()`（未設定なら `null`）で、Python では `get_page_setup()`、`get_page_margins()`、`get_print_options()`、`get_header_footer()`、`get_print_titles()` です。`ws.listRowBreaks()` と `ws.listColumnBreaks()` は改ページを `{ row, first, last, manual }` と `{ col, first, last, manual }` として列挙します（`first` と `last` は改ページが及ぶ範囲です）。`clearBreaks()` はすべてを削除します（Python は `list_row_breaks()`、`list_column_breaks()`、`clear_breaks()`）。型付きセッターが扱うワークシート要素の生の XML には、`ws.ooxml` に対応する読み取りメソッド `getPageMarginsXml()`、`getPrintOptionsXml()`、`getHeaderFooterXml()`、`getSheetPrXml()` があり、要素がなければ `null` を返します。書き込みは `set…Xml()` です（Python は `get_page_margins_xml()` など）。
+
 ## ページ分割 {#pagination}
 
-`ws.getPagination()` は、定義された印刷範囲、物理ページ数、用紙、余白（インチ単位、`leftIn` など）、印刷可能矩形、倍率（百分率の `scalePct`）、ページ順、印刷タイトル、各ページのレイアウト、各改ページが手動かどうかを返します。印刷範囲が定義されていない場合、`printArea` は空のままですが、ページ分割は使用範囲へフォールバックします。入力は `ws.updatePageSetup`、`updatePageMargins`、`setPrintArea`、`setPrintTitles`（`{ rows, columns }` の各軸は `{ first: 0, last: 1 }` のような範囲、`'1:2'` や `'A:B'` のような範囲文字列、繰り返さない場合の `null` のいずれかで、Python は `PrintTitlesInput`）、`setRowBreak` と `setColumnBreak` で設定します（`null` を渡すと改ページを削除し、`clearBreaks` はすべてを削除します）。設定は `getPageSetup`、`getPageMargins`、`getPrintOptions`、`getHeaderFooter`、`getPrintTitles`、`listRowBreaks`、`listColumnBreaks` で読み戻せます。詳しくは [ワークブック操作](/ja/workbook/operations#author-worksheet-print-settings) を参照してください。印刷範囲が未定義のとき、`ws.getPrintArea()` は `null` を返します。
+`ws.getPagination()` は、定義された印刷範囲、物理ページ数、用紙、余白（インチ単位、`leftIn` など）、印刷可能矩形、倍率（百分率の `scalePct`）、ページ順、印刷タイトル、各ページのレイアウト、各改ページが手動かどうかを返します。印刷範囲が定義されていない場合、`printArea` は空のままですが、ページ分割は使用範囲へフォールバックします。入力は `ws.updatePageSetup`、`updatePageMargins`、`setPrintArea`、`setPrintTitles`（`{ rows, columns }` の各軸は `{ first: 0, last: 1 }` のような範囲、`'1:2'` や `'A:B'` のような範囲文字列、繰り返さない場合の `null` のいずれかで、Python は `PrintTitlesInput`）、`setRowBreak` と `setColumnBreak` で設定します（`null` を渡すと改ページを削除し、`clearBreaks` はすべてを削除します）。設定は `getPageSetup`、`getPageMargins`、`getPrintOptions`、`getHeaderFooter`、`getPrintTitles`、`listRowBreaks`、`listColumnBreaks` で読み戻せます。詳しくは [ワークシートの印刷設定を作成する](#author-worksheet-print-settings) を参照してください。印刷範囲が未定義のとき、`ws.getPrintArea()` は `null` を返します。
 
 C 層では `fm_sheet_paginate` と `fm_pagination_*` の読み取り関数が同じモデルを公開します。ジオメトリ、表示、テーマ、スタイルの関数は `src/c_api/formulon_c.h` の `fm_sheet_*`、`fm_workbook_get_theme_*`、`fm_workbook_reset_theme`、`fm_workbook_resolve_color`、`fm_sheet_get_effective_style` です。
 
@@ -107,3 +113,40 @@ with Workbook.create_default() as wb:
 :::
 
 Python の `Workbook` コンテキストマネージャーはハンドルを閉じ、ホスト側の失敗では `FormulonError` を送出します。JavaScript は `dispose()` か `using` 宣言でハンドルを解放し、失敗した呼び出しはすべて `FormulonError` を投げます。画像やグラフの描画は呼び出し側の責務です。
+
+### ページ分割 {#pagination-result}
+
+`ws.getPagination()` は、印刷範囲、自動改ページと手動改ページ、物理ページ数を求めます。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setValues('A1', [['Region', 'Sales'], ['East', 10]])
+ws.setPrintArea('A1:B2')
+const result = ws.getPagination()
+console.log(result.pageCount, result.printArea.length, result.rowBreaks, result.columnBreaks) // 1 1 [] []
+```
+
+```python run [Python]
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1:B2"] = [["Region", "Sales"], ["East", 10]]
+    ws.set_print_area("A1:B2")
+    result = ws.get_pagination()
+    print(result.page_count, len(result.print_area), result.row_breaks, result.column_breaks)  # 1 1 [] []
+```
+
+```sh [CLI]
+formulon paginate --sheet 0 input.xlsx
+```
+
+:::
+
+結果の座標は 0 始まりで、印刷範囲は両端を含みます。
