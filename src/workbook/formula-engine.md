@@ -103,7 +103,7 @@ The evaluator follows the current Excel-compatible behavior for several easily c
 
 `SUBTOTAL` and `AGGREGATE` inspect the formula stored in each referenced cell. A cell is excluded when its own formula contains `SUBTOTAL` or `AGGREGATE`; the check descends into `LET` and `LAMBDA` bodies and into inactive `IF` branches. Every cell of a spilled or CSE array follows its qualifying anchor. A defined-name alias, `INDIRECT`, or a plain reference to that cell does not create a nested call. This nested-formula rule applies to every `SUBTOTAL` function number and to `AGGREGATE` options 0–3, including its array forms 14–19; `AGGREGATE` options 4–7 retain nested cells.
 
-For `SUBTOTAL` 1–11, hidden rows count as filtered only when an AutoFilter on the sheet or one of its tables has a criterion; once a criterion exists, every hidden row on that sheet is skipped. Function numbers 101–111 always skip hidden rows. If all referenced cells are excluded, `SUBTOTAL` returns its empty-set result rather than `#VALUE!`.
+For `SUBTOTAL` 1–11, hidden rows count as filtered only when an AutoFilter on the sheet or one of its tables has a criterion; once a criterion exists, every hidden row on that sheet is skipped. Function numbers 101–111 always skip hidden rows. If all referenced cells are excluded, `SUBTOTAL` returns its empty-set result rather than `#VALUE!`. A reference returned by a call such as `OFFSET`, `INDIRECT` or `INDEX`, or a range built on one (`A1:OFFSET(...)`), follows the same hidden-row and nested-cell rules as a typed range.
 
 ### Number formats and date/time values
 
