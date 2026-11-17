@@ -129,9 +129,9 @@ Excel は「何もない」状態を 3 種類区別します。一度も書き�
 | このページのライブ表 | 数値は double の値で許容誤差なしに比較し、文字列・エラー・論理値は表に示す表現で比較します。 |
 | 厳密な Oracle ケース | 実効の絶対・相対許容誤差がともに 0 です。上の `RATE` のように、ケース単位でスイートの許容誤差を上書きできます。 |
 | 許容誤差・専用比較を持つ Oracle ケース | そのケースに適用される許容誤差や、指定した比較方法の範囲で一致を確認します。 |
-| `host_libm` のケース | 対象として指定した数学ライブラリ由来の結果は、macOS では厳密一致、ほかのホストでは最大 4 ULP で比較します。Linux や WASM の結果が Mac 版 Excel から 1〜2 ULP 異なる場合があり、Mac プロファイルの選択だけでは実行ホストの差はなくなりません。 |
+| `host_libm` の比較 | 末尾のビットがホストの数学ライブラリで決まる結果は、macOS では厳密一致、ほかのホストでは最大 4 ULP で比較します。Linux や WASM の結果は Mac 版 Excel から 1〜2 ULP 異なる場合があり、Mac プロファイルを選んでもこの実行ホストの差はなくなりません。現在この方法を使う Oracle ケースはありません。単体テストでは `ACOT(0.5)` や、`BETA.DIST`・`BETA.INV` の一部の値をこの方法で固定しています。 |
 
-この例外は [`host_libm` のレジストリ項目](https://github.com/libraz/formulon/blob/main/tests/divergence.yaml)と[比較処理](https://github.com/libraz/formulon/blob/main/tests/support/host_libm_expect.h)で明示しています。数学関数全体への一律の許容誤差ではありません。スキップしたケースは値の一致を示さず、次の節で別に扱います。
+この許容誤差は[比較処理](https://github.com/libraz/formulon/blob/main/tests/support/host_libm_expect.h)で定めています。数学関数全体への一律の許容誤差ではありません。`TAN`、`COT`、`IMTAN` と `IMCOT` の実数引数の経路、自由度 1 の t 分布の逆関数は、ホストの数学ライブラリを使わずに正接を計算するため、どのホストでも同じビットを返します。スキップしたケースは値の一致を示さず、次の節で別に扱います。
 
 ## 残っている差分 {#differences-that-remain}
 

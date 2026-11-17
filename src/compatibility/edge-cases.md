@@ -129,9 +129,9 @@ The linked goldens are captured Excel observations. The linked regression tests 
 | Live tables on this page | Numeric values compare as doubles with no tolerance; text, errors, and Booleans compare in their shown form. |
 | Exact oracle case | Its effective absolute and relative tolerances are both zero. A suite tolerance can be overridden per case, as the `RATE` example above does. |
 | Tolerant or specialized oracle case | Agreement is established only under that case's effective tolerance or named comparison mode. |
-| `host_libm` cases | For marked host-math results, comparison is exact on macOS and allows at most 4 ULP elsewhere. The host math library can put a Linux or WASM result 1–2 ULP from Mac Excel; selecting a Mac profile does not eliminate that execution-host difference. |
+| `host_libm` comparison | For results whose last bits come from the host math library, comparison is exact on macOS and allows at most 4 ULP elsewhere: a Linux or WASM result can sit 1–2 ULP from Mac Excel, and selecting a Mac profile does not remove that execution-host difference. No current oracle case uses this mode; unit tests pin a few values this way, such as `ACOT(0.5)` and some `BETA.DIST` and `BETA.INV` points. |
 
-The [`host_libm` registry entries](https://github.com/libraz/formulon/blob/main/tests/divergence.yaml) and [comparison helper](https://github.com/libraz/formulon/blob/main/tests/support/host_libm_expect.h) make that exception explicit. It is not a blanket tolerance for all mathematical functions. Skipped cases establish no value agreement and are classified separately below.
+The [comparison helper](https://github.com/libraz/formulon/blob/main/tests/support/host_libm_expect.h) defines that tolerance. It is not a blanket tolerance for mathematical functions: `TAN` and `COT`, the real-argument path of `IMTAN` and `IMCOT`, and the inverse t distribution at one degree of freedom compute the tangent without the host math library and return the same bits on every host. Skipped cases establish no value agreement and are classified separately below.
 
 ## Differences that remain {#differences-that-remain}
 
