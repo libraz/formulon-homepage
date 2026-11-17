@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "1448cc4d0696edb558d399baf58c46402eeb4976",
+    "commit": "8810c8e85c34ef9c2279dc2a7b4cde7c3984ebfd",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -21739,7 +21739,7 @@
           {
             "name": "resolvedTransparencyPct",
             "type": "number | null",
-            "summary": "The transparency Excel renders as a percentage (0..100), 0 without an `alpha` transform; `null` while an `alpha` transform is present or `resolved` is `null`."
+            "summary": "The transparency Excel renders as a percentage (0..100) after the \"alpha\", \"alphaMod\" and \"alphaOff\" transforms in their written order, 0 without one; `null` when `resolved` is `null`."
           }
         ],
         "ledger": "record.drawing_color"
@@ -37040,7 +37040,7 @@
           {
             "name": "resolved_transparency_pct",
             "type": "Optional[float] = None",
-            "summary": "The transparency Excel renders as a percentage (0..100), 0 without an `alpha` transform; `None` while an `alpha` transform is present or `resolved` is `None`."
+            "summary": "The transparency Excel renders as a percentage (0..100) after the `alpha`, `alphaMod` and `alphaOff` transforms in their written order, 0 without one; `None` when `resolved` is `None`."
           }
         ],
         "ledger": "record.drawing_color"
@@ -51793,12 +51793,12 @@
           {
             "name": "has_resolved_transparency_pct",
             "type": "int32_t",
-            "summary": "1 on a read when `resolved_transparency_pct` is set; 0 while an `alpha` transform is present or `has_resolved` is 0."
+            "summary": "1 on a read when `resolved_transparency_pct` is set; 0 when `has_resolved` is 0."
           },
           {
             "name": "resolved_transparency_pct",
             "type": "double",
-            "summary": "The transparency Excel renders as a percentage (0..100); 0 without an `alpha` transform."
+            "summary": "The transparency Excel renders as a percentage (0..100) after the `alpha`, `alphaMod` and `alphaOff` transforms in their written order; 0 without one."
           }
         ],
         "ledger": "record.drawing_color"
