@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "0a0ac15c850b5117b643a3fbdc7a521a4659215f",
+    "commit": "cbd5977badd39c43a8c2f984f70bd47aad62c439",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -8800,8 +8800,8 @@
       {
         "name": "chart.update_display",
         "owner": "Chart",
-        "signature": "update_display(*, blanks_as: Union[BlanksAs, None, Unchanged] = UNCHANGED, plot_visible_only: Union[bool, None, Unchanged] = UNCHANGED, na_as_blank: Union[bool, None, Unchanged] = UNCHANGED, style: Union[int, None, Unchanged] = UNCHANGED) -> None",
-        "summary": "Update how blanks plot, whether hidden cells are skipped, whether `#N/A` plots as blank and the chart style.",
+        "signature": "update_display(*, blanks_as: Union[BlanksAs, None, Unchanged] = UNCHANGED, plot_visible_only: Union[bool, None, Unchanged] = UNCHANGED, na_as_blank: Union[bool, None, Unchanged] = UNCHANGED, style: Union[int, None, Unchanged] = UNCHANGED, chart_area: Union[ChartAreaPaintPatch, Unchanged] = UNCHANGED, plot_area: Union[ChartAreaPaintPatch, Unchanged] = UNCHANGED) -> None",
+        "summary": "Update how blanks plot, whether hidden cells are skipped, whether `#N/A` plots as blank, the chart style and the paint of the chart area and plot area.",
         "family": "chart",
         "ledger": "chart_display.set"
       },
@@ -8880,7 +8880,7 @@
       {
         "name": "shape.update",
         "owner": "Shape",
-        "signature": "update(*, name: Union[str, Unchanged] = UNCHANGED, description: Union[str, None, Unchanged] = UNCHANGED, hidden: Union[bool, Unchanged] = UNCHANGED, anchor: Union[DrawingAnchorInput, Unchanged] = UNCHANGED, preset_geometry: Union[str, Unchanged] = UNCHANGED, text: Union[str, Unchanged] = UNCHANGED, text_box: Union[bool, Unchanged] = UNCHANGED, fill: Union[ChartFill, ChartFillPatch, None, Unchanged] = UNCHANGED, line: Union[ChartLine, ChartLinePatch, None, Unchanged] = UNCHANGED, rotation_deg: Union[float, Unchanged] = UNCHANGED, flip_h: Union[bool, Unchanged] = UNCHANGED, flip_v: Union[bool, Unchanged] = UNCHANGED) -> None",
+        "signature": "update(*, name: Union[str, Unchanged] = UNCHANGED, description: Union[str, None, Unchanged] = UNCHANGED, hidden: Union[bool, Unchanged] = UNCHANGED, anchor: Union[DrawingAnchorInput, Unchanged] = UNCHANGED, preset_geometry: Union[str, Unchanged] = UNCHANGED, text: Union[str, Unchanged] = UNCHANGED, text_box: Union[bool, Unchanged] = UNCHANGED, fill: Union[ChartFill, ChartFillPatch, None, Unchanged] = UNCHANGED, line: Union[ChartLine, ChartLinePatch, None, Unchanged] = UNCHANGED, rotation_deg: Union[float, Unchanged] = UNCHANGED, flip_h: Union[bool, Unchanged] = UNCHANGED, flip_v: Union[bool, Unchanged] = UNCHANGED, adjust_values: Union[Mapping[str, Optional[int]], Unchanged] = UNCHANGED, text_vert: Union[ShapeTextVert, None, Unchanged] = UNCHANGED) -> None",
         "summary": "Apply the arguments that are given to the shape; the rest of its XML is kept.",
         "family": "shape",
         "ledger": "shape.update"
@@ -18046,6 +18046,27 @@
         "ledger": "enum.color_resolution"
       },
       {
+        "name": "ColorTransform",
+        "kind": "interface",
+        "signature": "interface ColorTransform",
+        "summary": "One transform child of a DrawingML colour (`a:lumMod`, `a:shade`, `a:alpha`, ...).",
+        "family": "themes",
+        "anchor": "type-colortransform",
+        "fields": [
+          {
+            "name": "name",
+            "type": "string",
+            "summary": "The transform element's local name, such as \"lumMod\" or \"alpha\"."
+          },
+          {
+            "name": "value",
+            "type": "number | null",
+            "summary": "The `val` attribute in the element's DrawingML unit (thousandths of a percent for most); `null` for an element without one."
+          }
+        ],
+        "ledger": "record.color_transform"
+      },
+      {
         "name": "ResolvedColor",
         "kind": "interface",
         "signature": "interface ResolvedColor",
@@ -21693,6 +21714,58 @@
         "ledger": "record.drawing_anchor_patch"
       },
       {
+        "name": "DrawingColor",
+        "kind": "interface",
+        "signature": "interface DrawingColor",
+        "summary": "A DrawingML colour as the file states it, with the colour and opacity Excel renders for it.",
+        "family": "images",
+        "anchor": "type-drawingcolor",
+        "fields": [
+          {
+            "name": "base",
+            "type": "Color",
+            "summary": "The base colour: `ColorKind.Rgb` or `ColorKind.Theme`."
+          },
+          {
+            "name": "transforms",
+            "type": "readonly ColorTransform[]",
+            "summary": "The transforms in document order, `alpha` included."
+          },
+          {
+            "name": "resolved",
+            "type": "ResolvedColor | null",
+            "summary": "The colour Excel renders, opaque; `null` when a transform is one the engine does not model."
+          },
+          {
+            "name": "resolvedTransparencyPct",
+            "type": "number | null",
+            "summary": "The transparency Excel renders as a percentage (0..100), 0 without an `alpha` transform; `null` when an opacity transform is one the engine does not model or `resolved` is `null`."
+          }
+        ],
+        "ledger": "record.drawing_color"
+      },
+      {
+        "name": "DrawingColorInput",
+        "kind": "interface",
+        "signature": "interface DrawingColorInput",
+        "summary": "A paint colour with transforms, taken where a patch accepts a colour beside a plain `ColorInput`.",
+        "family": "images",
+        "anchor": "type-drawingcolorinput",
+        "fields": [
+          {
+            "name": "base",
+            "type": "ColorInput",
+            "summary": "The base colour: a `ColorKind.Rgb` or `ColorKind.Theme` colour."
+          },
+          {
+            "name": "transforms?",
+            "type": "readonly { name: string; value?: number | null }[]",
+            "summary": "The transforms in document order; omitted writes none."
+          }
+        ],
+        "ledger": "record.drawing_color_input"
+      },
+      {
         "name": "DrawingObjectKind",
         "kind": "enum",
         "signature": "type DrawingObjectKind = 0 | 1 | 2 | 3 | 4 | 5 | 6",
@@ -21976,6 +22049,27 @@
         "ledger": "type.restore_image_options"
       },
       {
+        "name": "ShapeConnection",
+        "kind": "interface",
+        "signature": "interface ShapeConnection",
+        "summary": "One glued end of a connector (`a:stCxn` / `a:endCxn`).",
+        "family": "images",
+        "anchor": "type-shapeconnection",
+        "fields": [
+          {
+            "name": "objectId",
+            "type": "number",
+            "summary": "The id of the shape the end is glued to, in the same drawing."
+          },
+          {
+            "name": "siteIndex",
+            "type": "number",
+            "summary": "The connection site on that shape, from 0."
+          }
+        ],
+        "ledger": "record.shape_connection"
+      },
+      {
         "name": "ShapeInput",
         "kind": "interface",
         "signature": "interface ShapeInput extends DrawingPlacementInput",
@@ -22022,6 +22116,16 @@
             "name": "flipV?",
             "type": "boolean",
             "summary": "Whether the shape is flipped vertically; omitted is not flipped, and `null` is a `TypeError`."
+          },
+          {
+            "name": "adjustValues?",
+            "type": "Record<string, number>",
+            "summary": "Adjust values of the preset geometry by guide name, in the preset's raw DrawingML units; omitted writes none, and `null` is a `TypeError`."
+          },
+          {
+            "name": "textVert?",
+            "type": "ShapeTextVert",
+            "summary": "The text direction; omitted states none, `null` is a `TypeError`, and a connector or group fails with `StatusCode.InvalidArgument`."
           }
         ],
         "ledger": "record.shape_input"
@@ -22073,6 +22177,16 @@
             "name": "flipV?",
             "type": "boolean",
             "summary": "Whether the shape is flipped vertically; `false` removes the attribute."
+          },
+          {
+            "name": "adjustValues?",
+            "type": "Record<string, number | null>",
+            "summary": "Adjust values by guide name, applied after a `presetGeometry` change (which drops every guide): a number sets the guide, `null` removes it so the preset's default applies, and a guide not named is kept."
+          },
+          {
+            "name": "textVert?",
+            "type": "ShapeTextVert | null",
+            "summary": "The new text direction; `null` removes it."
           }
         ],
         "ledger": "record.shape_patch"
@@ -22134,9 +22248,68 @@
             "name": "flipV",
             "type": "boolean",
             "summary": "`true` when the shape is flipped vertically."
+          },
+          {
+            "name": "startConnection",
+            "type": "ShapeConnection | null",
+            "summary": "The shape the connector's start is glued to; `null` when the start is free or the object is not a connector."
+          },
+          {
+            "name": "endConnection",
+            "type": "ShapeConnection | null",
+            "summary": "The shape the connector's end is glued to; `null` when the end is free or the object is not a connector."
+          },
+          {
+            "name": "adjustValues",
+            "type": "Readonly<Record<string, number>>",
+            "summary": "The preset geometry's adjust values stated as plain values, by guide name, in the preset's raw DrawingML units; `{}` when there are none."
+          },
+          {
+            "name": "textVert",
+            "type": "ShapeTextVert | null",
+            "summary": "The text direction; `null` when the shape states none, which Excel draws horizontal."
           }
         ],
         "ledger": "record.shape"
+      },
+      {
+        "name": "ShapeTextVert",
+        "kind": "enum",
+        "signature": "type ShapeTextVert = 0 | 1 | 2 | 3 | 4 | 5 | 6",
+        "summary": "The text direction of a shape (`a:bodyPr/@vert`).",
+        "family": "images",
+        "anchor": "type-shapetextvert",
+        "members": [
+          {
+            "name": "Horz",
+            "value": "0"
+          },
+          {
+            "name": "Vert",
+            "value": "1"
+          },
+          {
+            "name": "Vert270",
+            "value": "2"
+          },
+          {
+            "name": "EaVert",
+            "value": "3"
+          },
+          {
+            "name": "WordArtVert",
+            "value": "4"
+          },
+          {
+            "name": "WordArtVertRtl",
+            "value": "5"
+          },
+          {
+            "name": "MongolianVert",
+            "value": "6"
+          }
+        ],
+        "ledger": "enum.shape_text_vert"
       },
       {
         "name": "SlicerCrossFilter",
@@ -22896,6 +23069,48 @@
         "ledger": "enum.chart_blanks_as"
       },
       {
+        "name": "ChartAreaPaint",
+        "kind": "interface",
+        "signature": "interface ChartAreaPaint",
+        "summary": "The paint of the chart area or the plot area as the file states it; the chart style supplies what is `null`.",
+        "family": "charts",
+        "anchor": "type-chartareapaint",
+        "fields": [
+          {
+            "name": "fill",
+            "type": "ChartFill | null",
+            "summary": "The area's fill; `null` when it states none."
+          },
+          {
+            "name": "line",
+            "type": "ChartLine | null",
+            "summary": "The area's outline; `null` when it states none."
+          }
+        ],
+        "ledger": "record.chart_area_paint"
+      },
+      {
+        "name": "ChartAreaPaintPatch",
+        "kind": "type",
+        "signature": "type ChartAreaPaintPatch = Patch<{ … }, 'fill' | 'line'>",
+        "summary": "Paint of the chart area or the plot area in `ChartDisplayPatch`; `null` for `fill` or `line` removes the paint the file states.",
+        "family": "charts",
+        "anchor": "type-chartareapaintpatch",
+        "fields": [
+          {
+            "name": "fill?",
+            "type": "ChartFillPatch | null",
+            "summary": "The patch applied to the area's fill."
+          },
+          {
+            "name": "line?",
+            "type": "ChartLinePatch | null",
+            "summary": "The patch applied to the area's outline."
+          }
+        ],
+        "ledger": "record.chart_area_paint_patch"
+      },
+      {
         "name": "ChartAxis",
         "kind": "interface",
         "signature": "interface ChartAxis",
@@ -23453,6 +23668,16 @@
             "name": "style?",
             "type": "number | null",
             "summary": "The chart style number, 1 to 48."
+          },
+          {
+            "name": "chartArea?",
+            "type": "ChartAreaPaintPatch",
+            "summary": "Update merged into the chart area's paint."
+          },
+          {
+            "name": "plotArea?",
+            "type": "ChartAreaPaintPatch",
+            "summary": "Update merged into the plot area's paint."
           }
         ],
         "ledger": "record.chart_display_patch"
@@ -23529,8 +23754,8 @@
         "fields": [
           {
             "name": "color",
-            "type": "Color | null",
-            "summary": "The solid fill colour: `ColorKind.Rgb`, or `ColorKind.Theme` for a theme reference (a colour with other transforms reads as its rendered `Rgb`); `null` when the element states none."
+            "type": "DrawingColor | null",
+            "summary": "The solid fill colour with its transforms; `null` when the element states none."
           },
           {
             "name": "transparencyPct",
@@ -23545,7 +23770,7 @@
           {
             "name": "other",
             "type": "boolean",
-            "summary": "`true` on a read when the stored paint cannot be stated by this record (a gradient, pattern or picture); read only."
+            "summary": "`true` on a read when the stored paint cannot be stated by this record (a gradient, pattern, picture or a solid colour element it cannot hold); read only."
           }
         ],
         "ledger": "record.chart_fill"
@@ -23560,8 +23785,8 @@
         "fields": [
           {
             "name": "color?",
-            "type": "ColorInput | null",
-            "summary": "The solid fill colour, an RGB or theme colour."
+            "type": "ColorInput | DrawingColorInput | null",
+            "summary": "The solid fill colour, an RGB or theme colour, with optional transforms."
           },
           {
             "name": "transparencyPct?",
@@ -23983,8 +24208,8 @@
         "fields": [
           {
             "name": "color",
-            "type": "Color | null",
-            "summary": "The outline colour, an RGB or theme colour; `null` when the element states none."
+            "type": "DrawingColor | null",
+            "summary": "The outline colour with its transforms; `null` when the element states none."
           },
           {
             "name": "transparencyPct",
@@ -24009,7 +24234,17 @@
           {
             "name": "other",
             "type": "boolean",
-            "summary": "`true` on a read when the outline fill cannot be stated by this record (a gradient or pattern); read only."
+            "summary": "`true` on a read when the outline fill cannot be stated by this record (a gradient, pattern or a colour element it cannot hold); read only."
+          },
+          {
+            "name": "headEnd",
+            "type": "ChartLineEnd | null",
+            "summary": "The decoration at the line's start; `null` when the outline states none."
+          },
+          {
+            "name": "tailEnd",
+            "type": "ChartLineEnd | null",
+            "summary": "The decoration at the line's end; `null` when the outline states none."
           }
         ],
         "ledger": "record.chart_line"
@@ -24017,7 +24252,7 @@
       {
         "name": "ChartLineDash",
         "kind": "enum",
-        "signature": "type ChartLineDash = 0 | 1 | 2 | 3 | 4",
+        "signature": "type ChartLineDash = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11",
         "summary": "Outline dash style.",
         "family": "charts",
         "anchor": "type-chartlinedash",
@@ -24041,22 +24276,160 @@
           {
             "name": "Other",
             "value": "4"
+          },
+          {
+            "name": "SysDot",
+            "value": "5"
+          },
+          {
+            "name": "SysDash",
+            "value": "6"
+          },
+          {
+            "name": "LgDash",
+            "value": "7"
+          },
+          {
+            "name": "LgDashDot",
+            "value": "8"
+          },
+          {
+            "name": "LgDashDotDot",
+            "value": "9"
+          },
+          {
+            "name": "SysDashDot",
+            "value": "10"
+          },
+          {
+            "name": "SysDashDotDot",
+            "value": "11"
           }
         ],
         "ledger": "enum.chart_line_dash"
       },
       {
+        "name": "ChartLineEnd",
+        "kind": "interface",
+        "signature": "interface ChartLineEnd",
+        "summary": "One end of a line (`a:headEnd` / `a:tailEnd`).",
+        "family": "charts",
+        "anchor": "type-chartlineend",
+        "fields": [
+          {
+            "name": "type",
+            "type": "ChartLineEndType",
+            "summary": "The decoration."
+          },
+          {
+            "name": "width",
+            "type": "ChartLineEndSize | null",
+            "summary": "The decoration's width; `null` when the end states none (drawn medium)."
+          },
+          {
+            "name": "length",
+            "type": "ChartLineEndSize | null",
+            "summary": "The decoration's length; `null` when the end states none (drawn medium)."
+          }
+        ],
+        "ledger": "record.chart_line_end"
+      },
+      {
+        "name": "ChartLineEndInput",
+        "kind": "interface",
+        "signature": "interface ChartLineEndInput",
+        "summary": "A line end for `ChartLinePatch`: `type`, and a `width` and `length` left out or `null` for none.",
+        "family": "charts",
+        "anchor": "type-chartlineendinput",
+        "fields": [
+          {
+            "name": "type",
+            "type": "ChartLineEndType",
+            "summary": "The decoration drawn at the end."
+          },
+          {
+            "name": "width?",
+            "type": "ChartLineEndSize | null",
+            "summary": "The decoration's width; omitted or `null` states none (drawn medium)."
+          },
+          {
+            "name": "length?",
+            "type": "ChartLineEndSize | null",
+            "summary": "The decoration's length; omitted or `null` states none (drawn medium)."
+          }
+        ],
+        "ledger": "record.chart_line_end_input"
+      },
+      {
+        "name": "ChartLineEndSize",
+        "kind": "enum",
+        "signature": "type ChartLineEndSize = 0 | 1 | 2",
+        "summary": "The width or length of a line end; `Medium` is the OOXML default.",
+        "family": "charts",
+        "anchor": "type-chartlineendsize",
+        "members": [
+          {
+            "name": "Medium",
+            "value": "0"
+          },
+          {
+            "name": "Small",
+            "value": "1"
+          },
+          {
+            "name": "Large",
+            "value": "2"
+          }
+        ],
+        "ledger": "enum.chart_line_end_size"
+      },
+      {
+        "name": "ChartLineEndType",
+        "kind": "enum",
+        "signature": "type ChartLineEndType = 0 | 1 | 2 | 3 | 4 | 5",
+        "summary": "The decoration at one end of a line (`a:headEnd` / `a:tailEnd`).",
+        "family": "charts",
+        "anchor": "type-chartlineendtype",
+        "members": [
+          {
+            "name": "None",
+            "value": "0"
+          },
+          {
+            "name": "Triangle",
+            "value": "1"
+          },
+          {
+            "name": "Stealth",
+            "value": "2"
+          },
+          {
+            "name": "Diamond",
+            "value": "3"
+          },
+          {
+            "name": "Oval",
+            "value": "4"
+          },
+          {
+            "name": "Arrow",
+            "value": "5"
+          }
+        ],
+        "ledger": "enum.chart_line_end_type"
+      },
+      {
         "name": "ChartLinePatch",
         "kind": "type",
-        "signature": "type ChartLinePatch = Patch<{ … }, 'color' | 'transparencyPct' | 'widthPt' | 'dash'>",
-        "summary": "Line paint of a series, point, marker or shape in `Chart.updateSeries` / `Chart.addSeries` / `Chart.updatePoint` and a shape's `line`; `null` for `color`, `transparencyPct`, `widthPt` or `dash` removes that element, and `none: true` writes an explicit no-line.",
+        "signature": "type ChartLinePatch = Patch<{ … }, 'color' | 'transparencyPct' | 'widthPt' | 'dash' | 'headEnd' | 'tailEnd'>",
+        "summary": "Line paint of a series, point, marker or shape in `Chart.updateSeries` / `Chart.addSeries` / `Chart.updatePoint` and a shape's `line`; `null` for `color`, `transparencyPct`, `widthPt`, `dash`, `headEnd` or `tailEnd` removes that element, and `none: true` writes an explicit no-line.",
         "family": "charts",
         "anchor": "type-chartlinepatch",
         "fields": [
           {
             "name": "color?",
-            "type": "ColorInput | null",
-            "summary": "The outline colour, an RGB or theme colour."
+            "type": "ColorInput | DrawingColorInput | null",
+            "summary": "The outline colour, an RGB or theme colour, with optional transforms."
           },
           {
             "name": "transparencyPct?",
@@ -24077,6 +24450,16 @@
             "name": "none?",
             "type": "boolean",
             "summary": "`true` writes an explicit no-line and `false` removes it."
+          },
+          {
+            "name": "headEnd?",
+            "type": "ChartLineEndInput | null",
+            "summary": "The decoration at the line's start; it replaces the stored one whole, so a size it leaves out is dropped."
+          },
+          {
+            "name": "tailEnd?",
+            "type": "ChartLineEndInput | null",
+            "summary": "The decoration at the line's end, as `headEnd`."
           }
         ],
         "ledger": "record.chart_line_patch"
@@ -24576,6 +24959,16 @@
             "name": "style",
             "type": "number | null",
             "summary": "The chart style number (1..48); `null` when the chart states none."
+          },
+          {
+            "name": "chartArea",
+            "type": "ChartAreaPaint",
+            "summary": "The paint of the chart area."
+          },
+          {
+            "name": "plotArea",
+            "type": "ChartAreaPaint",
+            "summary": "The paint of the plot area."
           },
           {
             "name": "plots",
@@ -33533,6 +33926,27 @@
         "ledger": "enum.color_resolution"
       },
       {
+        "name": "ColorTransform",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class ColorTransform",
+        "summary": "One colour transform child of a DrawingML colour (`lumMod`, `shade`, `alpha`, ...).",
+        "family": "themes",
+        "anchor": "type-colortransform",
+        "fields": [
+          {
+            "name": "name",
+            "type": "str",
+            "summary": "The element's local name: a letter, then letters and digits, at most 32 characters."
+          },
+          {
+            "name": "value",
+            "type": "Optional[int] = None",
+            "summary": "The `val` attribute in the element's DrawingML unit (thousandths of a percent for most); `None` for an element without one."
+          }
+        ],
+        "ledger": "record.color_transform"
+      },
+      {
         "name": "ResolvedColor",
         "kind": "dataclass",
         "signature": "@dataclass(frozen=True) class ResolvedColor",
@@ -36601,6 +37015,58 @@
         "ledger": "record.drawing_anchor_input"
       },
       {
+        "name": "DrawingColor",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class DrawingColor",
+        "summary": "A DrawingML colour as the file states it: a base colour, its transforms in document order (`alpha` included) and the colour and opacity Excel renders for them.",
+        "family": "images",
+        "anchor": "type-drawingcolor",
+        "fields": [
+          {
+            "name": "base",
+            "type": "Color",
+            "summary": "The base colour: RGB or theme."
+          },
+          {
+            "name": "transforms",
+            "type": "List[ColorTransform] = list()",
+            "summary": "The transforms in document order."
+          },
+          {
+            "name": "resolved",
+            "type": "Optional[ResolvedColor] = None",
+            "summary": "The colour Excel renders, opaque; `None` when a transform is one the engine does not model."
+          },
+          {
+            "name": "resolved_transparency_pct",
+            "type": "Optional[float] = None",
+            "summary": "The transparency Excel renders as a percentage (0..100), 0 without an `alpha` transform; `None` when an opacity transform is one the engine does not model or `resolved` is `None`."
+          }
+        ],
+        "ledger": "record.drawing_color"
+      },
+      {
+        "name": "DrawingColorInput",
+        "kind": "dataclass",
+        "signature": "@dataclass class DrawingColorInput",
+        "summary": "A colour with transforms for a fill or outline; a plain `ColorInput` stands for a base with none.",
+        "family": "images",
+        "anchor": "type-drawingcolorinput",
+        "fields": [
+          {
+            "name": "base",
+            "type": "ColorInput",
+            "summary": "The base colour, an RGB or theme colour."
+          },
+          {
+            "name": "transforms",
+            "type": "Sequence[ColorTransform] = ()",
+            "summary": "The transforms in document order."
+          }
+        ],
+        "ledger": "record.drawing_color_input"
+      },
+      {
         "name": "DrawingObjectKind",
         "kind": "enum",
         "signature": "class DrawingObjectKind(IntEnum)",
@@ -36800,15 +37266,36 @@
           {
             "name": "flip_h",
             "type": "bool",
-            "summary": "`True` when the picture is flipped horizontally."
+            "summary": "`True` when the picture is flipped horizontally. Excel's Flip command toggles this flag and sets the rotation to (360 - r) mod 360."
           },
           {
             "name": "flip_v",
             "type": "bool",
-            "summary": "`True` when the picture is flipped vertically."
+            "summary": "`True` when the picture is flipped vertically. Excel's Flip command toggles this flag and sets the rotation to (360 - r) mod 360."
           }
         ],
         "ledger": "record.picture_info"
+      },
+      {
+        "name": "ShapeConnection",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class ShapeConnection",
+        "summary": "One glued end of a connector.",
+        "family": "images",
+        "anchor": "type-shapeconnection",
+        "fields": [
+          {
+            "name": "object_id",
+            "type": "int",
+            "summary": "The id of the shape the end is glued to, in the same drawing."
+          },
+          {
+            "name": "site_index",
+            "type": "int",
+            "summary": "The connection site on that shape, from 0."
+          }
+        ],
+        "ledger": "record.shape_connection"
       },
       {
         "name": "ShapeInput",
@@ -36851,12 +37338,22 @@
           {
             "name": "flip_h",
             "type": "Optional[bool] = None",
-            "summary": "Whether the shape is flipped horizontally; `None` is not flipped."
+            "summary": "Whether the shape is flipped horizontally; `None` is not flipped. Excel's Flip command toggles this flag and sets the rotation to (360 - r) mod 360."
           },
           {
             "name": "flip_v",
             "type": "Optional[bool] = None",
-            "summary": "Whether the shape is flipped vertically; `None` is not flipped."
+            "summary": "Whether the shape is flipped vertically; `None` is not flipped. Excel's Flip command toggles this flag and sets the rotation to (360 - r) mod 360."
+          },
+          {
+            "name": "adjust_values",
+            "type": "Optional[Mapping[str, int]] = None",
+            "summary": "Adjust values by guide name, each a guide of the preset, in its raw DrawingML units; `None` writes none. An empty, malformed or repeated name is an `InvalidArgumentError`, and more than 64 entries a `SecurityError`."
+          },
+          {
+            "name": "text_vert",
+            "type": "Optional[ShapeTextVert] = None",
+            "summary": "The text direction; `None` states none. A shape only."
           }
         ],
         "ledger": "record.shape_input"
@@ -36912,15 +37409,74 @@
           {
             "name": "flip_h",
             "type": "bool",
-            "summary": "`True` when the shape is flipped horizontally."
+            "summary": "`True` when the shape is flipped horizontally. Excel's Flip command toggles this flag and sets the rotation to (360 - r) mod 360."
           },
           {
             "name": "flip_v",
             "type": "bool",
-            "summary": "`True` when the shape is flipped vertically."
+            "summary": "`True` when the shape is flipped vertically. Excel's Flip command toggles this flag and sets the rotation to (360 - r) mod 360."
+          },
+          {
+            "name": "start_connection",
+            "type": "Optional[ShapeConnection]",
+            "summary": "The shape a connector's start is glued to; `None` when the start is free or the object is not a connector."
+          },
+          {
+            "name": "end_connection",
+            "type": "Optional[ShapeConnection]",
+            "summary": "The shape a connector's end is glued to; `None` when the end is free or the object is not a connector."
+          },
+          {
+            "name": "adjust_values",
+            "type": "Mapping[str, int]",
+            "summary": "The preset's adjust values stated as plain values, by guide name in document order, in the preset's raw DrawingML units; a guide holding another formula is not listed."
+          },
+          {
+            "name": "text_vert",
+            "type": "Optional[ShapeTextVert]",
+            "summary": "The text direction; `None` when the shape states none, which Excel draws horizontal."
           }
         ],
         "ledger": "record.shape"
+      },
+      {
+        "name": "ShapeTextVert",
+        "kind": "enum",
+        "signature": "class ShapeTextVert(IntEnum)",
+        "summary": "Text direction of a shape; a shape that states none draws `HORZ`.",
+        "family": "images",
+        "anchor": "type-shapetextvert",
+        "members": [
+          {
+            "name": "HORZ",
+            "value": "0"
+          },
+          {
+            "name": "VERT",
+            "value": "1"
+          },
+          {
+            "name": "VERT270",
+            "value": "2"
+          },
+          {
+            "name": "EA_VERT",
+            "value": "3"
+          },
+          {
+            "name": "WORD_ART_VERT",
+            "value": "4"
+          },
+          {
+            "name": "WORD_ART_VERT_RTL",
+            "value": "5"
+          },
+          {
+            "name": "MONGOLIAN_VERT",
+            "value": "6"
+          }
+        ],
+        "ledger": "enum.shape_text_vert"
       },
       {
         "name": "SlicerCrossFilter",
@@ -37493,6 +38049,48 @@
         "ledger": "enum.chart_blanks_as"
       },
       {
+        "name": "ChartAreaPaint",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class ChartAreaPaint",
+        "summary": "The paint of the chart area or the plot area; a `None` member is stated by the file as nothing and the chart style supplies it.",
+        "family": "charts",
+        "anchor": "type-chartareapaint",
+        "fields": [
+          {
+            "name": "fill",
+            "type": "Optional[ChartFill]",
+            "summary": "The area's fill."
+          },
+          {
+            "name": "line",
+            "type": "Optional[ChartLine]",
+            "summary": "The area's outline."
+          }
+        ],
+        "ledger": "record.chart_area_paint"
+      },
+      {
+        "name": "ChartAreaPaintPatch",
+        "kind": "typeddict",
+        "signature": "class ChartAreaPaintPatch(TypedDict, total=False)",
+        "summary": "Paint patch of the chart area or the plot area; the area itself cannot be removed.",
+        "family": "charts",
+        "anchor": "type-chartareapaintpatch",
+        "fields": [
+          {
+            "name": "fill",
+            "type": "Optional[ChartFillPatch]",
+            "summary": "The patch applied to the area's fill. Omitted keeps it, `None` removes it."
+          },
+          {
+            "name": "line",
+            "type": "Optional[ChartLinePatch]",
+            "summary": "The patch applied to the area's outline. Omitted keeps it, `None` removes it."
+          }
+        ],
+        "ledger": "record.chart_area_paint_patch"
+      },
+      {
         "name": "ChartAxis",
         "kind": "dataclass",
         "signature": "@dataclass(frozen=True) class ChartAxis",
@@ -38041,6 +38639,16 @@
             "name": "style",
             "type": "Optional[int]",
             "summary": "The chart style number, 1 to 48. Omitted keeps it, `None` removes it."
+          },
+          {
+            "name": "chart_area",
+            "type": "ChartAreaPaintPatch",
+            "summary": "The patch applied to the chart area's paint. Omitted keeps it; `None` is rejected."
+          },
+          {
+            "name": "plot_area",
+            "type": "ChartAreaPaintPatch",
+            "summary": "The patch applied to the plot area's paint. Omitted keeps it; `None` is rejected."
           }
         ],
         "ledger": "record.chart_display_patch"
@@ -38117,8 +38725,8 @@
         "fields": [
           {
             "name": "color",
-            "type": "Optional[Color] = None",
-            "summary": "The solid fill colour, an RGB or theme colour; `None` when the element states none."
+            "type": "Optional[DrawingColor] = None",
+            "summary": "The solid fill colour; `None` when the element states none."
           },
           {
             "name": "transparency_pct",
@@ -38133,7 +38741,7 @@
           {
             "name": "other",
             "type": "bool = False",
-            "summary": "`True` on a read when the stored paint cannot be stated by this record (a gradient, pattern or picture); read only."
+            "summary": "`True` on a read when the stored paint cannot be stated by this record (a gradient, pattern or picture, or a colour element it cannot hold); read only."
           }
         ],
         "ledger": "record.chart_fill"
@@ -38148,8 +38756,8 @@
         "fields": [
           {
             "name": "color",
-            "type": "Optional[ColorInput]",
-            "summary": "The solid fill colour, an RGB or theme colour. Omitted keeps it, `None` removes it."
+            "type": "Optional[Union[ColorInput, DrawingColorInput, DrawingColor]]",
+            "summary": "The solid fill colour, an RGB or theme colour with optional transforms. Omitted keeps it, `None` removes it."
           },
           {
             "name": "transparency_pct",
@@ -38524,8 +39132,8 @@
         "fields": [
           {
             "name": "color",
-            "type": "Optional[Color] = None",
-            "summary": "The outline colour, an RGB or theme colour; `None` when the element states none."
+            "type": "Optional[DrawingColor] = None",
+            "summary": "The outline colour; `None` when the element states none."
           },
           {
             "name": "transparency_pct",
@@ -38550,7 +39158,17 @@
           {
             "name": "other",
             "type": "bool = False",
-            "summary": "`True` on a read when the outline fill cannot be stated by this record (a gradient or pattern); read only."
+            "summary": "`True` on a read when the outline fill cannot be stated by this record (a gradient, pattern or a colour element it cannot hold); read only."
+          },
+          {
+            "name": "head_end",
+            "type": "Optional[ChartLineEnd] = None",
+            "summary": "The decoration at the line's start; `None` when the outline states none."
+          },
+          {
+            "name": "tail_end",
+            "type": "Optional[ChartLineEnd] = None",
+            "summary": "The decoration at the line's end; `None` when the outline states none."
           }
         ],
         "ledger": "record.chart_line"
@@ -38559,7 +39177,7 @@
         "name": "ChartLineDash",
         "kind": "enum",
         "signature": "class ChartLineDash(IntEnum)",
-        "summary": "Outline dash style.",
+        "summary": "Outline dash style; `OTHER` is a custom dash or a token the record cannot hold.",
         "family": "charts",
         "anchor": "type-chartlinedash",
         "members": [
@@ -38582,9 +39200,147 @@
           {
             "name": "OTHER",
             "value": "4"
+          },
+          {
+            "name": "SYS_DOT",
+            "value": "5"
+          },
+          {
+            "name": "SYS_DASH",
+            "value": "6"
+          },
+          {
+            "name": "LG_DASH",
+            "value": "7"
+          },
+          {
+            "name": "LG_DASH_DOT",
+            "value": "8"
+          },
+          {
+            "name": "LG_DASH_DOT_DOT",
+            "value": "9"
+          },
+          {
+            "name": "SYS_DASH_DOT",
+            "value": "10"
+          },
+          {
+            "name": "SYS_DASH_DOT_DOT",
+            "value": "11"
           }
         ],
         "ledger": "enum.chart_line_dash"
+      },
+      {
+        "name": "ChartLineEnd",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class ChartLineEnd",
+        "summary": "Decoration at one end of a line; drawn only on open geometry.",
+        "family": "charts",
+        "anchor": "type-chartlineend",
+        "fields": [
+          {
+            "name": "type",
+            "type": "ChartLineEndType",
+            "summary": "The decoration."
+          },
+          {
+            "name": "width",
+            "type": "Optional[ChartLineEndSize] = None",
+            "summary": "The decoration's width; `None` when the end states none (drawn medium)."
+          },
+          {
+            "name": "length",
+            "type": "Optional[ChartLineEndSize] = None",
+            "summary": "The decoration's length; `None` when the end states none (drawn medium)."
+          }
+        ],
+        "ledger": "record.chart_line_end"
+      },
+      {
+        "name": "ChartLineEndInput",
+        "kind": "dataclass",
+        "signature": "@dataclass class ChartLineEndInput",
+        "summary": "A line end to set; an omitted size states none (drawn medium).",
+        "family": "charts",
+        "anchor": "type-chartlineendinput",
+        "fields": [
+          {
+            "name": "type",
+            "type": "ChartLineEndType",
+            "summary": "The decoration."
+          },
+          {
+            "name": "width",
+            "type": "Optional[ChartLineEndSize] = None",
+            "summary": "The decoration's width."
+          },
+          {
+            "name": "length",
+            "type": "Optional[ChartLineEndSize] = None",
+            "summary": "The decoration's length."
+          }
+        ],
+        "ledger": "record.chart_line_end_input"
+      },
+      {
+        "name": "ChartLineEndSize",
+        "kind": "enum",
+        "signature": "class ChartLineEndSize(IntEnum)",
+        "summary": "Width or length of a line end; `MEDIUM` is the default.",
+        "family": "charts",
+        "anchor": "type-chartlineendsize",
+        "members": [
+          {
+            "name": "MEDIUM",
+            "value": "0"
+          },
+          {
+            "name": "SMALL",
+            "value": "1"
+          },
+          {
+            "name": "LARGE",
+            "value": "2"
+          }
+        ],
+        "ledger": "enum.chart_line_end_size"
+      },
+      {
+        "name": "ChartLineEndType",
+        "kind": "enum",
+        "signature": "class ChartLineEndType(IntEnum)",
+        "summary": "Decoration at one end of a line.",
+        "family": "charts",
+        "anchor": "type-chartlineendtype",
+        "members": [
+          {
+            "name": "NONE",
+            "value": "0"
+          },
+          {
+            "name": "TRIANGLE",
+            "value": "1"
+          },
+          {
+            "name": "STEALTH",
+            "value": "2"
+          },
+          {
+            "name": "DIAMOND",
+            "value": "3"
+          },
+          {
+            "name": "OVAL",
+            "value": "4"
+          },
+          {
+            "name": "ARROW",
+            "value": "5"
+          }
+        ],
+        "ledger": "enum.chart_line_end_type"
       },
       {
         "name": "ChartLinePatch",
@@ -38596,8 +39352,8 @@
         "fields": [
           {
             "name": "color",
-            "type": "Optional[ColorInput]",
-            "summary": "The outline colour, an RGB or theme colour. Omitted keeps it, `None` removes it."
+            "type": "Optional[Union[ColorInput, DrawingColorInput, DrawingColor]]",
+            "summary": "The outline colour, an RGB or theme colour with optional transforms. Omitted keeps it, `None` removes it."
           },
           {
             "name": "transparency_pct",
@@ -38618,6 +39374,16 @@
             "name": "none",
             "type": "Optional[bool]",
             "summary": "`True` writes an explicit no-line and `False` removes it. Omitted keeps it; `None` is rejected."
+          },
+          {
+            "name": "head_end",
+            "type": "Optional[Union[ChartLineEndInput, ChartLineEnd]]",
+            "summary": "The decoration at the line's start; it replaces the stored one whole. Omitted keeps it, `None` removes it."
+          },
+          {
+            "name": "tail_end",
+            "type": "Optional[Union[ChartLineEndInput, ChartLineEnd]]",
+            "summary": "The decoration at the line's end; it replaces the stored one whole. Omitted keeps it, `None` removes it."
           }
         ],
         "ledger": "record.chart_line_patch"
@@ -39092,6 +39858,16 @@
             "name": "na_as_blank",
             "type": "Optional[bool]",
             "summary": "`True` when `#N/A` points draw as blank cells; `None` when the chart carries no setting."
+          },
+          {
+            "name": "chart_area",
+            "type": "ChartAreaPaint",
+            "summary": "The paint of the chart area."
+          },
+          {
+            "name": "plot_area",
+            "type": "ChartAreaPaint",
+            "summary": "The paint of the plot area."
           }
         ],
         "ledger": "record.chart_info"
@@ -48099,6 +48875,32 @@
         "ledger": "record.color_spec"
       },
       {
+        "name": "fm_color_transform_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_color_transform_t",
+        "summary": "One colour transform child of a DrawingML colour (`a:lumMod`, `a:shade`, `a:alpha`, ...).",
+        "family": "themes",
+        "anchor": "type-fm_color_transform_t",
+        "fields": [
+          {
+            "name": "name",
+            "type": "const char*",
+            "summary": "The element's local name (`lumMod`, `alpha`, ...): `[A-Za-z][A-Za-z0-9]*`, at most 32 characters."
+          },
+          {
+            "name": "has_value",
+            "type": "int32_t",
+            "summary": "1 when `value` is set; 0 for an element without `val`."
+          },
+          {
+            "name": "value",
+            "type": "int32_t",
+            "summary": "The `val` attribute, in the element's DrawingML unit (thousandths of a percent for most); meaningful when `has_value` is set."
+          }
+        ],
+        "ledger": "record.color_transform"
+      },
+      {
         "name": "fm_theme_colors_t",
         "kind": "struct",
         "signature": "typedef struct { … } fm_theme_colors_t",
@@ -50956,6 +51758,52 @@
         "ledger": "record.drawing_anchor"
       },
       {
+        "name": "fm_drawing_color_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_drawing_color_t",
+        "summary": "A DrawingML colour as the file states it: a base colour, its transforms in document order (`alpha` included) and the colour and opacity Excel renders for them.",
+        "family": "images",
+        "anchor": "type-fm_drawing_color_t",
+        "fields": [
+          {
+            "name": "base",
+            "type": "fm_color_t",
+            "summary": "The base colour, None, Rgb or Theme; kind NONE when there is no colour."
+          },
+          {
+            "name": "transforms",
+            "type": "const fm_color_transform_t*",
+            "summary": "The `transform_count` transforms in document order; `NULL` when there are none."
+          },
+          {
+            "name": "transform_count",
+            "type": "uint32_t",
+            "summary": "The number of entries of `transforms`."
+          },
+          {
+            "name": "has_resolved",
+            "type": "int32_t",
+            "summary": "1 on a read when `resolved` is set; 0 when a transform is one the engine does not model."
+          },
+          {
+            "name": "resolved",
+            "type": "uint32_t",
+            "summary": "The colour Excel renders, opaque 0xFFRRGGBB; meaningful when `has_resolved` is set."
+          },
+          {
+            "name": "has_resolved_transparency_pct",
+            "type": "int32_t",
+            "summary": "1 on a read when `resolved_transparency_pct` is set; 0 when an opacity transform is one the engine does not model or `has_resolved` is 0."
+          },
+          {
+            "name": "resolved_transparency_pct",
+            "type": "double",
+            "summary": "The transparency Excel renders as a percentage (0..100); 0 without an `alpha` transform."
+          }
+        ],
+        "ledger": "record.drawing_color"
+      },
+      {
         "name": "fm_drawing_object_info_t",
         "kind": "struct",
         "signature": "typedef struct { … } fm_drawing_object_info_t",
@@ -51286,6 +52134,74 @@
         "ledger": "record.picture_patch"
       },
       {
+        "name": "fm_shape_adjust_patch_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_shape_adjust_patch_t",
+        "summary": "One adjust-value edit of `fm_shape_patch_t::adjust_values`: `SET` writes the guide, `CLEAR` removes it so the preset's default applies, and `KEEP` is `FM_STATUS_INVALID_ARGUMENT` (2).",
+        "family": "images",
+        "anchor": "type-fm_shape_adjust_patch_t",
+        "fields": [
+          {
+            "name": "name",
+            "type": "const char*",
+            "summary": "The guide name, as `fm_shape_adjust_t::name`."
+          },
+          {
+            "name": "value_op",
+            "type": "fm_patch_op_t",
+            "summary": "Patch operation for `value`: set it or clear (remove) the guide."
+          },
+          {
+            "name": "value",
+            "type": "int32_t",
+            "summary": "The value to write."
+          }
+        ],
+        "ledger": "record.shape_adjust_patch"
+      },
+      {
+        "name": "fm_shape_adjust_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_shape_adjust_t",
+        "summary": "One adjust value of a preset geometry (`a:avLst/a:gd` with `fmla=\"val <value>\"`), in the preset's raw DrawingML units.",
+        "family": "images",
+        "anchor": "type-fm_shape_adjust_t",
+        "fields": [
+          {
+            "name": "name",
+            "type": "const char*",
+            "summary": "The guide name (`adj`, `adj1`, ...): `[A-Za-z][A-Za-z0-9]*`, at most 32 characters."
+          },
+          {
+            "name": "value",
+            "type": "int32_t",
+            "summary": "The guide's value."
+          }
+        ],
+        "ledger": "record.shape_adjust"
+      },
+      {
+        "name": "fm_shape_connection_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_shape_connection_t",
+        "summary": "One glued end of a connector (`a:stCxn` / `a:endCxn`).",
+        "family": "images",
+        "anchor": "type-fm_shape_connection_t",
+        "fields": [
+          {
+            "name": "object_id",
+            "type": "uint32_t",
+            "summary": "The id of the shape the end is glued to, in the same drawing."
+          },
+          {
+            "name": "site_index",
+            "type": "uint32_t",
+            "summary": "The connection site on that shape, from 0."
+          }
+        ],
+        "ledger": "record.shape_connection"
+      },
+      {
         "name": "fm_shape_info_t",
         "kind": "struct",
         "signature": "typedef struct { … } fm_shape_info_t",
@@ -51347,6 +52263,41 @@
             "name": "flip_v",
             "type": "int32_t",
             "summary": "`1` when the shape is flipped vertically (`a:xfrm/@flipV`)."
+          },
+          {
+            "name": "has_start_connection",
+            "type": "int32_t",
+            "summary": "1 when `start_connection` is set; 0 when the connector's start is free or the object is not a connector."
+          },
+          {
+            "name": "start_connection",
+            "type": "fm_shape_connection_t",
+            "summary": "The shape the connector's start is glued to; meaningful when `has_start_connection` is set."
+          },
+          {
+            "name": "has_end_connection",
+            "type": "int32_t",
+            "summary": "1 when `end_connection` is set; 0 when the connector's end is free or the object is not a connector."
+          },
+          {
+            "name": "end_connection",
+            "type": "fm_shape_connection_t",
+            "summary": "The shape the connector's end is glued to; meaningful when `has_end_connection` is set."
+          },
+          {
+            "name": "adjust_values",
+            "type": "const fm_shape_adjust_t*",
+            "summary": "The preset's adjust values stated as plain values, in document order; `NULL` when there are none."
+          },
+          {
+            "name": "adjust_values_count",
+            "type": "uint32_t",
+            "summary": "The number of entries of `adjust_values`."
+          },
+          {
+            "name": "text_vert",
+            "type": "int32_t",
+            "summary": "The text direction, an `fm_shape_text_vert_t`; `FM_SHAPE_TEXT_VERT_ABSENT` when the shape states none (or one the record cannot hold), which Excel draws horizontal."
           }
         ],
         "ledger": "record.shape"
@@ -51433,6 +52384,26 @@
             "name": "flip_v",
             "type": "int32_t",
             "summary": "Whether the shape is flipped vertically, `0` or `1`."
+          },
+          {
+            "name": "adjust_values",
+            "type": "const fm_shape_adjust_patch_t*",
+            "summary": "Adjust-value edits by guide name, applied after a `preset_geometry` change (which drops every guide); a guide no entry names is kept."
+          },
+          {
+            "name": "adjust_values_count",
+            "type": "uint32_t",
+            "summary": "The number of entries of `adjust_values`."
+          },
+          {
+            "name": "text_vert_op",
+            "type": "fm_patch_op_t",
+            "summary": "Patch operation for `text_vert`: leave it unchanged, set it, or clear (remove) it."
+          },
+          {
+            "name": "text_vert",
+            "type": "int32_t",
+            "summary": "The text direction to set, an `fm_shape_text_vert_t` other than `ABSENT`."
           }
         ],
         "ledger": "record.shape_patch"
@@ -51494,9 +52465,72 @@
             "name": "flip_v",
             "type": "int32_t",
             "summary": "Vertical flip, as `flip_h`."
+          },
+          {
+            "name": "adjust_values",
+            "type": "const fm_shape_adjust_t*",
+            "summary": "The adjust values to write, each a guide of the preset; `NULL` with a zero count writes none."
+          },
+          {
+            "name": "adjust_values_count",
+            "type": "uint32_t",
+            "summary": "The number of entries of `adjust_values`."
+          },
+          {
+            "name": "has_text_vert",
+            "type": "int32_t",
+            "summary": "1 to write `text_vert`; 0 leaves the text direction unstated."
+          },
+          {
+            "name": "text_vert",
+            "type": "int32_t",
+            "summary": "The text direction to write, an `fm_shape_text_vert_t` other than `ABSENT`; meaningful when `has_text_vert` is set."
           }
         ],
         "ledger": "record.shape_spec"
+      },
+      {
+        "name": "fm_shape_text_vert_t",
+        "kind": "enum",
+        "signature": "typedef enum { … } fm_shape_text_vert_t",
+        "summary": "Text direction of a shape (`a:bodyPr/@vert`, `ST_TextVerticalType`).",
+        "family": "images",
+        "anchor": "type-fm_shape_text_vert_t",
+        "members": [
+          {
+            "name": "FM_SHAPE_TEXT_VERT_ABSENT",
+            "value": "-1"
+          },
+          {
+            "name": "FM_SHAPE_TEXT_VERT_HORZ",
+            "value": "0"
+          },
+          {
+            "name": "FM_SHAPE_TEXT_VERT_VERT",
+            "value": "1"
+          },
+          {
+            "name": "FM_SHAPE_TEXT_VERT_VERT270",
+            "value": "2"
+          },
+          {
+            "name": "FM_SHAPE_TEXT_VERT_EA_VERT",
+            "value": "3"
+          },
+          {
+            "name": "FM_SHAPE_TEXT_VERT_WORD_ART_VERT",
+            "value": "4"
+          },
+          {
+            "name": "FM_SHAPE_TEXT_VERT_WORD_ART_VERT_RTL",
+            "value": "5"
+          },
+          {
+            "name": "FM_SHAPE_TEXT_VERT_MONGOLIAN_VERT",
+            "value": "6"
+          }
+        ],
+        "ledger": "enum.shape_text_vert"
       },
       {
         "name": "fm_slicer_cross_filter_t",
@@ -52285,6 +53319,48 @@
         "ledger": "enum.chart_blanks_as"
       },
       {
+        "name": "fm_chart_area_paint_patch_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_chart_area_paint_patch_t",
+        "summary": "Paint update of the chart area or the plot area; every member `KEEP` leaves its `c:spPr` as it is, every member `CLEAR` removes the paint the file states.",
+        "family": "charts",
+        "anchor": "type-fm_chart_area_paint_patch_t",
+        "fields": [
+          {
+            "name": "fill",
+            "type": "fm_chart_fill_patch_t",
+            "summary": "Update merged into the area's fill."
+          },
+          {
+            "name": "line",
+            "type": "fm_chart_line_patch_t",
+            "summary": "Update merged into the area's outline."
+          }
+        ],
+        "ledger": "record.chart_area_paint_patch"
+      },
+      {
+        "name": "fm_chart_area_paint_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_chart_area_paint_t",
+        "summary": "The paint of the chart area or the plot area (`c:spPr`) as the file states it; a zero fill and line state none, and the chart style supplies them.",
+        "family": "charts",
+        "anchor": "type-fm_chart_area_paint_t",
+        "fields": [
+          {
+            "name": "fill",
+            "type": "fm_chart_fill_t",
+            "summary": "The area's fill."
+          },
+          {
+            "name": "line",
+            "type": "fm_chart_line_t",
+            "summary": "The area's outline."
+          }
+        ],
+        "ledger": "record.chart_area_paint"
+      },
+      {
         "name": "fm_chart_axis_crosses_t",
         "kind": "enum",
         "signature": "typedef enum { … } fm_chart_axis_crosses_t",
@@ -53026,6 +54102,16 @@
             "name": "style",
             "type": "int32_t",
             "summary": "The chart style number (`c:style`), 1..48 (`ST_Style`)."
+          },
+          {
+            "name": "chart_area",
+            "type": "fm_chart_area_paint_patch_t",
+            "summary": "Update of the chart area's paint; it has no operation of its own."
+          },
+          {
+            "name": "plot_area",
+            "type": "fm_chart_area_paint_patch_t",
+            "summary": "Update of the plot area's paint; it has no operation of its own."
           }
         ],
         "ledger": "record.chart_display_patch"
@@ -53092,8 +54178,8 @@
           },
           {
             "name": "color",
-            "type": "fm_color_t",
-            "summary": "The solid colour to set, kind None, Rgb or Theme (`theme` below 12, `tint` in [-1, 1]); needs `color_op` set."
+            "type": "fm_drawing_color_t",
+            "summary": "The solid colour to set, base kind Rgb or Theme (`theme` below 12, `tint` in [-1, 1]); needs `color_op` set."
           },
           {
             "name": "transparency_pct_op",
@@ -53128,8 +54214,8 @@
         "fields": [
           {
             "name": "color",
-            "type": "fm_color_t",
-            "summary": "The solid fill colour, None, Rgb or Theme; kind NONE when there is no solid colour."
+            "type": "fm_drawing_color_t",
+            "summary": "The solid fill colour; base kind NONE when there is no solid colour."
           },
           {
             "name": "has_transparency_pct",
@@ -53149,7 +54235,7 @@
           {
             "name": "other",
             "type": "int32_t",
-            "summary": "1 on a read when the stored paint cannot be stated exactly: a gradient, pattern or picture fill (the other fields are then zero), or a solid colour form the record cannot hold (`color` then carries the nearest rendered colour)."
+            "summary": "1 on a read when the stored paint cannot be stated exactly: a gradient, pattern or picture fill, or a solid colour element the record cannot hold (the other fields are then zero)."
           }
         ],
         "ledger": "record.chart_fill"
@@ -53303,6 +54389,16 @@
             "name": "na_as_blank",
             "type": "int32_t",
             "summary": "Whether `#N/A` points draw as blank cells (`c16r3:dispNaAsBlank`), a tri-state value (default when the chart carries no setting)."
+          },
+          {
+            "name": "chart_area",
+            "type": "fm_chart_area_paint_t",
+            "summary": "The paint of the chart area (`c:chartSpace/c:spPr`)."
+          },
+          {
+            "name": "plot_area",
+            "type": "fm_chart_area_paint_t",
+            "summary": "The paint of the plot area (`c:plotArea/c:spPr`)."
           }
         ],
         "ledger": "record.chart_info"
@@ -53692,7 +54788,7 @@
         "name": "fm_chart_line_dash_t",
         "kind": "enum",
         "signature": "typedef enum { … } fm_chart_line_dash_t",
-        "summary": "",
+        "summary": "Dash style of an outline (`a:prstDash`); `OTHER` is a custom dash or a token the record cannot hold.",
         "family": "charts",
         "anchor": "type-fm_chart_line_dash_t",
         "members": [
@@ -53715,9 +54811,131 @@
           {
             "name": "FM_CHART_LINE_DASH_OTHER",
             "value": "4"
+          },
+          {
+            "name": "FM_CHART_LINE_DASH_SYS_DOT",
+            "value": "5"
+          },
+          {
+            "name": "FM_CHART_LINE_DASH_SYS_DASH",
+            "value": "6"
+          },
+          {
+            "name": "FM_CHART_LINE_DASH_LG_DASH",
+            "value": "7"
+          },
+          {
+            "name": "FM_CHART_LINE_DASH_LG_DASH_DOT",
+            "value": "8"
+          },
+          {
+            "name": "FM_CHART_LINE_DASH_LG_DASH_DOT_DOT",
+            "value": "9"
+          },
+          {
+            "name": "FM_CHART_LINE_DASH_SYS_DASH_DOT",
+            "value": "10"
+          },
+          {
+            "name": "FM_CHART_LINE_DASH_SYS_DASH_DOT_DOT",
+            "value": "11"
           }
         ],
         "ledger": "enum.chart_line_dash"
+      },
+      {
+        "name": "fm_chart_line_end_size_t",
+        "kind": "enum",
+        "signature": "typedef enum { … } fm_chart_line_end_size_t",
+        "summary": "Width or length of a line end (`ST_LineEndWidth` / `ST_LineEndLength`); zero is the OOXML default `med`.",
+        "family": "charts",
+        "anchor": "type-fm_chart_line_end_size_t",
+        "members": [
+          {
+            "name": "FM_CHART_LINE_END_SIZE_MEDIUM",
+            "value": "0"
+          },
+          {
+            "name": "FM_CHART_LINE_END_SIZE_SMALL",
+            "value": "1"
+          },
+          {
+            "name": "FM_CHART_LINE_END_SIZE_LARGE",
+            "value": "2"
+          }
+        ],
+        "ledger": "enum.chart_line_end_size"
+      },
+      {
+        "name": "fm_chart_line_end_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_chart_line_end_t",
+        "summary": "One end of a line (`a:headEnd` / `a:tailEnd`).",
+        "family": "charts",
+        "anchor": "type-fm_chart_line_end_t",
+        "fields": [
+          {
+            "name": "type",
+            "type": "int32_t",
+            "summary": "The decoration, an `fm_chart_line_end_type_t`."
+          },
+          {
+            "name": "has_width",
+            "type": "int32_t",
+            "summary": "1 when `width` is set; 0 means the end states none (drawn medium)."
+          },
+          {
+            "name": "width",
+            "type": "int32_t",
+            "summary": "The decoration's width, an `fm_chart_line_end_size_t`; meaningful when `has_width` is set."
+          },
+          {
+            "name": "has_length",
+            "type": "int32_t",
+            "summary": "1 when `length` is set; 0 means the end states none (drawn medium)."
+          },
+          {
+            "name": "length",
+            "type": "int32_t",
+            "summary": "The decoration's length, an `fm_chart_line_end_size_t`; meaningful when `has_length` is set."
+          }
+        ],
+        "ledger": "record.chart_line_end"
+      },
+      {
+        "name": "fm_chart_line_end_type_t",
+        "kind": "enum",
+        "signature": "typedef enum { … } fm_chart_line_end_type_t",
+        "summary": "Decoration at one end of a line (`ST_LineEndType`).",
+        "family": "charts",
+        "anchor": "type-fm_chart_line_end_type_t",
+        "members": [
+          {
+            "name": "FM_CHART_LINE_END_TYPE_NONE",
+            "value": "0"
+          },
+          {
+            "name": "FM_CHART_LINE_END_TYPE_TRIANGLE",
+            "value": "1"
+          },
+          {
+            "name": "FM_CHART_LINE_END_TYPE_STEALTH",
+            "value": "2"
+          },
+          {
+            "name": "FM_CHART_LINE_END_TYPE_DIAMOND",
+            "value": "3"
+          },
+          {
+            "name": "FM_CHART_LINE_END_TYPE_OVAL",
+            "value": "4"
+          },
+          {
+            "name": "FM_CHART_LINE_END_TYPE_ARROW",
+            "value": "5"
+          }
+        ],
+        "ledger": "enum.chart_line_end_type"
       },
       {
         "name": "fm_chart_line_patch_t",
@@ -53734,8 +54952,8 @@
           },
           {
             "name": "color",
-            "type": "fm_color_t",
-            "summary": "The outline colour to set, kind None, Rgb or Theme (`theme` below 12, `tint` within [-1, 1]); needs `color_op` set."
+            "type": "fm_drawing_color_t",
+            "summary": "The outline colour to set, base kind Rgb or Theme (`theme` below 12, `tint` within [-1, 1]); needs `color_op` set."
           },
           {
             "name": "transparency_pct_op",
@@ -53776,6 +54994,26 @@
             "name": "none",
             "type": "int32_t",
             "summary": "1 to write an explicit no-line, 0 to remove it; `CLEAR` resets it to 0."
+          },
+          {
+            "name": "head_end_op",
+            "type": "fm_patch_op_t",
+            "summary": "Patch operation for `head_end`: keep it, set it from `head_end`, or clear (remove) it."
+          },
+          {
+            "name": "head_end",
+            "type": "fm_chart_line_end_t",
+            "summary": "The start decoration to set; it replaces the stored one whole, so a size it does not state is dropped."
+          },
+          {
+            "name": "tail_end_op",
+            "type": "fm_patch_op_t",
+            "summary": "Patch operation for `tail_end`: keep it, set it from `tail_end`, or clear (remove) it."
+          },
+          {
+            "name": "tail_end",
+            "type": "fm_chart_line_end_t",
+            "summary": "The end decoration to set, as `head_end`."
           }
         ],
         "ledger": "record.chart_line_patch"
@@ -53790,8 +55028,8 @@
         "fields": [
           {
             "name": "color",
-            "type": "fm_color_t",
-            "summary": "The outline colour, None, Rgb or Theme; kind NONE when there is no solid colour."
+            "type": "fm_drawing_color_t",
+            "summary": "The outline colour; base kind NONE when there is no solid colour."
           },
           {
             "name": "has_transparency_pct",
@@ -53831,7 +55069,27 @@
           {
             "name": "other",
             "type": "int32_t",
-            "summary": "1 on a read when the outline fill cannot be stated exactly (a gradient, pattern or a colour form the record cannot hold, with `color` as the nearest rendering); it must be 0 on input."
+            "summary": "1 on a read when the outline fill cannot be stated exactly (a gradient, pattern or a colour element the record cannot hold, with `color` then absent); it must be 0 on input."
+          },
+          {
+            "name": "has_head_end",
+            "type": "int32_t",
+            "summary": "1 when `head_end` is set; 0 means the outline states no start decoration (or one the record cannot hold)."
+          },
+          {
+            "name": "head_end",
+            "type": "fm_chart_line_end_t",
+            "summary": "The decoration at the line's start (`a:headEnd`); meaningful when `has_head_end` is set."
+          },
+          {
+            "name": "has_tail_end",
+            "type": "int32_t",
+            "summary": "1 when `tail_end` is set; 0 means the outline states no end decoration (or one the record cannot hold)."
+          },
+          {
+            "name": "tail_end",
+            "type": "fm_chart_line_end_t",
+            "summary": "The decoration at the line's end (`a:tailEnd`); meaningful when `has_tail_end` is set."
           }
         ],
         "ledger": "record.chart_line"
