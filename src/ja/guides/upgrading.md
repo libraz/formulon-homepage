@@ -107,7 +107,7 @@ with Workbook.create_default() as wb:
 + if (field.axis === null) placeOnRows(field)
 ```
 
-矩形を 1 つ持つフィールドは `range`、複数持つフィールドは `ranges` で（`rect` と `ref` は廃止）、1 つのセルは `cell` や `topLeft` のようなフィールドの `CellAddress` です。定義名の `localSheetId` は `scope` になりました。塗りつぶしの `fg`、`bg`、`fgArgb`、`bgArgb` は `foreground` と `background` になり、色は罫線の各辺も含めて、`ColorSpec` に代わる 1 つの `Color` レコード（`kind`、`argb`、`theme`、`tint`、`indexed`）です。変わったフィールドはガイドの [Result fields](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#result-fields) にあります。
+矩形を 1 つ持つフィールドは `range`、複数持つフィールドは `ranges` で（`rect` と `ref` は廃止）、1 つのセルは `cell` や `topLeft` のようなフィールドの `CellAddress` です。定義名の `localSheetId` は `scope` になりました。塗りつぶしの `fg`、`bg`、`fgArgb`、`bgArgb` は `foreground` と `background` になり、色は罫線の各辺も含めて、`ColorSpec` に代わる 1 つの `Color` レコード（`kind`、`argb`、`theme`、`tint`、`indexed`）です。グラフと図形の塗りと線の色は `DrawingColor` で、このレコードを `base` に持ち、DrawingML の `transforms` と、Excel が描く色 `resolved` を加えたものです（[グラフ](/ja/workbook/charts#paint)）。変わったフィールドはガイドの [Result fields](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#result-fields) にあります。
 
 ### A1 アドレスとブロックアクセス
 

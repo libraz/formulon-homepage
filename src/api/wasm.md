@@ -123,7 +123,7 @@ console.log(ws.getDate('A1').getHours()) // 12
 
 ### Colors {#colors}
 
-A color input is a `ColorInput`: a `'#RRGGBB'` or `'#AARRGGBB'` string, or a `Color` record. A read returns a `Color` with `kind` (a `ColorKind`), `argb` (the AARRGGBB number), `theme`, `tint` and `indexed`; `wb.resolveColor` renders a theme or indexed color. The same type is used in fonts, fills, borders, conditional formats, data bars, sparklines, shapes (`fillColor`, `lineColor`) and charts.
+A color input is a `ColorInput`: a `'#RRGGBB'` or `'#AARRGGBB'` string, or a `Color` record. A read returns a `Color` with `kind` (a `ColorKind`), `argb` (the AARRGGBB number), `theme`, `tint` and `indexed`; `wb.resolveColor` renders a theme or indexed color. The same type is used in fonts, fills, borders, conditional formats, data bars, sparklines, and chart axes, titles and labels. A chart or shape fill or line colour reads as a `DrawingColor` whose `base` is a `Color`, with its DrawingML transforms and the colour Excel renders ([Charts](/workbook/charts#paint)).
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'

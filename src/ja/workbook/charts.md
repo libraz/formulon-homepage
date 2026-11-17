@@ -30,7 +30,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 
 `ws.chart(99)` は、シートにオブジェクト 99 がなければ `StatusCode.NotFound` の `FormulonError` を、オブジェクトがグラフでなければ `StatusCode.InvalidArgument` を投げます。
 
-`ChartProperties` には、名前、説明、タイトル、凡例、`blanksAs`、`plotVisibleOnly`、`plots`、`axes`、`filter`、`source` が含まれます。`filter` はグラフフィルターが隠す `{ hiddenSeries, hiddenCategories }` で、フィルターがなければ 2 つの空リストです。`source` は `ChartSource` で、すべての系列の元になった `range`（`SheetRect`）、方向、見出しのフラグを記録し、系列が共通の範囲を持たない場合は `null` です。各プロットは種類、グループ化、系列ごとの参照、塗りつぶし、線、マーカー、データ要素、データラベルを持ちます。作成できる 6 種類以外のグラフ（レーダー、株価、サーフェスなど）も読み取れます。`ChartPlotType` はすべてのプロットグループを表し、`isExtended`、`isPivotChart`、`onChartsheet` で特殊な形式を判別できます。
+`ChartProperties` には、名前、説明、タイトル、凡例、`blanksAs`、`plotVisibleOnly`、`chartArea` と `plotArea`、`plots`、`axes`、`filter`、`source` が含まれます。`chartArea` と `plotArea` は `ChartAreaPaint` レコード（`{ fill, line }`）で、ファイルが指定していない側は `null` になり、グラフスタイルの塗りや線で描かれます。`filter` はグラフフィルターが隠す `{ hiddenSeries, hiddenCategories }` で、フィルターがなければ 2 つの空リストです。`source` は `ChartSource` で、すべての系列の元になった `range`（`SheetRect`）、方向、見出しのフラグを記録し、系列が共通の範囲を持たない場合は `null` です。各プロットは種類、グループ化、系列ごとの参照、塗りつぶし、線、マーカー、データ要素、データラベルを持ちます。作成できる 6 種類以外のグラフ（レーダー、株価、サーフェスなど）も読み取れます。`ChartPlotType` はすべてのプロットグループを表し、`isExtended`、`isPivotChart`、`onChartsheet` で特殊な形式を判別できます。
 
 `data` は Excel の規則で各系列を数値に解決したものです。`domain` は `ChartDomain`（`Category` または `Xy`）です。`categories` にラベルが入り、`series` の `values` には要素ごとに `states`（`ChartPointState` の `Value`、`Gap`、`Connect`）が対応します。解決できなかった参照は `unresolved` に並びます。解決済み系列は x 値の数値書式 `xNumberFormat`（Python は `x_number_format`）も持ちます（XY ドメイン以外では `null`、Python では `None` です）。`getPreview` は `range`、`direction`、`headerRow`、`headerColumn`、`blanksAs`、`plotVisibleOnly`、`naAsBlank` を受け取るので、エディターは別のソース範囲を確定する前に、何がプロットされるかを表示できます。
 
@@ -62,7 +62,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | `updateLegend(patch)` | `patch` は `{ position, overlay, hiddenEntries }` です。`hiddenEntries` は隠す凡例項目の `c:idx` で、グラフフィルターが隠す系列とは独立しています。省略したキーは値を保つため、`{ position: ChartLegendPosition.Right }` は `overlay` を変えません。凡例のないグラフでは、パッチから凡例を作り、省略したキーは Excel の既定（`Right`、`false`、`[]`）になります。どのキーにも `null` は渡せません。Python は `chart.update_legend(position=..., overlay=..., hidden_entries=...)` です。 |
 | `setLegend(legend)` | 凡例を `ChartLegend` レコード（`getProperties().legend` が返すものなど）で置き換え、`null` なら削除します。Python は `chart.set_legend(None)` です。 |
 | `updateAxis(axis, patch)` | `axis` は軸の ID か `{ kind, plot? }`（`ChartAxisKind`、プロットは既定で 0）です。表示、タイトル、`min`、`max`、`majorUnit`、`minorUnit`、`numberFormat`、`sourceLinked`、`majorGridlines`、`minorGridlines`、`position`（`ChartAxisPosition`）、`reversed`、`logBase`、`crosses` と `crossesAt`、`tickLabelPosition`（`ChartTickLabelPosition`）。 |
-| `updateDisplay(patch)` | `blanksAs`（`BlanksAs` の `Zero`、`Gap`、`Span`）、`plotVisibleOnly`、`naAsBlank`。空白セルの扱い、非表示セルを除外するかどうか、`#N/A` を空白として描くかどうか。さらに `style`（グラフスタイル 1 から 48）。 |
+| `updateDisplay(patch)` | `blanksAs`（`BlanksAs` の `Zero`、`Gap`、`Span`）、`plotVisibleOnly`、`naAsBlank`。空白セルの扱い、非表示セルを除外するかどうか、`#N/A` を空白として描くかどうか。さらに `style`（グラフスタイル 1 から 48）と、`chartArea` と `plotArea`。後の 2 つは `{ fill?, line? }` で、その領域に固有の塗りと線にマージされます（[塗りと線](#paint)を参照）。 |
 | `updateSeries(plot, seriesId, patch)` | 系列の参照、塗りつぶし、線、マーカー、スムージング、データラベル。 |
 | `updatePoint(plot, seriesId, pointIndex, patch)` | データ要素 1 点の塗りつぶし、線、マーカーを、既存の設定にマージします。空のパッチは何も変えず、設定が空になったデータ要素は設定を失います。 |
 | `setPoint(plot, seriesId, pointIndex, point)` | 設定を `ChartPoint` レコードで置き換え、`null` なら削除します。 |
@@ -72,11 +72,30 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | `addSeries(plot, patch)` | 系列を末尾に追加します。パッチには `values`（散布図では `y`）が必要です。 |
 | `removeSeries(plot, seriesId)` | 系列を削除します。 |
 
-パッチでは、`undefined` のフィールドは変更なしで、`null` は削除の形があるフィールドだけが削除を表します。軸では `title`、`min`、`max`、`majorUnit`、`minorUnit`、`numberFormat`、`logBase`、`tickLabelPosition`、系列では `name`、`categories`、`x`、`fill`、`line`、`marker`、`labels`、`updateDisplay` では `blanksAs`、`plotVisibleOnly`、`naAsBlank`、`style` です。プロットの `varyColors` や凡例の `overlay` など、ほかのキーに `null` を渡すと `TypeError` で、空のパッチは何も変えません。Python ではパッチのフィールドがキーワード専用引数（`chart.update_plot(0, gap_width_pct=80)`）で、既定値の `UNCHANGED` は変更なしです。`None` は `null` と同じキーだけを削除し、ほかのキーでは `TypeError` になります。削除できるキーを持たない `update_plot` は、どの引数でも `None` を受け付けません。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。プロットの種類にないフィールドは拒否されます。`holeSizePct`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、範囲の端を `null` にすると自動になり、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `ChartTickLabelPosition`（`NextTo`、`High`、`Low`、`None`）で、`null` で既定に戻ります。色は入力では `'#RRGGBB'` 文字列か `Color` オブジェクトで、読み戻すと `Color` オブジェクト（`argb` は `0xAARRGGBB`）になり、色がなければ `null` です。
+パッチでは、`undefined` のフィールドは変更なしで、`null` は削除の形があるフィールドだけが削除を表します。軸では `title`、`min`、`max`、`majorUnit`、`minorUnit`、`numberFormat`、`logBase`、`tickLabelPosition`、系列では `name`、`categories`、`x`、`fill`、`line`、`marker`、`labels`、`updateDisplay` では `blanksAs`、`plotVisibleOnly`、`naAsBlank`、`style` です。プロットの `varyColors` や凡例の `overlay` など、ほかのキーに `null` を渡すと `TypeError` で、空のパッチは何も変えません。Python ではパッチのフィールドがキーワード専用引数（`chart.update_plot(0, gap_width_pct=80)`）で、既定値の `UNCHANGED` は変更なしです。`None` は `null` と同じキーだけを削除し、ほかのキーでは `TypeError` になります。削除できるキーを持たない `update_plot` は、どの引数でも `None` を受け付けません。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。`chartArea` と `plotArea` 自体は `null` を受け付けず、その `fill` や `line` に `null` を渡すとその塗りや線を削除します。プロットの種類にないフィールドは拒否されます。`holeSizePct`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、範囲の端を `null` にすると自動になり、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `ChartTickLabelPosition`（`NextTo`、`High`、`Low`、`None`）で、`null` で既定に戻ります。軸、タイトル、ラベルの色は、入力では `'#RRGGBB'` 文字列か `Color` オブジェクトで、読み戻すと `Color` オブジェクト（`argb` は `0xAARRGGBB`）になり、色がなければ `null` です。塗りと線の色は[塗りと線](#paint)で説明します。
 
 `setTitle` は文字列、`null`、`{ kind, text?, formula? }`（Python は `ChartTitle`）を受け取ります。`ChartTitleKind.Auto` を指定すると Excel の自動タイトルに戻ります。`updateAxis` の `title` パッチにも同じタイトルオブジェクトを指定できます。マーカー記号には `x`、`star`、`plus`、`dot`、`dash` があります。`picture` マーカーは読み取れますが、マーカーパッチから設定できません。
 
 系列の `name`、`categories`、`x` に `null` を渡すと、その参照を削除します。空の文字列は、どの系列の参照でも `StatusCode.InvalidArgument` で拒否されます。
+
+## 塗りと線 {#paint}
+
+塗りは `ChartFill`（`color`、`transparencyPct`、`none`、`other`）、線は `ChartLine` で、線はさらに `widthPt`、`dash`、`headEnd`、`tailEnd` を持ちます。系列、データ要素、マーカー、グラフエリアとプロットエリア、[図形](/ja/workbook/shapes-sparklines#drawing-shapes)は、この 2 つのレコードを共通で使います。`none` は明示的な塗りなし・線なしです。`other` はグラデーション、パターン、画像など、レコードで表現できない塗りを示し、読み取り専用で、保存しても保たれます。
+
+`color` は `DrawingColor` として読みます。
+
+| フィールド | 意味 |
+| --- | --- |
+| `base` | ファイルが指定する色。種類が `Rgb` か `Theme` の `Color` です。 |
+| `transforms` | DrawingML の色変換を文書の順に並べたもので、それぞれ `{ name, value }` です。`lumMod`、`lumOff`、`shade`、`tint`、`satMod`、`alpha` などがあり、`value` は要素ごとの単位（多くは 1000 分の 1 パーセント）で、値を持たない要素では `null` です。 |
+| `resolved` | 変換を適用したあと Excel が描く不透明な色です。エンジンが扱わない変換があるときは `null` です。 |
+| `resolvedTransparencyPct` | `alpha` 変換がなければ `0`、あるあいだは `null` です。その場合、指定された不透明度は `transparencyPct` で読みます。 |
+
+入力の `color` には、`'#RRGGBB'` か `'#AARRGGBB'` の文字列、`Rgb` または `Theme` の `Color`、または `{ base, transforms? }`（`transforms` は `{ name, value? }` の配列）を渡せます。インデックス色と自動色は拒否されます。読み戻した `DrawingColor` もそのまま入力に渡せ、`resolved` の 2 つのフィールドは無視されます。`tint` が 0 でない `Theme` の色は `lumMod` と `lumOff` の変換の省略形で、読み戻すとその 2 つの変換になり、ほかの変換と一緒には指定できません。`transparencyPct` と並べて `alpha` 変換を書く場合は同じ不透明度でなければならず、違えば `StatusCode.InvalidArgument` で失敗します。1 つの色に指定できる変換は 64 個までで、超えると `StatusCode.SecurityResourceLimit` です。変換の名前は英字で始まり英数字が続く 32 文字以内です。
+
+`dash` は `ChartLineDash` で、`Solid`、`Dash`、`Dot`、`DashDot`、`SysDot`、`SysDash`、`LgDash`、`LgDashDot`、`LgDashDotDot`、`SysDashDot`、`SysDashDotDot` があり、ユーザー定義の破線は読み取り時に `Other` になります。`headEnd` と `tailEnd` は線の始点と終点の飾りで、それぞれ `{ type, width, length }` です。`type` は `ChartLineEndType`（`None`、`Triangle`、`Stealth`、`Diamond`、`Oval`、`Arrow`）、`width` と `length` は `ChartLineEndSize`（`Small`、`Medium`、`Large`）で、指定がなければ `null` になり、Excel は中サイズで描きます。パッチは端の飾りを丸ごと置き換えるので、省略したサイズは残りません。`null` を渡すと飾りを削除します。Excel が端の飾りを描くのは、線、コネクタ、円弧のような開いた図形だけです。
+
+Python ではフィールド名が `transparency_pct`、`width_pt`、`head_end`、`tail_end`、`resolved_transparency_pct` になり、変換付きの色は `DrawingColorInput(base, transforms)` と `ColorTransform(name, value)` で渡します。C では色は `fm_chart_fill_t` と `fm_chart_line_t` の中の `fm_drawing_color_t` です。
 
 ## 保存と構造の変更
 

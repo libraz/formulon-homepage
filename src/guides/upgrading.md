@@ -107,7 +107,7 @@ An absent value reads `null` (Python `None`) on every read, where it used to be 
 + if (field.axis === null) placeOnRows(field)
 ```
 
-A field that holds one rectangle is `range` and a list of them `ranges` (`rect` and `ref` are gone), a single cell is a `CellAddress` in a field such as `cell` or `topLeft`, and a defined name's `localSheetId` is `scope`. A fill's `fg`, `bg`, `fgArgb` and `bgArgb` are `foreground` and `background`, and every colour, a border side's included, is one `Color` record (`kind`, `argb`, `theme`, `tint`, `indexed`) in place of `ColorSpec`. The fields that changed are listed under [Result fields](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#result-fields).
+A field that holds one rectangle is `range` and a list of them `ranges` (`rect` and `ref` are gone), a single cell is a `CellAddress` in a field such as `cell` or `topLeft`, and a defined name's `localSheetId` is `scope`. A fill's `fg`, `bg`, `fgArgb` and `bgArgb` are `foreground` and `background`, and every colour, a border side's included, is one `Color` record (`kind`, `argb`, `theme`, `tint`, `indexed`) in place of `ColorSpec`. A chart or shape fill or line colour is a `DrawingColor`: that record as its `base`, its DrawingML `transforms`, and the colour Excel renders as `resolved` ([Charts](/workbook/charts#paint)). The fields that changed are listed under [Result fields](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#result-fields).
 
 ### A1 addresses and block access
 

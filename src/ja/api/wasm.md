@@ -123,7 +123,7 @@ console.log(ws.getDate('A1').getHours()) // 12
 
 ### 色 {#colors}
 
-色の入力は `ColorInput` で、`'#RRGGBB'` または `'#AARRGGBB'` の文字列か `Color` レコードです。読み取りは `kind`（`ColorKind`）、`argb`（AARRGGBB の数値）、`theme`、`tint`、`indexed` を持つ `Color` を返し、テーマ色やインデックス色は `wb.resolveColor` で実色にします。フォント、塗り、罫線、条件付き書式、データバー、スパークライン、図形（`fillColor`、`lineColor`）、グラフで同じ型を使います。
+色の入力は `ColorInput` で、`'#RRGGBB'` または `'#AARRGGBB'` の文字列か `Color` レコードです。読み取りは `kind`（`ColorKind`）、`argb`（AARRGGBB の数値）、`theme`、`tint`、`indexed` を持つ `Color` を返し、テーマ色やインデックス色は `wb.resolveColor` で実色にします。フォント、塗り、罫線、条件付き書式、データバー、スパークライン、グラフの軸・タイトル・ラベルで同じ型を使います。グラフと図形の塗りと線の色は、`Color` を `base` に持つ `DrawingColor` として読み、DrawingML の変換と Excel が描く色も含みます（[グラフ](/ja/workbook/charts#paint)）。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'

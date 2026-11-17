@@ -216,7 +216,7 @@ try {
 
   const series = chart.getProperties().plots[0].series
   console.log(id, series.length) // 2 3
-  console.log((series[0].fill.color.argb & 0xffffff).toString(16)) // 2f6fed
+  console.log((series[0].fill.color.base.argb & 0xffffff).toString(16)) // 2f6fed
   console.log(series[0].labels.showValue) // true
 } finally {
   wb.dispose()
@@ -245,7 +245,7 @@ with Workbook.create_default() as wb:
 
     series = chart.get_properties().plots[0].series
     print(series_id, len(series))  # 2 3
-    print(format(series[0].fill.color.argb & 0xFFFFFF, "x"))  # 2f6fed
+    print(format(series[0].fill.color.base.argb & 0xFFFFFF, "x"))  # 2f6fed
     print(series[0].labels.show_value)  # True
 ```
 
