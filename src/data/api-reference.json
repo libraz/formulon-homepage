@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "8810c8e85c34ef9c2279dc2a7b4cde7c3984ebfd",
+    "commit": "6eb3dcf1893010467936edcb901789546beca1fe",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -21653,7 +21653,7 @@
           {
             "name": "kind?",
             "type": "AnchorKind",
-            "summary": "The anchor kind: absolute, one-cell or two-cell; an absolute kind is not added."
+            "summary": "The anchor kind: absolute, one-cell or two-cell."
           },
           {
             "name": "editAs?",
@@ -36954,7 +36954,7 @@
           {
             "name": "kind",
             "type": "Optional[AnchorKind] = None",
-            "summary": "The anchor kind: absolute, one-cell or two-cell; an absolute kind is not added."
+            "summary": "The anchor kind: absolute, one-cell or two-cell. An absolute kind is not added; on update it is kept on an object whose anchor is absolute, with `from_row` and `from_col` 0 and the offsets as its position from A1."
           },
           {
             "name": "edit_as",
@@ -51571,7 +51571,7 @@
           {
             "name": "kind",
             "type": "int32_t",
-            "summary": "The anchor kind: absolute, one-cell or two-cell; an absolute kind is not added."
+            "summary": "The anchor kind: absolute, one-cell or two-cell."
           },
           {
             "name": "edit_as_op",
