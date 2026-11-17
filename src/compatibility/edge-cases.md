@@ -32,7 +32,7 @@ The three expressions test different paths: a cell result, a parenthesized expre
 
 The table also checks that Excel keeps 15 significant digits when it turns a number into text, `MROUND` works on the binary value rather than the decimal you typed, and a negative base with a fractional exponent is accepted only for odd roots such as `1/3`.
 
-Windows profiles also apply the measured Windows rounding rules to the arithmetic paths that differ from Mac Excel. This is separate from the host math-library differences described below: selecting an Excel profile does not replace the native or WASM math library.
+Windows profiles also apply the measured Windows rounding rules to the arithmetic paths that differ from Mac Excel.
 
 <CompatCasesDemo group="float" />
 
@@ -129,9 +129,8 @@ The linked goldens are captured Excel observations. The linked regression tests 
 | Live tables on this page | Numeric values compare as doubles with no tolerance; text, errors, and Booleans compare in their shown form. |
 | Exact oracle case | Its effective absolute and relative tolerances are both zero. A suite tolerance can be overridden per case, as the `RATE` example above does. |
 | Tolerant or specialized oracle case | Agreement is established only under that case's effective tolerance or named comparison mode. |
-| `host_libm` comparison | For results whose last bits come from the host math library, comparison is exact on macOS and allows at most 4 ULP elsewhere: a Linux or WASM result can sit 1–2 ULP from Mac Excel, and selecting a Mac profile does not remove that execution-host difference. No current oracle case uses this mode; unit tests pin a few values this way, such as some `BETA.DIST` and `BETA.INV` points. |
 
-The [comparison helper](https://github.com/libraz/formulon/blob/main/tests/support/host_libm_expect.h) defines that tolerance. It is not a blanket tolerance for mathematical functions: `SIN`, `COS`, `TAN`, `SEC`, `CSC`, `COT`, `ASIN`, `ACOS`, `ATAN`, `ACOT` and `ATAN2` compute without the host math library and return the same bits on every host. The `IM*` trigonometric functions, `IMARGUMENT`, the inverse t distribution at one degree of freedom and the engine's other internal sines, cosines, tangents and arctangents use the same computation. Skipped cases establish no value agreement and are classified separately below.
+Results do not depend on the host: `EXP`, `LN`, `LOG`, `LOG10`, `POWER`, `SIN`, `COS`, `TAN`, `SEC`, `CSC`, `COT`, `ASIN`, `ACOS`, `ATAN`, `ACOT` and `ATAN2` compute without the host math library and return the same bits on every host, so a native and a WASM build agree. The functions built on them, such as the distributions and their inverses, the financial functions, `LINEST` and `LOGEST` and the `IM*` functions, and the engine's other internal exponentials, logarithms, powers and trigonometry use the same computation. Skipped cases establish no value agreement and are classified separately below.
 
 ## Differences that remain {#differences-that-remain}
 
