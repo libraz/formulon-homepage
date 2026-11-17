@@ -109,7 +109,7 @@ const FAMILIES = [
   {
     id: 'sheets',
     match:
-      /^(add|remove|rename|move|copy)_sheet$|^list_sheets$|^has_sheet$|^sheet$|^(get_)?sheet_(count|name|index)$|^(insert|delete)_(rows|cols|columns|cells)$|active_sheet$|^(name|index|workbook|rename|move)$/
+      /^(add|remove|rename|move|copy)_sheet$|^list_sheets$|^has_sheet$|^sheet$|^(get_)?sheet_(count|name|index)$|^(insert|delete)_(rows|cols|columns|cells)$|active_sheet$|^(name|index|workbook|rename|move|kind|get_kind)$/
   },
   {
     id: 'cells',

@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "5cdc9f102c34370dce6f3a2b37f640846d09b0c7",
+    "commit": "d8b9906d4f2a8563c92b12c0647f9bbeed858eab",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -255,6 +255,14 @@
         "signature": "readonly name: string",
         "summary": "The sheet's current name.",
         "family": "sheets"
+      },
+      {
+        "name": "ws.kind",
+        "owner": "Sheet",
+        "signature": "readonly kind: SheetKind",
+        "summary": "The sheet's type.",
+        "family": "sheets",
+        "ledger": "binding.sheet_kind"
       },
       {
         "name": "ws.rename",
@@ -2745,6 +2753,14 @@
         "ledger": "binding.chart"
       },
       {
+        "name": "ws.getChart",
+        "owner": "Sheet",
+        "signature": "getChart(): Chart | null",
+        "summary": "The `Chart` handle of a chartsheet's chart, the first chart of its drawing; `null` on a sheet that is not a chartsheet and on a chartsheet without a chart.",
+        "family": "charts",
+        "ledger": "binding.chartsheet_chart"
+      },
+      {
         "name": "ws.addChart",
         "owner": "Sheet",
         "signature": "addChart(input: ChartInput): Chart",
@@ -4777,6 +4793,14 @@
         "signature": "name: str",
         "summary": "The sheet's display name.",
         "family": "sheets"
+      },
+      {
+        "name": "ws.kind",
+        "owner": "Sheet",
+        "signature": "kind: SheetKind",
+        "summary": "The sheet's type: a worksheet, a chartsheet, a dialog sheet, a macro sheet or another type.",
+        "family": "sheets",
+        "ledger": "binding.sheet_kind"
       },
       {
         "name": "ws.rename",
@@ -7163,6 +7187,14 @@
         "ledger": "binding.chart"
       },
       {
+        "name": "ws.get_chart",
+        "owner": "Sheet",
+        "signature": "get_chart() -> Optional[Chart]",
+        "summary": "Return the `Chart` handle of a chartsheet's chart, the first chart of its drawing.",
+        "family": "charts",
+        "ledger": "binding.chartsheet_chart"
+      },
+      {
         "name": "ws.list_charts",
         "owner": "Sheet",
         "signature": "list_charts() -> List[Chart]",
@@ -9206,6 +9238,13 @@
         "summary": "Deletes the cells of `range` on `sheet_index`, closing the gap by shifting the band `UP` or `LEFT` (Insert / Delete Cells, above).",
         "family": "sheets",
         "ledger": "cells.delete"
+      },
+      {
+        "name": "fm_sheet_get_kind",
+        "signature": "fm_status_t fm_sheet_get_kind(const fm_workbook_t* wb, size_t sheet_index, int32_t* out_kind)",
+        "summary": "Reads the sheet's type as an `fm_sheet_kind_t`.",
+        "family": "sheets",
+        "ledger": "kind.get"
       },
       {
         "name": "fm_sheet_set_number",
@@ -11460,6 +11499,13 @@
         "summary": "Removes the sparkline group whose id is `group_id`.",
         "family": "images",
         "ledger": "sparkline_group.remove"
+      },
+      {
+        "name": "fm_sheet_get_chartsheet_chart",
+        "signature": "fm_status_t fm_sheet_get_chartsheet_chart(const fm_workbook_t* wb, size_t sheet_index, int32_t* out_present, uint32_t* out_object_id)",
+        "summary": "Reads the object id of the chartsheet's chart, the first chart frame of its drawing.",
+        "family": "charts",
+        "ledger": "chartsheet_chart.get"
       },
       {
         "name": "fm_sheet_get_chart",
@@ -29579,6 +29625,37 @@
         "ledger": "record.ref_value"
       },
       {
+        "name": "SheetKind",
+        "kind": "enum",
+        "signature": "type SheetKind = 0 | 1 | 2 | 3 | 4",
+        "summary": "The type of a sheet: the part its workbook entry points at.",
+        "family": "common-types",
+        "anchor": "type-sheetkind",
+        "members": [
+          {
+            "name": "Worksheet",
+            "value": "0"
+          },
+          {
+            "name": "Chartsheet",
+            "value": "1"
+          },
+          {
+            "name": "Dialogsheet",
+            "value": "2"
+          },
+          {
+            "name": "Macrosheet",
+            "value": "3"
+          },
+          {
+            "name": "Other",
+            "value": "4"
+          }
+        ],
+        "ledger": "enum.sheet_kind"
+      },
+      {
         "name": "SheetRect",
         "kind": "interface",
         "signature": "interface SheetRect",
@@ -43694,6 +43771,37 @@
           }
         ],
         "ledger": "record.range_cell"
+      },
+      {
+        "name": "SheetKind",
+        "kind": "enum",
+        "signature": "class SheetKind(IntEnum)",
+        "summary": "The type of a sheet: the part its workbook entry points at.",
+        "family": "common-types",
+        "anchor": "type-sheetkind",
+        "members": [
+          {
+            "name": "WORKSHEET",
+            "value": "0"
+          },
+          {
+            "name": "CHARTSHEET",
+            "value": "1"
+          },
+          {
+            "name": "DIALOGSHEET",
+            "value": "2"
+          },
+          {
+            "name": "MACROSHEET",
+            "value": "3"
+          },
+          {
+            "name": "OTHER",
+            "value": "4"
+          }
+        ],
+        "ledger": "enum.sheet_kind"
       },
       {
         "name": "SheetRect",
@@ -59959,6 +60067,39 @@
           }
         ],
         "ledger": "record.reference_notation_spec"
+      },
+      {
+        "name": "fm_sheet_kind_t",
+        "kind": "enum",
+        "signature": "typedef enum { … } fm_sheet_kind_t",
+        "summary": "Sheet type, from the workbook relationship the sheet's `<sheet>` entry points at.",
+        "family": "common-types",
+        "anchor": "type-fm_sheet_kind_t",
+        "members": [
+          {
+            "name": "FM_SHEET_KIND_WORKSHEET",
+            "value": "0"
+          },
+          {
+            "name": "FM_SHEET_KIND_CHARTSHEET",
+            "value": "1"
+          },
+          {
+            "name": "FM_SHEET_KIND_DIALOGSHEET",
+            "value": "2"
+          },
+          {
+            "name": "FM_SHEET_KIND_MACROSHEET",
+            "value": "3",
+            "summary": "Excel 4.0 macro sheet, international or not."
+          },
+          {
+            "name": "FM_SHEET_KIND_OTHER",
+            "value": "4",
+            "summary": "Any other sheet type."
+          }
+        ],
+        "ledger": "enum.sheet_kind"
       },
       {
         "name": "fm_sheet_rect_t",

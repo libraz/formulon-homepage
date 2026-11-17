@@ -413,6 +413,7 @@ Every symbol of the three generated references in one alphabetical table: the fu
 | `fm_sheet_get_cell_phonetic_run_count` |  |  | [`fm_sheet_get_cell_phonetic_run_count`](/api/c#cells) | Counts the `<rPh>` blocks attached to a cell. |
 | `fm_sheet_get_cf_rule_at` |  |  | [`fm_sheet_get_cf_rule_at`](/api/c#conditional-formats) | Reads the `cf_rule_index`-th CF rule (in flattened order) into `out`. |
 | `fm_sheet_get_cf_rule_count` |  |  | [`fm_sheet_get_cf_rule_count`](/api/c#conditional-formats) | Returns the total number of CF rules on `sheet_index`. |
+| `fm_sheet_get_chartsheet_chart` |  |  | [`fm_sheet_get_chartsheet_chart`](/api/c#charts) | Reads the object id of the chartsheet's chart, the first chart frame of its drawing. |
 | `fm_sheet_get_circular_reference_at` |  |  | [`fm_sheet_get_circular_reference_at`](/api/c#calculation) | Reads the `index`-th cell of `fm_sheet_get_circular_reference_count`, in row-major order (row, then column). |
 | `fm_sheet_get_circular_reference_count` |  |  | [`fm_sheet_get_circular_reference_count`](/api/c#calculation) | Returns the number of cells on `sheet_index` that sit in an unresolved circular reference, the positions `fm_sheet_get_circular_reference_at` enumerates. |
 | `fm_sheet_get_column_break_at` |  |  | [`fm_sheet_get_column_break_at`](/api/c#print) | Copies the column break at `index` (ascending by column). |
@@ -425,6 +426,7 @@ Every symbol of the three generated references in one alphabetical table: the fu
 | `fm_sheet_get_drawing_object_count` |  |  | [`fm_sheet_get_drawing_object_count`](/api/c#images) | Number of anchored objects in the sheet's drawing; `0` for a sheet without a drawing. |
 | `fm_sheet_get_hyperlink_at` |  |  | [`fm_sheet_get_hyperlink_at`](/api/c#comments-links) | Reads the `index`-th hyperlink on `sheet_index` into `out`, in the order the hyperlinks were added (file order after a load). |
 | `fm_sheet_get_hyperlink_count` |  |  | [`fm_sheet_get_hyperlink_count`](/api/c#comments-links) | Returns the number of hyperlinks attached to `sheet_index`, the positions `fm_sheet_get_hyperlink_at` enumerates. |
+| `fm_sheet_get_kind` |  |  | [`fm_sheet_get_kind`](/api/c#sheets) | Reads the sheet's type as an `fm_sheet_kind_t`. |
 | `fm_sheet_get_merge_at` |  |  | [`fm_sheet_get_merge_at`](/api/c#merges) | Reads the `index`-th merge range on `sheet_index`, in storage order. |
 | `fm_sheet_get_merge_count` |  |  | [`fm_sheet_get_merge_count`](/api/c#merges) | Returns the number of merge ranges attached to `sheet_index`. |
 | `fm_sheet_get_picture_info` |  |  | [`fm_sheet_get_picture_info`](/api/c#images) | Reads the transform of the picture object `object_id`. |
@@ -566,6 +568,7 @@ Every symbol of the three generated references in one alphabetical table: the fu
 | `getCellXf` | [`wb.ooxml.getCellXf`](/api/wasm#ooxml) | [`wb.ooxml.get_cell_xf`](/api/python#ooxml) | [`fm_workbook_get_cell_xf_at`](/api/c#styles) | Returns the resolved XF record at `xfIndex`. |
 | `getCellXfIndex` | [`ws.ooxml.getCellXfIndex`](/api/wasm#ooxml) | [`ws.ooxml.get_cell_xf_index`](/api/python#ooxml) | [`fm_sheet_get_cell_xf_index`](/api/c#styles) | Returns the cell XF index of the cell at `(row, col)`; `null` when the address has neither content nor a format of its own (a blank cell that only inherits a row or column format is `null`). |
 | `getCfRule` | [`ws.getCfRule`](/api/wasm#conditional-formats) | [`ws.get_cf_rule`](/api/python#conditional-formats) | [`fm_sheet_get_cf_rule`](/api/c#conditional-formats) | Reads the CF rule `cfRule`; `null` when the sheet has none. |
+| `getChart` | [`ws.getChart`](/api/wasm#charts) | [`ws.get_chart`](/api/python#charts) |  | The `Chart` handle of a chartsheet's chart, the first chart of its drawing; `null` on a sheet that is not a chartsheet and on a chartsheet without a chart. |
 | `getCollationClasses` | [`formulon.getCollationClasses`](/api/wasm#profiles) | [`formulon.get_collation_classes`](/api/python#profiles) | [`fm_get_collation_classes`](/api/c#profiles) | Classifies `values` into collation-ordered equivalence classes under `profileId`. |
 | `getColumnFieldOrder` | [`pivot.getColumnFieldOrder`](/api/wasm#pivot-handle) | [`pivot.get_column_field_order`](/api/python#pivot-handle) | [`fm_sheet_get_pivot_column_field_order`](/api/c#pivots) | Reads the column-axis field order. |
 | `getColumnWidthPt` | [`ws.getColumnWidthPt`](/api/wasm#rows-columns) | [`ws.get_column_width_pt`](/api/python#rows-columns) | [`fm_sheet_get_column_width_pt`](/api/c#rows-columns) | Effective column width in points under `mode` (default `Display`); zero when hidden. |
@@ -711,7 +714,8 @@ Every symbol of the three generated references in one alphabetical table: the fu
 | `IterativeSettings` | [`IterativeSettings`](/api/wasm#type-iterativesettings) | [`IterativeSettings`](/api/python#type-iterativesettings) | [`fm_iterative_settings_info_t`](/api/c#type-fm_iterative_settings_info_t) | Return type of `Workbook.getIterative()`. |
 | `IterativeSettingsPatch` | [`IterativeSettingsPatch`](/api/wasm#type-iterativesettingspatch) |  | [`fm_iterative_settings_patch_t`](/api/c#type-fm_iterative_settings_patch_t) | Argument of `Workbook.updateIterative`; every field is required when given, so `null` throws `TypeError`. |
 | `iterRows` | [`ws.iterRows`](/api/wasm#rows-columns) | [`ws.iter_rows`](/api/python#rows-columns) |  | Iterates the rows of `range` as arrays of native values, top to bottom. |
-| `kind` | [`drawing.kind`](/api/wasm#drawing-handle) | [`drawing.kind`](/api/python#drawing-handle) |  | The object's kind. |
+| `Drawing.kind` | [`drawing.kind`](/api/wasm#drawing-handle) | [`drawing.kind`](/api/python#drawing-handle) |  | The object's kind. |
+| `Sheet.kind` | [`ws.kind`](/api/wasm#sheets) | [`ws.kind`](/api/python#sheets) |  | The sheet's type. |
 | `LambdaValue` | [`LambdaValue`](/api/wasm#type-lambdavalue) |  |  | A `LAMBDA` result. |
 | `listBorders` | [`wb.ooxml.listBorders`](/api/wasm#ooxml) | [`wb.ooxml.list_borders`](/api/python#ooxml) |  | Lists the border records; a record's position is its border index. |
 | `listCalculatedItems` | [`cache.listCalculatedItems`](/api/wasm#pivot-cache-handle) | [`cache.list_calculated_items`](/api/python#pivot-cache-handle) |  | Lists the cache's calculated items in solve order; an item's position is its `calculatedItemIndex`. |
@@ -1053,6 +1057,7 @@ Every symbol of the three generated references in one alphabetical table: the fu
 | `SheetFormatDefaults` | [`SheetFormatDefaults`](/api/wasm#type-sheetformatdefaults) | [`SheetFormatDefaults`](/api/python#type-sheetformatdefaults) | [`fm_sheet_format_defaults_t`](/api/c#type-fm_sheet_format_defaults_t) | Return type of `Sheet.getFormatDefaults()`. |
 | `SheetFormatDefaultsInput` | [`SheetFormatDefaultsInput`](/api/wasm#type-sheetformatdefaultsinput) |  |  | Sheet default column / row metrics (`<sheetFormatPr>`). |
 | `SheetFormatDefaultsPatch` | [`SheetFormatDefaultsPatch`](/api/wasm#type-sheetformatdefaultspatch) |  | [`fm_sheet_format_defaults_patch_t`](/api/c#type-fm_sheet_format_defaults_patch_t) | Argument of `Sheet.updateFormatDefaults`. |
+| `SheetKind` | [`SheetKind`](/api/wasm#type-sheetkind) | [`SheetKind`](/api/python#type-sheetkind) | [`fm_sheet_kind_t`](/api/c#type-fm_sheet_kind_t) | The type of a sheet: the part its workbook entry points at. |
 | `SheetOoxml` | [`SheetOoxml`](/api/wasm#type-sheetooxml) | [`SheetOoxml`](/api/python#type-sheetooxml) |  | The OOXML-level layer of a sheet, `Sheet.ooxml`: the cell, row and column XF indices, the range-XF remap, snapshot and restore that work on them, the effective style, and the raw XML of the worksheet elements the typed setters cover. |
 | `SheetProtection` | [`SheetProtection`](/api/wasm#type-sheetprotection) | [`SheetProtection`](/api/python#type-sheetprotection) | [`fm_sheet_protection_t`](/api/c#type-fm_sheet_protection_t) | Protection of one sheet (`<sheetProtection>`, ECMA-376 §18.3.1.85), as `Sheet.getSheetProtection()` returns it; that getter returns `null` for an unprotected sheet, so the record's presence is the protection. |
 | `SheetProtectionInput` | [`SheetProtectionInput`](/api/wasm#type-sheetprotectioninput) | [`SheetProtectionInput`](/api/python#type-sheetprotectioninput) |  | Argument of `Sheet.setSheetProtection`: the whole protection of a protected sheet. |
