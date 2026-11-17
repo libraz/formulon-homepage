@@ -56,6 +56,7 @@ A blank cell that carries only a format is held as a run of columns in its row. 
 - a blank whose format equals the row or column format it would inherit is not written;
 - an explicit default format (cell format 0) is written as a bare `<c r="A1"/>`, and only where it overrides a row or column format;
 - a row whose default-format blanks cover every styled column, three or more, is written as a row format of XF 0 with no cells, and a row format of XF 0 is written without `s`;
+- a row format of XF 0 is kept, as `customFormat="1"` with no `s`, while some column has a style, because its cells would otherwise take that column's format; with no styled column it is dropped, and a column style of XF 0 is written without `style`;
 - `<dimension>` spans the written rows (row 1 when there are none) by the written cell columns plus the styled columns (column A when there are none), and `.xlsb` writes its dimension record for every sheet, an empty one included.
 
 Loading reads the same forms back: a bare `<c r="A1"/>` under a row or column format is an explicit default format, and a `<c s="0"/>` with no row or column format under it is not a cell.
