@@ -136,6 +136,7 @@ Excel がそのままの入力として受け付けない数式テキストは�
 | `EntryParamShapedName` | セル参照の形をした名前の前に `_xlpm.` が付いている |
 | `EntryDoubleEquals` | `==A1` のように先頭の `=` が 2 つある |
 | `EntryBomNotSupported` | 先頭にバイトオーダーマークがある |
+| `EntryAnchorArrayCall` | `ANCHORARRAY(...)` や `_xlfn.ANCHORARRAY(...)` を関数呼び出しとして入力した。スピル演算子 `#` を使って `B1#` のように書く。この呼び出しを含む保存済みの数式は、そのまま読み込まれ評価される |
 
 ## エラーの扱い
 

@@ -136,6 +136,7 @@ Formula entry refuses text that Excel does not accept as typed, before anything 
 | `EntryParamShapedName` | `_xlpm.` before a name shaped like a cell reference |
 | `EntryDoubleEquals` | a second leading `=`, as in `==A1` |
 | `EntryBomNotSupported` | a leading byte-order mark |
+| `EntryAnchorArrayCall` | `ANCHORARRAY(...)` or `_xlfn.ANCHORARRAY(...)` typed as a call; write the `#` spill operator, as in `B1#`. A stored formula that holds the call still loads and evaluates |
 
 ## Error behavior
 
