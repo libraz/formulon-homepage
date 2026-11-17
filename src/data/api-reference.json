@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "6eb3dcf1893010467936edcb901789546beca1fe",
+    "commit": "d96c7e92306cda15431f4e43e460ad51b9d72d67",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -37348,7 +37348,7 @@
           {
             "name": "adjust_values",
             "type": "Optional[Mapping[str, int]] = None",
-            "summary": "Adjust values by guide name, each a guide of the preset, in its raw DrawingML units; `None` writes none. An empty, malformed or repeated name is an `InvalidArgumentError`, and more than 64 entries a `SecurityError`."
+            "summary": "Adjust values by guide name, each a guide of the preset, in its raw DrawingML units; `None` writes none. An empty, malformed or repeated name, or one the preset does not define (any name on a preset without adjust guides), is an `InvalidArgumentError`, and more than 64 entries a `SecurityError`."
           },
           {
             "name": "text_vert",
