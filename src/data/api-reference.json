@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "bb259afd400dad64fb6b3c1165d7d120e6143291",
+    "commit": "15b6bbee99dfdb0c55625db34f43f3183049b3e4",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -54584,7 +54584,7 @@
           {
             "name": "font_color",
             "type": "fm_color_t",
-            "summary": "The label font colour to set, kind None, RGB or theme."
+            "summary": "The label font colour to set, kind RGB or theme."
           },
           {
             "name": "font_size_pt_op",
