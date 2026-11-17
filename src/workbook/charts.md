@@ -89,7 +89,7 @@ A fill is a `ChartFill` (`color`, `transparencyPct`, `none`, `other`) and an out
 | `base` | The colour the file states, a `Color` of kind `Rgb` or `Theme`. |
 | `transforms` | The DrawingML colour transforms in document order, each `{ name, value }`: `lumMod`, `lumOff`, `shade`, `tint`, `satMod`, `alpha` and the rest, with `value` in the element's own unit (thousandths of a percent for most) or `null` for an element without one. |
 | `resolved` | The opaque colour Excel renders after the transforms, or `null` when a transform is one the engine does not model. |
-| `resolvedTransparencyPct` | `0` without an `alpha` transform, and `null` while one is present; the stated opacity is then in `transparencyPct`. |
+| `resolvedTransparencyPct` | `0` without an `alpha` transform, and `null` while one is present or `resolved` is `null`; the stated opacity is then in `transparencyPct`. |
 
 On input, `color` takes a `'#RRGGBB'` or `'#AARRGGBB'` string, an `Rgb` or `Theme` `Color`, or `{ base, transforms? }` with `transforms` as `{ name, value? }`; indexed and automatic colours are rejected. A `DrawingColor` read back passes as input, its `resolved` fields ignored. A `Theme` colour with a non-zero `tint` is shorthand for its `lumMod` and `lumOff` transforms, reads back as them, and cannot sit beside other transforms. An `alpha` transform written beside `transparencyPct` must state the same opacity, otherwise the call throws `StatusCode.InvalidArgument`, and a colour takes at most 64 transforms (`StatusCode.SecurityResourceLimit` beyond). A transform name is a letter followed by letters and digits, at most 32 characters.
 

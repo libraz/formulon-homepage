@@ -89,7 +89,7 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | `base` | ファイルが指定する色。種類が `Rgb` か `Theme` の `Color` です。 |
 | `transforms` | DrawingML の色変換を文書の順に並べたもので、それぞれ `{ name, value }` です。`lumMod`、`lumOff`、`shade`、`tint`、`satMod`、`alpha` などがあり、`value` は要素ごとの単位（多くは 1000 分の 1 パーセント）で、値を持たない要素では `null` です。 |
 | `resolved` | 変換を適用したあと Excel が描く不透明な色です。エンジンが扱わない変換があるときは `null` です。 |
-| `resolvedTransparencyPct` | `alpha` 変換がなければ `0`、あるあいだは `null` です。その場合、指定された不透明度は `transparencyPct` で読みます。 |
+| `resolvedTransparencyPct` | `alpha` 変換がなければ `0`、あるあいだと `resolved` が `null` のときは `null` です。その場合、指定された不透明度は `transparencyPct` で読みます。 |
 
 入力の `color` には、`'#RRGGBB'` か `'#AARRGGBB'` の文字列、`Rgb` または `Theme` の `Color`、または `{ base, transforms? }`（`transforms` は `{ name, value? }` の配列）を渡せます。インデックス色と自動色は拒否されます。読み戻した `DrawingColor` もそのまま入力に渡せ、`resolved` の 2 つのフィールドは無視されます。`tint` が 0 でない `Theme` の色は `lumMod` と `lumOff` の変換の省略形で、読み戻すとその 2 つの変換になり、ほかの変換と一緒には指定できません。`transparencyPct` と並べて `alpha` 変換を書く場合は同じ不透明度でなければならず、違えば `StatusCode.InvalidArgument` で失敗します。1 つの色に指定できる変換は 64 個までで、超えると `StatusCode.SecurityResourceLimit` です。変換の名前は英字で始まり英数字が続く 32 文字以内です。
 
