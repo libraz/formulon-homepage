@@ -40,7 +40,7 @@ The cell layer writes its workbook objects through the engine when the file is s
 
 - Column filter conditions: comparisons as comparisons, relative date periods as dynamic filters, the dates kept in the checklist as date-group items, and a second comparison joined by And or Or as a two-condition custom filter; all read back as the same conditions. A custom-list sort level is saved with its list.
 
-Draw ink, watches, and Show All Notes are views of the spreadsheet and are not saved. In Manual calculation mode, `save()` recalculates first unless the workbook turns off recalculate-before-save.
+Draw ink, watches, and Show All Notes are views of the spreadsheet and are not saved. In Manual calculation mode, `save()` recalculates first unless the workbook turns off recalculate-before-save. `F9` and `Shift+F9` recalculate what changed; on the default platform `Ctrl+Alt+F9` and `Ctrl+Alt+Shift+F9` recalculate every formula, the cached values a file opened with included, and the `mac` platform has no such key, as in the Mac app.
 
 ## Load and save loss reports {#file-loss-reports}
 
