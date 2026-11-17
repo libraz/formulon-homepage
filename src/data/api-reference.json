@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "8cf1eba41ccc16228bf71af069d30d0d190ff1b2",
+    "commit": "bb259afd400dad64fb6b3c1165d7d120e6143291",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -833,6 +833,14 @@
         "ledger": "workbook.recalc"
       },
       {
+        "name": "wb.recalcFull",
+        "owner": "Workbook",
+        "signature": "recalcFull(): void",
+        "summary": "Computes every formula in every sheet now, serially on the caller thread, whether or not it is dirty (Excel's \"calculate full\"), under any calc mode.",
+        "family": "calculation",
+        "ledger": "full.recalc"
+      },
+      {
         "name": "wb.recalcParallel",
         "owner": "Workbook",
         "signature": "recalcParallel(threadCount?: number): ParallelRecalcStats",
@@ -841,10 +849,18 @@
         "ledger": "parallel.recalc"
       },
       {
+        "name": "wb.recalcFullParallel",
+        "owner": "Workbook",
+        "signature": "recalcFullParallel(threadCount?: number): ParallelRecalcStats",
+        "summary": "As `recalcFull()`, scheduled as `recalcParallel`: recalculates every formula whether or not it is dirty and returns per-call telemetry.",
+        "family": "calculation",
+        "ledger": "full_parallel.recalc"
+      },
+      {
         "name": "wb.hasDirtyCells",
         "owner": "Workbook",
         "signature": "hasDirtyCells(): boolean",
-        "summary": "`true` while any cell is dirty: a change (a cell, a defined name, the profile, the file name, a row or column insert / delete, a sheet removal) has left its value uncomputed, until a read under `CalcMode.Auto` or `recalc` / `recalcParallel` computes it.",
+        "summary": "`true` while any cell is dirty: a change (a cell, a defined name, the profile, a row or column insert / delete, a sheet removal) has left its value uncomputed, until a read under `CalcMode.Auto` or a recalc (`recalc`, `recalcParallel`, `recalcFull`, `recalcFullParallel`) computes it.",
         "family": "calculation",
         "ledger": "dirty_cells.has"
       },
@@ -5291,6 +5307,14 @@
         "ledger": "workbook.recalc"
       },
       {
+        "name": "wb.recalc_full",
+        "owner": "Workbook",
+        "signature": "recalc_full() -> None",
+        "summary": "Calculate every formula now, whether or not it is dirty.",
+        "family": "calculation",
+        "ledger": "full.recalc"
+      },
+      {
         "name": "wb.has_dirty_cells",
         "owner": "Workbook",
         "signature": "has_dirty_cells() -> bool",
@@ -9431,14 +9455,21 @@
       {
         "name": "fm_workbook_recalc",
         "signature": "fm_status_t fm_workbook_recalc(fm_workbook_t* wb)",
-        "summary": "Drives a full incremental recalc using the default function registry (`eval::default_registry()`).",
+        "summary": "Recalculates the dirty cells using the default function registry (`eval::default_registry()`).",
         "family": "calculation",
         "ledger": "workbook.recalc"
       },
       {
+        "name": "fm_workbook_recalc_full",
+        "signature": "fm_status_t fm_workbook_recalc_full(fm_workbook_t* wb)",
+        "summary": "Recalculates every formula in every sheet, whether or not it is dirty (Excel's \"calculate full\"), under any calculation mode.",
+        "family": "calculation",
+        "ledger": "full.recalc"
+      },
+      {
         "name": "fm_workbook_has_dirty_cells",
         "signature": "fm_status_t fm_workbook_has_dirty_cells(const fm_workbook_t* wb, int32_t* out_has_dirty)",
-        "summary": "Writes `1` to `*out_has_dirty` when the workbook holds a change that no full recalc (`fm_workbook_recalc` / `fm_workbook_recalc_parallel`) has applied yet, else `0`.",
+        "summary": "Writes `1` to `*out_has_dirty` when the workbook holds a change that no recalc (`fm_workbook_recalc` / `fm_workbook_recalc_parallel`) has applied yet, else `0`.",
         "family": "calculation",
         "ledger": "dirty_cells.has"
       },
@@ -9466,9 +9497,16 @@
       {
         "name": "fm_workbook_recalc_parallel",
         "signature": "fm_status_t fm_workbook_recalc_parallel(fm_workbook_t* wb, uint32_t thread_count, fm_parallel_recalc_stats_info_t* out_stats)",
-        "summary": "Drives a full incremental recalc using the parallel SCC scheduler.",
+        "summary": "Recalculates the dirty cells using the parallel SCC scheduler.",
         "family": "calculation",
         "ledger": "parallel.recalc"
+      },
+      {
+        "name": "fm_workbook_recalc_full_parallel",
+        "signature": "fm_status_t fm_workbook_recalc_full_parallel(fm_workbook_t* wb, uint32_t thread_count, fm_parallel_recalc_stats_info_t* out_stats)",
+        "summary": "As `fm_workbook_recalc_full`, scheduled as `fm_workbook_recalc_parallel`: recalculates every formula whether or not it is dirty.",
+        "family": "calculation",
+        "ledger": "full_parallel.recalc"
       },
       {
         "name": "fm_workbook_update_iterative",
