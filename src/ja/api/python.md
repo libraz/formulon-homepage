@@ -145,7 +145,7 @@ with Workbook.create_default() as wb:
 
 `CalcMode.AUTO`（既定）では、値の読み取り（`get_value`、`ws[...]`、`get_values`、`get_typed_value`、`list_cells`、`get_display_text`）と `save` が、編集で再計算待ちになったセルを先に計算します。そのため書き込みの後の読み取りは、`recalc()` を呼ばなくても新しい値を返します。`CalcMode.MANUAL` では `recalc()` までは何も計算せず、読み取りはキャッシュ値を返します（なければ `None`）。`wb.recalc()` は再計算待ちのセルを今すぐ計算し、`wb.has_dirty_cells()` は再計算待ちのセルがあれば `True` です。
 
-Auto モードで保存されたファイルを読み込むと数式が再計算待ちになり、最初の読み取りか `save` で再計算されます。Manual モードで保存されたファイルは Manual モードのまま開き、キャッシュ値を保ちます（[ファイルに保存された値を読む](/ja/workbook/recalculation#reading-the-values-stored-in-a-file)）。Auto モードで保存されたファイルの値を読むには、`load` の直後に `wb.set_calc_mode(CalcMode.MANUAL)` を呼び、変更せずに保存するには `wb.set_calc_on_save(False)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalc_viewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
+読み込んだファイルのすべての数式が再計算待ちになるのは、Excel が開くときに再計算するファイル、つまり `fullCalcOnLoad` を設定しているか現在の `calcId` を持たず、Manual モードでないファイルだけです。この場合、最初の読み取りか `save` で再計算されます。それ以外のファイルは保存された値のまま開き、再計算待ちになるのはファイルが再計算の印を付けた数式とキャッシュ値のない数式だけです。Manual モードで保存されたファイルは Manual モードのまま開きます（[ファイルに保存された値を読む](/ja/workbook/recalculation#reading-the-values-stored-in-a-file)）。`wb.recalc_full()` は、計算モードにかかわらず、再計算待ちかどうかに関係なくすべての数式を計算し直します。再計算待ちで読み込まれるファイルの値を読むには、`load` の直後に `wb.set_calc_mode(CalcMode.MANUAL)` を呼び、変更せずに保存するには `wb.set_calc_on_save(False)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalc_viewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
 
 ```python run [Python]
 from formulon import Workbook

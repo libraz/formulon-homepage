@@ -19,7 +19,7 @@ formulon --help
 
 | オプション | 効果 |
 | --- | --- |
-| `--profile <id>` | 評価規則に使う Excel プロファイル。既定値は `win-365-en_US` で、28 個の ID から選ぶ。`eval` に `--local` を付けない限り、数式テキストは en-US のまま。ファイルの読み込み時に適用するので、Manual モードのワークブックへの `recalc` は、ファイルが残した古い値の数式だけを計算する。不明な ID は使い方エラーになり、対応する ID の一覧を表示する |
+| `--profile <id>` | 評価規則に使う Excel プロファイル。既定値は `win-365-en_US` で、28 個の ID から選ぶ。`eval` に `--local` を付けない限り、数式テキストは en-US のまま。ファイルの読み込み時に適用する。不明な ID は使い方エラーになり、対応する ID の一覧を表示する |
 | `--now <date[Thh:mm:ss]>` | `NOW()`、`TODAY()`、相対日付フィルターをローカル時刻に固定する。形式は `YYYY-MM-DD`（0 時）または `YYYY-MM-DDThh:mm:ss` で、範囲は 1900-01-01 から 9999-12-31。保存するワークブックには記録しない |
 | `-h`、`--help` | そのコマンドの使い方を stdout に出して `0` で終了 |
 | `--version` | エンジンのバージョンを出して `0` で終了 |
@@ -87,7 +87,7 @@ formulon recalc [--iterative] [--threads N] [--quiet] [--json] [--format xlsx|xl
 formulon recalc [--iterative] [--threads N] [--quiet] [--json] [--format xlsx|xlsb] [共通オプション] -o <out> -- <in.xlsx-or-xlsb>
 ```
 
-ワークブックを読み込んで再計算し、新しいワークブックを書き出します。
+ワークブックを読み込み、ファイルが値を保存しているかどうかに関係なく、Manual モードでもすべての数式を再計算して、新しいワークブックを書き出します。
 
 | フラグ | 効果 |
 | --- | --- |

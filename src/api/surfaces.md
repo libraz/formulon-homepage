@@ -58,7 +58,7 @@ The three library bindings share the workbook model, the `Workbook` / `Sheet` sp
 | --- | --- | --- | --- |
 | Release a workbook | `wb.dispose()` or a `using` declaration; throws `FormulonError` with `StatusCode.GraphRecalcReentrant` during an active method call | `wb.dispose()` or a `using` declaration; throws `FormulonError` with `StatusCode.GraphRecalcReentrant` during an active method call | `wb.close()` or a `with` block |
 | Memory estimate | `wb.getMemoryUsage()` | `wb.getMemoryUsage()` | `wb.get_memory_usage()` |
-| Parallel recalc | `wb.recalcParallel()`; workers only on `@libraz/formulon/threads` | `wb.recalcParallel()` | — |
+| Parallel recalc | `wb.recalcParallel()` and `wb.recalcFullParallel()`; workers only on `@libraz/formulon/threads` | `wb.recalcParallel()` and `wb.recalcFullParallel()` | — |
 | Native values from reads | `getValue`, `getValues`, `listCells`, `iterRows`, `evaluateFormula`: `null`, `number`, `boolean`, `string`, `ExcelError`, 2-D array | Same as WASM | `ws[...]`, `get_value`, `get_values`, `list_cells`, `iter_rows`, `evaluate_formula`: `None`, `float`, `bool`, `str`, `ExcelError`, list of rows |
 | Tagged values | `getTypedValue`, `getTypedValues`, `evaluateTypedFormula`, `evaluateTypedFormulaArray` | Same as WASM | `get_typed_value`, `get_typed_values`, `evaluate_typed_formula`, `evaluate_typed_formula_array` |
 | Read-only evaluation | `ws.evaluateFormula()` (a scalar for a 1×1 result, else a 2-D array), `ws.evaluateFormulaArray()` (always 2-D) | Same as WASM | `ws.evaluate_formula()`, `ws.evaluate_formula_array()` |

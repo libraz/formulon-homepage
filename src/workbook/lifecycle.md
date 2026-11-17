@@ -101,7 +101,7 @@ Cells, formulas, sheet structure, defined names, tables, styles, and many other 
 
 ## Recalculate
 
-In the default Auto calc mode the engine computes dirty cells itself: before a value read and before `save()`. `wb.recalc()` computes them at a chosen moment and is what Manual mode relies on. `ws.recalcViewport(range)` updates only the dirty formula cells needed for the requested output range of one sheet and leaves unrelated dirty cells for later. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) reports whether edits have been made since the last full calculation; a workbook with formulas reports `true` right after `load`, and `recalcViewport` does not clear it. See [Recalculation](/workbook/recalculation) for the calc modes, volatile functions, dependency closure, and iterative calculation.
+In the default Auto calc mode the engine computes dirty cells itself: before a value read and before `save()`. `wb.recalc()` computes them at a chosen moment and is what Manual mode relies on. `ws.recalcViewport(range)` updates only the dirty formula cells needed for the requested output range of one sheet and leaves unrelated dirty cells for later. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) reports whether edits have been made since the last full calculation; a workbook reports `true` right after `load` when its file loads with formulas dirty, and `recalcViewport` does not clear it. `wb.recalcFull()` (Python `recalc_full()`) computes every formula, dirty or not. See [Recalculation](/workbook/recalculation) for the calc modes, volatile functions, dependency closure, and iterative calculation.
 
 ## Read or save
 
@@ -159,7 +159,7 @@ Iterating a workbook yields its sheets (`for (const ws of wb)` in JavaScript, `f
 
 ## Threading and reuse
 
-`recalc()` is serial on every surface. `wb.recalcParallel(threadCount)` (WASM and Native Node) runs the same calculation on worker threads where the build has them: `threadCount` is `0` for automatic detection capped at 8, `1` for the caller thread only, or `2`–`8` for an explicit cap. Results match `recalc()` either way.
+`recalc()` is serial on every surface, and so is `recalcFull()` (Python `recalc_full()`), which computes every formula whether or not it is dirty. `wb.recalcParallel(threadCount)` (WASM and Native Node) runs the same calculation on worker threads where the build has them: `threadCount` is `0` for automatic detection capped at 8, `1` for the caller thread only, or `2`–`8` for an explicit cap. Results match `recalc()` either way. `wb.recalcFullParallel(threadCount)` is the parallel form of `recalcFull()`.
 
 - The default `@libraz/formulon` WASM package is single-threaded and needs no cross-origin isolation. `recalcParallel()` still works there and returns stats with `workerThreadsStarted: 0`. Import `@libraz/formulon/threads` for pthread workers; a browser deployment then needs COOP/COEP headers.
 - `@libraz/formulon-native` is built with pthreads.

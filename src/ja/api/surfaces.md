@@ -58,7 +58,7 @@ description: Formulon の JavaScript/WASM、Native Node、Python、CLI、C の�
 | --- | --- | --- | --- |
 | ワークブックの解放 | `wb.dispose()` または `using` 宣言。メソッド実行中は `StatusCode.GraphRecalcReentrant` の `FormulonError` | `wb.dispose()` または `using` 宣言。メソッド実行中は `StatusCode.GraphRecalcReentrant` の `FormulonError` | `wb.close()` または `with` ブロック |
 | メモリ使用量の推定 | `wb.getMemoryUsage()` | `wb.getMemoryUsage()` | `wb.get_memory_usage()` |
-| 並列再計算 | `wb.recalcParallel()`。ワーカーを使うのは `@libraz/formulon/threads` だけ | `wb.recalcParallel()` | — |
+| 並列再計算 | `wb.recalcParallel()` と `wb.recalcFullParallel()`。ワーカーを使うのは `@libraz/formulon/threads` だけ | `wb.recalcParallel()` と `wb.recalcFullParallel()` | — |
 | 読み取りが返すネイティブ値 | `getValue`、`getValues`、`listCells`、`iterRows`、`evaluateFormula`: `null`、`number`、`boolean`、`string`、`ExcelError`、2 次元配列 | WASM と同じ | `ws[...]`、`get_value`、`get_values`、`list_cells`、`iter_rows`、`evaluate_formula`: `None`、`float`、`bool`、`str`、`ExcelError`、行のリスト |
 | タグ付きの値 | `getTypedValue`、`getTypedValues`、`evaluateTypedFormula`、`evaluateTypedFormulaArray` | WASM と同じ | `get_typed_value`、`get_typed_values`、`evaluate_typed_formula`、`evaluate_typed_formula_array` |
 | 読み取り専用評価 | `ws.evaluateFormula()`（1×1 ならスカラー、それ以外は 2 次元配列）、`ws.evaluateFormulaArray()`（常に 2 次元） | WASM と同じ | `ws.evaluate_formula()`、`ws.evaluate_formula_array()` |

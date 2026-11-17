@@ -142,7 +142,7 @@ console.log(ws.getTabColor().kind === formulon.ColorKind.Rgb) // true
 
 `CalcMode.Auto`（既定）では、値の読み取り（`getValue`、`getValues`、`getTypedValue`、`listCells`、`getDisplayText`）と `save` が、編集で再計算待ちになったセルを先に計算します。そのため書き込みの後の読み取りは、`recalc()` を呼ばなくても新しい値を返します。この読み取りは反復計算の進捗コールバックを呼ぶことがあり、再計算のステータス（`StatusCode` の 4000〜4006）で失敗することもあります。`CalcMode.Manual` では `recalc()` までは何も計算せず、読み取りはキャッシュ値を返します（なければ `null`）。`wb.recalc()` は再計算待ちのセルを今すぐ計算し、`wb.hasDirtyCells()` は再計算待ちのセルがあれば `true` です。
 
-Auto モードで保存されたファイルを読み込むと数式が再計算待ちになり、最初の読み取りか `save` で再計算されます。Manual モードで保存されたファイルは Manual モードのまま開き、キャッシュ値を保ちます（[ファイルに保存された値を読む](/ja/workbook/recalculation#reading-the-values-stored-in-a-file)）。Auto モードで保存されたファイルの値を読むには、`load` の直後に `wb.setCalcMode(formulon.CalcMode.Manual)` を呼び、変更せずに保存するには `wb.setCalcOnSave(false)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalcViewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
+読み込んだファイルのすべての数式が再計算待ちになるのは、Excel が開くときに再計算するファイル、つまり `fullCalcOnLoad` を設定しているか現在の `calcId` を持たず、Manual モードでないファイルだけです。この場合、最初の読み取りか `save` で再計算されます。それ以外のファイルは保存された値のまま開き、再計算待ちになるのはファイルが再計算の印を付けた数式とキャッシュ値のない数式だけです。Manual モードで保存されたファイルは Manual モードのまま開きます（[ファイルに保存された値を読む](/ja/workbook/recalculation#reading-the-values-stored-in-a-file)）。`wb.recalcFull()` は、計算モードにかかわらず、再計算待ちかどうかに関係なくすべての数式を計算し直します。再計算待ちで読み込まれるファイルの値を読むには、`load` の直後に `wb.setCalcMode(formulon.CalcMode.Manual)` を呼び、変更せずに保存するには `wb.setCalcOnSave(false)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalcViewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -660,7 +660,7 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 `ws.setCellPhoneticRuns()` は、注釈を付けるセルテキストを UTF-16 で重ならないように順に分割した読みを受け取ります。`ws.setCellPhoneticProperties()` は、読みとは独立にフォント、かな種別、配置を変更します。値を書き込むメソッドはすべて、読みの run とそのプロパティの両方を消すため、セルのテキストを書いた後で呼んでください。
 
-`wb.recalcParallel(threadCount)` は同期呼び出しで、`ParallelRecalcStats` を返します。既定の `@libraz/formulon` の入口ではこの呼び出しを直列に評価し、`workerThreadsStarted === 0` を報告します。`@libraz/formulon/threads` の入口ではワーカーを起動します。`0` は自動検出（最大 8 ワーカー）、`1` は呼び出しスレッドのまま、`2..8` はワーカー数の上限です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数は `InvalidArgument`、8 を超える数は `SecurityResourceLimit` です。
+`wb.recalcParallel(threadCount)` は同期呼び出しで、`ParallelRecalcStats` を返します。既定の `@libraz/formulon` の入口ではこの呼び出しを直列に評価し、`workerThreadsStarted === 0` を報告します。`@libraz/formulon/threads` の入口ではワーカーを起動します。`0` は自動検出（最大 8 ワーカー）、`1` は呼び出しスレッドのまま、`2..8` はワーカー数の上限です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数は `InvalidArgument`、8 を超える数は `SecurityResourceLimit` です。`wb.recalcFullParallel(threadCount)` は `recalcFull()` を同じように実行し、同じ `threadCount` を受け取ります。件数を拒否した場合は何も再計算待ちにしません。
 
 `wb.updateIterative({ enabled, maxIterations, maxChange })` は反復計算の設定を保存し、省略したキーは現在の値を保ちます。`wb.getIterative()` は設定を `IterativeSettings` オブジェクトで返します。`maxIterations` は `1..32767` でなければならず、それ以外は `InvalidArgument` を投げます。
 

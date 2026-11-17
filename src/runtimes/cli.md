@@ -23,7 +23,7 @@ One executable with the engine and its libraries linked in. It needs no Node, Py
 The five commands:
 
 - `eval`: evaluate one formula on a fresh, empty workbook, or at A1 of a sheet of an existing one (`--in`).
-- `recalc`: recalculate a workbook and write the result to a new file.
+- `recalc`: recalculate every formula of a workbook and write the result to a new file.
 - `dump`: print formulas, values, sheet names, or metadata in a diff-friendly form.
 - `paginate`: resolve one worksheet's print area and page breaks.
 - `profiles`: list the supported Excel profile ids, one per line.

@@ -101,7 +101,7 @@ WASM の `Workbook` インスタンスは WASM ヒープ内の C++ メモリを�
 
 ## 再計算
 
-既定の Auto 計算モードでは、エンジン自身が再計算待ちのセルを計算します。値を読む前と `save()` の前です。`wb.recalc()` は好きな時点で計算を行う呼び出しで、Manual モードはこれに頼ります。`ws.recalcViewport(range)` は、1 枚のシートについて表示したい範囲とその範囲が参照する依存関係だけを更新し、それ以外の再計算待ちセルを残します。`wb.hasDirtyCells()`（Python は `has_dirty_cells()`）は、最後の全体計算以降に編集があったかを返します。数式を持つワークブックは `load` の直後から `true` で、`recalcViewport` では下がりません。計算モード、揮発性関数、依存関係の閉包、反復計算は [再計算](/ja/workbook/recalculation)を参照してください。
+既定の Auto 計算モードでは、エンジン自身が再計算待ちのセルを計算します。値を読む前と `save()` の前です。`wb.recalc()` は好きな時点で計算を行う呼び出しで、Manual モードはこれに頼ります。`ws.recalcViewport(range)` は、1 枚のシートについて表示したい範囲とその範囲が参照する依存関係だけを更新し、それ以外の再計算待ちセルを残します。`wb.hasDirtyCells()`（Python は `has_dirty_cells()`）は、最後の全体計算以降に編集があったかを返します。数式が再計算待ちで読み込まれるファイルでは `load` の直後から `true` で、`recalcViewport` では下がりません。`wb.recalcFull()`（Python は `recalc_full()`）は、再計算待ちかどうかに関係なくすべての数式を計算します。計算モード、揮発性関数、依存関係の閉包、反復計算は [再計算](/ja/workbook/recalculation)を参照してください。
 
 ## 読む / 保存する
 
@@ -159,7 +159,7 @@ JavaScript では `wb.save(formulon.WorkbookFormat.Xlsb)` で XLSB を書き出�
 
 ## スレッドと再利用 {#threading-and-reuse}
 
-`recalc()` はどの実行入口でも直列に計算します。`wb.recalcParallel(threadCount)`（WASM と Native Node）は、ビルドがワーカースレッドを持っていれば同じ計算をワーカーで実行します。`threadCount` は、`0` なら自動検出（上限 8）、`1` なら呼び出し元スレッドのみ、`2`〜`8` ならその数を上限にします。どちらの経路でも結果は `recalc()` と同じです。
+`recalc()` はどの実行入口でも直列に計算します。再計算待ちかどうかに関係なくすべての数式を計算する `recalcFull()`（Python は `recalc_full()`）も直列です。`wb.recalcParallel(threadCount)`（WASM と Native Node）は、ビルドがワーカースレッドを持っていれば同じ計算をワーカーで実行します。`threadCount` は、`0` なら自動検出（上限 8）、`1` なら呼び出し元スレッドのみ、`2`〜`8` ならその数を上限にします。どちらの経路でも結果は `recalc()` と同じです。`wb.recalcFullParallel(threadCount)` は `recalcFull()` の並列版です。
 
 - 標準の `@libraz/formulon` WASM パッケージは単一スレッドで、クロスオリジン分離を必要としません。`recalcParallel()` も動作し、`workerThreadsStarted: 0` を返します。pthread ワーカーを使う場合は `@libraz/formulon/threads` をインポートします。ブラウザでは COOP/COEP ヘッダーが必要です。
 - `@libraz/formulon-native` は pthread 付きでビルドされています。

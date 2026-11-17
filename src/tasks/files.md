@@ -187,7 +187,7 @@ with Workbook.create_default() as wb:
 
 ## Read the values a file carries without recalculating
 
-Loading a file marks its formulas dirty, so the first read or `save` recomputes them. To read the values stored in the file, switch to manual calculation right after loading: a read then returns the cached value, or `null` where the file has none. `setCalcOnSave(false)` makes `save` write the cached values unchanged, which keeps a file that was last calculated by Excel exactly as it was.
+A file opens with every formula dirty when Excel would recalculate it on open: it sets `fullCalcOnLoad` or does not carry the current `calcId`, and it is not in Manual mode. The first read or `save` then recomputes them. Any other file opens with its stored values, and `wb.recalcFull()` (Python `recalc_full()`) recomputes every formula of it. To read the values stored in a file that loads dirty, switch to manual calculation right after loading: a read then returns the cached value, or `null` where the file has none. `setCalcOnSave(false)` makes `save` write the cached values unchanged, which keeps a file that was last calculated by Excel exactly as it was.
 
 ::: code-group
 
