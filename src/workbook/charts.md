@@ -18,6 +18,8 @@ A chart is a `Chart` handle, a subclass of `Drawing`. `ws.addChart` returns one,
 
 Moving, resizing, restacking and snapshotting a chart use the members it shares with pictures: `chart.update({ name, description, hidden, anchor })`, `setZOrder` and `snapshot`, with `ws.restoreDrawing` and `ws.removeDrawing` on the sheet. See [Comments and images](/workbook/comments-images#drawing-anchors).
 
+A chartsheet is a sheet whose `ws.kind` is `SheetKind.Chartsheet`. `ws.getChart()` (Python `get_chart()`) returns its chart, the handle `ws.chart(objectId)` gives for it, and `null` on any other sheet or on a chartsheet without a chart. `SheetKind` also has `Worksheet`, `Dialogsheet`, `Macrosheet` and `Other`; a sheet that is not a worksheet has no cells, and keeps its tab, name and visibility and its part through a save. In C these are `fm_sheet_get_kind` and `fm_sheet_get_chartsheet_chart`.
+
 Within a chart, a plot group is addressed by its index in `plots`, a series by its `seriesId` (the `c:idx` value, stable across edits), and an axis by its `id`.
 
 ## Reading a chart

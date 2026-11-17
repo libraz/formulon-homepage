@@ -18,6 +18,8 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 
 グラフの移動、サイズ変更、重なり順の変更、スナップショットには、画像と共通のメンバー `chart.update({ name, description, hidden, anchor })`、`setZOrder`、`snapshot` を使います。シート側には `ws.restoreDrawing` と `ws.removeDrawing` があります。詳しくは [コメントと画像](/ja/workbook/comments-images#drawing-anchors) を参照してください。
 
+グラフシートは `ws.kind` が `SheetKind.Chartsheet` のシートです。`ws.getChart()`（Python は `get_chart()`）はそのグラフを、`ws.chart(objectId)` と同じハンドルで返します。ほかの種類のシートや、グラフのないグラフシートでは `null` です。`SheetKind` にはほかに `Worksheet`、`Dialogsheet`、`Macrosheet`、`Other` があります。ワークシート以外のシートはセルを持たず、見出し、名前、表示状態と自身のパーツを保存で保ちます。C では `fm_sheet_get_kind` と `fm_sheet_get_chartsheet_chart` です。
+
 グラフの内部では、プロットグループを `plots` のインデックス、系列を `seriesId`（`c:idx` の値。編集しても変わりません）、軸を `id` で指定します。
 
 ## グラフの読み取り
