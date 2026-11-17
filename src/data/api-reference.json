@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "d96c7e92306cda15431f4e43e460ad51b9d72d67",
+    "commit": "8cf1eba41ccc16228bf71af069d30d0d190ff1b2",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -29791,7 +29791,7 @@
           {
             "name": "deferred_feature_count",
             "type": "int",
-            "summary": "The number of features the writer left out or kept only verbatim. XLSB: a sheet feature not lowered to records (AutoFilter criteria, print settings, format defaults, sheet view, drawings, tables, PivotTables and caches, slicers), a workbook setting (protection, properties, book views), a custom table style, each custom view and each custom sheet view without its workbook view, and rich values kept as stored. XLSX: rich values kept as stored because their rich-data layout cannot be regenerated, each PivotTable of an XLSB source the reader could not model, each custom view of an XLSB source with no XLSX form (one holding an automatic page break), and each print record family of an XLSB sheet the model cannot state exactly, which is kept for an XLSB save only."
+            "summary": "The number of features the writer left out or kept only verbatim. XLSB: a sheet feature not lowered to records (AutoFilter criteria, print settings, format defaults, sheet view, drawings, tables, PivotTables and caches, slicers), a workbook setting (protection, properties, book views), a custom table style, each custom view and each custom sheet view without its workbook view, and rich values kept as stored. XLSX: rich values kept as stored because their rich-data layout cannot be regenerated, each PivotTable of an XLSB source the reader could not model, each custom view of an XLSB source with no XLSX form (one holding an automatic page break), and each print record family of an XLSB sheet the model cannot state exactly, which is kept for an XLSB save only. Both: each drawing adjust guide left out because its preset does not define it or it repeats one (a file Excel refuses to open); a guide of a preset without adjust guides is left out uncounted, as Excel leaves it out."
           },
           {
             "name": "dropped_part_count",
