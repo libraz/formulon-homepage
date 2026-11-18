@@ -103,6 +103,8 @@ A range in a place that expects one value is reduced to the cell in the formula'
 
 When a lookup is lifted over an array of keys, each element applies Excel's error precedence by itself: in `=VLOOKUP(A1:A2,D1:E2,3,FALSE)`, a key that is already an error returns that error, even though the column index `3` is invalid for every element.
 
+`WORKDAY`, `WORKDAY.INTL`, `NETWORKDAYS` and `NETWORKDAYS.INTL` take an array in the start, days or end argument and return one result per element: `=WORKDAY(45292,{1,2})` spills two dates. A multi-cell reference in those arguments is not lifted: `=WORKDAY(45292,A1:A2)` returns `#VALUE!`, while the computed array `=WORKDAY(45292,A1:A2*1)` spills. The weekend argument of the `.INTL` forms lifts over an array or a reference alike. The holidays argument is always read as one list.
+
 <CompatCasesDemo group="spill" />
 
 ## Accuracy after an edit or save
