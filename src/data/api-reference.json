@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "b2d0e365e29fd4d3dec0a4bc68c4be33cbefcdc5",
+    "commit": "cdf1162c262f40f4c39456ad0614391bde36a7cd",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -1225,6 +1225,22 @@
         "ledger": "function.canonicalize_name"
       },
       {
+        "name": "formulon.localizeDefinedName",
+        "owner": "Formulon",
+        "signature": "localizeDefinedName(name: string, profileId: ProfileId): string",
+        "summary": "Returns the spelling Excel's Name Manager shows for the stored defined name `name` under `profileId`: a known built-in drops `_xlnm.` and takes the locale spelling (`_xlnm.Print_Area` is de `Druckbereich`), a locale without its own spelling keeps the stored letters (en-US `_xlnm.print_area` is `print_area`), and any other name is returned unchanged.",
+        "family": "profiles",
+        "ledger": "defined_name.localize"
+      },
+      {
+        "name": "formulon.canonicalizeDefinedName",
+        "owner": "Formulon",
+        "signature": "canonicalizeDefinedName(localizedName: string, profileId: ProfileId): string",
+        "summary": "Inverse of `localizeDefinedName`: the spelling `Workbook.setDefinedName` stores for `localizedName` typed under `profileId` (de `druckbereich` is `_xlnm.Print_Area`; en-US keeps the letter case typed).",
+        "family": "profiles",
+        "ledger": "defined_name.canonicalize"
+      },
+      {
         "name": "formulon.localizeFormula",
         "owner": "Formulon",
         "signature": "localizeFormula(formula: string, profileId: ProfileId, options?: ReferenceNotationOptions): string",
@@ -1308,7 +1324,7 @@
         "name": "wb.removeDefinedName",
         "owner": "Workbook",
         "signature": "removeDefinedName(name: string, scope?: SheetRef | null): void",
-        "summary": "Removes the defined name `name` in scope `scope` (as `getDefinedName`, so `Print_Area` finds `_xlnm.Print_Area`); `StatusCode.NotFound` when the scope has no such name.",
+        "summary": "Removes the defined name `name` in scope `scope` (as `getDefinedName`, so `Print_Area` finds `_xlnm.Print_Area`; the scope is part of the key, and `resolveDefinedNameKey` gives the key of a built-in `Print_Area` / `Print_Titles` stored on a sheet); `StatusCode.NotFound` when the scope has no such name.",
         "family": "names",
         "ledger": "defined_name.remove"
       },
@@ -1319,6 +1335,14 @@
         "summary": "Adds a defined name, or replaces every attribute of an existing one in the same scope: an omitted `comment` / `hidden` returns to its default.",
         "family": "names",
         "ledger": "defined_name.set"
+      },
+      {
+        "name": "wb.resolveDefinedNameKey",
+        "owner": "Workbook",
+        "signature": "resolveDefinedNameKey(definedName: DefinedNameInput): DefinedNameKey",
+        "summary": "Resolves the key `setDefinedName` would store `definedName` under, without changing the workbook: the spelling (a locale spelling of a built-in becomes `_xlnm.<name>`) and the scope (`Print_Area` / `Print_Titles` move to the sheet the formula's first reference names).",
+        "family": "names",
+        "ledger": "defined_name_key.resolve"
       },
       {
         "name": "wb.table",
@@ -5683,6 +5707,22 @@
         "ledger": "function.canonicalize_name"
       },
       {
+        "name": "formulon.localize_defined_name",
+        "owner": "Formulon",
+        "signature": "localize_defined_name(name: str, profile_id: ProfileId) -> str",
+        "summary": "Return the spelling Excel's Name Manager shows for the stored defined name `name` under `profile_id`.",
+        "family": "profiles",
+        "ledger": "defined_name.localize"
+      },
+      {
+        "name": "formulon.canonicalize_defined_name",
+        "owner": "Formulon",
+        "signature": "canonicalize_defined_name(localized_name: str, profile_id: ProfileId) -> str",
+        "summary": "Return the spelling `Workbook.set_defined_name` stores for `localized_name` typed under `profile_id`.",
+        "family": "profiles",
+        "ledger": "defined_name.canonicalize"
+      },
+      {
         "name": "formulon.localize_formula",
         "owner": "Formulon",
         "signature": "localize_formula(formula: str, profile_id: ProfileId, *, r1c1: bool = False, base_row: Optional[int] = None, base_col: Optional[int] = None) -> str",
@@ -5771,10 +5811,18 @@
         "ledger": "defined_name.set"
       },
       {
+        "name": "wb.resolve_defined_name_key",
+        "owner": "Workbook",
+        "signature": "resolve_defined_name_key(defined_name: Union[DefinedNameInput, DefinedName]) -> DefinedNameKey",
+        "summary": "Return the key `set_defined_name` would store `defined_name` under, without changing the workbook.",
+        "family": "names",
+        "ledger": "defined_name_key.resolve"
+      },
+      {
         "name": "wb.get_defined_name",
         "owner": "Workbook",
         "signature": "get_defined_name(name: str, scope: Optional[SheetRef] = None) -> Optional[DefinedName]",
-        "summary": "Return the defined name `name` (compared case-insensitively under Unicode simple case folding) in `scope`, or `None`.",
+        "summary": "Return the defined name `name` (resolved by name identity, see `Workbook`) in `scope`, or `None`.",
         "family": "names",
         "ledger": "defined_name.get"
       },
@@ -9779,6 +9827,20 @@
         "ledger": "function.canonicalize_name"
       },
       {
+        "name": "fm_localize_defined_name",
+        "signature": "fm_status_t fm_localize_defined_name(const char* name, const char* profile_id, const char** out_localized)",
+        "summary": "Returns the spelling Excel's Name Manager shows for the stored defined name `name` under `profile_id`.",
+        "family": "profiles",
+        "ledger": "defined_name.localize"
+      },
+      {
+        "name": "fm_canonicalize_defined_name",
+        "signature": "fm_status_t fm_canonicalize_defined_name(const char* localized_name, const char* profile_id, const char** out_canonical)",
+        "summary": "Returns the stored spelling of the defined name typed as `localized_name` under `profile_id`: the spelling `fm_workbook_set_defined_name` stores under that profile.",
+        "family": "profiles",
+        "ledger": "defined_name.canonicalize"
+      },
+      {
         "name": "fm_localize_formula",
         "signature": "fm_status_t fm_localize_formula(const char* formula, const char* profile_id, const fm_reference_notation_spec_t* spec, const char** out_formula)",
         "summary": "Rewrites stored (en-invariant) formula text into `profile_id`'s spelling.",
@@ -9830,9 +9892,16 @@
       {
         "name": "fm_workbook_set_defined_name",
         "signature": "fm_status_t fm_workbook_set_defined_name(fm_workbook_t* wb, const fm_defined_name_t* name)",
-        "summary": "Sets a defined name, appending it or replacing the entry with the same `name` (case-insensitive) in the scope `local_sheet_id`.",
+        "summary": "Sets a defined name, appending it or replacing the entry `name` resolves to (by name identity, see the name identity notes above) in the scope `local_sheet_id`.",
         "family": "names",
         "ledger": "defined_name.set"
+      },
+      {
+        "name": "fm_workbook_resolve_defined_name_key",
+        "signature": "fm_status_t fm_workbook_resolve_defined_name_key(const fm_workbook_t* wb, const fm_defined_name_t* name, const char** out_name, int32_t* out_local_sheet_id)",
+        "summary": "Resolves the key `fm_workbook_set_defined_name` would store `name` under, without changing the workbook.",
+        "family": "names",
+        "ledger": "defined_name_key.resolve"
       },
       {
         "name": "fm_workbook_get_defined_name_count",
@@ -9851,14 +9920,14 @@
       {
         "name": "fm_workbook_get_defined_name",
         "signature": "fm_status_t fm_workbook_get_defined_name(const fm_workbook_t* wb, const char* name, int32_t local_sheet_id, int32_t* out_present, fm_defined_name_t* out)",
-        "summary": "Reads the defined name `name` (Unicode simple case folding) in scope `local_sheet_id` (`FM_DEFINED_NAME_SCOPE_WORKBOOK` for workbook scope, else a 0-based sheet index).",
+        "summary": "Reads the defined name `name` (resolved by name identity, see the name identity notes above) in scope `local_sheet_id` (`FM_DEFINED_NAME_SCOPE_WORKBOOK` for workbook scope, else a 0-based sheet index).",
         "family": "names",
         "ledger": "defined_name.get"
       },
       {
         "name": "fm_workbook_remove_defined_name",
         "signature": "fm_status_t fm_workbook_remove_defined_name(fm_workbook_t* wb, const char* name, int32_t local_sheet_id)",
-        "summary": "Removes the defined name `name` (Unicode simple case folding) in scope `local_sheet_id` (`FM_DEFINED_NAME_SCOPE_WORKBOOK` for workbook scope, else a 0-based sheet index), refreshing the formulas that reference it.",
+        "summary": "Removes the defined name `name` (resolved by name identity, see the name identity notes above) in scope `local_sheet_id` (`FM_DEFINED_NAME_SCOPE_WORKBOOK` for workbook scope, else a 0-based sheet index), refreshing the formulas that reference it.",
         "family": "names",
         "ledger": "defined_name.remove"
       },
@@ -14038,7 +14107,7 @@
           {
             "name": "name",
             "type": "string",
-            "summary": "The name as stored; a built-in name reads as `_xlnm.Print_Area`, under en-US in the letter case typed."
+            "summary": "The name as stored; a built-in name reads as `_xlnm.Print_Area` (see `Workbook.setDefinedName` for the letter case)."
           },
           {
             "name": "formula",
@@ -14098,6 +14167,27 @@
           }
         ],
         "ledger": "record.defined_name_input"
+      },
+      {
+        "name": "DefinedNameKey",
+        "kind": "interface",
+        "signature": "interface DefinedNameKey",
+        "summary": "Where `Workbook.setDefinedName` stores a defined name: the key `getDefinedName` and `removeDefinedName` take.",
+        "family": "names",
+        "anchor": "type-definednamekey",
+        "fields": [
+          {
+            "name": "name",
+            "type": "string",
+            "summary": "The stored spelling; a built-in name reads as `_xlnm.Print_Area` (see `Workbook.setDefinedName` for the letter case)."
+          },
+          {
+            "name": "scope",
+            "type": "number | null",
+            "summary": "`null` for workbook scope; otherwise the 0-based index of the sheet the name is local to."
+          }
+        ],
+        "ledger": "record.defined_name_key"
       },
       {
         "name": "TableColumn",
@@ -30732,7 +30822,7 @@
           {
             "name": "name",
             "type": "str",
-            "summary": "The name as stored; a built-in name reads as `_xlnm.Print_Area`, under en-US in the letter case typed."
+            "summary": "The name as stored; a built-in name reads as `_xlnm.Print_Area` (see `Workbook.set_defined_name` for the letter case)."
           },
           {
             "name": "formula",
@@ -30792,6 +30882,27 @@
           }
         ],
         "ledger": "record.defined_name_input"
+      },
+      {
+        "name": "DefinedNameKey",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class DefinedNameKey",
+        "summary": "Where `Workbook.set_defined_name` stores a defined name: the key `Workbook.get_defined_name` and `Workbook.remove_defined_name` take.",
+        "family": "names",
+        "anchor": "type-definednamekey",
+        "fields": [
+          {
+            "name": "name",
+            "type": "str",
+            "summary": "The stored spelling; a built-in name reads as `_xlnm.Print_Area` (see `Workbook.set_defined_name` for the letter case)."
+          },
+          {
+            "name": "scope",
+            "type": "Optional[int]",
+            "summary": "`None` for workbook scope; otherwise the 0-based index of the sheet the name is local to."
+          }
+        ],
+        "ledger": "record.defined_name_key"
       },
       {
         "name": "TableColumn",
@@ -44959,7 +45070,7 @@
           {
             "name": "name",
             "type": "const char*",
-            "summary": "The name, non-empty UTF-8; on read, the stored spelling as a model-backed view (a built-in name reads as `_xlnm.Print_Area`, under en-US in the letter case typed)."
+            "summary": "The name, non-empty UTF-8; on read, the stored spelling as a model-backed view (a built-in name reads as `_xlnm.Print_Area`; see `fm_workbook_set_defined_name` for the letter case)."
           },
           {
             "name": "formula",
