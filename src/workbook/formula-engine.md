@@ -54,7 +54,7 @@ External references read cached cells and defined names from the external-link p
 
 A bare registered builtin such as `SUM` is a function value. `TYPE(SUM)` returns `128`, and `LET(f,ABS,f(-2))` returns `2`; lexical `LET` bindings and defined names can shadow a builtin. Function values can also flow through `CHOOSE`, `IF`, and `REDUCE` before being called.
 
-A `LET` or `LAMBDA` name, or a defined name, bound to a reference stands for that reference, a one-cell reference included: `LET(r,A1,ISREF(r))` returns `TRUE` and `LET(r,A1,MATCH(1,r,0))` searches `A1` as a lookup array. Calling such a name, as in `LET(f,A1,f(2))`, returns `#REF!`.
+A `LET` or `LAMBDA` name, or a defined name, bound to a reference stands for that reference, a one-cell reference included: `LET(r,A1,ISREF(r))` returns `TRUE` and `LET(r,A1,MATCH(1,r,0))` searches `A1` as a lookup array. Calling a `LET` name or `LAMBDA` parameter bound to a reference, as in `LET(f,A1,f(2))`, returns `#REF!`.
 
 The reference forms `A1:.A10`, `A1.:A10`, and `A1.:.A10` trim blank rows or columns from the trailing edge, leading edge, or both edges of a range. `TRIMRANGE(...)` has the same reference semantics. These values remain references and follow edits. Formula-bar spelling is converted to Excel storage (`_xleta.` for function values and `_xlfn._TRO_TRAILING`, `_xlfn._TRO_LEADING`, or `_xlfn._TRO_ALL` for trim operators) and restored when read, including through XLSX/XLSB round-trips.
 
