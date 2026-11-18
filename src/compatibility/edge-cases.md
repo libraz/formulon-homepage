@@ -73,7 +73,7 @@ Excel distinguishes three kinds of "nothing": a cell that was never written, a c
 
 Text that looks like a logical value is just as uneven. `IF` accepts the text `"TRUE"` but not `"  TRUE  "`; `AND` trims the spaces and accepts it. `SUM` rejects `"TRUE"` typed as an argument. `TRUE=1` is `FALSE`, because a logical value and a number are never equal. Under the Japanese profile, `VALUE` accepts a leading `¥` but not a trailing `円`. `VALUE` and text-to-number coercion reject a grouped number only when its first group is all zeros: `046.565.118` parses in `de-DE` and `043,472` in `en-US`, while `000.509` in `de-DE` and `0,123` in `en-US` are `#VALUE!`.
 
-When several arguments of a function fail, the result is the error of the first one the function checks, in Excel's order: `=FLOOR("x",1/0)` returns `#VALUE!` for the text, not `#DIV/0!`. Most functions check from the first argument; `DELTA`, `DEC2BIN`, `DEC2OCT` and `DEC2HEX` check from the last.
+When several arguments of a function fail, the result is the error of the first one the function checks, in Excel's order: `=FLOOR("x",1/0)` returns `#VALUE!` for the text, not `#DIV/0!`. Most functions check from the first argument; `DELTA`, `DEC2BIN`, `DEC2OCT` and `DEC2HEX` check from the last. `LARGE`, `SMALL`, `PERCENTILE`, `QUARTILE`, `TRIMMEAN`, `PERCENTRANK`, `IRR`, `MIRR` and `TEXTJOIN` report an error read from a cell of their array or range argument only after their single-value arguments, so a failing `k` in `LARGE(A1:A3,"x")` wins over an error cell in `A1:A3`.
 
 <CompatCasesDemo group="coercion" />
 
