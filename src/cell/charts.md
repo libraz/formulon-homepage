@@ -174,6 +174,10 @@ Import `layoutChart`, `layoutUnsupportedChart`, the value-formatting helpers (`f
 
 The engine owns the chart model and what is saved. The spreadsheet layer maps it to `ChartSpec` and owns protection, history, and object placement. The DOM layer maps the scene elements to SVG and owns interactions.
 
+### Chartsheets
+
+A chartsheet in an opened workbook shows its chart over the sheet area, with no grid, headers or cell cursor; the name box and formula bar stay empty and read-only. Cell edits, fills, formatting, row and column commands, paste and the other commands that need cells are refused on it with the reason "This sheet has no cells." A chartsheet keeps its tab, its zoom and its place through sheet moves, deletes and a save.
+
 ### Excel compatibility
 
 The implemented scope is the seven 2D families listed above, category and series interpretation, numeric scatter axes, grouping, missing-value modes, series and category filters, data labels, and series and point styles. Date axes are drawn as category axes, and trendlines are not drawn. 3D charts, combination charts, and the additional Excel families such as stock, surface, radar, and statistical charts appear as placeholders. Pixel-identical Excel rendering is not guaranteed.
