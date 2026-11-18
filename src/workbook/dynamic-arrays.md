@@ -31,6 +31,7 @@ A legacy Ctrl+Shift+Enter (CSE) array formula is stored as one formula over a fi
 - Scalar functions evaluate range arguments element-wise. Range-returning built-ins use the common spill allocator, so their results follow the same collision and out-of-grid checks.
 - `@` applies implicit intersection and reduces a range or array to the value selected by the formula's anchor.
 - The spill operator `#` can use an anchor computed by `OFFSET`, `INDIRECT`, `CHOOSE`, `IF`, a parenthesised reference, or a `LET`-bound name. An anchor that resolves to more than one cell returns `#REF!` instead of being silently narrowed to its top-left cell.
+- `X#` over a formula that does not spill reads that formula's value as a one-cell region: a number, text or error passes through, and a formula that reads a blank gives `0`. `ROWS` and `COLUMNS` count it as one cell, so `ROWS(B1#)` over `=NA()` in `B1` is `1`. An anchor holding a constant has no region and reads `#REF!`, and a blocked anchor reads `#SPILL!`.
 
 <DiagramFlow :steps="[
   { label: 'Anchor formula evaluates', note: 'the formula in the top-left cell' },
