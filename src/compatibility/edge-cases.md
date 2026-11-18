@@ -101,7 +101,7 @@ A range in a place that expects one value is reduced to the cell in the formula'
 
 `=@A1:A5` written in row 1 returns `A1`. `=@A3:A8` written in row 1 has no cell in that row, so it returns `#VALUE!`. A one-cell range is the exception: `=@D1:D1` returns `D1` from any row or column, and `0` when `D1` is blank. A cell holding `=""` looks empty, but it still blocks a spill. A merged cell does too, except that a one-cell result can sit at the top-left cell of a merge.
 
-When a lookup is lifted over an array of keys, each element applies Excel's error precedence by itself: in `=VLOOKUP(A1:A2,D1:E2,3,FALSE)`, a key that is already an error returns that error, even though the column index `3` is invalid for every element.
+When a lookup is lifted over an array of keys, each element applies Excel's error precedence by itself: in `=VLOOKUP(A1:A2,D1:E2,3,FALSE)`, a key that is already an error returns that error, even though the column index `3` is invalid for every element. `LOOKUP` lifts the same way: `=LOOKUP({100;5},A1:A3,B1:B3)` searches each key on its own and returns a column of two results, with an error key staying in its own position.
 
 A blank or omitted lookup value is read differently by the two lookup families. `VLOOKUP`, `HLOOKUP`, `MATCH` and `LOOKUP` read it as `0`: it finds a `0` key, never a blank, `"0"` or `""` key. `XLOOKUP` and `XMATCH` keep it blank: it finds a blank key and not a `0` key, and in their ordered modes a blank sorts above numbers, text, logical values and errors. In both families `""` finds only a `""` key, and `0` never finds a blank.
 
