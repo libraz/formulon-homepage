@@ -22,6 +22,8 @@ A chartsheet is a sheet whose `ws.kind` is `SheetKind.Chartsheet`. `ws.getChart(
 
 Most `Sheet` members need a worksheet. On any other kind they throw `StatusCode.InvalidArgument` (Python `InvalidArgumentError`, C `FM_STATUS_INVALID_ARGUMENT`) with a message naming the sheet's kind. `kind`, `getVisibility` and `setVisibility` work on every sheet. A chartsheet also answers what its own part stores: its view, tab color, page setup, margins, header and footer, and its chart through `getChart`. Its lists of worksheet content, such as cells, merges and tables, come back empty. A setter for something the part stores succeeds there only when it restates what the getter reports, except [`updateView`](/workbook/presentation#display-state).
 
+A chartsheet is not a reference target. A typed formula whose cell or range reference names one, such as `=Chart1!A1`, throws `StatusCode.ParserInvalidReference` in a cell, defined name, conditional format or data validation. A reference that reaches a chartsheet through `INDIRECT`, or one in a formula loaded from a file, evaluates to `#REF!`, and the loaded text is kept. `SHEETS` over a 3-D span counts every tab between its ends, a chartsheet included; other functions over the span read no cells from a chartsheet inside it and raise no error for it.
+
 Within a chart, a plot group is addressed by its index in `plots`, a series by its `seriesId` (the `c:idx` value, stable across edits), and an axis by its `id`.
 
 ## Reading a chart
