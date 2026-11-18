@@ -123,6 +123,10 @@ Formula text follows Excel's entry limits: grouping parentheses nest up to 256 d
 
 Formula entry rejects sheet- or workbook-qualified calls to built-in functions, such as `Sheet1!SUM(...)` or `[0]!LET(...)`, with `ParseErrorCode.EntryQualifiedBuiltin`. The rejection applies at every entry point, including cells, conditional formats, defined names, and validation formulas. Qualified calls to user-defined functions remain allowed.
 
+### Future functions stored without their prefix
+
+An xlsx file stores a function added after Excel 2007 with its `_xlfn.` prefix, as in `_xlfn.XLOOKUP(...)`. A stored formula that spells such a function bare, as in `XLOOKUP(...)` in any case, is read as a call to a user-defined function of that name, as Excel 365 reads it: it evaluates to `#NAME?`, the formula bar shows `=@XLOOKUP(...)`, and a save writes `_xludf.XLOOKUP(...)`. This holds for cell formulas, defined names, conditional formats and validation formulas. `ANCHORARRAY` is the exception and is read as the built-in function. Typing `XLOOKUP(...)` at formula entry calls the built-in function as usual.
+
 ### Entry refusals
 
 Formula entry refuses text that Excel does not accept as typed, before anything changes. `parseError.code` names the reason:
