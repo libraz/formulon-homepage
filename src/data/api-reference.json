@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "7d322330eb18f885b345b33292e9e8adfb2f2c13",
+    "commit": "3980b57220e38fcb71ff0fbeebbca0845c323f96",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -15519,6 +15519,11 @@
             "name": "showOutlineSymbols",
             "type": "boolean",
             "summary": "`true` when the outline gutter's group symbols are shown; the default is `true`."
+          },
+          {
+            "name": "zoomToFit",
+            "type": "boolean",
+            "summary": "`true` when a chartsheet's chart is sized to the window (`zoomToFit`); always `false` on a worksheet."
           }
         ],
         "ledger": "record.sheet_view"
@@ -15549,7 +15554,7 @@
       {
         "name": "SheetViewPatch",
         "kind": "type",
-        "signature": "type SheetViewPatch = Patch<Omit<SheetView, 'topLeft' | 'paneTopLeft'>> & { … }",
+        "signature": "type SheetViewPatch = Patch<Omit<SheetView, 'topLeft' | 'paneTopLeft' | 'zoomToFit'>> & { … }",
         "summary": "Argument of `Sheet.updateView`.",
         "family": "view",
         "anchor": "type-sheetviewpatch",
@@ -31901,6 +31906,11 @@
             "name": "show_outline_symbols",
             "type": "bool = True",
             "summary": "`True` when the outline gutter's group symbols are shown; the default is `True`."
+          },
+          {
+            "name": "zoom_to_fit",
+            "type": "bool = False",
+            "summary": "`True` when a chartsheet's chart is sized to the window (`zoomToFit`); always `False` on a worksheet. Read-only: setting a chartsheet's `zoom_pct` to a new value ends it."
           }
         ],
         "ledger": "record.sheet_view"
@@ -46482,6 +46492,11 @@
             "name": "show_outline_symbols",
             "type": "int32_t",
             "summary": "`1` when the outline gutter's group symbols are shown; the default is `1`."
+          },
+          {
+            "name": "zoom_to_fit",
+            "type": "int32_t",
+            "summary": "`1` when a chartsheet's chart is sized to the window (`zoomToFit`); always `0` on a worksheet."
           }
         ],
         "ledger": "record.sheet_view"
