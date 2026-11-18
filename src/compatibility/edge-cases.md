@@ -105,6 +105,8 @@ When a lookup is lifted over an array of keys, each element applies Excel's erro
 
 `WORKDAY`, `WORKDAY.INTL`, `NETWORKDAYS` and `NETWORKDAYS.INTL` take an array in the start, days or end argument and return one result per element: `=WORKDAY(45292,{1,2})` spills two dates. A multi-cell reference in those arguments is not lifted: `=WORKDAY(45292,A1:A2)` returns `#VALUE!`, while the computed array `=WORKDAY(45292,A1:A2*1)` spills. The weekend argument of the `.INTL` forms lifts over an array or a reference alike. The holidays argument is always read as one list.
 
+`TAKE` and `DROP` with an array or a multi-cell reference as the row or column count return one result per count, and each result is the top-left cell of the slice that count selects: `=TAKE({1,2;3,4},{1;2})` returns `{1;1}`. A count that leaves nothing is `#CALC!`, so `=DROP({1,2;3,4},{1;2})` returns `{3;#CALC!}`.
+
 <CompatCasesDemo group="spill" />
 
 ## Accuracy after an edit or save
