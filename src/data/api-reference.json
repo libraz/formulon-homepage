@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "551ff2317f4e8712d7b5f18c44636e9ceb339e64",
+    "commit": "2c5288a523952edb4f477416b97814cc2f572f03",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -2791,6 +2791,14 @@
         "summary": "Creates a chart with filled caches and returns its handle.",
         "family": "charts",
         "ledger": "chart.add"
+      },
+      {
+        "name": "ws.getChartsheetProtection",
+        "owner": "Sheet",
+        "signature": "getChartsheetProtection(): ChartsheetProtection | null",
+        "summary": "Reads the protection a chartsheet's part states; `null` on a worksheet or a chartsheet that states none.",
+        "family": "charts",
+        "ledger": "chartsheet_protection.get"
       },
       {
         "name": "ws.getPagination",
@@ -7227,6 +7235,14 @@
         "ledger": "sparkline_group.remove"
       },
       {
+        "name": "ws.get_chartsheet_protection",
+        "owner": "Sheet",
+        "signature": "get_chartsheet_protection() -> Optional[ChartsheetProtection]",
+        "summary": "Read the protection a chartsheet's part states.",
+        "family": "charts",
+        "ledger": "chartsheet_protection.get"
+      },
+      {
         "name": "ws.chart",
         "owner": "Sheet",
         "signature": "chart(object_id: Union[int, Drawing]) -> Chart",
@@ -11575,6 +11591,13 @@
         "summary": "Reads the object id of the chartsheet's chart, the first chart frame of its drawing.",
         "family": "charts",
         "ledger": "chartsheet_chart.get"
+      },
+      {
+        "name": "fm_sheet_get_chartsheet_protection",
+        "signature": "fm_status_t fm_sheet_get_chartsheet_protection(const fm_workbook_t* wb, size_t sheet_index, int32_t* out_present, fm_chartsheet_protection_info_t* out)",
+        "summary": "Reads the protection a chartsheet's part states.",
+        "family": "charts",
+        "ledger": "chartsheet_protection.get"
       },
       {
         "name": "fm_sheet_get_chart",
@@ -25451,6 +25474,52 @@
           }
         ],
         "ledger": "record.chart_series_ranges"
+      },
+      {
+        "name": "ChartsheetProtection",
+        "kind": "interface",
+        "signature": "interface ChartsheetProtection",
+        "summary": "Protection a chartsheet's part states (`<sheetProtection>` of a `<chartsheet>`, ECMA-376 §18.3.1.85), as `Sheet.getChartsheetProtection()` returns it.",
+        "family": "charts",
+        "anchor": "type-chartsheetprotection",
+        "fields": [
+          {
+            "name": "algorithmName",
+            "type": "string | null",
+            "summary": "The name of the hash algorithm that produced `hashValue`; `null` when the part states none."
+          },
+          {
+            "name": "hashValue",
+            "type": "string | null",
+            "summary": "The password hash as base64 text, as stored; `null` when the part states none."
+          },
+          {
+            "name": "saltValue",
+            "type": "string | null",
+            "summary": "The salt the password hash was computed with, as base64 text, as stored; `null` when the part states none."
+          },
+          {
+            "name": "spinCount",
+            "type": "number",
+            "summary": "The number of hash iterations; 0 when the part states none."
+          },
+          {
+            "name": "legacyPasswordHash",
+            "type": "string | null",
+            "summary": "The legacy 16-bit password hash as four hex digits; `null` when the part states none."
+          },
+          {
+            "name": "allowEditContent",
+            "type": "boolean",
+            "summary": "`true` when users may edit the chart sheet's content; `false` when the protection locks it."
+          },
+          {
+            "name": "allowEditObjects",
+            "type": "boolean",
+            "summary": "`true` when users may edit the chart sheet's objects; `false` when the protection locks them."
+          }
+        ],
+        "ledger": "record.chartsheet_protection"
       },
       {
         "name": "ChartSource",
@@ -40437,6 +40506,52 @@
           }
         ],
         "ledger": "record.chart_series_ranges"
+      },
+      {
+        "name": "ChartsheetProtection",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class ChartsheetProtection",
+        "summary": "The protection a chartsheet's part states (`Sheet.get_chartsheet_protection`).",
+        "family": "charts",
+        "anchor": "type-chartsheetprotection",
+        "fields": [
+          {
+            "name": "algorithm_name",
+            "type": "Optional[str] = None",
+            "summary": "The name of the hash algorithm that produced `hash_value`; `None` when the part states none."
+          },
+          {
+            "name": "hash_value",
+            "type": "Optional[str] = None",
+            "summary": "The password hash as base64 text, as stored; `None` when the part states none."
+          },
+          {
+            "name": "salt_value",
+            "type": "Optional[str] = None",
+            "summary": "The salt the password hash was computed with, as base64 text, as stored; `None` when the part states none."
+          },
+          {
+            "name": "spin_count",
+            "type": "int = 0",
+            "summary": "The number of hash iterations; 0 when the part states none."
+          },
+          {
+            "name": "legacy_password_hash",
+            "type": "Optional[str] = None",
+            "summary": "The legacy 16-bit password hash as four hex digits; `None` when the part states none."
+          },
+          {
+            "name": "allow_edit_content",
+            "type": "bool = False",
+            "summary": "`True` when users may edit the chart sheet's content; `False` when the protection locks it."
+          },
+          {
+            "name": "allow_edit_objects",
+            "type": "bool = False",
+            "summary": "`True` when users may edit the chart sheet's objects; `False` when the protection locks them."
+          }
+        ],
+        "ledger": "record.chartsheet_protection"
       },
       {
         "name": "ChartSource",
@@ -56475,6 +56590,57 @@
           }
         ],
         "ledger": "record.chart_unresolved"
+      },
+      {
+        "name": "fm_chartsheet_protection_info_t",
+        "kind": "struct",
+        "signature": "typedef struct { … } fm_chartsheet_protection_info_t",
+        "summary": "A chartsheet's protection as its part states it (ECMA-376 `<sheetProtection>` of a `<chartsheet>`).",
+        "family": "charts",
+        "anchor": "type-fm_chartsheet_protection_info_t",
+        "fields": [
+          {
+            "name": "struct_size",
+            "type": "uint32_t",
+            "summary": "`sizeof` the record the caller was compiled against, set with `FM_STRUCT_INIT(T)`."
+          },
+          {
+            "name": "algorithm_name",
+            "type": "const char*",
+            "summary": "The name of the hash algorithm that produced `hash_value`; `NULL` when the part states none."
+          },
+          {
+            "name": "hash_value",
+            "type": "const char*",
+            "summary": "The password hash as base64 text, as stored; `NULL` when the part states none."
+          },
+          {
+            "name": "salt_value",
+            "type": "const char*",
+            "summary": "The salt the password hash was computed with, as base64 text, as stored; `NULL` when the part states none."
+          },
+          {
+            "name": "spin_count",
+            "type": "uint32_t",
+            "summary": "The number of hash iterations; 0 when the part states none."
+          },
+          {
+            "name": "legacy_password_hash",
+            "type": "const char*",
+            "summary": "The legacy 16-bit password hash as four hex digits; `NULL` when the part states none."
+          },
+          {
+            "name": "allow_edit_content",
+            "type": "int32_t",
+            "summary": "1 when users may edit the chart sheet's content; 0 when the protection locks it."
+          },
+          {
+            "name": "allow_edit_objects",
+            "type": "int32_t",
+            "summary": "1 when users may edit the chart sheet's objects; 0 when the protection locks them."
+          }
+        ],
+        "ledger": "record.chartsheet_protection"
       },
       {
         "name": "fm_column_break_t",
