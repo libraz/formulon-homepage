@@ -91,6 +91,8 @@ with Workbook.create_default() as wb:
 
 `ws.getLambdaText(cell)` (Python `get_lambda_text`) renders a lambda value held by a cell as `=LAMBDA(p1,p2,body)` text, and returns `null` (Python `None`) when the cell is absent or holds anything else.
 
+A `LAMBDA` parameter written `[b]`, an optional one, is stored as Excel stores it: `_xlop.b` where it is declared and `_xlpm.b` where it is used, in cell formulas and defined names of an `.xlsx` file. An `.xlsb` file declares it through a hidden name. Both forms load as `[b]` and save back in the same form.
+
 ### Formula edge cases
 
 The evaluator follows the current Excel-compatible behavior for several easily confused text and blank states:
@@ -125,7 +127,7 @@ Formula entry rejects sheet- or workbook-qualified calls to built-in functions, 
 
 ### Future functions stored without their prefix
 
-An xlsx file stores a function added after Excel 2007 with its `_xlfn.` prefix, as in `_xlfn.XLOOKUP(...)`. A stored formula that spells such a function bare, as in `XLOOKUP(...)` in any case, is read as a call to a user-defined function of that name, as Excel 365 reads it: it evaluates to `#NAME?`, the formula bar shows `=@XLOOKUP(...)`, and a save writes `_xludf.XLOOKUP(...)`. This holds for cell formulas, defined names, conditional formats and validation formulas. `ANCHORARRAY` is the exception and is read as the built-in function. Typing `XLOOKUP(...)` at formula entry calls the built-in function as usual. Code that writes `.xlsx` files itself should store these functions with the `_xlfn.` prefix, and with `_xlfn._xlws.` or `_xlpm.` where Excel uses them, as Excel does.
+An xlsx file stores a function added after Excel 2007 with its `_xlfn.` prefix, as in `_xlfn.XLOOKUP(...)`. A stored formula that spells such a function bare, as in `XLOOKUP(...)` in any case, is read as a call to a user-defined function of that name, as Excel 365 reads it: it evaluates to `#NAME?`, the formula bar shows `=@XLOOKUP(...)`, and a save writes `_xludf.XLOOKUP(...)`. This holds for cell formulas, defined names, conditional formats and validation formulas. `ANCHORARRAY` is the exception and is read as the built-in function. `ISO.CEILING`, `NETWORKDAYS.INTL` and `WORKDAY.INTL` are stored bare in `.xlsx`, as Excel stores them, and read as the built-in functions. Typing `XLOOKUP(...)` at formula entry calls the built-in function as usual. Code that writes `.xlsx` files itself should store these functions with the `_xlfn.` prefix, and with `_xlfn._xlws.` or `_xlpm.` where Excel uses them, as Excel does.
 
 ### Entry refusals
 
