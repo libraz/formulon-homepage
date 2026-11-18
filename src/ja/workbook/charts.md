@@ -20,6 +20,8 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 
 グラフシートは `ws.kind` が `SheetKind.Chartsheet` のシートです。`ws.getChart()`（Python は `get_chart()`）はそのグラフを、`ws.chart(objectId)` と同じハンドルで返します。ほかの種類のシートや、グラフのないグラフシートでは `null` です。`SheetKind` にはほかに `Worksheet`、`Dialogsheet`、`Macrosheet`、`Other` があります。ワークシート以外のシートはセルを持たず、見出し、名前、表示状態と自身のパーツを保存で保ちます。C では `fm_sheet_get_kind` と `fm_sheet_get_chartsheet_chart` です。
 
+`Sheet` のメンバーの多くはワークシートを必要とします。ほかの種類のシートでは、シートの種類を示すメッセージとともに `StatusCode.InvalidArgument`（Python は `InvalidArgumentError`、C は `FM_STATUS_INVALID_ARGUMENT`）で失敗します。`kind`、`getVisibility`、`setVisibility` はどのシートでも使えます。グラフシートは、自身のパーツが保存しているもの、つまりビュー、見出しの色、ページ設定、余白、ヘッダーとフッター、`getChart` で得られるグラフにも答えます。セル、結合、テーブルなどワークシートの内容の一覧は空で返ります。パーツが保存しているものの setter は、getter が返す値と同じ値を渡したときだけ成功します。例外は [`updateView`](/ja/workbook/presentation#display-state) です。
+
 グラフの内部では、プロットグループを `plots` のインデックス、系列を `seriesId`（`c:idx` の値。編集しても変わりません）、軸を `id` で指定します。
 
 ## グラフの読み取り

@@ -18,7 +18,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 ジオメトリの単位は保存値と異なります。保存する列幅は余白を含む文字単位ですが、レンダラーは物理的な配置にポイント単位の寸法を使います。`getColumnWidthPt()` と `getCellRectPt()` はポイントを返します。
 
-## 表示状態
+## 表示状態 {#display-state}
 
 `ws.getDisplayText(row, col)` は、セルの有効な表示形式を使って保存値を 1 つ表示用テキストに変換します。結果は `{ text, displayStatus }`（Python は `text` と `display_status` を持つ `DisplayText`）で、`displayStatus` は `DisplayStatus.Ok`、`Overflow`、`InvalidFormat` のいずれかです。オーバーフロー（たとえば負の数に日付の表示形式を適用した場合）のテキストは `########` で、不正な書式コードは標準の表示になります。`wb.formatValue(value, numberFormat)` はセルを読まず、指定した形式で値を変換します。
 
@@ -35,7 +35,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 新しいワークブックでは、Excel で作ったワークブックと同じく最初のシートが選択されたタブです。そのシートの `getView().tabSelected` は `true` を返し、追加したシートでは `false` です。`ws.updateView({ tabSelected: false })` で選択を外せます。
 
-`ws.updateView({ zoomPct: 125, showGridLines: false })` はその 2 項目だけを変更し、`{}` は何も変更せず、キーに `null` を渡すと `TypeError` です。どのビューフィールドにも消去の形がないためです。Python では `ws.update_view(zoom_pct=125, show_grid_lines=False)` と書きます。グラフシートはファイルに保存されたズームを返し、保存されたビューがグラフをウィンドウに合わせる設定のとき `getView().zoomToFit`（Python は `zoom_to_fit`）は `true` です。ワークシートでは常に `false` で、読み取り専用のため、取得したレコードを渡し直すと `updateView` はこの項目を無視します。Python の `update_view` には `zoom_to_fit` キーワードがなく、渡すと `TypeError` になります。グラフシートで `updateView({ zoomPct })` を呼ぶと新しいズームを書き込み、Excel と同じくウィンドウに合わせる設定を解除します。ワークシート以外のシートでそれ以外の項目を変更すると `StatusCode.InvalidArgument` で失敗し、取得したビューと同じ値を渡すパッチは何も変更しません。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
+`ws.updateView({ zoomPct: 125, showGridLines: false })` はその 2 項目だけを変更し、`{}` は何も変更せず、キーに `null` を渡すと `TypeError` です。どのビューフィールドにも消去の形がないためです。Python では `ws.update_view(zoom_pct=125, show_grid_lines=False)` と書きます。グラフシートはファイルに保存されたズームを返し、保存されたビューがグラフをウィンドウに合わせる設定のとき `getView().zoomToFit`（Python は `zoom_to_fit`）は `true` です。ワークシートでは常に `false` で、読み取り専用のため、取得したレコードを渡し直すと `updateView` はこの項目を無視します。Python の `update_view` には `zoom_to_fit` キーワードがなく、渡すと `TypeError` になります。グラフシートの `updateView` で変更できるのは `zoomPct` と `tabSelected` です。`zoomPct` を変えると新しいズームを書き込み、Excel と同じくウィンドウに合わせる設定を解除します。それ以外の項目を変更すると `StatusCode.InvalidArgument` で失敗し、取得したビューと同じ値を渡すパッチは何も変更しません。ダイアログシート、マクロシート、その他のシートでは、`getView` と `updateView` は `StatusCode.InvalidArgument` で失敗します。シート保護（`ws.getSheetProtection` / `ws.setSheetProtection`）はメタデータであり、計算エンジンはロックを強制しません。
 
 `topLeft` はスクロール起点を設定します。読み取りは `CellAddress`（`{ row, col }`）を返し、パッチは `CellAddress` か `'C5'` のような A1 形式のセルを受け取ります。固定または分割されたビューでは、`paneTopLeft` が右下ペインの最初の表示セルを同じ形式で設定します。このセルは固定した行と列より後ろにある必要があり、ペインのないビューにこれを設定するパッチは `StatusCode.InvalidArgument` で拒否されます。検査はマージ後の状態に対して行うため、ペインがまだないビューでも `updateView({ freezeRows: 1, paneTopLeft: 'A4' })` は受け付けられます。固定を変更すると、ペイン起点は固定されていない最初のセルに戻ります。
 
