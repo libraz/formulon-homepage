@@ -138,6 +138,15 @@ The UI library uses names such as `mac-de_DE` and `windows-de_DE` for its `Sprea
 
 ## Sheet-name quoting and formula text
 
+<DiagramLayers :layers="[
+  { title: 'Input', nodes: [{ label: 'Sheet name', note: 'as it appears in a reference' }] },
+  { title: 'Rules', nodes: [
+      { label: 'Stored formula', note: 'English rules: leading digit or dot, TRUE / FALSE, A1 or R1C1 shape, other characters' },
+      { label: 'ADDRESS', note: 'active profile rules: its R1C1 letters and boolean names; U+3000 in double-byte locales', tone: 'alt' }
+    ] },
+  { title: 'Output', nodes: [{ label: '\'Name\'!A1', note: 'quoted when its rules call for it' }] }
+]" label="A sheet name is quoted by English rules in stored formulas and by the active profile's rules in ADDRESS output" caption="The same sheet name can need quotes in ADDRESS output under one profile and not in a stored formula." />
+
 Stored formulas quote a sheet name by English rules: names that start with a digit or `.`, `TRUE` / `FALSE`, names shaped like a cell address or an R1C1 reference, and names with characters outside letters, digits, `.`, `_` and non-ASCII text (other than U+3000). `ADDRESS` instead quotes by the active profile, because it produces display text: the profile's own R1C1 letters (`Z` and `S` in de_DE) and boolean names count, and U+3000 forces quotes only in double-byte locales. `CELL("address")` on a cell of another sheet prints `Sheet2!$A$1`, and a reference to the formula's own sheet prints `$A$1`, qualified or not; once the workbook has a location, another sheet is prefixed with the file name ([Workbook location](#workbook-location)).
 
 A 3-D span names every sheet from its first sheet to its last. The shapes Excel recognises are spans: `Data:Mid!A1`, `'Data':Mid!A1` and `'Data:My Sheet'!A1`. A separately quoted second sheet (`Data:'My Sheet'!A1`, `'Data':'My Sheet'!A1`) is not one: it ranges the name `Data` with that sheet's cell and evaluates to `#NAME?`. Formula text quotes a span as one unit when either sheet needs quotes (`'Data:My Sheet'!A1`, in R1C1 `'Data:My Sheet'!R[-4]C[-2]`), and keeps the quotes of a qualifier after an unqualified name (`Data:'Mid'!A1`), also after a sheet rename. Moving a sheet so that one endpoint passes the other moves that endpoint to its neighbour inside the span, and a span left with one sheet collapses to it: with `Data` moved after `Mid`, `SUM(Data:Mid!A1)` reads `SUM(Mid!A1)`.
