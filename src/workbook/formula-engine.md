@@ -50,6 +50,8 @@ Loaded index-spelled forms such as `[1]Sheet1!A1`, `[2]!Name`, and `'[1]My Sheet
 
 External references read cached cells and defined names from the external-link part. Formulon does not open the source workbook, fetch over a network, or refresh external data. XLSX and XLSB preserve the link table and formula on save and reload, while the evaluated result still comes only from the cached values.
 
+A reference to deleted cells in another workbook, `[Book.xlsx]Sheet1!#REF!`, is the same `#REF!` value as the local `Sheet1!#REF!`: `COUNTA` counts it, `SUM` returns `#REF!`, and `ISREF` answers as for the local form. The book stays on the error, shown as its path in the formula bar and stored as its link index, and typing one adds the book as a link, as a cell reference into it does.
+
 ### Function values and trimmed references
 
 A bare registered builtin such as `SUM` is a function value. `TYPE(SUM)` returns `128`, and `LET(f,ABS,f(-2))` returns `2`; lexical `LET` bindings and defined names can shadow a builtin. Function values can also flow through `CHOOSE`, `IF`, and `REDUCE` before being called.
