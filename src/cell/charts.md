@@ -176,7 +176,7 @@ The engine owns the chart model and what is saved. The spreadsheet layer maps it
 
 ### Chartsheets
 
-A chartsheet in an opened workbook shows its chart over the sheet area, with no grid, headers or cell cursor; the name box and formula bar stay empty and read-only. Cell edits, fills, formatting, row and column commands, paste and the other commands that need cells are refused on it with the reason "This sheet has no cells." A chartsheet zooms like a worksheet, through the ribbon, Ctrl/Cmd+wheel and the status bar, and a save writes the chosen zoom in place of its fit to the window. A chartsheet keeps its tab and its place through sheet moves and deletes.
+A chartsheet in an opened workbook shows its chart over the sheet area, with no grid, headers or cell cursor; the name box and formula bar stay empty and read-only. Cell edits, fills, formatting, row and column commands, paste and the other commands that need cells are refused on it with the reason "This sheet has no cells." A chartsheet zooms like a worksheet, through the ribbon, Ctrl/Cmd+wheel and the status bar, and a save writes the chosen zoom in place of its fit to the window. Zoom to Selection on a chartsheet sets the zoom to its 10% minimum, which a save writes as `zoomScale="10"` with the fit ended. A chartsheet keeps its tab and its place through sheet moves and deletes.
 
 ### Excel compatibility
 
