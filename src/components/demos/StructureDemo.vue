@@ -46,7 +46,7 @@ const SEED: Array<[number, number, string | number]> = [
   [2, 3, '=SUM(B3:C3)'],
   [3, 0, 'Services'],
   [3, 1, 310],
-  [3, 2, 512],
+  [3, 2, 520],
   [3, 3, '=SUM(B4:C4)'],
   [5, 0, 'Total'],
   [5, 1, '=SUM(B2:B4)'],

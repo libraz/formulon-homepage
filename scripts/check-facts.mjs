@@ -662,8 +662,9 @@ const BARE_COUNT = /\b(\d{2})\s*(tools|ツール)\b/
 // The environment-bound count (`CELL`, `INFO`) next to its wording, in either language.
 const ENV_BOUND_LITERAL =
   /\b(\d+) environment-bound|\b(\d+) \(`CELL`, `INFO`\)|`CELL` \/ `INFO` の (\d+) 件|環境依存の (\d+) 件/
+// The lookbehind skips a hyphenated figure such as SHA-512.
 const BARE_FUNCTION_COUNT = new RegExp(
-  `\\b(${facts.functionCount}|${facts.functionImplemented}|${facts.functionCount - facts.functionImplemented})\\b`
+  `(?<![-\\w])(${facts.functionCount}|${facts.functionImplemented}|${facts.functionCount - facts.functionImplemented})\\b`
 )
 
 // WASM sizes: the budgets are read from facts.json, so a budget written out by hand, or an

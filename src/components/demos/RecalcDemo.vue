@@ -96,7 +96,7 @@ const seedSample = (wb: Workbook) => {
   const data: Array<[string, number, number]> = [
     ['Licenses', 1200, 1450],
     ['Support', 640, 705],
-    ['Services', 310, 512]
+    ['Services', 310, 520]
   ]
   data.forEach(([item, q1, q2], i) => {
     const row = i + 1
