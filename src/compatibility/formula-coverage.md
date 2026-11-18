@@ -40,7 +40,7 @@ The panel below reads the same registry at runtime: `formulon.listFunctionNames(
 
 | Category | Recognized | Notes |
 | --- | ---: | --- |
-| Math & Trig | 81 | Local implementation |
+| Math & Trig | 82 | Local implementation |
 | Statistical | 149 | Local implementation |
 | Logical | 20 | Local implementation |
 | Text | 54 | Local implementation |

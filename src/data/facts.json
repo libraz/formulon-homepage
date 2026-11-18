@@ -1,8 +1,8 @@
 {
   "$comment": "Single source for numbers that appear on more than one page. Edited by hand; verified against the artefacts they describe by scripts/check-facts.mjs, which runs from `yarn build`. JSON rather than TypeScript so the check script can read it without a TS loader.",
   "docsVersion": "0.19.0",
-  "functionCount": 526,
-  "functionImplemented": 511,
+  "functionCount": 527,
+  "functionImplemented": 512,
   "functionEnvironmentBound": 2,
   "profileCount": 28,
   "localeCount": 14,
