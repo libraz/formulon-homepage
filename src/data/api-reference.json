@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "3980b57220e38fcb71ff0fbeebbca0845c323f96",
+    "commit": "e1b52c34268d23dd45bcb619a672c893749b71df",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -1228,7 +1228,7 @@
         "name": "formulon.localizeFormula",
         "owner": "Formulon",
         "signature": "localizeFormula(formula: string, profileId: ProfileId, options?: ReferenceNotationOptions): string",
-        "summary": "Rewrites stored (en-invariant) formula text into `profileId`'s Excel spelling: function names, list / array separators, decimal points, booleans and error names; sheet qualifiers are requoted by the profile's display rule.",
+        "summary": "Rewrites stored (en-invariant) formula text into `profileId`'s Excel spelling: function names, list / array separators, decimal points, booleans, error names and built-in defined names (`_xlnm.Print_Area` is de `Druckbereich`); sheet qualifiers are requoted by the profile's display rule.",
         "family": "profiles",
         "ledger": "formula.localize"
       },
