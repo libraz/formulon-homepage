@@ -125,7 +125,7 @@ Formula entry rejects sheet- or workbook-qualified calls to built-in functions, 
 
 ### Future functions stored without their prefix
 
-An xlsx file stores a function added after Excel 2007 with its `_xlfn.` prefix, as in `_xlfn.XLOOKUP(...)`. A stored formula that spells such a function bare, as in `XLOOKUP(...)` in any case, is read as a call to a user-defined function of that name, as Excel 365 reads it: it evaluates to `#NAME?`, the formula bar shows `=@XLOOKUP(...)`, and a save writes `_xludf.XLOOKUP(...)`. This holds for cell formulas, defined names, conditional formats and validation formulas. `ANCHORARRAY` is the exception and is read as the built-in function. Typing `XLOOKUP(...)` at formula entry calls the built-in function as usual.
+An xlsx file stores a function added after Excel 2007 with its `_xlfn.` prefix, as in `_xlfn.XLOOKUP(...)`. A stored formula that spells such a function bare, as in `XLOOKUP(...)` in any case, is read as a call to a user-defined function of that name, as Excel 365 reads it: it evaluates to `#NAME?`, the formula bar shows `=@XLOOKUP(...)`, and a save writes `_xludf.XLOOKUP(...)`. This holds for cell formulas, defined names, conditional formats and validation formulas. `ANCHORARRAY` is the exception and is read as the built-in function. Typing `XLOOKUP(...)` at formula entry calls the built-in function as usual. Code that writes `.xlsx` files itself should store these functions with the `_xlfn.` prefix, and with `_xlfn._xlws.` or `_xlpm.` where Excel uses them, as Excel does.
 
 ### Entry refusals
 
