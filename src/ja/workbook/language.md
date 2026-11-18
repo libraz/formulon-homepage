@@ -56,7 +56,7 @@ with Workbook.create_default() as wb:
 
 CLI は保存用の英語表記で数式を受け取ります。数式全体の翻訳コマンドはなく、`--profile` は計算の挙動を選びます。C ABI には `fm_localize_formula` と `fm_canonicalize_formula` があります。[C リファレンス](/ja/api/c)を参照してください。
 
-変換の対象は、関数名、小数点、引数と配列の区切り文字、真偽値リテラル、エラー名、組み込みの定義名です。`_xlnm.Print_Area` は de_DE では `Druckbereich`、fr_FR では `Zone_d_impression` になり、`Print_Titles`、`_FilterDatabase`、`Criteria`、`Extract`、`Database` も同様です。`canonicalizeFormula` は、大文字小文字を問わずローカルの綴りを英語の名前に戻します。引用符内の文字列、外部ワークブックの修飾子、構造化参照の角括弧内はそのまま残ります。シート名の修飾子は、変換先に合わせて引用符を付け直します。`localizeFormula` はプロファイルの表示の規則で引用符を付けるので、`Z1S1` という名前のシートは、`Z1S1` がセル参照になる de_DE では `'Z1S1'!A1` になります。`canonicalizeFormula` は保存用の英語の規則で引用符を付けます。変換は何も登録しない文字列の書き換えですが、どちらの方向でも先に構文を検査します。解析できない数式は例外になり（Python は `FormulaSyntaxError`）、位置は渡したテキスト（`canonicalizeFormula` ではローカライズ後のテキスト）に対する UTF-16 のオフセットで示されます。[エラーモデル](/ja/compatibility/errors)を参照してください。
+変換の対象は、関数名、小数点、引数と配列の区切り文字、真偽値リテラル、エラー名、組み込みの定義名です。`_xlnm.Print_Area` は de_DE では `Druckbereich`、fr_FR では `Zone_d_impression` になり、`Print_Titles`、`_FilterDatabase`、`Criteria`、`Extract`、`Database` も同様です。`canonicalizeFormula` は、大文字小文字を問わずローカルの綴りを英語の名前に戻します。`Consolidate_Area`、`Sheet_Title`、`Auto_Open`、`Recorder` は、どのロケールでも英語のままです。引用符内の文字列、外部ワークブックの修飾子、構造化参照の角括弧内はそのまま残ります。シート名の修飾子は、変換先に合わせて引用符を付け直します。`localizeFormula` はプロファイルの表示の規則で引用符を付けるので、`Z1S1` という名前のシートは、`Z1S1` がセル参照になる de_DE では `'Z1S1'!A1` になります。`canonicalizeFormula` は保存用の英語の規則で引用符を付けます。変換は何も登録しない文字列の書き換えですが、どちらの方向でも先に構文を検査します。解析できない数式は例外になり（Python は `FormulaSyntaxError`）、位置は渡したテキスト（`canonicalizeFormula` ではローカライズ後のテキスト）に対する UTF-16 のオフセットで示されます。[エラーモデル](/ja/compatibility/errors)を参照してください。
 
 ### R1C1 形式の参照 {#r1c1}
 
