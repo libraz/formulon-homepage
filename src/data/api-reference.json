@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "bf3ee0686e1382a4efd2e02b0a437ac7c4de5cd6",
+    "commit": "101ef44d0b2d7d3425b3e6b835ac57634cabce17",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -1308,7 +1308,7 @@
         "name": "wb.removeDefinedName",
         "owner": "Workbook",
         "signature": "removeDefinedName(name: string, scope?: SheetRef | null): void",
-        "summary": "Removes the defined name `name` in scope `scope` (as `getDefinedName`); `StatusCode.NotFound` when the scope has no such name.",
+        "summary": "Removes the defined name `name` in scope `scope` (as `getDefinedName`, so `Print_Area` finds `_xlnm.Print_Area`); `StatusCode.NotFound` when the scope has no such name.",
         "family": "names",
         "ledger": "defined_name.remove"
       },
@@ -14038,7 +14038,7 @@
           {
             "name": "name",
             "type": "string",
-            "summary": "The name as stored."
+            "summary": "The name as stored; a built-in name reads as `_xlnm.Print_Area`, under en-US in the letter case typed."
           },
           {
             "name": "formula",
@@ -14084,7 +14084,7 @@
           {
             "name": "scope?",
             "type": "SheetRef | null",
-            "summary": "The sheet the name is local to; omitted or `null` makes it workbook scope."
+            "summary": "The sheet the name is local to; omitted or `null` makes it workbook scope, unless `setDefinedName`'s built-in rule moves it."
           },
           {
             "name": "comment?",
@@ -30732,7 +30732,7 @@
           {
             "name": "name",
             "type": "str",
-            "summary": "The name as stored."
+            "summary": "The name as stored; a built-in name reads as `_xlnm.Print_Area`, under en-US in the letter case typed."
           },
           {
             "name": "formula",
@@ -30778,7 +30778,7 @@
           {
             "name": "scope",
             "type": "Optional[SheetRef] = None",
-            "summary": "The sheet the name is local to; omitted or `None` makes it workbook scope."
+            "summary": "The sheet the name is local to; omitted or `None` makes it workbook scope, unless `Workbook.set_defined_name`'s built-in rule moves it."
           },
           {
             "name": "comment",
@@ -44959,7 +44959,7 @@
           {
             "name": "name",
             "type": "const char*",
-            "summary": "The name, non-empty UTF-8; on read, the stored spelling as a model-backed view."
+            "summary": "The name, non-empty UTF-8; on read, the stored spelling as a model-backed view (a built-in name reads as `_xlnm.Print_Area`, under en-US in the letter case typed)."
           },
           {
             "name": "formula",
@@ -44969,7 +44969,7 @@
           {
             "name": "local_sheet_id",
             "type": "int32_t",
-            "summary": "The 0-based index of the sheet the name is local to, or `FM_DEFINED_NAME_SCOPE_WORKBOOK` for workbook scope."
+            "summary": "The 0-based index of the sheet the name is local to, or `FM_DEFINED_NAME_SCOPE_WORKBOOK` for workbook scope; `fm_workbook_set_defined_name` moves a built-in `Print_Area` or `Print_Titles` to the sheet its formula names."
           },
           {
             "name": "comment",
