@@ -183,6 +183,6 @@ A `Workbook` handle is **not safe to share across threads or workers**. If a hos
 
 ## Read next
 
-- [Workbook operations](/workbook/operations) — sheets, cells, structures.
+- [Sheets, cells and structure](/workbook/operations) — sheets, cells, structures.
 - [Recalculation](/workbook/recalculation) — the inner work between edit and read.
 - [Lifecycle errors](/start/troubleshooting) — common failure messages and fixes.

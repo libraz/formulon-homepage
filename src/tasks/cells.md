@@ -133,7 +133,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-`listCells` lists only the cells that hold something, and `getCellsInRange` pages through a large range with a cursor. [Workbook operations](/workbook/operations#inspect-a-range) compares the four readers.
+`listCells` lists only the cells that hold something, and `getCellsInRange` pages through a large range with a cursor. [Sheets, cells and structure](/workbook/operations#inspect-a-range) compares the four readers.
 
 ## Hand rows to a data library
 
@@ -356,7 +356,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-Equal formats share one style record, so formatting many cells does not grow the style table. [Workbook operations](/workbook/operations#layout-styles-and-metadata) covers named cell styles and the style-record layer.
+Equal formats share one style record, so formatting many cells does not grow the style table. [Styles and workbook settings](/workbook/styles) covers named cell styles and the style-record layer.
 
 ## Size and format whole columns and rows
 

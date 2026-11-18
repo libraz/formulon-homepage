@@ -22,9 +22,12 @@ If the distinction between a formula and its cached value is new, start with [Ba
 - [Lifecycle](/workbook/lifecycle) — how bytes become a workbook model and back.
 - [Formula engine](/workbook/formula-engine) — value kinds, coordinates, function behavior.
 - [Formula language](/workbook/language) — localized formula input, display, and Excel profiles.
-- [Recalculation](/workbook/recalculation) — dirty cells, dependencies, iterative settings, partial recalc.
+- [Recalculation](/workbook/recalculation) — dirty cells, dependencies, partial recalc.
+- [Calculation settings and iteration](/workbook/calculation-settings) — calc mode, the Compatibility Version, and iterative calculation.
 - [Dynamic arrays](/workbook/dynamic-arrays) — spill behavior and shape-sensitive recalculation.
-- [Workbook operations](/workbook/operations) — sheets, cells, styles, metadata, structures.
+- [Sheets, cells and structure](/workbook/operations) — sheets, cells, ranges, and structural edits.
+- [Names, merges, hyperlinks and outlines](/workbook/names-links) — defined names, merged cells, hyperlinks, outline levels, and sheet protection.
+- [Styles and workbook settings](/workbook/styles) — cell formats, named cell styles, workbook settings, and protection.
 - [Presentation and geometry](/workbook/presentation) — display text, themes, effective styles, dimensions, and pagination.
 - [Tables and AutoFilter](/workbook/tables-autofilter) — authoring tables, their columns and styles, and AutoFilter ranges.
 - [Filters and validation](/workbook/filters-validation) — visible rows and proposed-value checks.
@@ -32,5 +35,8 @@ If the distinction between a formula and its cached value is new, start with [Ba
 - [Comments and images](/workbook/comments-images) — threaded discussions and anchored pictures.
 - [Shapes, slicers and sparklines](/workbook/shapes-sparklines) — shapes, text boxes, connectors, table slicers, and sparkline groups.
 - [Charts](/workbook/charts) — read, create, and edit charts, and resolve their series against cell values.
-- [File formats](/workbook/file-formats) — OOXML, XLSB, and preservation boundaries.
+- [File formats](/workbook/file-formats) — OOXML and preservation boundaries.
+- [XLSB](/workbook/xlsb) — what the XLSB writer emits, keeps, leaves out, or refuses.
 - [PivotTables](/workbook/pivots) — build and inspect cache-backed summaries.
+- [Pivot caches](/workbook/pivot-caches) — worksheet sources, refresh, and building a cache by hand.
+- [Configure PivotTable fields](/workbook/pivot-fields) — field placement, filters, grouping, and calculated fields.

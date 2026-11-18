@@ -183,7 +183,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-[File formats](/workbook/file-formats#xlsb) lists what each container keeps.
+[XLSB](/workbook/xlsb) lists what each container keeps.
 
 ## Read the values a file carries without recalculating
 

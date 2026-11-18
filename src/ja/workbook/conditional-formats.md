@@ -345,6 +345,6 @@ with Workbook.load(data) as loaded:
 
 ## 次に読むもの
 
-- [ワークブック操作](/ja/workbook/operations) ─ 書式、入力規則、シートごとのその他の構造
+- [書式とワークブック設定](/ja/workbook/styles) ─ 名前付きスタイルと範囲の書式
 - [表示とレイアウト](/ja/workbook/presentation) ─ 実効書式と表示文字列
 - [フィルターと入力規則](/ja/workbook/filters-validation) ─ 入力規則のルールモデル

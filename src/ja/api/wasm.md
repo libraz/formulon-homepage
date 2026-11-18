@@ -349,7 +349,7 @@ console.log(reloaded.sheet(0).getValue('A1')) // 42
 | 結果 | フィールド | 意味 |
 | --- | --- | --- |
 | `saveWithDiagnostics` | `downgradedFormulaCount` | キャッシュ値のリテラルとして出力した数式セル。XLSX では常にゼロ。 |
-|  | `deferredFeatureCount` | 書き出しで省いた機能、またはそのままの形でだけ保った機能。XLSB では、レコードに落とし込めなかったシート機能、ブックの設定、ユーザー設定のテーブルスタイル、省略したユーザー設定のビュー、保存されていたとおりに保ったリッチ値。XLSX では、構成を作り直せないため保存されていたとおりに保ったリッチ値、XLSB 由来でリーダーが読み取れなかったピボットテーブル、XLSB 由来で XLSX の形を持たないユーザー設定のビュー（自動改ページを含むもの）、XLSB のシートの印刷レコードのうちモデルで正確に表せないもの（種類ごとに数え、XLSB への保存のためだけに保ちます）。両方の形式で、プリセットが定義していないため、または繰り返しのため省いた図形の調整ハンドル。[ファイル形式](/ja/workbook/file-formats#xlsb) を参照。 |
+|  | `deferredFeatureCount` | 書き出しで省いた機能、またはそのままの形でだけ保った機能。XLSB では、レコードに落とし込めなかったシート機能、ブックの設定、ユーザー設定のテーブルスタイル、省略したユーザー設定のビュー、保存されていたとおりに保ったリッチ値。XLSX では、構成を作り直せないため保存されていたとおりに保ったリッチ値、XLSB 由来でリーダーが読み取れなかったピボットテーブル、XLSB 由来で XLSX の形を持たないユーザー設定のビュー（自動改ページを含むもの）、XLSB のシートの印刷レコードのうちモデルで正確に表せないもの（種類ごとに数え、XLSB への保存のためだけに保ちます）。両方の形式で、プリセットが定義していないため、または繰り返しのため省いた図形の調整ハンドル。[XLSB](/ja/workbook/xlsb) を参照。 |
 |  | `droppedPartCount` | どちらのライターでも破棄したパススルーパーツ。保存でモデルから書き直すパーツと、設計上省くパーツは数えません。スタイルパーツ、ピボットテーブルのパーツ、ノートの VML 描画、`.xlsb` のシートのバイナリインデックス、計算チェーン、揮発性依存関係、外部リンクのパーツが該当します。 |
 |  | `droppedRelationshipCount` | `droppedPartCount` に数えたパーツとともに破棄したリレーションシップ（パッケージ、ブック、XLSB ではシートの範囲）。保存でもう一度書き出すパーツ、設計上省くパーツ、`deferredFeatureCount` で報告するパーツへのリレーションシップは数えません。 |
 |  | `renumberedPartCount` | ライターが割り当てたパーツ ID で出力したテーブル。XLSB では常にゼロ。 |
@@ -656,7 +656,7 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 ## メソッドの補足 {#method-notes}
 
-`ws.listCells(range?)` は、値を持つセルを行優先の順に `RangeCell[]` で列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.listCellXfIndices()`、「ふりがなの表示」フラグを持つセルは `ws.listShowPhoneticCells()` で、空白セルも含めて列挙できます。カーソルと上限を持つページ読みの `ws.getCellsInRange()` とは別です。詳しくは [ワークブック操作](/ja/workbook/operations#inspect-a-range) を参照してください。
+`ws.listCells(range?)` は、値を持つセルを行優先の順に `RangeCell[]` で列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.listCellXfIndices()`、「ふりがなの表示」フラグを持つセルは `ws.listShowPhoneticCells()` で、空白セルも含めて列挙できます。カーソルと上限を持つページ読みの `ws.getCellsInRange()` とは別です。詳しくは [シート・セル・構造](/ja/workbook/operations#inspect-a-range) を参照してください。
 
 `ws.setCellPhoneticRuns()` は、注釈を付けるセルテキストを UTF-16 で重ならないように順に分割した読みを受け取ります。`ws.setCellPhoneticProperties()` は、読みとは独立にフォント、かな種別、配置を変更します。値を書き込むメソッドはすべて、読みの run とそのプロパティの両方を消すため、セルのテキストを書いた後で呼んでください。
 
@@ -668,9 +668,9 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 `wb.setCalcMode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` を呼んだときだけ計算します。`AutoNoTable` は `Auto` と同じですが、`wb.recalcDataTables()` を呼ぶまでデータテーブルの結果を飛ばします。`getFullPrecision()`、`getCalcOnSave()`、`getRefMode()`、`getDate1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ setter があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
-`wb.getCompatibilityVersion()` と `wb.setCompatibilityVersion(version)` は、Excel の互換性バージョンを読み取り、設定します。値は `CompatibilityVersion` で、ファイルに保存されます。`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` が文字単位で数えるか（新しいワークブックの `Version2`）、UTF-16 単位で数えるか（`Version1`。バージョンを持たないファイルから読み込んだワークブックもこれです）がこれで決まります。詳しくは[互換性バージョン](/ja/workbook/recalculation#compatibility-version)を参照してください。
+`wb.getCompatibilityVersion()` と `wb.setCompatibilityVersion(version)` は、Excel の互換性バージョンを読み取り、設定します。値は `CompatibilityVersion` で、ファイルに保存されます。`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` が文字単位で数えるか（新しいワークブックの `Version2`）、UTF-16 単位で数えるか（`Version1`。バージョンを持たないファイルから読み込んだワークブックもこれです）がこれで決まります。詳しくは[互換性バージョン](/ja/workbook/calculation-settings#compatibility-version)を参照してください。
 
-`ws.isCellStale(row, col)`（A1 形式のアドレスも可）は、`Manual` または `AutoNoTable` のもとで、数式セルの値が入力の変更より古いままかどうかを、再計算せずに返します。`Auto` では常に `false` です。`ws.listCircularReferences()` は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `CellAddress` で返します。`Auto` では先に計算し、反復計算が有効な間は何も返しません。詳しくは[再計算](/ja/workbook/recalculation#circular-references)を参照してください。
+`ws.isCellStale(row, col)`（A1 形式のアドレスも可）は、`Manual` または `AutoNoTable` のもとで、数式セルの値が入力の変更より古いままかどうかを、再計算せずに返します。`Auto` では常に `false` です。`ws.listCircularReferences()` は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `CellAddress` で返します。`Auto` では先に計算し、反復計算が有効な間は何も返しません。詳しくは[再計算](/ja/workbook/calculation-settings#circular-references)を参照してください。
 
 `wb.getLocation()` はワークブックの保存場所を `WorkbookLocation` `{ directory, fileName }` で返します（名前だけが設定されているときは `directory` が `null`）。場所がなければ `null` で、バイト列から読み込んだ直後は未設定です。`wb.setLocation({ directory, fileName })` で設定し、`null` で解除します。`directory` が空か絶対パスでなければ `InvalidArgument` です。フォルダーは POSIX（`/a/b`）、ドライブ（`C:/a`）、UNC（`//server/share/a`）のいずれかの正規形で保持します。保存場所はメタデータで、ファイルシステムには一切触れません。`CELL("filename")` と `CELL("address")`（[数式の言語](/ja/workbook/language#workbook-location)）、ワークブック自身の名前を指す `Book.xlsx!Name` という書き方、保存ファイルに書くフォルダーのパスとハイパーリンクの相対パスがこの値に従います。別の場所に保存する前には、Excel の「名前を付けて保存」と同じように保存先を設定してください。
 
@@ -764,7 +764,7 @@ console.log(ws.getUsedRange()) // { firstRow: 0, firstCol: 0, lastRow: 0, lastCo
 console.log(ws.ooxml.listCellXfIndices()) // [ { row: 4, col: 2, xfIndex: 1 } ]
 ```
 
-行と列のスタイル、`ws.ooxml.resetCellXfIndex()` と `ws.ooxml.setCellXfIndex(..., 0)` の違い、`ws.ooxml.getRangeXfBases()` / `ws.ooxml.getRangeXfBasesExcluding(range, excluded)` → `ws.ooxml.remapRangeXfs(range, mapping)` による属性だけの編集と、`ws.ooxml.snapshotRangeXfs()` / `ws.ooxml.restoreRangeXfs()` による元に戻す用の記録は [ワークブック操作](/ja/workbook/operations) に記載があります。`ws.ooxml.getEffectiveStyle().source` は、スタイルが `Cell`、`Row`、`Column`、`Default` のどれ由来かを報告します。
+行と列のスタイル、`ws.ooxml.resetCellXfIndex()` と `ws.ooxml.setCellXfIndex(..., 0)` の違い、`ws.ooxml.getRangeXfBases()` / `ws.ooxml.getRangeXfBasesExcluding(range, excluded)` → `ws.ooxml.remapRangeXfs(range, mapping)` による属性だけの編集と、`ws.ooxml.snapshotRangeXfs()` / `ws.ooxml.restoreRangeXfs()` による元に戻す用の記録は [書式とワークブック設定](/ja/workbook/styles) に記載があります。`ws.ooxml.getEffectiveStyle().source` は、スタイルが `Cell`、`Row`、`Column`、`Default` のどれ由来かを報告します。
 
 `ws.setFormula()` は、セルを変更する前に数式全体を検証します。不正な数式は、パーサーの `code` と `parseError` を持つ `FormulonError`（[数式の構文エラー](#parse-errors) を参照）を送出し、既存の数式、キャッシュ値、依存エッジはそのまま残ります。XLSX や XLSB ファイルにすでに保存されている不正な数式はファイル上のテキストとして保たれ、再計算後のセルは `#NAME?` エラー値になります。アドホックな `formulon.evaluateFormula()` の経路も、解析できないテキストには同じエラーを送出します。
 
@@ -810,7 +810,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 ## 次に読むもの
 
 - [ワークブックの流れ](/ja/workbook/lifecycle) ─ エンジン側のフロー
-- [ワークブック操作](/ja/workbook/operations) ─ シート / セル / 構造
+- [シート・セル・構造](/ja/workbook/operations) ─ シート / セル / 構造
 - [表示とレイアウト](/ja/workbook/presentation) ─ 表示文字列、テーマ、スタイル、寸法、ページ分割
 - [テーブルと AutoFilter](/ja/workbook/tables-autofilter) ─ テーブルハンドル、列、スタイル、AutoFilter の範囲
 - [フィルターと入力規則](/ja/workbook/filters-validation) ─ AutoFilter と候補値の検証

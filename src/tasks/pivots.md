@@ -4,7 +4,7 @@ description: 'Build a PivotTable from a sheet range: refresh the pivot cache, pl
 
 # Build a PivotTable
 
-Use this page to summarise rows on a sheet into a PivotTable that Excel can open and refresh, to read the report back, and to bring it up to date when the rows change. [PivotTables](/workbook/pivots) lists every pivot option, and the [WASM API](/api/wasm#pivots) and [Python API](/api/python#pivots) list the calls.
+Use this page to summarise rows on a sheet into a PivotTable that Excel can open and refresh, to read the report back, and to bring it up to date when the rows change. [Configure PivotTable fields](/workbook/pivot-fields) lists every pivot option, and the [WASM API](/api/wasm#pivots) and [Python API](/api/python#pivots) list the calls.
 
 ## Build a cache from a sheet range
 
@@ -602,4 +602,4 @@ with Workbook.create_default() as wb:
 
 :::
 
-[PivotTables](/workbook/pivots) covers filters, subtotals, date grouping, calculated fields and the report layouts.
+[Configure PivotTable fields](/workbook/pivot-fields) covers filters, subtotals, date grouping, calculated fields and the report layouts.

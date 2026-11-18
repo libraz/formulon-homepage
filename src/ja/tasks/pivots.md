@@ -4,7 +4,7 @@ description: シートの範囲からピボットキャッシュを更新し、�
 
 # ピボットテーブルを作る
 
-シート上の行をピボットテーブルに集計し、Excel で開いて更新できる形にするとき、レポートを読み戻すとき、行が変わったあとにレポートを最新にするときの手順です。ピボットの全オプションは [PivotTable](/ja/workbook/pivots) に、呼び出しの一覧は [WASM API](/ja/api/wasm#pivots) と [Python API](/ja/api/python#pivots) にあります。
+シート上の行をピボットテーブルに集計し、Excel で開いて更新できる形にするとき、レポートを読み戻すとき、行が変わったあとにレポートを最新にするときの手順です。ピボットの全オプションは [ピボットのフィールド設定](/ja/workbook/pivot-fields) に、呼び出しの一覧は [WASM API](/ja/api/wasm#pivots) と [Python API](/ja/api/python#pivots) にあります。
 
 ## シートの範囲からキャッシュを作る
 
@@ -602,4 +602,4 @@ with Workbook.create_default() as wb:
 
 :::
 
-フィルター、小計、日付のグループ化、計算フィールド、レポートのレイアウトは [PivotTable](/ja/workbook/pivots) を参照してください。
+フィルター、小計、日付のグループ化、計算フィールド、レポートのレイアウトは [ピボットのフィールド設定](/ja/workbook/pivot-fields) を参照してください。

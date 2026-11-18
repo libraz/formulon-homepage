@@ -212,7 +212,7 @@ const LIMIT_CLAIMS = {
 const LIMIT_PAGES = {
   styledRangeCells: {
     'compatibility/errors.md': 2, 'api/wasm.md': 2, 'api/python.md': 1, 'api/c.md': 1,
-    'guides/upgrading.md': 1, 'workbook/operations.md': 2
+    'guides/upgrading.md': 1, 'workbook/styles.md': 2
   },
   valuesRangeCells: { 'compatibility/errors.md': 1, 'api/wasm.md': 1, 'api/python.md': 1 },
   evaluatedArrayElements: { 'workbook/dynamic-arrays.md': 1, 'compatibility/edge-cases.md': 1 },

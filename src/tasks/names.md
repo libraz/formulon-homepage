@@ -245,6 +245,6 @@ The last write replaces the existing name rather than adding a second one, and t
 
 ## Read next
 
-- [Workbook operations](/workbook/operations#names-merges-hyperlinks-and-outlines): the defined-name record in full.
+- [Names, merges, hyperlinks and outlines](/workbook/names-links): the defined-name record in full.
 - [Work with tables](/tasks/tables): structured references, the other named reference.
 - [WASM API](/api/wasm#names) and [Python API](/api/python#names): the defined-name members.

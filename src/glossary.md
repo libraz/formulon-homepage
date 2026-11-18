@@ -49,7 +49,7 @@ These terms describe workbook data, calculation, and the layers that expose the 
 | OOXML layer | The `ooxml` member of a workbook or sheet, which holds the part-level data: font, fill, border and number-format tables, cell and style XF records, XML fragments such as page setup. Everyday formatting uses `updateCellFormat` instead | [WASM API](/api/wasm) |
 | XF index | The position of a cell-format record in the workbook's format table; cells, rows and columns point to one | [WASM API](/api/wasm) |
 | Loss diagnostics | Reports of file features skipped, deferred, or dropped during reading or writing | [File format support](/compatibility/file-format-support) |
-| Pivot cache | The stored source records and items a PivotTable summarizes; `cache.refresh()` rebuilds it from a worksheet range, defined name or table, and recalculation does not | [PivotTables](/workbook/pivots) |
+| Pivot cache | The stored source records and items a PivotTable summarizes; `cache.refresh()` rebuilds it from a worksheet range, defined name or table, and recalculation does not | [Pivot caches](/workbook/pivot-caches) |
 | Oracle data | Reference results captured from real Excel for compatibility checks | [Oracle testing](/compatibility/oracle-testing) |
 | MCP session | One open workbook held by the local MCP server and addressed by `sessionId`; saving writes it to a file | [MCP workflow](/mcp/workflow) |
 | Session dirty flag | Indicates that a session may differ from its last successful lossless save; distinct from calculation dirtiness | [MCP workflow](/mcp/workflow) |

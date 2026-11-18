@@ -93,7 +93,7 @@ Excel は「何もない」状態を 3 種類区別します。一度も書き�
 
 近似検索では、型が混在する範囲や未整列の範囲を含むプローブから、Excel の検索経路を確認しています。`A1:A3` が `30`、`10`、`20` のとき、Excel の `=MATCH(15,A1:A3,1)` は `2` を返します（[golden: `match_unsorted_with_approx`](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/lookup.golden.json)、許容誤差 0）。これは 1 つの実測上の検索経路を固定する例です。近似検索で必要な整列済みの入力を、未整列でもよいとする保証ではありません。`MATCH` は、Excel と同じく `lookup_array` を範囲か配列としてだけ受け取ります。`=MATCH(1,1,0)` と `=MATCH(1,1/(A1<>""),0)` は `#N/A` を返し、1 セルの参照と `{1}` は 1 セルの範囲として扱います。
 
-文字位置は、プロファイルではなくワークブックの[互換性バージョン](/ja/workbook/recalculation#compatibility-version)で決まります。Mac ja-JP の[文字列の golden](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/text.golden.json)では、バージョン 2 のワークブックで `=LEN("😀")` が `1`（`supp_len_emoji`）、`=FIND("b","a😀b𐐨c𠀀d")` が `3`（`supp_find_after_astral`）です。新しいワークブックはすべてバージョン 2 です。バージョン 1 のワークブック（バージョンを持たないファイルから読み込んだものを含みます）では、`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` がこうした文字を 2 文字分と数えます。バージョン 1 と 2 は Mac の Excel で実測し、Windows 側はバージョン 2 のワークブックの Windows ja-JP の golden に基づいています。比較の強度は[文字列の照合](/ja/compatibility/text-collation)、実測の範囲は[ロケールプロファイル](/ja/compatibility/locale-profiles)を参照してください。
+文字位置は、プロファイルではなくワークブックの[互換性バージョン](/ja/workbook/calculation-settings#compatibility-version)で決まります。Mac ja-JP の[文字列の golden](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/text.golden.json)では、バージョン 2 のワークブックで `=LEN("😀")` が `1`（`supp_len_emoji`）、`=FIND("b","a😀b𐐨c𠀀d")` が `3`（`supp_find_after_astral`）です。新しいワークブックはすべてバージョン 2 です。バージョン 1 のワークブック（バージョンを持たないファイルから読み込んだものを含みます）では、`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` がこうした文字を 2 文字分と数えます。バージョン 1 と 2 は Mac の Excel で実測し、Windows 側はバージョン 2 のワークブックの Windows ja-JP の golden に基づいています。比較の強度は[文字列の照合](/ja/compatibility/text-collation)、実測の範囲は[ロケールプロファイル](/ja/compatibility/locale-profiles)を参照してください。
 
 ## 暗黙の共通部分とスピル
 
@@ -119,12 +119,12 @@ Excel は「何もない」状態を 3 種類区別します。一度も書き�
 
 | 分野 | 確認する挙動 | 検証元 |
 | --- | --- | --- |
-| 数式入力 | `1.50` を `1.5`、数値に接する単項 `+5` を `5` として保存し、拒否する空白は変更前にエラーにします。セル、定義名、条件付き書式、入力規則で共通の入力規則を使います。 | [数式入力の回帰テスト](https://github.com/libraz/formulon/blob/main/tests/c_api/formulon_c_formula_entry_test.cpp)、[ワークブック操作](/ja/workbook/operations)。 |
+| 数式入力 | `1.50` を `1.5`、数値に接する単項 `+5` を `5` として保存し、拒否する空白は変更前にエラーにします。セル、定義名、条件付き書式、入力規則で共通の入力規則を使います。 | [数式入力の回帰テスト](https://github.com/libraz/formulon/blob/main/tests/c_api/formulon_c_formula_entry_test.cpp)、[シート・セル・構造](/ja/workbook/operations)。 |
 | 数式のネスト | 関数呼び出しが 65 段を超えてネストした数式は拒否されます（`setFormula` は `parseError.code` が `NestedFormulaTooDeep` の構文エラーを送出します）。丸括弧 256 段、単項符号 1024 個までは解析と評価ができます。 | [エラーモデル](/ja/compatibility/errors#formula-syntax-errors)。 |
 | シート名 | アポストロフィで始まる、または終わる名前は、追加と名前変更で拒否され、ファイルの読み込みも失敗します。大文字小文字を問わず `History` は、Excel と同じく `win-*` プロファイルでは拒否、`mac-*` プロファイルでは受け付けます。 | [ステータス](/ja/compatibility/errors#statuses-returned-by-argument-and-structure-checks)。 |
 | 旧来の配列数式 | 起点以外への編集はブロックを変えずに拒否します。すべてのメンバーセルが、ブロックの数式に基づいて `FORMULATEXT` と `ISFORMULA` に答えます。 | [動的配列](/ja/workbook/dynamic-arrays)。 |
 | 入力規則 | 自己参照する式は、範囲や間接参照も含めて入力候補を使い、保存済みセルは変更せずに判定します。 | [入力候補の回帰テスト](https://github.com/libraz/formulon/blob/main/tests/unit/validation_eval_test.cpp)、[フィルターと入力規則](/ja/workbook/filters-validation)。 |
-| 行・列の編集 | 挿入行は上の行の書式と高さ、挿入列は左の列の書式と幅を引き継ぎます。スパークラインは複製し、非表示状態とアウトラインレベルは引き継ぎません。データテーブル、旧来の配列ブロック、ピボットテーブルを横切る挿入と削除は `StatusCode.PreconditionFailed` で拒否します。 | [ワークブック操作](/ja/workbook/operations)。 |
+| 行・列の編集 | 挿入行は上の行の書式と高さ、挿入列は左の列の書式と幅を引き継ぎます。スパークラインは複製し、非表示状態とアウトラインレベルは引き継ぎません。データテーブル、旧来の配列ブロック、ピボットテーブルを横切る挿入と削除は `StatusCode.PreconditionFailed` で拒否します。 | [シート・セル・構造](/ja/workbook/operations)。 |
 | ピボット | Windows ja-JP の `blank_row_item_label` は出力グリッド、ラベル、総計を照合します。`(North,100)`、`(空白,50)`、`(South,200)`、`(空白,25)` から、空白ラベルのグループは `75`、総計は `375` になります。 | [ワークブックの golden](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/win-365-ja_JP/golden_wb/pivot_basic.golden.json)、[ピボット](/ja/workbook/pivots)。 |
 | グラフ | 系列キャッシュは空白・文字列・論理値・エラーを区別します。構造の編集に参照が追随し、保存時には保持しているセル値からキャッシュを更新します。データと構造の検証であり、グラフ描画の一致は対象外です。 | [グラフデータの golden](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden_chart/data.golden.json)、[保存の回帰テスト](https://github.com/libraz/formulon/blob/main/tests/unit/chart/chart_save_test.cpp)、[グラフ](/ja/workbook/charts)。 |
 

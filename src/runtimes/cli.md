@@ -84,7 +84,7 @@ A malformed formula stored in the input file stays loadable and becomes a `#NAME
 
 ## Iterative calculation
 
-Workbooks with intentional circular references need iterative calculation. Without it, `recalc` settles cycles by the non-iterative rules in [Recalculation](/workbook/recalculation):
+Workbooks with intentional circular references need iterative calculation. Without it, `recalc` settles cycles by the non-iterative rules in [Calculation settings and iteration](/workbook/calculation-settings#iterative-calculation):
 
 ```sh
 formulon recalc circular.xlsx -o circular.xlsx --iterative

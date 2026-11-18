@@ -310,7 +310,7 @@ with formulon.Workbook.create_default() as wb:
 
 Four readers cover a block of cells. `getValues(range?)` returns a dense grid with a slot for every position, `listCells(range?)` lists only the cells that hold a value or a formula, `getCellsInRange(range?, { cursor, limit })` pages through a large range, and `iterRows(range?)` (Python `iter_rows`) walks rows of native values. `getTypedValues(range?)` is `getValues` with tagged values. `getUsedRange()` returns the bounding rectangle of the cells that hold a value or a formula, formatting not included, or `null`.
 
-The five block reads share one default: an omitted or `null` `range` is the used range. A sheet with no used range gives `[]` from `getValues`, no rows from `iterRows`, no cells from `listCells`, and an empty page with `nextCursor: null` from `getCellsInRange`. [Workbook operations](/workbook/operations) compares them.
+The five block reads share one default: an omitted or `null` `range` is the used range. A sheet with no used range gives `[]` from `getValues`, no rows from `iterRows`, no cells from `listCells`, and an empty page with `nextCursor: null` from `getCellsInRange`. [Sheets, cells and structure](/workbook/operations) compares them.
 
 A call with more positional arguments than a method declares throws `TypeError` (`takes at most <n> arguments`).
 

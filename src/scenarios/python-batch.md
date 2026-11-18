@@ -75,7 +75,7 @@ with Workbook.load("input.xlsx") as wb:
     print(total)  # 205000.0
 ```
 
-`ws["A1"] = value` writes a native value, and `wb[0]` / `wb["Sheet1"]` pick the sheet by index or name. For a block, `ws["A1:B1"] = [[125_000.0, 80_000.0]]` or `ws.set_values("A1", [[125_000.0, 80_000.0]])` writes several inputs at once, and `ws["A1:B1"]` reads a block back as a list of rows. A string that starts with `=` is entered as a formula; text that comes from outside the job goes through `ws.set_text(cell, text)`, which always stores text. See [Workbook operations](/workbook/operations).
+`ws["A1"] = value` writes a native value, and `wb[0]` / `wb["Sheet1"]` pick the sheet by index or name. For a block, `ws["A1:B1"] = [[125_000.0, 80_000.0]]` or `ws.set_values("A1", [[125_000.0, 80_000.0]])` writes several inputs at once, and `ws["A1:B1"]` reads a block back as a list of rows. A string that starts with `=` is entered as a formula; text that comes from outside the job goes through `ws.set_text(cell, text)`, which always stores text. See [Sheets, cells and structure](/workbook/operations).
 
 ## Validation pattern
 

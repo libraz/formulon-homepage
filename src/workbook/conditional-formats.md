@@ -345,6 +345,6 @@ See [File formats](/workbook/file-formats) for what each container keeps.
 
 ## Read next
 
-- [Workbook operations](/workbook/operations) — styles, validation, and the other per-sheet structures.
+- [Styles and workbook settings](/workbook/styles) — named styles and range styles.
 - [Presentation and geometry](/workbook/presentation) — effective styles and display text.
 - [Filters and validation](/workbook/filters-validation) — the data-validation rule model.

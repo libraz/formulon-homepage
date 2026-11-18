@@ -133,7 +133,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-値を持つセルだけを並べるなら `listCells`、大きな範囲をカーソルで少しずつ読むなら `getCellsInRange` を使います。4 種類の読み取りの違いは [ワークブック操作](/ja/workbook/operations#inspect-a-range) で比べています。
+値を持つセルだけを並べるなら `listCells`、大きな範囲をカーソルで少しずつ読むなら `getCellsInRange` を使います。4 種類の読み取りの違いは [シート・セル・構造](/ja/workbook/operations#inspect-a-range) で比べています。
 
 ## データ処理ライブラリに行を渡す
 
@@ -356,7 +356,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-同じ書式は 1 つのスタイルレコードを共有するので、多くのセルに書式を付けてもスタイルテーブルは増えません。名前付きセルスタイルとスタイルレコードの層は [ワークブック操作](/ja/workbook/operations#layout-styles-and-metadata) で扱っています。
+同じ書式は 1 つのスタイルレコードを共有するので、多くのセルに書式を付けてもスタイルテーブルは増えません。名前付きセルスタイルとスタイルレコードの層は [書式とワークブック設定](/ja/workbook/styles) で扱っています。
 
 ## 列全体・行全体のサイズと書式を設定する
 

@@ -112,7 +112,7 @@ Delete a row or column that a formula reads and compare the formulas before and 
 
 <StructureDemo />
 
-Defined names, conditional formats, validations, tables and chart series follow the same rules. A picture, chart, shape, form control or OLE object that moves and sizes with cells is removed when a delete covers all of its rows or all of its columns ([Drawing anchors](/workbook/comments-images#drawing-anchors)). [Workbook operations](/workbook/operations#structure) lists what else moves with the cells.
+Defined names, conditional formats, validations, tables and chart series follow the same rules. A picture, chart, shape, form control or OLE object that moves and sizes with cells is removed when a delete covers all of its rows or all of its columns ([Drawing anchors](/workbook/comments-images#drawing-anchors)). [Sheets, cells and structure](/workbook/operations#structure) lists what else moves with the cells.
 
 ## Insert and delete cells
 
@@ -222,6 +222,6 @@ with Workbook.create_default() as wb:
 
 ## Read next
 
-- [Workbook operations](/workbook/operations#structure): the structural rules in full.
+- [Sheets, cells and structure](/workbook/operations#structure): the structural rules in full.
 - [Errors and diagnostics](/tasks/errors): telling a refused edit from a wrong call.
 - [WASM API](/api/wasm#sheets) and [Python API](/api/python#sheets): the sheet and structure members.

@@ -91,7 +91,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-A sheet AutoFilter loaded from XLSB is read into the typed API like one from XLSX, and saving XLSB writes the sheet's filter and sort state. A date-group criterion in the rich-data form, and a top-ten or dynamic criterion without the bounds Excel computed when it last applied the filter, are left out of an XLSB save and reported ([File formats](/workbook/file-formats#xlsb)). Top-N or average criteria use all body rows. Validation rules are preserved, but no binding enforces them during mutation.
+A sheet AutoFilter loaded from XLSB is read into the typed API like one from XLSX, and saving XLSB writes the sheet's filter and sort state. A date-group criterion in the rich-data form, and a top-ten or dynamic criterion without the bounds Excel computed when it last applied the filter, are left out of an XLSB save and reported ([XLSB](/workbook/xlsb)). Top-N or average criteria use all body rows. Validation rules are preserved, but no binding enforces them during mutation.
 
 ### Data-validation defaults
 

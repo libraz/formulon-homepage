@@ -22,9 +22,12 @@ description: Formulon のワークブックエンジンの概要です。.xlsx�
 - [ライフサイクル](/ja/workbook/lifecycle) ─ バイト列とモデルの往復
 - [数式エンジン](/ja/workbook/formula-engine) ─ 値の種類・座標・関数挙動
 - [数式の言語](/ja/workbook/language) ─ 数式の入力・表示の言語と Excel プロファイル
-- [再計算](/ja/workbook/recalculation) ─ 再計算待ちセル・依存関係・反復計算・部分再計算
+- [再計算](/ja/workbook/recalculation) ─ 再計算待ちセル・依存関係・部分再計算
+- [計算設定と反復計算](/ja/workbook/calculation-settings) ─ 計算モード・互換性バージョン・反復計算
 - [動的配列](/ja/workbook/dynamic-arrays) ─ スピルと形状に応じた再計算
-- [ワークブック操作](/ja/workbook/operations) ─ シート / セル / 書式 / メタデータ / 構造
+- [シート・セル・構造](/ja/workbook/operations) ─ シート / セル / 範囲 / 構造編集
+- [名前・結合・ハイパーリンク・アウトライン](/ja/workbook/names-links) ─ 定義名、結合、ハイパーリンク、アウトラインのレベル、シート保護
+- [書式とワークブック設定](/ja/workbook/styles) ─ セルの書式、名前付きセルスタイル、ワークブックの設定と保護
 - [表示とレイアウト](/ja/workbook/presentation) ─ 表示文字列、テーマ、実効書式、寸法、ページ分割
 - [テーブルと AutoFilter](/ja/workbook/tables-autofilter) ─ テーブルの作成、列とスタイル、AutoFilter の範囲
 - [フィルターと入力規則](/ja/workbook/filters-validation) ─ 表示行の判定と入力候補の検証
@@ -32,5 +35,8 @@ description: Formulon のワークブックエンジンの概要です。.xlsx�
 - [コメントと画像](/ja/workbook/comments-images) ─ スレッドでの会話と画像の配置
 - [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) ─ 図形、テキストボックス、コネクタ、テーブルスライサー、スパークライングループ
 - [グラフ](/ja/workbook/charts) ─ グラフの読み取り・作成・編集と、セル値に対する系列の解決
-- [ファイル形式](/ja/workbook/file-formats) ─ OOXML、XLSB、保持境界
+- [ファイル形式](/ja/workbook/file-formats) ─ OOXML、保持境界
+- [XLSB](/ja/workbook/xlsb) ─ XLSB ライターが書き出すもの、保持するもの、省くもの、拒否するもの
 - [ピボットテーブル](/ja/workbook/pivots) ─ キャッシュに基づく集計の作成と確認
+- [ピボットキャッシュ](/ja/workbook/pivot-caches) ─ ワークシートソース・更新・キャッシュの手動作成
+- [ピボットのフィールド設定](/ja/workbook/pivot-fields) ─ フィールドの配置・フィルター・グループ化・計算フィールド

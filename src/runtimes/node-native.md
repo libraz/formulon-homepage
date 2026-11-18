@@ -68,4 +68,4 @@ Native Node has the same `Workbook` and `Sheet` methods and enums as the WASM pa
 ## Read next
 
 - [Surface matrix](/api/surfaces) — what each binding currently exposes.
-- [Workbook operations](/workbook/operations) — what the shared workbook API can do.
+- [Sheets, cells and structure](/workbook/operations) — what the shared workbook API can do.

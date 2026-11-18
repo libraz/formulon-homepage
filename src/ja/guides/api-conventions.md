@@ -310,7 +310,7 @@ with formulon.Workbook.create_default() as wb:
 
 セルのブロックを読む方法は 4 つあります。`getValues(range?)` はすべての位置に枠のある密な格子を返し、`listCells(range?)` は値か数式を持つセルだけを列挙し、`getCellsInRange(range?, { cursor, limit })` は大きな範囲をページングして読み、`iterRows(range?)`（Python は `iter_rows`）はネイティブ値の行を順に返します。`getTypedValues(range?)` は `getValues` の型付き版です。`getUsedRange()` は、値か数式を持つセルの外接矩形（書式は含みません）か `null` を返します。
 
-5 つのブロック読み取りは既定値を共有し、`range` を省略するか `null` にすると使用範囲を指します。使用範囲のないシートでは、`getValues` は `[]`、`iterRows` は行なし、`listCells` はセルなし、`getCellsInRange` は `nextCursor: null` の空のページを返します。違いは [ワークブック操作](/ja/workbook/operations) で比べています。
+5 つのブロック読み取りは既定値を共有し、`range` を省略するか `null` にすると使用範囲を指します。使用範囲のないシートでは、`getValues` は `[]`、`iterRows` は行なし、`listCells` はセルなし、`getCellsInRange` は `nextCursor: null` の空のページを返します。違いは [シート・セル・構造](/ja/workbook/operations) で比べています。
 
 宣言より多くの位置引数を渡すと `TypeError`（`takes at most <n> arguments`）を投げます。
 

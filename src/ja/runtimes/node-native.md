@@ -68,4 +68,4 @@ Native Node は、WASM パッケージと同じ `Workbook` と `Sheet` のメソ
 ## 次に読むもの
 
 - [API 一覧](/ja/api/surfaces) ─ バインディングごとの現状
-- [ワークブック操作](/ja/workbook/operations) ─ 共有 Workbook API で何ができるか
+- [シート・セル・構造](/ja/workbook/operations) ─ 共有 Workbook API で何ができるか

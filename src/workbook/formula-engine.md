@@ -228,6 +228,6 @@ The active profile controls number, boolean and error text and parsing, `TEXT` f
 ## Read next
 
 - [Recalculation](/workbook/recalculation) — how the engine schedules formula evaluation.
-- [Workbook operations](/workbook/operations#ad-hoc-formula-evaluation) — ad-hoc formula evaluation without mutating a cell.
+- [Sheets, cells and structure](/workbook/operations#ad-hoc-formula-evaluation) — ad-hoc formula evaluation without mutating a cell.
 - [Formula coverage](/compatibility/formula-coverage) — registered functions by family.
 - [Error model](/compatibility/errors) — error values vs host failures in depth.

@@ -183,6 +183,6 @@ JavaScript では `wb.save(formulon.WorkbookFormat.Xlsb)` で XLSB を書き出�
 
 ## 次に読むもの
 
-- [ワークブック操作](/ja/workbook/operations) — シート、セル、構造の編集。
+- [シート・セル・構造](/ja/workbook/operations) — シート、セル、構造の編集。
 - [再計算](/ja/workbook/recalculation) — 編集と読み取りの間で起きる処理。
 - [トラブルシュート](/ja/start/troubleshooting) — ライフサイクル中によくある失敗と対処。

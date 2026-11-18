@@ -28,7 +28,7 @@ Human-readable A1 addresses start at row 1 and column A. Numeric API coordinates
 | `Sheet1!B2` | 0 | 1 | 1 |
 | `Sheet1!A1:B2` | 0 | 0 through 1 | 0 through 1 |
 
-Range bounds are inclusive. The last range above contains four cells. When an API accepts a range object, use the field names in that API: engine ranges and Cell interaction-policy ranges do not use identical property names. Cell's viewport and policy options also accept A1 text such as `'B2:D20'`. See [Workbook operations](/workbook/operations) and [Cell options](/cell/options).
+Range bounds are inclusive. The last range above contains four cells. When an API accepts a range object, use the field names in that API: engine ranges and Cell interaction-policy ranges do not use identical property names. Cell's viewport and policy options also accept A1 text such as `'B2:D20'`. See [Sheets, cells and structure](/workbook/operations) and [Cell options](/cell/options).
 
 ## Workbook and Sheet handles
 

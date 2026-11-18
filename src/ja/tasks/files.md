@@ -183,7 +183,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-各形式で何が残るかは [ファイル形式](/ja/workbook/file-formats#xlsb) にまとめています。
+各形式で何が残るかは [XLSB](/ja/workbook/xlsb) にまとめています。
 
 ## 再計算せずにファイルの値を読む {#read-the-values-a-file-carries-without-recalculating}
 

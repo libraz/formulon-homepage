@@ -245,6 +245,6 @@ with Workbook.create_default() as wb:
 
 ## 次に読むもの
 
-- [ワークブック操作](/ja/workbook/operations#names-merges-hyperlinks-and-outlines): 定義名のレコードの詳細。
+- [名前・結合・ハイパーリンク・アウトライン](/ja/workbook/names-links): 定義名のレコードの詳細。
 - [テーブルを使う](/ja/tasks/tables): 名前で参照するもう 1 つの方法である構造化参照。
 - [WASM API](/ja/api/wasm#names) と [Python API](/ja/api/python#names): 定義名のメンバー。

@@ -213,7 +213,7 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 
 名前付きスタイルは、`name`、`style_xf_index`、`has_builtin_id`、`builtin_id`、`outline_level`、`hidden`、`custom_builtin` を持つ `fm_cell_style_t` で表します。`fm_workbook_get_cell_style_at()`、または名前を指定する `fm_workbook_get_cell_style()` で読み取り、`fm_workbook_set_cell_style()` で追加または置換します。`style_xf_index` は名前付きスタイルの `cellStyleXfs` テーブルを指します。`builtin_id` は `0..53` で、`has_builtin_id` が設定されているときだけ読み、設定されていなければカスタムスタイルです。`outline_level` は組み込みの `RowLevel_n` / `ColLevel_n` スタイルで `0..6`、それ以外では `0` です。読み取り結果の `name` はワークブックが所有し、setter は入力文字列をコピーします。
 
-行と列のスタイル（`fm_sheet_set_column_xf_index()`、`fm_sheet_set_row_xf_index()` と対応する `reset` 関数）、`fm_sheet_reset_cell_xf_index()`、`fm_sheet_get_range_xf_bases()` / `fm_sheet_get_range_xf_bases_excluding()` → `fm_sheet_remap_range_xfs()` による変更と、その取り消しに使う `fm_sheet_snapshot_range_xfs()` / `fm_sheet_restore_range_xfs()` は [ワークブック操作](/ja/workbook/operations) の規則に従います。`fm_sheet_get_cell_xf_indices()` は、`range` の中でセルの XF が 0 以外の格納済みセルを行優先の順に `fm_xf_cell_t` で列挙します。使用範囲の外にある書式だけのセルも含み、`capacity == 0` で呼ぶと件数だけが返ります。`range` は必須で、`NULL` は `FM_STATUS_BINDING_NULL_POINTER` になるため、格納済みのセルをすべて列挙するにはグリッド全体を渡します。セル数の上限はないので、大きな矩形に書式を付けたシートは範囲ごとに読んでください。`fm_sheet_get_show_phonetic_cells()` は、同じ方法、同じ必須の `range` で「ふりがなの表示」フラグが立っているセル（`fm_sheet_get_cell_show_phonetic()` が読むフラグ）を列挙します。フラグだけを持つ空白セルも含みます。空白セルが格納されるのは、自分の書式（既定以外の書式か、行・列の書式を上書きする明示的な既定の書式）を持つ間だけです。`fm_sheet_get_cell_count()` が数え `fm_sheet_get_cell_at()` が列挙するのは、そうしたセルと内容を持つセルで、書式だけの座標は数式が `NULL` の空白値として返ります。スナップショットは不透明なバイト列で、`fm_buffer_destroy()` で解放します。`fm_sheet_update_cell_format()` は、`fm_cell_format_patch_t` を選択範囲に適用します。値のフィールドごとに保持・設定・消去の操作を持ち、フォント、塗りつぶし、罫線、配置、保護のグループにはそれぞれのパッチ構造体があります。書き込みの前にパッチ全体を検査するため、失敗しても何も変わりません。フォントの規則は [ワークブック操作](/ja/workbook/operations) の `updateCellFormat` と同じです。テーマのスクリプト別フォント（`fm_workbook_get_theme_script_font_count()` / `_at()`、`fm_workbook_set_theme_script_font()`）は [表示とレイアウト](/ja/workbook/presentation) を参照してください。
+行と列のスタイル（`fm_sheet_set_column_xf_index()`、`fm_sheet_set_row_xf_index()` と対応する `reset` 関数）、`fm_sheet_reset_cell_xf_index()`、`fm_sheet_get_range_xf_bases()` / `fm_sheet_get_range_xf_bases_excluding()` → `fm_sheet_remap_range_xfs()` による変更と、その取り消しに使う `fm_sheet_snapshot_range_xfs()` / `fm_sheet_restore_range_xfs()` は [書式とワークブック設定](/ja/workbook/styles) の規則に従います。`fm_sheet_get_cell_xf_indices()` は、`range` の中でセルの XF が 0 以外の格納済みセルを行優先の順に `fm_xf_cell_t` で列挙します。使用範囲の外にある書式だけのセルも含み、`capacity == 0` で呼ぶと件数だけが返ります。`range` は必須で、`NULL` は `FM_STATUS_BINDING_NULL_POINTER` になるため、格納済みのセルをすべて列挙するにはグリッド全体を渡します。セル数の上限はないので、大きな矩形に書式を付けたシートは範囲ごとに読んでください。`fm_sheet_get_show_phonetic_cells()` は、同じ方法、同じ必須の `range` で「ふりがなの表示」フラグが立っているセル（`fm_sheet_get_cell_show_phonetic()` が読むフラグ）を列挙します。フラグだけを持つ空白セルも含みます。空白セルが格納されるのは、自分の書式（既定以外の書式か、行・列の書式を上書きする明示的な既定の書式）を持つ間だけです。`fm_sheet_get_cell_count()` が数え `fm_sheet_get_cell_at()` が列挙するのは、そうしたセルと内容を持つセルで、書式だけの座標は数式が `NULL` の空白値として返ります。スナップショットは不透明なバイト列で、`fm_buffer_destroy()` で解放します。`fm_sheet_update_cell_format()` は、`fm_cell_format_patch_t` を選択範囲に適用します。値のフィールドごとに保持・設定・消去の操作を持ち、フォント、塗りつぶし、罫線、配置、保護のグループにはそれぞれのパッチ構造体があります。書き込みの前にパッチ全体を検査するため、失敗しても何も変わりません。フォントの規則は [書式とワークブック設定](/ja/workbook/styles) の `updateCellFormat` と同じです。テーマのスクリプト別フォント（`fm_workbook_get_theme_script_font_count()` / `_at()`、`fm_workbook_set_theme_script_font()`）は [表示とレイアウト](/ja/workbook/presentation) を参照してください。
 
 ## 関数群
 
@@ -393,7 +393,9 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 
 ## 次に読むもの
 
-- [ワークブック操作](/ja/workbook/operations) ─ 座標モデル、編集、レイアウト、メタデータ
+- [シート・セル・構造](/ja/workbook/operations) ─ 座標モデルと編集
+- [書式とワークブック設定](/ja/workbook/styles) ─ 書式、ワークブックの設定と保護
+- [名前・結合・ハイパーリンク・アウトライン](/ja/workbook/names-links) ─ 定義名とシートごとのその他の構造
 - [表示とレイアウト](/ja/workbook/presentation) ─ 表示文字列、テーマ、スタイル、寸法、ページ分割
 - [テーブルと AutoFilter](/ja/workbook/tables-autofilter) ─ テーブルハンドル、列、スタイル、AutoFilter の範囲
 - [フィルターと入力規則](/ja/workbook/filters-validation) ─ AutoFilter と候補値の検証

@@ -257,8 +257,11 @@ const workbookSidebar = [
     items: [
       { text: 'Overview', link: '/workbook/' },
       { text: 'Lifecycle', link: '/workbook/lifecycle' },
-      { text: 'Operations', link: '/workbook/operations' },
-      { text: 'File formats', link: '/workbook/file-formats' }
+      { text: 'Sheets, cells and structure', link: '/workbook/operations' },
+      { text: 'Names and links', link: '/workbook/names-links' },
+      { text: 'Styles and settings', link: '/workbook/styles' },
+      { text: 'File formats', link: '/workbook/file-formats' },
+      { text: 'XLSB', link: '/workbook/xlsb' }
     ]
   },
   {
@@ -267,6 +270,7 @@ const workbookSidebar = [
       { text: 'Formula engine', link: '/workbook/formula-engine' },
       { text: 'Formula language', link: '/workbook/language' },
       { text: 'Recalculation', link: '/workbook/recalculation' },
+      { text: 'Calculation settings', link: '/workbook/calculation-settings' },
       { text: 'Dynamic arrays', link: '/workbook/dynamic-arrays' }
     ]
   },
@@ -280,7 +284,9 @@ const workbookSidebar = [
       { text: 'Comments and images', link: '/workbook/comments-images' },
       { text: 'Shapes, slicers and sparklines', link: '/workbook/shapes-sparklines' },
       { text: 'Charts', link: '/workbook/charts' },
-      { text: 'PivotTables', link: '/workbook/pivots' }
+      { text: 'PivotTables', link: '/workbook/pivots' },
+      { text: 'Pivot caches', link: '/workbook/pivot-caches' },
+      { text: 'PivotTable fields', link: '/workbook/pivot-fields' }
     ]
   }
 ]
@@ -516,8 +522,11 @@ const jaWorkbookSidebar = [
     items: [
       { text: '概要', link: '/ja/workbook/' },
       { text: 'ライフサイクル', link: '/ja/workbook/lifecycle' },
-      { text: '操作', link: '/ja/workbook/operations' },
-      { text: 'ファイル形式', link: '/ja/workbook/file-formats' }
+      { text: 'シート・セル・構造', link: '/ja/workbook/operations' },
+      { text: '名前とリンク', link: '/ja/workbook/names-links' },
+      { text: '書式と設定', link: '/ja/workbook/styles' },
+      { text: 'ファイル形式', link: '/ja/workbook/file-formats' },
+      { text: 'XLSB', link: '/ja/workbook/xlsb' }
     ]
   },
   {
@@ -526,6 +535,7 @@ const jaWorkbookSidebar = [
       { text: '数式エンジン', link: '/ja/workbook/formula-engine' },
       { text: '数式の言語', link: '/ja/workbook/language' },
       { text: '再計算', link: '/ja/workbook/recalculation' },
+      { text: '計算設定', link: '/ja/workbook/calculation-settings' },
       { text: '動的配列', link: '/ja/workbook/dynamic-arrays' }
     ]
   },
@@ -539,7 +549,9 @@ const jaWorkbookSidebar = [
       { text: 'コメントと画像', link: '/ja/workbook/comments-images' },
       { text: '図形・スライサー・スパークライン', link: '/ja/workbook/shapes-sparklines' },
       { text: 'グラフ', link: '/ja/workbook/charts' },
-      { text: 'ピボットテーブル', link: '/ja/workbook/pivots' }
+      { text: 'ピボットテーブル', link: '/ja/workbook/pivots' },
+      { text: 'ピボットキャッシュ', link: '/ja/workbook/pivot-caches' },
+      { text: 'ピボットのフィールド設定', link: '/ja/workbook/pivot-fields' }
     ]
   }
 ]

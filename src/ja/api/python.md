@@ -80,7 +80,7 @@ with Workbook.create_default() as wb:
     print(wb["sheet1"] is ws)  # True
 ```
 
-`wb[key]` と `wb.sheet(key)` は、シート名（[名前と同じ規則](/ja/workbook/operations#names-merges-hyperlinks-and-outlines)で解決）、0 始まりのインデックス、`Sheet` のいずれかを受け取ります。`len(wb)` はシート数、`ref in wb` はシートの有無を返し、ワークブックを反復するとシート順にハンドルが得られます。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb[0] is wb["Sheet1"]` が成り立ちます。ハンドルは `add_sheet`、`copy_sheet`、`Sheet.move`、`Sheet.rename`、`remove_sheet` の後も同じシートを指し続けます。`remove_sheet` の後は、そのハンドルのすべての操作が `NotFoundError` を送出し、`close()` の後はすべての操作が `WorkbookClosedError` を送出します。`ws["A1"]` と `ws[row, col]` はセルのネイティブ値を返し、`ws["A1"] = value` と `ws[row, col] = value` は `set_value` と同じ規則で書き込みます。範囲のキー（`ws["A1:B2"]`）はブロックを行のリストとして読み書きします。整数やスライスのキーは `TypeError` です。名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID です。`Budget` と `BUDGET` は衝突し（`AlreadyExistsError`）、`=ä` は名前 `Ä` に解決され、構造化参照とテーブルの列名も同じ規則で比較されます。GUID の ID は大文字小文字のどちらでも受け付け、大文字で保存します。
+`wb[key]` と `wb.sheet(key)` は、シート名（[名前と同じ規則](/ja/workbook/names-links)で解決）、0 始まりのインデックス、`Sheet` のいずれかを受け取ります。`len(wb)` はシート数、`ref in wb` はシートの有無を返し、ワークブックを反復するとシート順にハンドルが得られます。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb[0] is wb["Sheet1"]` が成り立ちます。ハンドルは `add_sheet`、`copy_sheet`、`Sheet.move`、`Sheet.rename`、`remove_sheet` の後も同じシートを指し続けます。`remove_sheet` の後は、そのハンドルのすべての操作が `NotFoundError` を送出し、`close()` の後はすべての操作が `WorkbookClosedError` を送出します。`ws["A1"]` と `ws[row, col]` はセルのネイティブ値を返し、`ws["A1"] = value` と `ws[row, col] = value` は `set_value` と同じ規則で書き込みます。範囲のキー（`ws["A1:B2"]`）はブロックを行のリストとして読み書きします。整数やスライスのキーは `TypeError` です。名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID です。`Budget` と `BUDGET` は衝突し（`AlreadyExistsError`）、`=ä` は名前 `Ä` に解決され、構造化参照とテーブルの列名も同じ規則で比較されます。GUID の ID は大文字小文字のどちらでも受け付け、大文字で保存します。
 
 ### A1 アドレスとブロックの読み書き {#a1}
 
@@ -457,7 +457,7 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 `CellStyle` は `wb.set_cell_style()` と `wb.get_cell_style()` が使う名前付きスタイルのレコードです。フィールドは `name`、`style_xf_index`、`builtin_id`、`outline_level`、`hidden`、`custom_builtin` で、`name` は必須、ほかはデータクラスの既定値を使います。カスタムスタイルでは `builtin_id` を既定値（`None`）のままにします。`style_xf_index` が指すのはセルごとの XF テーブルではなく、名前付きスタイル用の XF テーブルです。
 
-行と列のスタイル、`ws.ooxml.reset_cell_xf_index()` と `ws.ooxml.set_cell_xf_index(..., 0)` の違い、`ws.ooxml.get_range_xf_bases()` / `ws.ooxml.get_range_xf_bases_excluding(range, excluded)` → `ws.ooxml.remap_range_xfs(range, mapping)` による編集と、`ws.ooxml.snapshot_range_xfs()` / `ws.ooxml.restore_range_xfs()` による元に戻す用の記録は [ワークブック操作](/ja/workbook/operations) に従います。`wb.get_theme_fonts()` はテーマの 4 つの書体を返し、`wb.get_theme_script_font(scheme=..., script=...)` / `wb.set_theme_script_font()` は 1 つのスクリプトのエントリを読み書きします。スクリプト別フォントの規則は [表示とレイアウト](/ja/workbook/presentation) にあります。
+行と列のスタイル、`ws.ooxml.reset_cell_xf_index()` と `ws.ooxml.set_cell_xf_index(..., 0)` の違い、`ws.ooxml.get_range_xf_bases()` / `ws.ooxml.get_range_xf_bases_excluding(range, excluded)` → `ws.ooxml.remap_range_xfs(range, mapping)` による編集と、`ws.ooxml.snapshot_range_xfs()` / `ws.ooxml.restore_range_xfs()` による元に戻す用の記録は [書式とワークブック設定](/ja/workbook/styles) に従います。`wb.get_theme_fonts()` はテーマの 4 つの書体を返し、`wb.get_theme_script_font(scheme=..., script=...)` / `wb.set_theme_script_font()` は 1 つのスクリプトのエントリを読み書きします。スクリプト別フォントの規則は [表示とレイアウト](/ja/workbook/presentation) にあります。
 
 `ws.evaluate_formula(row, col, formula)` は数式を読み取り専用で評価してネイティブ値を返します（1×1 の結果ならスカラー、それ以外なら行のリスト）。`ws.evaluate_formula_array(row, col, formula)` は常に結果を行のリストで返し、`ws.evaluate_typed_formula(...)` と `ws.evaluate_typed_formula_array(...)` はタグ付きの `Value` を返します。`ws.evaluate_cf_formula(row, col, anchor_row, anchor_col, formula)` は条件付き書式の述語を評価して `bool` を返します。どれも座標の代わりに A1 文字列を受け取ります。
 
@@ -465,9 +465,9 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 `wb.set_calc_mode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` を呼んだときだけ計算します。`AUTO_NO_TABLE` は `AUTO` と同じですが、`wb.recalc_data_tables()` を呼ぶまでデータテーブルの結果を飛ばします。`get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ `set_` で始まる対の関数があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
-`wb.get_compatibility_version()` と `wb.set_compatibility_version(version)` は、Excel の互換性バージョンを読み取り、設定します。値は `CompatibilityVersion` で、ファイルに保存されます。`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` が文字単位で数えるか（新しいワークブックの `VERSION_2`）、UTF-16 単位で数えるか（`VERSION_1`。バージョンを持たないファイルから読み込んだワークブックもこれです）がこれで決まります。詳しくは[互換性バージョン](/ja/workbook/recalculation#compatibility-version)を参照してください。
+`wb.get_compatibility_version()` と `wb.set_compatibility_version(version)` は、Excel の互換性バージョンを読み取り、設定します。値は `CompatibilityVersion` で、ファイルに保存されます。`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` が文字単位で数えるか（新しいワークブックの `VERSION_2`）、UTF-16 単位で数えるか（`VERSION_1`。バージョンを持たないファイルから読み込んだワークブックもこれです）がこれで決まります。詳しくは[互換性バージョン](/ja/workbook/calculation-settings#compatibility-version)を参照してください。
 
-`ws.is_cell_stale(row, col)`（A1 形式のアドレスも可）は、`MANUAL` または `AUTO_NO_TABLE` のもとで、数式セルの値が入力の変更より古いままかどうかを、再計算せずに返します。`AUTO` では常に `False` です。`ws.list_circular_references()` は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `CellAddress` で返します。`AUTO` では先に計算し、反復計算が有効な間は何も返しません。詳しくは[再計算](/ja/workbook/recalculation#circular-references)を参照してください。
+`ws.is_cell_stale(row, col)`（A1 形式のアドレスも可）は、`MANUAL` または `AUTO_NO_TABLE` のもとで、数式セルの値が入力の変更より古いままかどうかを、再計算せずに返します。`AUTO` では常に `False` です。`ws.list_circular_references()` は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `CellAddress` で返します。`AUTO` では先に計算し、反復計算が有効な間は何も返しません。詳しくは[再計算](/ja/workbook/calculation-settings#circular-references)を参照してください。
 
 `wb.get_location()` はワークブックの保存場所を `WorkbookLocation(directory, file_name)` で返します（名前だけが設定されているときは `directory` が `None`）。場所がなければ `None` で、バイト列から読み込んだ直後は未設定です。`wb.set_location(WorkbookLocationInput(file_name=..., directory=...))` で設定し、`None` で解除します。`directory` が空か絶対パスでなければ `InvalidArgumentError` です。フォルダーは POSIX（`/a/b`）、ドライブ（`C:/a`）、UNC（`//server/share/a`）のいずれかの正規形で保持します。保存場所はメタデータで、ファイルシステムには一切触れません。`CELL("filename")` と `CELL("address")`（[数式の言語](/ja/workbook/language#workbook-location)）、ワークブック自身の名前を指す `Book.xlsx!Name` という書き方、保存ファイルに書くフォルダーのパスとハイパーリンクの相対パスがこの値に従います。別の場所に保存する前には、Excel の「名前を付けて保存」と同じように保存先を設定してください。
 
@@ -573,7 +573,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 
 `ws.set_formula()` は、不正な数式テキストを `FormulaSyntaxError`（[エラー処理](#error-handling) を参照）で拒否し、以前の数式とキャッシュ値を変更しません。XLSX や XLSB ファイルにすでに保存されている不正な数式は読み込みでき、`recalc()` の後のセルの値は `#NAME?` になります。ワンショットの `formulon.evaluate_formula()` も、解析できないテキストには同じエラーを送出します。
 
-`ws.list_cells(range=None)` は、値を持つセルを行優先の順に `RangeCell` レコードで列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.list_cell_xf_indices()`、「ふりがなの表示」フラグを持つセルは `ws.list_show_phonetic_cells()` で、空白セルも含めて列挙できます。`ws.get_cells_in_range()` と違い、カーソルと上限はありません。詳しくは [ワークブック操作](/ja/workbook/operations#inspect-a-range) を参照してください。
+`ws.list_cells(range=None)` は、値を持つセルを行優先の順に `RangeCell` レコードで列挙します。対象は数式セル、空でない値、スピル先のセルで、書式だけの空白セルは含みません。書式を持つセルは `ws.ooxml.list_cell_xf_indices()`、「ふりがなの表示」フラグを持つセルは `ws.list_show_phonetic_cells()` で、空白セルも含めて列挙できます。`ws.get_cells_in_range()` と違い、カーソルと上限はありません。詳しくは [シート・セル・構造](/ja/workbook/operations#inspect-a-range) を参照してください。
 
 ## 保存時の診断
 
@@ -582,7 +582,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 | 結果 | フィールド | 意味 |
 | --- | --- | --- |
 | `SaveDiagnostics` | `downgraded_formula_count` | キャッシュ値のリテラルとして出力した数式セル。XLSX では常にゼロ。 |
-|  | `deferred_feature_count` | 書き出しで省いた機能、またはそのままの形でだけ保った機能。XLSB では、レコードに落とし込めなかったシート機能、ブックの設定、ユーザー設定のテーブルスタイル、省略したユーザー設定のビュー、保存されていたとおりに保ったリッチ値。XLSX では、構成を作り直せないため保存されていたとおりに保ったリッチ値、XLSB 由来でリーダーが読み取れなかったピボットテーブル、XLSB 由来で XLSX の形を持たないユーザー設定のビュー（自動改ページを含むもの）、XLSB のシートの印刷レコードのうちモデルで正確に表せないもの（種類ごとに数え、XLSB への保存のためだけに保ちます）。[ファイル形式](/ja/workbook/file-formats#xlsb) を参照。 |
+|  | `deferred_feature_count` | 書き出しで省いた機能、またはそのままの形でだけ保った機能。XLSB では、レコードに落とし込めなかったシート機能、ブックの設定、ユーザー設定のテーブルスタイル、省略したユーザー設定のビュー、保存されていたとおりに保ったリッチ値。XLSX では、構成を作り直せないため保存されていたとおりに保ったリッチ値、XLSB 由来でリーダーが読み取れなかったピボットテーブル、XLSB 由来で XLSX の形を持たないユーザー設定のビュー（自動改ページを含むもの）、XLSB のシートの印刷レコードのうちモデルで正確に表せないもの（種類ごとに数え、XLSB への保存のためだけに保ちます）。[XLSB](/ja/workbook/xlsb) を参照。 |
 |  | `dropped_part_count` | どちらのライターでも破棄したパススルーパーツ。保存でモデルから書き直すパーツと、設計上省くパーツは数えません。スタイルパーツ、ピボットテーブルのパーツ、ノートの VML 描画、`.xlsb` のシートのバイナリインデックス、計算チェーン、揮発性依存関係、外部リンクのパーツが該当します。 |
 |  | `dropped_relationship_count` | `dropped_part_count` に数えたパーツとともに破棄したリレーションシップ（パッケージ、ブック、XLSB ではシートの範囲）。保存でもう一度書き出すパーツ、設計上省くパーツ、`deferred_feature_count` で報告するパーツへのリレーションシップは数えません。 |
 |  | `renumbered_part_count` | ライターが割り当てたパーツ ID で出力したテーブル。XLSB では常にゼロ。 |

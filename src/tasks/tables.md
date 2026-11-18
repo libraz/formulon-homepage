@@ -635,10 +635,10 @@ with Workbook.create_default() as wb:
 
 :::
 
-After the removal, every use of the old `Table` handle throws `StatusCode.NotFound`. [Workbook operations](/workbook/tables-autofilter) covers table styles, column renames and table AutoFilters.
+After the removal, every use of the old `Table` handle throws `StatusCode.NotFound`. [Tables and AutoFilter](/workbook/tables-autofilter) covers table styles, column renames and table AutoFilters.
 
 ## Read next
 
-- [Workbook operations](/workbook/tables-autofilter): every table option.
+- [Tables and AutoFilter](/workbook/tables-autofilter): every table option.
 - [Defined names](/tasks/names): the other kind of name a formula can use.
 - [WASM API](/api/wasm#tables) and [Python API](/api/python#tables): the table members, and the [`Table` handle](/api/wasm#table-handle) ([Python](/api/python#table-handle)).

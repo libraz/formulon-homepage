@@ -84,7 +84,7 @@ XLSB に書き出すと、XLSX なら保持できる機能が失われたり保�
 
 ## 反復計算
 
-意図的な循環参照を含むワークブックでは反復計算が必要です。指定しない場合、`recalc` は [再計算](/ja/workbook/recalculation) にある反復なしの規則で循環を処理します。
+意図的な循環参照を含むワークブックでは反復計算が必要です。指定しない場合、`recalc` は [計算設定と反復計算](/ja/workbook/calculation-settings#iterative-calculation) にある反復なしの規則で循環を処理します。
 
 ```sh
 formulon recalc circular.xlsx -o circular.xlsx --iterative
