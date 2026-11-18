@@ -79,7 +79,7 @@ with Workbook.create_default() as wb:
 | Table slicers | kept across an XLSB resave; those from an XLSX source are not written and are reported |
 | Custom table and PivotTable styles, default style names | modeled and emitted with the differential formats their elements use, and read on load; a style usable by neither tables nor PivotTables is left out and reported |
 | Unrepresentable sheet defaults | a default column width, base width or row height Excel cannot hold is written as the format's default and reported; an outline level of 8 or more is written as 7, as in `.xlsx` |
-| Unsupported formulas | may downgrade to cached literals; downgrade count is reported |
+| Unsupported formulas | may downgrade to cached literals; downgrade count is reported. A formula whose sheet qualifier names no sheet of the workbook, such as `=Nope!A1` or `=SUM(Data:Nope!A1)`, is written as its cached value alone, while an `.xlsx` save keeps the formula text |
 
 A nonzero `deferredFeatureCount` after a save means the XLSB differs from the model. A feature the XLSB writer cannot write at all fails the whole save instead: `save` and `saveWithDiagnostics` (Python `save` and `save_with_diagnostics`, raised as `IoError`) throw `StatusCode.IoFeatureNotWritable`, nothing is written, and the error's `context` names the feature with `kind=` and, for a sheet-scoped one, the sheet with `sheet_index=`. The CLI's `recalc -o` to an `.xlsb` path exits with status 1 in the same case. Both containers keep the source file's sheet ids instead of renumbering them by position.
 
