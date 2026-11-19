@@ -71,7 +71,7 @@ const saved = await saveWithPrompts(instance)
 if (saved) download(saved.bytes, `workbook${SAVE_FORMATS[saved.format].extension}`)
 ```
 
-Without `format`, `saveWithPrompts(instance, { format?, host? })` first asks for the file type in the Save As dialog. It writes the file and, when the file leaves content out, asks the user to confirm before resolving; the confirmation lists what the save leaves out. The binary writer keeps pictures, charts, shapes, notes, threaded comments, AutoFilters and page setup, and writes a default size or sheet view the format cannot hold as the default. Content it cannot write at all, such as a protected range with a security descriptor or a data bar with a formula threshold, refuses the `.xlsb` save: the prompt names the feature and its sheet and offers `.xlsx` instead, and `saveWithPrompts` resolves with the `.xlsx` bytes, or `null` when the user cancels.
+Without `format`, `saveWithPrompts(instance, { format?, host? })` first asks for the file type in the Save As dialog. It writes the file and, when the file leaves content out, asks the user to confirm before resolving; the confirmation lists what the save leaves out. The binary writer keeps pictures, charts, shapes, notes, threaded comments, AutoFilters and page setup, and writes a default size or sheet view the format cannot hold as the default. Content it cannot write at all, such as a protected range whose security descriptor the binary format cannot encode or a data bar with a formula threshold, refuses the `.xlsb` save: the prompt names the feature and its sheet and offers `.xlsx` instead, and `saveWithPrompts` resolves with the `.xlsx` bytes, or `null` when the user cancels.
 
 ## Live workbook name in Watch Window {#live-workbook-name}
 
