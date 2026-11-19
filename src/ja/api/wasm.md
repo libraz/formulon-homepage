@@ -68,7 +68,7 @@ console.log(wb.sheet('sheet1') === ws) // true
 
 `wb.sheet(key)` は `SheetRef` を受け取ります。`Sheet`、0 始まりのインデックス、名前（大文字小文字を区別しない）のいずれかです。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb.sheet(0) === wb.sheet('Sheet1')` が成り立ち、`for (const ws of wb)` はハンドルをシート順に返します。ハンドルは `addSheet`、`copySheet`、`ws.move`、`ws.rename`、`removeSheet` の後も同じシートを指し続けます。`removeSheet` の後は、そのハンドルの `workbook` を除くすべてのメンバーが `StatusCode.NotFound` の `FormulonError` を送出します。`wb.dispose()` の後は、すべてのハンドルが `StatusCode.BindingInvalidHandle` を送出します。`Workbook` のシート管理メソッド（`removeSheet`、`setActiveSheet`）は任意の `SheetRef` を受け取ります。シートの名前変更と移動は `Sheet` ハンドルのメソッドです（`wb.sheet('Data').rename('Model')`、`wb.sheet(1).move(0)`）。
 
-テーブル、ピボットテーブル、ピボットキャッシュ、描画オブジェクトも同じ規則に従います。`wb.table(ref)`、`ws.pivot(ref)`、`wb.pivotCache(id)`、`ws.chart(id)` などの取得はハンドルを返し、親の `add*` もハンドルを返し、オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addField(spec)`、`ws.chart(1).setTitle('Revenue')`）。`add*`、`remove*`、`list*` は親に残ります。親はオブジェクトごとにハンドルを 1 つだけ渡すので、何度取得しても同じオブジェクトが返り、ほかのオブジェクトが追加・削除されてもハンドルは対象に追随します。オブジェクトを削除すると、ハンドルのメンバーのうち、識別用のメンバー（`workbook` または `sheet`。クラスによっては `objectId`、`kind`、`cacheId`）以外はすべて `StatusCode.NotFound` を投げます。`list*` の結果はハンドルの配列です。シリアライズするには、各要素を先に `getProperties()`（`Drawing` では `getDrawingProperties()`）に通します。名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID です。`Budget` と `BUDGET` は衝突し（`StatusCode.AlreadyExists`）、`=ä` は名前 `Ä` に解決され、構造化参照とテーブルの列名も同じ規則で比較されます。GUID の ID は大文字小文字のどちらでも受け付け、大文字で保存します。
+テーブル、ピボットテーブル、ピボットキャッシュ、描画オブジェクトも同じ規則に従います。`wb.table(ref)`、`ws.pivot(ref)`、`wb.pivotCache(id)`、`ws.chart(id)` などの取得はハンドルを返し、親の `add*` もハンドルを返し、オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addDataField(spec)`、`ws.chart(1).setTitle('Revenue')`）。`add*`、`remove*`、`list*` は親に残ります。親はオブジェクトごとにハンドルを 1 つだけ渡すので、何度取得しても同じオブジェクトが返り、ほかのオブジェクトが追加・削除されてもハンドルは対象に追随します。オブジェクトを削除すると、ハンドルのメンバーのうち、識別用のメンバー（`workbook` または `sheet`。クラスによっては `objectId`、`kind`、`cacheId`）以外はすべて `StatusCode.NotFound` を投げます。`list*` の結果はハンドルの配列です。シリアライズするには、各要素を先に `getProperties()`（`Drawing` では `getDrawingProperties()`）に通します。名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID です。`Budget` と `BUDGET` は衝突し（`StatusCode.AlreadyExists`）、`=ä` は名前 `Ä` に解決され、構造化参照とテーブルの列名も同じ規則で比較されます。GUID の ID は大文字小文字のどちらでも受け付け、大文字で保存します。
 
 ### A1 アドレスとブロックの読み書き {#a1}
 
@@ -175,7 +175,7 @@ console.log(view.zoomPct, view.showGridLines, view.freezeRows, view.freezeCols) 
 
 コレクションは `list*` メソッド 1 つで読み、毎回新しい配列を返します。`listFonts()`、`listFills()`、`listBorders()`、`listCellXfs()`、`listCellStyleXfs()`、`listDxfs()`、`ws.listPivots()`（ハンドル）、`pivot.listFieldItems(field)`、`cache.listFields()`、`cache.listFieldSharedItems(field)`、`ws.listCells()` です。件数の getter で残るのは `cache.getRecordCount` だけです。`getFont(index)` のような要素の getter は残ります。
 
-テーブル、ピボット、条件付き書式のルール、保護範囲は、番号でも名前でも指定できます（`TableRef`、`PivotRef`、`CfRuleRef`、`ProtectedRangeRef`）。`ws.removePivot('Pivot1')`、`wb.removeTable('Sales')` のように書きます。テーブルは `displayName`、条件付き書式のルールは id で照合します。数字に見える文字列も名前として扱い、boolean は `TypeError` です。最初に一致したものが使われ、一致がなければ `StatusCode.NotFound` の `FormulonError`、範囲外の番号は `IndexOutOfRange` です。名前の解決は一覧をたどるため、名前でループして大量に削除すると 2 乗の時間がかかります。
+テーブル、ピボット、条件付き書式のルール、保護範囲は、番号でも名前でも指定できます（`TableRef`、`PivotRef`、`CfRuleRef`、`ProtectedRangeRef`）。`ws.removePivot('Pivot1')`、`ws.removeTable('Sales')` のように書きます。テーブルは `displayName`、条件付き書式のルールは id で照合します。数字に見える文字列も名前として扱い、boolean は `TypeError` です。最初に一致したものが使われ、一致がなければ `StatusCode.NotFound` の `FormulonError`、範囲外の番号は `IndexOutOfRange` です。名前の解決は一覧をたどるため、名前でループして大量に削除すると 2 乗の時間がかかります。
 
 ## エラー
 
@@ -774,7 +774,7 @@ console.log(ws.ooxml.listCellXfIndices()) // [ { row: 4, col: 2, xfIndex: 1 } ]
 
 `wb.setCellStyle(record)` は名前付きセルスタイルを追加または置換します。JavaScript のレコードは `{ name, styleXfIndex?, builtinId?, outlineLevel?, hidden?, customBuiltin? }` で、省略したフィールドは `styleXfIndex: 0`、`null` の `builtinId`（カスタムスタイル）、`outlineLevel: 0`、2 つのフラグは `false` になります。`styleXfIndex` が指すのはセルごとの `cellXfs` ではなく、名前付きスタイルの `cellStyleXfs` テーブルです。
 
-`wb.getThemeFonts()` はテーマの 4 つの書体を返します。`wb.getThemeScriptFont({ major, script })` は 1 つのスクリプトのエントリを読み、`wb.setThemeScriptFont({ major, script, typeface })` は 1 つを変更または追加します。既定値と `Jpan` のフォールバック規則は [表示とレイアウト](/ja/workbook/presentation) に記載があります。
+`wb.getThemeFonts()` はテーマの 4 つの書体を返します。`wb.getThemeScriptFont({ scheme, script })` は 1 つのスクリプトのエントリを読み、`wb.setThemeScriptFont({ scheme, script, typeface })` は 1 つを変更または追加します。既定値と `Jpan` のフォールバック規則は [表示とレイアウト](/ja/workbook/presentation) に記載があります。
 
 `cache.addFieldSharedItem(fieldIndex, value)` はキャッシュフィールドに共有項目を追加し、`pivot.addFieldItem(fieldIndex, { cacheIndex }, { visible })` は、手動フィルター項目をその共有項目インデックスで指定します。空白のピボットメンバーを特定できるのはインデックスによる形式だけです。`pivot.addFieldItem()` に空の名前を渡してもテキスト一致になるため、空白メンバーは特定できません。解決できないインデックスは受け付けられますが、何もフィルターしません。軸に置いたフィールドはその時点で項目を並べるので、並んでいる項目に `addFieldItem` を呼ぶと `StatusCode.AlreadyExists` を投げます。並んでいる項目は `pivot.updateFieldItem(fieldIndex, itemIndex, { visible: false })` で隠します。並べ替えが `Manual` のフィールドは、`clearFieldItems(fieldIndex)` のあとに `addFieldItem` を呼んだ順に並びます。
 

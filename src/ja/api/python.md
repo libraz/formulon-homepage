@@ -176,7 +176,7 @@ with Workbook.create_default() as wb:
 
 コレクションは `list_*` メソッド 1 つで読み、毎回新しいリストを返します。`list_fonts()`、`list_fills()`、`list_borders()`、`list_cell_xfs()`、`list_cell_style_xfs()`、`list_dxfs()`、`ws.list_pivots()`（ハンドル）、`pivot.list_field_items(field)`、`cache.list_fields()`、`cache.list_field_shared_items(field)`、`ws.list_cells()` です。件数とインデックスの組はなく、残るのは `cache.get_record_count` だけです。
 
-テーブル、ピボット、条件付き書式のルール、保護範囲は、番号でも名前でも指定できます。`ws.remove_pivot("Pivot1")`、`wb.remove_table("Sales")` のように書きます。テーブルは `display_name`、条件付き書式のルールは id で照合します。数字に見える文字列も名前として扱い、`bool` は `TypeError` です。最初に一致したものが使われ、一致がなければ `NotFoundError`、範囲外の番号は `IndexOutOfRangeError` です。
+テーブル、ピボット、条件付き書式のルール、保護範囲は、番号でも名前でも指定できます。`ws.remove_pivot("Pivot1")`、`ws.remove_table("Sales")` のように書きます。テーブルは `display_name`、条件付き書式のルールは id で照合します。数字に見える文字列も名前として扱い、`bool` は `TypeError` です。最初に一致したものが使われ、一致がなければ `NotFoundError`、範囲外の番号は `IndexOutOfRangeError` です。
 
 ## プロファイルのヘルパー
 
@@ -520,7 +520,7 @@ with Workbook.create_default() as wb:
     print(ws.ooxml.list_cell_xf_indices())  # [XfCell(row=4, col=2, xf_index=1)]
 ```
 
-`ws.add_table(TableInput(range=..., name=..., columns=[...]))` は 1 回の呼び出しでテーブルを作ります。`columns` を省略すると列名はヘッダーセルから取り、指定した場合は範囲の列ごとに 1 つの名前を持ちます。空でないヘッダーセルはその名前をすでに持っている必要があり、空のセルにはその名前が書き込まれます。`table.update()` は渡さなかったフィールドを保ち、既存のテーブル AutoFilter は範囲を付け替えても条件と拡張を保ちます。`ws.get_auto_filter_xml()` / `ws.set_auto_filter_xml()` は、ワークシートの AutoFilter を完全な不透明の `<autoFilter>` 断片として読み書きします。`None` で削除し、空文字列は `InvalidArgumentError` になります。行・列の挿入と削除では、AutoFilter の範囲と、モデル化された条件・並べ替えのオフセットがセルと一緒に移動します。不透明のままのワークシート XML はバイト単位で保たれます。
+`ws.add_table(TableInput(range=..., name=..., columns=[...]))` は 1 回の呼び出しでテーブルを作ります。`columns` を省略すると列名はヘッダーセルから取り、指定した場合は範囲の列ごとに 1 つの名前を持ちます。空でないヘッダーセルはその名前をすでに持っている必要があり、空のセルにはその名前が書き込まれます。`table.update()` は渡さなかったフィールドを保ち、既存のテーブル AutoFilter は範囲を付け替えても条件と拡張を保ちます。`ws.ooxml.get_auto_filter_xml()` / `ws.ooxml.set_auto_filter_xml()` は、ワークシートの AutoFilter を完全な不透明の `<autoFilter>` 断片として読み書きします。`None` で削除し、空文字列は `InvalidArgumentError` になります。行・列の挿入と削除では、AutoFilter の範囲と、モデル化された条件・並べ替えのオフセットがセルと一緒に移動します。不透明のままのワークシート XML はバイト単位で保たれます。
 
 `ws.set_hyperlink(link)` は、`range` が必須の `HyperlinkInput` を受け取ります。`range` は `CellRect` か A1 の範囲で、1 セルなら `"B2"` です。範囲がちょうど一致するリンクはその場で置き換え、それ以外は末尾に追加します。重なり合うリンクは共存します。読み戻した `Hyperlink` は `range` を持ち、そのまま setter に渡せます。`ws.get_hyperlink(cell)` はそのセルを含むリンクのうち最も早く追加されたものを読み、`ws.remove_hyperlink(range)` は範囲と交わるリンクをすべて、それぞれ丸ごと削除します（交わるリンクがなければ `NotFoundError`）。設定すると、範囲のすべてのセルに Excel の「ハイパーリンク」セルスタイルが付きます。フォントは標準のフォントに下線とテーマ色 10 を付けたものに置き換わり、塗りつぶし、表示形式、罫線、配置、保護はそのまま残ります。左上のセルが空なら、`display`、なければ格納したリンク先、なければ `location` を文字列として書き込みます。`remove_hyperlink` と `clear_hyperlinks` は、削除したリンクの範囲のすべてのセルを書式 0 に戻します。残っているリンクが覆うセルも戻ります。書式を付ける範囲が 134,217,728 セルを超え、列全体でも行全体でもない場合は `SecurityError` を送出し、何も変わりません。リンク先は Excel と同じ形で格納します。http、https、ftp の URL はスキームとホストを小文字にし、空のパスを `/` にします。ローカルのパスは `file:///` の URL になり、相対パスは `wb.get_location()` のフォルダーを基準に解決します。
 
