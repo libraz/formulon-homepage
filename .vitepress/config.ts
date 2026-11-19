@@ -801,6 +801,9 @@ export default defineConfig({
   // Locale-independent only. Everything that differs per page or per language
   // (canonical, OGP, keywords, JSON-LD) is emitted from transformHead below.
   head: [
+    ['link', { rel: 'icon', href: '/favicon.ico', sizes: '32x32' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+    ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
     // Fonts are self-hosted from src/public/fonts (see scripts/fetch-fonts.mjs);
     // only the above-the-fold Latin faces are preloaded, never the lazily
     // matched CJK subsets. Both Outfit weights share one variable-font file.
