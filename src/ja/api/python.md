@@ -21,7 +21,7 @@ Python ABI タグ・プラットフォームタグ・ネイティブコードの
 
 プロセスが動かす WebAssembly インスタンスは 1 つです。呼び出しは直列化されるため、スレッドを使ってもワークブックの処理は並列になりません。インスタンスが広げたメモリはプロセスが生きている間は返却されず、アドレス空間は 32 ビットで、トラップが起きると開いているすべてのワークブックが使えなくなります（新しいプロセスで始め直してください）。並列に処理するときは `multiprocessing` を使い、プロセスごとに別のワークブックを持たせます。
 
-`formulon.enum_name(table, value)` は序数に対応するメンバー名を返し（`enum_name(CfRuleType, 3)` は `'DATA_BAR'`）、該当がなければ `None` です。パッケージは、ワークブックとシートのメソッドが使う enum とデータクラスのレコード（`RangeCell`、`Comment`、`ConditionalFormat`、`DataValidation`、`Pagination`、`PivotLayout`、`ThemeFonts` など。一覧は `formulon.__all__`）も公開します。レコードを作成または置き換えるメソッドはデータクラスの `*Input` を受け取り（`ws.add_table(TableInput(...))`、`ws.add_chart(ChartInsertInput(...))`、`ws.set_selection(SheetSelectionInput(...))`）、setter は getter が返すレコードも受け取ります。
+`formulon.enum_name(table, value)` は序数に対応するメンバー名を返し（`enum_name(CfRuleType, 3)` は `'DATA_BAR'`）、該当がなければ `None` です。パッケージは、ワークブックとシートのメソッドが使う enum とデータクラスのレコード（`RangeCell`、`Comment`、`ConditionalFormat`、`DataValidation`、`Pagination`、`PivotLayout`、`ThemeFonts` など。一覧は `formulon.__all__`）も公開します。レコードを作成または置き換えるメソッドはデータクラスの `*Input` を受け取り（`ws.add_table(TableInput(...))`、`ws.add_chart(ChartInput(...))`、`ws.set_selection(SheetSelectionInput(...))`）、setter は getter が返すレコードも受け取ります。
 
 | 分野 | enum |
 | --- | --- |
@@ -569,7 +569,7 @@ with Workbook.create_default() as wb:
 
 AutoFilter の条件は、行の表示状態とは別に保存されます。一致するセルは `ws.evaluate_auto_filter()` で調べ、非表示の行は `ws.apply_auto_filter()` で更新します。`ws.clear_auto_filter_criteria()` は AutoFilter の範囲を残したまま条件を削除します。`ws.validate_value()` は提案された値を保存せずに検証し、`ws.get_invalid_cells()` は既存の違反を列挙します。
 
-`ws.get_pagination()` は `Pagination` を返します。`page_count`、`print_area`、`row_breaks`、`column_breaks`、`paper`、`margins`、`printable`、`scale`、`page_order`、`print_titles`（どちらの軸も未設定なら `None`）、`pages`、`row_break_manual`、`column_break_manual` を持ちます。`paper` はポイント単位の寸法、向き、保存された用紙コードが既知だったかどうかを報告します。`pages` は物理ページを印刷順に並べます。印刷範囲が宣言されていない場合、`print_area` は空のままで、ページ分割は使用範囲にフォールバックします（`ws.get_print_area()` は `None` を返します）。手動改ページのリストは、改ページのリストと並行します。
+`ws.get_pagination()` は `Pagination` を返します。`page_count`、`print_area`、`row_breaks`、`column_breaks`、`paper`、`margins`、`printable`、`scale_pct`、`page_order`、`print_titles`（どちらの軸も未設定なら `None`）、`pages` を持ちます。`row_breaks` と `column_breaks` の各要素は `manual` を持ち、ユーザーが置いた改ページなら `True` です。`paper` はポイント単位の寸法、向き、保存された用紙コードが既知だったかどうかを報告します。`pages` は物理ページを印刷順に並べます。印刷範囲が宣言されていない場合、`print_area` は空のままで、ページ分割は使用範囲にフォールバックします（`ws.get_print_area()` は `None` を返します）。手動改ページのリストは、改ページのリストと並行します。
 
 `ws.set_formula()` は、不正な数式テキストを `FormulaSyntaxError`（[エラー処理](#error-handling) を参照）で拒否し、以前の数式とキャッシュ値を変更しません。XLSX や XLSB ファイルにすでに保存されている不正な数式は読み込みでき、`recalc()` の後のセルの値は `#NAME?` になります。ワンショットの `formulon.evaluate_formula()` も、解析できないテキストには同じエラーを送出します。
 

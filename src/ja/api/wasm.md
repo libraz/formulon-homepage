@@ -784,7 +784,7 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 
 `formulon.getImageInfo(bytes)` は、ワークブックに触れずに PNG、JPEG、GIF、BMP の寸法を読み取ります。`ws.listDrawings()` はアンカー付きオブジェクトを `Drawing` ハンドルとして文書順に返します。`picture.getProperties()` は画像のバイト列をコピーし、`ws.addPicture()` は既存の描画内容を保ち、`ws.removeDrawing()` は画像、グラフ、図形、スライサーのフレームを削除して、ほかのオブジェクトが参照していなければメディアも解放します。グラフのメソッドは [グラフ](/ja/workbook/charts) に記載があります。スレッドコメントのメソッドは返信を含み、ユーザーのリストは `wb.listPeople()` などで管理します。コメントやメンションが参照しているユーザーの削除は失敗します。
 
-`ws.getPagination()` は、解決済みの印刷レイアウトを 1 つの `Pagination` オブジェクトで返します。`printArea`、`rowBreaks`、`columnBreaks`、`pageCount`、`paper`、`margins`、`printable`、`scale`、`pageOrder`、`printTitles`、`pages`、`rowBreakManual`、`columnBreakManual` を持ちます。`paper` はポイント単位の寸法、向き、保存された用紙コードが既知だったかどうかを報告します。`pages` は物理ページを印刷順に並べます。印刷範囲が宣言されていない場合、`printArea` は空のままで、ページ分割は使用範囲にフォールバックします（`ws.getPrintArea()` は `null` を返します）。手動改ページの配列は、改ページの配列と並行します。
+`ws.getPagination()` は、解決済みの印刷レイアウトを 1 つの `Pagination` オブジェクトで返します。`printArea`、`rowBreaks`、`columnBreaks`、`pageCount`、`paper`、`margins`、`printable`、`scalePct`、`pageOrder`、`printTitles`、`pages` を持ちます。`rowBreaks` と `columnBreaks` の各要素は `manual` を持ち、ユーザーが置いた改ページなら `true` です。`paper` はポイント単位の寸法、向き、保存された用紙コードが既知だったかどうかを報告します。`pages` は物理ページを印刷順に並べます。印刷範囲が宣言されていない場合、`printArea` は空のままで、ページ分割は使用範囲にフォールバックします（`ws.getPrintArea()` は `null` を返します）。手動改ページの配列は、改ページの配列と並行します。
 
 `ws.evaluateFormula` と `ws.evaluateCfFormula` は、既存のワークブックに対して数式テキストを **変更せず、依存グラフにも参加せずに** 評価します。ローカルおよび他シートの参照、定義名、`ROW()` / `COLUMN()` の基準位置を解決します。条件付き書式の評価では、ルールのアンカーからの相対参照のずらしと、Excel と同じ述語の型変換も適用し、`evaluateCfFormula` は `boolean` を返します。1×1 の結果はスカラー、それ以外の形は 2 次元配列のネイティブ値で返ります。`evaluateTypedFormula` はタグ付きの `Value` を返し、配列は `ArrayValue` になります。アンカーのセル自身を読む数式は、Excel の Evaluate と同じく、どの計算モードでもそのセルの現在の値を読みます。循環参照にはなりません。
 
