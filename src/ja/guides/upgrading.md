@@ -52,7 +52,7 @@ C、JavaScript、Python のすべての公開関数、型、フィールドが 1
 + ws.insertRows(3, 4)  // rows 3 to 4, inclusive
 ```
 
-キーを持つオブジェクトはそのキーで指定します。`addCfRule` はルールの `CfRuleId` を返し、入力規則とスパークライングループには ID があり、保護範囲は名前で探します。位置のある一覧では、位置での指定も使えます。描画オブジェクトの配置は入れ子の `anchor` 1 つにまとまり、どの種類の描画オブジェクトでも `drawing.update({ name, description, hidden, anchor })` が `rename` と `setAnchor` の代わりになります。テーブルの列の集計と計算列の数式は `table.update({ columns })`（Python は `update(columns=[TableColumnPatch(...)])`）で設定し、`setColumnTotals` と `TableColumnTotalsInput` はなくなりました。i 番目の要素が i 番目の列を変更します。キャッシュのインデックスに結び付けるピボットのアイテムは `pivot.addFieldItem(field, { cacheIndex }, { visible: false })` で、ピボットキャッシュのワークシートソースは `{ range, sheet, name }` です。削除するには `null` を渡します。
+キーを持つオブジェクトはそのキーで指定します。`addCfRule` はルールの `CfRuleId` を返し、入力規則とスパークライングループには ID があり、保護範囲は名前で探します。位置のある一覧では、位置での指定も使えます。描画オブジェクトの配置は入れ子の `anchor` 1 つにまとまり、どの種類の描画オブジェクトでも `drawing.update({ name, description, hidden, anchor })` が `rename` と `setAnchor` の代わりになります。テーブルの列の集計と計算列の数式は `table.update({ columns })`（Python は `update(columns=[TableColumnPatch(...)])`）で設定し、`setColumnTotals` と `TableColumnTotalsInput` はなくなりました。`i` 番目の要素が `i` 番目の列を変更します。キャッシュのインデックスに結び付けるピボットのアイテムは `pivot.addFieldItem(field, { cacheIndex }, { visible: false })` で、ピボットキャッシュのワークシートソースは `{ range, sheet, name }` です。削除するには `null` を渡します。
 
 ::: code-group
 

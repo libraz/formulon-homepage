@@ -318,7 +318,7 @@ with Workbook.create_default() as wb:
 
 - `ws.addDataTable({ range, rowInput, columnInput })` / `ws.add_data_table(DataTableInput(range=range, row_input=..., column_input=...))` は結果範囲にテーブルを作ります（`range` と入力セルは A1 形式の文字列でもレコード形式でも渡せ、読み取りが返す `DataTable` もそのまま渡せます）。範囲の上に行、左に列が必要で、入力セルは範囲の外になければなりません。満たさない場合や、別のテーブルと重なる場合は `FormulonError`（`StatusCode.DataTableInvalid`、8005）を投げます。結果セルは次の計算で埋まります。
 - `ws.getDataTable(row, col)` / `get_data_table(row, col)` は、結果範囲にそのセルを含むテーブルを返します（該当がなければ `null`、Python は `None`）。`ws.removeDataTable(row, col)` はテーブルを削除し、結果セルを空にします。
-- 結果範囲へのセル書き込みは `StatusCode.PreconditionFailed`（「cannot change part of a data table」）で拒否されます。結果範囲、または見出しの行・列に食い込む行・列の挿入と削除も同じ `StatusCode` で拒否されます。ブロック全体を削除するとテーブルも削除されます。外側の編集では範囲と入力セルが移動します。
+- 結果範囲へのセル書き込みは `StatusCode.PreconditionFailed`（「cannot change part of a data table」）で拒否されます。結果範囲、または見出しの行・列に食い込む行・列の挿入と削除も同じステータスで拒否されます。ブロック全体を削除するとテーブルも削除されます。外側の編集では範囲と入力セルが移動します。
 - 入力セルを削除すると、その入力は `deleted` になり、テーブルは `#REF!` に評価されます。
 - 結果セルは、数式ゲッターでは `=TABLE(row_input,column_input)` と報告されます。`FORMULATEXT` は配列数式と同様に `{=TABLE(...)}` を返し、`ISFORMULA` は `TRUE` です。
 

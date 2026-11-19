@@ -125,7 +125,7 @@ Excel は「何もない」状態を 3 種類区別します。一度も書き�
 | 旧来の配列数式 | 起点以外への編集はブロックを変えずに拒否します。すべてのメンバーセルが、ブロックの数式に基づいて `FORMULATEXT` と `ISFORMULA` に答えます。 | [動的配列](/ja/workbook/dynamic-arrays)。 |
 | 入力規則 | 自己参照する式は、範囲や間接参照も含めて入力候補を使い、保存済みセルは変更せずに判定します。 | [入力候補の回帰テスト](https://github.com/libraz/formulon/blob/main/tests/unit/validation_eval_test.cpp)、[フィルターと入力規則](/ja/workbook/filters-validation)。 |
 | 行・列の編集 | 挿入行は上の行の書式と高さ、挿入列は左の列の書式と幅を引き継ぎます。スパークラインは複製し、非表示状態とアウトラインレベルは引き継ぎません。データテーブル、旧来の配列ブロック、ピボットテーブルを横切る挿入と削除は `StatusCode.PreconditionFailed` で拒否します。 | [シート・セル・構造](/ja/workbook/operations)。 |
-| ピボット | Windows ja-JP の `blank_row_item_label` は出力グリッド、ラベル、総計を照合します。`(North,100)`、`(空白,50)`、`(South,200)`、`(空白,25)` から、空白ラベルのグループは `75`、総計は `375` になります。 | [ワークブックの golden](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/win-365-ja_JP/golden_wb/pivot_basic.golden.json)、[ピボット](/ja/workbook/pivots)。 |
+| ピボット | Windows ja-JP の `blank_row_item_label` は出力グリッド、ラベル、総計を照合します。`(North,100)`、`(blank,50)`、`(South,200)`、`(blank,25)` から、空白ラベルのグループは `75`、総計は `375` になります。 | [ワークブックの golden](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/win-365-ja_JP/golden_wb/pivot_basic.golden.json)、[ピボット](/ja/workbook/pivots)。 |
 | グラフ | 系列キャッシュは空白・文字列・論理値・エラーを区別します。構造の編集に参照が追随し、保存時には保持しているセル値からキャッシュを更新します。データと構造の検証であり、グラフ描画の一致は対象外です。 | [グラフデータの golden](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden_chart/data.golden.json)、[保存の回帰テスト](https://github.com/libraz/formulon/blob/main/tests/unit/chart/chart_save_test.cpp)、[グラフ](/ja/workbook/charts)。 |
 
 リンク先の golden は Excel の取得値です。回帰テストにはエンジンと API の契約を固定するものもあり、回帰テストだけを新たな Excel 実測とは扱いません。読み取り・編集・保存の対応範囲は、各機能ページで説明しています。

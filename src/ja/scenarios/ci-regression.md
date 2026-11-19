@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: コミット済み期待値を確認
+      - name: Check committed snapshots
         run: git ls-files --error-unmatch testdata/model.formulas.txt testdata/model.values.txt
       - name: 固定したバージョンの Formulon CLI を入れる
         env:

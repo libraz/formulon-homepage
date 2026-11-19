@@ -155,7 +155,7 @@ API で入力した数式は、セルの数式でも、条件付き書式の数�
 
 ## ワークブックの保存場所 {#workbook-location}
 
-`CELL("filename")` はワークブックの保存場所を読みます。保存場所は `wb.setLocation({ directory, fileName })`（Python は `set_location(WorkbookLocationInput(...))`）で設定し、`wb.getLocation()` で読み戻します。返す値は参照先のシート（参照がなければアクティブなシート）についての `<フォルダー>/[<ファイル>]<シート>` で、フォルダーがない間は `""` です。保存場所があると、別シートに対する `CELL("address")` にファイル名が前に付き（`[Book.xlsx]Sheet2!$A$1`）、ブック名かシート名のどちらかに引用符が必要なら `[book]sheet` 全体を囲みます（`'[Book 1.xlsx]Sheet2'!$A$1`）。保存場所はメタデータで、ファイルシステムには一切触れません。`setLocation` は何も再計算待ちにしないので、これらの値は次の再計算で変わります。Excel で「名前を付けて保存」した後と同じ動きです。`win-*` プロファイルでは `CELL("filename")` は `\` 区切りの Windows の形を返しますが、これは推定値で、Excel では実測していません。
+`CELL("filename")` はワークブックの保存場所を読みます。保存場所は `wb.setLocation({ directory, fileName })`（Python は `set_location(WorkbookLocationInput(...))`）で設定し、`wb.getLocation()` で読み戻します。返す値は参照先のシート（参照がなければアクティブなシート）についての `<folder>/[<file>]<sheet>` で、フォルダーがない間は `""` です。保存場所があると、別シートに対する `CELL("address")` にファイル名が前に付き（`[Book.xlsx]Sheet2!$A$1`）、ブック名かシート名のどちらかに引用符が必要なら `[book]sheet` 全体を囲みます（`'[Book 1.xlsx]Sheet2'!$A$1`）。保存場所はメタデータで、ファイルシステムには一切触れません。`setLocation` は何も再計算待ちにしないので、これらの値は次の再計算で変わります。Excel で「名前を付けて保存」した後と同じ動きです。`win-*` プロファイルでは `CELL("filename")` は `\` 区切りの Windows の形を返しますが、これは推定値で、Excel では実測していません。
 
 ::: code-group
 

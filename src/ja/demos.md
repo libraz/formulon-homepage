@@ -34,8 +34,8 @@ description: Formulon のドキュメントサイトにある対話型デモを�
 - [関数検索](/ja/compatibility/formula-coverage): 動作中のエンジンから読み出した関数カタログを検索し、引数の数と実装状況を確認できます。
 - [エラーモデル](/ja/compatibility/errors): 数式のエラー値と、不正なバイト列を読み込んだときのホスト側の失敗を見比べられます。
 - [エラー: 誤った呼び出しと拒否された値](/ja/guides/api-conventions#errors-a-wrong-call-and-a-refused-value): エラーを返す数式の評価と、投げられる読み込みの失敗を並べて見られます。
-- [認識対象の関数](/ja/workbook/formula-engine#認識対象の関数): 関数名や用途でカタログを検索できます。件数は実行中のエンジンから取得しています。
-- [Mac と Windows のテキスト照合](/ja/compatibility/text-collation): `MATCH`、`CODE`、`LENB` を 2 つの日本語プロファイルで実行して比べられます。
+- [認識対象の関数](/ja/workbook/formula-engine#function-catalog): 関数名や用途でカタログを検索できます。件数は実行中のエンジンから取得しています。
+- [Mac と Windows のテキスト照合](/ja/compatibility/text-collation#mac-and-windows-profiles-use-different-models): `MATCH`、`CODE`、`LENB` を 2 つの日本語プロファイルで実行して比べられます。
 
 ## formulon-cell の UI
 

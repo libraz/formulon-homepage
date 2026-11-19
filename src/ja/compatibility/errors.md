@@ -105,13 +105,13 @@ WASM と Native Node の JavaScript バインディングは、どちらもエ�
 | `InvalidSheetName`（11） | シート名が空、長すぎる、使えない文字を含む、アポストロフィで始まるまたは終わる。`win-*` プロファイルでは、大文字小文字を問わず `History` も該当する。 |
 | `IoSheetCorrupt`（5012） | 読み込んだ `.xlsx` または `.xlsb` に、アポストロフィで始まるまたは終わるシート名がある。 |
 | `IoFeatureNotWritable`（5028） | `.xlsb` の保存で、XLSB ライターが書けない機能に当たった。何も書き込まない。エラーの `context` の `kind=` が機能を、シート単位の機能では `sheet_index=` がシートを示す。 |
-| `SecurityResourceLimit`（6005） | Excel の制限ではない、エンジン自身の上限を超えた。ファイルが [読み込みの上限](/ja/compatibility/file-format-support#load-limits) を超える場合（大きすぎるパーツ、多すぎるパーツ、2^25 レコードスロットを超えるピボットキャッシュなど）と、範囲に書式を付ける呼び出し（`setRangeXfIndex`、`remapRangeXfs`、`setHyperlink`、`removeHyperlink`、`clearHyperlinks`）が、行全体でも列全体でもない 134,217,728 セル超の範囲を受けた場合。コンテキストは `part=<名前> requested=<n> limit=<n>` で始まり（書式を付ける範囲なら `part=styled_range_cells requested=135266175 limit=134217728`）、メッセージは文章。対象の一覧は [エンジンの上限](#engine-ceilings) にある。Python は `SecurityError` を送出する。ステータス 5002 は廃止済みで、番号は再利用しない。 |
+| `SecurityResourceLimit`（6005） | Excel の制限ではない、エンジン自身の上限を超えた。ファイルが [読み込みの上限](/ja/compatibility/file-format-support#load-limits) を超える場合（大きすぎるパーツ、多すぎるパーツ、2^25 レコードスロットを超えるピボットキャッシュなど）と、範囲に書式を付ける呼び出し（`setRangeXfIndex`、`remapRangeXfs`、`setHyperlink`、`removeHyperlink`、`clearHyperlinks`）が、行全体でも列全体でもない 134,217,728 セル超の範囲を受けた場合。コンテキストは `part=<name> requested=<n> limit=<n>` で始まり（書式を付ける範囲なら `part=styled_range_cells requested=135266175 limit=134217728`）、メッセージは文章。対象の一覧は [エンジンの上限](#engine-ceilings) にある。Python は `SecurityError` を送出する。ステータス 5002 は廃止済みで、番号は再利用しない。 |
 | `GraphRecalcReentrant`（4005） | `Workbook` のメソッドを、そのワークブック自身の反復計算の進捗コールバックから呼んだ。JS パッケージでは `FormulonError` として送出し、何も変更しない。 |
 | `BindingUtf8EncodingError`（7002） | C ABI のテキスト引数が整形式の UTF-8 でない。 |
 
 ### エンジンの上限 {#engine-ceilings}
 
-Excel の制限ではない、エンジン自身の上限を超えると、すべて `SecurityResourceLimit`（6005。Python は `SecurityError`）で失敗します。エラーのコンテキストは `part=<名前> requested=<n> limit=<n>` で始まります。
+Excel の制限ではない、エンジン自身の上限を超えると、すべて `SecurityResourceLimit`（6005。Python は `SecurityError`）で失敗します。エラーのコンテキストは `part=<name> requested=<n> limit=<n>` で始まります。
 
 | `part` | 上限 |
 | --- | --- |

@@ -53,7 +53,7 @@ formulon --help
 ## `eval`
 
 ```sh
-formulon eval [--json] [--local] [--repeat N] [--in FILE [--sheet S]] [共通オプション] [--] <formula | ->
+formulon eval [--json] [--local] [--repeat N] [--in FILE [--sheet S]] [shared options] [--] <formula | ->
 ```
 
 1 つの数式を評価して結果を出力します。`--in` がなければ、`Sheet1!A1` を基準とする新規ワークブックで評価します。先頭の `=` の有無は問わず、`-` を渡すと stdin から読みます。数式と `--in` の両方を `-` にすることはできず、その場合は終了ステータス 64 で終わります。
@@ -83,8 +83,8 @@ formulon eval --profile mac-365-de_DE --now 2026-10-09T09:30:00 '=NOW()'
 ## `recalc`
 
 ```sh
-formulon recalc [--iterative] [--threads N] [--quiet] [--json] [--format xlsx|xlsb] [共通オプション] <in.xlsx-or-xlsb> -o <out>
-formulon recalc [--iterative] [--threads N] [--quiet] [--json] [--format xlsx|xlsb] [共通オプション] -o <out> -- <in.xlsx-or-xlsb>
+formulon recalc [--iterative] [--threads N] [--quiet] [--json] [--format xlsx|xlsb] [shared options] <in.xlsx-or-xlsb> -o <out>
+formulon recalc [--iterative] [--threads N] [--quiet] [--json] [--format xlsx|xlsb] [shared options] -o <out> -- <in.xlsx-or-xlsb>
 ```
 
 ワークブックを読み込み、ファイルが値を保存しているかどうかに関係なく、Manual モードでもすべての数式を再計算して、新しいワークブックを書き出します。
@@ -107,7 +107,7 @@ formulon recalc [--iterative] [--threads N] [--quiet] [--json] [--format xlsx|xl
 ## `dump`
 
 ```sh
-formulon dump [--view formulas|values|sheets|metadata] [--sheet <name | index>] [--range A1:B2] [--json] [共通オプション] [--] <in | ->
+formulon dump [--view formulas|values|sheets|metadata] [--sheet <name | index>] [--range A1:B2] [--json] [shared options] [--] <in | ->
 ```
 
 `--view` で 4 つのビューから 1 つを選びます。`--formulas`、`--values`、`--sheets`、`--metadata` は受け付けません（終了ステータス `64`）。`dump` はワークブックを Manual 計算モードで開くため、数式とキャッシュ値はファイルに保存されたとおりに読みます。先に再計算するのは `--view values` だけです。プレーンテキストの各行では `\n`、`\r`、`\t`、`\\` をエスケープします。
@@ -126,7 +126,7 @@ formulon dump [--view formulas|values|sheets|metadata] [--sheet <name | index>] 
 ## `paginate`
 
 ```sh
-formulon paginate [--sheet <name | index>] [--json] [共通オプション] [--] <in | ->
+formulon paginate [--sheet <name | index>] [--json] [shared options] [--] <in | ->
 ```
 
 指定したシートの印刷範囲、自動改ページ、物理ページ数を、ワークブックを Manual 計算モードで開いて解決します。`--sheet` にはシート名か 0 始まりの番号を指定します。既定は先頭のシートで、存在しないシートは `dump --sheet` と同じように失敗します。ワークシート以外のシートは、ワークシートが必要だというメッセージで失敗します。改ページ位置は 0 始まりです。`printArea` は A1 形式の範囲を列挙します。出力はキーごとに 1 行の `key=value` で、`--json` も同じキーを出力します。

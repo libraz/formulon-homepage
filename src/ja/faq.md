@@ -81,7 +81,7 @@ Excel の全機能に対する互換性は保証していません。Formulon �
 
 WASM、Python、Native Node、CLI、MCP は `.xlsx` と `.xlsb` を読み込めます。入力形式はファイルの内容から判定します。出力形式を明示するには `WorkbookFormat` を `save(format)`（Python では `save(format=...)`）に渡します。バイト列として保存するときの既定は XLSX です。Python の `save(path)` と CLI の `recalc -o` は `.xlsx` / `.xlsb` の拡張子から形式を決め、それ以外の拡張子は形式を指定しない限り拒否します（Python は `format=`、CLI は `--format xlsx|xlsb`）。MCP の出力先は `.xlsx` または `.xlsb` に限られ、それぞれの拡張子に対応する形式を選びます。
 
-`.xlsb`（MS-XLSB）の対応範囲は機能によって異なります。モデル化して書き出す要素、内容を解釈せず保持する要素、保存を保留または省略する要素があります。非対応数式は保存済みの計算結果に置き換わる場合があります。最新の詳細は[ファイル形式の比較表](/ja/compatibility/file-format-support)を参照してください。`saveWithDiagnostics` / `save_with_diagnostics` では `deferredFeatureCount` などのカウンターから、保存を保留または省略したデータを確認できます。
+`.xlsb`（MS-XLSB）の対応範囲は機能によって異なります。モデル化して書き出す要素、内容を解釈せず保持する要素、保存を保留または省略する要素があります。非対応数式は保存済みの計算結果に置き換わる場合があります。最新の詳細は[ファイル形式の比較表](/ja/compatibility/file-format-support)を参照してください。`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` では `deferredFeatureCount` などのカウンターから、保存を保留または省略したデータを確認できます。
 
 XLSB のピボットテーブルとそのキャッシュは、XLSX と同じくモデルに取り込みます。XLSB への保存では、エンジンがまだ XLSB に書き出さない機能を持つピボットテーブルを書き出さず、報告します。外部参照は `[Book1.xlsx]Sheet1!A1` のようなブック名やパスを受け付け、XLSX・XLSB にリンク情報と一緒に保存できます。評価には取得済みの外部キャッシュ値を使い、リンク先のファイルは取得しません。ふりがなは、各注釈が対応する元の文字範囲も保持します。
 
@@ -192,9 +192,9 @@ Rust はこの問題の一部には妥当な言語で、メモリ安全性の利
 
 必要なのは pthread 版の WASM だけです。既定の `@libraz/formulon` は共有メモリを使わず、ブラウザのクロスオリジン分離を必要としません。`@libraz/formulon/threads` は `SharedArrayBuffer` が必要で、ない環境では初期化関数が失敗します。ヘッダーと、分離が必要なものの一覧は[クロスオリジン分離](/ja/runtimes/wasm#cross-origin-isolation)にまとめています。UI キットの設定は[formulon-cell のバンドラ設定](/ja/cell/bundler)を参照し、エンジン初期化の失敗は `onError` または `try` / `catch` で処理してください。
 
-### Vite のビルド警告は問題ですか？
+### `node:module` や `node:worker_threads` に関する Vite の警告は問題ですか？
 
-ブラウザ向けのバンドラーでは、`node:module` や `node:worker_threads` をブラウザ用の出力から除外したという警告が出ることがあります。WASM の初期化コードには Node.js 用の分岐があり、threads 版には `node:worker_threads` の分岐も含まれるためです。ブラウザでは使わない分岐なので、多くの場合は動作に影響しません。
+ブラウザ向けのバンドラーでは、`node:module` や `node:worker_threads` をブラウザ用の出力から除外したという警告が出ることがあります。`@libraz/formulon` の WASM ファクトリーには Node.js 用の分岐があり、threads 版には `node:worker_threads` の分岐も含まれるためです。ブラウザでは使わない分岐なので、多くの場合は動作に影響しません。
 
 ビルドが失敗する場合は、ワーカーを ES モジュール形式にし、ビルドターゲットを `es2022` 以上にしてください。詳しくは[トラブルシュート](/ja/start/troubleshooting)を参照してください。
 

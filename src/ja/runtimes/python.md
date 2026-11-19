@@ -60,7 +60,7 @@ with open("output.xlsx", "wb") as f:
     f.write(output)
 ```
 
-`load → mutate → read → save` が基本の流れで、読み取りと保存は再計算待ちのセルを先に再計算します。`Workbook.load` と `save` はパスやバイナリストリームも受け取ります。`save(path)` は拡張子からコンテナ形式を決めます。`.xlsx` と `.xlsb`（大文字小文字は問いません）はその形式で書き出し、それ以外の拡張子は `format=WorkbookFormat.XLSX` か `WorkbookFormat.XLSB` を渡さない限り `ValueError` になります。保存先を省略した場合やストリームへの保存は、`format` で指定しない限り XLSX です。完全な例は [Python で一括再計算](/ja/scenarios/python-batch) を参照してください。
+`load → mutate → read → save` が基本の流れで、読み取りと保存は再計算待ちのセルを先に再計算します。`Workbook.load` と `save` はパスやバイナリストリームも受け取ります。`save(path)` は拡張子からコンテナ形式を決めます。`.xlsx` と `.xlsb`（大文字小文字は問いません）はその形式で書き出し、それ以外の拡張子は `format=WorkbookFormat.XLSX` か `WorkbookFormat.XLSB` を渡さない限り `ValueError` になります。`save()` で保存先を省略した場合やストリームへの保存は、`format` で指定しない限り XLSX です。完全な例は [Python で一括再計算](/ja/scenarios/python-batch) を参照してください。
 
 ## 他の実行環境との違い
 

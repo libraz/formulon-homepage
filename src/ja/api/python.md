@@ -477,7 +477,7 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 `ws.add_data_table(DataTableInput(range=rect, row_input=..., column_input=...))`、`ws.get_data_table(row, col)`、`ws.remove_data_table(row, col)` は What-If のデータテーブル（`<f t="dataTable">`）を管理します。`recalc()` は、1 変数（列入力または行入力）と 2 変数のテーブルを、各値を入力セルに代入し、それを読むセルを再計算して、入力を元に戻す方法で埋めます。結果セルへの書き込みは `FormulonError` を送出し、テーブルやそのヘッダー行・列を横切る行・列の挿入と削除も同様です（`StatusCode.PRECONDITION_FAILED`）。結果セルは数式の getter から `=TABLE(row_input,column_input)` と報告され、`FORMULATEXT` は `{=TABLE(...)}` を返し、`ISFORMULA` は TRUE になります。
 
-`ws.list_shapes()`、`ws.add_shape()`、`shape.update()`、`ws.remove_drawing()` は、シートの描画にある図形、テキストボックス、コネクタ、グループを扱います。更新は指定したフィールドだけを書き換え、図形の XML の残りは保ちます。レコードで表現できない図形は `fill` か `line` の `other` が `True`、または空のフィールドで列挙され、保存してもそのまま通過します。
+`ws.list_shapes()`、`ws.add_shape()`、`shape.update()`、`ws.remove_drawing()` は、シートの描画にある図形、テキストボックス、コネクタ、グループを扱います。更新は指定したフィールドだけを書き換え、図形の XML の残りは保ちます。レコードで表現できない図形は `fill` か `line` に `other=True` が付く、または空のフィールドで列挙され、保存してもそのまま通過します。
 
 `ws.list_sparkline_groups()`、`ws.add_sparkline_group()`、`ws.update_sparkline_group()`、`ws.remove_sparkline_group()` は、シートの `x14:sparklineGroups` を管理します。グループは `SparklineGroupId`（`add_sparkline_group()` が返します）か位置で指定します。更新ではレコードの外側にある属性と子要素を保ちます。グループの `sparklines` は保存済みのものを置き換えます。
 
@@ -669,7 +669,7 @@ elif value.kind is ValueKind.ERROR:
 | `InvalidArgumentError` | `ValueError` | `StatusCode.INVALID_ARGUMENT`。空のワークブックのバイト列や不明なプロファイル ID など |
 | `NotFoundError` | `KeyError` | 何にも一致しない名前やキー。削除したシートのハンドル、テーブル・ピボット・ルール・保護範囲の名前、`ws.chart()`・`ws.drawing()`・`ws.remove_drawing()` に渡した存在しない id を含む |
 | `IndexOutOfRangeError` | `IndexError` | コレクションの末尾を超えたインデックス。シートのインデックスを含む |
-| `SecurityError` | | `StatusCode.SECURITY_RESOURCE_LIMIT`（6005）。エンジン独自の上限（Excel の制限ではないもの）を超える入力や範囲。予算を超えるファイル、134,217,728 セルを超える書式付きの範囲など。エラーのコンテキストは `part=<名前> requested=<n> limit=<n>` の形 |
+| `SecurityError` | | `StatusCode.SECURITY_RESOURCE_LIMIT`（6005）。エンジン独自の上限（Excel の制限ではないもの）を超える入力や範囲。予算を超えるファイル、134,217,728 セルを超える書式付きの範囲など。エラーのコンテキストは `part=<name> requested=<n> limit=<n>` の形 |
 | `WorkbookClosedError` | `ValueError` | 閉じたワークブックや、その `Sheet` ハンドル、オブジェクトのハンドルに対する呼び出し |
 
 `FormulaSyntaxError` は失敗した位置を持ちます。`parse_error` は `code`（`ParseErrorCode`）、`start`、`end`、`line`、`column` を持つ `ParseError` で。エンジンが位置を記録しなかった場合は `None` です。`start` と `end` は渡したテキストの UTF-16 オフセット（`end` は含まない）、`line` と `column` は 1 始まりです。数式をどこから入力しても同じエラーになります。セル、`=` で始まる文字列、アドホックな評価、定義名、条件付き書式や入力規則の数式、テーブル列の数式、ピボットの集計フィールド、`parse_reference` が対象です。`#NAME?` は、構文が正しく未知の名前を含む数式にだけ使われます。
