@@ -9,7 +9,7 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 <DiagramFlow
   :steps="[
     { label: 'formulon_open_workbook', note: 'session.id を返し、一度再計算' },
-    { label: '調べて読む', note: 'formulon_inspect_workbook など' },
+    { label: '調べて読む', note: 'formulon_inspect_workbook、get_range' },
     { label: '変更する', note: 'set_cells は既定で再計算' },
     { label: 'formulon_recalc_session', note: '数式の結果を明示的に更新' },
     { label: 'プレビュー', note: 'formulon_preview_range が画像を描画' },
@@ -149,9 +149,9 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 
 `values` は行優先の配列で、数値、真偽値、文字列、数式の `{"f":"=..."}`、消去する `{"blank":true}`、セルを飛ばす `null` を受け取ります。`start` は A1 の起点で、起点にシート名がないときは `sheet` が代わりになります。応答には開始と終了の参照、`cellsWritten`、`errorCells` が入ります。
 
-セル変更は最初の書き込み前にアドレスを検証しますが、ネイティブエンジンが途中で失敗すると先に完了した書き込みが残り、セッションは変更あり（dirty）のままです。成功応答では適用結果を確認し、MCP ツールエラーの後は再試行前に対象範囲を読み取ってください。
+セル変更は最初の書き込み前にアドレスを検証しますが、ネイティブエンジンが途中で失敗すると先に完了した書き込みが残り、セッションは変更あり（dirty）のままです。成功応答では `applied` と `errorCells` を確認し、MCP ツールエラーの後は再試行前に対象範囲を読み取ってください。
 
-シートの順序、定義名、行、列、シートビューには構造ツールを使います。`formulon_sheet_operation` は `add`、`remove`、`rename`、`move` を処理します。対応するフィールドは `name`、`index`、`newName`、`fromIndex`、`toIndex` です。`formulon_set_defined_name` は `sheet` を省略するとワークブックスコープ、指定するとシートローカルスコープになり、空の `formula` で名前を削除します。保存された名前の式は先頭の `=` なしで読み返されます。`comment` と `hidden` は名前のメモと名前の管理での表示を設定し、式を置換しても指定しない限り保持されます。`_xlnm.Print_Area` と `_xlnm.Print_Titles` は、Excel に適用させるにはシートローカルでなければなりません。`formulon_edit_structure` は行や列を挿入・削除し、影響を受ける参照はエンジンが書き換えます。`formulon_set_sheet_view` はズーム、固定行・列、分割位置、スクロールの起点、数式とアウトライン記号の表示、アクティブシート、2 状態の `hidden` または 3 状態の `visibility` を設定します。固定行・列を変更するときは `freezeRows` と `freezeCols` の両方を指定してください。片方を省略すると、その固定数は以前の値ではなく `0` になります。エンジンは最後の表示シートを隠せません。各フィールドは[レイアウトとプレビュー](/ja/mcp/layout-preview#sheet-view)を参照してください。
+シートの順序、定義名、行、列、シートビューには構造ツールを使います。`formulon_sheet_operation` は `add`、`remove`、`rename`、`move` を処理します。対応するフィールドは `name`、`index`、`newName`、`fromIndex`、`toIndex` です。`formulon_set_defined_name` は `sheet` を省略するとワークブックスコープ、指定するとシートローカルスコープになり、空の `formula` で名前を削除します。保存された名前の式は先頭の `=` なしで読み返されます。`comment` と `hidden` は名前のメモと名前の管理での表示を設定し、式を置換しても指定しない限り保持されます。`_xlnm.Print_Area` と `_xlnm.Print_Titles` は、Excel に適用させるにはシートローカルでなければなりません。`formulon_edit_structure` は行や列を挿入・削除し、影響を受ける参照はエンジンが書き換えます。`formulon_set_sheet_view` は 10 から 400 のズーム、固定行・列、分割位置、スクロールの起点、数式とアウトライン記号の表示、アクティブシート、2 状態の `hidden` または 3 状態の `visibility` を設定します。固定行・列を変更するときは `freezeRows` と `freezeCols` の両方を指定してください。片方を省略すると、その固定数は以前の値ではなく `0` になります。エンジンは最後の表示シートを隠せません。各フィールドは[レイアウトとプレビュー](/ja/mcp/layout-preview#sheet-view)を参照してください。
 
 ## コメント、リンク、入力規則、結合 {#sheet-objects}
 
@@ -208,7 +208,7 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 
 ## 意図的に再計算する
 
-ワークブックを開く操作とセルの変更操作は、既定で再計算します。読み取りと検査ツールの既定値は異なります。次の判断が現在の数式結果に依存するときは、明示的に再計算します。
+ワークブックを開く操作とセルの変更操作は、多くの場合すでに既定で再計算しますが、読み取りと検査ツールの既定値は異なります。次の判断が現在の数式結果に依存するときは、明示的に再計算します。
 
 ```json
 {
@@ -263,7 +263,7 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 }
 ```
 
-`formulon_preview_range` は最初に画像コンテンツ、次に JSON メタデータを返します。メタデータには範囲、サイズ、フォント、ページ数、改ページ、セル位置、警告が入ります。`scale` は 0.25 から 2、範囲は 10,000 セル、画像の各辺は 4,096 ピクセル、総ピクセル数は 8,000,000、SVG は 4 MiB が上限です。`outputPath` の拡張子は `.png` または `.svg` にできます。結合セルを途中で切る範囲は拒否されます。
+`formulon_preview_range` は最初に画像コンテンツ、次に JSON メタデータを返します。メタデータには選択したシートと範囲、論理サイズと拡大後のサイズ、フォント、ページ数、改ページ、セル位置、警告が入ります。`scale` の既定値は `1` で、`0.25` から `2` まで指定できます。範囲は 10,000 セル、画像の各辺は 4,096 ピクセル、総ピクセル数は 8,000,000、SVG は 4 MiB が上限です。`outputPath` の拡張子は `.png` または `.svg` にできます。結合セルを途中で切る範囲は拒否されます。
 
 新しい保存先を明示して保存します。
 

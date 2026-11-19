@@ -26,7 +26,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 | 項目 | 意味 |
 | --- | --- |
 | `sheet` | シート名のない `range` または `ref` に使うシートです。範囲にシート名があれば範囲側を優先します。 |
-| `columns` | 列ごとの設定です。i 番目の要素が i 番目の列に対応し、`name`、`totalsRowFunction`、`totalsRowLabel`、`totalsRowFormula`、`calculatedFormula` をどれも任意で指定します。[列の設定](#totals-and-toggles)を参照してください。 |
+| `columns` | 列ごとの設定です。`i` 番目の要素が `i` 番目の列に対応し、`name`、`totalsRowFunction`、`totalsRowLabel`、`totalsRowFormula`、`calculatedFormula` をどれも任意で指定します。[列の設定](#totals-and-toggles)を参照してください。 |
 | `headerRow` | 範囲の先頭行を見出しにするかどうかです。作成時の既定値は `true` です。`false` の場合、`columns` で名前を付けなければ、列名は `Column1` から `ColumnN` になります。 |
 | `totalsRow` | 合計行を持つかどうかです。作成時の既定値は `false` です。 |
 | `showFirstColumn`、`showLastColumn`、`showRowStripes`、`showColumnStripes` | スタイルのトグルです。スタイル付きのテーブルは縞模様の行が有効な状態で始まります。 |
@@ -125,7 +125,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 
 入力範囲には見出し行とデータ行が 1 行以上必要です。すべての見出しは、空でない一意な文字列でなければなりません。見出し行を含む入力セル数は `sourceLimit` 以下にします。
 
-すべての入力見出しを、`rows`、`columns`、`pages`、または値フィールドのいずれか 1 つへ割り当てます。未知の項目、未使用の見出し、同じ軸での重複、軸と値の両方への割り当ては、キャッシュを変更する前の検証で拒否します。同じ入力値フィールドは、異なる集計と一意な表示名を持つ複数の `values` 項目で使えます。
+すべての入力見出しを、`rows`、`columns`、`pages`、または値フィールドのいずれか 1 つへ割り当てます。未知の項目、未使用の見出し、同じ軸での重複、軸と値の両方への割り当ては、キャッシュを変更する前の検証で拒否します。同じ入力値フィールドは、異なる集計と一意な表示用の `name` を持つ複数の `values` 項目で使えます。
 
 利用できる集計は `sum`、`count`、`average`、`max`、`min`、`product`、`countNumbers`、`stddev`、`stddevp`、`var`、`varp` です。既定値は `sum` です。`name` を省略すると、`Sum of Amount` のような `<Aggregation> of <field>` を生成します。`numberFormat` は Excel の表示形式コードで、データフィールドを追加する前に登録します。
 
@@ -172,7 +172,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-最初の 4 件のデータを書き込みます。入力範囲には見出し行を含め、テーブルを 6 行目まで広げる前に 5 件目のデータを追加します。
+最初の 4 件のデータを書き込みます。入力範囲には見出し行を含め、テーブルを広げる前に 5 件目のデータを追加します。
 
 #### `formulon_set_range`
 
@@ -296,7 +296,7 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 
 ## 列の設定とスタイルのトグル {#totals-and-toggles}
 
-`columns` は、手書きの数式の代わりに各列の合計セルと計算列の数式を設定します。i 番目の要素が i 番目の列に対応します。配列はテーブルの列数より短くてもよく、`{}` を渡した列は変わりません。省略したキーは設定のまま変わらず、`null` は設定を消します。更新では、`columns` はトグルと `range` の後に適用されます。
+`columns` は、手書きの数式の代わりに各列の合計セルと計算列の数式を設定します。`i` 番目の要素が `i` 番目の列に対応します。配列はテーブルの列数より短くてもよく、`{}` を渡した列は変わりません。省略したキーは設定のまま変わらず、`null` は設定を消します。更新では、`columns` はトグルと `range` の後に適用されます。
 
 - `totalsRowFunction` は `sum`、`min`、`max`、`average`、`count`、`countNumbers`、`stdDev`、`var`、`custom` のいずれかで、なしは `null` です。Excel は列に対する `SUBTOTAL` を書き込みます。結果に含まれるテーブルの列も同じ名前を使います。
 - `totalsRowLabel` はラベルの文字列、`totalsRowFormula` は `custom` 関数の数式です。`custom` には数式が必要です。
