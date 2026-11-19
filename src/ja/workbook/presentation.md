@@ -16,11 +16,11 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 | セルの描画 | UI 上の文字列、塗りつぶし、枠線、選択状態 | [formulon-cell](/ja/cell/) のようなホスト側のレンダラー |
 | 条件付き書式 | 条件に合うセルの見た目を変えるルール | 条件付き書式 API で評価。基本スタイルとは別に扱う |
 
-ジオメトリの単位は保存値と異なります。保存する列幅は余白を含む文字単位ですが、レンダラーは物理的な配置にポイント単位の寸法を使います。`getColumnWidthPt()` と `getCellRectPt()` はポイントを返します。
+ジオメトリの単位は保存値と異なります。保存する列幅は余白を含む文字単位ですが、レンダラーは物理的な配置にポイント単位の寸法を使います。`ws.getColumnWidthPt()` と `ws.getCellRectPt()` はポイントを返します。
 
 ## 表示状態 {#display-state}
 
-`ws.getDisplayText(row, col)` は、セルの有効な表示形式を使って保存値を 1 つ表示用テキストに変換します。結果は `{ text, displayStatus }`（Python は `text` と `display_status` を持つ `DisplayText`）で、`displayStatus` は `DisplayStatus.Ok`、`Overflow`、`InvalidFormat` のいずれかです。オーバーフロー（たとえば負の数に日付の表示形式を適用した場合）のテキストは `########` で、不正な書式コードは標準の表示になります。`wb.formatValue(value, numberFormat)` はセルを読まず、指定した形式で値を変換します。
+`ws.getDisplayText(row, col)`（または `ws.getDisplayText('A1')`）は、セルの有効な表示形式を使って保存値を 1 つ表示用テキストに変換します。結果は `{ text, displayStatus }`（Python は `text` と `display_status` を持つ `DisplayText`）で、`displayStatus` は `DisplayStatus.Ok`、`Overflow`、`InvalidFormat` のいずれかです。オーバーフロー（たとえば負の数に日付の表示形式を適用した場合）のテキストは `########` で、不正な書式コードは標準の表示になります。`wb.formatValue(value, numberFormat)` はセルを読まず、指定した形式で値を変換します。
 
 `ws.getView()` は `SheetView` レコード全体を返し、`ws.updateView(patch)` はそのフィールドの任意の部分集合を書き込みます。省略したキーは値を保ちます。Python ではフィールド名が snake_case（`zoom_pct`、`show_grid_lines`）になります。
 
@@ -45,7 +45,7 @@ Formulon はレンダラーが必要とするワークブックの表示状態�
 
 再保存では、モデルとして公開していないビュー属性も保持されます。対象は `windowProtection`、`showRuler`、`showWhiteSpace`、`defaultGridColor`、`colorId`、標準・ページレイアウト・シートレイアウトの 3 種類のズーム倍率、`activeCellId`、ビューの拡張リストです。2 つ目以降の `<sheetView>` 要素（追加のブックウィンドウ）は、モデル化したビューの後ろに書き出され、1 つ目のビューと同じ方法で読み込まれます。`<pivotSelection>` は、Excel がどちらの形式にも保持しないため、読み込みも書き出しもしません。同じブックウィンドウを指すシートビューが 2 つあるときは後のものを残し、`view` が `pageBreakPreview` と `pageLayout` 以外なら標準ビューとして読み込みます。
 
-## ジオメトリ
+## ジオメトリ {#geometry}
 
 `ws.getCellRectPt(range, mode?)` は、両端を含む `CellRect`（`'A1:B2'` も可）を覆う矩形を、A1 の左上隅を原点としたポイント単位で返します。`ws.getColumnWidthPt(col, mode?)` と `ws.getRowHeightPt(row)` は実際に使われる寸法を返し、非表示の行と列の寸法は 0 になります。`GeometryMode.Display` は画面用の幅モデルを使い、`GeometryMode.Print` はページ分割に使うモデルを使います。Windows のプロファイルでは DPI に依存しない印刷用のモデル、Mac のプロファイルでは画面用のモデルです。`ws.getWidthModel(mode?)` は Normal フォントの補正値と文字単位からポイント単位への変換情報を返します。`ws.convertColumnCharsToPt(chars, mode?)` と `ws.convertColumnPtToChars(pt, mode?)` は 2 つの単位を相互変換します。mode は最後の引数で、既定は `GeometryMode.Display` です。mode を先頭に置く呼び出しは `RangeError` になりますが、先頭の mode が `0` か `1` の場合は誤読され得ます（Python は `convert_column_chars_to_pt(chars, mode=GeometryMode.DISPLAY)`）。
 
@@ -149,4 +149,4 @@ formulon paginate --sheet 0 input.xlsx
 
 :::
 
-結果の座標は 0 始まりで、印刷範囲は両端を含みます。
+結果の座標は 0 始まりで、印刷範囲は両端を含みます。結果には、用紙、余白、印刷可能領域、倍率、ページ順、印刷タイトル、ページごとのレイアウト、手動改ページのフラグも含まれます。単位とレイアウトの挙動は [ジオメトリ](#geometry) を参照してください。
