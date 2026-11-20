@@ -76,7 +76,7 @@ formulon eval --profile mac-365-de_DE --local '=SUMME(1;2)'   # → 3
 formulon eval --profile mac-365-de_DE --now 2026-10-09T09:30:00 '=NOW()'
 ```
 
-プレーンテキストでは結果の行ごとに 1 行を出力し、セルをタブで区切ります。値の中の `\n`、`\r`、`\t`、`\\` はエスケープされ、`dump` も同じです。`--json` の `rows` は、`{"kind": ..., "value": ...}` のオブジェクトを行優先で並べた配列の配列で、1×1 の結果は 1 行の中のオブジェクト 1 つになります。`kind` は `blank`、`number`、`bool`、`text`、`error`、`array`、`ref`、`lambda` のいずれかで、blank・array・ref・lambda の `value` は `null` です。
+プレーンテキストでは結果の行ごとに 1 行を出力し、セルをタブで区切ります。値の中の `\n`、`\r`、`\t`、`\\` はエスケープされ、`dump` も同じです。`--json` の `rows` は、`{"kind": ..., "value": ...}` のオブジェクトを行優先で並べた配列の配列で、1×1 の結果は 1 行の中のオブジェクト 1 つになります。`kind` は `blank`、`number`、`bool`、`text`、`error`、`array`、`ref`、`lambda`、`picture` のいずれかで、blank・array・ref・lambda・picture の `value` は `null` です。
 
 セル単位の Excel エラーは結果であり、終了コードは `0` です。解析できない数式は失敗で、`eval` は `65` で終了し、`formulon: eval: <message> at <line>:<column>` を stderr に出力します。`#NAME?` は、構文が正しく未知の名前を含む数式にだけ現れます。数式がなければ `64` で終了します。
 

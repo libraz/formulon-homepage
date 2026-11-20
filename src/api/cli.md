@@ -76,7 +76,7 @@ formulon eval --profile mac-365-de_DE --local '=SUMME(1;2)'   # → 3
 formulon eval --profile mac-365-de_DE --now 2026-10-09T09:30:00 '=NOW()'
 ```
 
-Plain output is one line per result row with TAB-separated cells; `\n`, `\r`, `\t` and `\\` inside a value are escaped, as in `dump`. With `--json`, `rows` is a row-major array of arrays of `{"kind": ..., "value": ...}` objects, so a 1×1 result is a single object inside one row. `kind` is `blank`, `number`, `bool`, `text`, `error`, `array`, `ref`, or `lambda`; `value` is `null` for blank, array, ref, and lambda.
+Plain output is one line per result row with TAB-separated cells; `\n`, `\r`, `\t` and `\\` inside a value are escaped, as in `dump`. With `--json`, `rows` is a row-major array of arrays of `{"kind": ..., "value": ...}` objects, so a 1×1 result is a single object inside one row. `kind` is `blank`, `number`, `bool`, `text`, `error`, `array`, `ref`, `lambda`, or `picture`; `value` is `null` for blank, array, ref, lambda, and picture.
 
 A cell-level Excel error is a result and exits `0`. A formula that does not parse is a failure: `eval` exits `65` and prints `formulon: eval: <message> at <line>:<column>` to stderr. `#NAME?` appears only for a well-formed formula that names something unknown. A missing formula exits `64`.
 

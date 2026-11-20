@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "7b3c8a9635febe0848df2ca6a8c9ae99cc6e613e",
+    "commit": "f2132e52aa496f19a2de56bea1d107ff4a6d4be7",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -364,7 +364,7 @@
         "name": "formulon.toNative",
         "owner": "Formulon",
         "signature": "toNative(value: BlankValue): null",
-        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError`, Picture to an `ExcelPicture` and an `ArrayValue` to its rows.",
         "family": "cells",
         "ledger": "binding.to_native"
       },
@@ -372,7 +372,7 @@
         "name": "formulon.toNative",
         "owner": "Formulon",
         "signature": "toNative(value: NumberValue): number",
-        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError`, Picture to an `ExcelPicture` and an `ArrayValue` to its rows.",
         "family": "cells",
         "ledger": "binding.to_native"
       },
@@ -380,7 +380,7 @@
         "name": "formulon.toNative",
         "owner": "Formulon",
         "signature": "toNative(value: BoolValue): boolean",
-        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError`, Picture to an `ExcelPicture` and an `ArrayValue` to its rows.",
         "family": "cells",
         "ledger": "binding.to_native"
       },
@@ -388,7 +388,7 @@
         "name": "formulon.toNative",
         "owner": "Formulon",
         "signature": "toNative(value: TextValue): string",
-        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError`, Picture to an `ExcelPicture` and an `ArrayValue` to its rows.",
         "family": "cells",
         "ledger": "binding.to_native"
       },
@@ -396,7 +396,15 @@
         "name": "formulon.toNative",
         "owner": "Formulon",
         "signature": "toNative(value: ErrorValue): ExcelError",
-        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError`, Picture to an `ExcelPicture` and an `ArrayValue` to its rows.",
+        "family": "cells",
+        "ledger": "binding.to_native"
+      },
+      {
+        "name": "formulon.toNative",
+        "owner": "Formulon",
+        "signature": "toNative(value: PictureValue): ExcelPicture",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError`, Picture to an `ExcelPicture` and an `ArrayValue` to its rows.",
         "family": "cells",
         "ledger": "binding.to_native"
       },
@@ -404,7 +412,7 @@
         "name": "formulon.toNative",
         "owner": "Formulon",
         "signature": "toNative(value: ArrayValue): readonly (readonly NativeValue[])[]",
-        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError`, Picture to an `ExcelPicture` and an `ArrayValue` to its rows.",
         "family": "cells",
         "ledger": "binding.to_native"
       },
@@ -412,7 +420,7 @@
         "name": "formulon.toNative",
         "owner": "Formulon",
         "signature": "toNative(value: Value): NativeValue",
-        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError` and an `ArrayValue` to its rows.",
+        "summary": "Maps a `Value` to its native JS value, as the primary reads return it: Blank to `null`, Number to a `number`, Bool to a `boolean`, Text to a `string`, Error to an `ExcelError`, Picture to an `ExcelPicture` and an `ArrayValue` to its rows.",
         "family": "cells",
         "ledger": "binding.to_native"
       },
@@ -1324,7 +1332,7 @@
         "name": "wb.removeDefinedName",
         "owner": "Workbook",
         "signature": "removeDefinedName(name: string, scope?: SheetRef | null): void",
-        "summary": "Removes the defined name `name` in scope `scope` (as `getDefinedName`, so `Print_Area` finds `_xlnm.Print_Area`; the scope is part of the key, and `resolveDefinedNameKey` gives the key of a built-in `Print_Area` / `Print_Titles` stored on a sheet); `StatusCode.NotFound` when the scope has no such name.",
+        "summary": "Removes the defined name `name` in scope `scope` (resolved as `getDefinedName` resolves it, so `Print_Area` finds `_xlnm.Print_Area`; the scope is part of the key); `StatusCode.NotFound` when the scope has no such name.",
         "family": "names",
         "ledger": "defined_name.remove"
       },
@@ -1340,7 +1348,7 @@
         "name": "wb.resolveDefinedNameKey",
         "owner": "Workbook",
         "signature": "resolveDefinedNameKey(definedName: DefinedNameInput): DefinedNameKey",
-        "summary": "Resolves the key `setDefinedName` would store `definedName` under, without changing the workbook: the spelling (a locale spelling of a built-in becomes `_xlnm.<name>`) and the scope (`Print_Area` / `Print_Titles` move to the sheet the formula's first reference names).",
+        "summary": "Resolves the key `setDefinedName` would store `definedName` under, without changing the workbook: the spelling (a locale spelling of a built-in becomes `_xlnm.<name>`) and the scope (a new `Print_Area` / `Print_Titles` in workbook scope moves to the active worksheet).",
         "family": "names",
         "ledger": "defined_name_key.resolve"
       },
@@ -1436,7 +1444,7 @@
         "name": "wb.listExternalLinks",
         "owner": "Workbook",
         "signature": "listExternalLinks(): readonly ExternalLink[]",
-        "summary": "Lists the external-link records in `<externalReferences>` document order; empty for a fresh workbook and for a package without that block.",
+        "summary": "Lists the external-link records in `bookNumber` order (by first use after a load, see `ExternalLink.bookNumber`); empty for a workbook with no external links.",
         "family": "dependencies",
         "ledger": "external_link.list.get_external_links"
       },
@@ -2548,7 +2556,7 @@
         "name": "ws.addCfRule",
         "owner": "Sheet",
         "signature": "addCfRule(rule: ConditionalFormat): CfRuleId",
-        "summary": "Adds back a rule `listCfRules` returned, as it is.",
+        "summary": "Adds back a rule `listCfRules` returned: as it is to another sheet, or to the same sheet with `id` cleared (the sheet refuses its held id with `StatusCode.AlreadyExists`).",
         "family": "conditional-formats",
         "ledger": "cf_rule.add"
       },
@@ -2569,6 +2577,14 @@
         "ledger": "cf_rule.remove"
       },
       {
+        "name": "ws.setCfRulePriority",
+        "owner": "Sheet",
+        "signature": "setCfRulePriority(cfRule: CfRuleRef, priority: number): void",
+        "summary": "Gives the CF rule `cfRule` the priority `priority`; every other rule whose priority is `priority` or more, one a loaded file keeps outside the model included, moves up by one.",
+        "family": "conditional-formats",
+        "ledger": "cf_rule.set_priority_at"
+      },
+      {
         "name": "ws.clearCfRules",
         "owner": "Sheet",
         "signature": "clearCfRules(): void",
@@ -2583,6 +2599,14 @@
         "summary": "Sniffs the format and pixel size of PNG, JPEG, GIF or BMP bytes.",
         "family": "images",
         "ledger": "image_info.get"
+      },
+      {
+        "name": "wb.getCellPicture",
+        "owner": "Workbook",
+        "signature": "getCellPicture(pictureId: number): CellPicture | null",
+        "summary": "The picture the id names, or `null` when this workbook has none with that id.",
+        "family": "images",
+        "ledger": "cell_picture.get_by_id"
       },
       {
         "name": "ws.listDrawings",
@@ -2748,7 +2772,7 @@
         "name": "ws.setCellPicture",
         "owner": "Sheet",
         "signature": "setCellPicture(row: number, col: number, picture: CellPictureInput | null): void",
-        "summary": "Places `picture` in the cell as a write of `#VALUE!` (a formula in the cell is replaced), or with `null` removes the cell's picture and empties the cell (doing nothing when it holds none).",
+        "summary": "Places `picture` in the cell as a write of a picture value (a formula in the cell is replaced), or with `null` removes a picture placed in the cell and empties the cell (doing nothing when it holds none, or when a formula or spill produces it).",
         "family": "images",
         "ledger": "cell_picture.set"
       },
@@ -2801,6 +2825,14 @@
         "ledger": "chartsheet_protection.get"
       },
       {
+        "name": "ws.setChartsheetProtection",
+        "owner": "Sheet",
+        "signature": "setChartsheetProtection(protection: ChartsheetProtectionInput | null): void",
+        "summary": "Protects a chartsheet with `protection`, replacing the protection its part states (an omitted key takes its `ChartsheetProtectionInput` default).",
+        "family": "charts",
+        "ledger": "chartsheet_protection.set"
+      },
+      {
         "name": "ws.getPagination",
         "owner": "Sheet",
         "signature": "getPagination(): Pagination",
@@ -2812,7 +2844,7 @@
         "name": "ws.getPrintArea",
         "owner": "Sheet",
         "signature": "getPrintArea(): readonly CellRect[] | null",
-        "summary": "Reads `_xlnm.Print_Area` as rectangles, in print order; `null` without a print area.",
+        "summary": "Reads the sheet-scoped `_xlnm.Print_Area` as rectangles, in print order; `null` without a print area.",
         "family": "print",
         "ledger": "print_area.get"
       },
@@ -2828,7 +2860,7 @@
         "name": "ws.getPrintTitles",
         "owner": "Sheet",
         "signature": "getPrintTitles(): PrintTitles | null",
-        "summary": "Reads `_xlnm.Print_Titles` as a row span and a column span; `null` when neither axis repeats.",
+        "summary": "Reads the sheet-scoped `_xlnm.Print_Titles` as a row span and a column span; `null` when neither axis repeats.",
         "family": "print",
         "ledger": "print_titles.get"
       },
@@ -5934,7 +5966,7 @@
         "name": "wb.list_external_links",
         "owner": "Workbook",
         "signature": "list_external_links() -> List[ExternalLink]",
-        "summary": "Every external-link record of the workbook, in order.",
+        "summary": "Every external-link record of the workbook, in `book_number` order.",
         "family": "dependencies",
         "ledger": "external_link.list.get_external_links"
       },
@@ -7027,6 +7059,14 @@
         "ledger": "cf_rule.add"
       },
       {
+        "name": "ws.set_cf_rule_priority",
+        "owner": "Sheet",
+        "signature": "set_cf_rule_priority(cf_rule: CfRuleRef, priority: int) -> None",
+        "summary": "Give `cf_rule` (an id or a position in `list_cf_rules`) the priority `priority`.",
+        "family": "conditional-formats",
+        "ledger": "cf_rule.set_priority_at"
+      },
+      {
         "name": "ws.update_cf_rule",
         "owner": "Sheet",
         "signature": "update_cf_rule(cf_rule: CfRuleRef, *, priority: Union[int, Unchanged] = UNCHANGED, stop_if_true: Union[bool, Unchanged] = UNCHANGED, dxf_index: Union[int, None, Unchanged] = UNCHANGED, ranges: Union[Sequence[Union[CellRect, str]], str, Unchanged] = UNCHANGED, formula1: Union[str, None, Unchanged] = UNCHANGED, formula2: Union[str, None, Unchanged] = UNCHANGED, operator: Union[ComparisonOperator, Unchanged] = UNCHANGED, rank: Union[int, Unchanged] = UNCHANGED, percent: Union[bool, Unchanged] = UNCHANGED, bottom: Union[bool, Unchanged] = UNCHANGED, above_average: Union[bool, Unchanged] = UNCHANGED, equal_average: Union[bool, Unchanged] = UNCHANGED, std_dev: Union[float, Unchanged] = UNCHANGED, text: Union[str, Unchanged] = UNCHANGED, time_period: Union[DatePeriod, Unchanged] = UNCHANGED, color_scale: Union[CfColorScaleInput, CfColorScale, Unchanged] = UNCHANGED, data_bar: Union[CfDataBarInput, CfDataBar, Unchanged] = UNCHANGED, icon_set: Union[CfIconSetInput, CfIconSet, Unchanged] = UNCHANGED) -> None",
@@ -7059,6 +7099,14 @@
         "ledger": "image_info.get"
       },
       {
+        "name": "wb.get_cell_picture",
+        "owner": "Workbook",
+        "signature": "get_cell_picture(picture_id: int) -> Optional[CellPicture]",
+        "summary": "Return the picture `picture_id` names, or `None` when the workbook has none by that id.",
+        "family": "images",
+        "ledger": "cell_picture.get_by_id"
+      },
+      {
         "name": "ws.get_cell_picture",
         "owner": "Sheet",
         "signature": "get_cell_picture(row: int, col: int) -> Optional[CellPicture]",
@@ -7078,7 +7126,7 @@
         "name": "ws.set_cell_picture",
         "owner": "Sheet",
         "signature": "set_cell_picture(row: int, col: int, picture: Union[CellPictureInput, CellPicture, None]) -> None",
-        "summary": "Place `picture` in the cell at `(row, col)` as a write of `#VALUE!`; `None` removes it.",
+        "summary": "Place `picture` in the cell at `(row, col)` as a write of a picture value; `None` removes it.",
         "family": "images",
         "ledger": "cell_picture.set"
       },
@@ -7086,7 +7134,7 @@
         "name": "ws.set_cell_picture",
         "owner": "Sheet",
         "signature": "set_cell_picture(a1: str, picture: Union[CellPictureInput, CellPicture, None]) -> None",
-        "summary": "Place `picture` in the cell at `(row, col)` as a write of `#VALUE!`; `None` removes it.",
+        "summary": "Place `picture` in the cell at `(row, col)` as a write of a picture value; `None` removes it.",
         "family": "images",
         "ledger": "cell_picture.set"
       },
@@ -7243,6 +7291,14 @@
         "ledger": "chartsheet_protection.get"
       },
       {
+        "name": "ws.set_chartsheet_protection",
+        "owner": "Sheet",
+        "signature": "set_chartsheet_protection(protection: Union[ChartsheetProtectionInput, ChartsheetProtection, None]) -> None",
+        "summary": "Protect a chartsheet with `protection`, replacing the protection its part states.",
+        "family": "charts",
+        "ledger": "chartsheet_protection.set"
+      },
+      {
         "name": "ws.chart",
         "owner": "Sheet",
         "signature": "chart(object_id: Union[int, Drawing]) -> Chart",
@@ -7357,7 +7413,7 @@
       {
         "name": "ws.update_page_setup",
         "owner": "Sheet",
-        "signature": "update_page_setup(*, orientation: Union[PageOrientation, None, Unchanged] = UNCHANGED, paper_size: Union[int, Unchanged] = UNCHANGED, scale_pct: Union[int, Unchanged] = UNCHANGED, fit_to_width: Union[int, Unchanged] = UNCHANGED, fit_to_height: Union[int, Unchanged] = UNCHANGED, fit_to_page: Union[bool, Unchanged] = UNCHANGED) -> None",
+        "signature": "update_page_setup(*, orientation: Union[PageOrientation, None, Unchanged] = UNCHANGED, paper_size: Union[int, Unchanged] = UNCHANGED, scale_pct: Union[int, Unchanged] = UNCHANGED, fit_to_width: Union[int, Unchanged] = UNCHANGED, fit_to_height: Union[int, Unchanged] = UNCHANGED, fit_to_page: Union[bool, Unchanged] = UNCHANGED, paper_size_stated: Union[bool, Unchanged] = UNCHANGED, scale_pct_stated: Union[bool, Unchanged] = UNCHANGED, fit_to_width_stated: Union[bool, Unchanged] = UNCHANGED, fit_to_height_stated: Union[bool, Unchanged] = UNCHANGED, fit_to_page_stated: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update `<pageSetup>`; an omitted argument keeps its attribute.",
         "family": "print",
         "ledger": "page_setup.set"
@@ -7365,7 +7421,7 @@
       {
         "name": "ws.update_page_margins",
         "owner": "Sheet",
-        "signature": "update_page_margins(*, left_in: Union[float, Unchanged] = UNCHANGED, right_in: Union[float, Unchanged] = UNCHANGED, top_in: Union[float, Unchanged] = UNCHANGED, bottom_in: Union[float, Unchanged] = UNCHANGED, header_in: Union[float, Unchanged] = UNCHANGED, footer_in: Union[float, Unchanged] = UNCHANGED) -> None",
+        "signature": "update_page_margins(*, left_in: Union[float, Unchanged] = UNCHANGED, right_in: Union[float, Unchanged] = UNCHANGED, top_in: Union[float, Unchanged] = UNCHANGED, bottom_in: Union[float, Unchanged] = UNCHANGED, header_in: Union[float, Unchanged] = UNCHANGED, footer_in: Union[float, Unchanged] = UNCHANGED, left_in_stated: Union[bool, Unchanged] = UNCHANGED, right_in_stated: Union[bool, Unchanged] = UNCHANGED, top_in_stated: Union[bool, Unchanged] = UNCHANGED, bottom_in_stated: Union[bool, Unchanged] = UNCHANGED, header_in_stated: Union[bool, Unchanged] = UNCHANGED, footer_in_stated: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update `<pageMargins>`, in inches; an omitted argument keeps its margin.",
         "family": "print",
         "ledger": "page_margins.set"
@@ -7373,7 +7429,7 @@
       {
         "name": "ws.update_print_options",
         "owner": "Sheet",
-        "signature": "update_print_options(*, grid_lines: Union[bool, Unchanged] = UNCHANGED, headings: Union[bool, Unchanged] = UNCHANGED, horizontal_centered: Union[bool, Unchanged] = UNCHANGED, vertical_centered: Union[bool, Unchanged] = UNCHANGED) -> None",
+        "signature": "update_print_options(*, grid_lines: Union[bool, Unchanged] = UNCHANGED, headings: Union[bool, Unchanged] = UNCHANGED, horizontal_centered: Union[bool, Unchanged] = UNCHANGED, vertical_centered: Union[bool, Unchanged] = UNCHANGED, grid_lines_stated: Union[bool, Unchanged] = UNCHANGED, headings_stated: Union[bool, Unchanged] = UNCHANGED, horizontal_centered_stated: Union[bool, Unchanged] = UNCHANGED, vertical_centered_stated: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update `<printOptions>`; an omitted argument keeps its attribute.",
         "family": "print",
         "ledger": "print_options.set"
@@ -7381,7 +7437,7 @@
       {
         "name": "ws.update_header_footer",
         "owner": "Sheet",
-        "signature": "update_header_footer(*, odd_header: Union[str, None, Unchanged] = UNCHANGED, odd_footer: Union[str, None, Unchanged] = UNCHANGED, even_header: Union[str, None, Unchanged] = UNCHANGED, even_footer: Union[str, None, Unchanged] = UNCHANGED, first_header: Union[str, None, Unchanged] = UNCHANGED, first_footer: Union[str, None, Unchanged] = UNCHANGED, different_odd_even: Union[bool, Unchanged] = UNCHANGED, different_first: Union[bool, Unchanged] = UNCHANGED, scale_with_doc: Union[bool, Unchanged] = UNCHANGED, align_with_margins: Union[bool, Unchanged] = UNCHANGED) -> None",
+        "signature": "update_header_footer(*, odd_header: Union[str, None, Unchanged] = UNCHANGED, odd_footer: Union[str, None, Unchanged] = UNCHANGED, even_header: Union[str, None, Unchanged] = UNCHANGED, even_footer: Union[str, None, Unchanged] = UNCHANGED, first_header: Union[str, None, Unchanged] = UNCHANGED, first_footer: Union[str, None, Unchanged] = UNCHANGED, different_odd_even: Union[bool, Unchanged] = UNCHANGED, different_first: Union[bool, Unchanged] = UNCHANGED, scale_with_doc: Union[bool, Unchanged] = UNCHANGED, align_with_margins: Union[bool, Unchanged] = UNCHANGED, different_odd_even_stated: Union[bool, Unchanged] = UNCHANGED, different_first_stated: Union[bool, Unchanged] = UNCHANGED, scale_with_doc_stated: Union[bool, Unchanged] = UNCHANGED, align_with_margins_stated: Union[bool, Unchanged] = UNCHANGED) -> None",
         "summary": "Update `<headerFooter>`; an omitted argument keeps its value.",
         "family": "print",
         "ledger": "header_footer.set"
@@ -10153,7 +10209,7 @@
       {
         "name": "fm_workbook_get_external_link_at",
         "signature": "fm_status_t fm_workbook_get_external_link_at(const fm_workbook_t* wb, size_t external_link_index, fm_external_link_info_t* out)",
-        "summary": "Reads the `external_link_index`-th external-link record (1-based document order minus one — i.e. `0` is the first `<externalReference>`).",
+        "summary": "Reads the `external_link_index`-th external-link record (`book_number` minus one: `0` is the link numbered `[1]`).",
         "family": "dependencies",
         "ledger": "external_link.get"
       },
@@ -11376,11 +11432,32 @@
         "ledger": "cf_rule.update"
       },
       {
+        "name": "fm_sheet_update_cf_rule_at",
+        "signature": "fm_status_t fm_sheet_update_cf_rule_at(fm_workbook_t* wb, size_t sheet_index, size_t cf_rule_index, const fm_cf_rule_patch_t* patch)",
+        "summary": "`fm_sheet_update_cf_rule` for the `cf_rule_index`-th CF rule, in the flattened order `fm_sheet_get_cf_rule_at` lists.",
+        "family": "conditional-formats",
+        "ledger": "cf_rule.update_at"
+      },
+      {
         "name": "fm_sheet_remove_cf_rule",
         "signature": "fm_status_t fm_sheet_remove_cf_rule(fm_workbook_t* wb, size_t sheet_index, const char* id)",
         "summary": "Removes the CF rule whose id is `id` (hex digits in either case).",
         "family": "conditional-formats",
         "ledger": "cf_rule.remove"
+      },
+      {
+        "name": "fm_sheet_remove_cf_rule_at",
+        "signature": "fm_status_t fm_sheet_remove_cf_rule_at(fm_workbook_t* wb, size_t sheet_index, size_t cf_rule_index)",
+        "summary": "`fm_sheet_remove_cf_rule` for the `cf_rule_index`-th CF rule, in the flattened order `fm_sheet_get_cf_rule_at` lists.",
+        "family": "conditional-formats",
+        "ledger": "cf_rule.remove_at"
+      },
+      {
+        "name": "fm_sheet_set_cf_rule_priority_at",
+        "signature": "fm_status_t fm_sheet_set_cf_rule_priority_at(fm_workbook_t* wb, size_t sheet_index, size_t cf_rule_index, int32_t priority)",
+        "summary": "Gives the `cf_rule_index`-th CF rule (in the flattened order `fm_sheet_get_cf_rule_at` lists) the priority `priority`; every other rule whose priority is `priority` or more, one the file keeps outside the model included, moves up by one.",
+        "family": "conditional-formats",
+        "ledger": "cf_rule.set_priority_at"
       },
       {
         "name": "fm_sheet_clear_cf_rules",
@@ -11444,6 +11521,13 @@
         "summary": "Reads the picture the cell at `(row, col)` of `sheet_index` holds.",
         "family": "images",
         "ledger": "cell_picture.get"
+      },
+      {
+        "name": "fm_workbook_get_cell_picture",
+        "signature": "fm_status_t fm_workbook_get_cell_picture(const fm_workbook_t* wb, uint32_t picture_id, int32_t* out_present, fm_cell_picture_t* out)",
+        "summary": "Reads the picture `picture_id` names, the `picture_id` of a `FM_VALUE_KIND_PICTURE` value this workbook returned.",
+        "family": "images",
+        "ledger": "cell_picture.get_by_id"
       },
       {
         "name": "fm_sheet_set_cell_picture",
@@ -11594,10 +11678,17 @@
       },
       {
         "name": "fm_sheet_get_chartsheet_protection",
-        "signature": "fm_status_t fm_sheet_get_chartsheet_protection(const fm_workbook_t* wb, size_t sheet_index, int32_t* out_present, fm_chartsheet_protection_info_t* out)",
+        "signature": "fm_status_t fm_sheet_get_chartsheet_protection(const fm_workbook_t* wb, size_t sheet_index, int32_t* out_present, fm_chartsheet_protection_t* out)",
         "summary": "Reads the protection a chartsheet's part states.",
         "family": "charts",
         "ledger": "chartsheet_protection.get"
+      },
+      {
+        "name": "fm_sheet_set_chartsheet_protection",
+        "signature": "fm_status_t fm_sheet_set_chartsheet_protection(fm_workbook_t* wb, size_t sheet_index, const fm_chartsheet_protection_t* in)",
+        "summary": "Protects a chartsheet with record `in`, replacing the protection its part states.",
+        "family": "charts",
+        "ledger": "chartsheet_protection.set"
       },
       {
         "name": "fm_sheet_get_chart",
@@ -11882,7 +11973,7 @@
       {
         "name": "fm_pagination_get_print_area_count",
         "signature": "fm_status_t fm_pagination_get_print_area_count(const fm_pagination_t* pagination, size_t* out_count)",
-        "summary": "Writes the number of rectangles in the sheet's declared `_xlnm.Print_Area` to `*out_count`.",
+        "summary": "Writes the number of rectangles in the sheet-scoped `_xlnm.Print_Area` to `*out_count`.",
         "family": "print",
         "ledger": "pagination.get_print_area_count"
       },
@@ -14130,7 +14221,7 @@
           {
             "name": "name",
             "type": "string",
-            "summary": "The name as stored; a built-in name reads as `_xlnm.Print_Area` (see `Workbook.setDefinedName` for the letter case)."
+            "summary": "The name as stored; a built-in name reads as `_xlnm.Print_Area` (see `Workbook.setDefinedName` for the letter case), and an ordinary name spelled as some locale's built-in reads as stored."
           },
           {
             "name": "formula",
@@ -14176,7 +14267,7 @@
           {
             "name": "scope?",
             "type": "SheetRef | null",
-            "summary": "The sheet the name is local to; omitted or `null` makes it workbook scope, unless `setDefinedName`'s built-in rule moves it."
+            "summary": "The sheet the name is local to; omitted or `null` makes it workbook scope, except that a new built-in `Print_Area` / `Print_Titles` goes to the active worksheet (see `setDefinedName`)."
           },
           {
             "name": "comment?",
@@ -14202,7 +14293,7 @@
           {
             "name": "name",
             "type": "string",
-            "summary": "The stored spelling; a built-in name reads as `_xlnm.Print_Area` (see `Workbook.setDefinedName` for the letter case)."
+            "summary": "The stored spelling; a built-in name reads as `_xlnm.Print_Area` (see `Workbook.setDefinedName` for the letter case), and an ordinary name spelled as some locale's built-in reads as stored."
           },
           {
             "name": "scope",
@@ -14853,14 +14944,14 @@
         "name": "ExternalLink",
         "kind": "interface",
         "signature": "interface ExternalLink",
-        "summary": "One element of `Workbook.listExternalLinks()`: an `<externalReference>` of the workbook.",
+        "summary": "One element of `Workbook.listExternalLinks()`: an external link of the workbook.",
         "family": "dependencies",
         "anchor": "type-externallink",
         "fields": [
           {
             "name": "bookNumber",
             "type": "number",
-            "summary": "The 1-based document order in the externalReferences list: the `[n]` of formula text, as in `=[1]Sheet1!A1`."
+            "summary": "The 1-based position in the link list: the `[n]` of formula text, as in `=[1]Sheet1!A1`."
           },
           {
             "name": "relId",
@@ -15059,7 +15150,7 @@
           {
             "name": "securityDescriptor",
             "type": "string | null",
-            "summary": "The security descriptor (SDDL text) naming who may edit the range without a password; `null` when absent."
+            "summary": "The security descriptor (SDDL text) naming who may edit the range without a password, in the spelling Excel saves, which need not be the spelling it was given; `null` when absent, including when Excel drops it."
           }
         ],
         "ledger": "record.protected_range"
@@ -19986,7 +20077,7 @@
         "name": "ValidationId",
         "kind": "type",
         "signature": "type ValidationId = string",
-        "summary": "The opaque id of a data-validation rule, as `DataValidation.id` reads it and `Sheet.addValidation` returns it.",
+        "summary": "The opaque id of a data-validation rule, as `DataValidation.id` reads it and `Sheet.addValidation` returns it: a session handle issued by the workbook, valid only in it; an `id` from a read record is ignored on add.",
         "family": "validation",
         "anchor": "type-validationid",
         "ledger": "type.validation_id"
@@ -21134,11 +21225,13 @@
           },
           {
             "name": "AutoMin",
-            "value": "6"
+            "value": "6",
+            "summary": "A data-bar type: a colour-scale threshold carrying it is `InvalidArgument`."
           },
           {
             "name": "AutoMax",
-            "value": "7"
+            "value": "7",
+            "summary": "A data-bar type: a colour-scale threshold carrying it is `InvalidArgument`."
           }
         ],
         "ledger": "enum.cf_value_object_type"
@@ -21154,7 +21247,7 @@
           {
             "name": "id",
             "type": "string",
-            "summary": "The rule's identifier, unique within the workbook."
+            "summary": "The rule's identifier, unique on its sheet, except that a loaded file can give two rules one id, a state Excel saves: a call taking an id then acts on the first of the two in list order."
           },
           {
             "name": "type",
@@ -21697,7 +21790,7 @@
           {
             "name": "altText?",
             "type": "string | null",
-            "summary": "The picture's alt text; omitted, `null` and `''` all mean none (api-conventions §5 rule 30)."
+            "summary": "The picture's alt text; omitted, `null` and `''` all mean none (api-conventions §5 rule 30); trailing spaces are removed, and an alt that is then empty is none."
           }
         ],
         "ledger": "record.cell_picture_input"
@@ -22110,6 +22203,32 @@
         "ledger": "record.drawing_object"
       },
       {
+        "name": "ExcelPicture",
+        "kind": "class",
+        "signature": "class ExcelPicture",
+        "summary": "An in-cell picture as a native read returns it.",
+        "family": "images",
+        "anchor": "type-excelpicture",
+        "fields": [
+          {
+            "name": "constructor",
+            "type": "(pictureId: number)",
+            "summary": "Builds the picture value of a picture id."
+          },
+          {
+            "name": "pictureId",
+            "type": "number",
+            "summary": "The workbook-scoped id, as `PictureValue.pictureId`."
+          },
+          {
+            "name": "toString",
+            "type": "(): string",
+            "summary": "`'[picture]'`."
+          }
+        ],
+        "ledger": "record.excel_picture"
+      },
+      {
         "name": "ImageFormat",
         "kind": "enum",
         "signature": "type ImageFormat = 0 | 1 | 2 | 3 | 4",
@@ -22233,6 +22352,27 @@
           }
         ],
         "ledger": "record.picture_info"
+      },
+      {
+        "name": "PictureValue",
+        "kind": "interface",
+        "signature": "interface PictureValue",
+        "summary": "A picture placed in a cell, or produced by a formula that reads one (`=E2` over a picture cell).",
+        "family": "images",
+        "anchor": "type-picturevalue",
+        "fields": [
+          {
+            "name": "kind",
+            "type": "typeof ValueKind.Picture",
+            "summary": "Always `ValueKind.Picture`."
+          },
+          {
+            "name": "pictureId",
+            "type": "number",
+            "summary": "The workbook-scoped id of the picture."
+          }
+        ],
+        "ledger": "record.picture_value"
       },
       {
         "name": "RestoreDrawingOptions",
@@ -22897,7 +23037,7 @@
         "name": "SparklineGroupId",
         "kind": "type",
         "signature": "type SparklineGroupId = string",
-        "summary": "The opaque id of a sparkline group, as `SparklineGroup.id` reads it and `Sheet.addSparklineGroup` returns it.",
+        "summary": "The opaque id of a sparkline group, as `SparklineGroup.id` reads it and `Sheet.addSparklineGroup` returns it: a session handle issued by the workbook, valid only in it; an `id` from a read record is ignored on add.",
         "family": "images",
         "anchor": "type-sparklinegroupid",
         "ledger": "type.sparkline_group_id"
@@ -25479,7 +25619,7 @@
         "name": "ChartsheetProtection",
         "kind": "interface",
         "signature": "interface ChartsheetProtection",
-        "summary": "Protection a chartsheet's part states (`<sheetProtection>` of a `<chartsheet>`, ECMA-376 §18.3.1.85), as `Sheet.getChartsheetProtection()` returns it.",
+        "summary": "Protection a chartsheet's part states (`<sheetProtection>` of a `<chartsheet>`, ECMA-376 §18.3.1.85), as `Sheet.getChartsheetProtection()` returns it and `Sheet.setChartsheetProtection()` takes it back.",
         "family": "charts",
         "anchor": "type-chartsheetprotection",
         "fields": [
@@ -25520,6 +25660,52 @@
           }
         ],
         "ledger": "record.chartsheet_protection"
+      },
+      {
+        "name": "ChartsheetProtectionInput",
+        "kind": "interface",
+        "signature": "interface ChartsheetProtectionInput",
+        "summary": "Argument of `Sheet.setChartsheetProtection`: the whole protection of a chartsheet.",
+        "family": "charts",
+        "anchor": "type-chartsheetprotectioninput",
+        "fields": [
+          {
+            "name": "algorithmName?",
+            "type": "string | null",
+            "summary": "The name of the hash algorithm that produced `hashValue`; omitted or `null` is absent."
+          },
+          {
+            "name": "hashValue?",
+            "type": "string | null",
+            "summary": "The password hash, stored as given; omitted or `null` is absent."
+          },
+          {
+            "name": "saltValue?",
+            "type": "string | null",
+            "summary": "The salt the password hash was computed with, stored as given; omitted or `null` is absent."
+          },
+          {
+            "name": "spinCount?",
+            "type": "number",
+            "summary": "The number of hash iterations; omitted is 0, which is absent."
+          },
+          {
+            "name": "legacyPasswordHash?",
+            "type": "string | null",
+            "summary": "The legacy 16-bit password hash, as the hex text Excel writes; omitted or `null` is absent."
+          },
+          {
+            "name": "allowEditContent?",
+            "type": "boolean",
+            "summary": "`true` when users may edit the chart sheet's content; default `false`."
+          },
+          {
+            "name": "allowEditObjects?",
+            "type": "boolean",
+            "summary": "`true` when users may edit the chart sheet's objects; default `false`."
+          }
+        ],
+        "ledger": "record.chartsheet_protection_input"
       },
       {
         "name": "ChartSource",
@@ -26348,7 +26534,7 @@
           {
             "name": "printArea",
             "type": "readonly CellRect[]",
-            "summary": "The rectangles of the sheet's declared `_xlnm.Print_Area`, none when the sheet declares no print area; it is not backfilled with the used range."
+            "summary": "The rectangles of the sheet-scoped `_xlnm.Print_Area`, none when the sheet declares no print area; it is not backfilled with the used range."
           },
           {
             "name": "rowBreaks",
@@ -29538,8 +29724,8 @@
       {
         "name": "CellValueInput",
         "kind": "type",
-        "signature": "type CellValueInput = number | string | boolean | null | Date | ExcelError | Value",
-        "summary": "What `setValue` stores: a native value, a `Date`, an `ExcelError` or a tagged `Value`.",
+        "signature": "type CellValueInput = number | string | boolean | null | Date | ExcelError | ExcelPicture | Value",
+        "summary": "What `setValue` stores: a native value, a `Date`, an `ExcelError`, an `ExcelPicture` or a tagged `Value`.",
         "family": "common-types",
         "anchor": "type-cellvalueinput",
         "ledger": "type.cell_value_input"
@@ -29674,8 +29860,8 @@
       {
         "name": "NativeValue",
         "kind": "type",
-        "signature": "type NativeValue = null | number | boolean | string | ExcelError | readonly (readonly NativeValue[])[]",
-        "summary": "A value as plain JS data, as the primary reads return it: `null` for blank, a `number`, a `boolean`, a `string`, an `ExcelError`, or the rows of an array result.",
+        "signature": "type NativeValue = null | number | boolean | string | ExcelError | ExcelPicture | readonly (readonly NativeValue[])[]",
+        "summary": "A value as plain JS data, as the primary reads return it: `null` for blank, a `number`, a `boolean`, a `string`, an `ExcelError`, an `ExcelPicture`, or the rows of an array result.",
         "family": "common-types",
         "anchor": "type-nativevalue",
         "ledger": "type.native_value"
@@ -29894,7 +30080,7 @@
       {
         "name": "Value",
         "kind": "type",
-        "signature": "type Value = BlankValue | NumberValue | BoolValue | TextValue | ErrorValue | ArrayValue | RefValue | LambdaValue",
+        "signature": "type Value = BlankValue | NumberValue | BoolValue | TextValue | ErrorValue | ArrayValue | RefValue | LambdaValue | PictureValue",
         "summary": "A cell or formula value tagged with its kind, as the `*Typed*` reads return it.",
         "family": "common-types",
         "anchor": "type-value",
@@ -29903,7 +30089,7 @@
       {
         "name": "ValueKind",
         "kind": "enum",
-        "signature": "type ValueKind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7",
+        "signature": "type ValueKind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8",
         "summary": "Discriminator of a `Value`.",
         "family": "common-types",
         "anchor": "type-valuekind",
@@ -29939,6 +30125,10 @@
           {
             "name": "Lambda",
             "value": "7"
+          },
+          {
+            "name": "Picture",
+            "value": "8"
           }
         ],
         "ledger": "enum.value_kind"
@@ -30891,17 +31081,17 @@
           {
             "name": "name",
             "type": "str",
-            "summary": "The name as stored; a built-in name reads as `_xlnm.Print_Area` (see `Workbook.set_defined_name` for the letter case)."
+            "summary": "The name as stored; a built-in name reads as `_xlnm.Print_Area` (see `Workbook.set_defined_name` for the letter case), and an ordinary name spelled as some locale's built-in reads as stored."
           },
           {
             "name": "formula",
             "type": "str",
-            "summary": "The formula text, spelled as the sheet formula getter spells formulas."
+            "summary": "The formula text, spelled as the sheet formula getter spells formulas. In the body of a sheet-local name, a reference to a workbook-scope name that a same-name local name of that sheet hides reads as `[0]!Name`; entering that text binds the workbook-scope name again. A workbook-scope name's body reads the bare name."
           },
           {
             "name": "scope",
             "type": "Optional[int]",
-            "summary": "`None` for workbook scope; otherwise the 0-based index of the sheet the name is local to."
+            "summary": "`None` for workbook scope; otherwise the 0-based index of the sheet the name is local to. A built-in can be workbook-scoped: a chartsheet's, or one read from a file."
           },
           {
             "name": "comment",
@@ -30937,7 +31127,7 @@
           {
             "name": "scope",
             "type": "Optional[SheetRef] = None",
-            "summary": "The sheet the name is local to; omitted or `None` makes it workbook scope, unless `Workbook.set_defined_name`'s built-in rule moves it."
+            "summary": "The sheet the name is local to; omitted or `None` makes it workbook scope, except that a new built-in `Print_Area` or `Print_Titles` goes to the active worksheet (see `Workbook.set_defined_name`)."
           },
           {
             "name": "comment",
@@ -30963,7 +31153,7 @@
           {
             "name": "name",
             "type": "str",
-            "summary": "The stored spelling; a built-in name reads as `_xlnm.Print_Area` (see `Workbook.set_defined_name` for the letter case)."
+            "summary": "The stored spelling; a built-in name reads as `_xlnm.Print_Area` (see `Workbook.set_defined_name` for the letter case), and an ordinary name spelled as some locale's built-in reads as stored."
           },
           {
             "name": "scope",
@@ -31469,29 +31659,29 @@
         "name": "ExternalLink",
         "kind": "dataclass",
         "signature": "@dataclass(frozen=True) class ExternalLink",
-        "summary": "An external-link record (`<externalReferences>` entry).",
+        "summary": "An external-link record of the workbook.",
         "family": "dependencies",
         "anchor": "type-externallink",
         "fields": [
           {
             "name": "book_number",
             "type": "int",
-            "summary": "The 1-based document order in the externalReferences list: the `[n]` of formula text, as in `=[1]Sheet1!A1`."
+            "summary": "The 1-based position in the link list: the `[n]` of formula text, as in `=[1]Sheet1!A1`. A loaded workbook numbers its links by first use (defined names, then cell formulas from the active sheet, then from the other sheets in tab order, row by row), not by the file's part names; unused links come last. The active sheet is the first workbook view's active tab, or the first sheet when there is none. A link named by a holder that cannot follow a renumbering keeps its number, as does every lower one: conditional-format and validation formulas, table formulas, extension lists and raw parts, OLE and DDE links, retained tails of an xlsb file, and links with no target."
           },
           {
             "name": "rel_id",
             "type": "str",
-            "summary": "The id of the link in the workbook relationships, such as `rId3`."
+            "summary": "The id of the link in the workbook relationships, such as `rId3`. After a load this names the loaded part until the next save."
           },
           {
             "name": "part_path",
             "type": "str",
-            "summary": "The resolved package-relative path of the body part, such as `xl/externalLinks/externalLink1.xml`."
+            "summary": "The resolved package-relative path of the body part, such as `xl/externalLinks/externalLink1.xml`. After a load this names the loaded part until the next save."
           },
           {
             "name": "target",
             "type": "Optional[str]",
-            "summary": "The URL or path of the remote workbook; `None` when the link's relationship names no target."
+            "summary": "The URL or path of the remote workbook; `None` when the link's relationship names no target. A link to a source file Excel could not locate holds the bare name it was referenced by, such as `Nope`. The target is the relationship's string as written in the file, percent-encoded, so a space reads as `%20`."
           },
           {
             "name": "target_external",
@@ -31675,7 +31865,7 @@
           {
             "name": "security_descriptor",
             "type": "Optional[str] = None",
-            "summary": "The security descriptor (SDDL text) naming who may edit the range without a password; `None` when absent."
+            "summary": "The security descriptor (SDDL text) naming who may edit the range without a password, in the spelling Excel saves, which need not be the spelling it was given; `None` when absent, including when Excel drops it."
           }
         ],
         "ledger": "record.protected_range"
@@ -31726,7 +31916,7 @@
           {
             "name": "security_descriptor",
             "type": "Optional[str] = None",
-            "summary": "The security descriptor (SDDL text) naming who may edit the range without a password; omitted or `None` is absent."
+            "summary": "The security descriptor (SDDL text) naming who may edit the range without a password; omitted or `None` is absent. A form Excel encodes is stored in Excel's spelling (aliases upper-cased, sections in owner, group, DACL order, rights as tokens, a lone object ACE dropped) and saves to `.xlsb`. A descriptor Excel drops (one naming a domain-relative SID alias such as `DA` or an unknown SID alias, or text with no upper-case letter) is not stored and the range is kept. Any other SDDL text is kept as given and fails the `.xlsb` save with `StatusCode.IO_FEATURE_NOT_WRITABLE`."
           }
         ],
         "ledger": "record.protected_range_input"
@@ -35389,7 +35579,7 @@
           {
             "name": "id",
             "type": "str",
-            "summary": "The rule's id: stable while the workbook is open, across structural edits; assigned again on load and not saved."
+            "summary": "The rule's id: stable while the workbook is open, across structural edits; assigned again on load and not saved. A session handle valid only in its workbook, it is ignored on add."
           },
           {
             "name": "ranges",
@@ -35572,7 +35762,7 @@
         "name": "ValidationId",
         "kind": "alias",
         "signature": "ValidationId = str",
-        "summary": "The opaque id of a data-validation rule, stable while the workbook is open and assigned again on load.",
+        "summary": "The opaque id of a data-validation rule, stable while the workbook is open and assigned again on load: a session handle issued by the workbook, valid only in it; an `id` from a read record is ignored on add.",
         "family": "validation",
         "anchor": "type-validationid",
         "ledger": "type.validation_id"
@@ -35681,7 +35871,7 @@
           {
             "name": "id",
             "type": "Optional[str] = None",
-            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
+            "summary": "A GUID in braces, hex digits in either case, unique on the sheet; stored upper case. `None`, the engine generates one. An id already used on the sheet is `AlreadyExistsError`; an empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -35763,7 +35953,7 @@
           {
             "name": "id",
             "type": "Optional[str] = None",
-            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
+            "summary": "A GUID in braces, hex digits in either case, unique on the sheet; stored upper case. `None`, the engine generates one. An id already used on the sheet is `AlreadyExistsError`; an empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -35825,7 +36015,7 @@
           {
             "name": "thresholds",
             "type": "List[CfValueObject]",
-            "summary": "The two or three thresholds of the scale, from lowest to highest."
+            "summary": "The two or three thresholds of the scale, from lowest to highest. `AUTO_MIN` / `AUTO_MAX` are data-bar types; a threshold carrying one is `InvalidArgumentError`."
           },
           {
             "name": "colors",
@@ -35861,7 +36051,7 @@
           {
             "name": "id",
             "type": "Optional[str] = None",
-            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
+            "summary": "A GUID in braces, hex digits in either case, unique on the sheet; stored upper case. `None`, the engine generates one. An id already used on the sheet is `AlreadyExistsError`; an empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "color_scale",
@@ -36100,7 +36290,7 @@
           {
             "name": "id",
             "type": "Optional[str] = None",
-            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
+            "summary": "A GUID in braces, hex digits in either case, unique on the sheet; stored upper case. `None`, the engine generates one. An id already used on the sheet is `AlreadyExistsError`; an empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "data_bar",
@@ -36141,7 +36331,7 @@
           {
             "name": "id",
             "type": "Optional[str] = None",
-            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
+            "summary": "A GUID in braces, hex digits in either case, unique on the sheet; stored upper case. `None`, the engine generates one. An id already used on the sheet is `AlreadyExistsError`; an empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -36300,7 +36490,7 @@
           {
             "name": "id",
             "type": "Optional[str] = None",
-            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
+            "summary": "A GUID in braces, hex digits in either case, unique on the sheet; stored upper case. `None`, the engine generates one. An id already used on the sheet is `AlreadyExistsError`; an empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "icon_set",
@@ -36476,7 +36666,7 @@
           {
             "name": "id",
             "type": "Optional[str] = None",
-            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
+            "summary": "A GUID in braces, hex digits in either case, unique on the sheet; stored upper case. `None`, the engine generates one. An id already used on the sheet is `AlreadyExistsError`; an empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -36623,7 +36813,7 @@
           {
             "name": "id",
             "type": "Optional[str] = None",
-            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
+            "summary": "A GUID in braces, hex digits in either case, unique on the sheet; stored upper case. `None`, the engine generates one. An id already used on the sheet is `AlreadyExistsError`; an empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -36674,7 +36864,7 @@
           {
             "name": "id",
             "type": "Optional[str] = None",
-            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
+            "summary": "A GUID in braces, hex digits in either case, unique on the sheet; stored upper case. `None`, the engine generates one. An id already used on the sheet is `AlreadyExistsError`; an empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -36725,7 +36915,7 @@
           {
             "name": "id",
             "type": "Optional[str] = None",
-            "summary": "A GUID in braces, hex digits in either case; `None` or already used on the sheet, the engine generates an upper-case one. An empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
+            "summary": "A GUID in braces, hex digits in either case, unique on the sheet; stored upper case. `None`, the engine generates one. An id already used on the sheet is `AlreadyExistsError`; an empty string, or anything that is not a GUID, is `InvalidArgumentError` (api-conventions §5 rule 30)."
           },
           {
             "name": "dxf_index",
@@ -36835,7 +37025,7 @@
           {
             "name": "id",
             "type": "str",
-            "summary": "The rule's identifier, unique within the workbook."
+            "summary": "The rule's identifier, unique on its sheet, except that a loaded file can give two rules one id, a state Excel saves: a call taking an id then acts on the first of the two in list order. A loaded id reads upper case, unless it matches a rule's x14 link, ignoring case, and then keeps the case the file gave it."
           },
           {
             "name": "type",
@@ -37177,7 +37367,7 @@
           {
             "name": "alt_text",
             "type": "Optional[str] = None",
-            "summary": "The picture's alt text; omitted, `None` and `\"\"` all mean none (api-conventions §5 rule 30)."
+            "summary": "The picture's alt text; omitted, `None` and `\"\"` all mean none (api-conventions §5 rule 30). Trailing spaces are removed, and an alt that is then empty is none."
           }
         ],
         "ledger": "record.cell_picture_input"
@@ -37486,6 +37676,22 @@
           }
         ],
         "ledger": "record.drawing_object"
+      },
+      {
+        "name": "ExcelPicture",
+        "kind": "dataclass",
+        "signature": "@dataclass(frozen=True) class ExcelPicture",
+        "summary": "A picture value, as a cell or formula result holds it.",
+        "family": "images",
+        "anchor": "type-excelpicture",
+        "fields": [
+          {
+            "name": "picture_id",
+            "type": "int",
+            "summary": "The picture's id in the workbook that returned it."
+          }
+        ],
+        "ledger": "record.excel_picture"
       },
       {
         "name": "ImageFormat",
@@ -37987,7 +38193,7 @@
           {
             "name": "id",
             "type": "str = \"\"",
-            "summary": "The group's id: an opaque string, unique on its sheet, stable while the workbook is open and not saved; a read always carries one."
+            "summary": "The group's id: an opaque string, unique on its sheet, stable while the workbook is open and not saved; a read always carries one. A session handle valid only in its workbook, it is ignored on add."
           },
           {
             "name": "type",
@@ -38131,7 +38337,7 @@
         "name": "SparklineGroupId",
         "kind": "alias",
         "signature": "SparklineGroupId = str",
-        "summary": "The opaque id of a sparkline group, stable while the workbook is open and assigned again on load.",
+        "summary": "The opaque id of a sparkline group, stable while the workbook is open and assigned again on load: a session handle issued by the workbook, valid only in it; an `id` from a read record is ignored on add.",
         "family": "images",
         "anchor": "type-sparklinegroupid",
         "ledger": "type.sparkline_group_id"
@@ -40554,6 +40760,52 @@
         "ledger": "record.chartsheet_protection"
       },
       {
+        "name": "ChartsheetProtectionInput",
+        "kind": "dataclass",
+        "signature": "@dataclass class ChartsheetProtectionInput",
+        "summary": "The protection `Sheet.set_chartsheet_protection` applies; the fields and defaults of `ChartsheetProtection`, whose default `False` flags are those of Excel's Protect Chart dialog.",
+        "family": "charts",
+        "anchor": "type-chartsheetprotectioninput",
+        "fields": [
+          {
+            "name": "algorithm_name",
+            "type": "Optional[str] = None",
+            "summary": "The name of the hash algorithm that produced `hash_value`; omitted or `None` is absent."
+          },
+          {
+            "name": "hash_value",
+            "type": "Optional[str] = None",
+            "summary": "The password hash, stored as given; omitted or `None` is absent."
+          },
+          {
+            "name": "salt_value",
+            "type": "Optional[str] = None",
+            "summary": "The salt the password hash was computed with, stored as given; omitted or `None` is absent."
+          },
+          {
+            "name": "spin_count",
+            "type": "int = 0",
+            "summary": "The number of hash iterations; omitted is 0, which is absent."
+          },
+          {
+            "name": "legacy_password_hash",
+            "type": "Optional[str] = None",
+            "summary": "The legacy 16-bit password hash, as the hex text Excel writes; omitted or `None` is absent."
+          },
+          {
+            "name": "allow_edit_content",
+            "type": "bool = False",
+            "summary": "`True` when users may edit the chart sheet's content; default `False`."
+          },
+          {
+            "name": "allow_edit_objects",
+            "type": "bool = False",
+            "summary": "`True` when users may edit the chart sheet's objects; default `False`."
+          }
+        ],
+        "ledger": "record.chartsheet_protection_input"
+      },
+      {
         "name": "ChartSource",
         "kind": "dataclass",
         "signature": "@dataclass(frozen=True) class ChartSource",
@@ -41069,7 +41321,7 @@
           {
             "name": "print_area",
             "type": "List[CellRect]",
-            "summary": "The sheet's declared `_xlnm.Print_Area`; empty when the sheet declares none, and not backfilled with the used range. Pagination still falls back to the used range in that case, so `page_count` can be non-zero while this is empty."
+            "summary": "The sheet-scoped `_xlnm.Print_Area`; empty when the sheet declares none, and not backfilled with the used range. Pagination still falls back to the used range in that case, so `page_count` can be non-zero while this is empty."
           },
           {
             "name": "row_breaks",
@@ -43914,7 +44166,7 @@
       {
         "name": "CellValueInput",
         "kind": "alias",
-        "signature": "CellValueInput = Union[ None, bool, int, float, decimal.Decimal, str, ExcelError, Value, datetime.date, datetime.datetime, datetime.time ]",
+        "signature": "CellValueInput = Union[ None, bool, int, float, decimal.Decimal, str, ExcelError, ExcelPicture, Value, datetime.date, datetime.datetime, datetime.time, ]",
         "summary": "A value `Sheet.set_value` stores.",
         "family": "common-types",
         "anchor": "type-cellvalueinput",
@@ -43966,8 +44218,8 @@
       {
         "name": "NativeValue",
         "kind": "alias",
-        "signature": "NativeValue = Union[None, float, bool, str, ExcelError, List[List[NativeValue]]]",
-        "summary": "A value as plain Python data: `None` for blank, `float`, `bool`, `str`, `ExcelError`, or a row-major list of rows of them for an array result.",
+        "signature": "NativeValue = Union[None, float, bool, str, ExcelError, ExcelPicture, List[List[NativeValue]]]",
+        "summary": "A value as plain Python data: `None` for blank, `float`, `bool`, `str`, `ExcelError`, `ExcelPicture`, or a row-major list of rows of them for an array result.",
         "family": "common-types",
         "anchor": "type-nativevalue",
         "ledger": "type.native_value"
@@ -43993,7 +44245,7 @@
           {
             "name": "formula",
             "type": "Optional[str]",
-            "summary": "The formula text as the sheet formula getter spells it; `None` for a constant."
+            "summary": "The formula text as the sheet formula getter spells it; `None` for a constant. A reference to a workbook-scope name that a same-name sheet-local name hides from the formula's sheet reads as `[0]!Name`; entering that text binds the workbook-scope name again."
           },
           {
             "name": "value",
@@ -44145,6 +44397,11 @@
             "name": "array",
             "type": "Optional[Tuple[Tuple[Value, ...], ...]] = None",
             "summary": "The rows of an array result, each a tuple of scalar values of equal length; set only for the array kind."
+          },
+          {
+            "name": "picture_id",
+            "type": "Optional[int] = None",
+            "summary": "The id of a picture value, read with `Workbook.get_cell_picture`; set only for the picture kind."
           }
         ],
         "ledger": "record.value"
@@ -44188,6 +44445,10 @@
           {
             "name": "LAMBDA",
             "value": "7"
+          },
+          {
+            "name": "PICTURE",
+            "value": "8"
           }
         ],
         "ledger": "enum.value_kind"
@@ -45185,7 +45446,7 @@
           {
             "name": "name",
             "type": "const char*",
-            "summary": "The name, non-empty UTF-8; on read, the stored spelling as a model-backed view (a built-in name reads as `_xlnm.Print_Area`; see `fm_workbook_set_defined_name` for the letter case)."
+            "summary": "The name, non-empty UTF-8; on read, the stored spelling as a model-backed view (a built-in name reads as `_xlnm.Print_Area`, see `fm_workbook_set_defined_name` for the letter case; an ordinary name spelled as some locale's built-in reads as stored)."
           },
           {
             "name": "formula",
@@ -45195,7 +45456,7 @@
           {
             "name": "local_sheet_id",
             "type": "int32_t",
-            "summary": "The 0-based index of the sheet the name is local to, or `FM_DEFINED_NAME_SCOPE_WORKBOOK` for workbook scope; `fm_workbook_set_defined_name` moves a built-in `Print_Area` or `Print_Titles` to the sheet its formula names."
+            "summary": "The 0-based index of the sheet the name is local to, or `FM_DEFINED_NAME_SCOPE_WORKBOOK` for workbook scope; `fm_workbook_set_defined_name` moves a new built-in `Print_Area` or `Print_Titles` asked for in workbook scope to the active worksheet."
           },
           {
             "name": "comment",
@@ -45976,7 +46237,7 @@
           {
             "name": "book_number",
             "type": "uint32_t",
-            "summary": "The 1-based document order in the externalReferences list: the `[n]` of formula text, as in `=[1]Sheet1!A1`."
+            "summary": "The 1-based position in the link list: the `[n]` of formula text, as in `=[1]Sheet1!A1`."
           },
           {
             "name": "rel_id",
@@ -46223,7 +46484,7 @@
           {
             "name": "security_descriptor",
             "type": "const char*",
-            "summary": "The new security descriptor (SDDL text)."
+            "summary": "The new security descriptor (SDDL text), stored as `fm_protected_range_t.security_descriptor` describes."
           }
         ],
         "ledger": "record.protected_range_patch"
@@ -51284,7 +51545,7 @@
           {
             "name": "id",
             "type": "const char*",
-            "summary": "The rule's identifier, a GUID unique within the workbook; `NULL` on add lets the engine assign one, `\"\"` is refused."
+            "summary": "The rule's id, a brace-wrapped GUID (`{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}`, hex digits in either case), unique on its sheet; it is the key `fm_sheet_get_cf_rule`, `fm_sheet_update_cf_rule` and `fm_sheet_remove_cf_rule` take."
           },
           {
             "name": "type",
@@ -56592,12 +56853,12 @@
         "ledger": "record.chart_unresolved"
       },
       {
-        "name": "fm_chartsheet_protection_info_t",
+        "name": "fm_chartsheet_protection_t",
         "kind": "struct",
-        "signature": "typedef struct { … } fm_chartsheet_protection_info_t",
+        "signature": "typedef struct { … } fm_chartsheet_protection_t",
         "summary": "A chartsheet's protection as its part states it (ECMA-376 `<sheetProtection>` of a `<chartsheet>`).",
         "family": "charts",
-        "anchor": "type-fm_chartsheet_protection_info_t",
+        "anchor": "type-fm_chartsheet_protection_t",
         "fields": [
           {
             "name": "struct_size",
@@ -60512,6 +60773,10 @@
           {
             "name": "FM_VALUE_KIND_LAMBDA",
             "value": "7"
+          },
+          {
+            "name": "FM_VALUE_KIND_PICTURE",
+            "value": "8"
           }
         ],
         "ledger": "enum.value_kind"
@@ -60531,7 +60796,7 @@
           },
           {
             "name": "u",
-            "type": "union { double number; int32_t boolean; int32_t error_code; const char* text; }",
+            "type": "union { double number; int32_t boolean; int32_t error_code; const char* text; uint32_t picture_id; }",
             "summary": "The payload, a union whose active member is selected by `kind`; blank, array, reference and lambda values carry none."
           }
         ],
