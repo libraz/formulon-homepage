@@ -13,7 +13,7 @@ The evaluator walks the parsed formula's syntax tree (AST) directly instead of c
 :::
 
 ::: info Glossary: value kind
-The discriminator on a tagged cell or formula result. The kinds are `Blank`, `Number`, `Bool`, `Text`, `Error`, `Array`, `Ref`, and `Lambda`. Each binding exposes them as an enum (e.g. WASM `ValueKind.Number`, Python `ValueKind.NUMBER`). Ordinary reads return native values (`null`, number, boolean, string, `ExcelError` or a 2-D array); `getTypedValue` / `get_typed_value` returns the tagged form for code that must tell a blank from an empty string or read a reference or lambda.
+The discriminator on a tagged cell or formula result. The kinds are `Blank`, `Number`, `Bool`, `Text`, `Error`, `Array`, `Ref`, `Lambda`, and `Picture`. Each binding exposes them as an enum (e.g. WASM `ValueKind.Number`, Python `ValueKind.NUMBER`). Ordinary reads return native values (`null`, number, boolean, string, `ExcelError` or a 2-D array); `getTypedValue` / `get_typed_value` returns the tagged form for code that must tell a blank from an empty string or read a reference, a lambda or a picture.
 :::
 
 <DiagramFlow :steps="[

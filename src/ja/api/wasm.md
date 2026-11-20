@@ -259,10 +259,10 @@ import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 console.log(JSON.stringify(formulon.ValueKind))
-// {"Blank":0,"Number":1,"Bool":2,"Text":3,"Error":4,"Array":5,"Ref":6,"Lambda":7}
+// {"Blank":0,"Number":1,"Bool":2,"Text":3,"Error":4,"Array":5,"Ref":6,"Lambda":7,"Picture":8}
 ```
 
-`kind` がペイロードを決めます。数値は `value.number`、真偽値は `value.boolean`（`0` / `1` ではなく `boolean`）、テキストは `value.text`、エラーは `ErrorCode` の序数である `value.errorCode` を使い、配列は行を持ちます。`Ref` と `Lambda` の値はペイロードを持たず、ラムダの数式テキストは `ws.getLambdaText(row, col)` で読み取ります。`Value` を受け取るメソッドは `kind` とその種類が必要とするフィールドを読み、フィールドが欠けているか型が違う場合は `TypeError` を送出します。各エラーコードの意味は [エラーモデル](/ja/compatibility/errors) を参照してください。
+`kind` がペイロードを決めます。数値は `value.number`、真偽値は `value.boolean`（`0` / `1` ではなく `boolean`）、テキストは `value.text`、エラーは `ErrorCode` の序数である `value.errorCode` を使い、画像は `value.pictureId`、配列は行を持ちます。`Ref` と `Lambda` の値はペイロードを持たず、ラムダの数式テキストは `ws.getLambdaText(row, col)` で読み取ります。`Value` を受け取るメソッドは `kind` とその種類が必要とするフィールドを読み、フィールドが欠けているか型が違う場合は `TypeError` を送出します。各エラーコードの意味は [エラーモデル](/ja/compatibility/errors) を参照してください。
 
 `formulon.toNative(value)` は、手元にある `Value`（手で組み立てた値や型付き読み取りで保持した値）をネイティブ形式に変換します。空白は `null`、数値は `number`、真偽値は `boolean`、テキストは `string`、エラーは `ExcelError`、配列は行の配列です。参照とラムダの値はそのまま返り、`Value` 以外を渡すと `TypeError` を送出します。ネイティブ値の読み取りに変換は要りません。
 

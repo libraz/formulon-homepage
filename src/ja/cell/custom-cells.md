@@ -55,7 +55,7 @@ A2 セルには数値 `42` が入っており、`INV-0042` と描画されます
 | --- | --- |
 | `sheet` | 0 始まりのシート番号。 |
 | `at` | 0 始まりの `{ row, col }`。 |
-| `value` | エンジンのタグ付きの値。`kind` は `@libraz/formulon` の `ValueKind` で、隣に `number`、`text`、`boolean`、`errorCode` のいずれかが入ります。 |
+| `value` | エンジンのタグ付きの値。`kind` は `@libraz/formulon` の `ValueKind` で、隣に `number`、`text`、`boolean`、`errorCode`、`pictureId` のいずれかが入ります。 |
 | `formula` | 保存されている数式の文字列、または `null`。 |
 
 フォーマッターは優先度の順に実行され、最初に `null` 以外を返した結果が描画されます。どれも文字列を返さない場合、セルは通常どおり表示形式に従った文字列を表示します。フォーマッターの結果は表示形式の文字列を置き換えるため、日付や通貨に一致するフォーマッターはその表示を引き継ぎます。

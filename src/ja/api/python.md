@@ -643,7 +643,7 @@ if isinstance(v, ExcelError):
     print(v.code.name, str(v))  # DIV0 #DIV/0!
 ```
 
-タグ付きの読み取りは、ネイティブ値では失われる区別（テキストのセルと数値のセル、範囲内の空白とゼロ）を保ちます。`get_typed_value`、`get_typed_values`、`evaluate_typed_formula`、`evaluate_typed_formula_array` です。`Value` は `kind`（`ValueKind`）と、その種類が持つ 1 つのペイロードを持ちます。
+タグ付きの読み取りは、ネイティブ値では失われる区別（テキストのセルと数値のセル、範囲内の空白とゼロ）を保ちます。`get_typed_value`、`get_typed_values`、`evaluate_typed_formula`、`evaluate_typed_formula_array` です。`Value` は `kind`（`ValueKind`）と、その種類が持つ 1 つのペイロードを持ちます（`ValueKind.PICTURE` は `picture_id`）。
 
 ```python run [Python]
 import formulon

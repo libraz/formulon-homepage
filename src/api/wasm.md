@@ -259,10 +259,10 @@ import createFormulon from '@libraz/formulon'
 
 const formulon = await createFormulon()
 console.log(JSON.stringify(formulon.ValueKind))
-// {"Blank":0,"Number":1,"Bool":2,"Text":3,"Error":4,"Array":5,"Ref":6,"Lambda":7}
+// {"Blank":0,"Number":1,"Bool":2,"Text":3,"Error":4,"Array":5,"Ref":6,"Lambda":7,"Picture":8}
 ```
 
-`kind` selects the payload: number values use `value.number`, Booleans use `value.boolean` (a `boolean`, not `0` / `1`), text uses `value.text`, errors use `value.errorCode` (an `ErrorCode` ordinal), and an array carries its rows. `Ref` and `Lambda` values carry no payload; `ws.getLambdaText(row, col)` reads a lambda's formula text. A method that takes a `Value` reads `kind` and the field that kind needs, and throws `TypeError` when the field is missing or mistyped. See [Error model](/compatibility/errors) for what each error code means.
+`kind` selects the payload: number values use `value.number`, Booleans use `value.boolean` (a `boolean`, not `0` / `1`), text uses `value.text`, errors use `value.errorCode` (an `ErrorCode` ordinal), a picture uses `value.pictureId`, and an array carries its rows. `Ref` and `Lambda` values carry no payload; `ws.getLambdaText(row, col)` reads a lambda's formula text. A method that takes a `Value` reads `kind` and the field that kind needs, and throws `TypeError` when the field is missing or mistyped. See [Error model](/compatibility/errors) for what each error code means.
 
 `formulon.toNative(value)` converts a `Value` you already hold, such as one built by hand or kept from a typed read, to the native form: a blank is `null`, a number a `number`, a Boolean a `boolean`, text a `string`, an error an `ExcelError`, and an array its rows. A reference or lambda value is returned unchanged, and anything that is not a `Value` throws `TypeError`. Native reads need no conversion.
 

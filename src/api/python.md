@@ -643,7 +643,7 @@ if isinstance(v, ExcelError):
     print(v.code.name, str(v))  # DIV0 #DIV/0!
 ```
 
-The tagged variants keep every distinction a native value loses, such as a text cell versus a number or a range blank versus a zero: `get_typed_value`, `get_typed_values`, `evaluate_typed_formula` and `evaluate_typed_formula_array`. A `Value` carries `kind` (a `ValueKind`) and the one payload that kind takes:
+The tagged variants keep every distinction a native value loses, such as a text cell versus a number or a range blank versus a zero: `get_typed_value`, `get_typed_values`, `evaluate_typed_formula` and `evaluate_typed_formula_array`. A `Value` carries `kind` (a `ValueKind`) and the one payload that kind takes (`picture_id` for `ValueKind.PICTURE`):
 
 ```python run [Python]
 import formulon

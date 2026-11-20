@@ -13,7 +13,7 @@ description: Formulon が Excel の数式を評価する仕組みです。関数
 :::
 
 ::: info 用語: value kind（値の種類）
-型付きのセル値・数式結果に付く弁別子です。`Blank` / `Number` / `Bool` / `Text` / `Error` / `Array` / `Ref` / `Lambda` の 8 種類があります。各バインディングは enum として公開します（例: WASM `ValueKind.Number`、Python `ValueKind.NUMBER`）。通常の読み出しはネイティブ値（`null`、数値、真偽値、文字列、`ExcelError`、2 次元配列）を返します。空白と空文字列の区別や、参照・ラムダの読み出しが必要なコードには、型付きの `getTypedValue` / `get_typed_value` を使います。
+型付きのセル値・数式結果に付く弁別子です。`Blank` / `Number` / `Bool` / `Text` / `Error` / `Array` / `Ref` / `Lambda` / `Picture` の 9 種類があります。各バインディングは enum として公開します（例: WASM `ValueKind.Number`、Python `ValueKind.NUMBER`）。通常の読み出しはネイティブ値（`null`、数値、真偽値、文字列、`ExcelError`、2 次元配列）を返します。空白と空文字列の区別や、参照・ラムダ・画像の読み出しが必要なコードには、型付きの `getTypedValue` / `get_typed_value` を使います。
 :::
 
 <DiagramFlow :steps="[

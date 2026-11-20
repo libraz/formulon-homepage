@@ -55,7 +55,7 @@ Both functions receive the same cell description:
 | --- | --- |
 | `sheet` | The zero-based sheet index. |
 | `at` | `{ row, col }`, zero-based. |
-| `value` | The engine's tagged value: `kind` is a `ValueKind` from `@libraz/formulon`, with `number`, `text`, `boolean`, or `errorCode` beside it. |
+| `value` | The engine's tagged value: `kind` is a `ValueKind` from `@libraz/formulon`, with `number`, `text`, `boolean`, `errorCode`, or `pictureId` beside it. |
 | `formula` | The stored formula text, or `null`. |
 
 Formatters run in priority order and the first non-`null` result is painted. When none returns text, the cell shows its number-format text as usual. A formatter's result replaces the number-format text, so a formatter that matches dates or currency takes over their display.
