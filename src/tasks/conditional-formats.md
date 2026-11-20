@@ -320,7 +320,7 @@ The engine does not merge a matched differential format into the cell's style. A
 
 ## Read, change and remove rules
 
-`listCfRules()` returns every rule on the sheet with its id, type, ranges and settings, and a rule read back can be passed to `addCfRule` unchanged. `getCfRule`, `updateCfRule` and `removeCfRule` take the rule's id or its position in the list. A position moves when a rule is added or removed; an id does not.
+`listCfRules()` returns every rule on the sheet with its id, type, ranges and settings, and a rule read back can be passed to `addCfRule` unchanged on another sheet, or with its `id` cleared on the same sheet, which refuses an id it already holds with `StatusCode.AlreadyExists`. `getCfRule`, `updateCfRule` and `removeCfRule` take the rule's id or its position in the list. A position moves when a rule is added or removed; an id does not. `setCfRulePriority(cfRule, priority)` gives a rule a priority and raises the number of every other rule at or above it by one.
 
 ::: code-group
 

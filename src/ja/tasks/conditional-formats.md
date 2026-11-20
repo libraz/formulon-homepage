@@ -320,7 +320,7 @@ with Workbook.create_default() as wb:
 
 ## ルールを読み出し、変更し、削除する
 
-`listCfRules()` はシート上のすべてのルールを、id、種類、範囲、設定とともに返します。読み出したルールはそのまま `addCfRule` に渡せます。`getCfRule`、`updateCfRule`、`removeCfRule` は、ルールの id か一覧内の位置を取ります。位置はルールの追加や削除で変わりますが、id は変わりません。
+`listCfRules()` はシート上のすべてのルールを、id、種類、範囲、設定とともに返します。読み出したルールは、別のシートにはそのまま `addCfRule` に渡せます。同じシートには `id` を外して渡します。シートがすでに持つ id は `StatusCode.AlreadyExists` で拒否されるためです。`getCfRule`、`updateCfRule`、`removeCfRule` は、ルールの id か一覧内の位置を取ります。位置はルールの追加や削除で変わりますが、id は変わりません。`setCfRulePriority(cfRule, priority)` はルールに優先順位を与え、同じ番号かそれより大きい他のルールの番号を 1 つ増やします。
 
 ::: code-group
 

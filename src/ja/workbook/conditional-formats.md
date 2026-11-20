@@ -109,6 +109,8 @@ Native Node（`@libraz/formulon-native`）も WASM パッケージと同じメ�
 
 `priority` はシート全体でのルールの順序で、小さい番号から評価されます。省略するか 0 以下を指定すると、新しいルールは既存のすべてのルールの後ろに入ります。`stopIfTrue` を指定したルールが一致すると、そのセルでは優先順位の低いルールを評価しません。
 
+`ws.setCfRulePriority(cfRule, priority)` / `set_cf_rule_priority(cf_rule, priority)` は、既存のルールにその優先順位を与えます。優先順位の番号が同じか、それより大きい他のルールは、読み込んだファイルがモデルの外に保持しているルールも含めて、番号が 1 つ増えます。同じ番号のルールはまとめて動きます。現在の最大値より大きい `priority` では他のルールは動かず、1 未満は `StatusCode.InvalidArgument` で失敗します。`addCfRule` の後に `setCfRulePriority(id, 1)` を呼ぶと、新しいルールが先頭になります。`listCfRules()` の並びは変わりません。
+
 ## 範囲を評価する
 
 `ws.evaluateCfRange(range, { today, timePeriodRules })` / `ws.evaluate_cf_range(range, *, today=None, time_period_rules=True)` は、シート上のすべてのルールを両端を含む `CellRect` に対して評価します。ワークブックは変更しません。`timePeriodRules: false`（`time_period_rules=False`）では日付を使わず、`TimePeriod` ルールは一致しません。`today` と併用すると `InvalidArgument` です。オプションは `CfRangeEvaluationOptions` オブジェクトで渡します（Python では 2 つともキーワード専用です）。結果は `{ row, col, matches }` の一覧で、含まれるのは 1 つ以上のルールに一致したセルだけです。各セルの一致は優先順位順に並びます。
@@ -268,7 +270,7 @@ with Workbook.create_default() as wb:
 
 ## ルールの読み出しと削除
 
-`ws.listCfRules()` / `list_cf_rules()` は、シート上のすべてのルールを 1 つの平坦な一覧として優先順位順に返します。`ws.addCfRule()` は新しいルールの `id` を文字列で返します。`ws.removeCfRule(cfRule)` は 1 つのルールを、`ws.clearCfRules()` はすべてのルールを削除します。`cfRule` は一覧での位置かルールの `id`（`ws.removeCfRule(rules[0].id)`）で、存在しない id は `StatusCode.NotFound` を投げます。ルールを追加・削除すると一覧の番号が振り直されるので、番号を使う前に一覧を読み直してください。id は動きません。`id` は波括弧付きの GUID（`'{12345678-1234-1234-1234-123456789ABC}'`）で渡します。シートがすでに使っている `id` を渡した場合、新しいルールには別の id が振られます。
+`ws.listCfRules()` / `list_cf_rules()` は、シート上のすべてのルールを 1 つの平坦な一覧として返します。`ws.addCfRule()` は新しいルールの `id` を文字列で返します。`ws.removeCfRule(cfRule)` は 1 つのルールを、`ws.clearCfRules()` はすべてのルールを削除します。`ws.getCfRule(cfRule)` は 1 つのルールを読み出し、`ws.updateCfRule(cfRule, patch)` は `patch` に書いたキーだけを変更します。`cfRule` は一覧での位置かルールの `id`（`ws.removeCfRule(rules[0].id)`）です。存在しない id は、`removeCfRule`、`updateCfRule`、`setCfRulePriority` では `StatusCode.NotFound` を投げ、`getCfRule` では `null`（Python では `None`）を返します。一覧の末尾を超える位置は `StatusCode.IndexOutOfRange` を投げます。読み込んだファイルには、同じ id を持つルールが複数含まれることがあります。その場合、id は先頭のルールを指し、2 番目以降は位置で指定します。ルールを追加・削除すると一覧の番号が振り直されるので、番号を使う前に一覧を読み直してください。id は動きません。`id` は波括弧付きの GUID（`'{12345678-1234-1234-1234-123456789ABC}'`）で渡し、大文字で保存されます。省略するとエンジンが生成します。シートがすでに使っている id は `StatusCode.AlreadyExists` を投げるので、読み出したルールを同じシートに追加し直すときは `id` を外して渡します。
 
 読み出したルールは、視覚ルールの設定も含めてそのまま `addCfRule()` / `add_cf_rule()` に渡せます。`formula1` と `formula2` は `=` の有無を問わず受け付けるため、往復しても二重になりません。Python が返す `ConditionalFormat` レコードは、`ConditionalFormatInput` と同じ項目を持ちます。
 
