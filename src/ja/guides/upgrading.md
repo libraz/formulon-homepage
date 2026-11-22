@@ -10,7 +10,7 @@ Formulon は 1.0 より前の段階です。マイナーリリースでは API �
 
 ## 0.19 への移行
 
-0.19 では、C ABI、2 つの JavaScript パッケージ、Python パッケージが、同じ名前、同じレコード、同じエラーモデルを持つ 1 つのインターフェースになりました。0.18 向けに書いたプログラムはほぼすべて修正が必要で、その大半は名前の変更です。[アップグレードガイド](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#overview) はすべての変更を変更前後のコード付きで説明しています。この節では、利用者が対応しなければならない点を、まず全サーフェスに共通する変更、次に各サーフェス固有の変更の順に挙げます。すべての項目は、公開済みの 0.18.0 パッケージに対して確認しています。新しい形の背景にある規則は [API の規約](/ja/guides/api-conventions) にあります。
+0.19 では、C ABI、2 つの JavaScript パッケージ、Python パッケージが、同じ名前、同じレコード、同じエラーモデルを持つ 1 つのインターフェースになりました。0.18 向けに書いたプログラムはほぼすべて修正が必要で、その大半は名前の変更です。[アップグレードガイド](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#overview) はすべての変更を変更前後のコード付きで説明しています。この節では、利用者が対応しなければならない点を、まず全サーフェスに共通する変更、次に各サーフェス固有の変更の順に挙げます。新しい形の背景にある規則は [API の規約](/ja/guides/api-conventions) にあります。
 
 1. 新しいバージョンを指定してインストールします。C から使う場合は再コンパイルも必要です。
 2. TypeScript ではコンパイラーを実行します。キーや型の名前の変更は、ほとんどがコンパイルエラーになります。
@@ -125,9 +125,9 @@ with Workbook.create_default() as wb:
 - `Sheet.move(insertBefore)`（Python は `move`、C は `fm_workbook_move_sheet(wb, from_index, insert_before)`）が `moveSheet(from, to)` に代わります。引数は、現在の並びで数えた、その手前に挿入するシートの位置で、末尾にするには `null` を渡します。3 枚のシートで 0.18 の `moveSheet(0, 2)` は先頭のシートを最後に移しましたが、`move(2)` は真ん中に移します。下の例を参照してください。
 - ファイルに `displayEmptyCellsAs` のないスパークライングループは、Excel と同じようにゼロとして読み取ります。0.18 は空白として読み取っていました。
 - 行、列、セルの挿入で、値、数式、ノート、塗りつぶし、罫線、結合がシートの外へ押し出される場合は、`PreconditionFailed` で失敗し、何も変更しません。0.18 は、はみ出したものを捨てていました。
-- ファイルを開くと、条件付き書式のルールを Excel と同じ方法で統合するので、`listCfRules()` はファイルに記載されたルールより少ない数を返すことがあります。評価結果は同じです。0.18 はすべてのルールを保持していました。
-- 使用中の ID を指定して追加した条件付き書式のルールには、新しい ID が振られます。0.18 は重複した ID のまま残していました。
-- 独自の書式を持たないセルへの `setBlank` はセルを削除するので、一覧にも件数にも現れなくなります。0.18 は空白のセルを残していました。
+- 行、列、セルを挿入すると、条件付き書式と入力規則は、挿入したセルの直前のセル（右方向の挿入では同じ行、それ以外は同じ列）を対象にしていた場合、Excel と同じく挿入したセルにも広がります。0.18 は挿入したセルを対象に含めませんでした。削除では何も広がらず、スパークライン、保護範囲、結合、テーブルは広がりません。
+- ファイルを開くと、条件付き書式のルールを Excel と同じ方法で統合するので、`listCfRules()` はファイルに記載されたルールより少ない数を返すことがあります。また、各ブロックの範囲を Excel が開くときと同じ形に書き直すので、ルールの `ranges` がファイルと異なることがあります。評価結果は同じです。0.18 はすべてのルールと範囲を保存されたまま保持していました。
+- 独自の書式を持たないセルへの `setBlank` はセルを削除するので、一覧にも件数にも現れなくなり、そのセルの `getCellXfIndex` は `null` になります。0.18 は空白のセルを残していました。行全体や列全体に対する `setRangeXfIndex` は、セルごとに空白のセルを作る代わりに行や列の書式を書き込むので、そこでも `getCellXfIndex` は `null` です。`snapshotRangeXfs` はキャプチャーのバージョン 2 を書き出し、0.18 はこれを復元できません。
 - テーブルの見出しセルにテキストを書くと、Excel と同じように列名が変わります。0.18 は列名を変えませんでした。
 - 構造化参照は、Excel の数式バーが表示する形で読み戻されます。`=Tbl[[#This Row],[a]]` は `=Tbl[@a]` と読み戻されます。
 - `removeTableStyle` は、そのスタイルを使っていたテーブルとピボットテーブルをすべて、それぞれの種類の既定のスタイルに移します。0.18 は、削除したスタイルの名前をそのまま残していました。
@@ -135,11 +135,15 @@ with Workbook.create_default() as wb:
 - Mac プロファイルでは、列の寸法が Mac 版 Excel に従います。`getWidthModel`、`convertColumnCharsToPt`、`getCellRectPt`、`CELL("width")`、描画のアンカーは Mac の幅モデルとプロファイルの Normal フォントを使います。0.18 は、どのプロファイルでも Windows のモデルを使っていました。
 - 読み戻した数式のテキストは、Excel が `=` を表示する場所では先頭に `=` が付きます（`getFormulaR1C1`、条件付き書式と入力規則の数式、集計行と計算アイテムの数式、`getLambdaText`）。入力は `=` があってもなくても受け付けます。
 - `LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` は、絵文字のような基本多言語面の外の文字を、プロファイルではなくワークブックの[互換性バージョン](/ja/workbook/calculation-settings#compatibility-version)に従って数えます。新しいワークブックと、バージョン 2 を持つファイルでは 1 文字です。バージョンを持たないファイルと、バージョン 1 を持つファイルでは 2 文字です。以前は Windows のプロファイル（既定の `win-365-en_US` を含む）ではどこでも 2 文字、Mac のプロファイルではどこでも 1 文字と数えていました。
-- 保存時に、セル書式のインデックスを Excel と同じ規則で振り直します。同じ書式は 1 つにまとめ、使われていない書式は除くので、保存して開き直したワークブックでは、同じセルの `getCellXfIndex` が以前と違う値を返すことがあります。インデックスが指す書式そのものは変わりません（[保存されるファイルのセル書式](/ja/workbook/file-formats#cell-formats-in-a-saved-file)）。
+- 保存時に、セル書式のインデックスを Excel と同じ規則で振り直します。同じ書式は 1 つにまとめ、使われていない書式は除くので、保存して開き直したワークブックでは、同じセルの `getCellXfIndex` が以前と違う値を返すことがあります。インデックスが指す書式そのものは変わりません（[保存されるファイルのセル書式](/ja/workbook/file-formats#cell-formats-in-a-saved-file)）。差分書式は、ファイル内のどこかが参照しているときだけ、参照するものごとに 1 つのレコードとして書き出すので、読み直したファイルの `dxfIndex` も異なることがあります。開いているワークブックのインデックスは変わりません。
 - 入力規則の `allowBlank`、`showInputMessage`、`showErrorMessage` の既定は `true` になり、新しいテーブルとピボットはワークブックのテーブルスタイルの既定値を使います。
 - `table.update({ totalsRow: true })` は最後のデータ行を上書きせず、テーブルを 1 行広げます。集計行をオンにすると、一度も表示していないテーブルには Excel と同じ既定値が入ります。`table.update({ headerRow: false })` は、以前はフラグを切り替えるだけでしたが、見出しのセルを削除し、範囲を縮めるようになりました。[見出し行をオフ・オンにする](/ja/tasks/tables#header-row)を参照してください。
 - ピボットの編集、`cache.refresh()`、`pivot.project()` でレポートが使用中のセルやシートの端を越えて広がる場合、変更は適用され、レポートはブロックされます。起点のセルは `#SPILL!` を表示します。以前は失敗するか、上書きしていました。ピボットの軸に置いたフィールドはその時点で項目を並べ、並んでいる項目に `addFieldItem` を呼ぶと `AlreadyExists` を投げます（[レポートがブロックされたとき](/ja/workbook/pivots#blocked-report)）。
 - `.xlsx` ファイルから読み込んだセルの数式は、Excel がファイルを開くときと同じく表記が直されます。`sum(a1)` と保存されたセルは `=SUM(A1)` として読み戻され、保存もその表記になります。共有数式と配列数式も対象で、キャッシュされた値は保たれます。定義名、条件付き書式、データの入力規則、テーブルの列の数式は、保存されている文字列のままです。`getFormula` の結果をファイルの文字列と比べていたコードには、直された表記が返ります。
+- 入力した数式も同じ表記になります。関数名、参照、`TRUE` / `FALSE`、エラーのリテラルは大文字になり、名前は保存されている綴りになるので、`setFormula('A1', '=sum(b1)')` は `=SUM(B1)` と読み戻されます。どのシートも既存のリンクも指さないシートの修飾は、Excel と同じくその名前のブックへの外部リンクになります。`=Nope!A1` はリンクを 1 つ追加し、`=[Nope]Nope!A1` と読み戻され、評価結果は引き続き `#REF!` です。外部リンクを数えるコードや入力した文字列と比べるコードには、この違いが現れます（[Formula entry](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#formula-entry)）。
+- セル内の画像を持つセルは、独自の値の種類 `ValueKind.Picture`（`pictureId` を持ちます。ネイティブな値の読み取りは `ExcelPicture` を返し、Python は `ValueKind.PICTURE`、C は `FM_VALUE_KIND_PICTURE`）として読まれ、それを読む数式もその値を受け渡します（`=E2`、`TYPE` は 128、`COUNTA` は数えます）。0.18 はこうしたセルを `#VALUE!` と読んでいたので、すべての `kind` を分岐する `switch` には新しい場合が必要です。画像は `Workbook.getCellPicture(pictureId)`（Python は `get_cell_picture`、C は `fm_workbook_get_cell_picture`）で読み、`formatValue` はこの種類を `InvalidArgument` で拒否します（[Picture values](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#picture-values)）。
+- `<bookViews>` のないワークブックの `activeSheet()` は、最初の `tabSelected` のシートではなく最初のシートです。読み込みでは Excel の開くときの規則を当てはめます。非表示のアクティブシートは再表示し、完全非表示のアクティブシートは最初の表示シートにアクティブを渡し、選択されていないアクティブシートは唯一の選択されたタブになります。
+- `refreshOnLoad` の付いたピボットキャッシュは、読み込んだワークブックを最初に読む、編集する、計算する、保存する前にソースから更新されるので、ラベルや値がファイルのレコードと異なることがあります。キャッシュが読むシートを削除してもキャッシュとそのピボットは残り、そのあとの更新は `PreconditionFailed` で失敗します。0.18 はこれらを削除していました。
 - 名前を `''` にして追加したデータフィールドは、Excel が保存するのと同じく空の見出しを保持します。0.18 ではソースのフィールドから名前を付けていました。自動で名前を付けるには、名前を省略します（`null`、`None`、`NULL`）。
 - 読み込んだワークブックは、Excel と同じ場合に保存済みの値を保ちます。対象は、Manual モードで保存されたファイルと、現在の Excel の付ける `calcId` を持ち `fullCalcOnLoad` のない Auto モードのファイルです。再計算待ちで始まるのは、ファイルが再計算の印を付けた数式とキャッシュ値を持たない数式だけです。0.18 はどちらのモードでも読み込んだ数式をすべて再計算待ちにしていたため、最初の読み出し、保存、`recalc()` ですべて再計算していました。別の Excel のバージョンで保存されたファイル、`calcId` のないファイル、`fullCalcOnLoad` を持つファイルは、引き続きすべて再計算します。
 - family、charset、scheme のいずれも持たないフォントは、ファイルの読み込み時と、`setDefaultFont`、`setFont`、`addFont` に渡したときに補われるため、`getFont` は補った値を返します（`family` のない `游ゴシック` は charset 128 になり、`ja` プロファイルでは family 3 になります）。0.18 では保存したファイルにだけ補った値を書き、`getFont` は値なしを返していました。
@@ -231,7 +235,22 @@ with Workbook.create_default() as wb:
 - ソースや日付の範囲が、和集合のように 1 つの参照でも定義名でもない `addSparklineGroup` / `updateSparklineGroup`（`InvalidArgument`）。
 - Excel の上限を超える値を渡したセッター。409 pt を超える行の高さ、255 文字を超える列幅、32,767 文字を超えるセルの文字列などです（`InvalidArgument`）。
 - 名前を持つコレクションに追加、変更、コピーした名前が、Excel の文字列比較で既存の名前と等しい場合。この比較は大文字と小文字、全角と半角、ひらがなとカタカナを区別しないので、`Budget` と `BUDGET` も、`データ` と `ﾃﾞｰﾀ` も衝突します（`AlreadyExists`）。名前なしの `addSheet()` は `Sheet2`、`Tabelle2` のように未使用の最小の番号を使います。
-- バイナリのレコードが保持できない保護された範囲やスパークラインのソースを含む、または最小値か最大値が数式のデータバーを含む `.xlsb` の保存は、新しい `IoFeatureNotWritable` で失敗し、何も書き出しません。
+- バイナリのレコードが保持できない機能を含む `.xlsb` の保存は、新しい `IoFeatureNotWritable`（5028。Python は `IoError`）で失敗し、何も書き出しません。0.18 はその機能を除いて保存していました。対象は、レコードが保持できない記述子、名前、範囲を持つ保護範囲、1 つの参照でも名前でもないスパークラインのソース、レコードで表せないピボットテーブルやピボットキャッシュ、変換できない保存されたままのリッチ値のメタデータです。最後のものは `.xlsb` から読んだブックの `.xlsx` への保存も止めます。エラーのコンテキストの `kind=` が機能を示します。リッチ値を保存されたまま保持するワークブックへの `setCellPicture` も同じように失敗します（[`.xlsb` saves that fail](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#xlsb-saves-that-fail)）。
+- シートがすでに持つ ID（大文字と小文字は区別しません）を指定した `addCfRule`（`AlreadyExists`）。0.18 は両方のルールに重複した ID を残していました。`addCfRule` や `updateCfRule` で種類が `AutoMin` か `AutoMax` のカラースケールのしきい値（`InvalidArgument`）と、それを持つルールの `.xlsx` の保存。これらはデータバー用の種類です。
+- `kind` のないグラフや図形の塗りと線の色（`TypeError`）。0.18 は色を捨てていました。
+- 別の `builtinId` を持つレコードで組み込みのスタイルを指定した `setCellStyle`（`AlreadyExists`）。
+- 値フィールドを指さない `sortByField` を渡した `Pivot.updateField`（`NotFound`。0.18 はラベルで並べ替えていました）と、値が日付ではなく数値のフィールドへの `setFieldDateGroup`（`PreconditionFailed`）。
+- セル、定義名、条件付き書式、入力規則で、Excel が入力を拒否する数式。パーサーのステータスと `parseError` で失敗します。引数が 2 個でない `LARGE`、`SMALL`、`PERCENTILE`、`PERCENTILE.INC`、`PERCENTILE.EXC`、`QUARTILE`、`QUARTILE.INC`、`QUARTILE.EXC`、`TRIMMEAN`、`FVSCHEDULE`、Excel が拒否するそのほかの引数の数と参照だけを取る引数（`=ABS(1,2)`、`=COUNTIF(1,1)`）、`_xlfn.` の有無にかかわらず入力した `ANCHORARRAY(...)` の呼び出し（綴りは `B1#` です）、エラーのリテラル `#CALC!`、`#SPILL!`、`#CONNECT!`、`#BLOCKED!`、`#BUSY!`、`#FIELD!`、`#UNKNOWN!` です。2 引数の関数のデータは 1 つの範囲か配列定数で渡します。`=LARGE(A1,A2,3)` は `=LARGE(A1:A2,3)` にします。ファイルに保存済みの数式は引き続き読み込め、`setError` は新しいエラーも書き込めます。
+- 参照ではなく値を返す呼び出しを `:` の端点にした数式。`=A9:IFERROR(A2:A4,0)` や `=SORT(A2:A4):A9` は `ParserInvalidReference`（1004）で失敗します。そのような数式を保存しているファイルでは数式がそのまま保たれ、`#VALUE!` と評価されます。0.18 はどちらもステータス 0 で受け付け、セルはエラーと評価されていました。
+- 別のブックへの参照で、シート名、または範囲のどちらかの端のシート名が UTF-16 で 31 単位を超えるものの入力（セル、定義名、条件付き書式、データの入力規則のどれでも `ParserInvalidReference`）。0.18 は入力したとおりに保存し、`#REF!` と評価していました。ファイルから読み込んだ数式では、そのような名前もそのまま保たれます。
+- `=Chart1!A1` や `=SUM(Chart1!A1:B2)` のように、セルや範囲の参照でグラフシートを指す数式の入力（セル、定義名、条件付き書式、データの入力規則のどれでも `ParserInvalidReference`）。0.18 は受け付けて `0` と評価していました。
+- ワークシート以外のシートに対する、シートの呼び出しの多く（その種類を示す `InvalidArgument`。Python は `InvalidArgumentError`）。0.18 はこうしたシートでもすべての呼び出しに答えていました。グラフシートやダイアログシートでは、セルの読み取りは空の値を返し、セルへの書き込みは受け付けられて読み戻しも保存もでき、印刷範囲は空として返りました。0.19 では、セルの読み書きなどワークシート用の呼び出しは失敗します。グラフシートは自身のパーツが保存しているもの（ビュー、見出しの色、ページ設定、余白、ヘッダーとフッター、保護、グラフ）に答え、ワークシートの内容の一覧は空で返します。どの setter が使えるかは[グラフ](/ja/workbook/charts)にあります。`kind`、`getVisibility`、`setVisibility` はどのシートでも使えるので、すべてのシートをたどるコードでは先に `ws.kind` を確認してください。CLI の `paginate` は、グラフシートに対してワークシートが必要だというメッセージで失敗します。0.18 は終了コード 0 でページ数 0 を出力していました。
+- ワークシート以外のシートでのビューの変更（`InvalidArgument`）。例外はグラフシートのズームと選択中のタブです。取得したビューと同じ値を渡すパッチは受け付けられ、何も変更しません。ダイアログシート、マクロシート、その他のシートでは、ビューの取得も拒否されます。0.18 はグラフシートやダイアログシートのビューをワークシートの既定値（ファイルの値ではなくズーム 100）として返し、`setSheetZoom` は成功を返して新しいズームを読み戻しましたが、グラフシートでは保存時に変更を捨てていました。0.19 はグラフシートのズームをファイルから読み、ズームの変更を保存して、ウィンドウに合わせる設定を解除します。
+- ほかのデータフィールドの名前や、フィールドの元の名前またはユーザー設定の名前と重なる名前を指定した `addDataField` / `setDataField`（Python は `add_data_field` / `set_data_field`、C は `fm_sheet_add_pivot_data_field` / `fm_sheet_set_pivot_data_field`。`AlreadyExists`）。0.18 はそのまま保存していました。空や空白だけの見出しも名前として数え、データフィールドが自分の見出しを保つことはできます。
+- 0.18 で「なし」と読んでいたフィールドへの `''`（`InvalidArgument`）。ハイパーリンクの `target`（0.18 でブック内のリンクを表す形。`location` と一緒に `null` を渡します）、入力規則の `formula1` / `formula2`、シート・ブック・保護範囲のハッシュ文字列、スレッド形式のコメントの親 ID、条件付き書式のルールの `formula1`（0.18 では `null` と同じくテキストのルールの数式を補っていました）です。フィールドを省略するか、`null`（Python は `None`）を渡します。
+- シートの 6 つの XML 設定メソッド（AutoFilter、ページ設定、余白、印刷オプション、ヘッダー / フッター、`sheetPr`）への `''`（0.18 は要素を削除していました）と、グラフの系列のパッチの `name`、`categories`、`x` への `''`（0.18 は参照を削除していました）（`InvalidArgument`）。削除するには `null`（Python は `None`、C は `NULL`）を渡します。
+- Excel が保存できる値でないそのほかのフィールドへの `''`（`InvalidArgument`）。定義名の `formula`（0.18 は名前を削除していました。`removeDefinedName` を呼びます）、テーブル・ピボット・スライサーのスタイル名と既定のスタイル名、画像・グラフ・図形の名前、ピボットの名前、スパークライングループの `dateAxisRange`、集計行のラベルと数式、ピボットキャッシュのワークシートのソースなどです。Python 0.18 はほとんどのフィールドで `""` を `None` として送り、多くのフィールドの既定値を `""` にしていたので、その既定値に頼っていたコードも同じように失敗します。各フィールドの 0.18 と現在の意味は、ガイドの [Empty strings](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#empty-strings) の表にあります。
+- 引数でもレコードのフィールドでも、孤立した UTF-16 サロゲートを含む文字列（`BindingUtf8EncodingError`、7002）。0.18 では U+FFFD に置き換えて保存していました。Python では、2 つのコードポイントとして書いたサロゲートペアも拒否されます。JavaScript では文字列の引数やフィールドは文字列だけを受け付けるので、`ArrayBuffer` や 1 バイトの型付き配列は `TypeError` です。どちらのバインディングでも、A1 文字列でも `CellRect` でもない範囲の引数は `TypeError` です。
 
 逆に、`addTable` は空白や重複した見出しに `Column1`、`Column2` のような名前を付けます。0.18 は拒否していました。`setRangeXfIndex` は 134,217,728 セルまでの矩形を受け付けます。0.18 は 1,048,576 を超えると `PreconditionFailed` で失敗していました。それを超える矩形で、行全体でも列全体でもないものは `SecurityResourceLimit` です。
 
@@ -242,6 +261,8 @@ with Workbook.create_default() as wb:
 - 条件付き書式のルール、色フィルター、並べ替え条件、ユーザー定義のテーブルスタイル要素の `dxfIndex` が差分書式テーブルを越えると `IndexOutOfRange` です。0.18 はテーブルスタイル要素に `InvalidArgument` を返し、AutoFilter のセッターはインデックスをそのまま受け付けて、存在しない id を書き込んでいました。
 - Excel の 1 列に収まる数を超える点を持つグラフ系列は `InvalidArgument` です。0.18 は `SecurityResourceLimit` を返していました。
 - 次のエンジンの上限は、`part=<name> requested=<n> limit=<n>` というコンテキスト付きの `SecurityResourceLimit`（6005。Python は `SecurityError`）を返します。2^24 ページを超えるページグリッド（0.18 はステータス 9005 で、今は廃止）、セル数の上限を超えるピボットテーブルの結果（0.18 は `FunctionOverflow`）、シート数の上限を超えるワークブック（0.18 はステータス 5053 で、今は廃止）、4,194,304 セルを超える `getValues` と `getTypedValues` と 8 を超えるスレッド数（0.18 は `InvalidArgument`）、サイズの上限を超える印刷設定の生の XML 断片（0.18 は `PreconditionFailed`）、リーダーのパーツ数やサイズの上限を超える図形の編集（0.18 は `InvalidArgument`）、65,536 要素を超える `.xlsb` の配列定数（0.18 は破損ファイルのステータス）、32 MiB を超える画像、65,536 個を超えるスパークラインを持つグループ、1 回の呼び出しで 16,384 を超える範囲、塗りつぶしにある 1,024 を超えるグラデーション分岐点です。`part` の一覧は [エンジンの上限](/ja/compatibility/errors#engine-ceilings) にあります。1 つの軸に 1,026 個を超える手動改ページを置くと、Excel の上限なので `InvalidArgument` です。0.18 は `PreconditionFailed` を返していました。
+- 唯一のシートの削除は `PreconditionFailed`（9）です。0.18 が返していたステータス 5052（`CannotRemoveLastSheet`）は廃止されました。
+- ステータス 7004（`BindingWasmInitFailed`）と 7005 から 7007（`CliInvalidArgs`、`CliFileNotFound`、`CliOutputFailed`）は、どの呼び出しも返さなかったほかのコードと一緒に削除され、番号は未使用のままです。コマンドラインはこれらの状況を終了ステータスで伝えます。
 
 #### 関数の結果
 
@@ -260,11 +281,17 @@ with Workbook.create_default() as wb:
 - `createFormulon()` は、どちらのパッケージでも `Formulon` オブジェクトで解決されます。`Workbook.loadBytes(bytes)` は `Workbook.load(bytes)`、`saveAs(format)` は `save(format)`、`excelProfileId()` / `setExcelProfileId()` は `getProfileId()` / `setProfileId()` になりました。
 - 型宣言には TypeScript 5.7 以降が必要です。
 - 旧名では代わりのないまま削除されたもの: `CfColor`、`*Argb` の色キー、`fillRgb` / `lineRgb`（色は 1 つの `Color` レコードになりました）、列挙型 `FilterOperator`、`ChartBlanksAs`、`SparklineEmptyCells`、`PivotFilterValueKind`、`evaluateCfRange` の `todaySerial` 引数（`{ today }` を渡します）、`EvalArrayResult`、`DrawingObject.mediaPath`。`DatePeriod`（条件付き書式の日付の期間。ピボットテーブルの `PivotDatePeriod` とは別です）、`BlanksAs`、`ComparisonOperator` は、それぞれ機能ごとの複数の列挙型に代わるもので、番号が振り直されています。
+- エンジン全体を対象にする関数は、どちらのパッケージでも `Formulon` オブジェクトのメンバーになり、`@libraz/formulon-native` のモジュールレベルのエクスポートはなくなりました。`evalFormula(formula)` は `formulon.evaluateFormula(formula)`、`version()` と `versionString()` は `formulon.getVersion()`、`statusString(code)` は `enumName(StatusCode, code)`、`errorDisplayName(code)` は `ErrorDisplayName[code]` に代わり、`lastErrorMessage()` と `lastErrorContext()` は、捕捉した `FormulonError` の `message` と `context` です。`setLogMinLevel` と `setLogSink` は `Formulon` にあり、シンクには 0.18 のエンコード済みレコードのバイト列ではなく `LogEvent` オブジェクトが渡されます。
+- `Workbook.delete()`（WebAssembly パッケージ）は `dispose()` に代わります。`dispose()` は両パッケージにあり、`using wb = ...` が呼び出します。`Workbook.isValid()` はプロパティ `disposed` に代わり、意味は逆です。`wb.isValid()` は `!wb.disposed` にします。
 
 #### 形が変わったレコード
 
 - グラフ系列は `seriesId` で識別し、ピボットのフィルターは `value` / `valueHigh` を持ち、AutoFilter のカスタムフィルターは `conditions` を列挙し、`CfMatch` は `kind` で区別するユニオン型です。
 - テーマのスクリプトフォントは `major` の代わりに `scheme` を取り、テーブルとピボットのスタイルは `getStyleOptions()` / `updateStyleOptions(patch)` で読み書きします。
+- `paginate(sheet)` は `ws.getPagination()` に、`PaginationResult` は `Pagination` になりました。`horizontalBreaks` と `verticalBreaks` は `rowBreaks` と `columnBreaks` で、`manual` を持つレコードなので、`horizontalBreakManual` と `verticalBreakManual` はなくなりました。`scale` は `scalePct`、`printTitles` は `PrintTitles | null`、`printArea` は `CellRect` のレコードで、失敗は例外になるので `status` はありません。`PaginationPage` は `firstRow`、`lastRow`、`firstCol`、`lastCol` の代わりに `range` を持ち、`RectPt.width` と `height` は `widthPt` と `heightPt` です。
+- ページの余白はインチです。`PaginationMargins.leftIn` は、以前の `left`（ポイント）を 72 で割った値で、ほかの 5 辺も同じです。
+- `TableEntry.headerRowCount` と `totalsRowCount`（数値）は `TableProperties.headerRow` と `totalsRow`（真偽値）に、`TableUpdateInput` は `TablePatch` になりました。`ChartDataSource.kind` は `'none'`、`'ref'`、`'literal'` ではなく数値の `ChartSourceKind` なので、`kind === 'ref'` はエラーにならずに常に偽になります。`ChartSourceKind.Ref` と比較してください。
+- `getCellsInRange(range, { cursor, limit })` と `getInvalidCells({ cursor, limit })` は、位置引数の `cursor` と `limit` の代わりに `PageOptions` オブジェクトを取ります。
 
 ### Python
 
@@ -282,10 +309,20 @@ with Workbook.create_default() as wb:
 - `Value.to_python()` は削除されました（読み取りはネイティブな値を返します）。`ColorScale`、`DataBar`、`IconSet` は削除されました。ルールの書き込みには `CfColorScaleInput`、`CfDataBarInput`、`CfIconSetInput` を使い、読み出しでは `CfColorScale`、`CfDataBar`、`CfIconSet` が返ります。
 - セルは位置で指定します。`(row, col)` か 1 つの A1 文字列で、`row=` や `col=` のキーワード引数は `TypeError` になります。
 - 失敗は、ステータスの範囲ごとに 1 つの `FormulonError` のサブクラスを送出します。`FormulaSyntaxError` は `FormulonError` かつ `ValueError` で、`InvalidArgumentError` ではありません。`parse_reference` は `None` を返す代わりに例外を送出します。
+- サブモジュール `formulon.workbook` と `formulon.metadata`、およびスタブファイル `formulon/__init__.pyi` は削除されました。パッケージはインライン注釈と `py.typed` を持ちます。名前はすべて `formulon` 自体からインポートします（`from formulon import Workbook, Sheet`）。
+- `formulon.LIB` はパッケージから再エクスポートされなくなりました。これを使っていた 2 つのエンジン呼び出しは、モジュールレベルの関数 `formulon.get_version()` と `formulon.set_log_min_level(level)` です。
+- `Workbook.save_as(fmt)` は `Workbook.save(format=fmt)` に代わります。`save()` は保存先も取ります。省略すると `bytes` を返し、パスやバイナリのファイルオブジェクトを渡すとそこへ書き込んで `None` を返します。拡張子が `.xlsx` か `.xlsb` のパスならコンテナーが決まり、ほかの拡張子では `format=` が必要です。
+- `Workbook.is_valid` は `Workbook.closed` に代わります。プロパティで、意味は逆です。`if wb.is_valid:` は `if not wb.closed:` にします。
+- `Workbook.iter_passthrough()` と `PassthroughPart` は削除されました。`wb.ooxml.list_passthroughs()` がパーツのパスを `str` のリストで返します。
+- 次の関数とメソッドは削除されました。`eval_formula()` は `evaluate_formula()`、`library_version()` は `get_version()`、`get_theme()` と `Theme` は `get_theme_colors()` と `get_theme_fonts()` に代わります。`error_display_name()`、`StyleBatchIndices` を返す `Workbook.add_batch()`、`iter_cells()`、`iter_tables()` には、その名前での代わりがありません。セルには `Sheet.list_cells()` か `Sheet.iter_rows()`、テーブルには `Sheet.list_tables()`、スタイルには `add_font` や `add_cell_xf` を使います。
+- `Sheet`、`Table`、`Pivot`、`PivotCache`、`Chart`、`Picture`、`Shape`、`Slicer`、`SheetOoxml`、`WorkbookOoxml` は直接生成できません。直接呼ぶと `TypeError` になり、ハンドルやワークブックに対する `copy.copy`、`copy.deepcopy`、標準ライブラリーによるシリアライズも `TypeError` です。ハンドルはワークブックから取得し、ワークブックをプロセス間で渡すには `Workbook.load(wb.save())` を使います。`Table`、`Shape`、`Slicer` は 0.18 ではレコードでしたが、今はハンドルです。フィールドは `get_properties()` で読みます。
 
 #### 形が変わったレコード
 
 - タプルだった結果は frozen dataclass になったので、タプルのアンパックは失敗します。`get_sheet_selection`、`get_print_titles`、テーブルスタイルの既定値、ピボットの総計などです。
+- `ErrorName` は `LocaleErrorName`、`MarginsPt` は `PaginationMargins`、`PageLayout` は `PaginationPage`、`PaperInfo` は `PaginationPaper` になりました。`paginate(sheet)` は `ws.get_pagination()` に代わり、`PaginationResult` は `Pagination` になりました。`horizontal_breaks` と `vertical_breaks` は `row_breaks` と `column_breaks` で、`manual` フラグを持つ `RowBreak` と `ColumnBreak` のリストです（並行していた `*_break_manual` のリストはなくなりました）。`scale` は `scale_pct`、`print_titles` は `PrintTitles` か `None`、`RectPt.width` と `height` は `width_pt` と `height_pt` です。ページは 4 つの行・列フィールドの代わりに `CellRect` の `PaginationPage.range` を持ちます。
+- ページの余白の単位はポイントからインチに変わりました。`PaginationMargins.left_in` は、以前の `MarginsPt.left` を 72 で割った値で、`right`、`top`、`bottom`、`header`、`footer` も同じです。ポイントとして読み続けるコードは、72 分の 1 の値を受け取ります。
+- `TableProperties.header_row_count` と `totals_row_count`（整数）は `header_row` と `totals_row`（真偽値）に、`ChartDataSource.kind` は `"none"`、`"ref"`、`"literal"` ではなく `ChartSourceKind` の `IntEnum`（`NONE`、`REF`、`LITERAL`）になりました。旧来の文字列との比較は、エラーにならずに常に偽になります。
 - 多くのメソッドで、省略できる引数はキーワード専用になりました。`Chart.update_legend`、`Pivot.add_field_item`、`Table.update`、`Workbook.update_iterative` などです。部分更新は既定値が `UNCHANGED` のキーワード専用引数を取り、消去できるキーには `None` を渡すと消去されます。レコードを取るメソッドは dataclass（`HyperlinkInput`、`TableInput`、`SheetSelection`）を取ります。
 
 ```diff
@@ -324,12 +361,18 @@ C から使う場合は再コンパイルが必要です。すべてのレコー
 - `fm_sheet_add_hyperlink` は `fm_sheet_set_hyperlink(wb, sheet_index, hl)` になり、セルの引数も `NULL` の形もありません。`fm_sheet_remove_hyperlink(wb, sheet_index, range)` は矩形を受け取ります。
 - `fm_text_compare` と `fm_collation_classes` は `fm_compare_text` と `fm_get_collation_classes` になり、強さをプロファイル ID の前に取ります。`fm_workbook_pivot_field_set_date_group` は期間のマスクを取る `fm_sheet_set_pivot_field_date_group` に、`fm_sheet_set_chart_display` はパッチを取る `fm_sheet_update_chart_display` になりました。
 - `fm_workbook_set_cell_phonetic_runs` は `fm_sheet_set_cell_phonetic_runs` になり、ふりがなの区間の前に `fm_text_offset_unit_t` を取ります。`fm_sheet_add_threaded_comment` も同様です。
+- `fm_status_string(status)` は `fm_get_status_name(status)` に代わります。どちらも静的な文字列を返します。
+- 1 つのプロパティだけを設定するビューのセッター `fm_sheet_set_freeze`、`_set_split`、`_set_top_left`、`_set_pane_top_left`、`_set_view_mode`、`_set_show_grid_lines`、`_set_show_formulas`、`_set_show_zeros`、`_set_show_outline_symbols`、`_set_show_row_col_headers`、`_set_right_to_left`、`_set_tab_selected` は削除されました。`fm_sheet_view_patch_t` に（各フィールドの `_op` とともに）値を入れて `fm_sheet_update_view` を呼びます。`fm_sheet_set_tab_hidden` は `fm_sheet_set_visibility` に代わり、こちらはタブの状態全体（表示、非表示、完全非表示）を取ります。
+- `fm_workbook_clear_pinned_now(wb)` は `fm_workbook_set_pinned_now(wb, NULL)` に代わります。
+- `fm_workbook_paginate` は `fm_sheet_paginate` に代わります。改ページの取得関数 `fm_pagination_horizontal_break_*` と `fm_pagination_vertical_break_*`（`_is_manual` の読み取りを含む）は `fm_pagination_get_row_break_count` / `_at` と `fm_pagination_get_column_break_count` / `_at` に代わり、`fm_row_break_t` か `fm_column_break_t` を埋めます。手動かどうかは `manual` フィールドにあります。
 
 #### 形が変わったレコード
 
-- `fm_color_t` が `fm_cf_color_t` と `*_argb` フィールドに代わります。図形のフィールド `fill_rgb` / `line_rgb` は `fill` / `line` です。
+- `fm_color_t` が `fm_cf_color_t` とラベルのフォントのレコードの `*_argb` フィールドに代わり、グラフの塗りと線のレコード（`fm_chart_fill_t`、`fm_chart_line_t` とそのパッチ）は `color` として `fm_drawing_color_t` を持つので、これらを含むレコードはすべてレイアウトが変わります。図形のフィールド `fill_rgb` / `line_rgb` は `fill` / `line` です。
 - `fm_sheet_get_print_area` は A1 形式のテキストではなく `fm_cell_rect_t` レコードを、`fm_sheet_get_print_titles` は `fm_print_titles_t` を埋めます。
 - `fm_sheet_update_protected_range` は範囲を名前で指定してパッチを取ります。`ranges` を `NULL` のままにすると、保存されている範囲が保たれます。
+- `fm_pagination_margins` はポイント単位の `fm_margins_pt` を埋めていましたが、`fm_pagination_get_margins` はインチ単位の `fm_margins_pt_info_t`（`left_in`、`right_in`、`top_in`、`bottom_in`、`header_in`、`footer_in`）を埋めます。以前の値と比べるときは 72 で割ってください。
+- `fm_workbook_save` と `fm_workbook_save_with_diagnostics` は、const でない `fm_workbook_t *` を受け取ります。保存はワークブックを変更するためです。書き込みの前に、未計算の値を計算し、`calcOnSave` が設定された手動計算のブックを再計算し、古くなったピボットテーブルをセルに書き出します。書き込みに失敗してもこの変更は残り、再試行すると同じバイト列を書き込みます。C の呼び出し側はそのままコンパイルできます。`const fm_workbook_t *` しか持たない C++ の呼び出し側は、const でないポインタが必要です。
 
 名前の衝突と状態による拒否は `FM_STATUS_ALREADY_EXISTS` と `FM_STATUS_PRECONDITION_FAILED` を返します。関数とレコードごとの変更はガイドの [C ABI changes](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#c-abi-changes) にあります。
 
