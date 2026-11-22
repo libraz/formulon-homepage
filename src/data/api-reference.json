@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "f2132e52aa496f19a2de56bea1d107ff4a6d4be7",
+    "commit": "f6afd1c82c48db5848f54f0026dbf3f7fb35fa04",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [
@@ -13146,7 +13146,7 @@
           {
             "name": "droppedPartCount",
             "type": "number",
-            "summary": "The number of passthrough parts dropped for colliding with a generated path, or for two entries claiming one path."
+            "summary": "The number of passthrough parts dropped for colliding with a generated path, for two entries claiming one path, or because the target format cannot hold them (rich-value metadata kept as stored that does not convert)."
           },
           {
             "name": "droppedRelationshipCount",
@@ -30265,12 +30265,12 @@
           {
             "name": "deferred_feature_count",
             "type": "int",
-            "summary": "The number of features the writer left out or kept only verbatim. XLSB: a sheet feature not lowered to records (AutoFilter criteria, print settings, format defaults, sheet view, drawings, tables, PivotTables and caches, slicers), a workbook setting (protection, properties, book views), a custom table style, each custom view and each custom sheet view without its workbook view, and rich values kept as stored. XLSX: rich values kept as stored because their rich-data layout cannot be regenerated, each PivotTable of an XLSB source the reader could not model, each custom view of an XLSB source with no XLSX form (one holding an automatic page break), and each print record family of an XLSB sheet the model cannot state exactly, which is kept for an XLSB save only. Both: each drawing adjust guide left out because its preset does not define it or it repeats one (a file Excel refuses to open); a guide of a preset without adjust guides is left out uncounted, as Excel leaves it out."
+            "summary": "The number of features the writer left out or kept only verbatim. XLSB: a sheet feature not lowered to records (AutoFilter criteria, print settings, format defaults, sheet view, drawings, tables, PivotTables and caches, slicers), a workbook setting (protection, properties, book views), a custom table style, and each custom view and each custom sheet view without its workbook view. XLSX: each PivotTable of an XLSB source the reader could not model, each custom view of an XLSB source with no XLSX form (one holding an automatic page break), and each print record family of an XLSB sheet the model cannot state exactly, which is kept for an XLSB save only. Both: rich values kept as stored, once, when a rich error in the book is saved as a plain error or their metadata part is dropped (otherwise each cell keeps its rich value); each drawing adjust guide left out because its preset does not define it or it repeats one (a file Excel refuses to open); a guide of a preset without adjust guides is left out uncounted, as Excel leaves it out."
           },
           {
             "name": "dropped_part_count",
             "type": "int",
-            "summary": "The number of passthrough parts dropped for colliding with a generated path, or for two entries claiming one path. Applies to both containers."
+            "summary": "The number of passthrough parts dropped for colliding with a generated path, for two entries claiming one path, or because the target format cannot hold them (rich-value metadata kept as stored that does not convert). Applies to both containers."
           },
           {
             "name": "dropped_relationship_count",
@@ -44647,7 +44647,7 @@
           {
             "name": "dropped_part_count",
             "type": "uint32_t",
-            "summary": "The number of passthrough parts dropped for colliding with a generated path, or for two entries claiming one path."
+            "summary": "The number of passthrough parts dropped for colliding with a generated path, for two entries claiming one path, or because the target format cannot hold them (rich-value metadata kept as stored that does not convert)."
           },
           {
             "name": "dropped_relationship_count",
