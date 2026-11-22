@@ -244,7 +244,7 @@ with Workbook.create_default() as wb:
 
 計算フィールドは、ほかのキャッシュフィールドに対する数式を値とするキャッシュフィールドです。`cache.addCalculatedField(name, formula)`（Python は `add_calculated_field`）は、最後のキャッシュフィールドとして追加し、そのインデックスを返します。数式は英語の正規形で書き、名前を指定できるのはキャッシュフィールドだけです。空白を含む名前は `'Net Amt'` のように引用符で囲みます。追加したフィールドは、名前を指定して通常のフィールドと同じようにピボットへ配置します。`cache.setCalculatedFieldFormula(fieldIndex, formula)` は数式を置き換え、`cache.removeCalculatedField(fieldIndex)` はそのフィールドと、すべてのピボットにあるその値フィールドを削除します。
 
-計算アイテムは、1 つのフィールドのアイテムに対する数式です。`cache.addCalculatedItem(fieldIndex, name, formula)` はキャッシュフィールド `fieldIndex` に追加し、計算順での位置を返します。数式で名前を指定できるのは、そのフィールドが共有アイテムとして持っているアイテムで、`East`、`'North East'`、`Region[East]`、`Region[2]`、`Region[-1]` のように書きます。`cache.listCalculatedItems()` はアイテムを計算順に列挙し（`fieldIndex`、`name`、先頭に `=` が付く `formula`、`scoped`）、`cache.setCalculatedItemFormula(index, formula)` と `cache.removeCalculatedItem(index)` は 1 件を変更し、`cache.moveCalculatedItem(index, newIndex)` は順序を入れ替えます。Python では `list_calculated_items`、`set_calculated_item_formula`、`remove_calculated_item`、`move_calculated_item` です。
+計算アイテムは、1 つのフィールドのアイテムに対する数式です。`cache.addCalculatedItem(fieldIndex, name, formula)` はキャッシュフィールド `fieldIndex` に追加し、計算順での位置を返します。数式で名前を指定できるのは、そのフィールドが共有アイテムとして持っているアイテムで、`East`、`'North East'`、`Region[East]`、`Region[2]`、`Region[-1]` のように書きます。`cache.listCalculatedItems()` はアイテムを計算順に列挙し（`fieldIndex`、`name`、先頭に `=` が付く `formula`、`scoped`）、`cache.setCalculatedItemFormula(index, formula)` と `cache.removeCalculatedItem(index)` は 1 件を変更し、`cache.moveCalculatedItem(index, newIndex)` は順序を入れ替えます。読み込んだファイルにあるような、互いを参照してループになる集計アイテムは、ループがたどるセルで `#REF!` になります。Python では `list_calculated_items`、`set_calculated_item_formula`、`remove_calculated_item`、`move_calculated_item` です。
 
 ::: code-group
 
