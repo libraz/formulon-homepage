@@ -12,12 +12,23 @@
   "wasmSizeBudget": {
     "$comment": "Mirrors the defaults in the core repo's tools/bench/wasm_size_report.sh.",
     "uncompressed": {
-      "softBytes": 4456448,
-      "hardBytes": 4718592
+      "softBytes": 6029312,
+      "hardBytes": 6291456
     },
     "brotli": {
-      "softBytes": 1310720,
-      "hardBytes": 1376256
+      "softBytes": 1900544,
+      "hardBytes": 1966080
+    }
+  },
+  "wasmShippedSize": {
+    "$comment": "Sizes of the WASM binaries in the docsVersion npm package. scripts/check-facts.mjs compares the uncompressed sizes with the installed package when its version equals docsVersion.",
+    "serial": {
+      "bytes": 5256654,
+      "brotliBytes": 1688202
+    },
+    "threads": {
+      "bytes": 5312347,
+      "brotliBytes": 1690663
     }
   }
 }

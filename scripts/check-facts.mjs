@@ -8,6 +8,7 @@
 //
 // Data against its source:
 //   - WASM size budgets            tools/bench/wasm_size_report.sh
+//   - shipped WASM sizes           the installed @libraz/formulon binaries, when it is docsVersion
 //   - function counts              tools/catalog/status.py (functionCount, functionImplemented,
 //                                  functionEnvironmentBound)
 //   - profile, locale and measured-profile counts   ProfileId union and tests/oracle/targets at develop
@@ -98,6 +99,47 @@ if (fs.existsSync(CORE_SCRIPT)) {
   }
 } else {
   notes.push(`Core repo not checked out beside this one — WASM budget comparison skipped.`)
+}
+
+// --- 2a. Shipped WASM sizes vs. the installed package ------------------------
+// Only the package of docsVersion carries the binaries these figures describe, so an older
+// installed engine skips the comparison. Brotli sizes depend on the compressor settings and
+// are not recomputed here.
+
+for (const [kind, { bytes, brotliBytes }] of Object.entries(facts.wasmShippedSize).filter(
+  ([key]) => !key.startsWith('$')
+)) {
+  for (const [field, budget] of [
+    ['bytes', facts.wasmSizeBudget.uncompressed],
+    ['brotliBytes', facts.wasmSizeBudget.brotli]
+  ]) {
+    const value = field === 'bytes' ? bytes : brotliBytes
+    if (value > budget.hardBytes)
+      problems.push(`facts.json wasmShippedSize.${kind}.${field} = ${value} exceeds its hard ceiling ${budget.hardBytes}.`)
+  }
+}
+
+const ENGINE_PKG = path.join(root, 'node_modules/@libraz/formulon')
+const enginePkgVersion = fs.existsSync(path.join(ENGINE_PKG, 'package.json'))
+  ? JSON.parse(fs.readFileSync(path.join(ENGINE_PKG, 'package.json'), 'utf-8')).version
+  : null
+if (enginePkgVersion === facts.docsVersion) {
+  for (const [kind, file] of [
+    ['serial', 'dist/formulon.wasm'],
+    ['threads', 'dist/formulon_threads.wasm']
+  ]) {
+    const abs = path.join(ENGINE_PKG, file)
+    const size = fs.existsSync(abs) ? fs.statSync(abs).size : null
+    if (size !== facts.wasmShippedSize[kind].bytes)
+      problems.push(
+        `facts.json wasmShippedSize.${kind}.bytes = ${facts.wasmShippedSize[kind].bytes} but ` +
+          `@libraz/formulon ${enginePkgVersion} ${file} is ${size ?? 'missing'}. The package owns this number; follow it.`
+      )
+  }
+} else {
+  notes.push(
+    `Installed @libraz/formulon is ${enginePkgVersion ?? 'absent'}, not docsVersion ${facts.docsVersion} — shipped WASM size comparison skipped.`
+  )
 }
 
 // --- 2b. Function counts vs. the core repo's catalog -------------------------
@@ -682,6 +724,9 @@ const budgetFigures = (() => {
   }
   return [...out]
 })()
+// Bounded on both sides so 6 MiB does not match inside 256 MiB.
+const budgetPattern = (figure) =>
+  new RegExp(`(?<![\\d.,])${figure.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\d])`)
 const APPROX_WASM_SIZE = /(~|≈|about|approx\w*|roughly|約)\s?\d+(\.\d+)?\s?(MB|MiB|KB|KiB|kB)\b.*wasm|wasm.*(~|≈|about|approx\w*|roughly|約)\s?\d+(\.\d+)?\s?(MB|MiB|KB|KiB|kB)\b/i
 
 function walk(dir, out = []) {
@@ -709,7 +754,7 @@ for (const dir of SWEEP_DIRS) {
             `${rel}:${i + 1} writes "${match[0].trim()}" as a literal. ` +
               'Import MCP_TOOL_COUNT from @/data/facts instead.'
           )
-        const budget = budgetFigures.find((figure) => line.includes(figure))
+        const budget = budgetFigures.find((figure) => budgetPattern(figure).test(line))
         if (budget)
           problems.push(
             `${rel}:${i + 1} writes the WASM size budget "${budget}" as a literal. ` +

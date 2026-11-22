@@ -49,6 +49,19 @@ export const WASM_SIZE_BUDGET: { uncompressed: Budget; brotli: Budget } = {
   brotli: facts.wasmSizeBudget.brotli
 }
 
+export interface ShippedSize {
+  /** Uncompressed size on disk. */
+  bytes: number
+  /** Brotli-compressed size. */
+  brotliBytes: number
+}
+
+/** WASM binaries in the `DOCS_VERSION` npm package, single-thread and pthread. */
+export const WASM_SHIPPED_SIZE: { serial: ShippedSize; threads: ShippedSize } = {
+  serial: facts.wasmShippedSize.serial,
+  threads: facts.wasmShippedSize.threads
+}
+
 const MIB = 1024 * 1024
 const KIB = 1024
 
