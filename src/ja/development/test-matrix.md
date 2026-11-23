@@ -80,7 +80,11 @@ make parity-test
 make docs-snippets FORMULON_DOCS_DIR=../formulon-homepage/src
 ```
 
-サイトのページで `run` が付いたフェンスは、完結したスクリプトです。npm（WASM）、Native Node、Python のスニペットランナーが、`input.xlsx` を含むフィクスチャーディレクトリの作業用コピーでそれぞれを実行し、標準出力をフェンス内に書かれた期待値と比較します。期待値は、`console.log` や `print` の行末の `// value`（Python は `# value`）と、末尾に並ぶコメント行です。`run:node-server` のフェンスは `PORT` で HTTP サーバーを起動し、ランナーが `input.xlsx` を POST して応答の本文を確認します。`no-run` のフェンスは型の検査だけを行い、ブラウザー専用の DOM コードとバンドラーの設定に使います。`@libraz/formulon-native` を import する JavaScript のフェンスは native ランナーで、それ以外の JavaScript は WASM ランナーで、`python` のフェンスは Python ランナーで実行されます。
+サイトのページで `run` が付いたフェンスは、完結したスクリプトです。npm（WASM）、Native Node、Python のスニペットランナーが、`input.xlsx` を含むフィクスチャーディレクトリの作業用コピーでそれぞれを実行し、標準出力をフェンス内に書かれた期待値と比較します。期待値は、`console.log` や `print` の行末の `// value`（Python は `# value`）と、末尾に並ぶコメント行です。
+
+`run:node-server` のフェンスは `PORT` で HTTP サーバーを起動し、ランナーが `input.xlsx` を POST して応答の本文を確認します。`no-run` のフェンスは型の検査だけを行い、ブラウザー専用の DOM コードとバンドラーの設定に使います。
+
+`@libraz/formulon-native` を import する JavaScript のフェンスは native ランナーで、それ以外の JavaScript は WASM ランナーで、`python` のフェンスは Python ランナーで実行されます。
 
 ホームページの `yarn check:docs` は、フェンスの周辺の構造を検査します。`start/` と `scenarios/` の実行可能なフェンスにはマーカーがちょうど 1 つ付いていること、英語と日本語のページでマーカーが同じ順序で並ぶこと、ドキュメントのバージョンがリテラルではなく `{{ DOCS_VERSION }}` で書かれていること、description の長さが範囲内で重複がないこと、ビルド済みサイトのすべての内部リンクとアンカーが解決することを確認します。
 
@@ -104,7 +108,9 @@ make docs-snippets FORMULON_DOCS_DIR=../formulon-homepage/src
 | `make fuzz` / `make fuzz-long` | パーサ、評価器、ファイル形式、印刷設定のファジングハーネスを実行します |
 | `bash tools/ci/run_tsan.sh` | CI で使う ThreadSanitizer テストを実行します |
 
-ファジングハーネスは `-DFM_BUILD_FUZZ=ON` で構成したビルドにだけ存在し、そこでは `SLOW` ラベルが付きます。既定のビルドにも CI にも含まれません。libFuzzer ランタイムを同梱した Clang が必要で、Apple のツールチェーンには含まれないため、macOS では別途 LLVM を用意します。macOS では AddressSanitizer も既定で無効です。最近の動的リンカーと組み合わせると、ASan 自身のシャドウメモリ初期化でデッドロックするためです。そのため macOS でのファジングで検出できるのはクラッシュ、タイムアウト、未定義動作までで、ヒープ破壊は検出できません。
+ファジングハーネスは `-DFM_BUILD_FUZZ=ON` で構成したビルドにだけ存在し、そこでは `SLOW` ラベルが付きます。既定のビルドにも CI にも含まれません。
+
+libFuzzer ランタイムを同梱した Clang が必要で、Apple のツールチェーンには含まれないため、macOS では別途 LLVM を用意します。macOS では AddressSanitizer も既定で無効です。最近の動的リンカーと組み合わせると、ASan 自身のシャドウメモリ初期化でデッドロックするためです。そのため macOS でのファジングで検出できるのはクラッシュ、タイムアウト、未定義動作までで、ヒープ破壊は検出できません。
 
 ## 次に読むもの
 

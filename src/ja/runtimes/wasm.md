@@ -63,7 +63,11 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-分離が必要なのは 2 つです。pthread プールが `SharedArrayBuffer` で WASM ヒープを共有する `@libraz/formulon/threads` 入口と、そのほかの pthread 統合です。既定の `@libraz/formulon` 入口、Node、Python には必要ありません。ヘッダーがない場合、`/threads` のファクトリはプールを作成できず、Promise が失敗します。生の WASM ローダーにフォールバックはないため、pthread 入口を直接呼ぶコードは失敗を処理してください。`formulon-cell` の `Workbook.createDefault({ engine: 'stub' })` はテストやデモで簡易エンジンを選ぶためのオプションです。この挙動は `formulon-cell` 側のもので、設定は [formulon-cell](/ja/cell/) を参照してください。
+分離が必要なのは 2 つです。pthread プールが `SharedArrayBuffer` で WASM ヒープを共有する `@libraz/formulon/threads` 入口と、そのほかの pthread 統合です。既定の `@libraz/formulon` 入口、Node、Python には必要ありません。
+
+ヘッダーがない場合、`/threads` のファクトリはプールを作成できず、Promise が失敗します。生の WASM ローダーにフォールバックはないため、pthread 入口を直接呼ぶコードは失敗を処理してください。
+
+`formulon-cell` の `Workbook.createDefault({ engine: 'stub' })` はテストやデモで簡易エンジンを選ぶためのオプションです。この挙動は `formulon-cell` 側のもので、設定は [formulon-cell](/ja/cell/) を参照してください。
 
 `require-corp` の下では、ページが読み込むサブリソースも許可されている必要があります（同一オリジン、または `Cross-Origin-Resource-Policy` ヘッダー付きで配信）。ヘッダーが効いたかどうかは、ページのコンソールで `crossOriginIsolated` を見て確認できます。
 
@@ -114,7 +118,11 @@ try / finally を `withWorkbook(bytes, fn)` のようなヘルパーに閉じ込
 
 ## メモリの上限 {#memory-limits}
 
-WASM ビルドはワークシート XML を DOM として、1 枚ずつ解析します。そのため解析時のピークメモリはパッケージ全体ではなく最大のワークシート XML で決まり、作業領域は 32-bit の WASM アドレス空間に収める必要があります。`wb.getMemoryUsage()` はワークブックが保持するバイト数の見積りを返し、この上限と照らして見る値です。Python の wheel もエンジンを WebAssembly で動かすため、同じ上限があります。長時間動くプロセスでの影響は [スレッドとメモリ](/ja/runtimes/python#threads-and-memory) を参照してください。ネイティブの CLI は、ワークシート XML が 256 KiB を超えるとストリーミング解析に切り替えます。どの実行環境でも、まず各ワークシートのパートを丸ごとメモリに展開します（zip の展開上限は 1 エントリ 100 MiB、1 回の読み込みで 256 MiB）。ストリーミング解析で省けるのは DOM ツリーだけで、展開したバッファは残ります。
+WASM ビルドはワークシート XML を DOM として、1 枚ずつ解析します。そのため解析時のピークメモリはパッケージ全体ではなく最大のワークシート XML で決まり、作業領域は 32-bit の WASM アドレス空間に収める必要があります。
+
+`wb.getMemoryUsage()` はワークブックが保持するバイト数の見積りを返し、この上限と照らして見る値です。Python の wheel もエンジンを WebAssembly で動かすため、同じ上限があります。長時間動くプロセスでの影響は [スレッドとメモリ](/ja/runtimes/python#threads-and-memory) を参照してください。
+
+ネイティブの CLI は、ワークシート XML が 256 KiB を超えるとストリーミング解析に切り替えます。どの実行環境でも、まず各ワークシートのパートを丸ごとメモリに展開します（zip の展開上限は 1 エントリ 100 MiB、1 回の読み込みで 256 MiB）。ストリーミング解析で省けるのは DOM ツリーだけで、展開したバッファは残ります。
 
 ## サイズ上限
 

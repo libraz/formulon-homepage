@@ -21,7 +21,11 @@ description: ワークブックを開いてから保存するまでの流れで�
 
 ## プロファイルに合わせたワークブックを作成する
 
-`createDefault()` / `create_default()` は、既定の実行時プロファイル `win-365-en_US` と `Sheet1` という 1 枚のシートを持つワークブックを作成します。Excel が指定ロケールで新規作成するテンプレートから始める場合は、JavaScript（WASM と Native Node）で `Workbook.createForProfile(profileId)`、Python で `Workbook.create_for_profile(profile_id)` を呼び出します。このファクトリはプロファイル、本文フォント、ローカライズされた標準スタイル名と最初のシート名、ページ余白、Mac の行高と基準列幅、Windows の既定の行高を設定します。CJK ロケールには、ふりがなフォントと垂直方向中央揃えの標準スタイルも設定します。Mac の既定値は実測値です。Windows のプロファイルでは、Calibri、ＭＳ Ｐゴシック、游ゴシック、Meiryo UI を 8〜12、14、16、18 pt で使ったときの既定の行高が実測値です。Aptos Narrow は Calibri 11 の 15 pt を使い、列の寸法は推定値です。テーマパーツは作成せず、エンジンは Office の既定テーマを解決します。
+`createDefault()` / `create_default()` は、既定の実行時プロファイル `win-365-en_US` と `Sheet1` という 1 枚のシートを持つワークブックを作成します。
+
+Excel が指定ロケールで新規作成するテンプレートから始める場合は、JavaScript（WASM と Native Node）で `Workbook.createForProfile(profileId)`、Python で `Workbook.create_for_profile(profile_id)` を呼び出します。このファクトリはプロファイル、本文フォント、ローカライズされた標準スタイル名と最初のシート名、ページ余白、Mac の行高と基準列幅、Windows の既定の行高を設定します。CJK ロケールには、ふりがなフォントと垂直方向中央揃えの標準スタイルも設定します。
+
+Mac の既定値は実測値です。Windows のプロファイルでは、Calibri、ＭＳ Ｐゴシック、游ゴシック、Meiryo UI を 8〜12、14、16、18 pt で使ったときの既定の行高が実測値です。Aptos Narrow は Calibri 11 の 15 pt を使い、列の寸法は推定値です。テーマパーツは作成せず、エンジンは Office の既定テーマを解決します。
 
 ::: code-group
 
@@ -44,11 +48,17 @@ with Workbook.create_for_profile("mac-365-ja_JP") as wb:
 
 Native Node では、ステージ済みエントリの `createFormulon()` から同じ `Workbook` を使えます。[Native Node](/ja/runtimes/node-native) を参照してください。
 
-`Workbook.load(bytes, { profileId })`（Python は `Workbook.load(source, profile_id=...)`）は、プロファイルを指定してファイルを読み込みます。省略すると、新しい既定のワークブックと同じく `win-365-en_US` になります。未知の ID や空の ID は `FormulonError`（`StatusCode.InvalidArgument`）を送出します。プロファイルを指定した読み込みは、ファイルが持つキャッシュ値と古い値の印をそのまま保ちます。読み込み中のシート名の検査は、既定のホストの規則で行います。読み込んだワークブックに `wb.setProfileId()` / `wb.set_profile_id()` を呼んでもプロファイルは変わりますが、すべての数式が再計算待ちになります。どちらの方法でも、新規作成用のフォント、シート名、余白などのテンプレート既定値は適用されません。
+### プロファイルを指定して読み込む {#load-under-a-profile}
+
+`Workbook.load(bytes, { profileId })`（Python は `Workbook.load(source, profile_id=...)`）は、プロファイルを指定してファイルを読み込みます。省略すると、新しい既定のワークブックと同じく `win-365-en_US` になります。未知の ID や空の ID は `FormulonError`（`StatusCode.InvalidArgument`）を送出します。
+
+プロファイルを指定した読み込みは、ファイルが持つキャッシュ値と古い値の印をそのまま保ちます。読み込み中のシート名の検査は、既定のホストの規則で行います。読み込んだワークブックに `wb.setProfileId()` / `wb.set_profile_id()` を呼んでもプロファイルは変わりますが、すべての数式が再計算待ちになります。どちらの方法でも、新規作成用のフォント、シート名、余白などのテンプレート既定値は適用されません。
 
 ## 開く {#open}
 
-`.xlsx` または `.xlsb` のバイト列を `Workbook.load` で読み込みます。`Uint8Array`、Node の `Buffer`、`ArrayBuffer` を渡せます（`Blob` は `await blob.arrayBuffer()` で読みます）。形式はファイル名ではなくパッケージの中身から判定します。読み込みに失敗すると `FormulonError` が投げられます。空の入力は `StatusCode.InvalidArgument`、ZIP パッケージではないバイト列は `StatusCode.Io*` のコードです。Python の `Workbook.load` はパスやバイナリのファイルオブジェクトも受け取り、失敗時は `FormulonError`（空の入力なら `InvalidArgumentError`）を送出します。
+`.xlsx` または `.xlsb` のバイト列を `Workbook.load` で読み込みます。`Uint8Array`、Node の `Buffer`、`ArrayBuffer` を渡せます（`Blob` は `await blob.arrayBuffer()` で読みます）。形式はファイル名ではなくパッケージの中身から判定します。
+
+読み込みに失敗すると `FormulonError` が投げられます。空の入力は `StatusCode.InvalidArgument`、ZIP パッケージではないバイト列は `StatusCode.Io*` のコードです。Python の `Workbook.load` はパスやバイナリのファイルオブジェクトも受け取り、失敗時は `FormulonError`（空の入力なら `InvalidArgumentError`）を送出します。
 
 ::: code-group
 
@@ -89,10 +99,30 @@ except InvalidArgumentError as e:
 
 :::
 
-リーダーは、セル、数式、スタイル、定義名、テーブル、コメント、ハイパーリンク、結合、入力規則、条件付き書式、ピボットキャッシュ、外部リンク表からモデルを組み立てます。モデル化していないパーツはバイト列のまま保持するので、ファイルを往復させても欠落しません。保持しているパーツのパスは `wb.ooxml.listPassthroughs()` / `wb.ooxml.list_passthroughs()` で列挙でき、あるパーツがこの形で保持されているかは `hasPassthrough(path)` / `has_passthrough(path)` で確かめられます。どちらも、リーダーがモデル化せずにそのまま保持しているパーツだけが対象です。ワークブックがモデルから書き出すパーツは列挙されません。スタイルパーツとモデルに取り込んだすべてのピボットテーブル、シートのノートの VML 描画、`.xlsb` ではシートごとのバイナリインデックスと外部ブックリンクのパーツが該当します。計算チェーンと揮発性依存関係は保持しません。`.xlsb` ファイルにあってリーダーが読み取れないピボットテーブルは `ws.listPivots()` に現れず、そのパーツが列挙されます。読み込みの時点では何も計算せず、数式は再計算待ちになります。ピボットキャッシュを元の範囲から作り直すことはなく、`[1]Sheet1!A1` のような外部参照はファイルに保存されたキャッシュ値を読みます。参照元ワークブックを開いたり、ネットワーク先から取得したりはしません。形式ごとに何が保持されるかは [ファイル形式](/ja/workbook/file-formats)を参照してください。
+リーダーは、セル、数式、スタイル、定義名、テーブル、コメント、ハイパーリンク、結合、入力規則、条件付き書式、ピボットキャッシュ、外部リンク表からモデルを組み立てます。モデル化していないパーツはバイト列のまま保持するので、ファイルを往復させても欠落しません。保持しているパーツのパスは `wb.ooxml.listPassthroughs()` / `wb.ooxml.list_passthroughs()` で列挙でき、あるパーツがこの形で保持されているかは `hasPassthrough(path)` / `has_passthrough(path)` で確かめられます。
+
+どちらも、リーダーがモデル化せずにそのまま保持しているパーツだけが対象です。ワークブックがモデルから書き出すパーツは列挙されません。
+
+- スタイルパーツとモデルに取り込んだすべてのピボットテーブル。
+- シートのノートの VML 描画。
+- `.xlsb` では、シートごとのバイナリインデックスと外部ブックリンクのパーツ。
+
+計算チェーンと揮発性依存関係は保持しません。`.xlsb` ファイルにあってリーダーが読み取れないピボットテーブルは `ws.listPivots()` に現れず、そのパーツが列挙されます。
+
+読み込みの時点では何も計算しません。
+
+- 数式は再計算待ちになります。
+- ピボットキャッシュを元の範囲から作り直すことはありません。
+- `[1]Sheet1!A1` のような外部参照は、ファイルに保存されたキャッシュ値を読みます。
+
+参照元ワークブックを開いたり、ネットワーク先から取得したりはしません。形式ごとに何が保持されるかは [ファイル形式](/ja/workbook/file-formats)を参照してください。
 
 ::: warning WASM の Workbook ハンドルはネイティブメモリを保持する
-WASM の `Workbook` インスタンスは WASM ヒープ内の C++ メモリを所有します。使い終わったら必ず `wb.dispose()` を呼ぶか、`using wb = ...` 宣言で解放してください。`dispose()` は何度呼んでも安全で、呼んだ後は `wb.disposed` が `true` になり、そのワークブックと `Sheet` ハンドルへの呼び出しはすべて `FormulonError`（`StatusCode.BindingInvalidHandle`）を投げます。どちらの npm パッケージも、解放し忘れたワークブックをガベージコレクターが回収したときに解放することがありますが、これはベストエフォートです。回収は遅れることも起きないこともあるので、メモリを決まった時点で戻したいときは `dispose()` を呼んでください。Python は `with Workbook.load(...)` ブロックが `close()` を呼び、閉じたワークブックは `WorkbookClosedError` を送出します。CLI プロセスでは解放の操作は不要です。
+WASM の `Workbook` インスタンスは WASM ヒープ内の C++ メモリを所有します。使い終わったら必ず `wb.dispose()` を呼ぶか、`using wb = ...` 宣言で解放してください。`dispose()` は何度呼んでも安全で、呼んだ後は `wb.disposed` が `true` になり、そのワークブックと `Sheet` ハンドルへの呼び出しはすべて `FormulonError`（`StatusCode.BindingInvalidHandle`）を投げます。
+
+どちらの npm パッケージも、解放し忘れたワークブックをガベージコレクターが回収したときに解放することがありますが、これはベストエフォートです。回収は遅れることも起きないこともあるので、メモリを決まった時点で戻したいときは `dispose()` を呼んでください。
+
+Python は `with Workbook.load(...)` ブロックが `close()` を呼び、閉じたワークブックは `WorkbookClosedError` を送出します。CLI プロセスでは解放の操作は不要です。
 :::
 
 ## 編集する
@@ -101,7 +131,14 @@ WASM の `Workbook` インスタンスは WASM ヒープ内の C++ メモリを�
 
 ## 再計算
 
-既定の Auto 計算モードでは、エンジン自身が再計算待ちのセルを計算します。値を読む前と `save()` の前です。`wb.recalc()` は好きな時点で計算を行う呼び出しで、Manual モードはこれに頼ります。`ws.recalcViewport(range)` は、1 枚のシートについて表示したい範囲とその範囲が参照する依存関係だけを更新し、それ以外の再計算待ちセルを残します。`wb.hasDirtyCells()`（Python は `has_dirty_cells()`）は、最後の全体計算以降に編集があったかを返します。数式が再計算待ちで読み込まれるファイルでは `load` の直後から `true` で、`recalcViewport` では下がりません。`wb.recalcFull()`（Python は `recalc_full()`）は、再計算待ちかどうかに関係なくすべての数式を計算します。計算モード、揮発性関数、依存関係の閉包、反復計算は [再計算](/ja/workbook/recalculation)を参照してください。
+既定の Auto 計算モードでは、エンジン自身が再計算待ちのセルを計算します。値を読む前と `save()` の前です。
+
+- `wb.recalc()` は好きな時点で計算を行う呼び出しで、Manual モードはこれに頼ります。
+- `ws.recalcViewport(range)` は、1 枚のシートについて表示したい範囲とその範囲が参照する依存関係だけを更新し、それ以外の再計算待ちセルを残します。
+- `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）は、最後の全体計算以降に編集があったかを返します。数式が再計算待ちで読み込まれるファイルでは `load` の直後から `true` で、`recalcViewport` では下がりません。
+- `wb.recalcFull()`（Python は `recalc_full()`）は、再計算待ちかどうかに関係なくすべての数式を計算します。
+
+計算モード、揮発性関数、依存関係の閉包、反復計算は [再計算](/ja/workbook/recalculation)を参照してください。
 
 ## 読む / 保存する
 
@@ -159,7 +196,13 @@ JavaScript では `wb.save(formulon.WorkbookFormat.Xlsb)` で XLSB を書き出�
 
 ## スレッドと再利用 {#threading-and-reuse}
 
-`recalc()` はどの実行入口でも直列に計算します。再計算待ちかどうかに関係なくすべての数式を計算する `recalcFull()`（Python は `recalc_full()`）も直列です。`wb.recalcParallel(threadCount)`（WASM と Native Node）は、ビルドがワーカースレッドを持っていれば同じ計算をワーカーで実行します。`threadCount` は、`0` なら自動検出（上限 8）、`1` なら呼び出し元スレッドのみ、`2`〜`8` ならその数を上限にします。どちらの経路でも結果は `recalc()` と同じです。`wb.recalcFullParallel(threadCount)` は `recalcFull()` の並列版です。
+`recalc()` はどの実行入口でも直列に計算します。再計算待ちかどうかに関係なくすべての数式を計算する `recalcFull()`（Python は `recalc_full()`）も直列です。`wb.recalcParallel(threadCount)`（WASM と Native Node）は、ビルドがワーカースレッドを持っていれば同じ計算をワーカーで実行します。`threadCount` は次のとおりです。
+
+- `0` ならスレッド数を自動検出します（上限 8）。
+- `1` なら呼び出し元スレッドだけで計算します。
+- `2`〜`8` なら、その数をスレッド数の上限にします。
+
+どちらの経路でも結果は `recalc()` と同じです。`wb.recalcFullParallel(threadCount)` は `recalcFull()` の並列版です。
 
 - 標準の `@libraz/formulon` WASM パッケージは単一スレッドで、クロスオリジン分離を必要としません。`recalcParallel()` も動作し、`workerThreadsStarted: 0` を返します。pthread ワーカーを使う場合は `@libraz/formulon/threads` をインポートします。ブラウザでは COOP/COEP ヘッダーが必要です。
 - `@libraz/formulon-native` は pthread 付きでビルドされています。

@@ -119,7 +119,15 @@ formulon dump [--view formulas|values|sheets|metadata] [--sheet <name | index>] 
 | `--view sheets` | One sheet name per line in document order |
 | `--view metadata` | `[definedNames]`, `[tables]`, and `[passthroughParts]` sections; an empty section still prints its header |
 
-`--sheet S` limits `--view formulas` and `--view values` to the sheet named `S` (or the 0-based index `S`), and `--range A1:B2` to the cells in that range (on the `--sheet` sheet when both are given). `--json` prints the selected view as one JSON object that starts with `{"format":1,...}`; `"format"` is the schema version. For `--view formulas` and `--view values` it is `{"format":1,"sheets":[{"name":...,"kind":...,"cells":[{"ref","kind","value","formula"?}]}]}` with every formula or non-blank cell. A sheet's `kind` is `worksheet`, `chartsheet`, `dialogsheet`, `macrosheet` or `other`, and only a worksheet carries `cells`; the plain views list worksheet cells only. With `--json`, `dump` prints the cells, and `--view` picks recalculation: `--view formulas` reports cached values, `--view values` recalculates first. `dump --view formulas --json` therefore lists every non-blank cell, and a formula cell carries its `formula`. The `sheets` and `metadata` views keep their own objects, whose keys are camelCase (`definedNames`, `tables`, `passthroughParts`).
+`--sheet S` limits `--view formulas` and `--view values` to the sheet named `S` (or the 0-based index `S`), and `--range A1:B2` to the cells in that range (on the `--sheet` sheet when both are given).
+
+`--json` prints the selected view as one JSON object that starts with `{"format":1,...}`; `"format"` is the schema version.
+
+For `--view formulas` and `--view values` it is `{"format":1,"sheets":[{"name":...,"kind":...,"cells":[{"ref","kind","value","formula"?}]}]}` with every formula or non-blank cell. A sheet's `kind` is `worksheet`, `chartsheet`, `dialogsheet`, `macrosheet` or `other`, and only a worksheet carries `cells`; the plain views list worksheet cells only.
+
+With `--json`, `dump` prints the cells, and `--view` picks recalculation: `--view formulas` reports cached values, `--view values` recalculates first. `dump --view formulas --json` therefore lists every non-blank cell, and a formula cell carries its `formula`.
+
+The `sheets` and `metadata` views keep their own objects, whose keys are camelCase (`definedNames`, `tables`, `passthroughParts`).
 
 In `--view metadata`, a sheet-scoped name prints as `Sheet!Name formula`, and a table prints as `name display_name sheet_index ref`.
 
@@ -129,7 +137,9 @@ In `--view metadata`, a sheet-scoped name prints as `Sheet!Name formula`, and a 
 formulon paginate [--sheet <name | index>] [--json] [shared options] [--] <in | ->
 ```
 
-Resolves the selected worksheet's print area, automatic page breaks, and physical page count, with the workbook opened in Manual calculation mode. `--sheet` takes a sheet name or a 0-based index, defaults to the first sheet and fails for an unknown sheet as `dump --sheet` does, and for a sheet that is not a worksheet with a message that it needs a worksheet; the break positions are zero-based; `printArea` lists A1 ranges. The output is one `key=value` line per key, and `--json` prints the same keys:
+Resolves the selected worksheet's print area, automatic page breaks, and physical page count, with the workbook opened in Manual calculation mode.
+
+`--sheet` takes a sheet name or a 0-based index, defaults to the first sheet and fails for an unknown sheet as `dump --sheet` does, and for a sheet that is not a worksheet with a message that it needs a worksheet; the break positions are zero-based; `printArea` lists A1 ranges. The output is one `key=value` line per key, and `--json` prints the same keys:
 
 ```text
 name=Sheet1

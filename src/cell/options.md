@@ -21,7 +21,9 @@ Every key except `seed` and `signal` can be changed after mount with `instance.u
 | `standard` | Adds sheet tabs, context menu, Find/Replace, format painter, Quick Analysis, charts, and autocomplete, without the authoring dialogs. |
 | `full` | Every feature except the opt-in ones listed below. This is the profile used when `ui.profile` is omitted. |
 
-`ui.platform` is resolved independently from `ui.profile`. Use `default` for the default surface, `mac` for an explicit Mac surface, or `auto` for browser detection; iPad and iPhone user agents, including touch-enabled `MacIntel`, resolve to `default`. The platform also sets the grid's screen scale and the defaults of a workbook the mount creates. See [Platform and Mac UI](/cell/platform) for the Mac ribbon, sheet geometry, and limits.
+`ui.platform` is resolved independently from `ui.profile`. Use `default` for the default surface, `mac` for an explicit Mac surface, or `auto` for browser detection; iPad and iPhone user agents, including touch-enabled `MacIntel`, resolve to `default`.
+
+The platform also sets the grid's screen scale and the defaults of a workbook the mount creates. See [Platform and Mac UI](/cell/platform) for the Mac ribbon, sheet geometry, and limits.
 
 ```ts
 import { mount } from '@libraz/formulon-cell'
@@ -53,9 +55,13 @@ const instance = await mount(host, {
 
 A feature that is not mentioned is on, except four opt-in features that start off in every profile: `watchWindow`, `slicer`, `viewToolbar`, and `localeSwitcher`.
 
-`localeSwitcher` adds the built-in language selector below the formula bar. It is opt-in because many hosts already own a language menu; see [Language switching](/cell/language-switching). `validation` controls input assistance and list dropdowns in cells, while the Data Validation dialog is a page of the Format Cells dialog and therefore needs `formatDialog`.
+`localeSwitcher` adds the built-in language selector below the formula bar. It is opt-in because many hosts already own a language menu; see [Language switching](/cell/language-switching).
 
-`resolveSpreadsheetUiOptions(ui)` from `@libraz/formulon-cell/extensions` returns what a `ui` value resolves to: the profile, the platform, the theme applied when no `theme` option is given, the `print` switch, and every feature flag. A host's settings panel can show that as the current state. `isFeatureDefaultOff(id)` from the same entry tells whether an absent switch means off.
+`validation` controls input assistance and list dropdowns in cells, while the Data Validation dialog is a page of the Format Cells dialog and therefore needs `formatDialog`.
+
+`resolveSpreadsheetUiOptions(ui)` from `@libraz/formulon-cell/extensions` returns what a `ui` value resolves to: the profile, the platform, the theme applied when no `theme` option is given, the `print` switch, and every feature flag. A host's settings panel can show that as the current state.
+
+`isFeatureDefaultOff(id)` from the same entry tells whether an absent switch means off.
 
 The `theme` option sets the theme (default `paper`; the built-in themes are `paper`, `ink`, and `contrast`); see [Theming](/cell/theming).
 
@@ -134,7 +140,16 @@ const policy = fixedFormPolicy(({ addr, operation }) =>
 
 The 27 operation names are `valueEdit`, `formulaEdit`, `clear`, `paste`, `fill`, `format`, `insertRows`, `deleteRows`, `insertColumns`, `deleteColumns`, `resizeRows`, `resizeColumns`, `sort`, `merge`, `filter`, `table`, `pivot`, `comment`, `hyperlink`, `validation`, `namedRange`, `sheet`, `object`, `protection`, `pageSetup`, `print`, and `export`. Cut, drag-move, and Insert Copied Cells are decided as the paste and insert they perform.
 
-A cell batch is all or nothing: the first refused cell refuses the whole paste, fill, or `applyChanges()` call, and nothing is written. Call `instance.update({ policy })` when a view changes from editable to read-only. `instance.commands.can()` answers whether something would be allowed now: a command id, `{ kind: 'select' }`, `{ kind: 'copy' }`, or `{ kind: 'edit', operation, sheet?, at }`, which is decided as `applyChanges()` decides a batch over the same cells. A batch or operation whose range or merged cells are too large to authorize is refused with the code `'effectTooLarge'`.
+A cell batch is all or nothing: the first refused cell refuses the whole paste, fill, or `applyChanges()` call, and nothing is written. A batch or operation whose range or merged cells are too large to authorize is refused with the code `'effectTooLarge'`.
+
+Call `instance.update({ policy })` when a view changes from editable to read-only.
+
+`instance.commands.can()` answers whether something would be allowed now. It takes one of:
+
+- a command id;
+- `{ kind: 'select' }`;
+- `{ kind: 'copy' }`;
+- `{ kind: 'edit', operation, sheet?, at }`, which is decided as `applyChanges()` decides a batch over the same cells.
 
 A refusal carries a `PermissionCode`, which is also the `code` of a `BatchRejection`:
 
@@ -153,7 +168,14 @@ Protection and merged cells remain part of authorization. A write touching a mer
 On a protected sheet, Format Cells, the phonetic commands and every formatting command need the Format cells option whatever the selection, as writes do. Define Name, Create from Selection and Data Validation are unavailable there, while the Name Manager and New Comment stay available; the Home Clear control is decided by the selected cells, and its Clear Hyperlinks item needs the Insert hyperlinks option. A pick from a validation list is an authorized, undoable cell entry.
 
 ::: warning A policy also limits the built-in UI
-Under a policy, ribbon commands that are not classified by an operation stay disabled, and `dialogs.open()` throws `policy-denied` for a dialog whose command the policy refuses. A restricted sheet is best shown without the ribbon, or with host-built controls. Host code that writes through the `Workbook` and `Sheet` facade is not gated by the policy. A drag starts only when the policy allows its operation: moving cells by the selection border and the right-button fill drag need a policy that limits no cell and allows `paste`, `formulaEdit`, `format` and `fill`; the page-layout rulers, header and footer bands and page breaks follow `pageSetup`, and a table's resize grip follows `table`. The cells and the sheet's protection are still decided on drop. The slicer extension's own add and remove ask the policy under the command ids `slicerInsert` and `slicerDelete`.
+Under a policy, ribbon commands that are not classified by an operation stay disabled, and `dialogs.open()` throws `policy-denied` for a dialog whose command the policy refuses. A restricted sheet is best shown without the ribbon, or with host-built controls. Host code that writes through the `Workbook` and `Sheet` facade is not gated by the policy.
+
+A drag starts only when the policy allows its operation:
+
+- Moving cells by the selection border and the right-button fill drag need a policy that limits no cell and allows `paste`, `formulaEdit`, `format` and `fill`.
+- The page-layout rulers, header and footer bands and page breaks follow `pageSetup`, and a table's resize grip follows `table`.
+
+The cells and the sheet's protection are still decided on drop. The slicer extension's own add and remove ask the policy under the command ids `slicerInsert` and `slicerDelete`.
 :::
 
 <CellEmbedDemo scenario="form" />
@@ -188,26 +210,80 @@ const viewport = {
 } as const
 ```
 
-Arrow keys, Tab, the move after Enter, and movement inside a selection skip hidden rows and columns and step over merged cells. On the `mac` [platform](/cell/platform), Tab moves along a row and Return goes back to the column where the Tab run started. Keys pressed on a control outside the grid stay with that control: the sheet tabs, the status bar, the formula bar buttons, the ribbon, or a task pane docked beside the grid. Tab and the arrow keys there do not move the active cell, Enter reaches the focused button, and `Delete` or a typed character does not change the active cell. In the formula bar, Tab commits an edit and moves on as Tab in the grid does, with focus in the grid, and `Shift+Tab` moves back; without an edit, Tab moves focus to the grid and on from the active cell. Where the bar is read-only, Tab is left to the browser.
+### Moving with the keyboard {#keyboard-movement}
 
-`F6` moves focus to the next region of the spreadsheet and `Shift+F6` to the previous one, wrapping at the ends, on both platforms. The regions, in order, are the ribbon (at its active tab), the Name Box, the grid, the active sheet tab, the status bar, and each open docked pane; a region the mount hides is skipped. A ribbon that `mountToolbar()` places outside the spreadsheet is the same first region, and `F6` pressed in it moves on through the spreadsheet; the rest of the host page, such as its own title bar, is not part of the cycle. `F6` does nothing in a modal dialog or with `Ctrl`, `Alt`, or `Cmd` held, and a mount that shows only the grid leaves `F6` to the page. To leave the spreadsheet for the rest of the page, move with `F6` to the sheet tab or the status bar and press `Tab`; under `tabBoundary: 'stop'`, the default when other regions are shown, this is how a keyboard user leaves the grid.
+Arrow keys, Tab, the move after Enter, and movement inside a selection skip hidden rows and columns and step over merged cells. On the `mac` [platform](/cell/platform), Tab moves along a row and Return goes back to the column where the Tab run started.
 
-While a formula is being edited in the cell or the formula bar, an arrow key at an operand position (after `=`, an operator, a comma, or an open parenthesis) inserts a reference to the neighboring cell, and further arrow keys move or extend it. Typing into a cell starts in this pointing mode, F2 switches between pointing and editing the text, and Ctrl+Arrow jumps to the edge of the data. Ctrl+Z undoes within the formula being edited and Ctrl+Y or Ctrl+Shift+Z redoes, separately from the sheet's undo history; Cmd works in place of Ctrl. A URL typed into a cell becomes a hyperlink when the entry is committed.
+Keys pressed on a control outside the grid stay with that control: the sheet tabs, the status bar, the formula bar buttons, the ribbon, or a task pane docked beside the grid. There, Tab and the arrow keys do not move the active cell, Enter reaches the focused button, and `Delete` or a typed character does not change the active cell.
 
-In the grid, `Ctrl+Y` and `Cmd+Y` redo while there is something to redo and otherwise repeat the last operation, as `F4` and `instance.history.repeat()` do. `Ctrl+K` opens the hyperlink dialog only when the Insert Hyperlink command is allowed, the same decision that enables the ribbon button; on a protected sheet that lacks the Insert hyperlinks option, or under a policy that refuses `hyperlink`, nothing opens. Clicking a row header selects the row and puts the active cell on its leftmost visible column; clicking a column header puts it on the column's top visible row. Hidden rows and columns are skipped, frozen panes count, and the view does not move. Shift-click and a drag across headers keep the active cell, and `Shift+Space` and `Ctrl+Space` select the row or column without moving it. The Name Box shows the active cell for a whole-row, whole-column, or multi-area selection; an exact named range still shows its name.
+In the formula bar:
 
-Pointer gestures in the grid:
+- Tab commits an edit and moves on as Tab in the grid does, with focus in the grid, and `Shift+Tab` moves back.
+- Without an edit, Tab moves focus to the grid and on from the active cell.
+- Where the bar is read-only, Tab is left to the browser.
+
+### Cycling regions with F6 {#f6-region-cycling}
+
+`F6` moves focus to the next region of the spreadsheet and `Shift+F6` to the previous one, wrapping at the ends, on both platforms. The regions, in order, are:
+
+1. The ribbon (at its active tab).
+2. The Name Box.
+3. The grid.
+4. The active sheet tab.
+5. The status bar.
+6. Each open docked pane.
+
+A region the mount hides is skipped. A ribbon that `mountToolbar()` places outside the spreadsheet is the same first region, and `F6` pressed in it moves on through the spreadsheet; the rest of the host page, such as its own title bar, is not part of the cycle.
+
+`F6` does nothing in a modal dialog or with `Ctrl`, `Alt`, or `Cmd` held, and a mount that shows only the grid leaves `F6` to the page.
+
+To leave the spreadsheet for the rest of the page, move with `F6` to the sheet tab or the status bar and press `Tab`; under `tabBoundary: 'stop'`, the default when other regions are shown, this is how a keyboard user leaves the grid.
+
+### Formula editing keys {#formula-editing-keys}
+
+While a formula is being edited in the cell or the formula bar:
+
+- An arrow key at an operand position (after `=`, an operator, a comma, or an open parenthesis) inserts a reference to the neighboring cell, and further arrow keys move or extend it.
+- Typing into a cell starts in this pointing mode, F2 switches between pointing and editing the text, and Ctrl+Arrow jumps to the edge of the data.
+- Ctrl+Z undoes within the formula being edited and Ctrl+Y or Ctrl+Shift+Z redoes, separately from the sheet's undo history; Cmd works in place of Ctrl.
+
+A URL typed into a cell becomes a hyperlink when the entry is committed.
+
+### Shortcuts and header selection {#shortcuts-and-header-selection}
+
+- `Ctrl+Y` and `Cmd+Y` redo while there is something to redo and otherwise repeat the last operation, as `F4` and `instance.history.repeat()` do.
+- `Ctrl+K` opens the hyperlink dialog only when the Insert Hyperlink command is allowed, the same decision that enables the ribbon button; on a protected sheet that lacks the Insert hyperlinks option, or under a policy that refuses `hyperlink`, nothing opens.
+- Clicking a row header selects the row and puts the active cell on its leftmost visible column; clicking a column header puts it on the column's top visible row. Hidden rows and columns are skipped, frozen panes count, and the view does not move.
+- Shift-click and a drag across headers keep the active cell, and `Shift+Space` and `Ctrl+Space` select the row or column without moving it.
+- The Name Box shows the active cell for a whole-row, whole-column, or multi-area selection; an exact named range still shows its name.
+
+### Pointer gestures {#pointer-gestures}
 
 - Dragging the border of a single bounded selection moves its cells. A selection of disjoint areas, whole rows or columns, a selected object, and an open editor have no movable border. The [policy](#interaction-policy) decides whether the drag starts.
 - Dragging a selection across cells, row headers, or column headers scrolls the grid while the pointer is at or past the edge of the cell area, along the axes the drag selects, and stops when the pointer returns inside.
 - Double-clicking the selection border jumps to the edge of the data in that direction, as `Cmd+Arrow` does, instead of editing the cell. This is enabled on the `mac` [platform](/cell/platform) only. There a single click on the border leaves the selection unchanged, and a double-click on a corner does nothing.
 - Dragging the fill handle at the lower-right corner of the selection previews the fill target and shows a tooltip beside it with the value the last target cell receives. The `mac` platform draws the target as a green band. Pulling the handle back inside the source shades the cells the fill drops and shows no tooltip.
 
-A committed formula reads back as the engine stored it, which can differ from the text typed: a number typed `1.50` is stored as `1.5`, and names take Excel's spelling ([Sheet-name quoting and formula text](/workbook/language#sheet-name-quoting-and-formula-text)). The formula bar shows the stored text after a commit, including a draft committed by the host or the API, and the next edit starts from it. On the Mac, the Formula Builder edits the stored call after Done. The Name Manager saves a name and its formula as the engine stores them. A data validation rule whose bound or list formula the engine respells is still checked by the engine.
+### Stored formula text {#stored-formula-text}
+
+A committed formula reads back as the engine stored it, which can differ from the text typed: a number typed `1.50` is stored as `1.5`, and names take Excel's spelling ([Sheet-name quoting and formula text](/workbook/language#sheet-name-quoting-and-formula-text)).
+
+- The formula bar shows the stored text after a commit, including a draft committed by the host or the API, and the next edit starts from it.
+- On the Mac, the Formula Builder edits the stored call after Done.
+- The Name Manager saves a name and its formula as the engine stores them.
+- A data validation rule whose bound or list formula the engine respells is still checked by the engine.
+
+### Pick From Drop-down List {#pick-from-drop-down-list}
 
 Pick From Drop-down List in the cell context menu, and `Alt+Down` on a cell without a list validation, list the text entries of the column's filled block around the active cell, leaving the active cell out; entries are folded case-insensitively with the topmost spelling kept, and sorted. On a protected sheet the command is greyed out for a locked active cell.
 
-Use `instance.update({ viewport })` to switch a report area or form page after mount. `instance.viewport.scrollTo(ref)` scrolls a cell into view, `instance.viewport.zoomPercent` reads the active sheet's zoom, and `instance.viewport.options` returns the current configuration.
+### Change the viewport after mount {#change-the-viewport}
+
+Use `instance.update({ viewport })` to switch a report area or form page after mount. The `instance.viewport` object provides:
+
+- `scrollTo(ref)` scrolls a cell into view.
+- `zoomPercent` reads the active sheet's zoom.
+- `options` returns the current configuration.
 
 ## Context menu {#context-menu}
 
@@ -232,7 +308,11 @@ const hostMenu: ContextMenuOptions = {
 }
 ```
 
-`builtIn` keeps the package menu and can limit or transform the item snapshot. `host` suppresses the package and browser menu and passes the current cell, selection, and a permission query (`canExecute`, alias `permission`) to the host. `disabled` removes the right-click menu. The built-in menu leaves out Format Cells, Paste Special, Insert Hyperlink, the note item, and Define Name while the dialog behind the item is not attached, for example with its feature (`formatDialog`, `pasteSpecial`, `hyperlink`, `commentDialog`, `namedRanges`) switched off; this is checked each time the menu opens, submenus included.
+- `builtIn` keeps the package menu and can limit or transform the item snapshot.
+- `host` suppresses the package and browser menu and passes the current cell, selection, and a permission query (`canExecute`, alias `permission`) to the host.
+- `disabled` removes the right-click menu.
+
+The built-in menu leaves out Format Cells, Paste Special, Insert Hyperlink, the note item, and Define Name while the dialog behind the item is not attached, for example with its feature (`formatDialog`, `pasteSpecial`, `hyperlink`, `commentDialog`, `namedRanges`) switched off; this is checked each time the menu opens, submenus included.
 
 An item returned from `transform` has an `id` and optionally `label`, `hint`, `separator`, `children`, `disabled`, `disabledReason`, and `checked`. Give it an `action` callback to open a host dialog or dispatch an application event, or a `command` to submit a cell batch that goes through the active policy. The `items` option is typed with the built-in item IDs, so an editor completes them; prefix custom IDs (for example `host:details`) so they stay distinct from built-ins.
 
@@ -267,9 +347,15 @@ instance.update({ policy: viewerPolicy(), viewport: { mode: 'auto' } })
 instance.update({ toolbar: null }) // remove the ribbon
 ```
 
-Each call emits `update` with the patch's `keys` and `source: 'api'`, also for a key set to the value it already has. When the user changes the theme, the language, Show All Notes, or the AutoCorrect configuration from the UI, `instance.options` follows and `update` fires with `source: 'user'`, so the host can persist the value and pass it to the next mount. `instance.options` holds what was passed to `mount` and `update`, with the changes the user made from the UI. A key left out of `mount`, or reset with `null`, is absent from it and takes its default; this holds for `locale` too. The language in effect is `instance.i18n.locale`, which reads `'en'` when `locale` is absent.
+Each call emits `update` with the patch's `keys` and `source: 'api'`, also for a key set to the value it already has.
 
-`update({ locale })` throws a `FormulonError` and keeps the current locale when the change is rejected; see [Language switching](/cell/language-switching#change-language-from-the-host). `update({ workbook })` swaps the workbook; see [Install](/cell/install#host-sizing) for ownership. React and Vue adapters call `update()` when a prop changes.
+When the user changes the theme, the language, Show All Notes, or the AutoCorrect configuration from the UI, `instance.options` follows and `update` fires with `source: 'user'`, so the host can persist the value and pass it to the next mount.
+
+`instance.options` holds what was passed to `mount` and `update`, with the changes the user made from the UI. A key left out of `mount`, or reset with `null`, is absent from it and takes its default; this holds for `locale` too. The language in effect is `instance.i18n.locale`, which reads `'en'` when `locale` is absent.
+
+- `update({ locale })` throws a `FormulonError` and keeps the current locale when the change is rejected; see [Language switching](/cell/language-switching#change-language-from-the-host).
+- `update({ workbook })` swaps the workbook; see [Install](/cell/install#host-sizing) for ownership.
+- React and Vue adapters call `update()` when a prop changes.
 
 ## Spelling, AutoCorrect, and notes {#proofing-and-notes}
 
@@ -327,11 +413,15 @@ AutoCorrect ships only the desktop's generic symbol replacements (`(c)`, `(e)`, 
 
 ### `customLists` {#customlists}
 
-`customLists` is the user's custom lists, each a `readonly string[]` of entries in order: `[['S', 'M', 'L']]`. Custom-list sorting and AutoFill follow them after the locale's built-in day and month lists. A list the user adds or deletes in the Custom Lists dialog updates `instance.options.customLists` and emits `update` with `source: 'user'`; the built-in lists are never part of the value. Keep the value from `instance.options` to restore it on the next mount.
+`customLists` is the user's custom lists, each a `readonly string[]` of entries in order: `[['S', 'M', 'L']]`. Custom-list sorting and AutoFill follow them after the locale's built-in day and month lists.
+
+A list the user adds or deletes in the Custom Lists dialog updates `instance.options.customLists` and emits `update` with `source: 'user'`; the built-in lists are never part of the value. Keep the value from `instance.options` to restore it on the next mount.
 
 ### `showAllNotes` {#showallnotes}
 
-`showAllNotes` sets Review > Show All Notes: every note is drawn, whatever each note's own Show/Hide state. Default `false`. It is a view preference of the spreadsheet, so the workbook and its saved file do not change; Show/Hide Note on a single cell is still saved with the workbook. When the user toggles it from the UI, `instance.options.showAllNotes` follows and `update` is emitted with `source: 'user'`; a change made through `update()` reports `source: 'api'`.
+`showAllNotes` sets Review > Show All Notes: every note is drawn, whatever each note's own Show/Hide state. Default `false`. It is a view preference of the spreadsheet, so the workbook and its saved file do not change; Show/Hide Note on a single cell is still saved with the workbook.
+
+When the user toggles it from the UI, `instance.options.showAllNotes` follows and `update` is emitted with `source: 'user'`; a change made through `update()` reports `source: 'api'`.
 
 ## Host providers {#host}
 

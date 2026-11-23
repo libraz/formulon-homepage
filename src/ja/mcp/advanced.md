@@ -4,7 +4,11 @@ description: formulon-mcp で Excel 関数名のロケール変換、インス�
 
 # 高度な Workbook API
 
-専用の MCP ツールで一般的なワークブック操作を行えます。サーバーは `@libraz/formulon` への依存範囲を宣言しています。実際に読み込まれたエンジンのバージョンは、各カタログ応答で確認してください。専用ツールがない機能は、`formulon_workbook_api` と `formulon_workbook_call` でインストール済みの Formulon エンジンから直接扱えます。対象は `Workbook`、そこからたどれるシート、テーブル、ピボットテーブル、グラフなどのハンドル、エンジンのモジュール関数です。API カタログはサーバーが実際に読み込んだパッケージから作られ、シグネチャ、ドキュメント、読み書き区分、参照する TypeScript 宣言を含みます。先にメソッドを調べ、インストール済みのシグネチャに合わせて呼び出してください。
+専用の MCP ツールで一般的なワークブック操作を行えます。サーバーは `@libraz/formulon` への依存範囲を宣言しています。実際に読み込まれたエンジンのバージョンは、各カタログ応答で確認してください。
+
+専用ツールがない機能は、`formulon_workbook_api` と `formulon_workbook_call` でインストール済みの Formulon エンジンから直接扱えます。対象は `Workbook`、そこからたどれるシート、テーブル、ピボットテーブル、グラフなどのハンドル、エンジンのモジュール関数です。API カタログはサーバーが実際に読み込んだパッケージから作られ、シグネチャ、ドキュメント、読み書き区分、参照する TypeScript 宣言を含みます。
+
+先にメソッドを調べ、インストール済みのシグネチャに合わせて呼び出してください。
 
 ## 関数検索と Excel プロファイル
 
@@ -93,7 +97,11 @@ InvalidArgument: update exists on several targets; name one of Table.update, Dra
 }
 ```
 
-キーには、途中のアクセサーが受け取る値を渡します。`sheet` はシート番号かシート名、`pivot` はそのシート上のピボットテーブル名か番号、`pivotCache` はキャッシュ ID、`table` はテーブル名、描画系のキーは `objectId` です。`target` を省略するとワークブックが対象になり、`{ "kind": "Formulon" }` はエンジンのモジュール関数を指します。`args` の既定値は空配列です。MCP ツールは引数順を変換せず、既定値を補わず、列挙型のメンバー名を変換しません。対象の種類にないメソッドや、キーが欠けた `target` は、エンジンを呼ぶ前に失敗します。
+キーには、途中のアクセサーが受け取る値を渡します。`sheet` はシート番号かシート名、`pivot` はそのシート上のピボットテーブル名か番号、`pivotCache` はキャッシュ ID、`table` はテーブル名、描画系のキーは `objectId` です。
+
+`target` を省略するとワークブックが対象になり、`{ "kind": "Formulon" }` はエンジンのモジュール関数を指します。`args` の既定値は空配列です。
+
+MCP ツールは引数順を変換せず、既定値を補わず、列挙型のメンバー名を変換しません。対象の種類にないメソッドや、キーが欠けた `target` は、エンジンを呼ぶ前に失敗します。
 
 ```text
 NotFound: Workbook.addMerge is not a callable method (see formulon_workbook_api)
@@ -113,7 +121,11 @@ InvalidArgument: target Sheet needs the key sheet
 
 ## 呼び出せるメソッド {#what-is-allowlisted}
 
-呼び出せるメソッドは手書きのリストではありません。サーバーはインストール済み `@libraz/formulon` パッケージの TypeScript 宣言を解析し、`Workbook` インターフェースから出発します。到達できる種類が返すインターフェースは、すべてハンドルの種類になります。返し方は、インターフェース名に対応する引数 1 つのアクセサー（`sheet(key)` は `Sheet` を返します）か、その型のプロパティ（`ooxml`）です。途中のアクセサーが受け取るキーが、その対象のキーになります。エンジンモジュール自体の関数は `Formulon` 種類にまとまります。メソッドは、次のどちらかに当てはまると除外され、それ以外はカタログに入ります。
+呼び出せるメソッドは手書きのリストではありません。サーバーはインストール済み `@libraz/formulon` パッケージの TypeScript 宣言を解析し、`Workbook` インターフェースから出発します。
+
+到達できる種類が返すインターフェースは、すべてハンドルの種類になります。返し方は、インターフェース名に対応する引数 1 つのアクセサー（`sheet(key)` は `Sheet` を返します）か、その型のプロパティ（`ooxml`）です。途中のアクセサーが受け取るキーが、その対象のキーになります。
+
+エンジンモジュール自体の関数は `Formulon` 種類にまとまります。メソッドは、次のどちらかに当てはまると除外され、それ以外はカタログに入ります。
 
 - **他のツールが受け持つもの。** `dispose` と `save` で始まるメソッドは除外します。閉じる操作と保存はセッション管理を通すからです。`formulon_close_workbook` と、`outputPath` を明示した `formulon_save_session` を使ってください。
 - **JSON で表せないもの。** 生のバイト列（`Uint8Array`、`BytesInput`）、コールバック、`Map`、イテレーターをシグネチャに含むメソッドは除外します。`applyTheme`、`saveTheme`、`setIterativeProgress`、`Sheet.addPicture`、`Sheet.restoreDrawing`、`Sheet.iterRows`、`Picture.snapshot`、`Chart.snapshot`、`SheetOoxml.snapshotRangeXfs`・`restoreRangeXfs`・`remapRangeXfs`、`Formulon.getImageInfo`・`setLogSink` が該当します。画像ファイルの挿入や画像バイトの取得には、[画像操作](/ja/mcp/drawings#images)の `formulon_image_operation` を使います。
@@ -135,7 +147,9 @@ InvalidArgument: target Sheet needs the key sheet
 
 正確なメンバーは `formulon_workbook_api` で確認してください。エンジンの新しいリリースで種類やメソッドが増えればサーバーを変えずにそこへ現れ、削除されれば消えます。
 
-カタログの各項目には `access` が付きます。サーバーが持つエンジン操作の台帳にメソッドがあれば台帳で、なければ名前の接頭辞で決まります（`get`、`list`、`has`、`is`、`evaluate`、`format`、`parse`、`compare` などは読み取り、`set`、`add`、`remove`、`update`、`insert`、`clear`、`recalc`、`refresh`、`project` などは書き込み）。どちらかが書き込みと判断すれば書き込みです。別のハンドルを返すだけのアクセサー（`sheet`、`pivot`、`pivotCache`）と、`Formulon` の関数はすべて読み取りです。読み取りはセッションの `dirty` を変えません。書き込みは、エラー報告前にネイティブ状態が変わる可能性があるため、呼び出し前にセッションを変更あり（dirty）にします。書き込みに失敗した場合はセッションを調べ、対象範囲を読み取ってください。
+カタログの各項目には `access` が付きます。サーバーが持つエンジン操作の台帳にメソッドがあれば台帳で、なければ名前の接頭辞で決まります（`get`、`list`、`has`、`is`、`evaluate`、`format`、`parse`、`compare` などは読み取り、`set`、`add`、`remove`、`update`、`insert`、`clear`、`recalc`、`refresh`、`project` などは書き込み）。どちらかが書き込みと判断すれば書き込みです。別のハンドルを返すだけのアクセサー（`sheet`、`pivot`、`pivotCache`）と、`Formulon` の関数はすべて読み取りです。
+
+読み取りはセッションの `dirty` を変えません。書き込みは、エラー報告前にネイティブ状態が変わる可能性があるため、呼び出し前にセッションを変更あり（dirty）にします。書き込みに失敗した場合はセッションを調べ、対象範囲を読み取ってください。
 
 専用ツールがある操作はそちらを使ってください。`formulon_shape_operation`、`formulon_sparkline_operation`、`formulon_data_table_operation`、`formulon_validation_operation`、`formulon_conditional_format_operation` は入力を検証し、A1 アドレスを解決し、列挙型の項目をメンバー名で受け取ります。生のメソッドはどれも行いません。
 

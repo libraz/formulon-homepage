@@ -79,11 +79,19 @@ The formula oracle is captured on Mac Excel 365 in all 14 supported locales, eac
 
 ### Which file formats are supported?
 
-WASM, Python, Native Node, CLI, and MCP can load `.xlsx` and `.xlsb`. Loaders detect the format from the file contents. Pass a `WorkbookFormat` to `save(format)` (Python: `save(format=...)`) to select the output format explicitly; the default for bytes is XLSX. Python `save(path)` and CLI `recalc -o` take the format from a `.xlsx` or `.xlsb` extension and refuse any other extension unless a format is given (`format=` in Python, `--format xlsx|xlsb` in the CLI). MCP accepts only `.xlsx` or `.xlsb` output paths and selects the corresponding format.
+WASM, Python, Native Node, CLI, and MCP can load `.xlsx` and `.xlsb`. Loaders detect the format from the file contents. The output format is chosen per surface:
+
+- `save(format)` (Python: `save(format=...)`) takes a `WorkbookFormat` to select the output format explicitly; the default for bytes is XLSX.
+- Python `save(path)` and CLI `recalc -o` take the format from a `.xlsx` or `.xlsb` extension and refuse any other extension unless a format is given (`format=` in Python, `--format xlsx|xlsb` in the CLI).
+- MCP accepts only `.xlsx` or `.xlsb` output paths and selects the corresponding format.
 
 For `.xlsb` (MS-XLSB), support varies by feature: some parts are modeled and written, some are preserved without interpretation, and some are deferred or omitted. Unsupported formulas may be downgraded to cached literals. Check the [file format matrix](/compatibility/file-format-support) for the current details; `wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` reports deferred or dropped data through `deferredFeatureCount` and related counters.
 
-PivotTables and their caches in an XLSB file are read into the model like those of an XLSX file; an XLSB save leaves out, and reports, a PivotTable with a feature the engine does not write to XLSB yet. External references accept book names and paths, such as `[Book1.xlsx]Sheet1!A1`, and survive XLSX and XLSB saves with their link parts. Evaluation uses available cached external values; it does not fetch the linked file. Phonetic annotations preserve the span of each run.
+PivotTables and their caches in an XLSB file are read into the model like those of an XLSX file; an XLSB save leaves out, and reports, a PivotTable with a feature the engine does not write to XLSB yet.
+
+External references accept book names and paths, such as `[Book1.xlsx]Sheet1!A1`, and survive XLSX and XLSB saves with their link parts. Evaluation uses available cached external values; it does not fetch the linked file.
+
+Phonetic annotations preserve the span of each run.
 
 Macro-enabled OOXML packages such as `.xlsm` / `.xltm` have tests for preserving `vbaProject.bin` byte-for-byte, but VBA is never executed. Legacy `.xls` / BIFF is out of scope.
 
@@ -172,9 +180,18 @@ Choose Native Node when you build or stage the source-tree package and can deplo
 
 ### How do WASM and Native Node report invalid JavaScript arguments?
 
-Both packages check every positional argument before any engine call. A missing required argument, a wrong primitive type or nested field type, a callback that is not a function, and a primitive or `null` where an object is declared raise `TypeError`; a non-finite, fractional, or out-of-range integer raises `RangeError`. A negative position is `IndexOutOfRange` and a negative coordinate or quantity is `InvalidArgument`. Neither package substitutes defaults for a missing required argument. The checks cover nested records and run before the workbook mutation. A well-formed argument that the engine rejects throws `FormulonError`, for example with `StatusCode.InvalidArgument` (2). A 64-bit cursor or offset argument is limited to `Number.MAX_SAFE_INTEGER`; omitted or nullish optional fields keep their declared defaults.
+Both packages check every positional argument before any engine call.
 
-`Workbook.load` accepts a `Uint8Array`, another typed array, an `ArrayBufferView` or an `ArrayBuffer`; the image APIs require a `Uint8Array`. A Node `Buffer` qualifies because it is a `Uint8Array`; a string or a `Blob` does not (read a `Blob` with `await blob.arrayBuffer()`). A string argument or field, nested ones included, takes a JavaScript string only; a buffer or typed array there is a `TypeError`. These binding-input failures are separate from `FormulonError` and from Excel cell-error values. See the [error model](/compatibility/errors).
+- A missing required argument, a wrong primitive type or nested field type, a callback that is not a function, and a primitive or `null` where an object is declared raise `TypeError`.
+- A non-finite, fractional, or out-of-range integer raises `RangeError`.
+- A negative position is `IndexOutOfRange` and a negative coordinate or quantity is `InvalidArgument`.
+- Neither package substitutes defaults for a missing required argument. The checks cover nested records and run before the workbook mutation.
+- A well-formed argument that the engine rejects throws `FormulonError`, for example with `StatusCode.InvalidArgument` (2).
+- A 64-bit cursor or offset argument is limited to `Number.MAX_SAFE_INTEGER`; omitted or nullish optional fields keep their declared defaults.
+
+- `Workbook.load` accepts a `Uint8Array`, another typed array, an `ArrayBufferView` or an `ArrayBuffer`; the image APIs require a `Uint8Array`. A Node `Buffer` qualifies because it is a `Uint8Array`; a string or a `Blob` does not (read a `Blob` with `await blob.arrayBuffer()`).
+- A string argument or field, nested ones included, takes a JavaScript string only; a buffer or typed array there is a `TypeError`.
+- These binding-input failures are separate from `FormulonError` and from Excel cell-error values. See the [error model](/compatibility/errors).
 
 ### Does it work offline?
 
@@ -226,7 +243,11 @@ Start with a small set of representative workbooks, dump the formulas, compare o
 
 ### Do I need to call `recalc()` before reading a value?
 
-No. Under the default `CalcMode.Auto`, `getValue`, `getValues`, `getDisplayText` (Python `get_value`, `get_values`, `get_display_text`) and `save()` compute the cells an edit left dirty before they answer, so a read after a write sees the new value. `recalc()` remains the call for "compute dirty cells now": to surface a recalculation failure at a known point, to run `recalcParallel`, or after switching to `CalcMode.Manual` to batch edits. Under `CalcMode.Manual` a read returns the cached value, and `null` (Python `None`) when there is none. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) tells whether edits are still waiting. See [Recalculation](/workbook/recalculation).
+No. Under the default `CalcMode.Auto`, `getValue`, `getValues`, `getDisplayText` (Python `get_value`, `get_values`, `get_display_text`) and `save()` compute the cells an edit left dirty before they answer, so a read after a write sees the new value.
+
+`recalc()` remains the call for "compute dirty cells now": to surface a recalculation failure at a known point, to run `recalcParallel`, or after switching to `CalcMode.Manual` to batch edits.
+
+Under `CalcMode.Manual` a read returns the cached value, and `null` (Python `None`) when there is none. `wb.hasDirtyCells()` (Python `has_dirty_cells()`) tells whether edits are still waiting. See [Recalculation](/workbook/recalculation).
 
 ### How do I read the values stored in the file without recomputing?
 
@@ -234,11 +255,15 @@ Loading a file marks its formulas dirty, so the first read or `save()` recompute
 
 ### Why does a read return a number and not a `Value`?
 
-Reads return native values: `null`, a number, a boolean, a string, an `ExcelError` for an Excel error such as `#DIV/0!`, or a 2-D array (Python: `None`, `float`, `bool`, `str`, `ExcelError`, list of rows). Python numbers are `float` because every Excel number is a double. When the exact Excel type matters, for example to tell a blank cell from an empty string, use the tagged reads: `getTypedValue`, `getTypedValues`, `evaluateTypedFormula` (Python `get_typed_value` and the same family). `toNative(value)` converts a `Value` you already hold.
+Reads return native values: `null`, a number, a boolean, a string, an `ExcelError` for an Excel error such as `#DIV/0!`, or a 2-D array (Python: `None`, `float`, `bool`, `str`, `ExcelError`, list of rows). Python numbers are `float` because every Excel number is a double.
+
+When the exact Excel type matters, for example to tell a blank cell from an empty string, use the tagged reads: `getTypedValue`, `getTypedValues`, `evaluateTypedFormula` (Python `get_typed_value` and the same family). `toNative(value)` converts a `Value` you already hold.
 
 ### How do I enter untrusted text into a cell?
 
-Use `ws.setText(cell, text)` (Python `ws.set_text(cell, text)`), which always stores text. A string that starts with `=` passed to `setValue`, `setValues` or `ws[...] = ...` is a formula, entered through the same path as `setFormula`, so a cell value taken from a form field or a CSV can become a formula if it starts with `=`. A formula that does not parse throws `FormulonError` (Python `FormulaSyntaxError`) with the position in `parseError`; a leading `+`, `-` or `@`, and a fullwidth `＝`, are not formulas.
+Use `ws.setText(cell, text)` (Python `ws.set_text(cell, text)`), which always stores text.
+
+A string that starts with `=` passed to `setValue`, `setValues` or `ws[...] = ...` is a formula, entered through the same path as `setFormula`, so a cell value taken from a form field or a CSV can become a formula if it starts with `=`. A formula that does not parse throws `FormulonError` (Python `FormulaSyntaxError`) with the position in `parseError`; a leading `+`, `-` or `@`, and a fullwidth `＝`, are not formulas.
 
 ### Is this legally tied to Microsoft Excel?
 

@@ -118,11 +118,17 @@ console.log(displayed) // =SUMME(1,5;WAHR)
 console.log(formulon.canonicalizeFormula(displayed, profile)) // =SUM(1.5,TRUE)
 ```
 
-`localizeFormula()` is a text transform on the `formulon` object, with no workbook involved. It changes function names, separators, decimal points, Boolean names, and error names while leaving strings, external qualifiers, and structured-reference brackets alone; sheet qualifiers are requoted by the profile's display rule, and an `r1c1` option spells references in the profile's R1C1 form. `formulon.getLocaleFacts(profile)` supplies the separators, names, date order, currency, and localized error names needed by a custom editor. Python exposes the same functions at module level as `localize_formula`, `canonicalize_formula`, and `get_locale_facts`. The engine profile catalog has 28 ids (`formulon profiles` lists them); `mac-*` profiles and `win-365-ja_JP` are measured against Excel, and the other Windows profiles use estimated locale data.
+`localizeFormula()` is a text transform on the `formulon` object, with no workbook involved. It changes function names, separators, decimal points, Boolean names, and error names while leaving strings, external qualifiers, and structured-reference brackets alone; sheet qualifiers are requoted by the profile's display rule, and an `r1c1` option spells references in the profile's R1C1 form.
+
+`formulon.getLocaleFacts(profile)` supplies the separators, names, date order, currency, and localized error names needed by a custom editor. Python exposes the same functions at module level as `localize_formula`, `canonicalize_formula`, and `get_locale_facts`.
+
+The engine profile catalog has 28 ids (`formulon profiles` lists them); `mac-*` profiles and `win-365-ja_JP` are measured against Excel, and the other Windows profiles use estimated locale data.
 
 ## Evaluating against a loaded workbook
 
-The one-shot helpers evaluate at `Sheet1!A1` in a new, empty workbook, so every cell reference reads a blank and `ROW()` / `COLUMN()` return `1`. To use the cells and defined names of an existing workbook, load it and call `evaluateFormula` on a `Sheet` handle (or its conditional-formatting counterpart, `evaluateCfFormula`). Both evaluate formula text as if it were entered at a given cell, without changing the workbook. On the command line, `formulon eval --in report.xlsx --sheet Data '=B4*1.1'` does the same at `A1` of one sheet of a file, without saving it.
+The one-shot helpers evaluate at `Sheet1!A1` in a new, empty workbook, so every cell reference reads a blank and `ROW()` / `COLUMN()` return `1`. To use the cells and defined names of an existing workbook, load it and call `evaluateFormula` on a `Sheet` handle (or its conditional-formatting counterpart, `evaluateCfFormula`). Both evaluate formula text as if it were entered at a given cell, without changing the workbook.
+
+On the command line, `formulon eval --in report.xlsx --sheet Data '=B4*1.1'` does the same at `A1` of one sheet of a file, without saving it.
 
 ::: warning Read-only
 `evaluateFormula` / `evaluateCfFormula` never mutate the workbook and never join the dependency graph: a formula that reads its own anchor cell reads that cell's current value in every calculation mode, as Excel's Evaluate does, and is not a self-cycle. The workbook is calculated first when its calculation mode is `Auto`, so the formula sees current values.

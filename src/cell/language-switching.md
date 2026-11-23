@@ -5,7 +5,11 @@ description: Keep formulon-cell labels, formula syntax, workbook profiles, and h
 
 # Language switching
 
-`formulon-cell` changes more than the labels around the grid. A built-in locale selects the UI dictionary and the matching Formulon workbook profile, so number formats, dates, booleans, separators, and formula-bar text follow the same choice. Function names are localized only where the profile provides aliases; Japanese renames only a few, and Simplified Chinese, Korean, and Thai keep the canonical English function names. Use the mounted `SpreadsheetInstance` as the host-facing control point: `instance.i18n.locale` reports the committed locale, and `instance.update({ locale })` either completes the whole change or throws and keeps the current locale.
+`formulon-cell` changes more than the labels around the grid. A built-in locale selects the UI dictionary and the matching Formulon workbook profile, so number formats, dates, booleans, separators, and formula-bar text follow the same choice.
+
+Function names are localized only where the profile provides aliases; Japanese renames only a few, and Simplified Chinese, Korean, and Thai keep the canonical English function names.
+
+Use the mounted `SpreadsheetInstance` as the host-facing control point. `instance.i18n.locale` reports the committed locale, and `instance.update({ locale })` either completes the whole change or throws and keeps the current locale.
 
 ## Try the complete flow
 
@@ -48,9 +52,17 @@ The built-in dictionaries are `en`, `ja`, `de`, `fr`, `zh`, `ko`, and `th`. Thei
 | `ko` or `ko-KR` | 한국어 | `win-365-ko_KR` | `mac-365-ko_KR` |
 | `th` or `th-TH` | ไทย | `win-365-th_TH` | `mac-365-th_TH` |
 
-The profile follows the tag's language subtag, so a tag with one of these built-in languages selects that language's profile whatever its region, script, variant, or private-use subtags: `en-GB` uses the English `win-365-en_US` or `mac-365-en_US` profile, and `de-Latn-DE`, `de-DE-posix`, and `de-brand` use `de_DE`. `mount()` on both platforms and `update({ locale })` resolve a tag the same way. The tag remains the committed `instance.i18n.locale`; the built-in selector represents `en-GB` with the short `en` option. A tag whose language has no profile, such as `x-private`, keeps the workbook's current profile on `update()`, and `mount()` gives it the default `en_US` profile.
+The profile follows the tag's language subtag. A tag with one of these built-in languages selects that language's profile whatever its region, script, variant, or private-use subtags: `en-GB` uses the English `win-365-en_US` or `mac-365-en_US` profile, and `de-Latn-DE`, `de-DE-posix`, and `de-brand` use `de_DE`.
 
-The one exception is Chinese, where the region or script decides between two profiles: `zh-TW`, `zh-HK`, `zh-MO`, and the `Hant` script (`zh-Hant`) select the Traditional Chinese profile (`zh_TW`, with its own Mac default font) instead of `zh_CN`. A script wins over a region, so `zh-Hans-HK` selects `zh_CN`. The UI labels still come from the `zh` dictionary, which is Simplified Chinese. For Traditional labels, add a complete dictionary under the same tag with `instance.i18n.override('zh-TW', dictionary)`; the profile follows the tag. `Workbook.createDefault({ locale })` reads a tag the same way, and a locale outside the built-in languages falls back to `en_US` defaults.
+`mount()` on both platforms and `update({ locale })` resolve a tag the same way. The tag remains the committed `instance.i18n.locale`; the built-in selector represents `en-GB` with the short `en` option.
+
+A tag whose language has no profile, such as `x-private`, keeps the workbook's current profile on `update()`, and `mount()` gives it the default `en_US` profile.
+
+The one exception is Chinese, where the region or script decides between two profiles: `zh-TW`, `zh-HK`, `zh-MO`, and the `Hant` script (`zh-Hant`) select the Traditional Chinese profile (`zh_TW`, with its own Mac default font) instead of `zh_CN`. A script wins over a region, so `zh-Hans-HK` selects `zh_CN`.
+
+The UI labels still come from the `zh` dictionary, which is Simplified Chinese. For Traditional labels, add a complete dictionary under the same tag with `instance.i18n.override('zh-TW', dictionary)`; the profile follows the tag.
+
+`Workbook.createDefault({ locale })` reads a tag the same way, and a locale outside the built-in languages falls back to `en_US` defaults.
 
 `localeSwitcher` is off by default in every profile. Enable it with `ui.features.localeSwitcher: true` at mount or through `update({ ui })`. A host that owns its language menu leaves it off and calls `instance.update({ locale })` from its own control.
 
@@ -74,17 +86,36 @@ const off = instance.i18n.on('change', ({ locale }) => {
 })
 ```
 
-`update({ locale })` is atomic from the mounted instance's point of view. Before changing the profile, it commits an open inline or formula-bar edit using the old locale. A visible modal, Find/Replace panel, comment editor, or filter menu blocks the request: `update()` throws a `FormulonError` and keeps the surface, its draft, and the current locale intact. The workbook profile is then changed, read back, and recalculated once. If the edit cannot be committed, the engine rejects the profile, the readback is unexpected, or recalculation fails, the mount restores the previous profile and UI locale and throws. A call with the current locale succeeds and does not recalculate again. A successful change emits `update` with `keys: ['locale']`, and `i18n.on('change')` reports the new strings; a change the user makes in the built-in selector emits `update` with `source: 'user'`.
+`update({ locale })` is atomic from the mounted instance's point of view. Before changing the profile, it commits an open inline or formula-bar edit using the old locale. The workbook profile is then changed, read back, and recalculated once.
 
-A locale switch changes the face theme fonts draw in, as the spreadsheet does. The engine names a font linked to the theme's major or minor font from the workbook theme and the current profile, so a sheet opened under the Japanese profile draws its theme-linked cells in the theme's Japanese face, and, as soon as the UI switches to English, in the theme's Latin face, without reopening the workbook. A font's charset does not select the face. Shape text, which has no font record, takes the theme's minor face for the profile's script.
+The call fails in these cases:
 
-On Mac, an open Function Arguments palette owns a formula draft that cannot be translated in place. `update({ locale })` throws, keeps the palette and its draft open, and leaves the old locale active. Close or commit the palette, then retry the change.
+- A visible modal, Find/Replace panel, comment editor, or filter menu blocks the request: `update()` throws a `FormulonError` and keeps the surface, its draft, and the current locale intact.
+- The edit cannot be committed, the engine rejects the profile, the readback is unexpected, or recalculation fails: the mount restores the previous profile and UI locale and throws.
+
+A call with the current locale succeeds and does not recalculate again.
+
+A successful change emits `update` with `keys: ['locale']`, and `i18n.on('change')` reports the new strings. A change the user makes in the built-in selector emits `update` with `source: 'user'`.
 
 Label overrides and subscriptions are covered in [Internationalization](/cell/i18n).
 
+### Theme fonts {#theme-fonts}
+
+A locale switch changes the face theme fonts draw in, as the spreadsheet does. The engine names a font linked to the theme's major or minor font from the workbook theme and the current profile, so a sheet opened under the Japanese profile draws its theme-linked cells in the theme's Japanese face, and, as soon as the UI switches to English, in the theme's Latin face, without reopening the workbook.
+
+A font's charset does not select the face. Shape text, which has no font record, takes the theme's minor face for the profile's script.
+
+### Function Arguments palette on Mac {#function-arguments-palette-on-mac}
+
+On Mac, an open Function Arguments palette owns a formula draft that cannot be translated in place. `update({ locale })` throws, keeps the palette and its draft open, and leaves the old locale active. Close or commit the palette, then retry the change.
+
 ## Custom ids and regional tags {#custom-ids-and-regional-tags}
 
-The dictionary resolver uses the base language of a BCP 47 or underscore tag. `en-US`, `en_US`, and `en` therefore use the English dictionary. A custom id such as `de-brand` can carry a complete host dictionary added with `i18n.override()`, or it falls back to the built-in German dictionary because its base language is `de`. The base language also selects the workbook profile, so `de-brand` gives German formula semantics, as `de` does. An id with no built-in base language and no host dictionary resolves to the default English dictionary, and `update()` keeps the workbook's profile for it.
+The dictionary resolver uses the base language of a BCP 47 or underscore tag. `en-US`, `en_US`, and `en` therefore use the English dictionary.
+
+A custom id such as `de-brand` can carry a complete host dictionary added with `i18n.override()`, or it falls back to the built-in German dictionary because its base language is `de`. The base language also selects the workbook profile, so `de-brand` gives German formula semantics, as `de` does.
+
+An id with no built-in base language and no host dictionary resolves to the default English dictionary, and `update()` keeps the workbook's profile for it.
 
 ```ts
 import { type Strings } from '@libraz/formulon-cell'
@@ -205,5 +236,7 @@ function switchTo(locale: string) {
 
 :::
 
-`useI18n()` (or the Vue composable) keeps host controls reactive. An extension can read the current `strings` through its context's `i18n` and update its labels when `i18n.on('change')` notifies it. Use `update` events with `source: 'user'` for persistence, and keep the unsubscription returned by `instance.i18n.on()` or `instance.on()` for services outside a component. The [Hooks and composables](/cell/hooks) and [React and Vue adapters](/cell/frameworks) pages show the subscription boundaries.
+`useI18n()` (or the Vue composable) keeps host controls reactive. An extension can read the current `strings` through its context's `i18n` and update its labels when `i18n.on('change')` notifies it.
+
+Use `update` events with `source: 'user'` for persistence, and keep the unsubscription returned by `instance.i18n.on()` or `instance.on()` for services outside a component. The [Hooks and composables](/cell/hooks) and [React and Vue adapters](/cell/frameworks) pages show the subscription boundaries.
 

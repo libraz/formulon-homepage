@@ -35,7 +35,16 @@ Excel の互換性バージョンは、`LEN`、`MID`、`FIND`、`SEARCH`、`REPL
 | `=MID(A1,2,3)` | `😀b😁` | `😀b` |
 | `=LEFT(A1,3)` | `a😀b` | `a😀b` |
 
-`wb.getCompatibilityVersion()`（Python は `get_compatibility_version()`）は `CompatibilityVersion` を返します。値は `Version1`、`Version2`、`Version3`（Python は `VERSION_1` から `VERSION_3`）で、1 から 3 の値はファイルに保存される番号そのものです。新しいワークブックはバージョン 2 です。バージョンを持たないファイルから読み込んだワークブックは、Excel と同じくバージョン 1 で、`getCompatibilityVersion()` は `Version1` を返します。ほかのツールが書いたファイルや、Excel がバージョン 1 で保存したファイルがこれにあたります。バージョン 3 は入れ子の配列を加えるもので、Formulon は実装しておらず、バージョン 2 として計算します。後の Excel が書いた 3 より大きい番号は、そのまま返し（JavaScript では数値、Python では `VERSION_<n>` という名前の `CompatibilityVersion` の値）、バージョン 2 として計算し、保存時もそのまま書きます。`setCompatibilityVersion(version)` がすべての数式を再計算待ちにするのは、バージョン 1 とほかの 2 つの間で切り替えたときだけです。現在と同じ値を設定しても何も変わらず、enum にない値（ゲッターから返った 3 より大きい番号を含む）は `StatusCode.InvalidArgument` で失敗し、ワークブックは変更されません。`.xlsx` と `.xlsb` のどちらもバージョンを読み書きします。保存時はワークブックが持つ値をそのまま書きます。読み込んだファイルは持っていたバージョンを保ち、持っていなければ持たないままです。新しいワークブックはバージョン 2 として保存されます。
+`wb.getCompatibilityVersion()`（Python は `get_compatibility_version()`）は `CompatibilityVersion` を返します。値は `Version1`、`Version2`、`Version3`（Python は `VERSION_1` から `VERSION_3`）で、1 から 3 の値はファイルに保存される番号そのものです。
+
+- 新しいワークブックはバージョン 2 です。
+- バージョンを持たないファイルから読み込んだワークブックは、Excel と同じくバージョン 1 で、`getCompatibilityVersion()` は `Version1` を返します。ほかのツールが書いたファイルや、Excel がバージョン 1 で保存したファイルがこれにあたります。
+- バージョン 3 は入れ子の配列を加えるもので、Formulon は実装しておらず、バージョン 2 として計算します。
+- 後の Excel が書いた 3 より大きい番号は、そのまま返し（JavaScript では数値、Python では `VERSION_<n>` という名前の `CompatibilityVersion` の値）、バージョン 2 として計算し、保存時もそのまま書きます。
+
+`setCompatibilityVersion(version)` がすべての数式を再計算待ちにするのは、バージョン 1 とほかの 2 つの間で切り替えたときだけです。現在と同じ値を設定しても何も変わらず、enum にない値（ゲッターから返った 3 より大きい番号を含む）は `StatusCode.InvalidArgument` で失敗し、ワークブックは変更されません。
+
+`.xlsx` と `.xlsb` のどちらもバージョンを読み書きします。保存時はワークブックが持つ値をそのまま書きます。読み込んだファイルは持っていたバージョンを保ち、持っていなければ持たないままです。新しいワークブックはバージョン 2 として保存されます。
 
 ::: code-group
 
@@ -66,7 +75,9 @@ with Workbook.create_default() as wb:
 
 :::
 
-バージョン 1 で `MID` や `REPLACE` が 2 単位の文字の途中で切る場合、Excel はその文字の半分を返しますが、Formulon は文字全体を含めます。また、バージョンを持たずキャッシュ値もないファイルを開くと、Mac の Excel は次に全体を再計算するまでバージョン 2 で計算します。Formulon は開くときに再計算しないのでキャッシュ値は書かれたまま残り、最初の再計算でバージョン 1 として計算します（[残っている差分](/ja/compatibility/edge-cases/differences)）。
+バージョン 1 で `MID` や `REPLACE` が 2 単位の文字の途中で切る場合、Excel はその文字の半分を返しますが、Formulon は文字全体を含めます。
+
+また、バージョンを持たずキャッシュ値もないファイルを開くと、Mac の Excel は次に全体を再計算するまでバージョン 2 で計算します。Formulon は開くときに再計算しないのでキャッシュ値は書かれたまま残り、最初の再計算でバージョン 1 として計算します（[残っている差分](/ja/compatibility/edge-cases/differences)）。
 
 ## 反復計算 {#iterative-calculation}
 
@@ -111,11 +122,23 @@ with Workbook.create_default() as wb:
 
 :::
 
-`wb.setIterativeProgress(callback)` は、循環しているセルを 1 回走査するたびに `(iteration, maxResidual, maxIterations)` で呼ばれるコールバックを登録します。`null` を渡すと解除します。上限そのものは `updateIterative()` のパッチのフィールドで指定し、省略したフィールドは保存済みの値のままなので、`wb.updateIterative({ enabled: false })` は上限を保ったまま反復計算だけを切り替えます。このコールバックは JavaScript でのみ使えます。コールバックはソルバーがワークブックを走査途中で保持している間に実行されるため、そのワークブックのメソッドを呼んではいけません。読み取りを含め、呼び出すと `code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` が投げられ、何も変更されません。Python の `update_iterative()` は同じ 3 つのフィールドをキーワード専用引数として受け取ります。
+`wb.setIterativeProgress(callback)` は、循環しているセルを 1 回走査するたびに `(iteration, maxResidual, maxIterations)` で呼ばれるコールバックを登録します。`null` を渡すと解除します。
+
+上限そのものは `updateIterative()` のパッチのフィールドで指定し、省略したフィールドは保存済みの値のままなので、`wb.updateIterative({ enabled: false })` は上限を保ったまま反復計算だけを切り替えます。Python の `update_iterative()` は同じ 3 つのフィールドをキーワード専用引数として受け取ります。
+
+このコールバックは JavaScript でのみ使えます。コールバックはソルバーがワークブックを走査途中で保持している間に実行されるため、そのワークブックのメソッドを呼んではいけません。読み取りを含め、呼び出すと `code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` が投げられ、何も変更されません。
 
 `wb.getIterative()` は `{ enabled, maxIterations, maxChange }` を返します。Python の `get_iterative()` は `enabled`、`max_iterations`、`max_change` を持つ `IterativeSettings` レコードを返します。`maxIterations` は `1..32767` でなければならず、0 や上限を超える値は `InvalidArgument` を投げて保存されません。読み込んだワークブックの `iterateCount` がそれを超えている場合は、`32767` として読み戻されます。
 
-`maxChange` が有限でない値だと、`FormulonError`（`StatusCode.InvalidArgument`）を投げます。負の `maxChange` も同じ失敗になり、保存済みの値は変わりません。`maxIterations` は、JavaScript では `Number` でない値に `TypeError` を、小数、有限でない値、32 ビットを超える値に `RangeError` を、0、負数、32767 を超える値に `StatusCode.InvalidArgument` を投げます（`Workbook.updateIterative maxIterations must be in 1..32767`）。Python は `float` と `bool` に `TypeError` を、32 ビットを超える整数に `ValueError` を、0、負数、32767 を超える値に `InvalidArgumentError` を送出します。
+`maxChange` が有限でない値だと、`FormulonError`（`StatusCode.InvalidArgument`）を投げます。負の `maxChange` も同じ失敗になり、保存済みの値は変わりません。
+
+不正な `maxIterations` は次のように失敗します。
+
+| 値 | JavaScript | Python |
+| --- | --- | --- |
+| 型が違う | `Number` でない値に `TypeError` | `float` と `bool` に `TypeError` |
+| 小数、有限でない値、32 ビットを超える値 | 小数、有限でない値、32 ビットを超える値に `RangeError` | 32 ビットを超える整数に `ValueError` |
+| 0、負数、32767 を超える値 | `StatusCode.InvalidArgument`（`Workbook.updateIterative maxIterations must be in 1..32767`） | `InvalidArgumentError` |
 
 ::: warning 反復計算を無効にした循環は要確認
 反復計算が**無効**な場合、数式セルが 1 つだけの循環（例: `A1` に `=A1+1`）は `0` を保持し、複数セルを含む循環は `#REF!` になります。`OFFSET` や `INDIRECT` などの動的参照を通る循環では、直前のキャッシュ値が残る場合があります。これらはホスト側の例外ではなく、`recalc()` は例外を投げずに戻ります。循環参照を意図する場合は反復計算を明示的に有効にしてください。
@@ -123,7 +146,11 @@ with Workbook.create_default() as wb:
 
 ### 循環に含まれるセルを調べる {#circular-references}
 
-`ws.listCircularReferences()`（Python は `list_circular_references()`）は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `{ row, col }` で返します。該当するセルがなければ空のリストです。Excel のステータスバーは循環のセルを 1 つだけ示しますが、どのセルになるかは数式を入力した順序で決まり、その順序はワークブックに記録されません。そのため Formulon は循環のセルをすべて返します。循環を読むだけのセルは含みません。シートをまたぐ循環は、各シートでそのシートのセルだけを返します。`Auto` では先に計算し、反復計算が有効な間は何も返しません。描画のたびではなく、一覧を表示するときに呼んでください。
+`ws.listCircularReferences()`（Python は `list_circular_references()`）は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `{ row, col }` で返します。該当するセルがなければ空のリストです。
+
+Excel のステータスバーは循環のセルを 1 つだけ示しますが、どのセルになるかは数式を入力した順序で決まり、その順序はワークブックに記録されません。そのため Formulon は循環のセルをすべて返します。
+
+循環を読むだけのセルは含みません。シートをまたぐ循環は、各シートでそのシートのセルだけを返します。`Auto` では先に計算し、反復計算が有効な間は何も返しません。描画のたびではなく、一覧を表示するときに呼んでください。
 
 ::: code-group
 

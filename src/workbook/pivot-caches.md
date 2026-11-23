@@ -8,9 +8,21 @@ A pivot cache holds the source fields and records that PivotTables summarize. Th
 
 ## Refresh the cache {#refresh}
 
-`cache.setWorksheetSource(source)` (Python `set_worksheet_source(PivotWorksheetSourceInput(...))`) names where the cache reads from: a `range`, either a sheet-qualified A1 range such as `'Sheet1!A1:C3'`, a `SheetRect`, or an unqualified range with `sheet`; or a `name`, which is a defined name or a table of this workbook. Setting the source reads nothing. `cache.refresh()` rebuilds the fields and records from it and writes the report of every pivot on the cache again, as Excel's Refresh does. Pending cells are calculated first, and the cache, the pivots and their report cells change together or not at all. After a refresh, `cache.listFields()` reports each field's `name` and its type flags: `containsNumber`, `containsInteger`, `containsString`, `containsBlank`, `containsDate`, `containsMixedTypes`, `containsSemiMixedTypes` and `containsNonDate` (Python `contains_number` and so on).
+`cache.setWorksheetSource(source)` (Python `set_worksheet_source(PivotWorksheetSourceInput(...))`) names where the cache reads from, as one of:
 
-`refresh()` throws `StatusCode.PreconditionFailed` when the source does not resolve: no source, an external or non-worksheet source, a missing sheet, name or table, or a `#REF!` or dynamic name. It throws `StatusCode.SecurityResourceLimit` when (rows − 1) × columns of the source exceeds the record cell limit.
+- `range`: a sheet-qualified A1 range such as `'Sheet1!A1:C3'`, a `SheetRect`, or an unqualified range with `sheet`.
+- `name`: a defined name or a table of this workbook.
+
+Setting the source reads nothing.
+
+`cache.refresh()` rebuilds the fields and records from it and writes the report of every pivot on the cache again, as Excel's Refresh does. Pending cells are calculated first, and the cache, the pivots and their report cells change together or not at all.
+
+After a refresh, `cache.listFields()` reports each field's `name` and its type flags: `containsNumber`, `containsInteger`, `containsString`, `containsBlank`, `containsDate`, `containsMixedTypes`, `containsSemiMixedTypes` and `containsNonDate` (Python `contains_number` and so on).
+
+`refresh()` throws:
+
+- `StatusCode.PreconditionFailed` when the source does not resolve: no source, an external or non-worksheet source, a missing sheet, name or table, or a `#REF!` or dynamic name.
+- `StatusCode.SecurityResourceLimit` when (rows − 1) × columns of the source exceeds the record cell limit.
 
 <DiagramLayers :layers="[
   { title: 'Source', nodes: [{ label: 'cache.setWorksheetSource', note: 'a range, a defined name or a table; reads nothing' }] },
@@ -19,7 +31,11 @@ A pivot cache holds the source fields and records that PivotTables summarize. Th
   { title: 'Read', nodes: [{ label: 'pivot.getLayout()', note: 'the projected cells' }] }
 ]" label="setWorksheetSource names the source; refresh rebuilds the cache from it and writes the report of every pivot on the cache again, or fails with PreconditionFailed or SecurityResourceLimit and changes nothing; getLayout reads the result" caption="A refresh changes the cache, its pivots and their report cells together. When it fails with PreconditionFailed (the source does not resolve) or SecurityResourceLimit (over the record cell limit), nothing changes." />
 
-A refresh types dates as Excel does. A date filter on a field that is no longer all dates (plain numbers, or a mix) is discarded, and every row shows. A date group whose base field is no longer all dates is removed together with its group fields and their axis placements, and a missing or unreadable date-group bound is recomputed to the automatic one. When the dates move past the bounds of a group by years or by days in intervals longer than one day, a refresh rebuilds the group's items as grouping does, and the pivot field keeps the items whose label survives, in their order, followed by the new ones.
+A refresh types dates as Excel does:
+
+- A date filter on a field that is no longer all dates (plain numbers, or a mix) is discarded, and every row shows.
+- A date group whose base field is no longer all dates is removed together with its group fields and their axis placements, and a missing or unreadable date-group bound is recomputed to the automatic one.
+- When the dates move past the bounds of a group by years or by days in intervals longer than one day, a refresh rebuilds the group's items as grouping does, and the pivot field keeps the items whose label survives, in their order, followed by the new ones.
 
 `cache.getWorksheetSource()` returns the source with `range` as a `SheetRect`, whose `sheet` is a sheet index, so `wb.sheet(range.sheet).name` gives the name to show. The record a read returns passes back to `setWorksheetSource` as is:
 
@@ -178,19 +194,35 @@ with Workbook.create_default() as wb:
 
 ### Where the source resolves now {#source-range}
 
-`cache.getWorksheetSourceRange()` (Python `get_worksheet_source_range()`) returns the sheet and rectangle the source resolves to now, which is the range `refresh()` reads: a table's header row through its last data row, without the totals row, a defined name's current range, or the range as written. It returns `null` when the source does not resolve: no source, a source of another kind or in another workbook, a table or name that is missing or does not name one rectangle on one sheet, or a missing sheet. A deleted table or name leaves the source as that name, so `getWorksheetSource().name` still reports it while this call returns `null`.
+`cache.getWorksheetSourceRange()` (Python `get_worksheet_source_range()`) returns the sheet and rectangle the source resolves to now, which is the range `refresh()` reads: a table's header row through its last data row, without the totals row, a defined name's current range, or the range as written.
+
+It returns `null` when the source does not resolve: no source, a source of another kind or in another workbook, a table or name that is missing or does not name one rectangle on one sheet, or a missing sheet. A deleted table or name leaves the source as that name, so `getWorksheetSource().name` still reports it while this call returns `null`.
 
 Deleting the sheet a cache reads keeps the cache, its records and every pivot on it, as Excel does. The source still names the deleted sheet, and `refresh()` fails with `StatusCode.PreconditionFailed`.
 
-Cell formats and pivot chart formats that a loaded PivotTable carries follow the items and value fields they name, as Excel's do. After a refresh a format moves with its item to the item's new position. A format on an item the refresh removes (`missingItemsLimit` 0) or on a field whose source column is gone is removed; one on an item kept as missing stays. Removing a value field, by refresh, by deleting a calculated field or by taking it out of the values area, removes the formats on it and moves the formats of later value fields down. Removing a grouping removes the formats on its group fields, and for a numeric grouping those on the field itself. `pivot.clearFields()` removes every cell format and leaves the chart formats.
+### Formats after a refresh {#pivot-formats-on-refresh}
+
+Cell formats and pivot chart formats that a loaded PivotTable carries follow the items and value fields they name, as Excel's do.
+
+- After a refresh a format moves with its item to the item's new position.
+- A format on an item the refresh removes (`missingItemsLimit` 0) or on a field whose source column is gone is removed; one on an item kept as missing stays.
+- Removing a value field, by refresh, by deleting a calculated field or by taking it out of the values area, removes the formats on it and moves the formats of later value fields down.
+- Removing a grouping removes the formats on its group fields, and for a numeric grouping those on the field itself.
+- `pivot.clearFields()` removes every cell format and leaves the chart formats.
 
 ### Refresh on open {#refresh-on-load}
 
-A cache whose `refreshOnLoad` option (`cache.getOptions()`) is on in an opened `.xlsx` or `.xlsb` is refreshed from its source before the workbook is first read, edited, calculated or saved, as Excel refreshes it on open. A profile set right after the load (`setProfileId`, Python `set_profile_id`) applies first, so blank-header field names and date-group labels follow it. A cache whose refresh fails, for example because its source sheet is gone, keeps the records the file stored. A cache built through the API is saved with `refreshOnLoad` on unless a refresh filled its records, so the reopened book shows what its source holds rather than records written by hand.
+A cache whose `refreshOnLoad` option (`cache.getOptions()`) is on in an opened `.xlsx` or `.xlsb` is refreshed from its source before the workbook is first read, edited, calculated or saved, as Excel refreshes it on open.
+
+A profile set right after the load (`setProfileId`, Python `set_profile_id`) applies first, so blank-header field names and date-group labels follow it. A cache whose refresh fails, for example because its source sheet is gone, keeps the records the file stored.
+
+A cache built through the API is saved with `refreshOnLoad` on unless a refresh filled its records, so the reopened book shows what its source holds rather than records written by hand.
 
 ## Build a cache by hand
 
-A cache can also be filled without a worksheet range: `cache.addField(name)` adds a field, `cache.addRecord()` a record, and `cache.setRecordValue(record, field, value)` (Python `set_record_value`) writes one cell, picking the typed writer from the type of `value` (`number`, `string`, `boolean`, `null`, `Date` or an `ErrorValue`). A `Date` is stored as a date and a number as a number; Python takes `date` and `datetime` the same way. `cache.addFieldSharedItem(field, value)` works the same way for shared items. `listFieldSharedItems()` entries carry `isDate` (Python `is_date`), and the `value` of a date item is its serial. A cache built by hand still needs a worksheet source before a pivot that uses it can be saved.
+A cache can also be filled without a worksheet range: `cache.addField(name)` adds a field, `cache.addRecord()` a record, and `cache.setRecordValue(record, field, value)` (Python `set_record_value`) writes one cell, picking the typed writer from the type of `value` (`number`, `string`, `boolean`, `null`, `Date` or an `ErrorValue`). A `Date` is stored as a date and a number as a number; Python takes `date` and `datetime` the same way.
+
+`cache.addFieldSharedItem(field, value)` works the same way for shared items. `listFieldSharedItems()` entries carry `isDate` (Python `is_date`), and the `value` of a date item is its serial. A cache built by hand still needs a worksheet source before a pivot that uses it can be saved.
 
 A value the field already holds is refused with `StatusCode.AlreadyExists` (Python `AlreadyExistsError`):
 
@@ -301,7 +333,9 @@ with Workbook.create_default() as wb:
 
 ### Address a cache item by index
 
-A field placed on an axis lists its items at once, in display order, and each item carries the `cacheIndex` of its shared item. `pivot.updateFieldItem(field, item, { visible })` (Python `update_field_item(field, item, visible=...)`) hides or shows one of them, where `item` is its position in `listFieldItems(field)`; this is how the blank member is reached, because an empty label is text matching and cannot identify it. `pivot.addFieldItem(field, { cacheIndex })` / `add_field_item(field, cache_index=...)` binds a manual-filter item to a shared-item index the field does not list yet, and fails with `StatusCode.AlreadyExists` (Python `AlreadyExistsError`) for one it lists. The index is the same zero-based space as the OOXML pivot item `x` attribute. Populate the cache before evaluating the pivot when the item must match records.
+A field placed on an axis lists its items at once, in display order, and each item carries the `cacheIndex` of its shared item. `pivot.updateFieldItem(field, item, { visible })` (Python `update_field_item(field, item, visible=...)`) hides or shows one of them, where `item` is its position in `listFieldItems(field)`; this is how the blank member is reached, because an empty label is text matching and cannot identify it.
+
+`pivot.addFieldItem(field, { cacheIndex })` / `add_field_item(field, cache_index=...)` binds a manual-filter item to a shared-item index the field does not list yet, and fails with `StatusCode.AlreadyExists` (Python `AlreadyExistsError`) for one it lists. The index is the same zero-based space as the OOXML pivot item `x` attribute. Populate the cache before evaluating the pivot when the item must match records.
 
 After `refresh()`, a field that joins an axis gets shared items and `listFieldSharedItems` gives the index of each one; a field on no axis has none. An index that does not resolve is accepted when it is added and filters nothing, and the item is left out when the workbook is saved:
 
@@ -375,4 +409,8 @@ with Workbook.load(data) as reloaded:
 
 ## Pivot cache sources {#pivot-cache-sources}
 
-Newly authored PivotTables must set a worksheet source on their cache before saving. Use `cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Data' })` on the `PivotCache` handle in JavaScript, or `cache.set_worksheet_source(PivotWorksheetSourceInput(range='A1:C10', sheet='Data'))` in Python (`sheet` qualifies an unqualified `range`; a qualified range whose sheet disagrees fails with `StatusCode.InvalidArgument`); `setWorksheetSource(null)` (Python `set_worksheet_source(None)`) clears it. `getWorksheetSource()` returns `null` when the cache has none, and otherwise the source with `range` as a `SheetRect` (`null` when the source has no reference or names a missing sheet) and the `name`. A declared range is enough even when the sheet has no data. Saving fails while a pivot uses a newly created cache that has no worksheet source; a cache no pivot uses is left out of the saved file. A loaded cache retains its supported source metadata, which may describe a non-worksheet or external source; the requirement here applies to newly authored worksheet caches.
+Newly authored PivotTables must set a worksheet source on their cache before saving. Use `cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Data' })` on the `PivotCache` handle in JavaScript, or `cache.set_worksheet_source(PivotWorksheetSourceInput(range='A1:C10', sheet='Data'))` in Python (`sheet` qualifies an unqualified `range`; a qualified range whose sheet disagrees fails with `StatusCode.InvalidArgument`); `setWorksheetSource(null)` (Python `set_worksheet_source(None)`) clears it.
+
+`getWorksheetSource()` returns `null` when the cache has none, and otherwise the source with `range` as a `SheetRect` (`null` when the source has no reference or names a missing sheet) and the `name`. A declared range is enough even when the sheet has no data.
+
+Saving fails while a pivot uses a newly created cache that has no worksheet source; a cache no pivot uses is left out of the saved file. A loaded cache retains its supported source metadata, which may describe a non-worksheet or external source; the requirement here applies to newly authored worksheet caches.

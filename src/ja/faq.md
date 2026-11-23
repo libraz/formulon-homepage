@@ -79,11 +79,19 @@ Excel の全機能に対する互換性は保証していません。Formulon �
 
 ### 読み書きできるファイル形式は？
 
-WASM、Python、Native Node、CLI、MCP は `.xlsx` と `.xlsb` を読み込めます。入力形式はファイルの内容から判定します。出力形式を明示するには `WorkbookFormat` を `save(format)`（Python では `save(format=...)`）に渡します。バイト列として保存するときの既定は XLSX です。Python の `save(path)` と CLI の `recalc -o` は `.xlsx` / `.xlsb` の拡張子から形式を決め、それ以外の拡張子は形式を指定しない限り拒否します（Python は `format=`、CLI は `--format xlsx|xlsb`）。MCP の出力先は `.xlsx` または `.xlsb` に限られ、それぞれの拡張子に対応する形式を選びます。
+WASM、Python、Native Node、CLI、MCP は `.xlsx` と `.xlsb` を読み込めます。入力形式はファイルの内容から判定します。出力形式はサーフェスごとに決まります。
+
+- 出力形式を明示するには `WorkbookFormat` を `save(format)`（Python では `save(format=...)`）に渡します。バイト列として保存するときの既定は XLSX です。
+- Python の `save(path)` と CLI の `recalc -o` は `.xlsx` / `.xlsb` の拡張子から形式を決め、それ以外の拡張子は形式を指定しない限り拒否します（Python は `format=`、CLI は `--format xlsx|xlsb`）。
+- MCP の出力先は `.xlsx` または `.xlsb` に限られ、それぞれの拡張子に対応する形式を選びます。
 
 `.xlsb`（MS-XLSB）の対応範囲は機能によって異なります。モデル化して書き出す要素、内容を解釈せず保持する要素、保存を保留または省略する要素があります。非対応数式は保存済みの計算結果に置き換わる場合があります。最新の詳細は[ファイル形式の比較表](/ja/compatibility/file-format-support)を参照してください。`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` では `deferredFeatureCount` などのカウンターから、保存を保留または省略したデータを確認できます。
 
-XLSB のピボットテーブルとそのキャッシュは、XLSX と同じくモデルに取り込みます。XLSB への保存では、エンジンがまだ XLSB に書き出さない機能を持つピボットテーブルを書き出さず、報告します。外部参照は `[Book1.xlsx]Sheet1!A1` のようなブック名やパスを受け付け、XLSX・XLSB にリンク情報と一緒に保存できます。評価には取得済みの外部キャッシュ値を使い、リンク先のファイルは取得しません。ふりがなは、各注釈が対応する元の文字範囲も保持します。
+XLSB のピボットテーブルとそのキャッシュは、XLSX と同じくモデルに取り込みます。XLSB への保存では、エンジンがまだ XLSB に書き出さない機能を持つピボットテーブルを書き出さず、報告します。
+
+外部参照は `[Book1.xlsx]Sheet1!A1` のようなブック名やパスを受け付け、XLSX・XLSB にリンク情報と一緒に保存できます。評価には取得済みの外部キャッシュ値を使い、リンク先のファイルは取得しません。
+
+ふりがなは、各注釈が対応する元の文字範囲も保持します。
 
 `.xlsm` / `.xltm` のようなマクロ付き OOXML パッケージは、`vbaProject.bin` をバイト列として保持するテストがあります。ただし、VBA は実行しません。旧 `.xls`（BIFF）は対象外です。
 
@@ -172,9 +180,18 @@ Rust はこの問題の一部には妥当な言語で、メモリ安全性の利
 
 ### WASM と Native Node では不正な JavaScript 引数をどう報告しますか？
 
-どちらのパッケージも、エンジン呼び出しの前にすべての位置引数を検査します。必須引数の欠落、プリミティブ型またはネストしたフィールドの型の誤り、関数でないコールバック、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError`、有限でない値・小数・範囲外の整数は `RangeError` になります。負の位置は `IndexOutOfRange`、負の座標や数量は `InvalidArgument` です。欠落した必須引数を既定値で補うことはありません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。形式は正しくてもエンジンが拒否する引数は `FormulonError` を送出し、たとえば `StatusCode.InvalidArgument`（2）になります。64 bit のカーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。
+どちらのパッケージも、エンジン呼び出しの前にすべての位置引数を検査します。
 
-`Workbook.load` は `Uint8Array`、そのほかの型付き配列、`ArrayBufferView`、`ArrayBuffer` を受け取ります。画像 API には `Uint8Array` が必要です。Node の `Buffer` は `Uint8Array` なので使えますが、文字列と `Blob` は使えません（`Blob` は `await blob.arrayBuffer()` で読み取ります）。文字列の引数と項目は、ネストしたものも含めて JavaScript の文字列だけを受け取ります。バッファーや型付き配列は `TypeError` です。これらのバインディング入力エラーは、`FormulonError` や Excel のセルエラー値とは別のものです。詳しくは[エラーモデル](/ja/compatibility/errors)を参照してください。
+- 必須引数の欠落、プリミティブ型またはネストしたフィールドの型の誤り、関数でないコールバック、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError` になります。
+- 有限でない値・小数・範囲外の整数は `RangeError` になります。
+- 負の位置は `IndexOutOfRange`、負の座標や数量は `InvalidArgument` です。
+- 欠落した必須引数を既定値で補うことはありません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。
+- 形式は正しくてもエンジンが拒否する引数は `FormulonError` を送出し、たとえば `StatusCode.InvalidArgument`（2）になります。
+- 64 bit のカーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。
+
+- `Workbook.load` は `Uint8Array`、そのほかの型付き配列、`ArrayBufferView`、`ArrayBuffer` を受け取ります。画像 API には `Uint8Array` が必要です。Node の `Buffer` は `Uint8Array` なので使えますが、文字列と `Blob` は使えません（`Blob` は `await blob.arrayBuffer()` で読み取ります）。
+- 文字列の引数と項目は、ネストしたものも含めて JavaScript の文字列だけを受け取ります。バッファーや型付き配列は `TypeError` です。
+- これらのバインディング入力エラーは、`FormulonError` や Excel のセルエラー値とは別のものです。詳しくは[エラーモデル](/ja/compatibility/errors)を参照してください。
 
 ### オフラインで動きますか？
 
@@ -226,7 +243,11 @@ Excel ワークブックをアプリや業務フローの一部として扱う�
 
 ### 値を読む前に `recalc()` を呼ぶ必要はありますか？
 
-ありません。既定の `CalcMode.Auto` では、`getValue`、`getValues`、`getDisplayText`（Python は `get_value`、`get_values`、`get_display_text`）と `save()` が、編集で再計算待ちになったセルを先に計算してから答えます。そのため、書き込みの後に読めば新しい値が見えます。`recalc()` は「再計算待ちのセルを今すぐ計算する」ための呼び出しとして残ります。再計算の失敗を決まった位置で表面化させたいとき、`recalcParallel` を実行するとき、`CalcMode.Manual` に切り替えて編集をまとめるときに使います。`CalcMode.Manual` では読み取りがキャッシュ値を返し、キャッシュがなければ `null`（Python は `None`）です。編集が再計算を待っているかどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で確認できます。[再計算](/ja/workbook/recalculation)を参照してください。
+ありません。既定の `CalcMode.Auto` では、`getValue`、`getValues`、`getDisplayText`（Python は `get_value`、`get_values`、`get_display_text`）と `save()` が、編集で再計算待ちになったセルを先に計算してから答えます。そのため、書き込みの後に読めば新しい値が見えます。
+
+`recalc()` は「再計算待ちのセルを今すぐ計算する」ための呼び出しとして残ります。再計算の失敗を決まった位置で表面化させたいとき、`recalcParallel` を実行するとき、`CalcMode.Manual` に切り替えて編集をまとめるときに使います。
+
+`CalcMode.Manual` では読み取りがキャッシュ値を返し、キャッシュがなければ `null`（Python は `None`）です。編集が再計算を待っているかどうかは `wb.hasDirtyCells()`（Python は `has_dirty_cells()`）で確認できます。[再計算](/ja/workbook/recalculation)を参照してください。
 
 ### ファイルに保存されている値を、再計算せずに読むには？
 
@@ -234,11 +255,15 @@ Excel ワークブックをアプリや業務フローの一部として扱う�
 
 ### 読み取りが `Value` ではなく数値を返すのはなぜですか？
 
-読み取りはネイティブ値を返します。`null`、数値、真偽値、文字列、`#DIV/0!` のような Excel エラーを表す `ExcelError`、または 2 次元配列です（Python は `None`、`float`、`bool`、`str`、`ExcelError`、行のリスト）。Excel の数値はすべて double なので、Python の数値は `float` になります。空セルと空文字列の区別のように Excel の型が必要なときは、タグ付きの読み取りを使います。`getTypedValue`、`getTypedValues`、`evaluateTypedFormula`（Python は `get_typed_value` など同じ系列）です。`toNative(value)` は、すでに手元にある `Value` を変換します。
+読み取りはネイティブ値を返します。`null`、数値、真偽値、文字列、`#DIV/0!` のような Excel エラーを表す `ExcelError`、または 2 次元配列です（Python は `None`、`float`、`bool`、`str`、`ExcelError`、行のリスト）。Excel の数値はすべて double なので、Python の数値は `float` になります。
+
+空セルと空文字列の区別のように Excel の型が必要なときは、タグ付きの読み取りを使います。`getTypedValue`、`getTypedValues`、`evaluateTypedFormula`（Python は `get_typed_value` など同じ系列）です。`toNative(value)` は、すでに手元にある `Value` を変換します。
 
 ### 信頼できないテキストをセルに入れるには？
 
-必ずテキストとして保存する `ws.setText(cell, text)`（Python は `ws.set_text(cell, text)`）を使います。`setValue`、`setValues`、`ws[...] = ...` に `=` で始まる文字列を渡すと、`setFormula` と同じ経路で数式として入力されます。フォームの入力欄や CSV から取った値が `=` で始まると、数式になりうるということです。構文として解釈できない数式は `FormulonError`（Python は `FormulaSyntaxError`）を送出し、位置は `parseError` に入ります。先頭が `+`、`-`、`@` の文字列と、全角の `＝` で始まる文字列は数式になりません。
+必ずテキストとして保存する `ws.setText(cell, text)`（Python は `ws.set_text(cell, text)`）を使います。
+
+`setValue`、`setValues`、`ws[...] = ...` に `=` で始まる文字列を渡すと、`setFormula` と同じ経路で数式として入力されます。フォームの入力欄や CSV から取った値が `=` で始まると、数式になりうるということです。構文として解釈できない数式は `FormulonError`（Python は `FormulaSyntaxError`）を送出し、位置は `parseError` に入ります。先頭が `+`、`-`、`@` の文字列と、全角の `＝` で始まる文字列は数式になりません。
 
 ### Microsoft Excel と法的に結びついていますか？
 

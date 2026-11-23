@@ -21,7 +21,11 @@ git checkout v{{ DOCS_VERSION }}
 make NODE_NATIVE_BUILD_DIR=build-node-native node-package
 ```
 
-`node-package` builds `formulon.node` (the `node-native` step) and stages it with the JavaScript entry under `packages/npm-native/dist/`; `make node-test` does the same and then runs the addon's tests. A checkout carries no prebuilt `.node` binary: the `prebuild` CI workflow stages one per OS and architecture as a workflow artifact only, and importing the package never fails: `createFormulon()` rejects with a plain `Error` that names the platform and the paths it looked in (not a `FormulonError`) when no native build matches. `FORMULON_NATIVE_ROOT` replaces the directory it looks in. Import the staged entry by its path (`./packages/npm-native/dist/index.mjs`), or link the `packages/npm-native` directory into your project with `npm install /path/to/formulon/packages/npm-native`, which gives the package name used below.
+`node-package` builds `formulon.node` (the `node-native` step) and stages it with the JavaScript entry under `packages/npm-native/dist/`; `make node-test` does the same and then runs the addon's tests.
+
+A checkout carries no prebuilt `.node` binary: the `prebuild` CI workflow stages one per OS and architecture as a workflow artifact only, and importing the package never fails: `createFormulon()` rejects with a plain `Error` that names the platform and the paths it looked in (not a `FormulonError`) when no native build matches. `FORMULON_NATIVE_ROOT` replaces the directory it looks in.
+
+Import the staged entry by its path (`./packages/npm-native/dist/index.mjs`), or link the `packages/npm-native` directory into your project with `npm install /path/to/formulon/packages/npm-native`, which gives the package name used below.
 
 ```js run
 import createFormulon from '@libraz/formulon-native'
@@ -53,7 +57,11 @@ Choose WASM when you need a browser or cannot ship a native addon.
 
 ## API surface
 
-Native Node has the same `Workbook` and `Sheet` methods and enums as the WASM package, documented in [WASM API](/api/wasm#main-workbook-methods), with the same arguments, return values, and `FormulonError` failures. Like the WASM package, `createFormulon()` (the default and a named export) resolves to a frozen `Formulon` object. It holds `Workbook`, `FormulonError`, the value tables, `ErrorDisplayName`, and the module functions `evaluateFormula`, `getVersion`, `enumName`, `setLogMinLevel`, `setLogSink`, `mergeFunctionMetadata`, and the state-free helpers (`getFunctionMetadata`, `listFunctionNames`, `localizeFormula`, `canonicalizeFormula`, `getLocaleFacts`, `compareText`, `getImageInfo`, and the rest of the list in the [WASM API](/api/wasm#module)). The staged `index.d.ts` is the authoritative declaration file.
+Native Node has the same `Workbook` and `Sheet` methods and enums as the WASM package, documented in [WASM API](/api/wasm#main-workbook-methods), with the same arguments, return values, and `FormulonError` failures.
+
+Like the WASM package, `createFormulon()` (the default and a named export) resolves to a frozen `Formulon` object. It holds `Workbook`, `FormulonError`, the value tables, `ErrorDisplayName`, and the module functions `evaluateFormula`, `getVersion`, `enumName`, `setLogMinLevel`, `setLogSink`, `mergeFunctionMetadata`, and the state-free helpers (`getFunctionMetadata`, `listFunctionNames`, `localizeFormula`, `canonicalizeFormula`, `getLocaleFacts`, `compareText`, `getImageInfo`, and the rest of the list in the [WASM API](/api/wasm#module)).
+
+The staged `index.d.ts` is the authoritative declaration file.
 
 | Difference | WASM | Native Node |
 | --- | --- | --- |

@@ -70,7 +70,14 @@ The list result contains `count` and `tables`. An empty list is a successful res
 
 Update and remove require the global `index`.
 
-An update must state at least one of `range`/`ref`, `name`, `style`/`styleName`, a style toggle, `headerRow`, `totalsRow`, or `columns`. A `name` inside `columns` is rejected on update; rename a column with `Table.renameColumn` through `formulon_workbook_call`. An update applies the `headerRow` and `totalsRow` toggles first, in that order, then checks `range` against the toggled shape, then applies `columns`. A new range must stay on the existing table's sheet and keep the same number of columns. An empty style string clears the TableStyle. Update and remove return the changed or removed table in the same table representation.
+An update must state at least one of `range`/`ref`, `name`, `style`/`styleName`, a style toggle, `headerRow`, `totalsRow`, or `columns`.
+
+- A `name` inside `columns` is rejected on update; rename a column with `Table.renameColumn` through `formulon_workbook_call`.
+- An update applies the `headerRow` and `totalsRow` toggles first, in that order, then checks `range` against the toggled shape, then applies `columns`.
+- A new range must stay on the existing table's sheet and keep the same number of columns.
+- An empty style string clears the TableStyle.
+
+Update and remove return the changed or removed table in the same table representation.
 
 #### `formulon_table_operation`
 
@@ -129,7 +136,13 @@ Assign every source header exactly once to `rows`, `columns`, `pages`, or a valu
 
 The supported aggregations are `sum`, `count`, `average`, `max`, `min`, `product`, `countNumbers`, `stddev`, `stddevp`, `var`, and `varp`. The default is `sum`. If `name` is omitted, it is generated as `<Aggregation> of <field>`, such as `Sum of Amount`. `numberFormat` is an Excel format code and is registered before the data field is attached.
 
-The report starts as Excel's empty frame, 3 columns by 18 rows from `target`. That frame must lie inside the sheet and be free of non-empty cells, spill ranges, merges, legacy array blocks, data tables, Tables and other PivotTables; otherwise the call fails and creates nothing. The refusal is `PreconditionFailed`, for example `PreconditionFailed: Sheet.addPivot The report would overlap another PivotTable (sheet=Report)`, `... would overwrite non-empty cell Report!B10 (sheet=Report)` or `... would extend past the edge of the sheet (sheet=Report)`, followed by the JSON item `{code, message, context}`. When the finished report needs occupied or merged cells or runs past the sheet edge, the PivotTable is still created, as in Excel, but blocked: the anchor cell holds `#SPILL!`, `layout` is the report it would draw, and the next recalculation after the range comes free draws it. The result's `spill` is the record `formulon_trace` with `spillInfo` returns at the anchor: `blocked`, `cause` (`occupied`, `merged` or `beyondEdge`, and `null` for a drawn report), `anchor`, `rows`, `cols` and `range`. The `range` includes the page-field rows above the anchor, and for a blocked report it is the range the report needs, clipped to the sheet.
+The report starts as Excel's empty frame, 3 columns by 18 rows from `target`. That frame must lie inside the sheet and be free of non-empty cells, spill ranges, merges, legacy array blocks, data tables, Tables and other PivotTables; otherwise the call fails and creates nothing.
+
+The refusal is `PreconditionFailed`, for example `PreconditionFailed: Sheet.addPivot The report would overlap another PivotTable (sheet=Report)`, `... would overwrite non-empty cell Report!B10 (sheet=Report)` or `... would extend past the edge of the sheet (sheet=Report)`, followed by the JSON item `{code, message, context}`.
+
+When the finished report needs occupied or merged cells or runs past the sheet edge, the PivotTable is still created, as in Excel, but blocked: the anchor cell holds `#SPILL!`, `layout` is the report it would draw, and the next recalculation after the range comes free draws it.
+
+The result's `spill` is the record `formulon_trace` with `spillInfo` returns at the anchor: `blocked`, `cause` (`occupied`, `merged` or `beyondEdge`, and `null` for a drawn report), `anchor`, `rows`, `cols` and `range`. The `range` includes the page-field rows above the anchor, and for a blocked report it is the range the report needs, clipped to the sheet.
 
 If the source contains formulas, the server recalculates it before reading the cache records. On failure, the server attempts to remove the cache and PivotTable created by that call. Cleanup is best effort, and the session remains dirty after the attempted mutation. Inspect remaining objects before saving or retrying.
 
@@ -276,7 +289,11 @@ Create a PivotTable on the report sheet. `Region` is assigned to `rows`, `Produc
 }
 ```
 
-The result includes `source` (`sheet`, `sheetName`, `ref`, `headers`, and data-row `rows`), the resolved `target`, numeric `cacheId`, numeric `pivotIndex`, `spill`, `layout`, and `status`. `layout` holds `rect`, the drawn region as zero-based `firstRow`, `firstCol`, `lastRow` and `lastCol`, and `cells`, the report's cells. For this data, `spill.blocked` is `false` and the source reports `rows: 5` because `rows` counts data records and excludes the header. The returned `layout.cells` contains the native PivotTable report, with region rows for East, West, South, and North. Their Revenue values are 30, 5, 7, and 12; the row grand total is 54. The average value field is separate and uses its requested `#,##0.00` format.
+The result includes `source` (`sheet`, `sheetName`, `ref`, `headers`, and data-row `rows`), the resolved `target`, numeric `cacheId`, numeric `pivotIndex`, `spill`, `layout`, and `status`.
+
+`layout` holds `rect`, the drawn region as zero-based `firstRow`, `firstCol`, `lastRow` and `lastCol`, and `cells`, the report's cells.
+
+For this data, `spill.blocked` is `false` and the source reports `rows: 5` because `rows` counts data records and excludes the header. The returned `layout.cells` contains the native PivotTable report, with region rows for East, West, South, and North. Their Revenue values are 30, 5, 7, and 12; the row grand total is 54. The average value field is separate and uses its requested `#,##0.00` format.
 
 Read the source before saving. The engine also writes the report into the cells from `target`, so `formulon_get_range` over `Report!A1` reads the same values as `layout.cells`.
 

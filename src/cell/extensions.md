@@ -25,7 +25,13 @@ const instance = await mount(host, {
 instance.update({ ui: { profile: 'standard', features: { clipboard: false } } })
 ```
 
-`update({ ui })` replaces `ui` as a whole, so pass the profile and every switch again rather than only the changed key. `resolveSpreadsheetUiOptions(ui)` from `@libraz/formulon-cell/extensions` returns the profile, platform, theme, `print` switch, and feature flags a `ui` value resolves to, for a host panel that shows the current switches. `ALL_FEATURE_IDS` lists every feature id, and `isFeatureDefaultOff(id)` tells whether a switch that is left out means off (`watchWindow`, `slicer`, `viewToolbar`, and `localeSwitcher`) rather than on. An [interaction policy](/cell/options#interaction-policy) limits what users may do whatever these switches say.
+`update({ ui })` replaces `ui` as a whole, so pass the profile and every switch again rather than only the changed key.
+
+- `resolveSpreadsheetUiOptions(ui)` from `@libraz/formulon-cell/extensions` returns the profile, platform, theme, `print` switch, and feature flags a `ui` value resolves to, for a host panel that shows the current switches.
+- `ALL_FEATURE_IDS` lists every feature id.
+- `isFeatureDefaultOff(id)` tells whether a switch that is left out means off (`watchWindow`, `slicer`, `viewToolbar`, and `localeSwitcher`) rather than on.
+
+An [interaction policy](/cell/options#interaction-policy) limits what users may do whatever these switches say.
 
 ## Add a built-in extension selectively
 
@@ -84,7 +90,18 @@ const saveShortcut: Extension = {
 await mount(host, { extensions: [saveShortcut] })
 ```
 
-The `setup()` context includes the host element and its chrome elements (`grid`, `formulabar`, `viewbar`, `statusbar`, `canvas`, a polite `a11y` live region), the current `workbook`, `i18n`, `spreadsheet` (the undo `history` and `on('workbook')` for workbook swaps), `refreshCells()`, `invalidate()`, and `resolve(id)` for another extension's handle. Read `workbook` from the context each time, because `update({ workbook })` swaps it; an extension that holds a reference rebinds in its `spreadsheet.on('workbook')` listener. Return `dispose()` for anything the extension registers. A handle may also implement `setStrings()` (called after a locale change) and expose application methods such as `open()`; it is available as `instance.extensions.get(id)`. An optional `priority` orders setup (lower runs first, default 50).
+The `setup()` context includes:
+
+- The host element and its chrome elements (`grid`, `formulabar`, `viewbar`, `statusbar`, `canvas`, a polite `a11y` live region).
+- The current `workbook`, `i18n`, and `spreadsheet` (the undo `history` and `on('workbook')` for workbook swaps).
+- `refreshCells()`, `invalidate()`, and `resolve(id)` for another extension's handle.
+
+Rules for using it:
+
+- Read `workbook` from the context each time, because `update({ workbook })` swaps it; an extension that holds a reference rebinds in its `spreadsheet.on('workbook')` listener.
+- Return `dispose()` for anything the extension registers.
+- A handle may also implement `setStrings()` (called after a locale change) and expose application methods such as `open()`; it is available as `instance.extensions.get(id)`.
+- An optional `priority` orders setup (lower runs first, default 50).
 
 ## Replace a built-in surface {#replace-a-built-in-surface}
 
@@ -107,7 +124,16 @@ await mount(host, {
 
 Keep custom extensions focused on the host's UI. Use the `contextMenu` option when only menu items need to change, and use [Modal and overlay options](/cell/modals) when an existing dialog should own the placement.
 
-`instance.dialogs.open()` decides by the feature id, and a replacement registered under that id counts as the feature being present. For most ids it targets the built-in dialog, which does nothing while the built-in feature is off, so open a replacement through its own handle, `instance.extensions.get(id)`. Four look for a replacement first: `quickAnalysis`, `workbookObjects` (also `pivotFieldList`, `activePivotFieldList`, `pivotFieldSettings`, and `pivotOptions`), and `pivotTable` call the `open()` method (`openPivotFieldList()`, `openPivotFieldSettings()`, or `openPivotOptions()` for the pivot dialogs) of an extension registered with id `quickAnalysis`, `workbookObjects`, or `pivotTableDialog`, and `chartSettings` calls the `openSettings(tab)` method of one registered with id `charts`.
+`instance.dialogs.open()` decides by the feature id, and a replacement registered under that id counts as the feature being present. For most ids it targets the built-in dialog, which does nothing while the built-in feature is off, so open a replacement through its own handle, `instance.extensions.get(id)`.
+
+Four look for a replacement first:
+
+| Dialog id | Method called on the replacement | Extension id |
+| --- | --- | --- |
+| `quickAnalysis` | `open()` | `quickAnalysis` |
+| `workbookObjects` (also `pivotFieldList`, `activePivotFieldList`, `pivotFieldSettings`, and `pivotOptions`) | `open()`; `openPivotFieldList()`, `openPivotFieldSettings()`, or `openPivotOptions()` for the pivot dialogs | `workbookObjects` |
+| `pivotTable` | `open()` | `pivotTableDialog` |
+| `chartSettings` | `openSettings(tab)` | `charts` |
 
 ## Update and remove extensions
 
@@ -121,7 +147,12 @@ instance.extensions.remove('findReplace')
 instance.update({ extensions: [formatDialog()] })
 ```
 
-`extensions.add()` mounts one more extension and returns a function that removes it; adding an id already in use replaces that extension. `extensions.remove(id)` disposes the matching extension and throws `NotFound` when none has that id. `extensions.get(id)` returns the handle of a mounted extension, built-in features included, and `extensions.list()` their ids. `update({ extensions })` disposes every extension added through `extensions` or `add()` and mounts the new list. None of them enables or disables a built-in feature; use `update({ ui })` for that.
+- `extensions.add()` mounts one more extension and returns a function that removes it; adding an id already in use replaces that extension.
+- `extensions.remove(id)` disposes the matching extension and throws `NotFound` when none has that id.
+- `extensions.get(id)` returns the handle of a mounted extension, built-in features included, and `extensions.list()` their ids.
+- `update({ extensions })` disposes every extension added through `extensions` or `add()` and mounts the new list.
+
+None of them enables or disables a built-in feature; use `update({ ui })` for that.
 
 ## Read next
 

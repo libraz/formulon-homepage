@@ -165,7 +165,14 @@ Every field is optional, so `ribbon()` and `mountToolbar(host, instance)` use th
 
 A `Toolbar` adds `dispose()`, `disposed`, and `Symbol.dispose`. `instance.commands.execute(id)` runs the ribbon's button commands without a ribbon mounted. It takes a `CommandId`, the set of button-level commands generated from the ribbon model. An item of a dropdown menu, such as `mac.data.goalSeek` or `mac.data.dataTable`, is not a `CommandId` and runs through the toolbar's `execute()`.
 
-Selecting the File tab switches the active tab and reports `activeTab: 'file'` through `on('change')`; the host renders its own file menu or backstage from that. `Escape` while `backstageOpen` is set closes the backstage and focuses the File tab. Users can also change the display mode by double-clicking the active tab or pressing `Ctrl+F1`. Arrow keys, `Home`, and `End` move between tabs. `Alt+Down` on a focused split button opens its menu, as clicking its arrow does, and puts focus on the first item the menu shows; on a disabled button it does nothing. Every ribbon dropdown, Number Format included, shows the keyboard focus ring when it has focus.
+Selecting the File tab switches the active tab and reports `activeTab: 'file'` through `on('change')`; the host renders its own file menu or backstage from that. `Escape` while `backstageOpen` is set closes the backstage and focuses the File tab.
+
+Other ribbon keyboard and mouse behavior:
+
+- Users can change the display mode by double-clicking the active tab or pressing `Ctrl+F1`.
+- Arrow keys, `Home`, and `End` move between tabs.
+- `Alt+Down` on a focused split button opens its menu, as clicking its arrow does, and puts focus on the first item the menu shows; on a disabled button it does nothing.
+- Every ribbon dropdown, Number Format included, shows the keyboard focus ring when it has focus.
 
 A dropdown that shows its current value, such as Font Size or Number Format, is named with that value, for example "Font Size: 11", so the accessible name contains the visible text. A label that already ends in a colon takes the value after a space ("Width: Automatic").
 
@@ -183,9 +190,19 @@ A dropdown that shows its current value, such as Font Size or Number Format, is 
 | `PICTURE_CONTEXTUAL_RIBBON_TABS` | Picture Format. |
 | `CONTEXTUAL_RIBBON_TABS` | Every contextual tab. |
 
-When `ribbonTabs` is omitted, the default platform renders `EXCEL365_STANDARD_RIBBON_TABS` and the Mac platform renders `EXCEL365_MAC_RIBBON_TABS`; the React and Vue components share this default. The Draw, Automate, and Acrobat tabs need an explicit `RIBBON_TABS` or `[...EXCEL365_STANDARD_RIBBON_TABS, ...OPTIONAL_RIBBON_TABS]`, and should be added only when the host has wired what they need. An explicit `ribbonTabs` also replaces the Mac tab set. Tabs render in the order of the array, and keyboard navigation skips tabs that are hidden or disabled.
+When `ribbonTabs` is omitted, the default platform renders `EXCEL365_STANDARD_RIBBON_TABS` and the Mac platform renders `EXCEL365_MAC_RIBBON_TABS`; the React and Vue components share this default.
 
-`buildRibbonModel(lang, { tabs, profile, contextualTabs, strings })` returns the same model the ribbon renders: tabs with an `id` and `label`, groups with a `title`, and commands with an `id`, `label`, `title`, and optional `disabledReason`. `profile` is a `RibbonProfile`, either `default` or `excel365Mac`. `contextualTabs` takes a list of contextual tabs, such as `CHART_CONTEXTUAL_RIBBON_TABS` (see [Contextual tabs](#contextual-tabs)), and appends them to the model. `strings` replaces the bundled dictionary's labels for that locale, such as a customized copy; `lang` still picks the layout and the font list. Use it to build a host-owned command palette or to look up the command IDs to pass to `execute()`:
+- The Draw, Automate, and Acrobat tabs need an explicit `RIBBON_TABS` or `[...EXCEL365_STANDARD_RIBBON_TABS, ...OPTIONAL_RIBBON_TABS]`, and should be added only when the host has wired what they need.
+- An explicit `ribbonTabs` also replaces the Mac tab set.
+- Tabs render in the order of the array, and keyboard navigation skips tabs that are hidden or disabled.
+
+`buildRibbonModel(lang, { tabs, profile, contextualTabs, strings })` returns the same model the ribbon renders: tabs with an `id` and `label`, groups with a `title`, and commands with an `id`, `label`, `title`, and optional `disabledReason`.
+
+- `profile` is a `RibbonProfile`, either `default` or `excel365Mac`.
+- `contextualTabs` takes a list of contextual tabs, such as `CHART_CONTEXTUAL_RIBBON_TABS` (see [Contextual tabs](#contextual-tabs)), and appends them to the model.
+- `strings` replaces the bundled dictionary's labels for that locale, such as a customized copy; `lang` still picks the layout and the font list.
+
+Use it to build a host-owned command palette or to look up the command IDs to pass to `execute()`:
 
 ```ts
 import { buildRibbonModel, type RibbonProfile } from '@libraz/formulon-cell/toolbar'
@@ -208,14 +225,40 @@ The ribbon adds tabs after the regular ones while an object is selected or the a
 | Shape | Shape Format | Change Shape, Shape Fill, Shape Outline (color, Weight, Dashes), and Arrange with Rotate. |
 | Picture | Picture Format | Arrange with Rotate. |
 | Cell inside a table | Table Design | Table Name, the style options (Header Row, Total Row, Banded Rows, First Column, Last Column, Banded Columns), the table styles, and Tools: Summarize with PivotTable, Remove Duplicates, Convert to Range, and Insert Slicer. |
-| Cell inside a PivotTable | PivotTable Analyze, Design | The PivotTable commands, including Insert Slicer. PivotTable Analyze › Show has +/- Buttons and Field Headers (`pivotButtons`, `pivotHeaders`), pressed while the report shows them; each turns the report's setting over as one undo step, the setting the PivotTable Options dialog edits. With +/- Buttons off the row labels draw no collapse buttons and move left by the button's width, and with Field Headers off the Row Labels caption cell is blank, with no drop-down. PivotTable Analyze › Active Field has Expand Field and Collapse Field (`pivotExpandField`, `pivotCollapseField`), each one undo step on a row label: Expand Field expands every item of the label's field, and Collapse Field collapses them, or those of the field above when the label is on the innermost field. Expand Field is greyed out on the innermost row field, Collapse Field on a report's only row field, and both on value, caption, and grand total cells. PivotTable Analyze › Group Selection (`pivotGroupSelection`) opens the Grouping dialog on a row or column item label of a date or number field, and is greyed out on text items. Hidden on a protected sheet that does not allow using PivotTables. |
+| Cell inside a PivotTable | PivotTable Analyze, Design | The PivotTable commands, including Insert Slicer; see [PivotTable tabs](#pivottable-tabs). Hidden on a protected sheet that does not allow using PivotTables. |
 | Cell hosting a sparkline | Sparkline | Edit Data, Line, Column, and Win/Loss, the Show checkboxes, the Style strip, Sparkline Color and Marker Color, Axis, Group, Ungroup, and Clear. |
 
-Arrange is one group shared by the chart, shape, and picture tabs: Bring Forward, Send Backward, and Selection Pane act on the selected object. On the shape and picture tabs it also has Rotate: Rotate Right 90°, Rotate Left 90°, Flip Vertical, and Flip Horizontal, each one undo step. A flip mirrors the object inside its frame, keeps text unmirrored, and stores the rotation as (360 − r) mod 360, as Excel does; the flip is kept through save, copy, and undo. Inserting or pasting an object selects it and opens its first tab; deselecting it returns to the tab that was active before. Color menus show the workbook theme's colors. A host can open the selected chart's settings with `instance.dialogs.open('chartSettings', { tab })`, where `tab` is `'elements'` (default), `'styles'`, or `'filters'`; it does nothing when no chart is selected.
+#### PivotTable tabs {#pivottable-tabs}
+
+- PivotTable Analyze › Show has +/- Buttons and Field Headers (`pivotButtons`, `pivotHeaders`), pressed while the report shows them. Each turns the report's setting over as one undo step, the setting the PivotTable Options dialog edits.
+- With +/- Buttons off the row labels draw no collapse buttons and move left by the button's width.
+- With Field Headers off the Row Labels caption cell is blank, with no drop-down.
+- PivotTable Analyze › Active Field has Expand Field and Collapse Field (`pivotExpandField`, `pivotCollapseField`), each one undo step on a row label. Expand Field expands every item of the label's field, and Collapse Field collapses them, or those of the field above when the label is on the innermost field.
+- Expand Field is greyed out on the innermost row field, Collapse Field on a report's only row field, and both on value, caption, and grand total cells.
+- PivotTable Analyze › Group Selection (`pivotGroupSelection`) opens the Grouping dialog on a row or column item label of a date or number field, and is greyed out on text items.
+
+#### Arrange and rotate {#arrange-and-rotate}
+
+Arrange is one group shared by the chart, shape, and picture tabs: Bring Forward, Send Backward, and Selection Pane act on the selected object.
+
+- On the shape and picture tabs it also has Rotate: Rotate Right 90°, Rotate Left 90°, Flip Vertical, and Flip Horizontal, each one undo step.
+- A flip mirrors the object inside its frame, keeps text unmirrored, and stores the rotation as (360 − r) mod 360, as Excel does; the flip is kept through save, copy, and undo.
+- Inserting or pasting an object selects it and opens its first tab; deselecting it returns to the tab that was active before.
+- Color menus show the workbook theme's colors.
+- A host can open the selected chart's settings with `instance.dialogs.open('chartSettings', { tab })`, where `tab` is `'elements'` (default), `'styles'`, or `'filters'`; it does nothing when no chart is selected.
+
+#### Table style {#table-style}
 
 A table created from Format as Table, Insert > Table or `Ctrl+T` takes the workbook's default table style, and Table Style Medium 2 when none is set. The `insert.createTable` hook takes no argument.
 
-Review > Notes is a menu of New Note, Previous Note, Next Note, Show/Hide Note, Show All Notes, and Convert to Comments. New Note reads Edit Note on a cell that has a note, and is hidden when the policy or a locked cell keeps that note from changing. The two Show items read as pressed while on. Convert to Comments (`notesReview`) asks for confirmation, then turns every note of the workbook into a threaded comment as one undo step; it is available when some sheet holds a note, and a note the policy or a locked cell protects stays a note. Review > Comments > Show Comments (`showCommentsReview`) lists the active sheet's threads in a report, and the `review.showComments` hook replaces it.
+#### Review notes and comments {#review-notes}
+
+Review > Notes is a menu of New Note, Previous Note, Next Note, Show/Hide Note, Show All Notes, and Convert to Comments.
+
+- New Note reads Edit Note on a cell that has a note, and is hidden when the policy or a locked cell keeps that note from changing.
+- The two Show items read as pressed while on.
+- Convert to Comments (`notesReview`) asks for confirmation, then turns every note of the workbook into a threaded comment as one undo step. It is available when some sheet holds a note, and a note the policy or a locked cell protects stays a note.
+- Review > Comments > Show Comments (`showCommentsReview`) lists the active sheet's threads in a report, and the `review.showComments` hook replaces it.
 
 ## Host hooks {#host-callbacks}
 
@@ -240,7 +283,11 @@ A mounted ribbon disables the commands the active policy denies, and commands th
 
 ## Platform differences {#platform-differences}
 
-On the Mac platform the ribbon uses `EXCEL365_MAC_RIBBON_TABS`, which has no File or Help tab and includes Draw and Automate. Its Home tab is laid out like the desktop Mac ribbon, with icon-and-text Cut, Copy, and Format Painter rows and large Insert, Delete, and Format tiles. Both Home ribbons put Phonetic Settings in the font group. Mac commands use IDs in the `mac.` namespace, such as `mac.data.whatIf`, `mac.insert.sparkline`, `mac.review.stats`, and `mac.formulas.insertFunction`. `execute()` takes any ribbon command ID as a string, and `instance.commands.execute()` takes a `CommandId`, which includes the `mac.` IDs of the Mac ribbon's buttons. Many of them reuse the default command behind them.
+On the Mac platform the ribbon uses `EXCEL365_MAC_RIBBON_TABS`, which has no File or Help tab and includes Draw and Automate.
+
+- Its Home tab is laid out like the desktop Mac ribbon, with icon-and-text Cut, Copy, and Format Painter rows and large Insert, Delete, and Format tiles. Both Home ribbons put Phonetic Settings in the font group.
+- Mac commands use IDs in the `mac.` namespace, such as `mac.data.whatIf`, `mac.insert.sparkline`, `mac.review.stats`, and `mac.formulas.insertFunction`. Many of them reuse the default command behind them.
+- `execute()` takes any ribbon command ID as a string, and `instance.commands.execute()` takes a `CommandId`, which includes the `mac.` IDs of the Mac ribbon's buttons.
 
 ```ts
 instance.commands.execute('mac.data.whatIf')

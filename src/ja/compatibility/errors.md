@@ -65,7 +65,14 @@ description: '#DIV/0! などのスプレッドシートのエラー値とホス�
 | C ABI | 非ゼロ `fm_status_t` + `fm_get_last_error_message()` / `fm_get_last_error_context()` |
 | MCP | ツールのエラー。テキストは `<StatusName>: <message> (<context>)` で、続く JSON の項目に `code`、`message`、`context` が入る（[MCP のワークフロー](/ja/mcp/workflow)） |
 
-自然キーの検索で何も見つからず、`null` を返すと文書化されているメソッド（`getDefinedName`、`getComment`、`parseReference`）は、例外を送出しません。存在しないテーブル、ピボット、条件付き書式のルール、保護範囲、描画オブジェクトを指定した呼び出し（`removeTable('Missing')`、`removeDrawing(id)`、`ws.chart(id)`）は `StatusCode.NotFound` を投げ、一覧の末尾を超える番号は `IndexOutOfRange` を投げます。すでに使われている名前や id で作成すると `StatusCode.AlreadyExists`（Python では `AlreadyExistsError`）を、ワークブックの状態が原因の拒否は `StatusCode.PreconditionFailed` を投げます。Python ではこれを `code == StatusCode.PRECONDITION_FAILED` の `FormulonError` として送出します。
+### 見つからないオブジェクトと名前の衝突 {#missing-and-conflicting-objects}
+
+- 自然キーの検索で何も見つからず、`null` を返すと文書化されているメソッド（`getDefinedName`、`getComment`、`parseReference`）は、例外を送出しません。
+- 存在しないテーブル、ピボット、条件付き書式のルール、保護範囲、描画オブジェクトを指定した呼び出し（`removeTable('Missing')`、`removeDrawing(id)`、`ws.chart(id)`）は `StatusCode.NotFound` を投げ、一覧の末尾を超える番号は `IndexOutOfRange` を投げます。
+- すでに使われている名前や id で作成すると `StatusCode.AlreadyExists`（Python では `AlreadyExistsError`）を投げます。
+- ワークブックの状態が原因の拒否は `StatusCode.PreconditionFailed` を投げます。Python ではこれを `code == StatusCode.PRECONDITION_FAILED` の `FormulonError` として送出します。
+
+### Python の例外 {#python-exceptions}
 
 Python の例外はすべて `FormulonError` のサブクラスで、`code` によって選ばれます。各サブクラスは組み込み例外も継承するので、汎用の `except` 節でも対応する失敗を捕捉できます。
 
@@ -81,15 +88,37 @@ Python の例外はすべて `FormulonError` のサブクラスで、`code` に�
 | `IoError` | それ以外の I/O ステータス（5000 から 5999）。`IO_IMAGE_UNSUPPORTED` などと、保存を拒否する `IO_WRITE_FAILED`、`IO_XLSB_RETAINED_PART_STALE`、`IO_FEATURE_NOT_WRITABLE` | なし |
 | `EvaluationError`、`FunctionError`、`RecalcError`、`SecurityError`、`BindingError`、`PivotError`、`PrintError` | その名前の範囲のステータスのうち、より狭いクラスがないもの | なし |
 
-より狭いクラスがないステータスは、その範囲のクラスが送出されます。どの範囲にも属さないステータスは `FormulonError` 自体が送出されます。ホスト側のコードでは `FormulonError(code, message="", context="", parse_error=None)` で例外を作れます。返るのは、その `code` に対してエンジンが送出するのと同じサブクラスです。`ws["A1"] = "=SUM("` や `set_formula` が失敗すると `FormulaSyntaxError` が、壊れたアーカイブを `Workbook.load` に渡すと `InvalidFileError` が送出されます。`str(e)` は `[CODE_NAME] message` の形（例: `[INVALID_ARGUMENT] unknown function`）で、構造化された詳細は `e.context` にあります。JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.enumName(formulon.StatusCode, code)` で取得します（`'InvalidArgument'` など）。
+- より狭いクラスがないステータスは、その範囲のクラスが送出されます。どの範囲にも属さないステータスは `FormulonError` 自体が送出されます。
+- ホスト側のコードでは `FormulonError(code, message="", context="", parse_error=None)` で例外を作れます。返るのは、その `code` に対してエンジンが送出するのと同じサブクラスです。
+- `ws["A1"] = "=SUM("` や `set_formula` が失敗すると `FormulaSyntaxError` が、壊れたアーカイブを `Workbook.load` に渡すと `InvalidFileError` が送出されます。
+- `str(e)` は `[CODE_NAME] message` の形（例: `[INVALID_ARGUMENT] unknown function`）で、構造化された詳細は `e.context` にあります。
+- JavaScript の `FormulonError` は単一のクラスです。`e.code` を `StatusCode.*` と比較し、名前は `formulon.enumName(formulon.StatusCode, code)` で取得します（`'InvalidArgument'` など）。
 
 ## バインディング引数の検証
 
-WASM と Native Node の JavaScript バインディングは、どちらもエンジン呼び出しの前にすべての位置引数を同じ規則で検査します。必須引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブ、配列、`null` は `TypeError`（ただしオプション引数の `null` はオプションなしとして扱います）、有限でない値・小数・範囲外の整数は `RangeError` になります。負の位置または末尾を超えた位置は `StatusCode.IndexOutOfRange`（シートのインデックスは `StatusCode.SheetIndexOutOfRange`）の `FormulonError`、負の座標や数量（行、列、個数、長さ）は `StatusCode.InvalidArgument` の `FormulonError` になります。どちらのパッケージも、欠落した引数を `0`、`""`、`false`、空オブジェクトで補いません。ネストしたレコードも検査し、ワークブックを変更する前に失敗します。位置引数の 64 bit カーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。孤立した UTF-16 サロゲートを含む文字列は、引数でもフィールドでも `StatusCode.BindingUtf8EncodingError` で拒否され、何も変更しません。
+WASM と Native Node の JavaScript バインディングは、どちらもエンジン呼び出しの前にすべての位置引数を同じ規則で検査します。
 
-`setIterativeProgress` に渡すような、関数でないコールバックは `TypeError` になります。型は正しくてもエンジンが拒否する引数（たとえば 7 を超えるアウトラインレベル）は、どちらの JavaScript パッケージでも `StatusCode.InvalidArgument`（2）の `FormulonError` を送出します。Python も整数に同じ規則を適用します。整数が必要な所に `float` や `bool` を渡すと `TypeError`、負の位置は `IndexOutOfRangeError`、負の座標や数量は `InvalidArgumentError`、引数の幅を超える整数は `ValueError` です。`Value` はペイロードが種類に合わないとき `ValueError` または `TypeError` を送出します。
+- 必須引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブ、配列、`null` は `TypeError` になります（ただしオプション引数の `null` はオプションなしとして扱います）。
+- 有限でない値・小数・範囲外の整数は `RangeError` になります。
+- 負の位置または末尾を超えた位置は `StatusCode.IndexOutOfRange`（シートのインデックスは `StatusCode.SheetIndexOutOfRange`）の `FormulonError`、負の座標や数量（行、列、個数、長さ）は `StatusCode.InvalidArgument` の `FormulonError` になります。
+- どちらのパッケージも、欠落した引数を `0`、`""`、`false`、空オブジェクトで補いません。
+- ネストしたレコードも検査し、ワークブックを変更する前に失敗します。
+- 位置引数の 64 bit カーソルやオフセットは `Number.MAX_SAFE_INTEGER` 以下に制限され、省略または null のオプション項目は宣言された既定値を使います。
+- 孤立した UTF-16 サロゲートを含む文字列は、引数でもフィールドでも `StatusCode.BindingUtf8EncodingError` で拒否され、何も変更しません。
 
-`Workbook.load` や画像 API などのバイト入力は `ArrayBuffer` と任意の型付き配列を受け取ります（Node の `Buffer` は `Uint8Array` です）。これ以外は文字列も含めて、メソッド名・引数名・受け取った型を示す `TypeError` になります。`Blob` は先に `await blob.arrayBuffer()` で読みます。文字列の引数と項目は、ネストしたものも含めて JavaScript の文字列だけを受け取ります。`ArrayBuffer` や型付き配列は `TypeError`（`Sheet.setText text must be a string`）です。A1 形式の文字列でも `CellRect` でもない範囲の引数は、どのバインディングでも `TypeError`（`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`）になります。バインディングが拒否した入力（`TypeError`、`RangeError`）は、`FormulonError` とも Excel のセルエラー値とも別のものです。
+### コールバックとエンジンによる拒否 {#callbacks-and-engine-rejections}
+
+- `setIterativeProgress` に渡すような、関数でないコールバックは `TypeError` になります。
+- 型は正しくてもエンジンが拒否する引数（たとえば 7 を超えるアウトラインレベル）は、どちらの JavaScript パッケージでも `StatusCode.InvalidArgument`（2）の `FormulonError` を送出します。
+- Python も整数に同じ規則を適用します。整数が必要な所に `float` や `bool` を渡すと `TypeError`、負の位置は `IndexOutOfRangeError`、負の座標や数量は `InvalidArgumentError`、引数の幅を超える整数は `ValueError` です。
+- `Value` はペイロードが種類に合わないとき `ValueError` または `TypeError` を送出します。
+
+### バイト、文字列、範囲の入力 {#byte-string-range-inputs}
+
+- `Workbook.load` や画像 API などのバイト入力は `ArrayBuffer` と任意の型付き配列を受け取ります（Node の `Buffer` は `Uint8Array` です）。これ以外は文字列も含めて、メソッド名・引数名・受け取った型を示す `TypeError` になります。`Blob` は先に `await blob.arrayBuffer()` で読みます。
+- 文字列の引数と項目は、ネストしたものも含めて JavaScript の文字列だけを受け取ります。`ArrayBuffer` や型付き配列は `TypeError`（`Sheet.setText text must be a string`）です。
+- A1 形式の文字列でも `CellRect` でもない範囲の引数は、どのバインディングでも `TypeError`（`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`）になります。
+- バインディングが拒否した入力（`TypeError`、`RangeError`）は、`FormulonError` とも Excel のセルエラー値とも別のものです。
 
 ## 引数と構造の検査が返すステータス {#statuses-returned-by-argument-and-structure-checks}
 
@@ -144,7 +173,11 @@ Excel の制限ではない、エンジン自身の上限を超えると、す�
 | CLI | 終了コード 65 | stderr に `formulon: eval: <message> at <line>:<column>` |
 | C ABI | パーサーステータス | `fm_get_last_parse_error(int32_t* out_present, fm_parse_error_info_t*)` が位置を返します |
 
-`parseError.code` は `ParseErrorCode`（`UnexpectedEof`、`ExpectedCloseParen`、`NestedFormulaTooDeep` など）で、`enumName(ParseErrorCode, code)`（Python は `enum_name`）で名前を取得できます。`start` と `end` は渡したテキストに対する UTF-16 のオフセットで、`end` は含みません。`line` と `column` は 1 始まりです。位置を特定できない失敗は、テキスト全体を指します。レコード引数では `context` が項目名を示します（`field=formula2`）。Python の `parse_error` は、エンジンが位置を記録しなかった場合 `None` です。
+- `parseError.code` は `ParseErrorCode`（`UnexpectedEof`、`ExpectedCloseParen`、`NestedFormulaTooDeep` など）で、`enumName(ParseErrorCode, code)`（Python は `enum_name`）で名前を取得できます。
+- `start` と `end` は渡したテキストに対する UTF-16 のオフセットで、`end` は含みません。`line` と `column` は 1 始まりです。
+- 位置を特定できない失敗は、テキスト全体を指します。
+- レコード引数では `context` が項目名を示します（`field=formula2`）。
+- Python の `parse_error` は、エンジンが位置を記録しなかった場合 `None` です。
 
 `#NAME?` になるのは、未知の名前を含む整形式の数式（`=NOSUCH(1)` など）だけです。`=` だけの文字列は構文エラーで、`+`、`-`、`@`、全角の `＝` で始まる文字列は数式になりません。信頼できないテキストは `ws.setText(cell, text)`（Python は `set_text`）で入力してください。常にテキストとして保存されます。
 

@@ -112,7 +112,9 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 
 `CellIs` の `operator` は `LessThan`、`LessThanOrEqual`、`Equal`、`NotEqual`、`GreaterThanOrEqual`、`GreaterThan`、`Between`、`NotBetween` のいずれかです。後述する入力規則の `operator` も同じメンバーを受け取ります。`timePeriod` は `Today`、`Yesterday`、`Tomorrow`、`Last7Days`、`ThisWeek`、`LastWeek`、`NextWeek`、`ThisMonth`、`LastMonth`、`NextMonth` のいずれかです。一覧にない名前は `InvalidArgument: rule.type must be one of Expression, CellIs, ...` のように拒否されます。`operator` や `timePeriod` が `null` なら、省略したものとして扱います。
 
-どのルールにも `ranges` が必要です。A1 形式の文字列（`"A2:D5"`）、A1 形式の範囲と `{firstRow, firstCol, lastRow, lastCol}` 形式の矩形のリスト、またはその混在を指定できます。複数の領域はリストで渡し、`["A1:A2", "C1:C2"]` のように書きます。スペースで区切った 1 つの文字列は拒否されます。数式の先頭の `=` は付けても省いても構いません。数式内の相対参照は、Excel と同じく、すべての `ranges` を囲む境界ボックスの左上のセルを基準に読みます。そのため `A2:D5` に対して、ステータスが Draft の行全体に色を付けるルールは `$C2` を使います。
+どのルールにも `ranges` が必要です。A1 形式の文字列（`"A2:D5"`）、A1 形式の範囲と `{firstRow, firstCol, lastRow, lastCol}` 形式の矩形のリスト、またはその混在を指定できます。複数の領域はリストで渡し、`["A1:A2", "C1:C2"]` のように書きます。スペースで区切った 1 つの文字列は拒否されます。
+
+数式の先頭の `=` は付けても省いても構いません。数式内の相対参照は、Excel と同じく、すべての `ranges` を囲む境界ボックスの左上のセルを基準に読みます。そのため `A2:D5` に対して、ステータスが Draft の行全体に色を付けるルールは `$C2` を使います。
 
 ```json
 {
@@ -127,7 +129,9 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 }
 ```
 
-構文として解釈できない数式や、`==` で始まる数式は拒否され、何も追加されません。`==` の場合、サーバーは `ParserUnexpectedToken: Sheet.addCfRule formula cannot start with '==' (field=formula1) [parse 34 at 1-2, line 1 column 2]` を返し、続けて JSON 項目 `{"code":"ParserUnexpectedToken","message":"Sheet.addCfRule formula cannot start with '=='","context":"field=formula1","parseError":{...}}` を返します。数式は、保存して読み込み直す前後のどちらでも、先頭に `=` が付いた形で読み戻されます。`formula1` なしで追加した文字列、空白、エラー、期間のルールには Excel が導出した数式が入るため、`formula1` は値の入った状態で読み戻されます。
+構文として解釈できない数式や、`==` で始まる数式は拒否され、何も追加されません。`==` の場合、サーバーは `ParserUnexpectedToken: Sheet.addCfRule formula cannot start with '==' (field=formula1) [parse 34 at 1-2, line 1 column 2]` を返し、続けて JSON 項目 `{"code":"ParserUnexpectedToken","message":"Sheet.addCfRule formula cannot start with '=='","context":"field=formula1","parseError":{...}}` を返します。
+
+数式は、保存して読み込み直す前後のどちらでも、先頭に `=` が付いた形で読み戻されます。`formula1` なしで追加した文字列、空白、エラー、期間のルールには Excel が導出した数式が入るため、`formula1` は値の入った状態で読み戻されます。
 
 ### 数式ルールと比較ルールのスタイル
 
@@ -150,7 +154,11 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 }
 ```
 
-同じ内容のレコードをもう一度追加すると、既存のインデックスが返ります。すでに差分書式があるワークブックでは、`0` と決めつけず、返されたインデックスを使います。一覧の末尾を超える `dxfIndex` は `IndexOutOfRange: Sheet.addCfRule rule.dxfIndex 0 is out of range (0 items) (dxf_index=0 count=0)` で失敗します。`format` と `dxfIndex` を同時に指定すると拒否されます。インデックスを指定した `getDxf` と `listDxfs` で登録済みのスタイルを読み戻せ、`setDxf` は 1 つを上書きします。`formulon_workbook_api` に `operation: "describe"` と `method: "addDxf"` を渡すと、レコードの完全な宣言を取得できます。どのルールからも参照されない dxf は保存されません。
+- 同じ内容のレコードをもう一度追加すると、既存のインデックスが返ります。すでに差分書式があるワークブックでは、`0` と決めつけず、返されたインデックスを使います。
+- 一覧の末尾を超える `dxfIndex` は `IndexOutOfRange: Sheet.addCfRule rule.dxfIndex 0 is out of range (0 items) (dxf_index=0 count=0)` で失敗します。
+- `format` と `dxfIndex` を同時に指定すると拒否されます。
+- インデックスを指定した `getDxf` と `listDxfs` で登録済みのスタイルを読み戻せ、`setDxf` は 1 つを上書きします。`formulon_workbook_api` に `operation: "describe"` と `method: "addDxf"` を渡すと、レコードの完全な宣言を取得できます。
+- どのルールからも参照されない dxf は保存されません。
 
 ### カラースケール、データバー、アイコンセット
 
@@ -219,7 +227,11 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 
 ルールは `priority` の小さいものから順に実行されます。`priority` を省略すると、新しいルールは既存のルールの後ろに置かれます。`stopIfTrue: true` を指定すると、一致したセルには優先度の低いルールが適用されません。
 
-`operation: "list"` は、シート上のすべてのルールをその順序で、`result` の配列として返します。各レコードには `id`、`type`、`priority`、`stopIfTrue`、`ranges`（矩形）、`dxfIndex`（書式のないルールでは `null`）、`formula1` と `formula2`（先頭に `=` が付きます）、および種類ごとのフィールドが入り、そのルールの種類が使わないフィールドは `null` です。列挙型のフィールドはメンバー名で返ります（`"type": "CellIs"`、`"operator": "GreaterThan"`、しきい値の `"type": "Percent"`、アイコンセットの `"name"`、データバーの `"axisPosition"` と `"direction"`）。`add` が受け取る名前と同じなので、一覧で得たレコードをそのまま `add` の `rule` に渡せます。
+`operation: "list"` は、シート上のすべてのルールをその順序で、`result` の配列として返します。
+
+各レコードには `id`、`type`、`priority`、`stopIfTrue`、`ranges`（矩形）、`dxfIndex`（書式のないルールでは `null`）、`formula1` と `formula2`（先頭に `=` が付きます）、および種類ごとのフィールドが入り、そのルールの種類が使わないフィールドは `null` です。
+
+列挙型のフィールドはメンバー名で返ります（`"type": "CellIs"`、`"operator": "GreaterThan"`、しきい値の `"type": "Percent"`、アイコンセットの `"name"`、データバーの `"axisPosition"` と `"direction"`）。`add` が受け取る名前と同じなので、一覧で得たレコードをそのまま `add` の `rule` に渡せます。
 
 このページで扱う種類のすべてで再投入を確認しています。数式、セル値、カラースケール、データバー、アイコンセット、期間のルールを一覧してそのまま追加し直したところ、新しい一覧は `id` を除いて元の一覧とフィールドごとに一致しました。再投入した `id` がすでに使われている場合は、生成された `id` に置き換わります。`priority` は一覧のとおりに保たれ、`dxfIndex` は同じワークブックの dxf を指します。ルールを置き換えるときは、先に削除します。
 
@@ -250,9 +262,18 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 }
 ```
 
-`result` は、少なくとも 1 つのルールに一致したセルごとに `{row, col, matches}` を持つ配列です。矩形は 0 始まりで指定します。各一致には `kind`（0 は dxf スタイル、1 はカラースケール、2 はデータバー、3 はアイコンセット）と `priority` が入ります。dxf の一致には `dxfIndex` が入り、ルールに書式がないときは `null` です。カラースケールの一致には解決後の `color`、データバーの一致には `lengthPct`、`axisPositionPct`、`isNegative`、`fill`、`border`、`gradient`、`direction` を持つ `bar`、アイコンセットの一致には `iconSet` と `iconIndex` を持つ `icon` が入ります。
+`result` は、少なくとも 1 つのルールに一致したセルごとに `{row, col, matches}` を持つ配列です。矩形は 0 始まりで指定します。各一致には `kind`（0 は dxf スタイル、1 はカラースケール、2 はデータバー、3 はアイコンセット）と `priority` が入ります。残りのフィールドは `kind` によって変わります。
 
-期間ルールは今日の日付に依存します。評価には `todaySerial` に渡した日付を使います。`todaySerial` はワークブックの日付システムでの Excel 日付シリアル値です。`todaySerial` を省略すると、ワークブックに固定された時計があればそれを使い、なければ現在の日付を使います。`0` は有効なシリアル値であり、期間ルールを無効にする方法ではありません。その暦日は、ワークブックが 1900 年と 1904 年のどちらの日付システムを使うかで変わります。次のルールは当月の日付に色を付けます。1900 年システムのワークブックでは、2026-10-13 はシリアル値 `46308` です。
+- dxf の一致には `dxfIndex` が入り、ルールに書式がないときは `null` です。
+- カラースケールの一致には解決後の `color` が入ります。
+- データバーの一致には `lengthPct`、`axisPositionPct`、`isNegative`、`fill`、`border`、`gradient`、`direction` を持つ `bar` が入ります。
+- アイコンセットの一致には `iconSet` と `iconIndex` を持つ `icon` が入ります。
+
+期間ルールは今日の日付に依存します。評価には `todaySerial` に渡した日付を使います。`todaySerial` はワークブックの日付システムでの Excel 日付シリアル値です。`todaySerial` を省略すると、ワークブックに固定された時計があればそれを使い、なければ現在の日付を使います。
+
+`0` は有効なシリアル値であり、期間ルールを無効にする方法ではありません。その暦日は、ワークブックが 1900 年と 1904 年のどちらの日付システムを使うかで変わります。
+
+次のルールは当月の日付に色を付けます。1900 年システムのワークブックでは、2026-10-13 はシリアル値 `46308` です。
 
 ```json
 {
@@ -296,7 +317,11 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 | `TextLength` | 指定した長さの文字列 | `operator`、`formula1`、`formula2` |
 | `Custom` | 数式が真になる値 | `formula1` |
 
-`operator` は `Between`、`NotBetween`、`Equal`、`NotEqual`、`LessThan`、`LessThanOrEqual`、`GreaterThan`、`GreaterThanOrEqual` のいずれかです。`formula2` は `Between` と `NotBetween` の上限です。`operator` を省略すると `Between` になります。一覧にない `type` や `operator` は、たとえば `InvalidArgument: validation.type must be one of None, Whole, Decimal, List, Date, Time, TextLength, Custom` のように拒否されます。`ranges` の書き方は条件付き書式と同じですが、シート名は付けられません。`Sheet1!I9` は `InvalidArgument: Sheet.addValidation validation.ranges[0] must not name a sheet (address=Sheet1!I9)` で失敗します。シートは `sheet` 引数で選びます。
+`operator` は `Between`、`NotBetween`、`Equal`、`NotEqual`、`LessThan`、`LessThanOrEqual`、`GreaterThan`、`GreaterThanOrEqual` のいずれかです。`formula2` は `Between` と `NotBetween` の上限です。`operator` を省略すると `Between` になります。
+
+一覧にない `type` や `operator` は、たとえば `InvalidArgument: validation.type must be one of None, Whole, Decimal, List, Date, Time, TextLength, Custom` のように拒否されます。
+
+`ranges` の書き方は条件付き書式と同じですが、シート名は付けられません。`Sheet1!I9` は `InvalidArgument: Sheet.addValidation validation.ranges[0] must not name a sheet (address=Sheet1!I9)` で失敗します。シートは `sheet` 引数で選びます。
 
 ### ドロップダウンリスト
 
@@ -345,7 +370,11 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 
 ### 一覧、削除、既存の値の確認
 
-`operation: "list"` は、シートのルールを `result` の配列として返します。各レコードには、`id`、`ranges`（矩形）、`type`、`operator`、`errorStyle`、4 つの真偽値、`formula1` と `formula2`（先頭に `=` が付くか `null`）、4 つのメッセージ文字列（未設定なら `null`）がすべて入ります。列挙型のフィールドはメンバー名で返るため、一覧で得たレコードをそのまま `add` の `validation` に渡せます。このページで扱う List、Decimal、Custom、`Warning` 付きの Whole の規則を一覧して追加し直したところ、`id` を除いて一覧は一致しました。追加するレコードの `id` は無視され、新しい `id` が割り当てられます。`add` が成功すると、その `id` が `"1"` のような文字列として `result` に返ります。`removeAt` には一覧での位置を渡し、`clear` はすべてを削除します。
+`operation: "list"` は、シートのルールを `result` の配列として返します。各レコードには、`id`、`ranges`（矩形）、`type`、`operator`、`errorStyle`、4 つの真偽値、`formula1` と `formula2`（先頭に `=` が付くか `null`）、4 つのメッセージ文字列（未設定なら `null`）がすべて入ります。
+
+列挙型のフィールドはメンバー名で返るため、一覧で得たレコードをそのまま `add` の `validation` に渡せます。このページで扱う List、Decimal、Custom、`Warning` 付きの Whole の規則を一覧して追加し直したところ、`id` を除いて一覧は一致しました。追加するレコードの `id` は無視され、新しい `id` が割り当てられます。
+
+`add` が成功すると、その `id` が `"1"` のような文字列として `result` に返ります。`removeAt` には一覧での位置を渡し、`clear` はすべてを削除します。
 
 ルールを追加しても、すでに値の入っているセルは変わりません。規則に違反する値を探すには、`formulon_workbook_call` でシートの `getInvalidCells` を呼びます。
 
@@ -393,6 +422,8 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 }
 ```
 
-`.xlsx` ファイルには、ルール、その dxf スタイル、入力規則が入ります。`.xlsb` への保存でも、ルール、その dxf スタイル、入力規則が書き出されます。`.xlsb` から読み込んだワークブックに対して `addDxf` を実行した場合も同じです。`.xlsb` を読み込むと差分書式がデコードされるため、`.xlsx` に変換しても条件付き書式のスタイルは保たれます。開き直したファイルでは、dxf の番号が変わったり、Excel が開くときに統合するルールが減ったり、ルールの順序が変わったりすることがあります。解決後の結果は変わりません。何かが書き出されなかったときは、保存の応答に `losses` が入ります。いずれの場合も確認してください。
+`.xlsx` ファイルには、ルール、その dxf スタイル、入力規則が入ります。`.xlsb` への保存でも、ルール、その dxf スタイル、入力規則が書き出されます。`.xlsb` から読み込んだワークブックに対して `addDxf` を実行した場合も同じです。`.xlsb` を読み込むと差分書式がデコードされるため、`.xlsx` に変換しても条件付き書式のスタイルは保たれます。
+
+開き直したファイルでは、dxf の番号が変わったり、Excel が開くときに統合するルールが減ったり、ルールの順序が変わったりすることがあります。解決後の結果は変わりません。何かが書き出されなかったときは、保存の応答に `losses` が入ります。いずれの場合も確認してください。
 
 フィールドの完全な一覧は[ツールリファレンス](/ja/mcp/tools#rich-workbook-objects)にあります。探索と低レベル呼び出しの仕様は[高度な API](/ja/mcp/advanced)にあります。

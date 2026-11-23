@@ -63,7 +63,11 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-Two things need the isolation: the `@libraz/formulon/threads` entry, whose pthread pool shares the WASM heap through `SharedArrayBuffer`, and any other pthread-backed integration. The default `@libraz/formulon` entry, Node, and Python do not. Without the headers, the `/threads` factory cannot create its pool and its promise rejects. The raw WASM loader has no fallback, so code that calls a pthread-backed factory directly must handle the rejection. `formulon-cell` can opt into a stub engine with `Workbook.createDefault({ engine: 'stub' })` for tests and demos; that behavior belongs to `formulon-cell`, see [formulon-cell](/cell/) for its setup.
+Two things need the isolation: the `@libraz/formulon/threads` entry, whose pthread pool shares the WASM heap through `SharedArrayBuffer`, and any other pthread-backed integration. The default `@libraz/formulon` entry, Node, and Python do not.
+
+Without the headers, the `/threads` factory cannot create its pool and its promise rejects. The raw WASM loader has no fallback, so code that calls a pthread-backed factory directly must handle the rejection.
+
+`formulon-cell` can opt into a stub engine with `Workbook.createDefault({ engine: 'stub' })` for tests and demos; that behavior belongs to `formulon-cell`, see [formulon-cell](/cell/) for its setup.
 
 Every sub-resource the page loads must also be allowed under `require-corp` (same origin, or served with a `Cross-Origin-Resource-Policy` header). Check `crossOriginIsolated` in the page console to confirm the headers took effect.
 
@@ -114,7 +118,11 @@ Wrap the try / finally in a helper (`withWorkbook(bytes, fn)`) so every call sit
 
 ## Memory limits
 
-The WASM build parses worksheet XML with a DOM parser, one worksheet at a time, so peak parse memory follows the largest worksheet XML part rather than the whole package, and the working set must fit in the 32-bit WASM address space. `wb.getMemoryUsage()` returns an estimate of the bytes the workbook holds, which is the figure to watch against that ceiling. The Python wheel also runs the engine as WebAssembly and has the same limit; see [Threads and memory](/runtimes/python#threads-and-memory) for what that means for a long-running process. The native CLI switches to a streaming parser above 256 KiB of worksheet XML. Every surface first inflates each worksheet part into memory whole (the zip reader caps this at 100 MiB per entry and 256 MiB per load), so streaming saves the DOM tree but not that buffer.
+The WASM build parses worksheet XML with a DOM parser, one worksheet at a time, so peak parse memory follows the largest worksheet XML part rather than the whole package, and the working set must fit in the 32-bit WASM address space.
+
+`wb.getMemoryUsage()` returns an estimate of the bytes the workbook holds, which is the figure to watch against that ceiling. The Python wheel also runs the engine as WebAssembly and has the same limit; see [Threads and memory](/runtimes/python#threads-and-memory) for what that means for a long-running process.
+
+The native CLI switches to a streaming parser above 256 KiB of worksheet XML. Every surface first inflates each worksheet part into memory whole (the zip reader caps this at 100 MiB per entry and 256 MiB per load), so streaming saves the DOM tree but not that buffer.
 
 ## Watch the size budget
 

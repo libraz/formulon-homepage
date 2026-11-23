@@ -80,7 +80,19 @@ description: Formulon の JavaScript/WASM、Native Node、Python、CLI、C の�
 | enum の名前 | `formulon.enumName(table, value)` | WASM と同じ | `formulon.enum_name(table, value)` |
 | 実行モデル | `createFormulon()` ごとに別のモジュールインスタンス | プロセス内のネイティブアドオン | プロセスに WebAssembly インスタンスが 1 つ。呼び出しは直列化、メモリは返却されず、アドレス空間は 32 ビット、トラップで全ワークブックが使用不能。並列処理は `multiprocessing` |
 
-セルの引数は 3 つのバインディングすべてで `(row, col)` と A1 文字列のどちらでも受け取り、矩形は `'A1:B2'` を受け取ります。コレクションは `list*` で読み、テーブル、ピボット、条件付き書式のルール、保護範囲は番号でも名前でも指定できます。引数の契約はバインディング間で共通です。2 つの JS パッケージは、エンジン呼び出しの前にすべての位置引数を検査します。必須引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError` で、どちらのパッケージも必須引数を既定値で補いません。型が正しい呼び出しをエンジンが拒否した場合は `FormulonError` を送出し、不正な値には `StatusCode.InvalidArgument`（2）を使います。`@libraz/formulon-native` の TypeScript 宣言は `@libraz/formulon` と同じ列挙型（`PivotAxis`、`PivotAggregation`、`PivotSortOrder` など）を使うため、一方のパッケージの型で書いたコードは他方でもコンパイルできます。Python は `Value` のペイロードを検証し（`ValueError` または `TypeError`）、整数引数の範囲を検査します（`ValueError`）。`FormulonError` のサブクラスは `ValueError`、`KeyError`、`IndexError` も兼ねます。C ABI は不正な UTF-8 を `FM_STATUS_BINDING_UTF8ENCODING_ERROR`（7002）で拒否し、インデックス、個数、アウトラインレベルの引数の範囲を検査します。どのバインディングもこれらのステータスを返します。C のレコードは先頭の `uint32_t struct_size`（`FM_STRUCT_INIT` で設定）によって末尾にフィールドを増やせ、値型は固定されているため、古いヘッダーでビルドしたネイティブのクライアントもそのまま動きます。`FM_CHECK_VERSION()` はヘッダーとリンクしたライブラリを比較します。C ABI には、数式の構文エラーの位置を返す `fm_get_last_parse_error` もあり、ポインタを返す関数は `Lifetime: static`、`transient`、`owned (until <destroy fn>)` のいずれかを明記します。
+セルの引数は 3 つのバインディングすべてで `(row, col)` と A1 文字列のどちらでも受け取り、矩形は `'A1:B2'` を受け取ります。コレクションは `list*` で読み、テーブル、ピボット、条件付き書式のルール、保護範囲は番号でも名前でも指定できます。引数の契約はバインディング間で共通です。
+
+2 つの JS パッケージは、エンジン呼び出しの前にすべての位置引数を検査します。必須引数の欠落、型の誤り、オブジェクトが宣言された位置へのプリミティブまたは `null` は `TypeError` で、どちらのパッケージも必須引数を既定値で補いません。型が正しい呼び出しをエンジンが拒否した場合は `FormulonError` を送出し、不正な値には `StatusCode.InvalidArgument`（2）を使います。
+
+`@libraz/formulon-native` の TypeScript 宣言は `@libraz/formulon` と同じ列挙型（`PivotAxis`、`PivotAggregation`、`PivotSortOrder` など）を使うため、一方のパッケージの型で書いたコードは他方でもコンパイルできます。
+
+Python は `Value` のペイロードを検証し（`ValueError` または `TypeError`）、整数引数の範囲を検査します（`ValueError`）。`FormulonError` のサブクラスは `ValueError`、`KeyError`、`IndexError` も兼ねます。
+
+C ABI は不正な UTF-8 を `FM_STATUS_BINDING_UTF8ENCODING_ERROR`（7002）で拒否し、インデックス、個数、アウトラインレベルの引数の範囲を検査します。どのバインディングもこれらのステータスを返します。
+
+C のレコードは先頭の `uint32_t struct_size`（`FM_STRUCT_INIT` で設定）によって末尾にフィールドを増やせ、値型は固定されているため、古いヘッダーでビルドしたネイティブのクライアントもそのまま動きます。`FM_CHECK_VERSION()` はヘッダーとリンクしたライブラリを比較します。
+
+C ABI には、数式の構文エラーの位置を返す `fm_get_last_parse_error` もあり、ポインタを返す関数は `Lifetime: static`、`transient`、`owned (until <destroy fn>)` のいずれかを明記します。
 
 CLI が公開するのは一部だけです。並列再計算の `--threads`、`--iterative`、ワークブックに対する `eval`（`--in`）、`dump --range`、[CLI リファレンス](/ja/api/cli) のサブコマンドがあります。解析できない数式は終了コード `65` です。
 

@@ -25,7 +25,13 @@ const instance = await mount(host, {
 instance.update({ ui: { profile: 'standard', features: { clipboard: false } } })
 ```
 
-`update({ ui })` は `ui` 全体を置き換えるため、変更したキーだけでなく、プロファイルとすべてのスイッチを渡し直してください。`@libraz/formulon-cell/extensions` の `resolveSpreadsheetUiOptions(ui)` は、`ui` の値から解決されるプロファイル、プラットフォーム、テーマ、`print` スイッチ、機能フラグを返します。現在のスイッチを表示するホストのパネルで使えます。`ALL_FEATURE_IDS` はすべての機能 ID の一覧で、`isFeatureDefaultOff(id)` は、スイッチを省略したときにオフになるか（`watchWindow`、`slicer`、`viewToolbar`、`localeSwitcher`）オンになるかを返します。これらのスイッチにかかわらず、[操作ポリシー](/ja/cell/options#interaction-policy) はユーザーが実行できる操作を制限します。
+`update({ ui })` は `ui` 全体を置き換えるため、変更したキーだけでなく、プロファイルとすべてのスイッチを渡し直してください。
+
+- `@libraz/formulon-cell/extensions` の `resolveSpreadsheetUiOptions(ui)` は、`ui` の値から解決されるプロファイル、プラットフォーム、テーマ、`print` スイッチ、機能フラグを返します。現在のスイッチを表示するホストのパネルで使えます。
+- `ALL_FEATURE_IDS` はすべての機能 ID の一覧です。
+- `isFeatureDefaultOff(id)` は、スイッチを省略したときにオフになるか（`watchWindow`、`slicer`、`viewToolbar`、`localeSwitcher`）オンになるかを返します。
+
+これらのスイッチにかかわらず、[操作ポリシー](/ja/cell/options#interaction-policy) はユーザーが実行できる操作を制限します。
 
 ## 組み込み拡張を選んで追加する
 
@@ -84,7 +90,18 @@ const saveShortcut: Extension = {
 await mount(host, { extensions: [saveShortcut] })
 ```
 
-`setup()` のコンテキストには、ホスト要素とその内部要素（`grid`、`formulabar`、`viewbar`、`statusbar`、`canvas`、読み上げ用の `a11y` ライブリージョン）、現在の `workbook`、`i18n`、`spreadsheet`（元に戻す `history` と、ワークブックの差し替えを通知する `on('workbook')`）、`refreshCells()`、`invalidate()`、ほかの拡張のハンドルを取得する `resolve(id)` が含まれます。`update({ workbook })` でワークブックが差し替わるため、`workbook` は毎回コンテキストから読んでください。参照を保持する拡張は、`spreadsheet.on('workbook')` のリスナーで参照を付け替えます。拡張が登録したものは `dispose()` で解除します。ハンドルには、ロケール変更後に呼ばれる `setStrings()` も実装できます。`open()` のようなアプリケーション用メソッドを追加することもでき、ハンドルは `instance.extensions.get(id)` から取得できます。任意の `priority` で `setup()` の実行順を指定できます（小さいほど先、既定は 50）。
+`setup()` のコンテキストには次が含まれます。
+
+- ホスト要素とその内部要素（`grid`、`formulabar`、`viewbar`、`statusbar`、`canvas`、読み上げ用の `a11y` ライブリージョン）。
+- 現在の `workbook`、`i18n`、`spreadsheet`（元に戻す `history` と、ワークブックの差し替えを通知する `on('workbook')`）。
+- `refreshCells()`、`invalidate()`、ほかの拡張のハンドルを取得する `resolve(id)`。
+
+使い方の規則です。
+
+- `update({ workbook })` でワークブックが差し替わるため、`workbook` は毎回コンテキストから読んでください。参照を保持する拡張は、`spreadsheet.on('workbook')` のリスナーで参照を付け替えます。
+- 拡張が登録したものは `dispose()` で解除します。
+- ハンドルには、ロケール変更後に呼ばれる `setStrings()` も実装できます。`open()` のようなアプリケーション用メソッドを追加することもでき、ハンドルは `instance.extensions.get(id)` から取得できます。
+- 任意の `priority` で `setup()` の実行順を指定できます（小さいほど先、既定は 50）。
 
 ## 組み込み UI を置き換える {#replace-a-built-in-surface}
 
@@ -107,7 +124,16 @@ await mount(host, {
 
 独自の拡張はホストの UI に絞ってください。メニュー項目だけを変更する場合は `contextMenu` オプションを使います。既存のダイアログに配置を任せる場合は [モーダルとオーバーレイ](/ja/cell/modals) を使います。
 
-`instance.dialogs.open()` は機能 ID で判定し、その ID で登録した置き換えの拡張があれば機能があるものとして扱います。ほとんどの ID では組み込みのダイアログを対象にし、組み込み機能が無効な間は何もしません。置き換えた拡張は、そのハンドル `instance.extensions.get(id)` から開いてください。例外は 4 つです。`quickAnalysis`、`workbookObjects`（`pivotFieldList`、`activePivotFieldList`、`pivotFieldSettings`、`pivotOptions` も同様）、`pivotTable` は、ID が `quickAnalysis`、`workbookObjects`、`pivotTableDialog` の拡張が登録されていれば、その `open()`（ピボットのダイアログでは `openPivotFieldList()`、`openPivotFieldSettings()`、`openPivotOptions()`）を先に呼びます。`chartSettings` は、ID が `charts` の拡張が登録されていれば、その `openSettings(tab)` を先に呼びます。
+`instance.dialogs.open()` は機能 ID で判定し、その ID で登録した置き換えの拡張があれば機能があるものとして扱います。ほとんどの ID では組み込みのダイアログを対象にし、組み込み機能が無効な間は何もしません。置き換えた拡張は、そのハンドル `instance.extensions.get(id)` から開いてください。
+
+例外は 4 つで、置き換えの拡張を先に探します。
+
+| ダイアログ ID | 置き換えの拡張で呼ぶメソッド | 拡張の ID |
+| --- | --- | --- |
+| `quickAnalysis` | `open()` | `quickAnalysis` |
+| `workbookObjects`（`pivotFieldList`、`activePivotFieldList`、`pivotFieldSettings`、`pivotOptions` も同様） | `open()`。ピボットのダイアログでは `openPivotFieldList()`、`openPivotFieldSettings()`、`openPivotOptions()` | `workbookObjects` |
+| `pivotTable` | `open()` | `pivotTableDialog` |
+| `chartSettings` | `openSettings(tab)` | `charts` |
 
 ## マウント後に更新・削除する
 
@@ -121,7 +147,12 @@ instance.extensions.remove('findReplace')
 instance.update({ extensions: [formatDialog()] })
 ```
 
-`extensions.add()` は拡張を 1 つ追加し、それを削除する関数を返します。使用中の ID を追加すると、その拡張を置き換えます。`extensions.remove(id)` は一致する拡張を破棄し、その ID がなければ `NotFound` を送出します。`extensions.get(id)` は組み込み機能を含むマウント済みの拡張のハンドルを、`extensions.list()` はその ID を返します。`update({ extensions })` は、`extensions` と `add()` で追加したすべての拡張を破棄してから、新しい一覧をマウントします。いずれも組み込み機能の有効化や無効化は行いません。組み込み機能を切り替えるには `update({ ui })` を使います。
+- `extensions.add()` は拡張を 1 つ追加し、それを削除する関数を返します。使用中の ID を追加すると、その拡張を置き換えます。
+- `extensions.remove(id)` は一致する拡張を破棄し、その ID がなければ `NotFound` を送出します。
+- `extensions.get(id)` は組み込み機能を含むマウント済みの拡張のハンドルを、`extensions.list()` はその ID を返します。
+- `update({ extensions })` は、`extensions` と `add()` で追加したすべての拡張を破棄してから、新しい一覧をマウントします。
+
+いずれも組み込み機能の有効化や無効化は行いません。組み込み機能を切り替えるには `update({ ui })` を使います。
 
 ## 次に読むページ
 

@@ -21,7 +21,11 @@ git checkout v{{ DOCS_VERSION }}
 make NODE_NATIVE_BUILD_DIR=build-node-native node-package
 ```
 
-`node-package` は `formulon.node` をビルドし（`node-native` の工程）、JavaScript の入口とともに `packages/npm-native/dist/` に配置します。`make node-test` は同じ処理の後にアドオンのテストも実行します。チェックアウトにビルド済みの `.node` は含まれません。`prebuild` の CI ワークフローが OS とアーキテクチャごとにバイナリを作りますが、置き場はワークフローのアーティファクトだけです。パッケージの import 自体は失敗しません。プラットフォームに合うネイティブビルドがないと、`createFormulon()` はプラットフォーム名と探したパスを示す通常の `Error`（`FormulonError` ではありません）で reject されます。`FORMULON_NATIVE_ROOT` で探すディレクトリを置き換えられます。配置した入口をパス（`./packages/npm-native/dist/index.mjs`）で直接インポートするか、`npm install /path/to/formulon/packages/npm-native` で `packages/npm-native` ディレクトリを自分のプロジェクトにリンクします。リンクすると、下の例で使うパッケージ名が使えます。
+`node-package` は `formulon.node` をビルドし（`node-native` の工程）、JavaScript の入口とともに `packages/npm-native/dist/` に配置します。`make node-test` は同じ処理の後にアドオンのテストも実行します。
+
+チェックアウトにビルド済みの `.node` は含まれません。`prebuild` の CI ワークフローが OS とアーキテクチャごとにバイナリを作りますが、置き場はワークフローのアーティファクトだけです。パッケージの import 自体は失敗しません。プラットフォームに合うネイティブビルドがないと、`createFormulon()` はプラットフォーム名と探したパスを示す通常の `Error`（`FormulonError` ではありません）で reject されます。`FORMULON_NATIVE_ROOT` で探すディレクトリを置き換えられます。
+
+配置した入口をパス（`./packages/npm-native/dist/index.mjs`）で直接インポートするか、`npm install /path/to/formulon/packages/npm-native` で `packages/npm-native` ディレクトリを自分のプロジェクトにリンクします。リンクすると、下の例で使うパッケージ名が使えます。
 
 ```js run
 import createFormulon from '@libraz/formulon-native'
@@ -53,7 +57,11 @@ Native Node が向いているのは次の場合です。
 
 ## API の範囲
 
-Native Node は、WASM パッケージと同じ `Workbook` と `Sheet` のメソッドと enum を持ちます。[WASM API](/ja/api/wasm#main-workbook-methods) に記載があり、引数、戻り値、`FormulonError` による失敗も同じです。WASM パッケージと同様に、`createFormulon()`（既定のエクスポートであり名前付きエクスポートでもあります）は凍結された `Formulon` オブジェクトを返します。このオブジェクトは `Workbook`、`FormulonError`、値のテーブル、`ErrorDisplayName`、モジュール関数の `evaluateFormula`、`getVersion`、`enumName`、`setLogMinLevel`、`setLogSink`、`mergeFunctionMetadata`、および状態を持たないヘルパー（`getFunctionMetadata`、`listFunctionNames`、`localizeFormula`、`canonicalizeFormula`、`getLocaleFacts`、`compareText`、`getImageInfo` など。一覧は [WASM API](/ja/api/wasm#module) にあります）を持ちます。正確な定義は配置された `index.d.ts` を確認してください。
+Native Node は、WASM パッケージと同じ `Workbook` と `Sheet` のメソッドと enum を持ちます。[WASM API](/ja/api/wasm#main-workbook-methods) に記載があり、引数、戻り値、`FormulonError` による失敗も同じです。
+
+WASM パッケージと同様に、`createFormulon()`（既定のエクスポートであり名前付きエクスポートでもあります）は凍結された `Formulon` オブジェクトを返します。このオブジェクトは `Workbook`、`FormulonError`、値のテーブル、`ErrorDisplayName`、モジュール関数の `evaluateFormula`、`getVersion`、`enumName`、`setLogMinLevel`、`setLogSink`、`mergeFunctionMetadata`、および状態を持たないヘルパー（`getFunctionMetadata`、`listFunctionNames`、`localizeFormula`、`canonicalizeFormula`、`getLocaleFacts`、`compareText`、`getImageInfo` など。一覧は [WASM API](/ja/api/wasm#module) にあります）を持ちます。
+
+正確な定義は配置された `index.d.ts` を確認してください。
 
 | 違い | WASM | Native Node |
 | --- | --- | --- |

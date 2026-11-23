@@ -165,7 +165,13 @@ description: 名前付きブロックから印刷用のワークブック文書�
 }
 ```
 
-`style` には `font`（`name`、`size`、`bold`、`italic`、`strike`、`underline`、`vertAlign`、`color`）、`fill`（`color`、`bgColor`、`pattern`）、`border`（`all`、`outline`、`left`、`right`、`top`、`bottom`）、`numberFormat`、`align`（`horizontal`、`vertical`、`wrapText`、`indent`、`textRotation`、`shrinkToFit`）を指定できます。色は `#RRGGBB` または `#AARRGGBB` です。`border.all` は範囲内の各セルを罫線で囲み、`border.outline` は外周だけに枠を付けます。`range` には列全体（`C:C`、`B:D`）と行全体（`1:1`、`3:5`）も指定でき、シート名も付けられます。これらは列・行のスタイルとして適用されるため、空白セルは作られず、後からそこへ書き込んだ値にスタイルが付きます。範囲を限定した場合は、空の罫線付きボックスが表示されるよう空白セルも実体化し、上限は 100,000 セルです。行全体・列全体に上限はありません。行全体・列全体への `outline` 罫線は拒否されるため、範囲を限定して指定してください。
+`style` には `font`（`name`、`size`、`bold`、`italic`、`strike`、`underline`、`vertAlign`、`color`）、`fill`（`color`、`bgColor`、`pattern`）、`border`（`all`、`outline`、`left`、`right`、`top`、`bottom`）、`numberFormat`、`align`（`horizontal`、`vertical`、`wrapText`、`indent`、`textRotation`、`shrinkToFit`）を指定できます。
+
+色は `#RRGGBB` または `#AARRGGBB` です。`border.all` は範囲内の各セルを罫線で囲み、`border.outline` は外周だけに枠を付けます。
+
+`range` には列全体（`C:C`、`B:D`）と行全体（`1:1`、`3:5`）も指定でき、シート名も付けられます。これらは列・行のスタイルとして適用されるため、空白セルは作られず、後からそこへ書き込んだ値にスタイルが付きます。
+
+範囲を限定した場合は、空の罫線付きボックスが表示されるよう空白セルも実体化し、上限は 100,000 セルです。行全体・列全体に上限はありません。行全体・列全体への `outline` 罫線は拒否されるため、範囲を限定して指定してください。
 
 応答の `regions` は `{range, baseXfIndex, xfIndex}` の配列です。`range` は適用した帯（範囲全体、または外周の帯）で、その帯の中の基底スタイルごとに 1 件入ります。
 

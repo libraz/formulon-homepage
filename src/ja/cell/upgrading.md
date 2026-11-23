@@ -238,7 +238,9 @@ Watch Window とピボットテーブルのフィールドリストで `Escape` 
 
 </details>
 
-`inferPivotFieldItems` と `inferPivotSourceFields` も削除されました。既存のキャッシュのフィールドと項目は `PivotCache.listFields` と `listFieldSharedItems` で読み取ります。`openHostMenuFirstDropdown`、`chooseWorkbookSaveFormat`、`workbookSaveFormats` も削除され、`SAVE_FORMATS` と `SaveFormat` がルートからエクスポートされます。`saveWorkbookWithPrompts` と `SaveWorkbookWithPromptsOptions` は、`@libraz/formulon-cell/toolbar` の `saveWithPrompts(spreadsheet, { format, host })` と `SaveWithPromptsOptions` になりました。
+- `inferPivotFieldItems` と `inferPivotSourceFields` も削除されました。既存のキャッシュのフィールドと項目は `PivotCache.listFields` と `listFieldSharedItems` で読み取ります。
+- `openHostMenuFirstDropdown`、`chooseWorkbookSaveFormat`、`workbookSaveFormats` も削除され、`SAVE_FORMATS` と `SaveFormat` がルートからエクスポートされます。
+- `saveWorkbookWithPrompts` と `SaveWorkbookWithPromptsOptions` は、`@libraz/formulon-cell/toolbar` の `saveWithPrompts(spreadsheet, { format, host })` と `SaveWithPromptsOptions` になりました。
 
 ### 移動したエクスポート {#moved-exports}
 
@@ -265,9 +267,19 @@ Watch Window とピボットテーブルのフィールドリストで `Escape` 
 
 </details>
 
-`@libraz/formulon-cell/extensions` は、`presets`、`full`、`minimal`、`standard`（`ui.profile` か `resolveSpreadsheetUiOptions({ profile }).features` を使います）、`resolveFlags`、`DEFAULT_OFF_FEATURE_IDS`（`isFeatureDefaultOff` を使います）、`dedupeById`、`flattenExtensions`、`sortByPriority` をエクスポートしなくなりました。`resolveSpreadsheetPlatform` と UI オプションの型（`SpreadsheetUiOptions`、`SpreadsheetUiProfile`、`SpreadsheetPlatform`、`ResolvedSpreadsheetPlatform`、`SpreadsheetFeatureSwitches`）は、ルートのエントリーポイントだけからエクスポートされます。
+`@libraz/formulon-cell/extensions` は、次をエクスポートしなくなりました。
 
-`MountToolbarOptions` は `hooks`、`ribbonTabs`、`activeTab`、`formulaBarVisible` を残し、`displayMode` と `signal` が加わりました。ほかのオプションは削除されています。コールバックの `onTabChange`、`onCollapsedChange`、`onDisplayModeChange`、`onBackstageOpenChange`、`onFormulaBarChange` は `Toolbar.on('change')` になり、その状態は `activeTab`、`displayMode`、`formulaBarVisible`、`backstageOpen` を持ちます。マウント後に同じフィールドを設定するには `Toolbar.update(patch)` を使います。`onThemeChange` はインスタンスの `on('update')` です。
+- `presets`、`full`、`minimal`、`standard`: `ui.profile` か `resolveSpreadsheetUiOptions({ profile }).features` を使います。
+- `DEFAULT_OFF_FEATURE_IDS`: `isFeatureDefaultOff` を使います。
+- `resolveFlags`、`dedupeById`、`flattenExtensions`、`sortByPriority`。
+
+`resolveSpreadsheetPlatform` と UI オプションの型（`SpreadsheetUiOptions`、`SpreadsheetUiProfile`、`SpreadsheetPlatform`、`ResolvedSpreadsheetPlatform`、`SpreadsheetFeatureSwitches`）は、ルートのエントリーポイントだけからエクスポートされます。
+
+`MountToolbarOptions` は `hooks`、`ribbonTabs`、`activeTab`、`formulaBarVisible` を残し、`displayMode` と `signal` が加わりました。ほかのオプションは削除されています。
+
+- コールバックの `onTabChange`、`onCollapsedChange`、`onDisplayModeChange`、`onBackstageOpenChange`、`onFormulaBarChange` は `Toolbar.on('change')` になり、その状態は `activeTab`、`displayMode`、`formulaBarVisible`、`backstageOpen` を持ちます。
+- マウント後に同じフィールドを設定するには `Toolbar.update(patch)` を使います。
+- `onThemeChange` はインスタンスの `on('update')` です。
 
 `@libraz/formulon-cell/charts` では次のとおりです。
 
@@ -289,7 +301,19 @@ Watch Window とピボットテーブルのフィールドリストで `Escape` 
 | `i18n/strings` | `Strings` と `DeepPartial` の型はルートから、辞書はロケールファイルから読み込みます。`dictionaries`、`defaultStrings`、`dictionaryLocaleFor`、`mergeStrings` は削除されました |
 | `i18n/locale-for-strings`（`bundledLocaleForStrings`） | 代わりはありません |
 
-`Strings` には必須の `mac` セクションができ、Mac 用の 7 つのセクションがキーの名前を変えずにその下へ移りました。`macData` → `mac.data`、`macSparkline` → `mac.sparkline`、`macSlicer` → `mac.slicer`、`macWorkbookStats` → `mac.workbookStats`、`macInk` → `mac.ink`、`macContextMenu` → `mac.contextMenu`、`macHomeRibbon` → `mac.homeRibbon` です。独自のロケールパックのように完全な `Strings` オブジェクトを渡すホストは、`mac` とほかの新しいキーを加えてください。全体の形は組み込みのロケールファイルで確認できます。
+`Strings` には必須の `mac` セクションができ、Mac 用の 7 つのセクションがキーの名前を変えずにその下へ移りました。
+
+| 旧キー | 現在 |
+| --- | --- |
+| `macData` | `mac.data` |
+| `macSparkline` | `mac.sparkline` |
+| `macSlicer` | `mac.slicer` |
+| `macWorkbookStats` | `mac.workbookStats` |
+| `macInk` | `mac.ink` |
+| `macContextMenu` | `mac.contextMenu` |
+| `macHomeRibbon` | `mac.homeRibbon` |
+
+独自のロケールパックのように完全な `Strings` オブジェクトを渡すホストは、`mac` とほかの新しいキーを加えてください。全体の形は組み込みのロケールファイルで確認できます。
 
 6 つのキーは、それぞれのダイアログのセクションへ移りました。
 

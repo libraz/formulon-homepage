@@ -8,9 +8,21 @@ description: ピボットテーブルのキャッシュにワークシートソ�
 
 ## キャッシュを更新する {#refresh}
 
-`cache.setWorksheetSource(source)`（Python は `set_worksheet_source(PivotWorksheetSourceInput(...))`）は、キャッシュの読み込み元を指定します。`range` には `'Sheet1!A1:C3'` のようなシート名付きの A1 形式の範囲か `SheetRect`、またはシート名なしの範囲と `sheet` の組を渡します。`name` には、このワークブックの定義名かテーブルを渡します。ソースを設定しただけでは何も読み込みません。`cache.refresh()` はソースからフィールドとレコードを作り直し、Excel の「更新」と同じように、そのキャッシュを使うすべてのピボットのレポートを書き直します。未計算のセルを先に計算し、キャッシュ、ピボット、レポートのセルはまとめて変わるか、どれも変わらないかのどちらかです。更新後の `cache.listFields()` は、各フィールドの `name` と型のフラグ `containsNumber`、`containsInteger`、`containsString`、`containsBlank`、`containsDate`、`containsMixedTypes`、`containsSemiMixedTypes`、`containsNonDate`（Python は `contains_number` など）を返します。
+`cache.setWorksheetSource(source)`（Python は `set_worksheet_source(PivotWorksheetSourceInput(...))`）は、キャッシュの読み込み元を次のいずれかで指定します。
 
-ソースを解決できないとき、`refresh()` は `StatusCode.PreconditionFailed` を投げます。ソースがない場合、外部ソースやワークシート以外のソースの場合、シート、定義名、テーブルが見つからない場合、`#REF!` や動的な定義名の場合がこれに当たります。ソースの (行数 − 1) × 列数がレコードのセル数の上限を超える場合は `StatusCode.SecurityResourceLimit` です。
+- `range`: `'Sheet1!A1:C3'` のようなシート名付きの A1 形式の範囲か `SheetRect`、またはシート名なしの範囲と `sheet` の組。
+- `name`: このワークブックの定義名かテーブル。
+
+ソースを設定しただけでは何も読み込みません。
+
+`cache.refresh()` はソースからフィールドとレコードを作り直し、Excel の「更新」と同じように、そのキャッシュを使うすべてのピボットのレポートを書き直します。未計算のセルを先に計算し、キャッシュ、ピボット、レポートのセルはまとめて変わるか、どれも変わらないかのどちらかです。
+
+更新後の `cache.listFields()` は、各フィールドの `name` と型のフラグ `containsNumber`、`containsInteger`、`containsString`、`containsBlank`、`containsDate`、`containsMixedTypes`、`containsSemiMixedTypes`、`containsNonDate`（Python は `contains_number` など）を返します。
+
+`refresh()` は次の場合に例外を投げます。
+
+- ソースを解決できないとき、`StatusCode.PreconditionFailed` を投げます。ソースがない場合、外部ソースやワークシート以外のソースの場合、シート、定義名、テーブルが見つからない場合、`#REF!` や動的な定義名の場合がこれに当たります。
+- ソースの (行数 − 1) × 列数がレコードのセル数の上限を超える場合は `StatusCode.SecurityResourceLimit` です。
 
 <DiagramLayers :layers="[
   { title: 'ソース', nodes: [{ label: 'cache.setWorksheetSource', note: '範囲、定義名、テーブルのいずれか。何も読み込まない' }] },
@@ -19,7 +31,11 @@ description: ピボットテーブルのキャッシュにワークシートソ�
   { title: '読み取り', nodes: [{ label: 'pivot.getLayout()', note: '投影されたセル' }] }
 ]" label="setWorksheetSource がソースを指定し、refresh がそこからキャッシュを再構築してキャッシュ上のすべてのピボットのレポートを書き直します。ソースが解決できない場合や上限を超えた場合は PreconditionFailed または SecurityResourceLimit で失敗し、何も変更されません。結果は getLayout で読み取ります" caption="更新では、キャッシュ、ピボット、レポートのセルがまとめて変わります。PreconditionFailed（ソースが解決できない）または SecurityResourceLimit（レコードのセル数が上限を超えた）で失敗した場合は、何も変わりません。" />
 
-更新は Excel と同じ規則で日付を判定します。すべてが日付ではなくなったフィールド（ただの数値や混在）にある日付フィルターは破棄され、すべての行が表示されます。基のフィールドがすべて日付ではなくなった日付グループは、そのグループフィールドと軸への配置ごと削除されます。日付グループの境界が欠けているか読めない場合は、自動の境界に計算し直します。年単位、または 1 日より長い日数間隔のグループで、日付がグループの境界を越えた場合は、グループ化と同じ規則でグループの項目を作り直します。ピボットのフィールドは、ラベルが残る項目を元の順序のまま保ち、その後に新しい項目を並べます。
+更新は Excel と同じ規則で日付を判定します。
+
+- すべてが日付ではなくなったフィールド（ただの数値や混在）にある日付フィルターは破棄され、すべての行が表示されます。
+- 基のフィールドがすべて日付ではなくなった日付グループは、そのグループフィールドと軸への配置ごと削除されます。日付グループの境界が欠けているか読めない場合は、自動の境界に計算し直します。
+- 年単位、または 1 日より長い日数間隔のグループで、日付がグループの境界を越えた場合は、グループ化と同じ規則でグループの項目を作り直します。ピボットのフィールドは、ラベルが残る項目を元の順序のまま保ち、その後に新しい項目を並べます。
 
 `cache.getWorksheetSource()` は `range` を `SheetRect` で返します。その `sheet` はシートのインデックスなので、表示するシート名は `wb.sheet(range.sheet).name` で得られます。読み取ったレコードは、そのまま `setWorksheetSource` に渡せます。
 
@@ -178,19 +194,35 @@ with Workbook.create_default() as wb:
 
 ### ソースがいま指している範囲 {#source-range}
 
-`cache.getWorksheetSourceRange()`（Python は `get_worksheet_source_range()`）は、ソースがいま解決されるシートと矩形を返します。これは `refresh()` が読む範囲です。テーブルなら見出し行から最後のデータ行まで（集計行は含みません）、定義名ならその現在の範囲、範囲ならそのとおりの範囲です。ソースが解決できない場合は `null` を返します。ソースがない、別の種類のソースや別のワークブックのソースである、テーブルや名前が存在しないか 1 つのシート上の 1 つの矩形を指していない、シートが存在しない、のいずれかです。テーブルや名前を削除しても、ソースはその名前のまま残るので、`getWorksheetSource().name` は名前を返し続け、このメソッドは `null` を返します。
+`cache.getWorksheetSourceRange()`（Python は `get_worksheet_source_range()`）は、ソースがいま解決されるシートと矩形を返します。これは `refresh()` が読む範囲です。テーブルなら見出し行から最後のデータ行まで（集計行は含みません）、定義名ならその現在の範囲、範囲ならそのとおりの範囲です。
+
+ソースが解決できない場合は `null` を返します。ソースがない、別の種類のソースや別のワークブックのソースである、テーブルや名前が存在しないか 1 つのシート上の 1 つの矩形を指していない、シートが存在しない、のいずれかです。テーブルや名前を削除しても、ソースはその名前のまま残るので、`getWorksheetSource().name` は名前を返し続け、このメソッドは `null` を返します。
 
 キャッシュが読むシートを削除しても、Excel と同じく、キャッシュとそのレコード、それを使うすべてのピボットは残ります。ソースは削除されたシートを指したままで、`refresh()` は `StatusCode.PreconditionFailed` で失敗します。
 
-読み込んだピボットテーブルが持つセルの書式とピボットグラフの書式は、Excel と同じく、指しているアイテムと値フィールドに従います。更新するとアイテムの新しい位置へ書式も移ります。更新で消えるアイテム（`missingItemsLimit` が 0）や、ソースの列がなくなったフィールドの書式は削除し、見つからないアイテムとして残るアイテムの書式は残します。値フィールドを取り除くと、更新によるものでも、計算フィールドの削除や値エリアからの移動によるものでも、その書式を削除し、後ろの値フィールドの書式を前に詰めます。グループ化を解除すると、グループ用フィールドの書式を削除します。数値のグループ化では、元のフィールドの書式も削除します。`pivot.clearFields()` はセルの書式をすべて削除し、グラフの書式は残します。
+### 更新後の書式 {#pivot-formats-on-refresh}
+
+読み込んだピボットテーブルが持つセルの書式とピボットグラフの書式は、Excel と同じく、指しているアイテムと値フィールドに従います。
+
+- 更新するとアイテムの新しい位置へ書式も移ります。
+- 更新で消えるアイテム（`missingItemsLimit` が 0）や、ソースの列がなくなったフィールドの書式は削除し、見つからないアイテムとして残るアイテムの書式は残します。
+- 値フィールドを取り除くと、更新によるものでも、計算フィールドの削除や値エリアからの移動によるものでも、その書式を削除し、後ろの値フィールドの書式を前に詰めます。
+- グループ化を解除すると、グループ用フィールドの書式を削除します。数値のグループ化では、元のフィールドの書式も削除します。
+- `pivot.clearFields()` はセルの書式をすべて削除し、グラフの書式は残します。
 
 ### 開いたときの更新 {#refresh-on-load}
 
-開いた `.xlsx` や `.xlsb` で `refreshOnLoad` オプション（`cache.getOptions()`）がオンのキャッシュは、Excel が開くときに更新するのと同じく、ワークブックを最初に読み取り、編集、計算、保存する前にソースから更新します。読み込みの直後にプロファイルを設定した場合（`setProfileId`、Python は `set_profile_id`）はそれが先に適用されるので、見出しが空のフィールドの名前と日付グループのラベルはそのプロファイルに従います。ソースのシートがないなどで更新に失敗したキャッシュは、ファイルに保存されていたレコードを保ちます。API で作ったキャッシュは、更新でレコードを埋めていない限り `refreshOnLoad` をオンにして保存されるので、開き直したブックでは手で書いたレコードではなく、ソースの内容が表示されます。
+開いた `.xlsx` や `.xlsb` で `refreshOnLoad` オプション（`cache.getOptions()`）がオンのキャッシュは、Excel が開くときに更新するのと同じく、ワークブックを最初に読み取り、編集、計算、保存する前にソースから更新します。
+
+読み込みの直後にプロファイルを設定した場合（`setProfileId`、Python は `set_profile_id`）はそれが先に適用されるので、見出しが空のフィールドの名前と日付グループのラベルはそのプロファイルに従います。ソースのシートがないなどで更新に失敗したキャッシュは、ファイルに保存されていたレコードを保ちます。
+
+API で作ったキャッシュは、更新でレコードを埋めていない限り `refreshOnLoad` をオンにして保存されるので、開き直したブックでは手で書いたレコードではなく、ソースの内容が表示されます。
 
 ## キャッシュを手で組み立てる {#build-a-cache-by-hand}
 
-ワークシートの範囲を使わずにキャッシュを埋めることもできます。`cache.addField(name)` でフィールドを、`cache.addRecord()` でレコードを追加し、`cache.setRecordValue(record, field, value)`（Python は `set_record_value`）でセルを 1 つずつ書きます。`value` の型（`number`、`string`、`boolean`、`null`、`Date`、`ErrorValue`）から型別の書き込みを選びます。`Date` は日付として、数値は数値として保存され、Python の `date` と `datetime` も同じ扱いです。共有アイテムの `cache.addFieldSharedItem(field, value)` も同じ形です。`listFieldSharedItems()` の各要素は `isDate`（Python は `is_date`）を持ち、日付アイテムの `value` はシリアル値です。手で組み立てたキャッシュでも、それを使うピボットを保存するにはワークシートソースが必要です。
+ワークシートの範囲を使わずにキャッシュを埋めることもできます。`cache.addField(name)` でフィールドを、`cache.addRecord()` でレコードを追加し、`cache.setRecordValue(record, field, value)`（Python は `set_record_value`）でセルを 1 つずつ書きます。`value` の型（`number`、`string`、`boolean`、`null`、`Date`、`ErrorValue`）から型別の書き込みを選びます。`Date` は日付として、数値は数値として保存され、Python の `date` と `datetime` も同じ扱いです。
+
+共有アイテムの `cache.addFieldSharedItem(field, value)` も同じ形です。`listFieldSharedItems()` の各要素は `isDate`（Python は `is_date`）を持ち、日付アイテムの `value` はシリアル値です。手で組み立てたキャッシュでも、それを使うピボットを保存するにはワークシートソースが必要です。
 
 フィールドが既に持つ値を追加すると、`StatusCode.AlreadyExists`（Python は `AlreadyExistsError`）で拒否されます。
 
@@ -301,7 +333,9 @@ with Workbook.create_default() as wb:
 
 ### キャッシュ項目をインデックスで指定する {#address-a-cache-item-by-index}
 
-軸に置いたフィールドは、その時点で項目を表示順に並べます。各項目は共有項目の `cacheIndex` を持ちます。`pivot.updateFieldItem(field, item, { visible })`（Python は `update_field_item(field, item, visible=...)`）で項目を表示・非表示にします。`item` は `listFieldItems(field)` での位置です。空白項目はこの方法で指定します。空のラベルは文字列の照合になり、項目を特定できないためです。`pivot.addFieldItem(field, { cacheIndex })` / `add_field_item(field, cache_index=...)` は、フィールドがまだ並べていない共有項目インデックスに手動フィルターの項目を結び付けます。すでに並んでいる項目には `StatusCode.AlreadyExists`（Python は `AlreadyExistsError`）で失敗します。インデックスは OOXML のピボット項目 `x` 属性と同じ 0 始まりです。評価前にキャッシュを構築しておくと、意図した項目に一致します。
+軸に置いたフィールドは、その時点で項目を表示順に並べます。各項目は共有項目の `cacheIndex` を持ちます。`pivot.updateFieldItem(field, item, { visible })`（Python は `update_field_item(field, item, visible=...)`）で項目を表示・非表示にします。`item` は `listFieldItems(field)` での位置です。空白項目はこの方法で指定します。空のラベルは文字列の照合になり、項目を特定できないためです。
+
+`pivot.addFieldItem(field, { cacheIndex })` / `add_field_item(field, cache_index=...)` は、フィールドがまだ並べていない共有項目インデックスに手動フィルターの項目を結び付けます。すでに並んでいる項目には `StatusCode.AlreadyExists`（Python は `AlreadyExistsError`）で失敗します。インデックスは OOXML のピボット項目 `x` 属性と同じ 0 始まりです。評価前にキャッシュを構築しておくと、意図した項目に一致します。
 
 `refresh()` の後、軸に置いたフィールドには共有アイテムが作られ、`listFieldSharedItems` でそれぞれのインデックスを調べられます。どの軸にもないフィールドには共有アイテムがありません。解決できないインデックスは、追加した時点では受け付けられて何も絞り込まず、ワークブックの保存時にはそのアイテムが省かれます。
 
@@ -375,4 +409,8 @@ with Workbook.load(data) as reloaded:
 
 ## ピボットキャッシュのワークシート参照 {#pivot-cache-sources}
 
-API で新しく作成したピボットテーブルは、保存前にキャッシュのワークシートソースを設定する必要があります。JavaScript では `PivotCache` ハンドルの `cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Data' })`、Python では `cache.set_worksheet_source(PivotWorksheetSourceInput(range='A1:C10', sheet='Data'))` を使います（`sheet` はシート名のない `range` を修飾し、修飾済みの範囲のシートと食い違うと `StatusCode.InvalidArgument` で失敗します）。`setWorksheetSource(null)`（Python は `set_worksheet_source(None)`）でソースを消去します。`getWorksheetSource()` はキャッシュにソースがなければ `null` を返し、あれば `range`（`SheetRect`。参照がない、または存在しないシートを指す場合は `null`）と `name` を持つソースを返します。シートが空でも宣言した範囲があれば十分です。ワークシートソースのない新規キャッシュをピボットが使っていると、保存は失敗します。どのピボットも使っていないキャッシュは、保存したファイルに含まれません。ファイルから読み込んだキャッシュには対応するソース情報が残りますが、元がワークシート以外や外部ソースの場合もあります。
+API で新しく作成したピボットテーブルは、保存前にキャッシュのワークシートソースを設定する必要があります。JavaScript では `PivotCache` ハンドルの `cache.setWorksheetSource({ range: 'A1:C10', sheet: 'Data' })`、Python では `cache.set_worksheet_source(PivotWorksheetSourceInput(range='A1:C10', sheet='Data'))` を使います（`sheet` はシート名のない `range` を修飾し、修飾済みの範囲のシートと食い違うと `StatusCode.InvalidArgument` で失敗します）。`setWorksheetSource(null)`（Python は `set_worksheet_source(None)`）でソースを消去します。
+
+`getWorksheetSource()` はキャッシュにソースがなければ `null` を返し、あれば `range`（`SheetRect`。参照がない、または存在しないシートを指す場合は `null`）と `name` を持つソースを返します。シートが空でも宣言した範囲があれば十分です。
+
+ワークシートソースのない新規キャッシュをピボットが使っていると、保存は失敗します。どのピボットも使っていないキャッシュは、保存したファイルに含まれません。ファイルから読み込んだキャッシュには対応するソース情報が残りますが、元がワークシート以外や外部ソースの場合もあります。

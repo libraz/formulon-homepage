@@ -119,7 +119,15 @@ formulon dump [--view formulas|values|sheets|metadata] [--sheet <name | index>] 
 | `--view sheets` | シート名を文書順に 1 行ずつ出力 |
 | `--view metadata` | `[definedNames]`、`[tables]`、`[passthroughParts]` の 3 セクション。空のセクションも見出しは出力する |
 
-`--sheet S` は `--view formulas` と `--view values` を名前が `S` のシート（または 0 始まりの番号 `S`）に、`--range A1:B2` はその範囲のセルに絞ります（両方を指定すると `--sheet` のシート上の範囲です）。`--json` は、選んだビューを `{"format":1,...}` で始まる 1 つの JSON オブジェクトとして出力します。`"format"` はスキーマのバージョンです。`--view formulas` と `--view values` では `{"format":1,"sheets":[{"name":...,"kind":...,"cells":[{"ref","kind","value","formula"?}]}]}` の形で、数式セルまたは空でないすべてのセルを出力します。シートの `kind` は `worksheet`、`chartsheet`、`dialogsheet`、`macrosheet`、`other` のいずれかで、`cells` を持つのはワークシートだけです。プレーンテキストのビューもワークシートのセルだけを出力します。`--json` を付けると `dump` はセルを出力し、`--view` は再計算の有無を選びます。`--view formulas` はキャッシュ値を、`--view values` は先に再計算した値を報告します。そのため `dump --view formulas --json` は空でないすべてのセルを列挙し、数式セルには `formula` が付きます。`sheets` と `metadata` のビューは独自のオブジェクトのままで、キーは camelCase（`definedNames`、`tables`、`passthroughParts`）です。
+`--sheet S` は `--view formulas` と `--view values` を名前が `S` のシート（または 0 始まりの番号 `S`）に、`--range A1:B2` はその範囲のセルに絞ります（両方を指定すると `--sheet` のシート上の範囲です）。
+
+`--json` は、選んだビューを `{"format":1,...}` で始まる 1 つの JSON オブジェクトとして出力します。`"format"` はスキーマのバージョンです。
+
+`--view formulas` と `--view values` では `{"format":1,"sheets":[{"name":...,"kind":...,"cells":[{"ref","kind","value","formula"?}]}]}` の形で、数式セルまたは空でないすべてのセルを出力します。シートの `kind` は `worksheet`、`chartsheet`、`dialogsheet`、`macrosheet`、`other` のいずれかで、`cells` を持つのはワークシートだけです。プレーンテキストのビューもワークシートのセルだけを出力します。
+
+`--json` を付けると `dump` はセルを出力し、`--view` は再計算の有無を選びます。`--view formulas` はキャッシュ値を、`--view values` は先に再計算した値を報告します。そのため `dump --view formulas --json` は空でないすべてのセルを列挙し、数式セルには `formula` が付きます。
+
+`sheets` と `metadata` のビューは独自のオブジェクトのままで、キーは camelCase（`definedNames`、`tables`、`passthroughParts`）です。
 
 `--view metadata` では、シートに属する名前を `Sheet!Name formula`、テーブルを `name display_name sheet_index ref` の形で出力します。
 
@@ -129,7 +137,9 @@ formulon dump [--view formulas|values|sheets|metadata] [--sheet <name | index>] 
 formulon paginate [--sheet <name | index>] [--json] [shared options] [--] <in | ->
 ```
 
-指定したシートの印刷範囲、自動改ページ、物理ページ数を、ワークブックを Manual 計算モードで開いて解決します。`--sheet` にはシート名か 0 始まりの番号を指定します。既定は先頭のシートで、存在しないシートは `dump --sheet` と同じように失敗します。ワークシート以外のシートは、ワークシートが必要だというメッセージで失敗します。改ページ位置は 0 始まりです。`printArea` は A1 形式の範囲を列挙します。出力はキーごとに 1 行の `key=value` で、`--json` も同じキーを出力します。
+指定したシートの印刷範囲、自動改ページ、物理ページ数を、ワークブックを Manual 計算モードで開いて解決します。
+
+`--sheet` にはシート名か 0 始まりの番号を指定します。既定は先頭のシートで、存在しないシートは `dump --sheet` と同じように失敗します。ワークシート以外のシートは、ワークシートが必要だというメッセージで失敗します。改ページ位置は 0 始まりです。`printArea` は A1 形式の範囲を列挙します。出力はキーごとに 1 行の `key=value` で、`--json` も同じキーを出力します。
 
 ```text
 name=Sheet1

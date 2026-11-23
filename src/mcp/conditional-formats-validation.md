@@ -112,7 +112,9 @@ Evaluate the range to see which cells the rules hit, then save with `formulon_sa
 
 The `CellIs` `operator` is `LessThan`, `LessThanOrEqual`, `Equal`, `NotEqual`, `GreaterThanOrEqual`, `GreaterThan`, `Between`, or `NotBetween`; the data-validation `operator` below takes the same members. `timePeriod` is `Today`, `Yesterday`, `Tomorrow`, `Last7Days`, `ThisWeek`, `LastWeek`, `NextWeek`, `ThisMonth`, `LastMonth`, or `NextMonth`. A name outside the list is refused with `InvalidArgument: rule.type must be one of Expression, CellIs, ...`, and a `null` `operator` or `timePeriod` counts as omitted.
 
-Every rule needs `ranges`: A1 text (`"A2:D5"`), a list of A1 ranges and `{firstRow, firstCol, lastRow, lastCol}` rectangles, or a mix of both. Several areas go in a list, as `["A1:A2", "C1:C2"]`; one string with spaces between areas is refused. Formulas may be written with or without the leading `=`. Relative references in a formula are read from the top-left cell of the bounding box of all `ranges`, as in Excel, so a rule on `A2:D5` that shades every row whose status is Draft uses `$C2`:
+Every rule needs `ranges`: A1 text (`"A2:D5"`), a list of A1 ranges and `{firstRow, firstCol, lastRow, lastCol}` rectangles, or a mix of both. Several areas go in a list, as `["A1:A2", "C1:C2"]`; one string with spaces between areas is refused.
+
+Formulas may be written with or without the leading `=`. Relative references in a formula are read from the top-left cell of the bounding box of all `ranges`, as in Excel, so a rule on `A2:D5` that shades every row whose status is Draft uses `$C2`:
 
 ```json
 {
@@ -127,7 +129,9 @@ Every rule needs `ranges`: A1 text (`"A2:D5"`), a list of A1 ranges and `{firstR
 }
 ```
 
-A formula that does not parse, or that starts with `==`, is rejected and nothing is added. For `==` the server answers `ParserUnexpectedToken: Sheet.addCfRule formula cannot start with '==' (field=formula1) [parse 34 at 1-2, line 1 column 2]`, followed by the JSON item `{"code":"ParserUnexpectedToken","message":"Sheet.addCfRule formula cannot start with '=='","context":"field=formula1","parseError":{...}}`. Formulas read back with a leading `=`, both before and after a save and reload. Text, blank, error, and time-period rules added without `formula1` carry the formula Excel derives for them, so `formula1` reads back populated.
+A formula that does not parse, or that starts with `==`, is rejected and nothing is added. For `==` the server answers `ParserUnexpectedToken: Sheet.addCfRule formula cannot start with '==' (field=formula1) [parse 34 at 1-2, line 1 column 2]`, followed by the JSON item `{"code":"ParserUnexpectedToken","message":"Sheet.addCfRule formula cannot start with '=='","context":"field=formula1","parseError":{...}}`.
+
+Formulas read back with a leading `=`, both before and after a save and reload. Text, blank, error, and time-period rules added without `formula1` carry the formula Excel derives for them, so `formula1` reads back populated.
 
 ### Styles for formula and comparison rules
 
@@ -150,7 +154,11 @@ Rules of type `Expression`, `CellIs`, `Top10`, `AboveAverage`, the text, blank, 
 }
 ```
 
-Adding an identical record again returns the existing index. In a workbook that already has differential formats, use the returned index instead of assuming `0`. A `dxfIndex` past the end of the list fails with `IndexOutOfRange: Sheet.addCfRule rule.dxfIndex 0 is out of range (0 items) (dxf_index=0 count=0)`. Giving `format` together with `dxfIndex` is refused. `getDxf` with the index and `listDxfs` read registered styles back, `setDxf` overwrites one, and `formulon_workbook_api` with `operation: "describe"` and `method: "addDxf"` returns the full record declaration. A dxf that no rule references is not saved.
+- Adding an identical record again returns the existing index. In a workbook that already has differential formats, use the returned index instead of assuming `0`.
+- A `dxfIndex` past the end of the list fails with `IndexOutOfRange: Sheet.addCfRule rule.dxfIndex 0 is out of range (0 items) (dxf_index=0 count=0)`.
+- Giving `format` together with `dxfIndex` is refused.
+- `getDxf` with the index and `listDxfs` read registered styles back, `setDxf` overwrites one, and `formulon_workbook_api` with `operation: "describe"` and `method: "addDxf"` returns the full record declaration.
+- A dxf that no rule references is not saved.
 
 ### Color scales, data bars, and icon sets
 
@@ -219,7 +227,11 @@ An icon set takes `name` and one threshold fewer than its icon count: two for th
 
 Rules run in `priority` order, lowest first. An omitted `priority` places the new rule after the existing ones, and `stopIfTrue: true` stops lower-priority rules from applying to a cell that matched.
 
-`operation: "list"` returns every rule on the sheet in that order as the array in `result`. Each record has `id`, `type`, `priority`, `stopIfTrue`, `ranges` (rectangles), `dxfIndex` (`null` when the rule has no format), `formula1` and `formula2` (with a leading `=`), and the type fields, with `null` for every field the rule's type does not use. Enum fields are member names (`"type": "CellIs"`, `"operator": "GreaterThan"`, threshold `"type": "Percent"`, icon set `"name"`, data bar `"axisPosition"` and `"direction"`), the same names `add` takes, so a listed record can be passed back as the `rule` of an `add` call unchanged.
+`operation: "list"` returns every rule on the sheet in that order as the array in `result`.
+
+Each record has `id`, `type`, `priority`, `stopIfTrue`, `ranges` (rectangles), `dxfIndex` (`null` when the rule has no format), `formula1` and `formula2` (with a leading `=`), and the type fields, with `null` for every field the rule's type does not use.
+
+Enum fields are member names (`"type": "CellIs"`, `"operator": "GreaterThan"`, threshold `"type": "Percent"`, icon set `"name"`, data bar `"axisPosition"` and `"direction"`), the same names `add` takes, so a listed record can be passed back as the `rule` of an `add` call unchanged.
 
 The replay holds for each family on this page: expression, cell value, color scale, data bar, icon set, and time period rules were listed and added back, and the new listing matched the old one field for field except `id`. A replayed `id` that is already in use is replaced by a generated one, `priority` is kept as listed, and `dxfIndex` names a dxf in the same workbook. To replace a rule, remove it first.
 
@@ -250,9 +262,18 @@ Positions shift after each add or remove, so list again before a second `removeA
 }
 ```
 
-`result` is an array with one `{row, col, matches}` entry per cell that has at least one match; the rectangle is zero-based. Each match has `kind` (0 dxf style, 1 color scale, 2 data bar, 3 icon set) and `priority`. A dxf match carries `dxfIndex`, which is `null` when the rule has no format; a color-scale match carries the resolved `color`; a data-bar match carries `bar` with `lengthPct`, `axisPositionPct`, `isNegative`, `fill`, `border`, `gradient`, and `direction`; an icon-set match carries `icon` with `iconSet` and `iconIndex`.
+`result` is an array with one `{row, col, matches}` entry per cell that has at least one match; the rectangle is zero-based. Each match has `kind` (0 dxf style, 1 color scale, 2 data bar, 3 icon set) and `priority`. The remaining fields depend on `kind`:
 
-Time-period rules depend on today's date. The evaluation uses the date given in `todaySerial`, an Excel date serial in the workbook's date system. Without `todaySerial` it uses the workbook's pinned clock when one is set, else the current date. `0` is a valid serial, not a way to disable time-period rules. Its calendar date depends on whether the workbook uses the 1900 or 1904 date system. This rule shades dates in the current month; for a workbook using the 1900 system, 2026-10-13 is serial `46308`:
+- A dxf match carries `dxfIndex`, which is `null` when the rule has no format.
+- A color-scale match carries the resolved `color`.
+- A data-bar match carries `bar` with `lengthPct`, `axisPositionPct`, `isNegative`, `fill`, `border`, `gradient`, and `direction`.
+- An icon-set match carries `icon` with `iconSet` and `iconIndex`.
+
+Time-period rules depend on today's date. The evaluation uses the date given in `todaySerial`, an Excel date serial in the workbook's date system. Without `todaySerial` it uses the workbook's pinned clock when one is set, else the current date.
+
+`0` is a valid serial, not a way to disable time-period rules. Its calendar date depends on whether the workbook uses the 1900 or 1904 date system.
+
+This rule shades dates in the current month; for a workbook using the 1900 system, 2026-10-13 is serial `46308`:
 
 ```json
 {
@@ -296,7 +317,11 @@ Time-period rules depend on today's date. The evaluation uses the date given in 
 | `TextLength` | Text of a given length | `operator`, `formula1`, `formula2` |
 | `Custom` | Values for which a formula is true | `formula1` |
 
-`operator` is `Between`, `NotBetween`, `Equal`, `NotEqual`, `LessThan`, `LessThanOrEqual`, `GreaterThan`, or `GreaterThanOrEqual`. `formula2` is the upper bound for `Between` and `NotBetween`. When `operator` is omitted it is `Between`. A `type` or `operator` outside the lists is refused, for example `InvalidArgument: validation.type must be one of None, Whole, Decimal, List, Date, Time, TextLength, Custom`. `ranges` follows the same rules as for conditional formats, except that it must not name a sheet: `Sheet1!I9` fails with `InvalidArgument: Sheet.addValidation validation.ranges[0] must not name a sheet (address=Sheet1!I9)`; the `sheet` argument picks the sheet.
+`operator` is `Between`, `NotBetween`, `Equal`, `NotEqual`, `LessThan`, `LessThanOrEqual`, `GreaterThan`, or `GreaterThanOrEqual`. `formula2` is the upper bound for `Between` and `NotBetween`. When `operator` is omitted it is `Between`.
+
+A `type` or `operator` outside the lists is refused, for example `InvalidArgument: validation.type must be one of None, Whole, Decimal, List, Date, Time, TextLength, Custom`.
+
+`ranges` follows the same rules as for conditional formats, except that it must not name a sheet: `Sheet1!I9` fails with `InvalidArgument: Sheet.addValidation validation.ranges[0] must not name a sheet (address=Sheet1!I9)`; the `sheet` argument picks the sheet.
 
 ### Dropdown list
 
@@ -345,7 +370,11 @@ A `Custom` rule accepts the entry when the formula is true. Relative references 
 
 ### List, remove, and check existing values
 
-`operation: "list"` returns the sheet's rules as the array in `result`, each with every field filled in: `id`, `ranges` (rectangles), `type`, `operator`, `errorStyle`, the four booleans, `formula1` and `formula2` (with a leading `=`, or `null`), and the four message texts (`null` when unset). Enum fields are member names, so a listed record can be passed back as the `validation` of an `add` call unchanged. Validations of each kind on this page (list, decimal, custom, and whole with `Warning`) were listed and added back with an identical listing apart from `id`; the `id` of an added record is ignored and a new one is assigned. A successful `add` returns that id as `result`, a string such as `"1"`. `removeAt` takes a position from the list, and `clear` removes all of them.
+`operation: "list"` returns the sheet's rules as the array in `result`, each with every field filled in: `id`, `ranges` (rectangles), `type`, `operator`, `errorStyle`, the four booleans, `formula1` and `formula2` (with a leading `=`, or `null`), and the four message texts (`null` when unset).
+
+Enum fields are member names, so a listed record can be passed back as the `validation` of an `add` call unchanged. Validations of each kind on this page (list, decimal, custom, and whole with `Warning`) were listed and added back with an identical listing apart from `id`; the `id` of an added record is ignored and a new one is assigned.
+
+A successful `add` returns that id as `result`, a string such as `"1"`. `removeAt` takes a position from the list, and `clear` removes all of them.
 
 Adding a rule does not change cells that already hold values. To find values that break a rule, call `getInvalidCells` on the sheet through `formulon_workbook_call`:
 
@@ -393,6 +422,8 @@ Rules and styles live in the session until `formulon_save_session` writes them. 
 }
 ```
 
-The `.xlsx` file carries the rules, their dxf styles, and the validations. An `.xlsb` save also writes the rules, their dxf styles, and the validations, including when `addDxf` ran on a workbook loaded from `.xlsb`. Loading an `.xlsb` decodes its differential formats, so converting it to `.xlsx` keeps the conditional-format styling. A reopened file can number its dxfs differently, hold fewer rules where Excel merges them on open, and list them in another order; what they resolve to is unchanged. The save response carries `losses` when something was left out; read it either way.
+The `.xlsx` file carries the rules, their dxf styles, and the validations. An `.xlsb` save also writes the rules, their dxf styles, and the validations, including when `addDxf` ran on a workbook loaded from `.xlsb`. Loading an `.xlsb` decodes its differential formats, so converting it to `.xlsx` keeps the conditional-format styling.
+
+A reopened file can number its dxfs differently, hold fewer rules where Excel merges them on open, and list them in another order; what they resolve to is unchanged. The save response carries `losses` when something was left out; read it either way.
 
 The full field lists are in the [tool reference](/mcp/tools#rich-workbook-objects). Discovery and the low-level call contract are in [Advanced API](/mcp/advanced).

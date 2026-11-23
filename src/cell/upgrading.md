@@ -238,7 +238,9 @@ Single exports from those groups map as follows:
 
 </details>
 
-`inferPivotFieldItems` and `inferPivotSourceFields` are removed too; `PivotCache.listFields` and `listFieldSharedItems` read the fields and items of an existing cache. `openHostMenuFirstDropdown`, `chooseWorkbookSaveFormat` and `workbookSaveFormats` are gone; `SAVE_FORMATS` and `SaveFormat` are exported from the root. `saveWorkbookWithPrompts` and `SaveWorkbookWithPromptsOptions` became `saveWithPrompts(spreadsheet, { format, host })` and `SaveWithPromptsOptions` in `@libraz/formulon-cell/toolbar`.
+- `inferPivotFieldItems` and `inferPivotSourceFields` are removed too; `PivotCache.listFields` and `listFieldSharedItems` read the fields and items of an existing cache.
+- `openHostMenuFirstDropdown`, `chooseWorkbookSaveFormat` and `workbookSaveFormats` are gone; `SAVE_FORMATS` and `SaveFormat` are exported from the root.
+- `saveWorkbookWithPrompts` and `SaveWorkbookWithPromptsOptions` became `saveWithPrompts(spreadsheet, { format, host })` and `SaveWithPromptsOptions` in `@libraz/formulon-cell/toolbar`.
 
 ### Moved exports {#moved-exports}
 
@@ -265,9 +267,19 @@ These names keep their meaning and are imported from a subpath:
 
 </details>
 
-`@libraz/formulon-cell/extensions` no longer exports `presets`, `full`, `minimal` and `standard` (use `ui.profile`, or `resolveSpreadsheetUiOptions({ profile }).features`), `resolveFlags`, `DEFAULT_OFF_FEATURE_IDS` (use `isFeatureDefaultOff`), `dedupeById`, `flattenExtensions` and `sortByPriority`. `resolveSpreadsheetPlatform` and the UI option types (`SpreadsheetUiOptions`, `SpreadsheetUiProfile`, `SpreadsheetPlatform`, `ResolvedSpreadsheetPlatform`, `SpreadsheetFeatureSwitches`) are exported from the root entry only.
+`@libraz/formulon-cell/extensions` no longer exports these:
 
-`MountToolbarOptions` keeps `hooks`, `ribbonTabs`, `activeTab` and `formulaBarVisible`, and gains `displayMode` and `signal`; its other options are gone. The callbacks `onTabChange`, `onCollapsedChange`, `onDisplayModeChange`, `onBackstageOpenChange` and `onFormulaBarChange` are `Toolbar.on('change')`, whose state holds `activeTab`, `displayMode`, `formulaBarVisible` and `backstageOpen`, and `Toolbar.update(patch)` sets the same fields after mount. `onThemeChange` is the instance's `on('update')`.
+- `presets`, `full`, `minimal` and `standard`: use `ui.profile`, or `resolveSpreadsheetUiOptions({ profile }).features`.
+- `DEFAULT_OFF_FEATURE_IDS`: use `isFeatureDefaultOff`.
+- `resolveFlags`, `dedupeById`, `flattenExtensions` and `sortByPriority`.
+
+`resolveSpreadsheetPlatform` and the UI option types (`SpreadsheetUiOptions`, `SpreadsheetUiProfile`, `SpreadsheetPlatform`, `ResolvedSpreadsheetPlatform`, `SpreadsheetFeatureSwitches`) are exported from the root entry only.
+
+`MountToolbarOptions` keeps `hooks`, `ribbonTabs`, `activeTab` and `formulaBarVisible`, and gains `displayMode` and `signal`; its other options are gone.
+
+- The callbacks `onTabChange`, `onCollapsedChange`, `onDisplayModeChange`, `onBackstageOpenChange` and `onFormulaBarChange` are `Toolbar.on('change')`, whose state holds `activeTab`, `displayMode`, `formulaBarVisible` and `backstageOpen`.
+- `Toolbar.update(patch)` sets the same fields after mount.
+- `onThemeChange` is the instance's `on('update')`.
 
 In `@libraz/formulon-cell/charts`:
 
@@ -289,7 +301,19 @@ In `@libraz/formulon-cell/charts`:
 | `i18n/strings` | The `Strings` and `DeepPartial` types from the root, the dictionaries from the locale files; `dictionaries`, `defaultStrings`, `dictionaryLocaleFor` and `mergeStrings` are gone |
 | `i18n/locale-for-strings` (`bundledLocaleForStrings`) | No replacement |
 
-`Strings` has a required `mac` section, and the seven Mac sections moved under it with their keys unchanged: `macData` → `mac.data`, `macSparkline` → `mac.sparkline`, `macSlicer` → `mac.slicer`, `macWorkbookStats` → `mac.workbookStats`, `macInk` → `mac.ink`, `macContextMenu` → `mac.contextMenu` and `macHomeRibbon` → `mac.homeRibbon`. A host that passes a complete `Strings` object, such as its own locale pack, adds `mac` and the other new keys; a built-in locale file shows the full shape.
+`Strings` has a required `mac` section, and the seven Mac sections moved under it with their keys unchanged:
+
+| Former key | Now |
+| --- | --- |
+| `macData` | `mac.data` |
+| `macSparkline` | `mac.sparkline` |
+| `macSlicer` | `mac.slicer` |
+| `macWorkbookStats` | `mac.workbookStats` |
+| `macInk` | `mac.ink` |
+| `macContextMenu` | `mac.contextMenu` |
+| `macHomeRibbon` | `mac.homeRibbon` |
+
+A host that passes a complete `Strings` object, such as its own locale pack, adds `mac` and the other new keys; a built-in locale file shows the full shape.
 
 Six keys moved to the section of their dialog:
 

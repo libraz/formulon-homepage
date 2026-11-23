@@ -4,7 +4,11 @@ description: Look up Excel function names by profile, then find and call engine 
 
 # Advanced Workbook API
 
-The dedicated MCP tools cover common workbook work. The server declares a dependency range on `@libraz/formulon`; confirm the installed engine version in each catalog response. `formulon_workbook_api` and `formulon_workbook_call` expose a controlled route to the rest of the installed Formulon engine: the `Workbook`, the sheet, table, PivotTable, chart, and other handles reached from it, and the engine's module functions. The API catalog is read from the package that the server actually loaded, including its signatures, documentation, access mode, and referenced TypeScript declarations. Discover the method first, then call the exact installed signature.
+The dedicated MCP tools cover common workbook work. The server declares a dependency range on `@libraz/formulon`; confirm the installed engine version in each catalog response.
+
+`formulon_workbook_api` and `formulon_workbook_call` expose a controlled route to the rest of the installed Formulon engine: the `Workbook`, the sheet, table, PivotTable, chart, and other handles reached from it, and the engine's module functions. The API catalog is read from the package that the server actually loaded, including its signatures, documentation, access mode, and referenced TypeScript declarations.
+
+Discover the method first, then call the exact installed signature.
 
 ## Function lookup and Excel profiles
 
@@ -93,7 +97,11 @@ First open a session with `formulon_open_workbook` and `{ "sessionId": "work" }`
 }
 ```
 
-A key takes what the accessor on the way takes: `sheet` is a sheet index or name, `pivot` a PivotTable name or index on that sheet, `pivotCache` a cache id, `table` a table name, and the drawing keys an `objectId`. An omitted `target` addresses the workbook; `{ "kind": "Formulon" }` addresses the engine's module functions. `args` defaults to an empty array. The MCP tool does not translate argument order, fill defaults, or convert enum member names; a method that the target kind does not have, or a target without one of its keys, fails before the engine is called:
+A key takes what the accessor on the way takes: `sheet` is a sheet index or name, `pivot` a PivotTable name or index on that sheet, `pivotCache` a cache id, `table` a table name, and the drawing keys an `objectId`.
+
+An omitted `target` addresses the workbook; `{ "kind": "Formulon" }` addresses the engine's module functions. `args` defaults to an empty array.
+
+The MCP tool does not translate argument order, fill defaults, or convert enum member names; a method that the target kind does not have, or a target without one of its keys, fails before the engine is called:
 
 ```text
 NotFound: Workbook.addMerge is not a callable method (see formulon_workbook_api)
@@ -113,7 +121,11 @@ The agent should search for the sheet view, find `getView` on the `Sheet` kind, 
 
 ## What is callable {#what-is-allowlisted}
 
-The callable set is not a hand-written list. The server parses the TypeScript declarations of the installed `@libraz/formulon` package and starts from the `Workbook` interface. Every interface a reachable kind hands out, through a one-argument accessor named after it (`sheet(key)` returns a `Sheet`) or through a property of that type (`ooxml`), becomes a handle kind, and the keys of the accessors on the way become the target's keys. The engine module's own functions form the `Formulon` kind. A method enters the catalog unless one of these rules removes it:
+The callable set is not a hand-written list. The server parses the TypeScript declarations of the installed `@libraz/formulon` package and starts from the `Workbook` interface.
+
+Every interface a reachable kind hands out, through a one-argument accessor named after it (`sheet(key)` returns a `Sheet`) or through a property of that type (`ooxml`), becomes a handle kind, and the keys of the accessors on the way become the target's keys.
+
+The engine module's own functions form the `Formulon` kind. A method enters the catalog unless one of these rules removes it:
 
 - **Owned by another tool.** `dispose` and every `save*` method stay out, because closing and saving go through the session's bookkeeping. Use `formulon_close_workbook`, and `formulon_save_session` with an explicit `outputPath`.
 - **Not expressible in JSON.** A signature that carries raw bytes (`Uint8Array`, `BytesInput`), a callback, a `Map`, or an iterator stays out: `applyTheme`, `saveTheme`, `setIterativeProgress`, `Sheet.addPicture`, `Sheet.restoreDrawing`, `Sheet.iterRows`, `Picture.snapshot`, `Chart.snapshot`, `SheetOoxml.snapshotRangeXfs`, `restoreRangeXfs` and `remapRangeXfs`, and `Formulon.getImageInfo` and `setLogSink`. Use [image operations](/mcp/drawings#images) (`formulon_image_operation`) to insert a picture file or retrieve picture bytes.
@@ -135,7 +147,9 @@ The catalog lists these kinds:
 
 `formulon_workbook_api` is the authority for the exact members. A kind or method that a later engine release adds appears there without a server change, and a removed one disappears.
 
-Each catalog entry carries `access`. The server's ledger of engine operations decides it when it names the method; otherwise the name's prefix does (`get`, `list`, `has`, `is`, `evaluate`, `format`, `parse`, `compare`, and similar prefixes read; `set`, `add`, `remove`, `update`, `insert`, `clear`, `recalc`, `refresh`, `project`, and similar prefixes write). When either source says write, the method is a write. An accessor that only returns another handle (`sheet`, `pivot`, `pivotCache`) reads, and every `Formulon` function reads. A read leaves the session's `dirty` flag unchanged; a write marks the session dirty before invocation, because the native engine can change state before reporting an error. Inspect the session and read the affected range after a failed write.
+Each catalog entry carries `access`. The server's ledger of engine operations decides it when it names the method; otherwise the name's prefix does (`get`, `list`, `has`, `is`, `evaluate`, `format`, `parse`, `compare`, and similar prefixes read; `set`, `add`, `remove`, `update`, `insert`, `clear`, `recalc`, `refresh`, `project`, and similar prefixes write). When either source says write, the method is a write. An accessor that only returns another handle (`sheet`, `pivot`, `pivotCache`) reads, and every `Formulon` function reads.
+
+A read leaves the session's `dirty` flag unchanged; a write marks the session dirty before invocation, because the native engine can change state before reporting an error. Inspect the session and read the affected range after a failed write.
 
 Prefer the dedicated tools where one exists. `formulon_shape_operation`, `formulon_sparkline_operation`, `formulon_data_table_operation`, `formulon_validation_operation`, and `formulon_conditional_format_operation` validate their input, resolve A1 addresses, and take enum fields by member name, which the raw methods do not.
 

@@ -70,7 +70,14 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 
 更新と削除にはワークブック全体で通し番号の `index` が必要です。
 
-更新では `range` または `ref`、`name`、`style` または `styleName`、スタイルのトグル、`headerRow`、`totalsRow`、`columns` のいずれかを指定します。更新では `columns` の中の `name` は拒否されます。列名を変えるには、`formulon_workbook_call` で `Table.renameColumn` を呼び出します。更新は、先に `headerRow`、`totalsRow` の順でトグルを適用し、次に切り替え後の形に照らして `range` を検証し、最後に `columns` を適用します。新しい範囲は既存テーブルと同じシートにあり、列数を変えないでください。空文字列のスタイルは `TableStyle` を消します。更新と削除では、変更または削除されたテーブルが作成時と同じ表現で返ります。
+更新では `range` または `ref`、`name`、`style` または `styleName`、スタイルのトグル、`headerRow`、`totalsRow`、`columns` のいずれかを指定します。
+
+- 更新では `columns` の中の `name` は拒否されます。列名を変えるには、`formulon_workbook_call` で `Table.renameColumn` を呼び出します。
+- 更新は、先に `headerRow`、`totalsRow` の順でトグルを適用し、次に切り替え後の形に照らして `range` を検証し、最後に `columns` を適用します。
+- 新しい範囲は既存テーブルと同じシートにあり、列数を変えないでください。
+- 空文字列のスタイルは `TableStyle` を消します。
+
+更新と削除では、変更または削除されたテーブルが作成時と同じ表現で返ります。
 
 #### `formulon_table_operation`
 
@@ -129,7 +136,13 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 
 利用できる集計は `sum`、`count`、`average`、`max`、`min`、`product`、`countNumbers`、`stddev`、`stddevp`、`var`、`varp` です。既定値は `sum` です。`name` を省略すると、`Sum of Amount` のような `<Aggregation> of <field>` を生成します。`numberFormat` は Excel の表示形式コードで、データフィールドを追加する前に登録します。
 
-レポートは、`target` から幅 3 列、高さ 18 行の Excel の空の枠として始まります。この枠はシート内に収まり、空でないセル、スピル範囲、結合範囲、従来の配列数式のブロック、データテーブル、テーブル、別のピボットテーブルにかかってはいけません。かかる場合は呼び出しが失敗し、何も作られません。拒否は `PreconditionFailed` で、たとえば `PreconditionFailed: Sheet.addPivot The report would overlap another PivotTable (sheet=Report)`、`... would overwrite non-empty cell Report!B10 (sheet=Report)`、`... would extend past the edge of the sheet (sheet=Report)` のようになり、JSON 項目 `{code, message, context}` が続きます。完成したレポートが使用中のセルや結合範囲を必要とする場合やシートの端を越える場合は、Excel と同じくピボットテーブルは作られますが、ブロックされます。起点のセルは `#SPILL!` を表示し、`layout` は描画されるはずのレポートです。範囲が空いたあとの最初の再計算でレポートが描画されます。結果の `spill` は、起点のセルに対する `formulon_trace` の `spillInfo` と同じレコードで、`blocked`、`cause`（`occupied`、`merged`、`beyondEdge` のどれか。描画されたレポートでは `null`）、`anchor`、`rows`、`cols`、`range` を持ちます。`range` は起点より上のページフィールドの行を含み、ブロックされたレポートではレポートに必要な範囲をシート内に切り詰めたものです。
+レポートは、`target` から幅 3 列、高さ 18 行の Excel の空の枠として始まります。この枠はシート内に収まり、空でないセル、スピル範囲、結合範囲、従来の配列数式のブロック、データテーブル、テーブル、別のピボットテーブルにかかってはいけません。かかる場合は呼び出しが失敗し、何も作られません。
+
+拒否は `PreconditionFailed` で、たとえば `PreconditionFailed: Sheet.addPivot The report would overlap another PivotTable (sheet=Report)`、`... would overwrite non-empty cell Report!B10 (sheet=Report)`、`... would extend past the edge of the sheet (sheet=Report)` のようになり、JSON 項目 `{code, message, context}` が続きます。
+
+完成したレポートが使用中のセルや結合範囲を必要とする場合やシートの端を越える場合は、Excel と同じくピボットテーブルは作られますが、ブロックされます。起点のセルは `#SPILL!` を表示し、`layout` は描画されるはずのレポートです。範囲が空いたあとの最初の再計算でレポートが描画されます。
+
+結果の `spill` は、起点のセルに対する `formulon_trace` の `spillInfo` と同じレコードで、`blocked`、`cause`（`occupied`、`merged`、`beyondEdge` のどれか。描画されたレポートでは `null`）、`anchor`、`rows`、`cols`、`range` を持ちます。`range` は起点より上のページフィールドの行を含み、ブロックされたレポートではレポートに必要な範囲をシート内に切り詰めたものです。
 
 入力範囲に数式がある場合、キャッシュのレコードを読む前に再計算します。キャッシュまたはピボットテーブルの作成に失敗すると、サーバーはその呼び出しで作成したキャッシュとピボットテーブルの削除を試みます。削除も失敗する場合があり、セッションは変更あり（dirty）のままです。保存や再試行の前に、残ったオブジェクトを確認してください。
 
@@ -276,7 +289,11 @@ description: ネイティブの Excel テーブルとピボットテーブルを
 }
 ```
 
-結果には `source`（`sheet`、`sheetName`、`ref`、`headers`、見出しを除くデータ行数の `rows`）、解決済みの `target`、数値の `cacheId`、数値の `pivotIndex`、`spill`、`layout`、`status` が含まれます。`layout` は、描画領域を 0 始まりの `firstRow`、`firstCol`、`lastRow`、`lastCol` で示す `rect` と、レポートのセルを持つ `cells` からなります。このデータでは `spill.blocked` は `false`、入力の `rows` は `5` で、レポートの `layout.cells` には East、West、South、North の行が入ります。Revenue はそれぞれ 30、5、7、12 で、行の総計は 54 です。平均値のフィールドは別に集計され、指定した `#,##0.00` 形式を使います。
+結果には `source`（`sheet`、`sheetName`、`ref`、`headers`、見出しを除くデータ行数の `rows`）、解決済みの `target`、数値の `cacheId`、数値の `pivotIndex`、`spill`、`layout`、`status` が含まれます。
+
+`layout` は、描画領域を 0 始まりの `firstRow`、`firstCol`、`lastRow`、`lastCol` で示す `rect` と、レポートのセルを持つ `cells` からなります。
+
+このデータでは `spill.blocked` は `false`、入力の `rows` は `5` で、レポートの `layout.cells` には East、West、South、North の行が入ります。Revenue はそれぞれ 30、5、7、12 で、行の総計は 54 です。平均値のフィールドは別に集計され、指定した `#,##0.00` 形式を使います。
 
 保存前に入力を読み取ります。エンジンはレポートを `target` からのセルにも書き込むので、`Report!A1` からの範囲を `formulon_get_range` で読むと `layout.cells` と同じ値が得られます。
 

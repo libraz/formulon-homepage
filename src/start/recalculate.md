@@ -97,7 +97,11 @@ formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view values --
 
 The CLI cannot change an input cell: `recalc` recalculates the file as stored and writes the result. Edit cells with the JavaScript or Python API first, as the `input.xlsx` written above shows, then hand the file to the CLI. `-o` needs an `.xlsx` or `.xlsb` extension; for another name, pass `--format xlsx|xlsb`.
 
-The profile and the pinned clock are runtime state: neither is saved in the output file, so pass the profile to `Workbook.load` (`{ profileId }`, Python `profile_id=`) and pin the clock again after every load. `setPinnedNow` (Python `set_pinned_now`) fixes what `NOW()`, `TODAY()` and relative date filters read, which keeps date-dependent results reproducible; it takes a `Date` (`datetime`) or civil fields, and passing `null` (Python `None`) releases the pin. Setting or clearing the pin marks every formula dirty: in Auto mode the next read uses it, and in Manual mode `recalc()` does. `--profile` selects the Excel profile in the CLI; formula text stays in en-US unless `--local` is given.
+The profile and the pinned clock are runtime state: neither is saved in the output file, so pass the profile to `Workbook.load` (`{ profileId }`, Python `profile_id=`) and pin the clock again after every load.
+
+`setPinnedNow` (Python `set_pinned_now`) fixes what `NOW()`, `TODAY()` and relative date filters read, which keeps date-dependent results reproducible; it takes a `Date` (`datetime`) or civil fields, and passing `null` (Python `None`) releases the pin. Setting or clearing the pin marks every formula dirty: in Auto mode the next read uses it, and in Manual mode `recalc()` does.
+
+`--profile` selects the Excel profile in the CLI; formula text stays in en-US unless `--local` is given.
 
 ## When a calculation happens
 
@@ -109,7 +113,15 @@ The calculation mode (`CalcMode`) is a setting saved in the file, and the defaul
 
 Volatile functions such as `NOW()` and `RAND()` re-evaluate when a cell they depend on changes or when `recalc()` runs, not on every read.
 
-`wb.recalcFull()` computes every formula, dirty or not, which a file that opens with its stored values needs before its values are fresh. To read the values stored in a file that loads dirty instead of recomputing them, call `wb.setCalcMode(CalcMode.Manual)` right after loading, and `wb.setCalcOnSave(false)` to save them unchanged; [Open, edit and save a workbook](/tasks/files#read-the-values-a-file-carries-without-recalculating) shows both. A partial recalculation may leave formula caches outside its requested dependency closure unchanged. Saving keeps the workbook structures Formulon models and passes through parts it does not model. What survives depends on the container and the feature; check [File format support](/compatibility/file-format-support) and the save diagnostics. Saving the same unchanged in-memory workbook twice produces identical bytes because each saved archive entry uses a fixed timestamp; this does not mean the output bytes match the original input file.
+`wb.recalcFull()` computes every formula, dirty or not, which a file that opens with its stored values needs before its values are fresh.
+
+To read the values stored in a file that loads dirty instead of recomputing them, call `wb.setCalcMode(CalcMode.Manual)` right after loading, and `wb.setCalcOnSave(false)` to save them unchanged; [Open, edit and save a workbook](/tasks/files#read-the-values-a-file-carries-without-recalculating) shows both.
+
+A partial recalculation may leave formula caches outside its requested dependency closure unchanged.
+
+Saving keeps the workbook structures Formulon models and passes through parts it does not model. What survives depends on the container and the feature; check [File format support](/compatibility/file-format-support) and the save diagnostics.
+
+Saving the same unchanged in-memory workbook twice produces identical bytes because each saved archive entry uses a fixed timestamp; this does not mean the output bytes match the original input file.
 
 ## Handle errors
 
@@ -140,7 +152,9 @@ with formulon.Workbook.create_default() as wb:
         print(e.code.name)  # NOT_FOUND
 ```
 
-An argument of the wrong type is a programming error and throws `TypeError` (and `RangeError` for a fractional or non-finite number in JavaScript, `ValueError` for an integer wider than the parameter in Python) before any engine work; a negative position is `IndexOutOfRange` and a negative row, column or count is `InvalidArgument`; so does an extra positional argument (`TypeError: <Class>.<method> takes at most N arguments`). Python's `FormulonError` has the subclasses `InvalidArgumentError`, `NotFoundError`, `IndexOutOfRangeError`, `WorkbookClosedError` and, for a formula that does not parse, `FormulaSyntaxError`. Each also derives from a built-in (`ValueError`, `KeyError`, `IndexError`), so `except KeyError` catches a missing sheet too.
+An argument of the wrong type is a programming error and throws `TypeError` (and `RangeError` for a fractional or non-finite number in JavaScript, `ValueError` for an integer wider than the parameter in Python) before any engine work; a negative position is `IndexOutOfRange` and a negative row, column or count is `InvalidArgument`; so does an extra positional argument (`TypeError: <Class>.<method> takes at most N arguments`).
+
+Python's `FormulonError` has the subclasses `InvalidArgumentError`, `NotFoundError`, `IndexOutOfRangeError`, `WorkbookClosedError` and, for a formula that does not parse, `FormulaSyntaxError`. Each also derives from a built-in (`ValueError`, `KeyError`, `IndexError`), so `except KeyError` catches a missing sheet too.
 
 ## Run the round trip here
 

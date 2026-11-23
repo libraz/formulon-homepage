@@ -118,11 +118,17 @@ console.log(displayed) // =SUMME(1,5;WAHR)
 console.log(formulon.canonicalizeFormula(displayed, profile)) // =SUM(1.5,TRUE)
 ```
 
-`localizeFormula()` は `formulon` オブジェクトのテキスト変換で、ワークブックは関与しません。関数名、区切り文字、小数点、論理値の名前、エラー名を変換し、文字列、外部参照の修飾子、構造化参照の角括弧はそのままにします。シート名の修飾子にはプロファイルの表示の規則で引用符を付け直し、`r1c1` オプションを付けると参照をプロファイルの R1C1 形式で書きます。独自のエディターに必要な区切り文字、名前、日付の順序、通貨、ローカライズされたエラー名は、`formulon.getLocaleFacts(profile)` から取得できます。Python では、同じ機能がモジュール関数の `localize_formula`、`canonicalize_formula`、`get_locale_facts` として公開されています。エンジンのプロファイルカタログには 28 個の ID があります（`formulon profiles` で一覧できます）。`mac-*` プロファイルと `win-365-ja_JP` は Excel で実測したもので、ほかの Windows プロファイルは推定のロケールデータを使います。
+`localizeFormula()` は `formulon` オブジェクトのテキスト変換で、ワークブックは関与しません。関数名、区切り文字、小数点、論理値の名前、エラー名を変換し、文字列、外部参照の修飾子、構造化参照の角括弧はそのままにします。シート名の修飾子にはプロファイルの表示の規則で引用符を付け直し、`r1c1` オプションを付けると参照をプロファイルの R1C1 形式で書きます。
+
+独自のエディターに必要な区切り文字、名前、日付の順序、通貨、ローカライズされたエラー名は、`formulon.getLocaleFacts(profile)` から取得できます。Python では、同じ機能がモジュール関数の `localize_formula`、`canonicalize_formula`、`get_locale_facts` として公開されています。
+
+エンジンのプロファイルカタログには 28 個の ID があります（`formulon profiles` で一覧できます）。`mac-*` プロファイルと `win-365-ja_JP` は Excel で実測したもので、ほかの Windows プロファイルは推定のロケールデータを使います。
 
 ## 読み込み済みワークブックに対する評価 {#evaluating-against-a-loaded-workbook}
 
-単発評価のヘルパーは、新しい空のワークブックの `Sheet1!A1` で評価します。そのため、セル参照はすべて空白を読み、`ROW()` と `COLUMN()` は `1` を返します。既存のワークブックのセルと定義名を使うには、ワークブックを読み込み、`Sheet` ハンドルの `evaluateFormula`（または条件付き書式向けの `evaluateCfFormula`）を呼びます。どちらも、数式のテキストを指定したセルに入力したものとして評価し、ワークブックは変更しません。コマンドラインでは、`formulon eval --in report.xlsx --sheet Data '=B4*1.1'` が、ファイルの 1 シートの `A1` で同じ評価を行います。ファイルは保存されません。
+単発評価のヘルパーは、新しい空のワークブックの `Sheet1!A1` で評価します。そのため、セル参照はすべて空白を読み、`ROW()` と `COLUMN()` は `1` を返します。既存のワークブックのセルと定義名を使うには、ワークブックを読み込み、`Sheet` ハンドルの `evaluateFormula`（または条件付き書式向けの `evaluateCfFormula`）を呼びます。どちらも、数式のテキストを指定したセルに入力したものとして評価し、ワークブックは変更しません。
+
+コマンドラインでは、`formulon eval --in report.xlsx --sheet Data '=B4*1.1'` が、ファイルの 1 シートの `A1` で同じ評価を行います。ファイルは保存されません。
 
 ::: warning 読み取り専用
 `evaluateFormula` と `evaluateCfFormula` は、ワークブックを変更せず、依存グラフにも参加しません。アンカーのセル自身を読む数式は、Excel の Evaluate と同じく、どの計算モードでもそのセルの現在の値を読みます。循環参照にはなりません。計算モードが `Auto` のときは、先にワークブックが計算されるので、数式は最新の値を見ます。

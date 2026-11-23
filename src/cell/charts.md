@@ -47,13 +47,28 @@ const chart = sheet.addChart({
 chart.updateAxis({ kind: ChartAxisKind.Value }, { min: 0, majorUnit: 20 })
 ```
 
-`sheet.addChart(input)` builds a chart over a range and returns it, `sheet.listCharts()` lists a sheet's charts, and `sheet.chart(id)` looks one up. The `Chart` members are the engine's `Chart` members of the same name: `getProperties()` and `getData()` to read, and `setType`, `setSource`, `setTitle`, `setLegend`, `setFilter`, `addSeries`, `updateSeries`, `removeSeries`, `setPoint`, `updateAxis`, `updateDisplay`, and `updatePlot` to edit. Every edit throws a `FormulonError` on failure. Facade writes are host code, so the interaction policy and sheet protection do not gate them. The [Workbook chart model](/workbook/charts) documents the creation options and each edit method.
+The `Sheet` facade exposes three entry points:
+
+- `sheet.addChart(input)` builds a chart over a range and returns it.
+- `sheet.listCharts()` lists a sheet's charts.
+- `sheet.chart(id)` looks one up.
+
+The `Chart` members are the engine's `Chart` members of the same name: `getProperties()` and `getData()` to read, and `setType`, `setSource`, `setTitle`, `setLegend`, `setFilter`, `addSeries`, `updateSeries`, `removeSeries`, `setPoint`, `updateAxis`, `updateDisplay`, and `updatePlot` to edit. Every edit throws a `FormulonError` on failure.
+
+Facade writes are host code, so the interaction policy and sheet protection do not gate them. The [Workbook chart model](/workbook/charts) documents the creation options and each edit method.
 
 ### Changing chart type and doughnut charts
 
 Changing the type or series direction reinterprets the source data for the draft's series, point, and filter controls. Apply commits the type and settings together as one undoable operation; Cancel leaves the chart unchanged. Settings the chosen type does not use, such as axes on a pie chart or hole size on a column chart, are not kept in the workbook chart. Implicit palette and legend defaults follow the chosen type without becoming explicit overrides.
 
-Doughnut charts draw one concentric ring per visible series, with the first series on the inside. Each ring uses its own total for slice proportions and percentage labels. Series filters remove rings; category filters remove slices from every ring. `holeSize` accepts 10–90 percent, with a module default of 50. `firstSliceAngle` rotates all rings together. The center remains transparent, including single-slice rings. Doughnut labels use automatic placement at each slice's radial midpoint. Pie and doughnut charts have no axes. Automatic label placement reduces overlap, but small inner rings and large fonts can still overlap; increase the chart size or reduce the label font size.
+Doughnut charts draw one concentric ring per visible series, with the first series on the inside. Each ring uses its own total for slice proportions and percentage labels.
+
+- Series filters remove rings; category filters remove slices from every ring.
+- `holeSize` accepts 10–90 percent, with a module default of 50.
+- `firstSliceAngle` rotates all rings together.
+- The center remains transparent, including single-slice rings.
+
+Doughnut labels use automatic placement at each slice's radial midpoint. Pie and doughnut charts have no axes. Automatic label placement reduces overlap, but small inner rings and large fonts can still overlap; increase the chart size or reduce the label font size.
 
 ```ts
 import type { ChartSpec } from '@libraz/formulon-cell/charts'
@@ -73,7 +88,13 @@ The hole-size range follows Excel's [DoughnutHoleSize](https://learn.microsoft.c
 
 The engine splits the source range into categories and series following Excel's rules. Text headers supply series names or category labels. Use `headerRow` and `headerColumn` to explicitly include or exclude headers; this supports numeric year headers without treating ordinary numeric data as names. Series read the current cell values and are re-read after each recalculation.
 
-Use `seriesDirection: 'columns'` for a table with categories down the first column and series across the remaining columns. Use `'rows'` for the transposed layout. The default `'auto'` reads columns when the table has more data rows than data columns, and rows otherwise, including on a tie or when a header row of dates sits beside a header column. Single rows and columns produce one series by default. Explicit direction avoids ambiguity when a table's shape does not match its intended layout.
+`seriesDirection` sets how the table is read:
+
+- `'columns'`: categories down the first column and series across the remaining columns.
+- `'rows'`: the transposed layout.
+- `'auto'` (the default): reads columns when the table has more data rows than data columns, and rows otherwise, including on a tie or when a header row of dates sits beside a header column.
+
+Single rows and columns produce one series by default. Explicit direction avoids ambiguity when a table's shape does not match its intended layout.
 
 For example, with direction set to columns, this table produces the categories January and February, and the series Sales and Costs:
 
@@ -82,23 +103,69 @@ For example, with direction set to columns, this table produces the categories J
 | January | 10 | 6 |
 | February | 15 | 8 |
 
-Scatter charts take the first column (the first row when reading rows) as shared X values and each remaining column as a Y series. `headerRow` controls series headers in column orientation, and `headerColumn` controls them in row orientation. X values of 1, 10, and 100 have proportional spacing. When the source has no X column, points are placed at 1, 2, 3, and so on. Pie charts use the first series and size slices by absolute magnitudes.
+Scatter charts take the first column (the first row when reading rows) as shared X values and each remaining column as a Y series. `headerRow` controls series headers in column orientation, and `headerColumn` controls them in row orientation.
+
+X values of 1, 10, and 100 have proportional spacing. When the source has no X column, points are placed at 1, 2, 3, and so on.
+
+Pie charts use the first series and size slices by absolute magnitudes.
 
 ### Chart options
 
-The settings on this page are the fields of `ChartSpec`, the chart model that the settings panel edits and that `layoutChart()` from `@libraz/formulon-cell/charts` draws; the engine stores them in the workbook chart under its own names, listed in the [Workbook chart model](/workbook/charts). `kind` selects the family. `grouping` selects `'clustered'`, `'stacked'`, or `'percent-stacked'` for column, bar, line, and area charts. Pie, doughnut, and scatter ignore grouping. Positive and negative values stack independently; percent stacks normalize each sign separately.
+The settings on this page are the fields of `ChartSpec`, the chart model that the settings panel edits and that `layoutChart()` from `@libraz/formulon-cell/charts` draws; the engine stores them in the workbook chart under its own names, listed in the [Workbook chart model](/workbook/charts).
 
-`scatterStyle` selects `'marker'` (the default), `'line'`, or `'lineMarker'`. Elements exposes these as Markers, Straight lines, and Straight lines with markers. Connecting lines follow source order after filtering; X values are not sorted. Each segment is clipped to the plot, including a crossing segment whose endpoints are both outside the axis bounds. Series line settings control color, width, transparency, and dash; width 0 hides the connector. Explicit series and point marker visibility overrides the subtype default. Point line settings still style marker borders. The three modes follow Microsoft's [scatter style definitions](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oe376/eb0dca58-7fcf-45be-88cd-b3b50aa91020); a series with `smooth: true` in `seriesStyles` draws Excel's smoothed line, shown in Styles as Smoothed line.
+`kind` selects the family. `grouping` selects `'clustered'`, `'stacked'`, or `'percent-stacked'` for column, bar, line, and area charts. Pie, doughnut, and scatter ignore grouping. Positive and negative values stack independently; percent stacks normalize each sign separately.
 
 Ordinary stacked totals outside JavaScript's finite numeric range are clipped at `±Number.MAX_VALUE`. Percent stacks normalize before summing to preserve ratios for large finite inputs.
 
-`emptyCells` selects `'gap'`, `'zero'`, or `'span'`. Standard line charts support all three modes: gaps break lines, zero plots missing cells at zero, and span connects available points. Stacked and percent-stacked line and area charts always use zero, as specified by Office's blank-cell rules. Standard area, bar, column, pie, and doughnut charts fall back to gap when span is requested. Scatter charts map missing coordinates to zero in zero mode. With connecting lines, gap breaks at an incomplete point and span connects the surrounding valid points. Marker-only scatter charts treat span as gap. Non-finite coordinates are always omitted and break connecting lines. `showHiddenData: true` also plots the values in hidden rows and columns; the setting is saved with the chart and is off by default.
+`palette` supplies series colors. `legend` controls visibility and position. `xAxis` and `yAxis` accept titles and numeric bounds; categorical axes use category labels. The renderer supplies tick marks and gridlines.
 
-`gapWidth` sets the gap between bar or column clusters as a percentage of one bar's width, from 0 to 500 (default 150). `overlap` sets the overlap between clustered series, from -100 (one bar-width gap) through 0 (touching bars) to 100 (coincident bars). Stacked series share one slot. `firstSliceAngle` rotates the starting boundary of pie and doughnut charts clockwise from 12 o'clock, from 0 to 360 degrees. Finite values outside these ranges are clamped; non-finite options use the defaults.
+### Scatter style {#scatter-style}
+
+`scatterStyle` selects the scatter subtype. Elements exposes the three values under these names:
+
+| Value | Elements name |
+| --- | --- |
+| `'marker'` (the default) | Markers |
+| `'line'` | Straight lines |
+| `'lineMarker'` | Straight lines with markers |
+
+The three modes follow Microsoft's [scatter style definitions](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oe376/eb0dca58-7fcf-45be-88cd-b3b50aa91020). A series with `smooth: true` in `seriesStyles` draws Excel's smoothed line, shown in Styles as Smoothed line.
+
+Connecting lines follow these rules:
+
+- They follow source order after filtering; X values are not sorted.
+- Each segment is clipped to the plot, including a crossing segment whose endpoints are both outside the axis bounds.
+- Series line settings control color, width, transparency, and dash; width 0 hides the connector.
+- Explicit series and point marker visibility overrides the subtype default. Point line settings still style marker borders.
+
+### Empty cells and hidden data {#empty-cells}
+
+`emptyCells` selects `'gap'`, `'zero'`, or `'span'`:
+
+| Chart | Result |
+| --- | --- |
+| Standard line | All three modes: gaps break lines, zero plots missing cells at zero, and span connects available points. |
+| Stacked and percent-stacked line and area | Always zero, as specified by Office's blank-cell rules. |
+| Standard area, bar, column, pie, and doughnut | Fall back to gap when span is requested. |
+| Scatter, zero mode | Missing coordinates map to zero. |
+| Scatter with connecting lines | Gap breaks at an incomplete point; span connects the surrounding valid points. |
+| Marker-only scatter | Span is treated as gap. |
+
+Non-finite coordinates are always omitted and break connecting lines.
+
+`showHiddenData: true` also plots the values in hidden rows and columns; the setting is saved with the chart and is off by default.
+
+### Gap width, overlap, and pie slices {#geometry}
+
+| Option | Range | Effect |
+| --- | --- | --- |
+| `gapWidth` | 0 to 500 (default 150) | Gap between bar or column clusters, as a percentage of one bar's width. |
+| `overlap` | -100 to 100 | Overlap between clustered series: -100 is a one-bar-width gap, 0 is touching bars, 100 is coincident bars. Stacked series share one slot. |
+| `firstSliceAngle` | 0 to 360 degrees | Rotates the starting boundary of pie and doughnut charts clockwise from 12 o'clock. |
+
+Finite values outside these ranges are clamped; non-finite options use the defaults.
 
 Pie slice sizes use the absolute magnitudes of finite values from the first series; zero and missing values have no slice. Magnitudes are normalized before summing so large finite values retain their proportions.
-
-`palette` supplies series colors. `legend` controls visibility and position. `xAxis` and `yAxis` accept titles and numeric bounds; categorical axes use category labels. The renderer supplies tick marks and gridlines.
 
 ### Axes and chart options
 
@@ -106,33 +173,101 @@ Elements lets you change grouping, series direction, and empty-cell handling. St
 
 Each axis has visibility, title, and Reverse order settings. Numeric axes also accept minimum and maximum bounds, a positive `majorUnit`, a `numberFormat`, and `majorGridlines`. The numeric axis is X for bar charts, Y for column, line, and area charts, and both X and Y for scatter charts. Pie and doughnut charts have no axes. Clear a bound or major unit in the form to restore automatic scaling. Category axes retain their category labels and ignore numeric scale settings.
 
-`visible: false` hides an axis line, labels, and title. Gridline visibility is independent. Explicit major units start at the effective minimum: a domain of 3–13 with a unit of 5 produces 3, 8, and 13. Very small intervals are thinned to bound the number of rendered ticks. Crowded numeric labels are thinned independently of gridlines. Without an explicit number format, existing automatic tick formatting is retained, including percentages for 100% stacks. With a format code, axis labels use the same locale and formatter callback as data labels. See Excel's [major unit](https://learn.microsoft.com/en-us/office/vba/api/excel.axis.majorunit) and [tick-label number format](https://learn.microsoft.com/en-us/office/vba/api/excel.ticklabels.numberformat) definitions.
+- `visible: false` hides an axis line, labels, and title. Gridline visibility is independent.
+- Explicit major units start at the effective minimum: a domain of 3–13 with a unit of 5 produces 3, 8, and 13.
+- Very small intervals are thinned to bound the number of rendered ticks. Crowded numeric labels are thinned independently of gridlines.
+- Without an explicit number format, existing automatic tick formatting is retained, including percentages for 100% stacks. With a format code, axis labels use the same locale and formatter callback as data labels.
 
-`reverseOrder: true` reverses one physical axis: `xAxis` is horizontal and `yAxis` is vertical, including on bar charts. Category reversal changes the category bands while retaining the series order within each cluster. Values, source IDs, filters, and point styles retain their original associations. Numeric bounds and tick values remain ascending in the model. The module keeps its existing bar default, with the first category at the top; reversing Y places it at the bottom. By default, tick labels and titles keep their bottom/left gutters, and category reversal does not move the perpendicular axis automatically. The option corresponds to Excel's [ReversePlotOrder](https://learn.microsoft.com/en-us/office/vba/api/excel.axis.reverseplotorder) setting.
+See Excel's [major unit](https://learn.microsoft.com/en-us/office/vba/api/excel.axis.majorunit) and [tick-label number format](https://learn.microsoft.com/en-us/office/vba/api/excel.ticklabels.numberformat) definitions.
 
-`crossing` specifies where the perpendicular axis crosses this axis. Set `xAxis.crossing` to move the vertical axis, or `yAxis.crossing` to move the horizontal axis. The form offers Auto, Minimum, Maximum, and Custom. Numeric axes accept `'min'`, `'max'`, or a finite value clamped to the resolved domain; axis reversal also reverses these positions. Undefined and `'auto'` keep the existing automatic position. Invalid runtime values use automatic positioning.
+### Axis order {#axis-order}
 
-Category axes use the module's between-category layout: `'min'` is before the first visible category, `'max'` is after the last, and a custom number selects the leading edge of a visible category. Custom numbers are rounded and clamped to the visible 1-based category count. Explicit positions follow category reversal; automatic positions retain the left edge for column, line, and area charts and the bottom edge for bar charts. Crossing moves axis lines; labels using `labelPosition: 'nextTo'` follow those lines. Other label positions, titles, gridlines, plot margins, and the zero baselines used by data marks stay in place. The property combines Excel's [Crosses](https://learn.microsoft.com/en-us/office/vba/api/excel.axis.crosses) and [CrossesAt](https://learn.microsoft.com/en-us/office/vba/api/excel.axis.crossesat) concepts.
+`reverseOrder: true` reverses one physical axis: `xAxis` is horizontal and `yAxis` is vertical, including on bar charts.
 
-`labelPosition` controls numeric tick labels and category labels on each physical axis. `'low'` places X labels below the plot and Y labels to its left; `'high'` places them above and to the right. These sides stay fixed when values or categories are reversed. `'nextTo'` follows that axis's actual line, including a crossing set on the perpendicular axis. In this module, adjacent labels sit below a horizontal line or left of a vertical line. `'none'` hides labels while retaining the axis line, title, and gridlines. Omitted or invalid values keep the existing low placement; the form's Automatic option removes the override.
+- Category reversal changes the category bands while retaining the series order within each cluster.
+- Values, source IDs, filters, and point styles retain their original associations. Numeric bounds and tick values remain ascending in the model.
+- The module keeps its existing bar default, with the first category at the top; reversing Y places it at the bottom.
+- By default, tick labels and titles keep their bottom/left gutters, and category reversal does not move the perpendicular axis automatically.
 
-High labels reserve space beside a top title or legend and before a right legend. Axis titles retain their bottom/left positions. Other label modes retain the existing plot gutters, including None. Long numeric labels and high-side category labels may be shortened, with their full text in `aria-label`. Adjacent labels can overlap data inside the plot. The choices correspond to Excel's [tick-label positions](https://learn.microsoft.com/en-us/office/vba/api/excel.xlticklabelposition).
+The option corresponds to Excel's [ReversePlotOrder](https://learn.microsoft.com/en-us/office/vba/api/excel.axis.reverseplotorder) setting.
 
-A finite `logBase` from 2 through 1000 enables a logarithmic numeric axis. The form's Logarithmic scale checkbox starts at base 10; Log base changes the base, and clearing the checkbox removes the override. Bar charts use X, column/line/area charts use Y, and scatter charts accept both axes independently. This implementation applies log scales to clustered category charts and scatter charts. Stacked and 100% stacked charts keep the option without using it; category axes ignore it.
+### Axis crossing {#axis-crossing}
+
+`crossing` specifies where the perpendicular axis crosses this axis. Set `xAxis.crossing` to move the vertical axis, or `yAxis.crossing` to move the horizontal axis. The form offers Auto, Minimum, Maximum, and Custom.
+
+Numeric axes accept `'min'`, `'max'`, or a finite value clamped to the resolved domain; axis reversal also reverses these positions. Undefined and `'auto'` keep the existing automatic position. Invalid runtime values use automatic positioning.
+
+Category axes use the module's between-category layout:
+
+- `'min'` is before the first visible category, `'max'` is after the last, and a custom number selects the leading edge of a visible category.
+- Custom numbers are rounded and clamped to the visible 1-based category count.
+- Explicit positions follow category reversal; automatic positions retain the left edge for column, line, and area charts and the bottom edge for bar charts.
+- Crossing moves axis lines; labels using `labelPosition: 'nextTo'` follow those lines. Other label positions, titles, gridlines, plot margins, and the zero baselines used by data marks stay in place.
+
+The property combines Excel's [Crosses](https://learn.microsoft.com/en-us/office/vba/api/excel.axis.crosses) and [CrossesAt](https://learn.microsoft.com/en-us/office/vba/api/excel.axis.crossesat) concepts.
+
+### Tick label position {#tick-label-position}
+
+`labelPosition` controls numeric tick labels and category labels on each physical axis. The `'low'` and `'high'` sides stay fixed when values or categories are reversed.
+
+| Value | Placement |
+| --- | --- |
+| `'low'` | X labels below the plot and Y labels to its left. |
+| `'high'` | X labels above the plot and Y labels to its right. |
+| `'nextTo'` | Follows that axis's actual line, including a crossing set on the perpendicular axis. In this module, adjacent labels sit below a horizontal line or left of a vertical line. |
+| `'none'` | Hides labels while retaining the axis line, title, and gridlines. |
+| Omitted or invalid | Keeps the existing low placement; the form's Automatic option removes the override. |
+
+- High labels reserve space beside a top title or legend and before a right legend. Axis titles retain their bottom/left positions.
+- Other label modes retain the existing plot gutters, including None.
+- Long numeric labels and high-side category labels may be shortened, with their full text in `aria-label`.
+- Adjacent labels can overlap data inside the plot.
+
+The choices correspond to Excel's [tick-label positions](https://learn.microsoft.com/en-us/office/vba/api/excel.xlticklabelposition).
+
+### Logarithmic scale {#logarithmic-scale}
+
+A finite `logBase` from 2 through 1000 enables a logarithmic numeric axis. The form's Logarithmic scale checkbox starts at base 10; Log base changes the base, and clearing the checkbox removes the override.
+
+Bar charts use X, column/line/area charts use Y, and scatter charts accept both axes independently. This implementation applies log scales to clustered category charts and scatter charts. Stacked and 100% stacked charts keep the option without using it; category axes ignore it.
 
 Log axes plot finite positive values. Zero and negative values do not produce marks or data labels; they break line runs even when empty-cell handling is Span. Positive scatter pairs must be valid on both axes. Connectors are clipped after converting the eligible coordinates and bounds to logarithmic space. Source IDs, filters, point styles, and displayed data values keep their original associations.
 
-Automatic bounds expand positive data to powers of the base; empty positive data uses 1–base. Finite positive explicit bounds override automatic bounds when they form a usable interval; equal or unusable extreme bounds are widened to a finite positive range. Nonpositive bounds are ignored. Major ticks use powers of the base and are thinned for extreme ranges. `majorUnit` remains stored for linear mode and is disabled in the log form. Automatic crossing uses 1 clamped to the domain; nonpositive custom crossings also use that automatic position. Bars and area fills use the positive domain minimum as their baseline. Invalid log bases fall back to linear rendering. See Excel's [LogBase property](https://learn.microsoft.com/en-us/office/vba/api/excel.axis.logbase) and [value-axis scale settings](https://support.microsoft.com/en-us/office/change-the-scale-of-the-vertical-value-axis-in-a-chart).
+- Automatic bounds expand positive data to powers of the base; empty positive data uses 1–base.
+- Finite positive explicit bounds override automatic bounds when they form a usable interval; equal or unusable extreme bounds are widened to a finite positive range. Nonpositive bounds are ignored.
+- Major ticks use powers of the base and are thinned for extreme ranges. `majorUnit` remains stored for linear mode and is disabled in the log form.
+- Automatic crossing uses 1 clamped to the domain; nonpositive custom crossings also use that automatic position.
+- Bars and area fills use the positive domain minimum as their baseline.
+- Invalid log bases fall back to linear rendering.
+
+See Excel's [LogBase property](https://learn.microsoft.com/en-us/office/vba/api/excel.axis.logbase) and [value-axis scale settings](https://support.microsoft.com/en-us/office/change-the-scale-of-the-vertical-value-axis-in-a-chart).
 
 ### Filters, labels, and colors
 
 The chart header opens Elements, Styles, or Filters. Changes stay in a draft until Apply; Cancel or Escape discards them. Apply records one undoable operation. The form keeps its draft during chart redraws and language changes, and becomes read-only when the sheet or host policy prevents chart editing.
 
-Filters show or hide series and categories without editing the source cells. `filter.hiddenSeriesIds` contains series IDs; `filter.hiddenCategoryIds` contains category or XY point IDs. Workbook series are `series-0`, `series-1`, and so on, numbered by the index the chart stores for each series. Categories are `category-0`, `category-1`, and XY points `point-0`, `point-1`. Direct chart data can supply an `id` on each category or point. Hidden data is excluded from axes, legends, stacks, and percentage totals. Remaining points retain their original IDs, indexes, and palette colors.
+Filters show or hide series and categories without editing the source cells.
 
-`dataLabels` controls visibility, series/category names, values, percentages, legend keys, separators, position, number format, text color, and font size. Percentage labels are available for pie, doughnut, and percent-stacked charts. Scatter category labels display the X value; value labels display Y. Supported positions and defaults depend on the chart family and grouping, following [Office's data-label position rules](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/e2b1697c-7adc-463d-9081-3daef72f656f). Area and doughnut labels use their automatic center position. Labels preserve their complete text in `aria-label` when displayed text is shortened.
+- `filter.hiddenSeriesIds` contains series IDs; `filter.hiddenCategoryIds` contains category or XY point IDs.
+- Workbook series are `series-0`, `series-1`, and so on, numbered by the index the chart stores for each series. Categories are `category-0`, `category-1`, and XY points `point-0`, `point-1`.
+- Direct chart data can supply an `id` on each category or point.
 
-Styles supplies palette presets and custom colors. `varyColors` assigns palette colors to individual points; pie and doughnut charts enable it by default. `seriesStyles` targets a `seriesId`, with optional `points` overrides keyed by `pointId`. Fill and line settings include color and transparency (0–100%). Lines also accept width and dash style; markers accept visibility, shape, size, fill, and line settings. A series' own `dataLabels` overrides the chart-wide labels. Point overrides take precedence over inherited series settings. Series legend swatches use series styles; pie and doughnut legend swatches use point styles from the first visible series.
+Hidden data is excluded from axes, legends, stacks, and percentage totals. Remaining points retain their original IDs, indexes, and palette colors.
+
+`dataLabels` controls visibility, series/category names, values, percentages, legend keys, separators, position, number format, text color, and font size. Percentage labels are available for pie, doughnut, and percent-stacked charts. Scatter category labels display the X value; value labels display Y.
+
+Supported positions and defaults depend on the chart family and grouping, following [Office's data-label position rules](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/e2b1697c-7adc-463d-9081-3daef72f656f). Area and doughnut labels use their automatic center position. Labels preserve their complete text in `aria-label` when displayed text is shortened.
+
+Styles supplies palette presets and custom colors. `varyColors` assigns palette colors to individual points; pie and doughnut charts enable it by default.
+
+`seriesStyles` targets a `seriesId`, with optional `points` overrides keyed by `pointId`:
+
+- Fill and line settings include color and transparency (0–100%).
+- Lines also accept width and dash style; markers accept visibility, shape, size, fill, and line settings.
+- A series' own `dataLabels` overrides the chart-wide labels.
+- Point overrides take precedence over inherited series settings.
+
+Series legend swatches use series styles; pie and doughnut legend swatches use point styles from the first visible series.
 
 ```ts
 const styled: ChartSpec = {
@@ -164,25 +299,37 @@ chart.removeSeries(0, seriesId)
 
 ### Using the chart module separately
 
-Import `layoutChart`, `layoutUnsupportedChart`, the value-formatting helpers (`formatChartNumber`, `formatChartValue`), the scale helpers (`formatTick`, `linearScale`, `niceDomain`, `niceStep`, `niceTicks`, `numericDomain`), and the chart types from `@libraz/formulon-cell/charts`. This entry point has no spreadsheet, calculation engine, React, Vue, or browser dependency.
+Import `layoutChart`, `layoutUnsupportedChart`, the value-formatting helpers (`formatChartNumber`, `formatChartValue`), the scale helpers (`formatTick`, `linearScale`, `niceDomain`, `niceStep`, `niceTicks`, `numericDomain`), and the chart types from `@libraz/formulon-cell/charts`.
 
-`linearScale(value, { domain: { min, max }, range: { from, to } })` maps a value onto a screen range and returns `null` for a `null` input; `from` may exceed `to` to flip the axis. `formatTick(value, { percent? })` formats a tick label without locale or browser dependencies. `niceTicks(min, max, targetCount?)` returns ascending tick values inside the domain.
+This entry point has no spreadsheet, calculation engine, React, Vue, or browser dependency.
+
+- `linearScale(value, { domain: { min, max }, range: { from, to } })` maps a value onto a screen range and returns `null` for a `null` input; `from` may exceed `to` to flip the axis.
+- `formatTick(value, { percent? })` formats a tick label without locale or browser dependencies.
+- `niceTicks(min, max, targetCount?)` returns ascending tick values inside the domain.
 
 `layoutChart({ spec, data, width, height })` takes category or XY chart data and a `ChartSpec`. It returns a scene of SVG-compatible elements with attributes, text, and series/point identifiers. The optional `accents` supplies the theme colors used for automatic series colors. `layoutUnsupportedChart` draws the placeholder frame used for charts the module cannot draw.
 
-`layoutChart` also accepts `locale` and a `formatValue(value, formatCode, locale)` callback. The standalone formatter supports General and common decimal, grouped, and percent codes; null or undefined callback results fall back to it. The spreadsheet UI uses its number formatter for custom Excel format codes. Keeping the formatter outside `ChartSpec` makes settings JSON-compatible and keeps the chart module independent of the engine.
+`layoutChart` also accepts `locale` and a `formatValue(value, formatCode, locale)` callback. The standalone formatter supports General and common decimal, grouped, and percent codes; null or undefined callback results fall back to it. The spreadsheet UI uses its number formatter for custom Excel format codes.
+
+Keeping the formatter outside `ChartSpec` makes settings JSON-compatible and keeps the chart module independent of the engine.
 
 The engine owns the chart model and what is saved. The spreadsheet layer maps it to `ChartSpec` and owns protection, history, and object placement. The DOM layer maps the scene elements to SVG and owns interactions.
 
 ### Chartsheets
 
-A chartsheet in an opened workbook shows its chart over the sheet area, with no grid, headers or cell cursor; the name box and formula bar stay empty and read-only. Cell edits, fills, formatting, row and column commands, paste and the other commands that need cells are refused on it with the reason "This sheet has no cells." A chartsheet zooms like a worksheet, through the ribbon, Ctrl/Cmd+wheel and the status bar, and a save writes the chosen zoom in place of its fit to the window. Zoom to Selection on a chartsheet sets the zoom to its 10% minimum, which a save writes as `zoomScale="10"` with the fit ended. A chartsheet keeps its tab and its place through sheet moves and deletes.
+A chartsheet in an opened workbook shows its chart over the sheet area, with no grid, headers or cell cursor; the name box and formula bar stay empty and read-only. A chartsheet keeps its tab and its place through sheet moves and deletes.
+
+Cell edits, fills, formatting, row and column commands, paste and the other commands that need cells are refused on it with the reason "This sheet has no cells."
+
+A chartsheet zooms like a worksheet, through the ribbon, Ctrl/Cmd+wheel and the status bar, and a save writes the chosen zoom in place of its fit to the window. Zoom to Selection on a chartsheet sets the zoom to its 10% minimum, which a save writes as `zoomScale="10"` with the fit ended.
 
 ### Excel compatibility
 
 The implemented scope is the seven 2D families listed above, category and series interpretation, numeric scatter axes, grouping, missing-value modes, series and category filters, data labels, and series and point styles. Date axes are drawn as category axes, and trendlines are not drawn. 3D charts, combination charts, and the additional Excel families such as stock, surface, radar, and statistical charts appear as placeholders. Pixel-identical Excel rendering is not guaranteed.
 
-Data arrangement follows [Microsoft's chart creation guide](https://support.microsoft.com/en-us/excel/get-started/create-a-chart-from-start-to-finish?ad=us&rs=en-us&ui=en-us). Blank-cell rules follow [Display Blanks As](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oe376/b5c5c694-21d9-437c-9a4a-21e0e843eed8). Geometry options follow Excel's definitions of [GapWidth](https://learn.microsoft.com/en-us/office/vba/api/excel.chartgroup.gapwidth), [Overlap](https://learn.microsoft.com/en-us/office/vba/api/excel.chartgroup.overlap), and [FirstSliceAngle](https://learn.microsoft.com/en-us/office/vba/api/excel.chartgroup.firstsliceangle).
+- Data arrangement follows [Microsoft's chart creation guide](https://support.microsoft.com/en-us/excel/get-started/create-a-chart-from-start-to-finish?ad=us&rs=en-us&ui=en-us).
+- Blank-cell rules follow [Display Blanks As](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oe376/b5c5c694-21d9-437c-9a4a-21e0e843eed8).
+- Geometry options follow Excel's definitions of [GapWidth](https://learn.microsoft.com/en-us/office/vba/api/excel.chartgroup.gapwidth), [Overlap](https://learn.microsoft.com/en-us/office/vba/api/excel.chartgroup.overlap), and [FirstSliceAngle](https://learn.microsoft.com/en-us/office/vba/api/excel.chartgroup.firstsliceangle).
 
 ## Read next
 

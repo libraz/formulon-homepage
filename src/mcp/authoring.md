@@ -165,7 +165,13 @@ Use `formulon_style_range` for targeted passes. Every property is a delta, so a 
 }
 ```
 
-The `style` object can contain `font` (`name`, `size`, `bold`, `italic`, `strike`, `underline`, `vertAlign`, `color`), `fill` (`color`, `bgColor`, `pattern`), `border` (`all`, `outline`, `left`, `right`, `top`, `bottom`), `numberFormat`, and `align` (`horizontal`, `vertical`, `wrapText`, `indent`, `textRotation`, `shrinkToFit`). Colors use `#RRGGBB` or `#AARRGGBB`. `border.all` rules every cell; `border.outline` draws only the outer box. `range` also accepts whole columns (`C:C`, `B:D`) and whole rows (`1:1`, `3:5`), optionally sheet-qualified. These are styled as columns and rows: no blank cells are created, and values written there later take the style. A bounded range still materializes its blank cells so an empty ruled box renders, and is capped at 100,000 cells; whole rows and columns have no cap. An `outline` border on whole rows or columns is refused and needs a bounded range.
+The `style` object can contain `font` (`name`, `size`, `bold`, `italic`, `strike`, `underline`, `vertAlign`, `color`), `fill` (`color`, `bgColor`, `pattern`), `border` (`all`, `outline`, `left`, `right`, `top`, `bottom`), `numberFormat`, and `align` (`horizontal`, `vertical`, `wrapText`, `indent`, `textRotation`, `shrinkToFit`).
+
+Colors use `#RRGGBB` or `#AARRGGBB`. `border.all` rules every cell; `border.outline` draws only the outer box.
+
+`range` also accepts whole columns (`C:C`, `B:D`) and whole rows (`1:1`, `3:5`), optionally sheet-qualified. These are styled as columns and rows: no blank cells are created, and values written there later take the style.
+
+A bounded range still materializes its blank cells so an empty ruled box renders, and is capped at 100,000 cells; whole rows and columns have no cap. An `outline` border on whole rows or columns is refused and needs a bounded range.
 
 The response lists `regions` as `{range, baseXfIndex, xfIndex}`. `range` is the band (the whole range, or an outline band), with one entry per distinct base style in that band.
 

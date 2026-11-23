@@ -65,7 +65,14 @@ The panel below reads that set out of the running engine and runs both channels 
 | C ABI | non-zero `fm_status_t` plus `fm_get_last_error_message()` / `fm_get_last_error_context()` |
 | MCP | tool error whose text is `<StatusName>: <message> (<context>)`, followed by a JSON item with `code`, `message` and `context` ([MCP workflow](/mcp/workflow)) |
 
-A lookup by natural key that finds nothing and is documented to return `null` (`getDefinedName`, `getComment`, `parseReference`) does not throw. A call that names a table, pivot, conditional-format rule, protected range or drawing object that is not there (`removeTable('Missing')`, `removeDrawing(id)`, `ws.chart(id)`) throws `StatusCode.NotFound`, and a number past the end of a list throws `IndexOutOfRange`. Creating something under a name or id that is already taken throws `StatusCode.AlreadyExists` (Python `AlreadyExistsError`), and a refusal that depends on the workbook's state throws `StatusCode.PreconditionFailed`; Python raises that as `FormulonError` with `code == StatusCode.PRECONDITION_FAILED`.
+### Missing and conflicting objects {#missing-and-conflicting-objects}
+
+- A lookup by natural key that finds nothing and is documented to return `null` (`getDefinedName`, `getComment`, `parseReference`) does not throw.
+- A call that names a table, pivot, conditional-format rule, protected range or drawing object that is not there (`removeTable('Missing')`, `removeDrawing(id)`, `ws.chart(id)`) throws `StatusCode.NotFound`, and a number past the end of a list throws `IndexOutOfRange`.
+- Creating something under a name or id that is already taken throws `StatusCode.AlreadyExists` (Python `AlreadyExistsError`).
+- A refusal that depends on the workbook's state throws `StatusCode.PreconditionFailed`; Python raises that as `FormulonError` with `code == StatusCode.PRECONDITION_FAILED`.
+
+### Python exceptions {#python-exceptions}
 
 The Python exceptions are subclasses of `FormulonError`, chosen by `code`. Each subclass also derives from a builtin, so a generic `except` clause catches the matching failure:
 
@@ -81,15 +88,37 @@ The Python exceptions are subclasses of `FormulonError`, chosen by `code`. Each 
 | `IoError` | any other I/O status (5000 to 5999), such as `IO_IMAGE_UNSUPPORTED`, and the save refusals `IO_WRITE_FAILED`, `IO_XLSB_RETAINED_PART_STALE` and `IO_FEATURE_NOT_WRITABLE` | none |
 | `EvaluationError`, `FunctionError`, `RecalcError`, `SecurityError`, `BindingError`, `PivotError`, `PrintError` | a status in the range of that name that has no narrower class | none |
 
-A status without a narrower class raises the class of its range. A status outside every range raises `FormulonError` itself. Host code can build one with `FormulonError(code, message="", context="", parse_error=None)`, which returns the same subclass the engine would raise for that `code`. `FormulaSyntaxError` is the exception a failed `ws["A1"] = "=SUM("` or `set_formula` raises, and `Workbook.load` raises `InvalidFileError` for a corrupt archive. `str(e)` is `[CODE_NAME] message` (for example `[INVALID_ARGUMENT] unknown function`); the structured details are in `e.context`. In JavaScript, `FormulonError` is a single class: compare `e.code` with `StatusCode.*`, and use `formulon.enumName(formulon.StatusCode, code)` for the name (`'InvalidArgument'`).
+- A status without a narrower class raises the class of its range. A status outside every range raises `FormulonError` itself.
+- Host code can build one with `FormulonError(code, message="", context="", parse_error=None)`, which returns the same subclass the engine would raise for that `code`.
+- `FormulaSyntaxError` is the exception a failed `ws["A1"] = "=SUM("` or `set_formula` raises, and `Workbook.load` raises `InvalidFileError` for a corrupt archive.
+- `str(e)` is `[CODE_NAME] message` (for example `[INVALID_ARGUMENT] unknown function`); the structured details are in `e.context`.
+- In JavaScript, `FormulonError` is a single class: compare `e.code` with `StatusCode.*`, and use `formulon.enumName(formulon.StatusCode, code)` for the name (`'InvalidArgument'`).
 
 ## Binding argument validation
 
-The WASM and Native Node JavaScript bindings check every positional argument before any engine call, identically on both packages. A missing required argument, a value of the wrong type, and a primitive, an array or `null` where an object is declared raise `TypeError`, except that a `null` options argument means no options; a non-finite, fractional, or out-of-range integer raises `RangeError`. A negative or past-the-end position raises `FormulonError` with `StatusCode.IndexOutOfRange` (`StatusCode.SheetIndexOutOfRange` for a sheet index), and a negative coordinate or quantity (a row, a column, a count, a length) raises `StatusCode.InvalidArgument`. Neither package substitutes `0`, `""`, `false`, or an empty object for a missing argument. The checks cover nested records as well and run before a workbook mutation. Positional 64-bit cursor and offset arguments are limited to `Number.MAX_SAFE_INTEGER`; omitted or nullish optional fields keep their declared defaults. A string holding a lone UTF-16 surrogate, as an argument or a field, is refused with `StatusCode.BindingUtf8EncodingError` and changes nothing.
+The WASM and Native Node JavaScript bindings check every positional argument before any engine call, identically on both packages.
 
-A callback argument that is not a function, such as the one given to `setIterativeProgress`, raises `TypeError`. An argument of the right type that the engine rejects, such as an outline level above 7, throws `FormulonError` with `StatusCode.InvalidArgument` (2) on both JavaScript packages. Python applies the same rule to integers: a `float` or a `bool` where an integer is expected raises `TypeError`; a negative position raises `IndexOutOfRangeError`, a negative coordinate or quantity raises `InvalidArgumentError`, and an integer wider than the parameter raises `ValueError`. `Value` raises `ValueError` or `TypeError` when its payload does not match its kind.
+- A missing required argument, a value of the wrong type, and a primitive, an array or `null` where an object is declared raise `TypeError`, except that a `null` options argument means no options.
+- A non-finite, fractional, or out-of-range integer raises `RangeError`.
+- A negative or past-the-end position raises `FormulonError` with `StatusCode.IndexOutOfRange` (`StatusCode.SheetIndexOutOfRange` for a sheet index), and a negative coordinate or quantity (a row, a column, a count, a length) raises `StatusCode.InvalidArgument`.
+- Neither package substitutes `0`, `""`, `false`, or an empty object for a missing argument.
+- The checks cover nested records as well and run before a workbook mutation.
+- Positional 64-bit cursor and offset arguments are limited to `Number.MAX_SAFE_INTEGER`; omitted or nullish optional fields keep their declared defaults.
+- A string holding a lone UTF-16 surrogate, as an argument or a field, is refused with `StatusCode.BindingUtf8EncodingError` and changes nothing.
 
-Byte inputs such as `Workbook.load` and image APIs accept an `ArrayBuffer` or any typed array (a Node `Buffer` is a `Uint8Array`); anything else, a string included, raises `TypeError` naming the method, the parameter and the type received, and a `Blob` is read first with `await blob.arrayBuffer()`. A string argument or field, nested ones included, takes a JavaScript string only: an `ArrayBuffer` or a typed array raises `TypeError` (`Sheet.setText text must be a string`). A range argument that is neither an A1 string nor a `CellRect` raises `TypeError` in every binding (`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`). A rejected binding input (`TypeError`, `RangeError`) is separate from a `FormulonError` and from Excel cell-error values.
+### Callbacks and engine rejections {#callbacks-and-engine-rejections}
+
+- A callback argument that is not a function, such as the one given to `setIterativeProgress`, raises `TypeError`.
+- An argument of the right type that the engine rejects, such as an outline level above 7, throws `FormulonError` with `StatusCode.InvalidArgument` (2) on both JavaScript packages.
+- Python applies the same rule to integers: a `float` or a `bool` where an integer is expected raises `TypeError`; a negative position raises `IndexOutOfRangeError`, a negative coordinate or quantity raises `InvalidArgumentError`, and an integer wider than the parameter raises `ValueError`.
+- `Value` raises `ValueError` or `TypeError` when its payload does not match its kind.
+
+### Byte, string and range inputs {#byte-string-range-inputs}
+
+- Byte inputs such as `Workbook.load` and image APIs accept an `ArrayBuffer` or any typed array (a Node `Buffer` is a `Uint8Array`); anything else, a string included, raises `TypeError` naming the method, the parameter and the type received, and a `Blob` is read first with `await blob.arrayBuffer()`.
+- A string argument or field, nested ones included, takes a JavaScript string only: an `ArrayBuffer` or a typed array raises `TypeError` (`Sheet.setText text must be a string`).
+- A range argument that is neither an A1 string nor a `CellRect` raises `TypeError` in every binding (`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`).
+- A rejected binding input (`TypeError`, `RangeError`) is separate from a `FormulonError` and from Excel cell-error values.
 
 ## Statuses returned by argument and structure checks
 
@@ -144,7 +173,11 @@ A formula that does not parse is a host failure, not a cell value: the call thro
 | CLI | exit 65 | `formulon: eval: <message> at <line>:<column>` on stderr |
 | C ABI | a parser status | `fm_get_last_parse_error(int32_t* out_present, fm_parse_error_info_t*)` fills the position |
 
-`parseError.code` is a `ParseErrorCode` (`UnexpectedEof`, `ExpectedCloseParen`, `NestedFormulaTooDeep`, and the rest); `enumName(ParseErrorCode, code)` (Python `enum_name`) gives the name. `start` and `end` are UTF-16 offsets into the text you passed, `end` exclusive; `line` and `column` are 1-based. A failure that cannot be placed covers the whole text. For a record argument, `context` names the field (`field=formula2`). In Python `parse_error` is `None` when the engine recorded no position.
+- `parseError.code` is a `ParseErrorCode` (`UnexpectedEof`, `ExpectedCloseParen`, `NestedFormulaTooDeep`, and the rest); `enumName(ParseErrorCode, code)` (Python `enum_name`) gives the name.
+- `start` and `end` are UTF-16 offsets into the text you passed, `end` exclusive; `line` and `column` are 1-based.
+- A failure that cannot be placed covers the whole text.
+- For a record argument, `context` names the field (`field=formula2`).
+- In Python `parse_error` is `None` when the engine recorded no position.
 
 `#NAME?` is only for a well-formed formula that names something unknown, such as `=NOSUCH(1)`. A string that is only `=` is a syntax error, and `+`, `-`, `@` and the fullwidth `＝` do not start a formula. Enter untrusted text with `ws.setText(cell, text)` (Python `set_text`), which always stores text.
 

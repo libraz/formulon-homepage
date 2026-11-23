@@ -23,9 +23,16 @@ On Mac profiles, `compare` includes measured expansions and the compare-only ter
 
 ## Mac and Windows profiles use different models
 
+### Mac profiles {#mac-profiles}
+
 Every `mac-*` profile uses an order-preserving key generated from measured Mac Excel tables. The key contains primary, secondary, dynamic, and compare-only tertiary weights, plus the measured rules for word-sort symbols and trailing ignorable marks. Each locale has its own table and its own formula oracle; the tables are not a universal Unicode collation.
 
-The Windows profiles build keys from the same locale tables under host rules measured on Windows Excel 365 ja-JP, a Windows word sort. Hyphen and apostrophe count only after every other difference, `æ` equals `ae`, half-width kana sort before full-width and katakana before hiragana, and Thai prefix vowels keep their position and sort before the consonants. Width differs only at comparison strength, kana type also at dynamic strength. Han order follows the locale's own rule. Collation order is reported as not measured for every Windows profile, including `win-365-ja_JP`, whose scalar locale facts are measured. `formulon.getLocaleFacts(profileId).collationMeasured` (Python: `formulon.get_locale_facts(profile_id).collation_measured`) distinguishes the two: true for Mac profiles and false for Windows profiles.
+### Windows profiles {#windows-profiles}
+
+- The Windows profiles build keys from the same locale tables under host rules measured on Windows Excel 365 ja-JP, a Windows word sort.
+- Hyphen and apostrophe count only after every other difference, `æ` equals `ae`, half-width kana sort before full-width and katakana before hiragana, and Thai prefix vowels keep their position and sort before the consonants.
+- Width differs only at comparison strength, kana type also at dynamic strength. Han order follows the locale's own rule.
+- Collation order is reported as not measured for every Windows profile, including `win-365-ja_JP`, whose scalar locale facts are measured. `formulon.getLocaleFacts(profileId).collationMeasured` (Python: `formulon.get_locale_facts(profile_id).collation_measured`) distinguishes the two: true for Mac profiles and false for Windows profiles.
 
 ### Results that differ between Mac and Windows
 
@@ -83,13 +90,24 @@ The following examples are taken from the collation fixtures and unit tests. The
 
 ### Han and punctuation order
 
-Han order is profile data. The measured Mac tables use JIS X 0208 code-page order for `ja_JP`, GB2312 code-page order for `zh_CN` (the pinyin-oriented Chinese table), KS X 1001 reading order for `ko_KR`, and stroke-count groups with code-point order inside each group for `zh_TW`. The remaining locales use the base measured table. In Chinese word-sort behavior, the source tests order `ab < a'b < a-b`, and `a'` is not equal to `a`.
+Han order is profile data. The measured Mac tables use:
+
+- JIS X 0208 code-page order for `ja_JP`.
+- GB2312 code-page order for `zh_CN` (the pinyin-oriented Chinese table).
+- KS X 1001 reading order for `ko_KR`.
+- Stroke-count groups with code-point order inside each group for `zh_TW`.
+- The base measured table for the remaining locales.
+
+In Chinese word-sort behavior, the source tests order `ab < a'b < a-b`, and `a'` is not equal to `a`.
 
 Do not replace these rules with `Intl.Collator` defaults or a single Unicode normalization pass. Those tools may be useful for a product's own search, but they do not reproduce a named Excel profile or the function strength used by Formulon.
 
 ## Compare text outside a formula
 
-Use `formulon.compareText(a, b, strength, profileId)` (Python: `formulon.compare_text(a, b, strength, profile_id)`) when a host UI needs the same comparison as the engine. It returns `-1`, `0`, or `1`. `formulon.getCollationClasses(values, strength, profileId)` (Python: `formulon.get_collation_classes(...)`) groups tagged values (read them with `ws.getTypedValues(...)`, not the native read, so blanks and zeros stay distinct) and returns `{ classIds, classCount }`. Class IDs start at 0 in ascending `SORT` order: numbers, text, booleans, errors by code, then blanks. A number and its text spelling stay in different classes. IDs belong to one call; retain the tagged values rather than storing IDs across calls.
+- Use `formulon.compareText(a, b, strength, profileId)` (Python: `formulon.compare_text(a, b, strength, profile_id)`) when a host UI needs the same comparison as the engine. It returns `-1`, `0`, or `1`.
+- `formulon.getCollationClasses(values, strength, profileId)` (Python: `formulon.get_collation_classes(...)`) groups tagged values (read them with `ws.getTypedValues(...)`, not the native read, so blanks and zeros stay distinct) and returns `{ classIds, classCount }`.
+- Class IDs start at 0 in ascending `SORT` order: numbers, text, booleans, errors by code, then blanks. A number and its text spelling stay in different classes.
+- IDs belong to one call; retain the tagged values rather than storing IDs across calls.
 
 ::: code-group
 

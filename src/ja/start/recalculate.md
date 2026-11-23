@@ -97,7 +97,11 @@ formulon dump --profile win-365-en_US --now 2026-10-09T09:30:00 --view values --
 
 CLI では入力セルを変更できません。`recalc` は保存されているままのファイルを再計算して書き出します。セルの編集は、上で書き出した `input.xlsx` のように JavaScript か Python の API で先に行い、そのファイルを CLI に渡してください。`-o` には `.xlsx` か `.xlsb` の拡張子が必要です。別の名前にするときは `--format xlsx|xlsb` を指定します。
 
-プロファイルと固定した時刻は実行時の状態で、どちらも出力ファイルには保存されません。読み込むたびに、プロファイルは `Workbook.load` に渡し（`{ profileId }`、Python は `profile_id=`）、時刻は固定し直してください。`setPinnedNow`（Python は `set_pinned_now`）は、`NOW()`、`TODAY()`、相対日付フィルターが読む時刻を固定し、日付に依存する結果を再現可能にします。`Date`（`datetime`）か年月日時分秒のフィールドを渡せて、`null`（Python は `None`）を渡すと固定を解除します。固定の設定と解除はすべての数式を再計算待ちにします。Auto では次の読み取りが新しい固定時刻を使い、Manual では `recalc()` が使います。CLI では `--profile` で Excel プロファイルを選びます。`--local` を付けない限り、数式のテキストは en-US のままです。
+プロファイルと固定した時刻は実行時の状態で、どちらも出力ファイルには保存されません。読み込むたびに、プロファイルは `Workbook.load` に渡し（`{ profileId }`、Python は `profile_id=`）、時刻は固定し直してください。
+
+`setPinnedNow`（Python は `set_pinned_now`）は、`NOW()`、`TODAY()`、相対日付フィルターが読む時刻を固定し、日付に依存する結果を再現可能にします。`Date`（`datetime`）か年月日時分秒のフィールドを渡せて、`null`（Python は `None`）を渡すと固定を解除します。固定の設定と解除はすべての数式を再計算待ちにします。Auto では次の読み取りが新しい固定時刻を使い、Manual では `recalc()` が使います。
+
+CLI では `--profile` で Excel プロファイルを選びます。`--local` を付けない限り、数式のテキストは en-US のままです。
 
 ## 計算が行われるとき {#when-a-calculation-happens}
 
@@ -109,7 +113,15 @@ CLI では入力セルを変更できません。`recalc` は保存されてい�
 
 `NOW()` や `RAND()` のような揮発性関数は、依存するセルが変わったときか `recalc()` のときに再評価されます。読み取りのたびには再評価されません。
 
-`wb.recalcFull()` は、再計算待ちかどうかに関係なくすべての数式を計算します。保存された値のまま開いたファイルの値を新しくするにはこれを呼びます。再計算待ちで読み込まれるファイルについて、再計算せずに保存されている値を読むには、読み込み直後に `wb.setCalcMode(CalcMode.Manual)` を呼びます。値を変えずに保存するには、さらに `wb.setCalcOnSave(false)` を呼びます。どちらも [ワークブックを開いて編集し、保存する](/ja/tasks/files#read-the-values-a-file-carries-without-recalculating) に例があります。部分再計算では、要求した依存の範囲の外にある数式キャッシュは変わらないことがあります。保存では、Formulon がモデル化しているワークブックの構造を保ち、モデル化していない部分はそのまま引き継ぎます。何が残るかはコンテナと機能によって変わるので、[ファイル形式サポート](/ja/compatibility/file-format-support) と保存時の診断情報を確認してください。保存される各アーカイブのエントリには固定のタイムスタンプを使うため、変更のないメモリ上のワークブックを 2 回保存すると、同一のバイト列になります。ただし、出力のバイト列が元の入力ファイルと一致するという意味ではありません。
+`wb.recalcFull()` は、再計算待ちかどうかに関係なくすべての数式を計算します。保存された値のまま開いたファイルの値を新しくするにはこれを呼びます。
+
+再計算待ちで読み込まれるファイルについて、再計算せずに保存されている値を読むには、読み込み直後に `wb.setCalcMode(CalcMode.Manual)` を呼びます。値を変えずに保存するには、さらに `wb.setCalcOnSave(false)` を呼びます。どちらも [ワークブックを開いて編集し、保存する](/ja/tasks/files#read-the-values-a-file-carries-without-recalculating) に例があります。
+
+部分再計算では、要求した依存の範囲の外にある数式キャッシュは変わらないことがあります。
+
+保存では、Formulon がモデル化しているワークブックの構造を保ち、モデル化していない部分はそのまま引き継ぎます。何が残るかはコンテナと機能によって変わるので、[ファイル形式サポート](/ja/compatibility/file-format-support) と保存時の診断情報を確認してください。
+
+保存される各アーカイブのエントリには固定のタイムスタンプを使うため、変更のないメモリ上のワークブックを 2 回保存すると、同一のバイト列になります。ただし、出力のバイト列が元の入力ファイルと一致するという意味ではありません。
 
 ## エラーを処理する
 
@@ -140,7 +152,9 @@ with formulon.Workbook.create_default() as wb:
         print(e.code.name)  # NOT_FOUND
 ```
 
-型が誤った引数はプログラムの誤りとして、エンジンを呼び出す前に `TypeError` を送出します（JavaScript では小数や有限でない数に `RangeError`、Python では引数の幅を超える整数に `ValueError`）。負の位置は `IndexOutOfRange`、負の行・列・個数は `InvalidArgument` です。余分な位置引数も同様で、`TypeError: <Class>.<method> takes at most N arguments` になります。Python の `FormulonError` には `InvalidArgumentError`、`NotFoundError`、`IndexOutOfRangeError`、`WorkbookClosedError` と、構文として読めない数式のための `FormulaSyntaxError` のサブクラスがあります。それぞれ組み込みの例外（`ValueError`、`KeyError`、`IndexError`）も継承しているため、存在しないシートは `except KeyError` でも捕捉できます。
+型が誤った引数はプログラムの誤りとして、エンジンを呼び出す前に `TypeError` を送出します（JavaScript では小数や有限でない数に `RangeError`、Python では引数の幅を超える整数に `ValueError`）。負の位置は `IndexOutOfRange`、負の行・列・個数は `InvalidArgument` です。余分な位置引数も同様で、`TypeError: <Class>.<method> takes at most N arguments` になります。
+
+Python の `FormulonError` には `InvalidArgumentError`、`NotFoundError`、`IndexOutOfRangeError`、`WorkbookClosedError` と、構文として読めない数式のための `FormulaSyntaxError` のサブクラスがあります。それぞれ組み込みの例外（`ValueError`、`KeyError`、`IndexError`）も継承しているため、存在しないシートは `except KeyError` でも捕捉できます。
 
 ## 読み込みから保存までを試す
 

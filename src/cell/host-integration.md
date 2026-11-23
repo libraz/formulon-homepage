@@ -24,7 +24,13 @@ function downloadWorkbook() {
 }
 ```
 
-`Workbook.load(bytes, options?)` opens the file under the calculation profile of the `locale` and `platform` it is given (defaults `'en'` and `'default'`), so pass the same values the spreadsheet mounts with; a loaded file keeps its own defaults. For a new workbook, omit `workbook` and let `mount()` create one, or create it explicitly with `Workbook.createDefault()` when the host needs to seed data first. `instance.update({ workbook: next })` swaps the workbook without rebuilding the host element and emits `workbook` once the swap is made. [Install](/cell/install#host-sizing) explains which workbooks the instance disposes. A manually calculated workbook keeps the stale values its file carries, and opening it under another platform or locale profile does not recalculate it; an automatically calculated workbook recalculates. With Format Stale Values on (the default), a formula whose value is stale is drawn struck through with the error-check triangle.
+`Workbook.load(bytes, options?)` opens the file under the calculation profile of the `locale` and `platform` it is given (defaults `'en'` and `'default'`), so pass the same values the spreadsheet mounts with; a loaded file keeps its own defaults.
+
+For a new workbook, omit `workbook` and let `mount()` create one, or create it explicitly with `Workbook.createDefault()` when the host needs to seed data first.
+
+`instance.update({ workbook: next })` swaps the workbook without rebuilding the host element and emits `workbook` once the swap is made. [Install](/cell/install#host-sizing) explains which workbooks the instance disposes.
+
+A manually calculated workbook keeps the stale values its file carries, and opening it under another platform or locale profile does not recalculate it; an automatically calculated workbook recalculates. With Format Stale Values on (the default), a formula whose value is stale is drawn struck through with the error-check triangle.
 
 ## What a saved file keeps {#saved-state}
 
@@ -40,11 +46,18 @@ The cell layer writes its workbook objects through the engine when the file is s
 
 - Column filter conditions: comparisons as comparisons, relative date periods as dynamic filters, the dates kept in the checklist as date-group items, and a second comparison joined by And or Or as a two-condition custom filter; all read back as the same conditions. A custom-list sort level is saved with its list.
 
-Draw ink, watches, and Show All Notes are views of the spreadsheet and are not saved. In Manual calculation mode, `save()` recalculates first unless the workbook turns off recalculate-before-save. `F9` and `Shift+F9` recalculate what changed; on the default platform `Ctrl+Alt+F9` and `Ctrl+Alt+Shift+F9` recalculate every formula, the cached values a file opened with included, and the `mac` platform has no such key, as in the Mac app.
+Draw ink, watches, and Show All Notes are views of the spreadsheet and are not saved.
+
+In Manual calculation mode, `save()` recalculates first unless the workbook turns off recalculate-before-save. `F9` and `Shift+F9` recalculate what changed. On the default platform `Ctrl+Alt+F9` and `Ctrl+Alt+Shift+F9` recalculate every formula, the cached values a file opened with included; the `mac` platform has no such key, as in the Mac app.
 
 ## Load and save loss reports {#file-loss-reports}
 
-The engine counts what it could not read or write. `workbook.loadLosses` lists what the reader dropped or deferred when the file was loaded (undecoded formulas, defined names, and parts; skipped features; unknown content types), and the result of `workbook.save()` carries `losses` for that save (downgraded formulas, deferred features, dropped parts and relationships, renumbered parts). Both are empty for a lossless file.
+The engine counts what it could not read or write.
+
+- `workbook.loadLosses` lists what the reader dropped or deferred when the file was loaded: undecoded formulas, defined names, and parts; skipped features; unknown content types.
+- The result of `workbook.save()` carries `losses` for that save: downgraded formulas, deferred features, dropped parts and relationships, renumbered parts.
+
+Both are empty for a lossless file.
 
 ```ts
 for (const { id, phase, count } of workbook.loadLosses) {
@@ -71,7 +84,11 @@ const saved = await saveWithPrompts(instance)
 if (saved) download(saved.bytes, `workbook${SAVE_FORMATS[saved.format].extension}`)
 ```
 
-Without `format`, `saveWithPrompts(instance, { format?, host? })` first asks for the file type in the Save As dialog. It writes the file and, when the file leaves content out, asks the user to confirm before resolving; the confirmation lists what the save leaves out. The binary writer keeps pictures, charts, shapes, notes, threaded comments, AutoFilters and page setup, and writes a default size or sheet view the format cannot hold as the default. Content it cannot write at all, such as a protected range whose security descriptor the binary format cannot encode or a data bar with a formula threshold, refuses the `.xlsb` save: the prompt names the feature and its sheet and offers `.xlsx` instead, and `saveWithPrompts` resolves with the `.xlsx` bytes, or `null` when the user cancels.
+Without `format`, `saveWithPrompts(instance, { format?, host? })` first asks for the file type in the Save As dialog. It writes the file and, when the file leaves content out, asks the user to confirm before resolving; the confirmation lists what the save leaves out.
+
+The binary writer keeps pictures, charts, shapes, notes, threaded comments, AutoFilters and page setup, and writes a default size or sheet view the format cannot hold as the default.
+
+Content it cannot write at all, such as a protected range whose security descriptor the binary format cannot encode or a data bar with a formula threshold, refuses the `.xlsb` save: the prompt names the feature and its sheet and offers `.xlsx` instead, and `saveWithPrompts` resolves with the `.xlsx` bytes, or `null` when the user cancels.
 
 ## Live workbook name in Watch Window {#live-workbook-name}
 
@@ -148,7 +165,9 @@ instance.workbook.batch(() => {
 })
 ```
 
-`workbook.batch()` recalculates once and records one undo step on a mounted workbook. When a write should be decided the way a user edit is, use `applyChanges()`. Each change names a cell as A1 text or a `{ row, col }` address (on `sheet`, the active sheet when omitted) and carries either `input` text or a typed engine `Value` with an optional `formula`. The second argument is required: `history` is `'record'` or `'reset'`, and `origin` is optional and takes `host:` followed by a label:
+`workbook.batch()` recalculates once and records one undo step on a mounted workbook.
+
+When a write should be decided the way a user edit is, use `applyChanges()`. Each change names a cell as A1 text or a `{ row, col }` address (on `sheet`, the active sheet when omitted) and carries either `input` text or a typed engine `Value` with an optional `formula`. The second argument is required: `history` is `'record'` or `'reset'`, and `origin` is optional and takes `host:` followed by a label:
 
 ```ts
 const result = instance.applyChanges(
@@ -162,7 +181,14 @@ const result = instance.applyChanges(
 if (result.status === 'refused') reportRefusal(result.rejections)
 ```
 
-Use `history: 'record'` when the update belongs in the user's undo flow, and `history: 'reset'` for a fresh snapshot that clears the undo history. The batch is all or nothing in every history mode: `status` is `'applied'` or `'refused'`, `applied` lists the cells whose content changed, `rejections` holds the refusal that decided a refused batch, and `range` the rectangle written. An applied batch also emits `change`. [Embedding](/cell/embedding#host-owned-updates-and-user-commands) compares the two paths. `range` is the target of a paste or fill (whole rows or columns included) or the bounding box of a sparse batch, and `null` when the batch is refused or spans sheets; a cell written with the content it already had lies inside `range` but is not in `applied`.
+Use `history: 'record'` when the update belongs in the user's undo flow, and `history: 'reset'` for a fresh snapshot that clears the undo history. The batch is all or nothing in every history mode. An applied batch also emits `change`. [Embedding](/cell/embedding#host-owned-updates-and-user-commands) compares the two paths.
+
+The result carries these fields:
+
+- `status` is `'applied'` or `'refused'`.
+- `applied` lists the cells whose content changed.
+- `rejections` holds the refusal that decided a refused batch.
+- `range` is the rectangle written: the target of a paste or fill (whole rows or columns included) or the bounding box of a sparse batch, and `null` when the batch is refused or spans sheets. A cell written with the content it already had lies inside `range` but is not in `applied`.
 
 ## Follow the user's role
 
@@ -195,7 +221,11 @@ await instance.refreshPrinterProfiles()
 instance.print('pdf')
 ```
 
-`PrinterProfile.printableBounds` is expressed in inches. `printerProfileId` selects the active profile; when it is omitted, the best match for the page setup is used. `instance.refreshPrinterProfiles()` calls `host.refreshPrinterProfiles` and resolves with a copy of the list in effect: the host's new list, the previous one when the host returns none, or `null` when no list was ever supplied. `printerProfilesFromHostDevices()` converts a native API's devices with paper options into profiles. To change the profile list or the active profile later, pass a new `host` to `update()`; it replaces the whole provider set. The host remains responsible for discovering printers and deciding when to refresh the list. See the exported `PrinterProfile` type for the accepted paper sizes and orientation values.
+`PrinterProfile.printableBounds` is expressed in inches. `printerProfileId` selects the active profile; when it is omitted, the best match for the page setup is used. See the exported `PrinterProfile` type for the accepted paper sizes and orientation values.
+
+`instance.refreshPrinterProfiles()` calls `host.refreshPrinterProfiles` and resolves with a copy of the list in effect: the host's new list, the previous one when the host returns none, or `null` when no list was ever supplied. `printerProfilesFromHostDevices()` converts a native API's devices with paper options into profiles.
+
+To change the profile list or the active profile later, pass a new `host` to `update()`; it replaces the whole provider set. The host remains responsible for discovering printers and deciding when to refresh the list.
 
 ## Native screen capture {#native-screen-capture}
 
@@ -218,7 +248,11 @@ Return `null` when the user cancels. The host owns the permission prompt and the
 
 ## Print and host layout
 
-Call `instance.print()` for the built-in print flow or `instance.print('pdf')` for PDF output. `instance.printDocument()` returns the print document for the active sheet's page setup as `{ html, cssVars }`: a self-contained HTML document whose `@page` rules carry the page setup, and the resolved setup values. It throws an error with code `PRINT_RESOURCE_LIMIT` when the print range is too large to build. Open Page Setup with `instance.dialogs.open('pageSetup')` when the host supplies its own print button. Keep the spreadsheet's parent large enough to display the grid and give the parent modal or fullscreen element to `overlays.root` when floating dialogs must stay inside that boundary. The [Embedding guide](/cell/embedding) and [Modal and overlay guide](/cell/modals) show the surrounding layout.
+Call `instance.print()` for the built-in print flow or `instance.print('pdf')` for PDF output. `instance.printDocument()` returns the print document for the active sheet's page setup as `{ html, cssVars }`: a self-contained HTML document whose `@page` rules carry the page setup, and the resolved setup values. It throws an error with code `PRINT_RESOURCE_LIMIT` when the print range is too large to build.
+
+Open Page Setup with `instance.dialogs.open('pageSetup')` when the host supplies its own print button.
+
+Keep the spreadsheet's parent large enough to display the grid and give the parent modal or fullscreen element to `overlays.root` when floating dialogs must stay inside that boundary. The [Embedding guide](/cell/embedding) and [Modal and overlay guide](/cell/modals) show the surrounding layout.
 
 ## Read next
 

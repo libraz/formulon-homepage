@@ -93,7 +93,9 @@ The profile-controlled areas include:
 - sheet-name rules: `History` in any case is refused on add and rename under `win-*` profiles and accepted under `mac-*`; and
 - PivotTable labels and layout defaults.
 
-Formulas are stored with English function names and invariant separators. The profile changes how formula text is interpreted and how results are rendered; it does not change the stored formula syntax. `formulon.getFunctionMetadata(name)` (Python: `formulon.get_function_metadata(name)`) is locale-invariant and returns structural metadata. Use the profile-aware localization methods when the user-facing function name or formula text must change. The [workbook language guide](/workbook/language) covers that boundary and the [cell language-switching guide](/cell/language-switching) covers editor behavior.
+Formulas are stored with English function names and invariant separators. The profile changes how formula text is interpreted and how results are rendered; it does not change the stored formula syntax.
+
+`formulon.getFunctionMetadata(name)` (Python: `formulon.get_function_metadata(name)`) is locale-invariant and returns structural metadata. Use the profile-aware localization methods when the user-facing function name or formula text must change. The [workbook language guide](/workbook/language) covers that boundary and the [cell language-switching guide](/cell/language-switching) covers editor behavior.
 
 ::: warning Do not silently switch profiles
 A workbook recalculated under a different profile can produce different results even when the formulas look the same. Persist the profile targeted by the application and assert it at startup.
@@ -138,7 +140,10 @@ with Workbook.create_default() as wb:
     print(ws.get_display_text("A1").text)  # 3,5
 ```
 
-The profile belongs to the workbook instance, not to a process-wide flag, so different workbooks in one process can target different profiles. Selecting a profile does not rewrite formula text: formulas are entered and read back in en-US, and the profile changes how they evaluate and how values display. The saved file does not carry the profile. Persist the selected ID in application state and pass it to `Workbook.load` (`{ profileId }`, Python `profile_id=`) when the file is opened again; the CLI's `--profile` is applied the same way when it loads the file. Loading under a profile keeps the workbook's cached values and stale marks, while `setProfileId` on a loaded workbook marks formulas dirty, so the next read recomputes under the new profile.
+- The profile belongs to the workbook instance, not to a process-wide flag, so different workbooks in one process can target different profiles.
+- Selecting a profile does not rewrite formula text: formulas are entered and read back in en-US, and the profile changes how they evaluate and how values display.
+- The saved file does not carry the profile. Persist the selected ID in application state and pass it to `Workbook.load` (`{ profileId }`, Python `profile_id=`) when the file is opened again; the CLI's `--profile` is applied the same way when it loads the file.
+- Loading under a profile keeps the workbook's cached values and stale marks, while `setProfileId` on a loaded workbook marks formulas dirty, so the next read recomputes under the new profile.
 
 ## Read next
 

@@ -80,7 +80,11 @@ Parity checks whether the available runtime channels agree with each other. Orac
 make docs-snippets FORMULON_DOCS_DIR=../formulon-homepage/src
 ```
 
-Fences marked `run` in the site pages are complete scripts. The npm (WASM), Native Node and Python snippet runners execute each one in a scratch copy of a fixtures directory that holds `input.xlsx`, and compare its stdout with the expectations written in the fence: a trailing `// value` (Python `# value`) on a `console.log` or `print` line, and a closing run of comment lines. A `run:node-server` fence starts an HTTP server on `PORT`; the runner posts `input.xlsx` to it and checks the response body. A `no-run` fence is only type-checked, and is used for browser-only DOM code and bundler configuration. JavaScript fences that import `@libraz/formulon-native` run on the native runner, other JavaScript fences on the WASM runner, and `python` fences on the Python runner.
+Fences marked `run` in the site pages are complete scripts. The npm (WASM), Native Node and Python snippet runners execute each one in a scratch copy of a fixtures directory that holds `input.xlsx`, and compare its stdout with the expectations written in the fence: a trailing `// value` (Python `# value`) on a `console.log` or `print` line, and a closing run of comment lines.
+
+A `run:node-server` fence starts an HTTP server on `PORT`; the runner posts `input.xlsx` to it and checks the response body. A `no-run` fence is only type-checked, and is used for browser-only DOM code and bundler configuration.
+
+JavaScript fences that import `@libraz/formulon-native` run on the native runner, other JavaScript fences on the WASM runner, and `python` fences on the Python runner.
 
 The homepage's `yarn check:docs` verifies the structure around the fences: every executable fence in `start/` and `scenarios/` carries exactly one marker, the English and Japanese pages carry the same markers in the same order, no page writes the documented version as a literal instead of `{{ DOCS_VERSION }}`, every description has its length and is unique, and every internal link and anchor resolves in the built site.
 
@@ -104,7 +108,9 @@ The homepage's `yarn check:docs` verifies the structure around the fences: every
 | `make fuzz` / `make fuzz-long` | Run the parser, evaluator, file-format, and print-settings fuzz harnesses |
 | `bash tools/ci/run_tsan.sh` | Run the thread-sanitizer suite used by CI |
 
-The fuzz harnesses exist only in a build configured with `-DFM_BUILD_FUZZ=ON` and carry the `SLOW` label there; neither the default build nor CI includes them. They need a Clang that ships the libFuzzer runtime, which the Apple toolchain does not, so macOS needs a separate LLVM. AddressSanitizer is off by default on macOS because it deadlocks in its own shadow-memory setup against recent dynamic linkers, so a macOS fuzz run catches crashes, timeouts and undefined behavior but not heap corruption.
+The fuzz harnesses exist only in a build configured with `-DFM_BUILD_FUZZ=ON` and carry the `SLOW` label there; neither the default build nor CI includes them.
+
+They need a Clang that ships the libFuzzer runtime, which the Apple toolchain does not, so macOS needs a separate LLVM. AddressSanitizer is off by default on macOS because it deadlocks in its own shadow-memory setup against recent dynamic linkers, so a macOS fuzz run catches crashes, timeouts and undefined behavior but not heap corruption.
 
 ## Read next
 
