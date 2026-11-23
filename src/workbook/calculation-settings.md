@@ -66,7 +66,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-Under version 1, a `MID` or `REPLACE` cut that falls inside a two-unit character takes the whole character, where Excel returns half of it. When Mac Excel opens a file that carries no version and has no cached values, it calculates under version 2 until the next full recalculation. Formulon does not recalculate at open, so cached values stay as written, and computes such a file as version 1 on its first recalculation ([Differences that remain](/compatibility/edge-cases#differences-that-remain)).
+Under version 1, a `MID` or `REPLACE` cut that falls inside a two-unit character takes the whole character, where Excel returns half of it. When Mac Excel opens a file that carries no version and has no cached values, it calculates under version 2 until the next full recalculation. Formulon does not recalculate at open, so cached values stay as written, and computes such a file as version 1 on its first recalculation ([Remaining differences](/compatibility/edge-cases/differences)).
 
 ## Iterative calculation
 

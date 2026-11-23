@@ -66,7 +66,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-バージョン 1 で `MID` や `REPLACE` が 2 単位の文字の途中で切る場合、Excel はその文字の半分を返しますが、Formulon は文字全体を含めます。また、バージョンを持たずキャッシュ値もないファイルを開くと、Mac の Excel は次に全体を再計算するまでバージョン 2 で計算します。Formulon は開くときに再計算しないのでキャッシュ値は書かれたまま残り、最初の再計算でバージョン 1 として計算します（[残っている差分](/ja/compatibility/edge-cases#differences-that-remain)）。
+バージョン 1 で `MID` や `REPLACE` が 2 単位の文字の途中で切る場合、Excel はその文字の半分を返しますが、Formulon は文字全体を含めます。また、バージョンを持たずキャッシュ値もないファイルを開くと、Mac の Excel は次に全体を再計算するまでバージョン 2 で計算します。Formulon は開くときに再計算しないのでキャッシュ値は書かれたまま残り、最初の再計算でバージョン 1 として計算します（[残っている差分](/ja/compatibility/edge-cases/differences)）。
 
 ## 反復計算 {#iterative-calculation}
 
