@@ -105,21 +105,12 @@ for (const file of git(core, [
 }
 const { default: createEngine } = await import('../../formulon/packages/npm/dist/formulon.js')
 const module = await createEngine()
-const workbook = module.Workbook.createDefault()
-try {
-  const expected = JSON.parse(
-    await readFile(join(core, 'packages/npm/package.json'), 'utf8')
-  ).version
-  const translation = workbook.localizeFormula('=SUM(1,2.5)', 'mac-365-de_DE')
-  if (
-    module.version() !== expected ||
-    !translation.status.ok ||
-    translation.value !== '=SUMME(1;2,5)'
-  )
-    throw new Error('The staged engine does not match the current language API.')
-} finally {
-  workbook.delete()
-}
+const expected = JSON.parse(await readFile(join(core, 'packages/npm/package.json'), 'utf8')).version
+if (
+  module.getVersion() !== expected ||
+  module.localizeFormula('=SUM(1,2.5)', 'mac-365-de_DE') !== '=SUMME(1;2,5)'
+)
+  throw new Error('The staged engine does not match the current language API.')
 
 const buildRoot = await realpath(await mkdtemp(join(tmpdir(), 'formulon-docs-build-')))
 try {
