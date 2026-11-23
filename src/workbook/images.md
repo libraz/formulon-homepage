@@ -6,6 +6,10 @@ description: Work with pictures in a workbook, including image bytes, drawing an
 
 A drawing object is a `Drawing` handle, and `Picture`, `Chart`, `Shape` and `Slicer` are its subclasses; charts share the members below, and chart content is covered in [Charts](/workbook/charts). The APIs expose their stored metadata and media bytes; they do not render drawings.
 
+<CellFeatureDemo feature="images" />
+
+In the sheet above, formulon-cell draws the pictures the engine holds. The engine itself does not render them.
+
 ## What you can do
 
 - Add a picture to a sheet: [Adding a picture](#adding-a-picture).

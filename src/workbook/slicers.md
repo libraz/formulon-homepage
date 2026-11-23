@@ -6,6 +6,10 @@ description: Create, read, update and remove table slicers on a worksheet.
 
 A table slicer is a worksheet object that sits beside pictures and charts without holding cell values. This page covers its handle and members; the shared drawing members are in [Images and drawings](/workbook/images).
 
+<CellFeatureDemo feature="slicers" />
+
+In the sheet above, formulon-cell draws the slicer panel and writes the selection into the table's AutoFilter. The engine stores the slicer without drawing it.
+
 ## What you can do
 
 - List a sheet's slicers and read their properties: [Listing slicers](#listing-slicers).

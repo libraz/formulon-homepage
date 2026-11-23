@@ -131,7 +131,7 @@ const mount = async () => {
     const mounted = await cell.mount(el, {
       workbook: wb,
       ui: props.ribbonTab
-        ? { features: { wheel: false } }
+        ? { features: { wheel: false, slicer: true } }
         : {
             profile: 'embedded',
             // charts, illustrations and hoverComment draw the workbook's charts,
