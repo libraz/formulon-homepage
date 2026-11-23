@@ -112,7 +112,7 @@ const removeNet = instance.formulaHints.add({
 
 | メソッド | 戻り値 |
 | --- | --- |
-| `workbook.suggestFunctions(formula, caret, { sheet?, max? })` | `{ token, tokenStart, names }`。`caret` の前にある入力途中の名前、その開始位置、それを補完する名前を最大 `max` 件（既定は 8）返します。入力した文字で始まる名前が先に並びます。`caret` が関数名の位置になければ `null` |
+| `workbook.suggestFunctions(formula, caret, { sheet?, max? })` | `{ token, tokenStart, names }`。`caret` の前にある入力途中の名前、その開始位置、それを補完する名前を最大 `max` 件（既定は 8）返します。入力した文字で始まる名前が先に並びます。`caret` が関数名の位置にないとき、または直後に名前の文字が続く関数名の途中にあるときは `null` |
 | `workbook.functionCallAt(formula, caret, { sheet? })` | `{ name, args, argIndex }`。`caret` を囲むいちばん内側の呼び出しの正規の関数名、引数のラベル、`caret` がある引数の位置（0 から数えます）を返します。引数のラベルがない既知の関数では `args: []` になります。呼び出しの外や、知らない名前では `null` |
 | `workbook.describeFunction(name, { sheet? })` | 組み込み関数か LAMBDA の名前について `{ name, localizedName, args, description }` を返します。名前は正規の名前でも、ワークブックの言語の名前でも指定できます。それ以外の名前では `null` |
 

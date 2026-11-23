@@ -112,7 +112,7 @@ The workbook answers the same questions the cell editor's autocomplete and argum
 
 | Method | Returns |
 | --- | --- |
-| `workbook.suggestFunctions(formula, caret, { sheet?, max? })` | `{ token, tokenStart, names }`: the partial name before `caret`, where it starts, and up to `max` (default 8) names that complete it, names that start with the typed text first. `null` when the caret is not at a function name |
+| `workbook.suggestFunctions(formula, caret, { sheet?, max? })` | `{ token, tokenStart, names }`: the partial name before `caret`, where it starts, and up to `max` (default 8) names that complete it, names that start with the typed text first. `null` when the caret is not at a function name, or sits inside one with a name character after it |
 | `workbook.functionCallAt(formula, caret, { sheet? })` | `{ name, args, argIndex }`: the innermost call around `caret` by its canonical name, its argument labels, and the argument the caret is in, counted from 0. A known function with no argument labels gives `args: []`. `null` outside a call, or for an unknown name |
 | `workbook.describeFunction(name, { sheet? })` | `{ name, localizedName, args, description }` for a built-in function or LAMBDA name, given canonical or in the workbook's language. `null` for any other name |
 

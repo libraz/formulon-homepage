@@ -195,7 +195,7 @@ await instance.refreshPrinterProfiles()
 instance.print('pdf')
 ```
 
-`PrinterProfile.printableBounds` is expressed in inches. `printerProfileId` selects the active profile; when it is omitted, the best match for the page setup is used. `instance.refreshPrinterProfiles()` calls `host.refreshPrinterProfiles`. `printerProfilesFromHostDevices()` converts a native API's devices with paper options into profiles. To change the profile list or the active profile later, pass a new `host` to `update()`; it replaces the whole provider set. The host remains responsible for discovering printers and deciding when to refresh the list. See the exported `PrinterProfile` type for the accepted paper sizes and orientation values.
+`PrinterProfile.printableBounds` is expressed in inches. `printerProfileId` selects the active profile; when it is omitted, the best match for the page setup is used. `instance.refreshPrinterProfiles()` calls `host.refreshPrinterProfiles` and resolves with a copy of the list in effect: the host's new list, the previous one when the host returns none, or `null` when no list was ever supplied. `printerProfilesFromHostDevices()` converts a native API's devices with paper options into profiles. To change the profile list or the active profile later, pass a new `host` to `update()`; it replaces the whole provider set. The host remains responsible for discovering printers and deciding when to refresh the list. See the exported `PrinterProfile` type for the accepted paper sizes and orientation values.
 
 ## Native screen capture {#native-screen-capture}
 

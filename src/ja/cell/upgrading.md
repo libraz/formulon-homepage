@@ -71,7 +71,7 @@ formulon-cell は 1.0 より前のため、マイナーリリースで API が�
 | `findAll(state, opts)` / `replaceAll(...)` | `sheet.findAll({ query, ... })` / `sheet.replaceAll({ query, replacement })`。ウォッチのヘルパーは `instance.watches` です |
 | マウントオプションの `functions` と `formula.evaluate` | ワークブックの LAMBDA 定義名。セルエディター向けの呼び出しの説明は `formulaHints` で渡します |
 
-`SpreadsheetInstance` は `mount()` が返すクラスです。`instance.store`、`instance.formula`、`instance.features` に代わるものはインスタンスにはありません。プロファイルの機能スイッチは `/extensions` の `resolveSpreadsheetUiOptions` で解決します。`instance.toolbar` は `InstanceRibbon`（`activeTab`、`update`、`execute`、`focusActiveTab`、`on('change')`）を返します。`refreshPrinterProfiles()` は更新後のプロファイルを返さずに解決し、`formatPainter` と `borderDraw` は機能が無効なとき `undefined` ではなく `null` です。
+`SpreadsheetInstance` は `mount()` が返すクラスです。`instance.store`、`instance.formula`、`instance.features` に代わるものはインスタンスにはありません。プロファイルの機能スイッチは `/extensions` の `resolveSpreadsheetUiOptions` で解決します。`instance.toolbar` は `InstanceRibbon`（`activeTab`、`update`、`execute`、`focusActiveTab`、`on('change')`）を返します。`refreshPrinterProfiles()` は、プロファイルの一覧が一度も渡されていないとき `undefined` ではなく `null` で解決し、`formatPainter` と `borderDraw` は機能が無効なとき `undefined` ではなく `null` です。
 
 `CellRegistry` は `instance.cells` に置き換わりました。`registerFormatter`、`unregisterFormatter`、`resolveDisplay`、`formatterIds`、`subscribe` はそれぞれ `add`、`remove`、`get`、`list`、`on('change')` になり、フォーマッターは `CellFormatter` です。`instance.history` は `clear` を残し、`canUndo`、`canRedo`、`canRepeat` は読み取り専用のプロパティ、`undo()` と `redo()` は戻り値なし、`repeatLast()` は `repeat()`、`subscribe` は `on('change')` になりました。ほかのメンバーは削除されています。
 
@@ -287,7 +287,7 @@ UI のどこからも読まれないキーは削除されました。そのキ�
 
 | 削除された ID | 代わりに使うもの |
 | --- | --- |
-| `mac.view.zeros` | ゼロ値の表示は Mac の環境設定ウィンドウに移りました。`dialogs.open('preferences')` で表示のパネルが開きます。既定のプロファイルには `viewZeros` が残り、そこでは `dialogs.open('preferences')` が `unsupported-platform` を投げます |
+| `mac.view.zeros` | ゼロ値の表示は Mac の環境設定ウィンドウに移りました。`dialogs.open('preferences', { pane: 'view' })` で表示のペインが開きます。既定のプロファイルには `viewZeros` が残り、そこでは `dialogs.open('preferences')` が `unsupported-platform` を投げます |
 | `mac.view.sheetViewSave`、`mac.view.sheetViewDelete` | 保存は `mac.view.sheetViewKeep`、削除はシートビューのオプションのウィンドウ（`mac.view.sheetViewOptions`）の削除です。シートビューのほかのコマンドは `mac.view.sheetViewNew` と `mac.view.sheetViewExit` です |
 | `mac.view.show` | コントロールごとのコマンド。`mac.view.navigation`、`mac.view.ruler`、`mac.view.gridlines`、`mac.view.formulaBar`、`mac.view.headings`、`mac.view.dataTypeIcons`、`mac.view.cellFocus` |
 | `mac.automate.gallery` | 「スクリプトの表示」メニュー。その「サンプル」で同じスクリプトの一覧が開きます |

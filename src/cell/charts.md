@@ -1,6 +1,6 @@
 ---
 title: Charts | formulon-cell
-description: Create, inspect, and style workbook charts with formulon-cell.
+description: 'Create, inspect, and style workbook charts in the browser with formulon-cell: map cells to series and set the supported chart options.'
 ---
 
 # Charts {#charts}

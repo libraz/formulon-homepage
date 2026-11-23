@@ -1,6 +1,6 @@
 ---
 title: 'formulon-cell: Excel-like Spreadsheet Component'
-description: Embed an Excel-like spreadsheet UI in a browser application.
+description: formulon-cell embeds an Excel-like spreadsheet in a web page, with formula bar, ribbon and dialogs, for React, Vue or plain DOM, powered by Formulon.
 ---
 
 # formulon-cell
@@ -115,3 +115,4 @@ Use the `minimal` or `embedded` profile when the surrounding application already
 - [Theming](/cell/theming) — built-in themes and CSS token overrides.
 - [Internationalization](/cell/i18n) — locale dictionaries and label overrides.
 - [Host integration](/cell/host-integration) — files, status, printing, and host callbacks.
+- Related: [Formulon](/) is the calculation engine behind the grid, and [formulon-mcp](/mcp/) is the MCP server for AI agents that edit workbooks without a UI.

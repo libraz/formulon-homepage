@@ -1,6 +1,6 @@
 ---
 title: Install formulon-cell
-description: Install and mount the formulon-cell spreadsheet UI kit.
+description: 'Install formulon-cell and mount an Excel-like spreadsheet in a browser page: packages, styles, a first mount, sizing, and disposal.'
 ---
 
 # Install

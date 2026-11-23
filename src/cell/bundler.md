@@ -1,6 +1,6 @@
 ---
 title: Bundler setup
-description: Configure a browser bundler for formulon-cell and its WASM asset.
+description: Configure Vite or another browser bundler so formulon-cell loads its WASM asset and the spreadsheet UI mounts without errors.
 ---
 
 # Bundler setup

@@ -195,7 +195,7 @@ await instance.refreshPrinterProfiles()
 instance.print('pdf')
 ```
 
-`PrinterProfile.printableBounds` の単位はインチです。`printerProfileId` は使用するプロファイルを選び、省略するとページ設定に最も合うものが使われます。`instance.refreshPrinterProfiles()` は `host.refreshPrinterProfiles` を呼びます。`printerProfilesFromHostDevices()` は、ネイティブ API が返す用紙の選択肢付きのデバイスをプロファイルに変換します。後からプロファイルの一覧や使用するプロファイルを変えるには、新しい `host` を `update()` に渡します。プロバイダーはまとめて置き換わります。プリンターの検出と一覧を更新するタイミングは、引き続きホストが判断します。使用できる用紙サイズと向きの値は、エクスポートされている `PrinterProfile` 型を参照してください。
+`PrinterProfile.printableBounds` の単位はインチです。`printerProfileId` は使用するプロファイルを選び、省略するとページ設定に最も合うものが使われます。`instance.refreshPrinterProfiles()` は `host.refreshPrinterProfiles` を呼び、使われている一覧の複製で解決します。ホストが新しい一覧を返せばその一覧、返さなければ前の一覧、一覧が一度も渡されていなければ `null` です。`printerProfilesFromHostDevices()` は、ネイティブ API が返す用紙の選択肢付きのデバイスをプロファイルに変換します。後からプロファイルの一覧や使用するプロファイルを変えるには、新しい `host` を `update()` に渡します。プロバイダーはまとめて置き換わります。プリンターの検出と一覧を更新するタイミングは、引き続きホストが判断します。使用できる用紙サイズと向きの値は、エクスポートされている `PrinterProfile` 型を参照してください。
 
 ## ネイティブの画面キャプチャ {#native-screen-capture}
 

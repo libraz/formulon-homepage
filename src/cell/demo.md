@@ -1,6 +1,6 @@
 ---
 title: formulon-cell demo
-description: Explore the formulon-cell spreadsheet surface in the browser.
+description: 'Try the formulon-cell spreadsheet in the browser: edit cells, enter formulas, and use the ribbon, all calculated by the Formulon WASM engine.'
 ---
 
 # formulon-cell demo

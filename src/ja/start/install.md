@@ -72,15 +72,15 @@ formulon recalc input.xlsx -o output.xlsx
 ::: code-group
 
 ```sh [npm]
-npm install --save-exact @libraz/formulon-cell@0.14.0 @libraz/formulon-cell-vue@0.14.0
+npm install --save-exact @libraz/formulon-cell@0.15.0 @libraz/formulon-cell-vue@0.15.0
 ```
 
 ```sh [yarn]
-yarn add --exact @libraz/formulon-cell@0.14.0 @libraz/formulon-cell-vue@0.14.0
+yarn add --exact @libraz/formulon-cell@0.15.0 @libraz/formulon-cell-vue@0.15.0
 ```
 
 ```sh [pnpm]
-pnpm add --save-exact @libraz/formulon-cell@0.14.0 @libraz/formulon-cell-vue@0.14.0
+pnpm add --save-exact @libraz/formulon-cell@0.15.0 @libraz/formulon-cell-vue@0.15.0
 ```
 
 :::

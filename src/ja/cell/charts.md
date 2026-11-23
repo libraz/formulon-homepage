@@ -1,6 +1,6 @@
 ---
 title: グラフ | formulon-cell
-description: formulon-cell でワークブックのグラフを作成、確認、編集します。
+description: formulon-cell でブラウザ上のワークブックにグラフを作成し、セルと系列を対応づけて、設定できる項目を編集する方法を説明します。
 ---
 
 # グラフ {#charts}

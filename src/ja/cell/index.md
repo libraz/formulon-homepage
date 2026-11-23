@@ -1,6 +1,6 @@
 ---
 title: 'formulon-cell：Excel 風の表計算コンポーネント'
-description: ブラウザアプリケーションに Excel 風の表計算 UI を組み込む方法です。
+description: formulon-cell は、数式バー、リボン、ダイアログを備えた Excel 風の表計算を Web ページに組み込むコンポーネントです。React、Vue、素の DOM に対応します。
 ---
 
 # formulon-cell
@@ -115,3 +115,4 @@ const instance = await mount(host, {
 - [テーマ](/ja/cell/theming) — 組み込みテーマと CSS トークンの上書き。
 - [国際化](/ja/cell/i18n) — ロケール辞書とラベルの上書き。
 - [ホスト統合](/ja/cell/host-integration) — ファイル、状態、印刷、ホストコールバック。
+- 関連: グリッドの計算を担うエンジンは [Formulon](/ja/)、UI を使わずに AI エージェントがワークブックを編集するための MCP サーバーは [formulon-mcp](/ja/mcp/) です。

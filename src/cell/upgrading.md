@@ -71,7 +71,7 @@ Code that reads engine records follows the engine's model:
 | `findAll(state, opts)` / `replaceAll(...)` | `sheet.findAll({ query, ... })` / `sheet.replaceAll({ query, replacement })`; the watch helpers are `instance.watches` |
 | The `functions` mount option and `formula.evaluate` | LAMBDA defined names in the workbook; `formulaHints` describes calls for the cell editor |
 
-`SpreadsheetInstance` is the class `mount()` returns. `instance.store`, `instance.formula` and `instance.features` have no replacement on it; `resolveSpreadsheetUiOptions` from `/extensions` resolves a profile's switches. `instance.toolbar` returns an `InstanceRibbon` (`activeTab`, `update`, `execute`, `focusActiveTab`, `on('change')`). `refreshPrinterProfiles()` resolves with nothing rather than the refreshed profiles, and `formatPainter` and `borderDraw` are `null`, not `undefined`, when the feature is off.
+`SpreadsheetInstance` is the class `mount()` returns. `instance.store`, `instance.formula` and `instance.features` have no replacement on it; `resolveSpreadsheetUiOptions` from `/extensions` resolves a profile's switches. `instance.toolbar` returns an `InstanceRibbon` (`activeTab`, `update`, `execute`, `focusActiveTab`, `on('change')`). `refreshPrinterProfiles()` resolves with `null` rather than `undefined` when no profile list was ever supplied, and `formatPainter` and `borderDraw` are `null`, not `undefined`, when the feature is off.
 
 `instance.cells` replaces `CellRegistry`: `registerFormatter`, `unregisterFormatter`, `resolveDisplay`, `formatterIds` and `subscribe` are `add`, `remove`, `get`, `list` and `on('change')`, and a formatter is a `CellFormatter`. `instance.history` keeps `clear`; `canUndo`, `canRedo` and `canRepeat` are read-only properties, `undo()` and `redo()` return nothing, `repeat()` replaces `repeatLast()`, and `on('change')` replaces `subscribe`. Its other members are gone.
 
@@ -287,7 +287,7 @@ Keys that no part of the UI reads were removed. A locale pack or a `strings` ove
 
 | Removed ID | Use instead |
 | --- | --- |
-| `mac.view.zeros` | Zero values is in the Mac Preferences window: `dialogs.open('preferences')` opens it on its View pane. The default profile keeps `viewZeros`, and there `dialogs.open('preferences')` throws `unsupported-platform` |
+| `mac.view.zeros` | Zero values is in the Mac Preferences window: `dialogs.open('preferences', { pane: 'view' })` opens it on its View pane. The default profile keeps `viewZeros`, and there `dialogs.open('preferences')` throws `unsupported-platform` |
 | `mac.view.sheetViewSave`, `mac.view.sheetViewDelete` | `mac.view.sheetViewKeep` in place of Save, and Delete in the Sheet View Options window (`mac.view.sheetViewOptions`) in place of Delete; `mac.view.sheetViewNew` and `mac.view.sheetViewExit` are the other sheet view commands |
 | `mac.view.show` | One command per control: `mac.view.navigation`, `mac.view.ruler`, `mac.view.gridlines`, `mac.view.formulaBar`, `mac.view.headings`, `mac.view.dataTypeIcons`, `mac.view.cellFocus` |
 | `mac.automate.gallery` | The View Scripts menu; View Scripts › Samples opens the same script list |
