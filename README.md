@@ -39,3 +39,10 @@ yarn build
 
 English is the primary documentation language. Japanese pages mirror the page tree under `src/ja/`.
 
+## Related
+
+- [formulon](https://github.com/libraz/formulon): the calculation engine. Site: <https://formulon.libraz.net/>
+- [formulon-cell](https://github.com/libraz/formulon-cell): the browser spreadsheet component. Site: <https://formulon.libraz.net/cell/>
+- [formulon-mcp](https://github.com/libraz/formulon-mcp): the MCP server for AI agents. Site: <https://formulon.libraz.net/mcp/>
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for corrections and issues.

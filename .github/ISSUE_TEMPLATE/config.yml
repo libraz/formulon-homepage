@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Bug in the Formulon engine
+    url: https://github.com/libraz/formulon/issues
+    about: Wrong formula results, workbook loading and saving, WASM, Python and CLI
+  - name: Bug in formulon-cell
+    url: https://github.com/libraz/formulon-cell/issues
+    about: The browser spreadsheet component and its React and Vue adapters
+  - name: Bug in formulon-mcp
+    url: https://github.com/libraz/formulon-mcp/issues
+    about: The MCP server and its tools
