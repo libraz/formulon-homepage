@@ -257,7 +257,7 @@ const LIMIT_PAGES = {
     'guides/upgrading.md': 1, 'workbook/styles.md': 2
   },
   valuesRangeCells: { 'compatibility/errors.md': 1, 'api/wasm.md': 1, 'api/python.md': 1 },
-  evaluatedArrayElements: { 'workbook/dynamic-arrays.md': 1, 'compatibility/edge-cases.md': 1 },
+  evaluatedArrayElements: { 'workbook/dynamic-arrays.md': 1, 'compatibility/edge-cases/differences.md': 1 },
   paginationPages: { 'guides/upgrading.md': 1, 'compatibility/errors.md': 1 },
   pivotCacheRecordCells: {
     'compatibility/file-format-support.md': 2, 'compatibility/errors.md': 1, 'workbook/file-formats.md': 1

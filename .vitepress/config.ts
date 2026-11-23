@@ -233,7 +233,24 @@ const compatibilitySidebar = [
     text: 'Compatibility',
     items: [
       { text: 'Overview', link: '/compatibility/' },
-      { text: 'How far compatibility goes', link: '/compatibility/edge-cases' },
+      {
+        text: 'How far compatibility goes',
+        link: '/compatibility/edge-cases',
+        collapsed: false,
+        items: [
+          { text: 'Numbers and rounding', link: '/compatibility/edge-cases/numbers' },
+          { text: 'Dates and times', link: '/compatibility/edge-cases/dates' },
+          { text: 'Blanks, coercion and error order', link: '/compatibility/edge-cases/coercion' },
+          { text: 'Text by locale and host', link: '/compatibility/edge-cases/text' },
+          {
+            text: 'Lookups, intersection and spills',
+            link: '/compatibility/edge-cases/lookup-spill'
+          },
+          { text: 'Edits and saves', link: '/compatibility/edge-cases/workbook' },
+          { text: 'Remaining differences', link: '/compatibility/edge-cases/differences' },
+          { text: 'Checking another application', link: '/compatibility/edge-cases/evaluate' }
+        ]
+      },
       { text: 'Formula coverage', link: '/compatibility/formula-coverage' },
       { text: 'File format support', link: '/compatibility/file-format-support' },
       { text: 'Locale profiles', link: '/compatibility/locale-profiles' },
@@ -498,7 +515,21 @@ const jaCompatibilitySidebar = [
     text: '互換性',
     items: [
       { text: '概要', link: '/ja/compatibility/' },
-      { text: '互換性をどこまで詰めているか', link: '/ja/compatibility/edge-cases' },
+      {
+        text: '互換性をどこまで詰めているか',
+        link: '/ja/compatibility/edge-cases',
+        collapsed: false,
+        items: [
+          { text: '数値と丸め', link: '/ja/compatibility/edge-cases/numbers' },
+          { text: '日付と時刻', link: '/ja/compatibility/edge-cases/dates' },
+          { text: '空白・型変換・エラーの優先順位', link: '/ja/compatibility/edge-cases/coercion' },
+          { text: 'ロケールと OS による文字列の違い', link: '/ja/compatibility/edge-cases/text' },
+          { text: '検索・共通部分・スピル', link: '/ja/compatibility/edge-cases/lookup-spill' },
+          { text: '編集と保存', link: '/ja/compatibility/edge-cases/workbook' },
+          { text: '残っている差分', link: '/ja/compatibility/edge-cases/differences' },
+          { text: '他のアプリケーションで確かめる', link: '/ja/compatibility/edge-cases/evaluate' }
+        ]
+      },
       { text: '数式カバレッジ', link: '/ja/compatibility/formula-coverage' },
       { text: 'ファイル形式サポート', link: '/ja/compatibility/file-format-support' },
       { text: 'ロケールプロファイル', link: '/ja/compatibility/locale-profiles' },
