@@ -6,13 +6,13 @@ import { isDark, lang } from '../../test/siteData'
 import LocaleSwitchDemo from './LocaleSwitchDemo.vue'
 
 const profileFor = {
-  en: 'mac-en_US',
-  ja: 'mac-ja_JP',
-  de: 'mac-de_DE',
-  fr: 'mac-fr_FR',
-  zh: 'mac-zh_CN',
-  ko: 'mac-ko_KR',
-  th: 'mac-th_TH'
+  en: 'mac-365-en_US',
+  ja: 'mac-365-ja_JP',
+  de: 'mac-365-de_DE',
+  fr: 'mac-365-fr_FR',
+  zh: 'mac-365-zh_CN',
+  ko: 'mac-365-ko_KR',
+  th: 'mac-365-th_TH'
 } as const
 
 async function mountLocaleDemo() {
@@ -41,36 +41,31 @@ describe('LocaleSwitchDemo (real package)', () => {
 
     for (const locale of ['en', 'ja', 'de', 'fr', 'zh', 'ko', 'th'] as const) {
       await userEvent.selectOptions(selector.element as HTMLSelectElement, locale)
-      await expect.poll(() => instance.locale).toBe(locale)
-      expect(instance.workbook.spreadsheetProfileId()).toBe(profileFor[locale])
+      await expect.poll(() => instance.i18n.locale).toBe(locale)
+      expect(instance.workbook.getProfileId()).toBe(profileFor[locale])
     }
   })
 
   it('switches en to de to ja without remounting and keeps edited values', async () => {
     const { captured, wrapper, instance } = await mountLocaleDemo()
     const hostSelector = wrapper.find('[data-host-locale]')
-    expect(instance.locale).toBe('en')
-    expect(instance.workbook.spreadsheetProfileId()).toBe(profileFor.en)
+    expect(instance.i18n.locale).toBe('en')
+    expect(instance.workbook.getProfileId()).toBe(profileFor.en)
     expect(wrapper.find('[data-readout="formula"]').text()).toContain('=SUM(B2,B3)+IF(D2,1,0)')
     const localeEvents: string[] = []
-    const stopLocaleEvents = instance.on('localeChange', (change) => {
-      localeEvents.push(change.locale)
+    const stopLocaleEvents = instance.on('update', (change) => {
+      if (change.keys.includes('locale')) localeEvents.push(instance.i18n.locale)
     })
     const englishCurrency = wrapper.find('[data-readout="currency"]').text()
 
-    const edit = instance.commands.execute({
-      type: 'cellBatch',
-      operation: 'valueEdit',
-      origin: 'instanceApi',
-      changes: [{ addr: { sheet: 0, row: 2, col: 1 }, input: '14' }]
-    })
+    const edit = instance.applyChanges([{ at: 'B3', input: '14' }], { history: 'record' })
     expect(edit.status).toBe('applied')
-    await expect.poll(() => cellNumber(instance, 2, 1)).toEqual({ kind: 'number', value: 14 })
+    await expect.poll(() => cellNumber(instance, 2, 1)).toBe(14)
 
     await userEvent.selectOptions(hostSelector.element as HTMLSelectElement, 'de')
-    await expect.poll(() => instance.locale).toBe('de')
+    await expect.poll(() => instance.i18n.locale).toBe('de')
     expect(wrapper.find('[data-host-set-result]').text()).toBe('true')
-    expect(instance.workbook.spreadsheetProfileId()).toBe(profileFor.de)
+    expect(instance.workbook.getProfileId()).toBe(profileFor.de)
     expect(wrapper.find('[data-readout="formula"]').text()).toContain('SUMME')
     expect(wrapper.find('[data-readout="values"]').text()).toContain('1.234,5')
     expect(wrapper.find('[data-readout="values"]').text()).toContain('WAHR')
@@ -79,27 +74,22 @@ describe('LocaleSwitchDemo (real package)', () => {
     expect(wrapper.find('[data-readout="currency"]').text()).not.toBe(englishCurrency)
     expect(wrapper.find('[data-readout="currency"]').text()).toContain('€')
 
-    const localizedFormulaEdit = instance.commands.execute({
-      type: 'cellBatch',
-      operation: 'valueEdit',
-      origin: 'instanceApi',
-      changes: [{ addr: { sheet: 0, row: 1, col: 4 }, input: '=SUMME(1,5;2)' }]
+    const localizedFormulaEdit = instance.applyChanges([{ at: 'E2', input: '=SUMME(1,5;2)' }], {
+      history: 'record'
     })
     expect(localizedFormulaEdit.status).toBe('applied')
-    await expect
-      .poll(() => instance.workbook.cellFormula({ sheet: 0, row: 1, col: 4 }))
-      .toBe('=SUM(1.5,2)')
+    await expect.poll(() => instance.workbook.sheet(0).getFormula('E2')).toBe('=SUM(1.5,2)')
     await expect
       .poll(() => wrapper.find('[data-readout="formula"]').text())
       .toContain('=SUM(1.5,2)')
     expect(wrapper.find('[data-readout="formula"]').text()).toContain('SUMME')
 
     await userEvent.selectOptions(hostSelector.element as HTMLSelectElement, 'ja')
-    await expect.poll(() => instance.locale).toBe('ja')
-    expect(instance.workbook.spreadsheetProfileId()).toBe(profileFor.ja)
+    await expect.poll(() => instance.i18n.locale).toBe('ja')
+    expect(instance.workbook.getProfileId()).toBe(profileFor.ja)
     expect(wrapper.find('[data-readout="facts"]').text()).toContain('ymd')
     expect(wrapper.find('[data-readout="values"]').text()).toContain('2026/01/02')
-    expect(cellNumber(instance, 2, 1)).toEqual({ kind: 'number', value: 14 })
+    expect(cellNumber(instance, 2, 1)).toBe(14)
     expect(localeEvents).toEqual(['de', 'ja'])
     await userEvent.selectOptions(hostSelector.element as HTMLSelectElement, 'ja')
     expect(localeEvents).toEqual(['de', 'ja'])
@@ -110,16 +100,15 @@ describe('LocaleSwitchDemo (real package)', () => {
 
   it('follows site locale and theme changes on the mounted instance', async () => {
     const { captured, instance } = await mountLocaleDemo()
-    const setLocale = vi.spyOn(instance, 'setLocale')
-    const setTheme = vi.spyOn(instance, 'setTheme')
+    const update = vi.spyOn(instance, 'update')
 
     lang.value = 'ja'
     isDark.value = true
     await nextTick()
 
-    expect(setLocale).toHaveBeenCalledWith('ja')
-    expect(setTheme).toHaveBeenCalledWith('ink')
-    expect(instance.locale).toBe('ja')
+    expect(update).toHaveBeenCalledWith({ locale: 'ja' })
+    expect(update).toHaveBeenCalledWith({ theme: 'ink' })
+    expect(instance.i18n.locale).toBe('ja')
     expect(instance.host.dataset.fcTheme).toBe('ink')
     expect(captured.instances).toEqual([instance])
   })

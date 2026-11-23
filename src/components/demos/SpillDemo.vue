@@ -2,10 +2,10 @@
 /**
  * SpillDemo — dynamic arrays, previewed and then committed.
  *
- * The top panel calls `evaluateFormulaArray()`, which returns the whole
+ * The top panel calls `Sheet.evaluateTypedFormulaArray()`, which returns the whole
  * `rows x cols` result without touching the workbook, so the spill *shape* is
  * visible before anything is written. The formula is then written into a real
- * cell of the embedded sheet and recalculated, and `spillInfo()` reports the
+ * cell of the embedded sheet and recalculated, and `getSpill()` reports the
  * region the engine engaged — including the `#SPILL!` case, where an occupied
  * cell inside the region blocks the whole array.
  *
@@ -13,19 +13,12 @@
  * preview is provably non-mutating: the sheet next to it does not move.
  */
 import type { Value } from '@libraz/formulon'
-import type { Addr, SpreadsheetInstance, WorkbookHandle } from '@libraz/formulon-cell'
+import type { SpreadsheetInstance, Workbook } from '@libraz/formulon-cell'
 import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import DemoFrame from './DemoFrame.vue'
 import DemoSheet from './DemoSheet.vue'
-import {
-  cellAddress,
-  type Engine,
-  formatValue,
-  getCellApi,
-  getEngine,
-  isErrorValue
-} from './engine'
+import { cellAddress, type Engine, errorText, formatValue, getEngine, isErrorValue } from './engine'
 import FormulaInput from './FormulaInput.vue'
 
 const { lang } = useData()
@@ -41,8 +34,14 @@ const SEED = [
   ['apple', 5]
 ] as const
 
+/** A 0-based cell position on sheet 0. */
+interface Addr {
+  row: number
+  col: number
+}
+
 /** Where the committed formula is written (D2). */
-const ANCHOR: Addr = { sheet: 0, row: 1, col: 3 }
+const ANCHOR: Addr = { row: 1, col: 3 }
 /** Rectangle blanked before each commit, so a shrinking result never leaves
  *  cells from the previous one standing. */
 const CLEAR_ROWS = 8
@@ -82,7 +81,7 @@ const copy = computed(() =>
     ? {
         title: 'ダイナミック配列とスピル',
         description:
-          '配列を返す数式を、まず evaluateFormulaArray() でワークブックを書き換えずに形のまま取得し、次に下のシートの実際のセルへ書き込んで spillInfo() でスピル範囲を確認します。',
+          '配列を返す数式を、まず evaluateTypedFormulaArray() でワークブックを書き換えずに形のまま取得し、次に下のシートの実際のセルへ書き込んで getSpill() でスピル範囲を確認します。',
         formulaLabel: '配列数式',
         inputHint:
           'A2:A6 は果物名、B2:B6 は数量です。SEQUENCE や FILTER の結果を D2 から展開します。',
@@ -101,7 +100,7 @@ const copy = computed(() =>
     : {
         title: 'Dynamic arrays and spilling',
         description:
-          'An array formula is first read back with evaluateFormulaArray(), which returns the whole shape without mutating the workbook, then written into a real cell of the sheet below so spillInfo() can report the region the engine engaged.',
+          'An array formula is first read back with evaluateTypedFormulaArray(), which returns the whole shape without mutating the workbook, then written into a real cell of the sheet below so getSpill() can report the region the engine engaged.',
         formulaLabel: 'Array formula',
         inputHint:
           'A2:A6 contains fruit names and B2:B6 quantities. Results from SEQUENCE or FILTER spill from D2.',
@@ -119,14 +118,11 @@ const copy = computed(() =>
       }
 )
 
-const seed = (wb: WorkbookHandle) => {
-  SEED.forEach((row, r) => {
-    row.forEach((cell, c) => {
-      const addr = { sheet: 0, row: r, col: c }
-      if (typeof cell === 'number') wb.setNumber(addr, cell)
-      else wb.setText(addr, cell)
-    })
-  })
+const seed = (wb: Workbook) => {
+  wb.sheet(0).setValues(
+    'A1',
+    SEED.map((row) => [...row])
+  )
   wb.recalc()
 }
 
@@ -137,51 +133,63 @@ const toPreviewCell = (value: Value): PreviewCell => ({
 
 const runPreview = () => {
   if (!engine || !instance) return
-  const result = instance.workbook.evaluateFormulaArray(ANCHOR, formula.value.trim())
-  preview.value = {
-    rows: result.rows,
-    cols: result.cols,
-    cells: result.cells.map((row) => row.map(toPreviewCell)),
-    // formulon-cell's evaluation result still reports a status record.
-    status: result.status.ok ? '' : result.status.message
+  try {
+    const rows = instance.workbook
+      .sheet(0)
+      .evaluateTypedFormulaArray(cellAddress(ANCHOR.row, ANCHOR.col), formula.value.trim())
+    preview.value = {
+      rows: rows.length,
+      cols: rows[0]?.length ?? 0,
+      cells: rows.map((row) => row.map(toPreviewCell)),
+      status: ''
+    }
+  } catch (error) {
+    // A formula that does not parse throws; the preview shows the message and no shape.
+    preview.value = { rows: 0, cols: 0, cells: [], status: errorText(engine, error) }
   }
+}
+
+/** The region the engine engaged at the anchor, or `null` when the anchor spilled nothing.
+ *  A blocked anchor (`#SPILL!`) reports the rectangle it attempted; that is not an engaged region. */
+const readRegion = (): { rows: number; cols: number } | null => {
+  const spill = instance?.workbook.sheet(0).getSpill(ANCHOR.row, ANCHOR.col)
+  if (!spill || spill.blocked) return null
+  const { firstRow, firstCol, lastRow, lastCol } = spill.range
+  return { rows: lastRow - firstRow + 1, cols: lastCol - firstCol + 1 }
 }
 
 /** Selects the engaged region so the grid shows its extent, or just the
  *  anchor when nothing spilled. */
-const highlightRegion = async (info: { rows: number; cols: number } | null) => {
+const highlightRegion = (info: { rows: number; cols: number } | null) => {
   if (!instance) return
-  const cell = await getCellApi()
-  cell.mutators.setActive(instance.store, ANCHOR)
-  if (!info || (info.rows === 1 && info.cols === 1)) return
-  cell.mutators.extendRangeTo(instance.store, {
-    sheet: ANCHOR.sheet,
-    row: ANCHOR.row + info.rows - 1,
-    col: ANCHOR.col + info.cols - 1
-  })
+  const anchor = cellAddress(ANCHOR.row, ANCHOR.col)
+  if (!info || (info.rows === 1 && info.cols === 1)) {
+    instance.selection.set(anchor)
+    return
+  }
+  instance.selection.set(
+    `${anchor}:${cellAddress(ANCHOR.row + info.rows - 1, ANCHOR.col + info.cols - 1)}`
+  )
 }
 
 /** Blanks the write area, then writes formula + optional blocker. */
-const commit = async () => {
+const commit = () => {
   if (!instance) return
   const wb = instance.workbook
+  const ws = wb.sheet(0)
   for (let row = 0; row < CLEAR_ROWS; row += 1) {
     for (let col = 0; col < CLEAR_COLS; col += 1) {
-      wb.setBlank({ sheet: ANCHOR.sheet, row: ANCHOR.row + row, col: ANCHOR.col + col })
+      ws.setBlank(cellAddress(ANCHOR.row + row, ANCHOR.col + col))
     }
   }
-  wb.setFormula(ANCHOR, formula.value.trim())
+  ws.setFormula(cellAddress(ANCHOR.row, ANCHOR.col), formula.value.trim())
   const blocker = blockedCell.value
-  if (blocker) wb.setText(blocker, 'x')
-  // `instance.recalc()`, not `workbook.recalc()`: the handle only recalculates
-  // the engine, while the instance also re-reads the sheet into the store — so
-  // spilled neighbours appear instead of the anchor alone.
-  instance.recalc()
+  if (blocker) ws.setValue(cellAddress(blocker.row, blocker.col), 'x')
+  wb.recalc()
   committed.value = formula.value.trim()
 
-  const info = wb.spillInfo(ANCHOR.sheet, ANCHOR.row, ANCHOR.col)
-  region.value = info ? { rows: info.rows, cols: info.cols } : null
-  await highlightRegion(region.value)
+  region.value = readRegion()
+  highlightRegion(region.value)
 }
 
 /** The far corner of the engaged region: occupying it is enough to trip
@@ -190,26 +198,25 @@ const blockTarget = computed<Addr | null>(() => {
   const info = region.value
   if (!info || (info.rows === 1 && info.cols === 1)) return null
   return {
-    sheet: ANCHOR.sheet,
     row: ANCHOR.row + info.rows - 1,
     col: ANCHOR.col + info.cols - 1
   }
 })
 
-const toggleBlock = async () => {
+const toggleBlock = () => {
   blockedCell.value = blockedCell.value ? null : blockTarget.value
-  await commit()
+  commit()
 }
 
-const apply = async () => {
+const apply = () => {
   blockedCell.value = null
   runPreview()
-  await commit()
+  commit()
 }
 
 const usePreset = (preset: string) => {
   formula.value = preset
-  void apply()
+  apply()
 }
 
 /** Re-reads what an edit changed. Editing the source list (A2:B6) changes what
@@ -219,15 +226,14 @@ const usePreset = (preset: string) => {
 const refreshAfterEdit = () => {
   if (!instance) return
   runPreview()
-  const info = instance.workbook.spillInfo(ANCHOR.sheet, ANCHOR.row, ANCHOR.col)
-  region.value = info ? { rows: info.rows, cols: info.cols } : null
+  region.value = readRegion()
 }
 
-const onSheetReady = async (mounted: SpreadsheetInstance) => {
+const onSheetReady = (mounted: SpreadsheetInstance) => {
   unsubscribe?.()
   instance = mounted
-  unsubscribe = mounted.on('cellChange', refreshAfterEdit)
-  await apply()
+  unsubscribe = mounted.on('cell', refreshAfterEdit)
+  apply()
 }
 
 const start = async () => {

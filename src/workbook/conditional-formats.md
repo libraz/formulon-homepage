@@ -172,6 +172,10 @@ with Workbook.create_default() as wb:
 
 `ws.ooxml.getEffectiveStyle()` does not include conditional formatting. A host that renders cells applies the matched differential format over the effective style itself.
 
+Edit a value in the grid to see which cells `evaluateCfRange()` reports and which rules match each one.
+
+<ConditionalFormatDemo />
+
 ## Color scales, data bars, and icon sets
 
 Visual rules position a cell between thresholds. Each threshold is a value object with a `type` (a `CfValueObjectType`: `Number`, `Percent`, `Percentile`, `Min`, `Max`, `Formula`, `AutoMin`, `AutoMax`), a `value` string where the type needs one (`null` on a read for a type that has none), and `gte`. The threshold a read returns passes back to a rule input as is. Colours are `'#RRGGBB'` strings or `Color` objects.

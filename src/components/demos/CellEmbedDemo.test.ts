@@ -5,8 +5,6 @@ import { captureMounts, cellNumber, mountDemo, ready } from '../../test/cellHarn
 import CellEmbedDemo from './CellEmbedDemo.vue'
 import type { CellEmbedScenario } from './cellEmbedScenarios'
 
-const addr = (row: number, col: number) => ({ sheet: 0, row, col })
-
 type MountCapture = Awaited<ReturnType<typeof captureMounts>>
 
 function firstInstance(captured: MountCapture): SpreadsheetInstance {
@@ -17,8 +15,8 @@ function firstInstance(captured: MountCapture): SpreadsheetInstance {
 
 function numberValue(instance: SpreadsheetInstance, row: number, col: number): number {
   const value = cellNumber(instance, row, col)
-  if (value?.kind !== 'number') throw new Error(`Expected number at ${row}:${col}`)
-  return value.value
+  if (typeof value !== 'number') throw new Error(`Expected number at ${row}:${col}`)
+  return value
 }
 
 async function mountScenario(scenario: CellEmbedScenario) {
@@ -38,14 +36,9 @@ describe('CellEmbedDemo', () => {
     expect(host.querySelector('.fc-host__statusbar')).toBeNull()
     expect(host.querySelector('.fc-host__formulabar')).not.toBeNull()
 
-    const result = instance.commands.execute({
-      type: 'cellBatch',
-      operation: 'valueEdit',
-      origin: 'instanceApi',
-      changes: [{ addr: addr(1, 1), input: '99' }]
-    })
-    expect(result.status).toBe('rejected')
-    expect(result.rejected[0]?.code).toBe('readOnly')
+    const result = instance.applyChanges([{ at: 'B2', input: '99' }], { history: 'record' })
+    expect(result.status).toBe('refused')
+    expect(result.rejections[0]?.code).toBe('readOnly')
     expect(numberValue(instance, 1, 1)).toBe(42)
   })
 
@@ -54,12 +47,7 @@ describe('CellEmbedDemo', () => {
     await ready(wrapper)
     const instance = firstInstance(captured)
 
-    const inputEdit = instance.commands.execute({
-      type: 'cellBatch',
-      operation: 'valueEdit',
-      origin: 'instanceApi',
-      changes: [{ addr: addr(1, 1), input: '7' }]
-    })
+    const inputEdit = instance.applyChanges([{ at: 'B2', input: '7' }], { history: 'record' })
     expect(inputEdit.status).toBe('applied')
     await expect.poll(() => numberValue(instance, 1, 3)).toBe(840)
     await expect.poll(() => wrapper.text()).toContain('B2=7 · D2=840')
@@ -70,12 +58,7 @@ describe('CellEmbedDemo', () => {
     await expect.poll(() => numberValue(instance, 1, 3)).toBe(960)
     await expect.poll(() => wrapper.text()).toContain('B2=8 · D2=960')
 
-    const edgeEdit = instance.commands.execute({
-      type: 'cellBatch',
-      operation: 'valueEdit',
-      origin: 'instanceApi',
-      changes: [{ addr: addr(3, 2), input: '90' }]
-    })
+    const edgeEdit = instance.applyChanges([{ at: 'C4', input: '90' }], { history: 'record' })
     expect(edgeEdit.status).toBe('applied')
     await expect.poll(() => numberValue(instance, 3, 2)).toBe(90)
     await expect.poll(() => numberValue(instance, 3, 3)).toBe(270)
@@ -87,23 +70,18 @@ describe('CellEmbedDemo', () => {
     const instance = firstInstance(captured)
 
     expect(numberValue(instance, 1, 3)).toBe(240)
-    expect(instance.workbook.cellFormula(addr(1, 3))).toBe('=B2*C2')
+    expect(instance.workbook.sheet(0).getFormula('D2')).toBe('=B2*C2')
 
     await page.getByRole('button', { name: /Try editing D2/i }).click()
     await expect.poll(() => wrapper.text()).toContain('D2 rejected (cellIneligible)')
     expect(numberValue(instance, 1, 3)).toBe(240)
-    expect(instance.workbook.cellFormula(addr(1, 3))).toBe('=B2*C2')
+    expect(instance.workbook.sheet(0).getFormula('D2')).toBe('=B2*C2')
 
-    const outsideCells = [addr(1, 0), addr(1, 3), addr(4, 1)]
+    const outsideCells = ['A2', 'D2', 'B5']
     for (const target of outsideCells) {
-      const result = instance.commands.execute({
-        type: 'cellBatch',
-        operation: 'valueEdit',
-        origin: 'instanceApi',
-        changes: [{ addr: target, input: '999' }]
-      })
-      expect(result.status).toBe('rejected')
-      expect(result.rejected[0]?.code).toBe('cellIneligible')
+      const result = instance.applyChanges([{ at: target, input: '999' }], { history: 'record' })
+      expect(result.status).toBe('refused')
+      expect(result.rejections[0]?.code).toBe('cellIneligible')
     }
   })
 
@@ -117,7 +95,7 @@ describe('CellEmbedDemo', () => {
     await expect.poll(() => numberValue(instance, 4, 1)).toBe(115)
     await expect.poll(() => numberValue(instance, 4, 2)).toBe(3225)
     await expect.poll(() => numberValue(instance, 4, 3)).toBe(28.04)
-    expect(wrapper.text()).toContain('changeBatch: applied')
+    expect(wrapper.text()).toContain('change: applied')
   })
 
   it('changes profiles around the same workbook and preserves edited values', async () => {
@@ -125,16 +103,11 @@ describe('CellEmbedDemo', () => {
     await ready(wrapper)
     const instance = firstInstance(captured)
 
-    const edit = instance.commands.execute({
-      type: 'cellBatch',
-      operation: 'valueEdit',
-      origin: 'instanceApi',
-      changes: [{ addr: addr(1, 1), input: '77' }]
-    })
+    const edit = instance.applyChanges([{ at: 'B2', input: '77' }], { history: 'record' })
     expect(edit.status).toBe('applied')
     await expect.poll(() => numberValue(instance, 1, 1)).toBe(77)
 
-    await page.getByRole('tab', { name: 'excel365', exact: true }).click()
+    await page.getByRole('tab', { name: 'full', exact: true }).click()
     await expect.poll(() => wrapper.find('.fc-host__ribbon').exists()).toBe(true)
     expect(captured.instances).toHaveLength(1)
     expect(captured.instances[0]).toBe(instance)
@@ -193,14 +166,14 @@ describe('CellEmbedDemo', () => {
     const instance = firstInstance(captured)
     const readout = () => wrapper.find('.demo-result').text()
 
-    expect(readout()).toContain('windows-en_US')
+    expect(readout()).toContain('win-365-en_US')
     expect(readout()).toContain('=ROUND(C2/B2,2)')
 
     await page.getByRole('tab', { name: 'de', exact: true }).click()
-    await expect.poll(() => instance.locale).toBe('de')
-    await expect.poll(readout).toContain('windows-de_DE')
+    await expect.poll(() => instance.i18n.locale).toBe('de')
+    await expect.poll(readout).toContain('win-365-de_DE')
     expect(readout()).toContain('=RUNDEN(C2/B2;2)')
-    expect(instance.workbook.cellFormula(addr(1, 3))).toBe('=ROUND(C2/B2,2)')
+    expect(instance.workbook.sheet(0).getFormula('D2')).toBe('=ROUND(C2/B2,2)')
     expect(numberValue(instance, 1, 3)).toBe(30.48)
     expect(captured.instances).toEqual([instance])
   })

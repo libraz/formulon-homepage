@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type {
-  MountOptions,
   SpreadsheetFeatureSwitches,
   SpreadsheetInstance,
+  SpreadsheetOptions,
   SpreadsheetUiOptions,
   SpreadsheetUiProfile
 } from '@libraz/formulon-cell'
@@ -17,7 +17,7 @@ import {
   seedCellEmbedWorkbook
 } from './cellEmbedScenarios'
 import DemoFrame from './DemoFrame.vue'
-import { cellAddress, getCellApi, setDemoLocale } from './engine'
+import { cellAddress, getCellApi, getToolbarApi, setDemoLocale } from './engine'
 
 const props = defineProps<{ scenario: CellEmbedScenario }>()
 
@@ -28,15 +28,15 @@ type DemoState = 'idle' | 'loading' | 'ready' | 'error'
 type DemoTheme = 'paper' | 'ink' | 'contrast'
 type ChromeToggle = 'formulaBar' | 'sheetTabs' | 'statusBar'
 
-const FORM_INPUT_ADDR = { sheet: 0, row: 1, col: 1 } as const
-const FORM_TOTAL_ADDR = { sheet: 0, row: 1, col: 3 } as const
-const LOCALE_FORMULA_ADDR = { sheet: 0, row: 1, col: 3 } as const
+const FORM_INPUT_ADDR = 'B2'
+const FORM_TOTAL_ADDR = 'D2'
+const LOCALE_FORMULA_ADDR = 'D2'
 // Compact hosts show seven rows below the formula bar and column header; a
 // ja mount uses 25px rows instead of 20px, so the height follows the sheet.
 const COMPACT_VISIBLE_ROWS = 7
 const COMPACT_CHROME_PX = 50
 
-const PROFILE_NAMES: SpreadsheetUiProfile[] = ['embedded', 'minimal', 'standard', 'excel365']
+const PROFILE_NAMES: SpreadsheetUiProfile[] = ['embedded', 'minimal', 'standard', 'full']
 const THEMES: DemoTheme[] = ['paper', 'ink', 'contrast']
 const LOCALES: readonly CellEmbedLocale[] = CELL_EMBED_LOCALES
 
@@ -76,6 +76,7 @@ interface SyncResult {
 }
 
 let cellApi: Awaited<ReturnType<typeof getCellApi>> | null = null
+let toolbarApi: Awaited<ReturnType<typeof getToolbarApi>> | null = null
 let instance: SpreadsheetInstance | null = null
 let stops: Array<() => void> = []
 let token = 0
@@ -100,9 +101,9 @@ const copy = computed(() => {
         hostStatus: 'applyChanges() の結果',
         events: 'イベントインスペクター',
         noEvents: 'まだイベントはありません。',
-        eventSelection: 'selectionChange',
-        eventCell: 'cellChange',
-        eventBatch: 'changeBatch',
+        eventSelection: 'selection',
+        eventCell: 'cell',
+        eventBatch: 'change',
         formHint:
           'B2:C4 を編集できます。D 列は数式のまま計算されます。Tab は入力セルだけを移動します。',
         formEditable: '編集可能: B2:C4',
@@ -116,9 +117,9 @@ const copy = computed(() => {
         theme: 'テーマ',
         locale: 'ロケール',
         themeHint:
-          'setTheme() と setLocale() はマウント済みのシートに反映されます。D2 を選択した状態なので、数式バーでも関数名と区切り文字の変化を確認できます。',
+          'update({ theme }) と update({ locale }) はマウント済みのシートに反映されます。D2 を選択した状態なので、数式バーでも関数名と区切り文字の変化を確認できます。',
         labels: '現在の UI 辞書',
-        activeLocale: 'instance.locale',
+        activeLocale: 'instance.i18n.locale',
         profileId: '計算プロファイル',
         displayFormula: 'D2 の表示式',
         storedFormula: 'D2 の保存式',
@@ -148,9 +149,9 @@ const copy = computed(() => {
         hostStatus: 'applyChanges() result',
         events: 'Event inspector',
         noEvents: 'No events yet.',
-        eventSelection: 'selectionChange',
-        eventCell: 'cellChange',
-        eventBatch: 'changeBatch',
+        eventSelection: 'selection',
+        eventCell: 'cell',
+        eventBatch: 'change',
         formHint:
           'Edit B2:C4. Column D stays formula-driven. Tab moves only through the input cells.',
         formEditable: 'Editable: B2:C4',
@@ -164,9 +165,9 @@ const copy = computed(() => {
         theme: 'Theme',
         locale: 'Locale',
         themeHint:
-          'setTheme() and setLocale() update the mounted sheet. D2 stays selected, so the formula bar shows the localized function name and separators too.',
+          'update({ theme }) and update({ locale }) change the mounted sheet. D2 stays selected, so the formula bar shows the localized function name and separators too.',
         labels: 'Resolved UI labels',
-        activeLocale: 'instance.locale',
+        activeLocale: 'instance.i18n.locale',
         profileId: 'Calculation profile',
         displayFormula: 'D2 as displayed',
         storedFormula: 'D2 as stored',
@@ -192,7 +193,8 @@ const copy = computed(() => {
         },
         profiles: {
           title: 'UI プロファイルと表示の切り替え',
-          description: '同じワークブックを再マウントせず、setUi() で表示密度と周辺 UI を変えます。'
+          description:
+            '同じワークブックを再マウントせず、update({ ui }) で表示密度と周辺 UI を変えます。'
         },
         'host-sync': {
           title: 'ホスト更新とイベント',
@@ -223,7 +225,7 @@ const copy = computed(() => {
         profiles: {
           title: 'UI profiles and chrome switches',
           description:
-            'Change the surface around the same workbook at runtime with setUi(), without a remount.'
+            'Change the surface around the same workbook at runtime with update({ ui }), without a remount.'
         },
         'host-sync': {
           title: 'Host updates and events',
@@ -255,24 +257,22 @@ const controlReady = computed(() => mountedReady.value && instance !== null)
 
 const selectionLabel = (event: {
   active: { row: number; col: number }
-  range: { r0: number; c0: number; r1: number; c1: number }
+  range: { firstRow: number; firstCol: number; lastRow: number; lastCol: number }
 }): string => {
-  const first = cellAddress(event.range.r0, event.range.c0)
-  const last = cellAddress(event.range.r1, event.range.c1)
+  const first = cellAddress(event.range.firstRow, event.range.firstCol)
+  const last = cellAddress(event.range.lastRow, event.range.lastCol)
   return first === last ? first : `${first}:${last}`
 }
 
 const addressLabel = (addr: { row: number; col: number }): string => cellAddress(addr.row, addr.col)
 
-const cellValueLabel = (addr: {
-  readonly sheet: number
-  readonly row: number
-  readonly col: number
-}): string => {
-  const value = instance?.workbook.getValue(addr)
-  if (!value || value.kind === 'blank') return '—'
-  if (value.kind === 'error') return value.text
-  return String(value.value)
+const cellValueLabel = (a1: string): string => {
+  const sheet = instance?.workbook.sheet(0)
+  const value = sheet?.getValue(a1)
+  if (value === undefined || value === null) return '—'
+  // An error value is a record; its display literal comes from the cell's text.
+  if (typeof value === 'object') return sheet?.getDisplayText(a1).text ?? '—'
+  return String(value)
 }
 
 const readFormValues = (): void => {
@@ -294,14 +294,14 @@ const readLocaleState = (): void => {
   uiLabels.value = {
     copy: strings.contextMenu.copy,
     paste: strings.contextMenu.paste,
-    find: strings.findReplace.findLabel
+    find: strings.findReplace.findWhat
   }
   const wb = instance.workbook
-  const stored = wb.cellFormula(LOCALE_FORMULA_ADDR) ?? ''
+  const stored = wb.sheet(0).getFormula(LOCALE_FORMULA_ADDR) ?? ''
   localeReadout.value = {
-    locale: instance.locale,
-    profile: wb.spreadsheetProfileId() ?? '—',
-    display: stored ? wb.getFormulaForDisplay(stored) : '—',
+    locale: instance.i18n.locale,
+    profile: wb.getProfileId() ?? '—',
+    display: stored ? wb.localizeFormula(stored) : '—',
     stored: stored || '—'
   }
 }
@@ -340,23 +340,23 @@ const profileFeatures = (): SpreadsheetFeatureSwitches => ({
   sheetTabs: chrome.sheetTabs,
   statusBar: chrome.statusBar,
   clipboard: true,
-  shortcuts: true
+  shortcuts: true,
+  wheel: false
 })
 
 const uiForScenario = (): SpreadsheetUiOptions => {
   if (activeScenario.value === 'profiles') {
     return {
       profile: activeProfile.value,
-      theme: selectedTheme.value,
-      features: profileFeatures(),
-      advancedFeatures: { wheel: false }
+      features: profileFeatures()
     }
   }
 
   const features: SpreadsheetFeatureSwitches = {
     formulaBar: true,
     clipboard: true,
-    shortcuts: true
+    shortcuts: true,
+    wheel: false
   }
   if (activeScenario.value === 'overlay' || activeScenario.value === 'theme-locale') {
     features.formatDialog = true
@@ -367,40 +367,48 @@ const uiForScenario = (): SpreadsheetUiOptions => {
   }
   return {
     profile: 'embedded',
-    theme: selectedTheme.value,
-    features,
-    advancedFeatures: { wheel: false }
+    features
   }
 }
 
-const mountOptions = (api: Awaited<ReturnType<typeof getCellApi>>): MountOptions => {
-  const options: MountOptions = {
-    ui: uiForScenario(),
-    locale: selectedLocale.value,
-    seed: (wb) => seedCellEmbedWorkbook(wb, activeScenario.value, selectedLocale.value),
-    viewport: {
-      range: CELL_EMBED_VIEWPORT,
-      tabBoundary: 'stop',
-      tabNavigation: activeScenario.value === 'form' ? 'editable' : 'normal'
-    },
-    contextMenu:
-      activeScenario.value === 'theme-locale' ? { mode: 'builtIn' } : { mode: 'disabled' }
-  }
-
-  if (activeScenario.value === 'viewer') options.policy = api.viewerPolicy()
-  if (activeScenario.value === 'form') options.policy = api.fixedFormPolicy([CELL_EMBED_FORM_RANGE])
-  if (activeScenario.value === 'overlay') {
+const mountOptions = (api: Awaited<ReturnType<typeof getCellApi>>): SpreadsheetOptions => {
+  const scenario = activeScenario.value
+  let overlays: SpreadsheetOptions['overlays']
+  if (scenario === 'overlay') {
     const root = overlayRoot.value
     if (!root) throw new Error('The native dialog is not available.')
-    options.overlays = { root }
+    overlays = { root }
   }
-  return options
+  return {
+    ui: uiForScenario(),
+    theme: selectedTheme.value,
+    locale: selectedLocale.value,
+    seed: (wb) => seedCellEmbedWorkbook(wb, scenario, selectedLocale.value),
+    viewport: {
+      mode: 'fixed',
+      range: CELL_EMBED_VIEWPORT,
+      tabNavigation: scenario === 'form' ? 'editable' : 'normal'
+    },
+    contextMenu: scenario === 'theme-locale' ? { mode: 'builtIn' } : { mode: 'disabled' },
+    policy:
+      scenario === 'viewer'
+        ? api.viewerPolicy()
+        : scenario === 'form'
+          ? api.fixedFormPolicy([CELL_EMBED_FORM_RANGE])
+          : undefined,
+    // The ribbon is mounted by `toolbar`, not by the profile.
+    toolbar:
+      scenario === 'profiles' && activeProfile.value !== 'embedded'
+        ? toolbarApi?.ribbon()
+        : undefined,
+    overlays
+  }
 }
 
 const attachEvents = (mounted: SpreadsheetInstance): void => {
   clearSubscriptions()
   stops.push(
-    mounted.on('selectionChange', (event) => {
+    mounted.selection.on('change', (event) => {
       selection.value = selectionLabel(event)
       if (activeScenario.value === 'host-sync') {
         pushEvent(`${copy.value.eventSelection}: ${selection.value}`)
@@ -408,8 +416,8 @@ const attachEvents = (mounted: SpreadsheetInstance): void => {
     })
   )
   stops.push(
-    mounted.on('cellChange', (event) => {
-      const address = addressLabel(event.addr)
+    mounted.on('cell', (event) => {
+      const address = addressLabel(event.at)
       if (activeScenario.value === 'form') {
         formFeedback.value = copy.value.formApplied(address)
         readFormValues()
@@ -420,8 +428,7 @@ const attachEvents = (mounted: SpreadsheetInstance): void => {
     })
   )
   stops.push(
-    mounted.on('changeBatch', (event) => {
-      mounted.recalc()
+    mounted.on('change', (event) => {
       if (activeScenario.value === 'form') readFormValues()
       if (activeScenario.value === 'host-sync') {
         pushEvent(`${copy.value.eventBatch}: ${event.status}`)
@@ -429,8 +436,8 @@ const attachEvents = (mounted: SpreadsheetInstance): void => {
     })
   )
   stops.push(
-    mounted.on('localeChange', () => {
-      readLocaleState()
+    mounted.on('update', (event) => {
+      if (event.keys.includes('locale')) readLocaleState()
     })
   )
   readLocaleState()
@@ -438,13 +445,10 @@ const attachEvents = (mounted: SpreadsheetInstance): void => {
 
 const verifyFormPolicy = (): void => {
   if (!instance) return
-  const result = instance.commands.execute({
-    type: 'cellBatch',
-    operation: 'valueEdit',
-    origin: 'instanceApi',
-    changes: [{ addr: FORM_TOTAL_ADDR, input: '999' }]
+  const result = instance.applyChanges([{ at: FORM_TOTAL_ADDR, input: '999' }], {
+    history: 'record'
   })
-  const code = result.rejected[0]?.code ?? result.status
+  const code = result.rejections[0]?.code ?? result.status
   formReadout.value = { ...formReadout.value, rejected: copy.value.formRejected(code) }
 }
 
@@ -479,7 +483,7 @@ const onOverlayEscape = (event: KeyboardEvent): void => {
   const find = overlayRoot.value?.querySelector<HTMLElement>('.fc-find')
   if (find?.getClientRects().length) {
     event.preventDefault()
-    instance.closeFindReplace()
+    instance.dialogs.close('findReplace')
   }
 }
 
@@ -493,23 +497,25 @@ const mountInstance = async (mine: number, target: HTMLDivElement): Promise<void
   if (!cellApi || mine !== token) return
   mounting.value = true
   try {
-    const mounted = await cellApi.Spreadsheet.mount(target, mountOptions(cellApi))
+    const mounted = await cellApi.mount(target, mountOptions(cellApi))
     if (mine !== token) {
       mounted.dispose()
       return
     }
     instance = mounted
     mountedReady.value = true
-    rowHeight.value = mounted.store.getState().layout.defaultRowHeight
-    version.value = mounted.workbook.version
+    // The sheet's default row height in points, as CSS pixels.
+    rowHeight.value =
+      (mounted.workbook.sheet(0).getFormatDefaults().effectiveDefaultRowHeightPt * 96) / 72
+    version.value = mounted.workbook.engineVersion
     attachEvents(mounted)
     if (activeScenario.value === 'form') {
-      cellApi.mutators.setActive(mounted.store, FORM_INPUT_ADDR)
+      mounted.selection.set(FORM_INPUT_ADDR)
       selection.value = 'B2'
       readFormValues()
     }
     if (activeScenario.value === 'theme-locale') {
-      cellApi.mutators.setActive(mounted.store, LOCALE_FORMULA_ADDR)
+      mounted.selection.set(LOCALE_FORMULA_ADDR)
       selection.value = 'D2'
     }
     if (activeScenario.value === 'host-sync') pushEvent('mount ready')
@@ -528,6 +534,7 @@ const start = async (): Promise<void> => {
 
   try {
     cellApi ??= await getCellApi()
+    toolbarApi ??= await getToolbarApi()
     if (mine !== token) return
 
     state.value = 'ready'
@@ -563,63 +570,56 @@ const reset = (): void => {
 const setProfile = (profile: SpreadsheetUiProfile): void => {
   activeProfile.value = profile
   if (!instance) return
-  instance.setUi({
-    profile,
-    theme: selectedTheme.value,
-    features: profileFeatures(),
-    advancedFeatures: { wheel: false }
+  instance.update({
+    ui: { profile, features: profileFeatures() },
+    toolbar: profile === 'embedded' ? null : (toolbarApi?.ribbon() ?? null)
   })
 }
 
 const toggleChrome = (key: ChromeToggle): void => {
   chrome[key] = !chrome[key]
   if (!instance) return
-  instance.setUi({
-    profile: activeProfile.value,
-    theme: selectedTheme.value,
-    features: profileFeatures(),
-    advancedFeatures: { wheel: false }
-  })
+  instance.update({ ui: { profile: activeProfile.value, features: profileFeatures() } })
 }
 
 const applyHostSnapshot = (): void => {
   if (!instance) return
   const result = instance.applyChanges(
     [
-      { addr: { sheet: 0, row: 1, col: 1 }, input: '58' },
-      { addr: { sheet: 0, row: 1, col: 2 }, input: '1500' }
+      { at: 'B2', input: '58' },
+      { at: 'C2', input: '1500' }
     ],
-    { history: 'record', origin: 'host-refresh' }
+    { history: 'record', origin: 'host:refresh' }
   )
   syncResult.value = {
     status: result.status,
-    applied: result.applied.map(addressLabel).join(', ') || '—',
+    applied: result.applied.map((cell) => addressLabel(cell.at)).join(', ') || '—',
     rejected:
-      result.rejected
-        .map((entry) => (entry.addr ? addressLabel(entry.addr) : entry.code))
+      result.rejections
+        .map((entry) => (entry.at ? addressLabel(entry.at) : entry.code))
         .join(', ') || '—'
   }
 }
 
 const applyOneHostCell = (): void => {
   if (!instance) return
-  const result = instance.applyChanges([{ addr: { sheet: 0, row: 2, col: 1 }, input: '37' }], {
+  const result = instance.applyChanges([{ at: 'B3', input: '37' }], {
     history: 'record',
-    origin: 'host-edit'
+    origin: 'host:edit'
   })
   syncResult.value = {
     status: result.status,
-    applied: result.applied.map(addressLabel).join(', ') || '—',
+    applied: result.applied.map((cell) => addressLabel(cell.at)).join(', ') || '—',
     rejected:
-      result.rejected
-        .map((entry) => (entry.addr ? addressLabel(entry.addr) : entry.code))
+      result.rejections
+        .map((entry) => (entry.at ? addressLabel(entry.at) : entry.code))
         .join(', ') || '—'
   }
 }
 
 const changeTheme = (theme: DemoTheme): void => {
   selectedTheme.value = theme
-  instance?.setTheme(theme)
+  instance?.update({ theme })
 }
 
 const changeLocale = (locale: CellEmbedLocale): void => {
@@ -632,10 +632,10 @@ const openOverlayAction = (kind: 'format' | 'find'): void => {
   if (!instance) return
   try {
     if (kind === 'format') {
-      instance.openFormatDialog('number')
+      instance.dialogs.open('format', { tab: 'number' })
       overlayFeedback.value = copy.value.actionOpened(copy.value.format)
     } else {
-      instance.openFindReplace('find')
+      instance.dialogs.open('findReplace', { tab: 'find' })
       overlayFeedback.value = copy.value.actionOpened(copy.value.find)
     }
   } catch {
@@ -647,7 +647,7 @@ watch(isDark, (dark) => {
   if (activeScenario.value === 'theme-locale') return
   const theme: DemoTheme = dark ? 'ink' : 'paper'
   selectedTheme.value = theme
-  instance?.setTheme(theme)
+  instance?.update({ theme })
 })
 
 watch(isJa, (ja) => {

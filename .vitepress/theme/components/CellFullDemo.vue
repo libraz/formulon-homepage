@@ -3,11 +3,10 @@ import type {
   FunctionArgumentHelpProvider,
   SpreadsheetInstance,
   SpreadsheetPlatform,
-  WorkbookHandle
+  Workbook
 } from '@libraz/formulon-cell'
 import { useData } from 'vitepress'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { setDemoLocale } from '@/components/demos/engine'
 
 const { lang, isDark } = useData()
 const isJa = computed(() => lang.value === 'ja')
@@ -37,60 +36,43 @@ const regions = [
   ['Hiroshima', 4910, 3070]
 ] as const
 
+// A1 row numbers: the header is row 1, the regions follow.
 const lastDataRow = regions.length + 1
-const totalRow = regions.length + 1
+const totalRow = lastDataRow + 1
 const avgRow = totalRow + 1
 const marginRow = avgRow + 1
 const statusRow = marginRow + 1
-const totalA1 = totalRow + 1
 
-const seedSheet = (wb: WorkbookHandle) => {
-  wb.setText({ sheet: 0, row: 0, col: 0 }, 'Region')
-  wb.setText({ sheet: 0, row: 0, col: 1 }, 'Revenue')
-  wb.setText({ sheet: 0, row: 0, col: 2 }, 'Cost')
-  wb.setText({ sheet: 0, row: 0, col: 3 }, 'Margin')
-
+const seedSheet = (wb: Workbook) => {
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Region', 'Revenue', 'Cost', 'Margin']])
   regions.forEach(([name, revenue, cost], i) => {
-    const row = i + 1
-    const a1 = row + 1
-    wb.setText({ sheet: 0, row, col: 0 }, name as string)
-    wb.setNumber({ sheet: 0, row, col: 1 }, revenue as number)
-    wb.setNumber({ sheet: 0, row, col: 2 }, cost as number)
-    wb.setFormula({ sheet: 0, row, col: 3 }, `=B${a1}-C${a1}`)
+    const row = i + 2
+    ws.setValues(`A${row}`, [[name, revenue, cost]])
+    ws.setFormula(`D${row}`, `=B${row}-C${row}`)
   })
 
-  wb.setText({ sheet: 0, row: totalRow, col: 0 }, 'Total')
-  wb.setFormula({ sheet: 0, row: totalRow, col: 1 }, `=SUM(B2:B${lastDataRow})`)
-  wb.setFormula({ sheet: 0, row: totalRow, col: 2 }, `=SUM(C2:C${lastDataRow})`)
-  wb.setFormula({ sheet: 0, row: totalRow, col: 3 }, `=SUM(D2:D${lastDataRow})`)
-
-  wb.setText({ sheet: 0, row: avgRow, col: 0 }, 'Average')
-  wb.setFormula({ sheet: 0, row: avgRow, col: 1 }, `=AVERAGE(B2:B${lastDataRow})`)
-  wb.setFormula({ sheet: 0, row: avgRow, col: 2 }, `=AVERAGE(C2:C${lastDataRow})`)
-  wb.setFormula({ sheet: 0, row: avgRow, col: 3 }, `=AVERAGE(D2:D${lastDataRow})`)
-
-  wb.setText({ sheet: 0, row: marginRow, col: 0 }, 'Margin %')
-  // A cell number format follows the language switch; a TEXT() format string would not.
-  wb.setFormula({ sheet: 0, row: marginRow, col: 1 }, `=D${totalA1}/B${totalA1}`)
-  const baseXf = wb.getCellXfIndex(0, marginRow, 1)
-  const baseRecord = baseXf === null ? null : wb.getCellXf(baseXf)
-  const percent = wb.addNumFmtCode('0.0%')
-  if (baseRecord && percent >= 0) {
-    const percentXf = wb.addXfRecord({ ...baseRecord, numFmtId: percent, applyNumberFormat: true })
-    if (percentXf >= 0) wb.setCellXfIndex(0, marginRow, 1, percentXf)
+  ws.setValue(`A${totalRow}`, 'Total')
+  ws.setValue(`A${avgRow}`, 'Average')
+  for (const col of ['B', 'C', 'D']) {
+    ws.setFormula(`${col}${totalRow}`, `=SUM(${col}2:${col}${lastDataRow})`)
+    ws.setFormula(`${col}${avgRow}`, `=AVERAGE(${col}2:${col}${lastDataRow})`)
   }
 
-  wb.setText({ sheet: 0, row: statusRow, col: 0 }, 'Status')
-  wb.setFormula({ sheet: 0, row: statusRow, col: 1 }, `=IF(D${totalA1}>30000,"On plan","Off plan")`)
+  ws.setValue(`A${marginRow}`, 'Margin %')
+  // A cell number format follows the language switch; a TEXT() format string would not.
+  ws.setFormula(`B${marginRow}`, `=D${totalRow}/B${totalRow}`)
+  ws.updateCellFormat(`B${marginRow}`, { numberFormat: '0.0%' })
+
+  ws.setValue(`A${statusRow}`, 'Status')
+  ws.setFormula(`B${statusRow}`, `=IF(D${totalRow}>30000,"On plan","Off plan")`)
 
   wb.recalc()
 }
 
-// setUi() resolves from the profile again, so the opt-in selector is restated on every call.
-const demoUi = (nextPlatform: SpreadsheetPlatform, theme: 'paper' | 'ink') => ({
-  profile: 'excel365' as const,
+// `ui` is replaced as a whole on update, so the opt-in selector is restated on every call.
+const demoUi = (nextPlatform: SpreadsheetPlatform) => ({
   platform: nextPlatform,
-  theme,
   features: { localeSwitcher: true }
 })
 
@@ -124,7 +106,7 @@ const copy = computed(() =>
       }
 )
 
-const getFunctionArgumentHelp: FunctionArgumentHelpProvider = (
+const functionArgumentHelp: FunctionArgumentHelpProvider = (
   functionName,
   argumentIndex,
   locale
@@ -176,21 +158,19 @@ const syncFullscreen = () => {
   fullscreen.value = Boolean(windowHost.value && document.fullscreenElement === windowHost.value)
 }
 
+// The native <dialog> treats Escape as cancel; let an open find panel or Mac
+// Formula Builder take it first so Escape closes that rather than the demo.
 const onDialogEscape = (event: KeyboardEvent) => {
-  if (event.key !== 'Escape') return
+  if (event.key !== 'Escape' || !spreadsheet) return
   const find = dialogHost.value?.querySelector<HTMLElement>('.fc-find')
   if (find?.getClientRects().length) {
     event.preventDefault()
-    spreadsheet?.closeFindReplace()
+    spreadsheet.dialogs.close('findReplace')
     return
   }
-  const palette = dialogHost.value?.querySelector<HTMLElement>(
-    '.fc-mac-formula-palette:not([hidden])'
-  )
-  const closePalette = spreadsheet?.features.fxDialog?.close
-  if (palette && typeof closePalette === 'function') {
+  if (dialogHost.value?.querySelector('.fc-mac-formula-palette:not([hidden])')) {
     event.preventDefault()
-    closePalette()
+    spreadsheet.dialogs.close('functionArguments')
   }
 }
 
@@ -228,10 +208,14 @@ const mountDemo = async () => {
     const requestedPlatform = platform.value
     const requestedTheme = isDark.value ? 'ink' : 'paper'
     const requestedLocale = isJa.value ? 'ja' : 'en'
-    const mounted = await cellApi.Spreadsheet.mount(sheetEl, {
-      ui: demoUi(requestedPlatform, requestedTheme),
+    // The ribbon is mounted by `toolbar`, not by the `ui` profile.
+    const { ribbon } = await import('@libraz/formulon-cell/toolbar')
+    const mounted = await cellApi.mount(sheetEl, {
+      ui: demoUi(requestedPlatform),
+      toolbar: ribbon(),
+      theme: requestedTheme,
       locale: requestedLocale,
-      getFunctionArgumentHelp,
+      host: { functionArgumentHelp },
       overlays: {
         root: () => {
           const surface = windowHost.value
@@ -244,15 +228,13 @@ const mountDemo = async () => {
       mounted.dispose()
       return
     }
-    mounted.on('changeBatch', () => mounted.recalc())
     spreadsheet = mounted
     instance.value = mounted
+    if (platform.value !== requestedPlatform) mounted.update({ ui: demoUi(platform.value) })
     const currentTheme = isDark.value ? 'ink' : 'paper'
-    if (platform.value !== requestedPlatform || currentTheme !== requestedTheme) {
-      mounted.setUi(demoUi(platform.value, currentTheme))
-    }
+    if (currentTheme !== requestedTheme) mounted.update({ theme: currentTheme })
     const currentLocale = isJa.value ? 'ja' : 'en'
-    if (currentLocale !== requestedLocale) setDemoLocale(mounted, currentLocale)
+    if (currentLocale !== requestedLocale) setLocale(mounted, currentLocale)
   } catch (error) {
     if (mine === token) failure.value = String(error)
   } finally {
@@ -260,16 +242,24 @@ const mountDemo = async () => {
   }
 }
 
+// update({ locale }) throws and keeps the current language while an edit or dialog
+// blocks the switch; the site language then applies on the next mount.
+const setLocale = (sheet: SpreadsheetInstance, locale: 'ja' | 'en') => {
+  try {
+    sheet.update({ locale })
+  } catch {}
+}
+
 watch(isDark, (dark) => {
-  spreadsheet?.setTheme(dark ? 'ink' : 'paper')
+  spreadsheet?.update({ theme: dark ? 'ink' : 'paper' })
 })
 
 watch(platform, (nextPlatform) => {
-  spreadsheet?.setUi(demoUi(nextPlatform, isDark.value ? 'ink' : 'paper'))
+  spreadsheet?.update({ ui: demoUi(nextPlatform) })
 })
 
 watch(isJa, (ja) => {
-  if (spreadsheet) setDemoLocale(spreadsheet, ja ? 'ja' : 'en')
+  if (spreadsheet) setLocale(spreadsheet, ja ? 'ja' : 'en')
 })
 
 onBeforeUnmount(() => {

@@ -32,6 +32,10 @@ const CellEmbedDemo = defineAsyncComponent(() => import('@/components/demos/Cell
 const LocaleSwitchDemo = defineAsyncComponent(
   () => import('@/components/demos/LocaleSwitchDemo.vue')
 )
+const ConditionalFormatDemo = defineAsyncComponent(
+  () => import('@/components/demos/ConditionalFormatDemo.vue')
+)
+const TableDemo = defineAsyncComponent(() => import('@/components/demos/TableDemo.vue'))
 const CompatCasesDemo = defineAsyncComponent(() => import('@/components/demos/CompatCasesDemo.vue'))
 const DemoFrame = defineAsyncComponent(() => import('@/components/demos/DemoFrame.vue'))
 
@@ -85,6 +89,8 @@ export default {
     app.component('ValidationDemo', ValidationDemo)
     app.component('CellEmbedDemo', CellEmbedDemo)
     app.component('LocaleSwitchDemo', LocaleSwitchDemo)
+    app.component('ConditionalFormatDemo', ConditionalFormatDemo)
+    app.component('TableDemo', TableDemo)
     app.component('CompatCasesDemo', CompatCasesDemo)
     app.component('CellTokenCascade', CellTokenCascade)
     app.component('SearchResultsView', SearchResultsView)

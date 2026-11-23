@@ -122,7 +122,7 @@ const revokeDownload = () => {
 const publishDownload = (bytes: Uint8Array) => {
   revokeDownload()
   outputSize.value = bytes.byteLength
-  downloadUrl.value = URL.createObjectURL(new Blob([bytes], { type: XLSX_MIME }))
+  downloadUrl.value = URL.createObjectURL(new Blob([bytes.slice()], { type: XLSX_MIME }))
 }
 
 /** Re-serializes the sheet after the reader edits it, so the download and the
@@ -130,13 +130,13 @@ const publishDownload = (bytes: Uint8Array) => {
 const onSheetEdited = () => {
   if (!sheet) return
   const saved = sheet.workbook.save()
-  publishDownload(new Uint8Array(saved))
+  publishDownload(new Uint8Array(saved.bytes))
 }
 
 const onSheetReady = (mounted: SpreadsheetInstance) => {
   unsubscribe?.()
   sheet = mounted
-  unsubscribe = mounted.on('cellChange', onSheetEdited)
+  unsubscribe = mounted.on('cell', onSheetEdited)
 }
 
 /** Loads bytes, recalculates, and serializes the result back out. Every native

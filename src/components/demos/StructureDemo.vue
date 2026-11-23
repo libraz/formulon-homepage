@@ -6,7 +6,7 @@
  * The claim on the page is that references follow a structural edit, and that
  * a reference into deleted space collapses to `#REF!` instead of silently
  * pointing at whatever moved into its place. Both are read back out of the
- * workbook: the inventory is `cells()` filtered to formula cells, so it is
+ * workbook: the inventory is `listCells()` filtered to formula cells, so it is
  * whatever the engine holds after the call, not a transcription of what the
  * demo asked for.
  *
@@ -14,12 +14,12 @@
  * delete removes cells, so positions no longer line up, and pairing by index
  * would invent moves that never happened.
  */
-import type { SpreadsheetInstance, WorkbookHandle } from '@libraz/formulon-cell'
+import type { SpreadsheetInstance, Workbook } from '@libraz/formulon-cell'
 import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import DemoFrame from './DemoFrame.vue'
 import DemoSheet from './DemoSheet.vue'
-import { cellAddress, columnLabel, getEngine } from './engine'
+import { cellAddress, columnLabel, type Engine, getEngine, isErrorValue } from './engine'
 
 const { lang } = useData()
 const isJa = computed(() => lang.value === 'ja')
@@ -27,6 +27,14 @@ const isJa = computed(() => lang.value === 'ja')
 type Operation = 'insertRows' | 'deleteRows' | 'insertCols' | 'deleteCols'
 
 const OPERATIONS: Operation[] = ['insertRows', 'deleteRows', 'insertCols', 'deleteCols']
+
+/** The `Sheet` method each operation calls. */
+const METHODS = {
+  insertRows: 'insertRows',
+  deleteRows: 'deleteRows',
+  insertCols: 'insertColumns',
+  deleteCols: 'deleteColumns'
+} as const satisfies Record<Operation, string>
 
 /** Seeded model: per-row totals across, column totals down, and a grand total
  *  that sums the totals — so one edit can move a reference, widen a range and
@@ -81,11 +89,11 @@ const before = ref<FormulaEntry[]>([])
 const after = ref<FormulaEntry[]>([])
 const lastCall = ref('')
 const callFailed = ref(false)
-const unsupported = ref(false)
 /** Bumped to remount the sheet, which is how the demo gets a clean workbook
  *  back: a structural edit has no inverse on the workbook API. */
 const generation = ref(0)
 
+let engine: Engine | null = null
 let instance: SpreadsheetInstance | null = null
 let unsubscribe: (() => void) | null = null
 
@@ -115,7 +123,6 @@ const copy = computed(() =>
         broken: '#REF! になった数式',
         untouched: '変化なし',
         failed: 'エンジンが操作を拒否しました。',
-        unsupported: 'このエンジンは行 / 列の挿入・削除に対応していません。',
         sheetHint:
           'セルを選ぶと対象の行 / 列がそれに合わせて変わります。値を書き換えれば、その状態から挿入・削除を試せます。'
       }
@@ -143,7 +150,6 @@ const copy = computed(() =>
         broken: 'Formulas now #REF!',
         untouched: 'nothing changed',
         failed: 'The engine refused the operation.',
-        unsupported: 'This engine does not support row / column insert and delete.',
         sheetHint:
           'Selecting a cell moves the target row / column with it, and editing a value lets you run the same edits over your own numbers.'
       }
@@ -151,25 +157,27 @@ const copy = computed(() =>
 
 const isRowOp = computed(() => operation.value === 'insertRows' || operation.value === 'deleteRows')
 
-const seed = (wb: WorkbookHandle) => {
+const seed = (wb: Workbook) => {
+  const ws = wb.sheet(0)
   for (const [row, col, content] of SEED) {
-    const addr = { sheet: 0, row, col }
-    if (typeof content === 'number') wb.setNumber(addr, content)
-    else if (content.startsWith('=')) wb.setFormula(addr, content)
-    else wb.setText(addr, content)
+    const a1 = cellAddress(row, col)
+    if (typeof content === 'string' && content.startsWith('=')) ws.setFormula(a1, content)
+    else ws.setValue(a1, content)
   }
   wb.recalc()
 }
 
 /** Every formula cell on the sheet, in the order the engine reports them. */
-const inventory = (wb: WorkbookHandle): FormulaEntry[] => {
+const inventory = (wb: Workbook): FormulaEntry[] => {
+  const ws = wb.sheet(0)
   const entries: FormulaEntry[] = []
-  for (const cell of wb.cells(0)) {
+  for (const cell of ws.listCells()) {
     if (!cell.formula) continue
     entries.push({
-      addr: cellAddress(cell.addr.row, cell.addr.col),
+      addr: cellAddress(cell.row, cell.col),
       formula: cell.formula,
-      error: cell.value.kind === 'error' ? cell.value.text : ''
+      error:
+        engine && isErrorValue(engine, cell.value) ? ws.getDisplayText(cell.row, cell.col).text : ''
     })
   }
   return entries
@@ -201,27 +209,19 @@ const switchOperation = (next: Operation) => {
 const apply = () => {
   if (!instance) return
   const wb = instance.workbook
-  if (!wb.capabilities.insertDeleteRowsCols) {
-    unsupported.value = true
-    return
-  }
+  const ws = wb.sheet(0)
   before.value = inventory(wb)
-  const at = target.value
-  const n = count.value
-  const ok =
-    operation.value === 'insertRows'
-      ? wb.engineInsertRows(0, at, n)
-      : operation.value === 'deleteRows'
-        ? wb.engineDeleteRows(0, at, n)
-        : operation.value === 'insertCols'
-          ? wb.engineInsertCols(0, at, n)
-          : wb.engineDeleteCols(0, at, n)
-  callFailed.value = !ok
-  lastCall.value = `${operation.value}(0, ${at}, ${n})`
-  // `instance.recalc()`, not the handle's: the structural edit moved cells the
-  // renderer still holds at their old addresses, and only the instance re-reads
-  // the sheet into the store.
-  instance.recalc()
+  // The engine takes the first and last index of the span, not a count.
+  const first = target.value
+  const last = first + count.value - 1
+  const method = METHODS[operation.value]
+  lastCall.value = `${method}(${first}, ${last})`
+  try {
+    ws[method](first, last)
+    callFailed.value = false
+  } catch {
+    callFailed.value = true
+  }
   after.value = inventory(wb)
 }
 
@@ -238,13 +238,11 @@ const restore = () => {
 const onSheetReady = (mounted: SpreadsheetInstance) => {
   unsubscribe?.()
   instance = mounted
-  version.value = mounted.workbook.version
-  unsupported.value = !mounted.workbook.capabilities.insertDeleteRowsCols
   after.value = inventory(mounted.workbook)
-  const stopSelection = mounted.on('selectionChange', (event) => {
+  const stopSelection = mounted.selection.on('change', (event) => {
     target.value = isRowOp.value ? event.active.row : event.active.col
   })
-  const stopEdits = mounted.on('cellChange', () => {
+  const stopEdits = mounted.on('cell', () => {
     if (instance) after.value = inventory(instance.workbook)
   })
   unsubscribe = () => {
@@ -257,7 +255,7 @@ const start = async () => {
   state.value = 'loading'
   failure.value = ''
   try {
-    const engine = await getEngine()
+    engine = await getEngine()
     version.value = engine.formulon.getVersion()
     state.value = 'ready'
   } catch (error) {
@@ -270,11 +268,11 @@ const reset = () => {
   unsubscribe?.()
   unsubscribe = null
   instance = null
+  engine = null
   before.value = []
   after.value = []
   lastCall.value = ''
   callFailed.value = false
-  unsupported.value = false
   operation.value = 'insertRows'
   target.value = 2
   count.value = 1
@@ -343,8 +341,7 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <p v-if="unsupported" class="demo-hint is-error">{{ copy.unsupported }}</p>
-    <p v-else-if="callFailed" class="demo-hint is-error">{{ copy.failed }}</p>
+    <p v-if="callFailed" class="demo-hint is-error">{{ copy.failed }}</p>
 
     <div class="demo-split">
       <div v-if="before.length" class="demo-subpanel">

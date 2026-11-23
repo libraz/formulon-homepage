@@ -16,6 +16,7 @@ import enginePackage from '@libraz/formulon/package.json'
 import type { SpreadsheetInstance } from '@libraz/formulon-cell'
 
 type CellNamespace = typeof import('@libraz/formulon-cell')
+type ToolbarNamespace = typeof import('@libraz/formulon-cell/toolbar')
 
 /** Why the current browser context cannot run the engine. */
 export type EngineBlocker = 'wasm' | 'shared-memory' | 'isolation'
@@ -30,21 +31,19 @@ export interface Engine {
 
 export type DemoLocale = 'en' | 'ja'
 
-interface LocaleRuntimeSurface {
-  setLocale?: (locale: DemoLocale) => unknown
-  i18n?: {
-    setLocale?: (locale: DemoLocale) => unknown
+/**
+ * Set the UI language and formula profile of a mounted demo instance. Returns `false` when the
+ * switch is refused (an edit or dialog is open); the instance keeps its current language.
+ */
+export function setDemoLocale(instance: SpreadsheetInstance, locale: string): boolean {
+  // `update` emits for every call, so an unchanged language is skipped to keep the event a change.
+  if (instance.i18n.locale === locale) return true
+  try {
+    instance.update({ locale })
+    return true
+  } catch {
+    return false
   }
-}
-
-/** Set the locale on a mounted demo instance. */
-export function setDemoLocale(instance: SpreadsheetInstance, locale: DemoLocale): boolean {
-  const surface = instance as unknown as LocaleRuntimeSurface
-  if (typeof surface.setLocale === 'function') return surface.setLocale(locale) !== false
-
-  const legacySetLocale = surface.i18n?.setLocale
-  if (typeof legacySetLocale !== 'function' || !surface.i18n) return false
-  return legacySetLocale.call(surface.i18n, locale) !== false
 }
 
 /** `precedents()` / `dependents()` cap the BFS at this depth. */
@@ -99,6 +98,12 @@ export function getCellApi(): Promise<CellNamespace> {
   })
   cellPromise = pending
   return pending
+}
+
+/** Loads the ribbon entry. A ribbon is mounted only by `toolbar: ribbon()`, so a demo that
+ *  shows the ribbon needs this. */
+export function getToolbarApi(): Promise<ToolbarNamespace> {
+  return import('@libraz/formulon-cell/toolbar')
 }
 
 /** Human-readable name of a `ValueKind` ordinal (`Number`, `Error`, ...). */

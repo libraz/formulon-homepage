@@ -13,7 +13,7 @@
  * leaving it enabled would trap the reader's scroll over every embedded sheet.
  * The sheets here are sized to their content, so nothing is lost.
  */
-import type { SpreadsheetInstance, WorkbookHandle } from '@libraz/formulon-cell'
+import type { SpreadsheetInstance, Workbook } from '@libraz/formulon-cell'
 import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { getCellApi, setDemoLocale } from './engine'
@@ -23,7 +23,7 @@ const props = withDefaults(
     /** Workbook to render, as the bytes of a saved .xlsx / .xlsb. */
     bytes?: Uint8Array | null
     /** Seeds a fresh workbook instead; ignored when `bytes` is set. */
-    seed?: (wb: WorkbookHandle) => void
+    seed?: (wb: Workbook) => void
     /** Grid height in pixels, capped against the viewport by the stylesheet. */
     height?: number
     /** Uses a viewer policy, so the reader can select but not type. */
@@ -46,7 +46,7 @@ const busy = ref(true)
 const engineVersion = ref('')
 
 let instance: SpreadsheetInstance | null = null
-let workbook: WorkbookHandle | null = null
+let workbook: Workbook | null = null
 // Mounting is async, so a second source arriving mid-flight must be able to
 // abandon the first: only the newest token is allowed to publish its mount.
 let token = 0
@@ -82,12 +82,10 @@ const mount = async () => {
   if (!props.bytes && !props.seed) return
 
   busy.value = true
-  let wb: WorkbookHandle | null = null
+  let wb: Workbook | null = null
   try {
     const cell = await getCellApi()
-    wb = props.bytes
-      ? await cell.WorkbookHandle.loadBytes(props.bytes)
-      : await cell.WorkbookHandle.createDefault()
+    wb = props.bytes ? await cell.Workbook.load(props.bytes) : await cell.Workbook.createDefault()
     if (mine !== token) {
       wb.dispose()
       return
@@ -99,12 +97,11 @@ const mount = async () => {
       wb.dispose()
       return
     }
-    const mounted = await cell.Spreadsheet.mount(el, {
+    const mounted = await cell.mount(el, {
       workbook: wb,
       ui: {
         profile: 'embedded',
-        features: { formulaBar: true, clipboard: true, shortcuts: true },
-        advancedFeatures: { wheel: false }
+        features: { formulaBar: true, clipboard: true, shortcuts: true, wheel: false }
       },
       policy: props.readOnly ? cell.viewerPolicy() : undefined,
       contextMenu: props.readOnly ? { mode: 'disabled' } : undefined,
@@ -116,12 +113,11 @@ const mount = async () => {
       wb.dispose()
       return
     }
-    mounted.on('changeBatch', () => mounted.recalc())
     workbook = wb
     instance = mounted
-    engineVersion.value = wb.version
     busy.value = false
     emit('ready', mounted)
+    engineVersion.value = wb.engineVersion
   } catch (error) {
     wb?.dispose()
     if (mine !== token) return
@@ -137,13 +133,16 @@ watch(
   async (readOnly) => {
     const cell = await getCellApi()
     if (!instance || readOnly !== props.readOnly) return
-    instance.setPolicy(readOnly ? cell.viewerPolicy() : undefined)
-    instance.setContextMenu(readOnly ? { mode: 'disabled' } : undefined)
+    // null resets a key to its default, which lifts the viewer restrictions.
+    instance.update({
+      policy: readOnly ? cell.viewerPolicy() : null,
+      contextMenu: readOnly ? { mode: 'disabled' } : null
+    })
   }
 )
 
 watch(isDark, (dark) => {
-  instance?.setTheme(dark ? 'ink' : 'paper')
+  instance?.update({ theme: dark ? 'ink' : 'paper' })
 })
 
 watch(isJa, (ja) => {

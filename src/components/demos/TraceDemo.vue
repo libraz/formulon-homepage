@@ -4,19 +4,26 @@
  *
  * The sheet is a real `formulon-cell` grid, so selecting a cell is selecting a
  * cell: the arrows are the grid's own trace overlay and the addresses listed
- * underneath come from `precedents()` / `dependents()` on the same workbook.
+ * underneath come from `getPrecedents()` / `getDependents()` on the same workbook.
  * The depth control drives both, because the two calls change meaning at
  * `depth <= 1` (one step) versus a bounded breadth-first walk.
  */
-import type { Addr, SpreadsheetInstance, TraceArrow, WorkbookHandle } from '@libraz/formulon-cell'
+import type { Sheet, SpreadsheetInstance, Workbook } from '@libraz/formulon-cell'
 import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import DemoFrame from './DemoFrame.vue'
 import DemoSheet from './DemoSheet.vue'
-import { cellAddress, getCellApi, getEngine, MAX_TRACE_DEPTH } from './engine'
+import { cellAddress, getEngine, MAX_TRACE_DEPTH } from './engine'
 
 const { lang } = useData()
 const isJa = computed(() => lang.value === 'ja')
+
+/** A cell position: the engine's `CellNode`. */
+interface Addr {
+  sheet: number
+  row: number
+  col: number
+}
 
 /** Seeded chain: literals in column A, one hop per column to the right. */
 const SEED: Array<[number, number, string | number]> = [
@@ -53,7 +60,7 @@ const copy = computed(() =>
     ? {
         title: '依存関係のトレース',
         description:
-          'グリッド上でセルを選ぶと、そのセルを基点に矢印が引かれます。矢印も下の一覧も、エンジンが返した precedents() / dependents() の結果そのものです。depth が 1 以下なら 1 ステップ、2 以上なら幅優先探索でその深さまで辿ります。',
+          'グリッド上でセルを選ぶと、そのセルを基点に矢印が引かれます。矢印も下の一覧も、エンジンが返した getPrecedents() / getDependents() の結果そのものです。depth が 1 以下なら 1 ステップ、2 以上なら幅優先探索でその深さまで辿ります。',
         selected: '選択セル',
         depth: '深さ (depth)',
         depthHint: `depth <= 1 は 1 ステップ。エンジン側で ${MAX_TRACE_DEPTH} に丸められます。`,
@@ -65,7 +72,7 @@ const copy = computed(() =>
     : {
         title: 'Trace dependencies',
         description:
-          'Select a cell in the grid and the arrows are drawn from it. Both the arrows and the list below are what precedents() / dependents() returned. A depth of 1 or less is a single step; higher values walk the graph breadth-first up to that depth.',
+          'Select a cell in the grid and the arrows are drawn from it. Both the arrows and the list below are what getPrecedents() / getDependents() returned. A depth of 1 or less is a single step; higher values walk the graph breadth-first up to that depth.',
         selected: 'Selected cell',
         depth: 'Depth',
         depthHint: `depth <= 1 means one step; the engine caps depth at ${MAX_TRACE_DEPTH}.`,
@@ -76,11 +83,12 @@ const copy = computed(() =>
       }
 )
 
-const seed = (wb: WorkbookHandle) => {
+const seed = (wb: Workbook) => {
+  const ws = wb.sheet(0)
   for (const [row, col, content] of SEED) {
-    const addr = { sheet: 0, row, col }
-    if (typeof content === 'number') wb.setNumber(addr, content)
-    else wb.setFormula(addr, content)
+    const a1 = cellAddress(row, col)
+    if (typeof content === 'number') ws.setValue(a1, content)
+    else ws.setFormula(a1, content)
   }
   wb.recalc()
 }
@@ -92,47 +100,44 @@ const addressList = (nodes: Addr[]) =>
 
 const selectedAddr = computed(() => cellAddress(selected.value.row, selected.value.col))
 
-const edgeKey = (kind: string, from: Addr, to: Addr) =>
-  `${kind}:${from.sheet}/${from.row}/${from.col}->${to.sheet}/${to.row}/${to.col}`
+const nodeKey = (node: Addr) => `${node.sheet}/${node.row}/${node.col}`
 
-/** Ceiling on drawn arrows; a deep selection would otherwise bury the grid. */
+const a1Of = (node: Addr) => cellAddress(node.row, node.col)
+
+/** Ceiling on drawn arrows; a deep selection would otherwise bury the grid. A node's own
+ *  arrows are drawn together, so the last node can take the total a few past it. */
 const MAX_ARROWS = 64
 
 /**
  * Draws the graph hop by hop rather than as a star around the selection.
  *
- * `instance.tracePrecedents()` is the ribbon command: one level from the
- * active cell, and calling it again re-draws that same level. To show what a
- * depth of N actually covers, each level is asked for its own one-step
- * neighbours and every edge is drawn where it belongs — B1 → C1 → D1, not
- * B1 → D1.
+ * `audit.tracePrecedents(at)` draws one level from the cell it is given, and
+ * the arrows of successive calls accumulate. To show what a depth of N actually
+ * covers, each level is asked for its own one-step neighbours and traced from
+ * there — B1 → C1 → D1, not B1 → D1.
  */
-const drawArrows = (
-  addTraceArrow: (store: SpreadsheetInstance['store'], arrow: TraceArrow) => void,
-  wb: WorkbookHandle,
-  addr: Addr,
-  step: number
-) => {
+const drawArrows = (ws: Sheet, addr: Addr, step: number) => {
   if (!instance) return
-  const store = instance.store
-  const seen = new Set<string>()
-  let drawn = 0
+  const audit = instance.audit
 
   const walk = (kind: 'precedent' | 'dependent') => {
+    const visited = new Set<string>([nodeKey(addr)])
     let frontier: Addr[] = [addr]
-    for (let level = 0; level < step && frontier.length && drawn < MAX_ARROWS; level += 1) {
+    for (
+      let level = 0;
+      level < step && frontier.length && audit.list().length < MAX_ARROWS;
+      level += 1
+    ) {
       const next: Addr[] = []
       for (const node of frontier) {
+        if (audit.list().length >= MAX_ARROWS) break
+        if (kind === 'precedent') audit.tracePrecedents(a1Of(node))
+        else audit.traceDependents(a1Of(node))
         const neighbours =
-          (kind === 'precedent' ? wb.precedents(node, 1) : wb.dependents(node, 1)) ?? []
+          kind === 'precedent' ? ws.getPrecedents(a1Of(node), 1) : ws.getDependents(a1Of(node), 1)
         for (const neighbour of neighbours) {
-          if (sameCell(neighbour, node) || drawn >= MAX_ARROWS) continue
-          const [from, to] = kind === 'precedent' ? [neighbour, node] : [node, neighbour]
-          const key = edgeKey(kind, from, to)
-          if (seen.has(key)) continue
-          seen.add(key)
-          addTraceArrow(store, { kind, from, to })
-          drawn += 1
+          if (visited.has(nodeKey(neighbour))) continue
+          visited.add(nodeKey(neighbour))
           next.push(neighbour)
         }
       }
@@ -146,45 +151,40 @@ const drawArrows = (
 
 /** Refreshes both readings of the same graph: the address lists from the
  *  engine, and the arrows drawn over the grid. */
-const trace = async () => {
+const trace = () => {
   if (!instance) return
-  const wb = instance.workbook
+  const ws = instance.workbook.sheet(0)
   const addr = selected.value
   const step = depth.value
   const notSelf = (node: Addr) => !sameCell(node, addr)
 
-  precedents.value = (wb.precedents(addr, step) ?? []).filter(notSelf)
-  dependents.value = (wb.dependents(addr, step) ?? []).filter(notSelf)
+  precedents.value = ws.getPrecedents(a1Of(addr), step).filter(notSelf)
+  dependents.value = ws.getDependents(a1Of(addr), step).filter(notSelf)
 
-  const cell = await getCellApi()
-  selectedFormula.value = wb.cellFormula(addr) ?? ''
-  selectedValue.value = cell.formatCell(wb.getValue(addr), isJa.value ? 'ja-JP' : 'en-US')
+  selectedFormula.value = ws.getFormula(a1Of(addr)) ?? ''
+  selectedValue.value = ws.getDisplayText(a1Of(addr)).text
 
-  instance.clearTraces()
-  drawArrows(cell.addTraceArrow, wb, addr, step)
+  instance.audit.clear()
+  drawArrows(ws, addr, step)
 }
 
-const onSheetReady = async (mounted: SpreadsheetInstance) => {
+const onSheetReady = (mounted: SpreadsheetInstance) => {
   unsubscribe?.()
   instance = mounted
-  version.value = mounted.workbook.version
-  const cell = await getCellApi()
-  cell.mutators.setActive(mounted.store, ENTRY)
+  mounted.selection.set(a1Of(ENTRY))
   selected.value = ENTRY
-  const stopSelection = mounted.on('selectionChange', (event) => {
-    selected.value = event.active
-    void trace()
+  const stopSelection = mounted.selection.on('change', (event) => {
+    selected.value = { sheet: event.sheet, ...event.active }
+    trace()
   })
   // An edit reshapes the graph — a literal turned into a formula gains
   // precedents — so the readout is rebuilt from the workbook, not patched.
-  const stopEdits = mounted.on('cellChange', () => {
-    void trace()
-  })
+  const stopEdits = mounted.on('cell', trace)
   unsubscribe = () => {
     stopSelection()
     stopEdits()
   }
-  await trace()
+  trace()
 }
 
 const start = async () => {

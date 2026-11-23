@@ -1,4 +1,5 @@
 import type { FunctionMetadata } from '@libraz/formulon'
+import type { Workbook } from '@libraz/formulon-cell'
 import { getCellApi, getEngine } from './engine'
 import type { FormulaDescription } from './formulaHelp'
 
@@ -23,16 +24,9 @@ export interface ActiveSignature {
   activeArgIndex: number
 }
 
-interface FormulaCatalogOptions {
-  names?: readonly string[]
-  signatures?: Readonly<Record<string, readonly string[]>>
-  resolveKnownName?: (rawName: string) => string | null
-}
-
-type CellApi = Awaited<ReturnType<typeof getCellApi>>
-
-let cellSuggestFunctions: CellApi['suggestFunctions'] | null = null
-let cellFindActiveSignature: CellApi['findActiveSignature'] | null = null
+// One English workbook answers completion and argument help; a Japanese one supplies the
+// Japanese descriptions. Both live for the page, as the engine does.
+let helpWorkbook: Workbook | null = null
 let catalogPromise: Promise<FormulaCatalog> | null = null
 
 const fallbackArguments = (metadata: FunctionMetadata | undefined): readonly string[] => {
@@ -47,46 +41,6 @@ const fallbackArguments = (metadata: FunctionMetadata | undefined): readonly str
     const key = `arg${index + 1}`
     return index < min ? key : `[${key}]`
   })
-}
-
-const descriptionMap = (input: unknown): Readonly<Record<string, FormulaDescription>> => {
-  if (!input || typeof input !== 'object') return {}
-  const output: Record<string, FormulaDescription> = {}
-  for (const [rawName, rawDescription] of Object.entries(input)) {
-    if (!rawDescription || typeof rawDescription !== 'object') continue
-    const record = rawDescription as Record<string, unknown>
-    const en = typeof record.en === 'string' ? record.en : ''
-    const ja = typeof record.ja === 'string' ? record.ja : en
-    if (en || ja) output[rawName.toUpperCase()] = { en, ja }
-  }
-  return output
-}
-
-const signatureMap = (
-  input: unknown,
-  names: readonly string[],
-  metadata: Readonly<Record<string, FunctionMetadata>>
-): Readonly<Record<string, readonly string[]>> => {
-  const output: Record<string, readonly string[]> = {}
-  if (input && typeof input === 'object') {
-    for (const [rawName, rawArgs] of Object.entries(input)) {
-      if (!Array.isArray(rawArgs)) continue
-      output[rawName.toUpperCase()] = rawArgs.filter(
-        (arg): arg is string => typeof arg === 'string'
-      )
-    }
-  }
-  for (const name of names) {
-    const upper = name.toUpperCase()
-    if (!output[upper]) output[upper] = fallbackArguments(metadata[name] ?? metadata[upper])
-  }
-  return output
-}
-
-const localeAwareNames = (names: readonly string[]): Map<string, string> => {
-  const result = new Map<string, string>()
-  for (const name of names) result.set(name.toLocaleUpperCase(), name)
-  return result
 }
 
 const quotedAt = (text: string, end: number): boolean => {
@@ -119,13 +73,13 @@ const identifier = (value: string | undefined): boolean =>
   value !== undefined && /[\p{L}\p{N}_.]/u.test(value)
 
 /**
- * Load the live engine registry and published cell display tables. The two
- * imports begin together. A cell-package failure still leaves a useful input:
- * function names and numbered arguments come from the engine itself.
+ * Load the live engine registry and the cell package's function help. The two imports begin
+ * together. A cell-package failure still leaves a useful input: function names and numbered
+ * arguments come from the engine itself.
  */
 export function loadFormulaCatalog(): Promise<FormulaCatalog> {
   if (catalogPromise) return catalogPromise
-  const pending = Promise.allSettled([getEngine(), getCellApi()]).then((results) => {
+  const pending = Promise.allSettled([getEngine(), getCellApi()]).then(async (results) => {
     const engineResult = results[0]
     const cellResult = results[1]
     if (engineResult.status === 'rejected') throw engineResult.reason
@@ -139,21 +93,32 @@ export function loadFormulaCatalog(): Promise<FormulaCatalog> {
       if (entry) metadata[name] = entry
     }
 
-    let signatures: Readonly<Record<string, readonly string[]>>
-    let descriptions: Readonly<Record<string, FormulaDescription>>
+    const signatures: Record<string, readonly string[]> = {}
+    const descriptions: Record<string, FormulaDescription> = {}
     let warning: string | undefined
-    if (cellResult.status === 'fulfilled') {
-      const cell = cellResult.value
-      cellSuggestFunctions = cell.suggestFunctions
-      cellFindActiveSignature = cell.findActiveSignature
-      signatures = signatureMap(cell.FUNCTION_SIGNATURES, names, metadata)
-      descriptions = descriptionMap(cell.FUNCTION_DESCRIPTIONS)
-    } else {
-      cellSuggestFunctions = null
-      cellFindActiveSignature = null
-      signatures = signatureMap(undefined, names, metadata)
-      descriptions = {}
-      warning = String(cellResult.reason)
+    try {
+      if (cellResult.status === 'rejected') throw cellResult.reason
+      const { Workbook } = cellResult.value
+      const [en, ja] = await Promise.all([
+        helpWorkbook ?? Workbook.createDefault({ locale: 'en' }),
+        Workbook.createDefault({ locale: 'ja' })
+      ])
+      helpWorkbook = en
+      for (const name of names) {
+        const upper = name.toUpperCase()
+        const described = en.describeFunction(name)
+        signatures[upper] = described?.args.length
+          ? described.args
+          : fallbackArguments(metadata[name])
+        const enText = described?.description ?? ''
+        const jaText = ja.describeFunction(name)?.description || enText
+        if (enText || jaText) descriptions[upper] = { en: enText, ja: jaText }
+      }
+      ja.dispose()
+    } catch (error) {
+      helpWorkbook = null
+      for (const name of names) signatures[name.toUpperCase()] = fallbackArguments(metadata[name])
+      warning = String(error)
     }
     return { names, signatures, descriptions, metadata, warning }
   })
@@ -165,8 +130,6 @@ export function loadFormulaCatalog(): Promise<FormulaCatalog> {
   )
   pending.catch(() => {
     if (catalogPromise === pending) catalogPromise = null
-    cellSuggestFunctions = null
-    cellFindActiveSignature = null
   })
   catalogPromise = pending
   return pending
@@ -182,43 +145,31 @@ export const fallbackCatalog: FormulaCatalog = {
 }
 
 /**
- * The cell package owns the parser. This wrapper only suppresses proposals in
- * quoted literals/sheet names and adds the complete token end needed to splice
- * a completion into a cursor that sits in the middle of a token.
+ * The workbook owns the parser. This wrapper only suppresses proposals in quoted
+ * literals/sheet names and adds the complete token end needed to splice a completion into a
+ * cursor that sits in the middle of a token.
  */
-export function suggestFunctions(
-  text: string,
-  caret: number,
-  max = 8,
-  options: { names?: readonly string[] } = {}
-): FunctionSuggestion | null {
-  if (!cellSuggestFunctions || !text.startsWith('=') || quotedAt(text, caret)) return null
-  const result = cellSuggestFunctions(text, caret, max, options)
+export function suggestFunctions(text: string, caret: number, max = 8): FunctionSuggestion | null {
+  if (!helpWorkbook || !text.startsWith('=') || quotedAt(text, caret)) return null
+  // The workbook offers nothing when the caret splits a name, so ask about the prefix.
+  const result = helpWorkbook.suggestFunctions(text.slice(0, caret), caret, { max })
   if (!result) return null
   let tokenEnd = caret
   while (tokenEnd < text.length && identifier(text[tokenEnd])) tokenEnd += 1
   if (/^\s*!/.test(text.slice(tokenEnd))) return null
-  return { ...result, tokenEnd }
+  return { token: result.token, tokenStart: result.tokenStart, tokenEnd, matches: result.names }
 }
 
-/** The public surface intentionally contains only this signature helper; the
- * cell package's lower-level function-call span helper stays private here. */
+/** The innermost call around the caret, as the workbook's argument help reports it; a function
+ *  the workbook has no argument labels for takes the catalog's engine-arity labels. Null outside
+ *  a call. */
 export function findActiveSignature(
   text: string,
   caret: number,
-  options: FormulaCatalogOptions = {}
+  signatures: Readonly<Record<string, readonly string[]>>
 ): ActiveSignature | null {
-  if (!cellFindActiveSignature) return null
-  const names = options.names ?? []
-  const known = localeAwareNames(names)
-  const resolveKnownName =
-    options.resolveKnownName ?? ((raw: string) => known.get(raw.toLocaleUpperCase()) ?? null)
-  const args = options.signatures ?? {}
-  const result = cellFindActiveSignature(text, caret, {
-    resolveKnownName,
-    getCustomFunctionArgs: (name: string) => args[name.toUpperCase()]
-  })
-  return result
-    ? { name: result.name, args: result.args, activeArgIndex: result.activeArgIndex }
-    : null
+  const call = helpWorkbook?.functionCallAt(text, caret)
+  if (!call) return null
+  const args = call.args.length > 0 ? call.args : (signatures[call.name.toUpperCase()] ?? [])
+  return { name: call.name, args, activeArgIndex: call.argIndex }
 }

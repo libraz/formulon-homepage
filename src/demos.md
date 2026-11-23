@@ -23,6 +23,8 @@ Each demo runs the real engine in your browser; nothing is sent to a server. Eac
 - [Dynamic arrays](/workbook/dynamic-arrays): preview the spill shape of an array formula, commit it to a sheet, and trigger a `#SPILL!` case.
 - [PivotTables](/workbook/pivots): configure a pivot table and inspect the cells the engine projects.
 - [Inserting and deleting rows and columns](/workbook/operations): edit the structure and compare formulas before and after, including references that collapse to `#REF!`.
+- [Evaluate conditional formats over a range](/workbook/conditional-formats#evaluate-a-range): edit a value in a small grid and see the matches `evaluateCfRange()` returns for a threshold rule and a color scale.
+- [Create a table and insert rows](/workbook/tables-autofilter): create a table, switch its header and totals rows, insert a row, and watch the table range and a `[#Totals]` reference update.
 - [XLSX and XLSB round trip](/workbook/file-formats): write one workbook into both containers and read each back.
 - [Check a value before you store it](/tasks/validation): check a number against a 0-through-100 rule, then write it directly and see it stored.
 - [Read the pivot layout for rendering](/tasks/pivots): change the row field, column field and aggregation and inspect the cells `getLayout()` returns.

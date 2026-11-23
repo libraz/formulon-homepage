@@ -16,7 +16,7 @@ import {
   PivotCellKind,
   type Workbook
 } from '@libraz/formulon'
-import type { WorkbookHandle } from '@libraz/formulon-cell'
+import type { Workbook as CellWorkbook } from '@libraz/formulon-cell'
 import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import DemoFrame from './DemoFrame.vue'
@@ -110,17 +110,13 @@ const copy = computed(() =>
       }
 )
 
-const seed = (handle: WorkbookHandle) => {
-  ALL_FIELDS.forEach((name, col) => {
-    handle.setText({ sheet: 0, row: 0, col }, name)
-  })
-  ROWS.forEach((row, r) => {
-    row.forEach((cell, col) => {
-      const addr = { sheet: 0, row: r + 1, col }
-      if (typeof cell === 'number') handle.setNumber(addr, cell)
-      else handle.setText(addr, cell)
-    })
-  })
+const seed = (handle: CellWorkbook) => {
+  const ws = handle.sheet(0)
+  ws.setValues('A1', [[...ALL_FIELDS]])
+  ws.setValues(
+    'A2',
+    ROWS.map((row) => [...row])
+  )
   handle.recalc()
 }
 

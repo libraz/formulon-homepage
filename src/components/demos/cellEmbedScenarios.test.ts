@@ -1,18 +1,16 @@
-import type { WorkbookHandle } from '@libraz/formulon-cell'
+import type { Workbook } from '@libraz/formulon-cell'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CELL_EMBED_FORM_RANGE, seedCellEmbedWorkbook } from './cellEmbedScenarios'
 import { getCellApi } from './engine'
 
-const address = (row: number, col: number) => ({ sheet: 0, row, col })
-
-const valueAt = (workbook: WorkbookHandle, row: number, col: number): number => {
-  const value = workbook.getValue(address(row, col))
-  if (value.kind !== 'number') throw new Error(`Expected a number at ${row}:${col}`)
-  return value.value
+const valueAt = (workbook: Workbook, a1: string): number => {
+  const value = workbook.sheet(0).getValue(a1)
+  if (typeof value !== 'number') throw new Error(`Expected a number at ${a1}`)
+  return value
 }
 
 describe('cell embedding workbook seeds', () => {
-  let workbook: WorkbookHandle | null = null
+  let workbook: Workbook | null = null
 
   afterEach(() => {
     workbook?.dispose()
@@ -26,19 +24,19 @@ describe('cell embedding workbook seeds', () => {
     'keeps the report seed and formulas in sync for %s',
     async (locale, header, firstRow, total, updated) => {
       const api = await getCellApi()
-      workbook = await api.WorkbookHandle.createDefault()
+      workbook = await api.Workbook.createDefault()
       seedCellEmbedWorkbook(workbook, 'viewer', locale)
 
-      expect(workbook.getValue(address(0, 0))).toEqual({ kind: 'text', value: header })
-      expect(workbook.getValue(address(1, 0))).toEqual({ kind: 'text', value: firstRow })
-      expect(workbook.getValue(address(4, 0))).toEqual({ kind: 'text', value: total })
-      expect(workbook.getValue(address(5, 1))).toEqual({ kind: 'text', value: updated })
-      expect(workbook.cellFormula(address(1, 3))).toBe('=ROUND(C2/B2,2)')
-      expect(workbook.cellFormula(address(4, 3))).toBe('=ROUND(C5/B5,2)')
-      expect(valueAt(workbook, 1, 3)).toBe(30.48)
-      expect(valueAt(workbook, 4, 1)).toBe(99)
-      expect(valueAt(workbook, 4, 2)).toBe(3005)
-      expect(valueAt(workbook, 4, 3)).toBe(30.35)
+      expect(workbook.sheet(0).getValue('A1')).toBe(header)
+      expect(workbook.sheet(0).getValue('A2')).toBe(firstRow)
+      expect(workbook.sheet(0).getValue('A5')).toBe(total)
+      expect(workbook.sheet(0).getValue('B6')).toBe(updated)
+      expect(workbook.sheet(0).getFormula('D2')).toBe('=ROUND(C2/B2,2)')
+      expect(workbook.sheet(0).getFormula('D5')).toBe('=ROUND(C5/B5,2)')
+      expect(valueAt(workbook, 'D2')).toBe(30.48)
+      expect(valueAt(workbook, 'B5')).toBe(99)
+      expect(valueAt(workbook, 'C5')).toBe(3005)
+      expect(valueAt(workbook, 'D5')).toBe(30.35)
     }
   )
 
@@ -49,15 +47,15 @@ describe('cell embedding workbook seeds', () => {
     'keeps the fixed form seed editable only inside B2:C4 for %s',
     async (locale, header, firstRow) => {
       const api = await getCellApi()
-      workbook = await api.WorkbookHandle.createDefault()
+      workbook = await api.Workbook.createDefault()
       seedCellEmbedWorkbook(workbook, 'form', locale)
 
-      expect(workbook.getValue(address(0, 0))).toEqual({ kind: 'text', value: header })
-      expect(workbook.getValue(address(1, 0))).toEqual({ kind: 'text', value: firstRow })
-      expect(valueAt(workbook, 1, 3)).toBe(240)
-      expect(valueAt(workbook, 4, 1)).toBe(6)
-      expect(valueAt(workbook, 4, 3)).toBe(780)
-      expect(workbook.cellFormula(address(1, 3))).toBe('=B2*C2')
+      expect(workbook.sheet(0).getValue('A1')).toBe(header)
+      expect(workbook.sheet(0).getValue('A2')).toBe(firstRow)
+      expect(valueAt(workbook, 'D2')).toBe(240)
+      expect(valueAt(workbook, 'B5')).toBe(6)
+      expect(valueAt(workbook, 'D5')).toBe(780)
+      expect(workbook.sheet(0).getFormula('D2')).toBe('=B2*C2')
 
       const policy = api.fixedFormPolicy([CELL_EMBED_FORM_RANGE])
       expect(policy.editable).toEqual({ ranges: [CELL_EMBED_FORM_RANGE] })

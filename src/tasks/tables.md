@@ -288,6 +288,8 @@ with Workbook.create_default() as wb:
 
 `table.insertRows(first?, last?)` (Python `insert_rows`) inserts data rows as Excel's table row insert does: only the cells of the table's columns move down, the table grows by the span, and structured references, the AutoFilter and the totals row follow. `first` and `last` are 0-based positions among the data rows, not sheet rows. Called with no argument it appends one row, above the totals row when there is one.
 
+To watch the table range and a `[#Totals]` reference change as you insert a row, try the [table demo](/workbook/tables-autofilter).
+
 ::: code-group
 
 ```js run [JavaScript]

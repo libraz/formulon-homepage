@@ -172,6 +172,10 @@ with Workbook.create_default() as wb:
 
 `ws.ooxml.getEffectiveStyle()` の結果に条件付き書式は含まれません。セルを描画するホストは、一致した差分書式を実効書式の上に自分で重ねます。
 
+グリッドの値を書き換えると、`evaluateCfRange()` が返すセルと、各セルに一致するルールがその場で変わります。
+
+<ConditionalFormatDemo />
+
 ## カラースケール、データバー、アイコンセット
 
 視覚ルールは、セルの値がしきい値のどこに位置するかで描画を決めます。しきい値は値オブジェクトで、`type`（`CfValueObjectType` の `Number`、`Percent`、`Percentile`、`Min`、`Max`、`Formula`、`AutoMin`、`AutoMax`）、種類に応じて必要な `value` 文字列（その種類に値がなければ読み取りでは `null`）、`gte` を持ちます。読み取りが返すしきい値は、そのままルールの入力に渡せます。色は `'#RRGGBB'` 文字列か `Color` オブジェクトです。

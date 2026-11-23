@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import type {
-  SpreadsheetInstance,
-  WorkbookHandle as WorkbookHandleType
-} from '@libraz/formulon-cell'
+import type { SpreadsheetInstance, Workbook } from '@libraz/formulon-cell'
 import { useData } from 'vitepress'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { setDemoLocale } from '@/components/demos/engine'
@@ -42,7 +39,7 @@ const engine = ref('loading')
 const status = ref<'booting' | 'ready' | 'fallback' | 'error'>('booting')
 const host = ref<HTMLElement | null>(null)
 
-let workbook: WorkbookHandleType | null = null
+let workbook: Workbook | null = null
 let spreadsheet: SpreadsheetInstance | null = null
 let disposed = false
 
@@ -78,49 +75,48 @@ const copy = computed(() =>
       }
 )
 
-const targetAddr = { sheet: 0, row: 1, col: 5 }
+const TARGET = 'F2'
+const targetAddr = { row: 1, col: 5 }
 /** Rows of column F blanked before each write, so a shorter result never
  *  leaves cells from the previous spill standing. */
 const CLEAR_ROWS = 8
 
+/** The cell's text as the grid shows it, in the active language. */
+const displayText = (a1: string) => workbook?.sheet(0).getDisplayText(a1).text ?? ''
+
 const readResult = () => {
-  if (!workbook || !spreadsheetApi) return
-  const info = workbook.spillInfo(targetAddr.sheet, targetAddr.row, targetAddr.col)
-  if (!info || (info.rows === 1 && info.cols === 1)) {
+  if (!workbook) return
+  const spillRange = workbook.sheet(0).getSpill(targetAddr.row, targetAddr.col)?.range
+  const rows = spillRange ? spillRange.lastRow - spillRange.firstRow + 1 : 1
+  const cols = spillRange ? spillRange.lastCol - spillRange.firstCol + 1 : 1
+  if (!spillRange || (rows === 1 && cols === 1)) {
     spill.value = null
-    result.value = formatCell(workbook.getValue(targetAddr))
+    result.value = displayText(TARGET)
     return
   }
   const values: string[] = []
-  for (let i = 0; i < info.rows; i += 1) {
-    values.push(formatCell(workbook.getValue({ ...targetAddr, row: targetAddr.row + i })))
+  for (let i = 0; i < rows; i += 1) {
+    values.push(displayText(`F${targetAddr.row + 1 + i}`))
   }
-  spill.value = { range: `F${targetAddr.row + 1}:F${targetAddr.row + info.rows}` }
+  spill.value = { range: `F${targetAddr.row + 1}:F${targetAddr.row + rows}` }
   result.value = values.join(', ')
 }
-
-const formatCell = (value: Parameters<typeof spreadsheetApi.formatCell>[0]) =>
-  spreadsheetApi.formatCell(value, lang.value === 'ja' ? 'ja-JP' : 'en-US')
 
 const applyFunction = (fn: DemoFunction) => {
   activeFunction.value = fn
   if (!workbook || !spreadsheet) return
-  const { mutators } = spreadsheetApi
+  const ws = workbook.sheet(0)
   for (let i = 0; i < CLEAR_ROWS; i += 1) {
-    workbook.setBlank({ ...targetAddr, row: targetAddr.row + i })
+    ws.setBlank(`F${targetAddr.row + 1 + i}`)
   }
-  workbook.setText({ sheet: 0, row: 1, col: 4 }, fn.name)
-  workbook.setFormula(targetAddr, fn.formula)
-  // The instance recalculates and re-reads the sheet into the store; the
-  // workbook's own recalc() only does the former, leaving the grid stale.
-  spreadsheet.recalc()
-  mutators.setActive(spreadsheet.store, targetAddr)
+  ws.setValue('E2', fn.name)
+  ws.setFormula(TARGET, fn.formula)
+  workbook.recalc()
+  spreadsheet.selection.set(TARGET)
   readResult()
 }
 
-let spreadsheetApi: Awaited<typeof import('@libraz/formulon-cell')>
-
-const seedWorkbook = (wb: WorkbookHandleType) => {
+const seedWorkbook = (wb: Workbook) => {
   const rows = [
     ['Jan', 1280, 740],
     ['Feb', 1420, 810],
@@ -130,49 +126,42 @@ const seedWorkbook = (wb: WorkbookHandleType) => {
     ['Jun', 1890, 1040]
   ] as const
 
-  wb.setText({ sheet: 0, row: 0, col: 0 }, 'Month')
-  wb.setText({ sheet: 0, row: 0, col: 1 }, 'Revenue')
-  wb.setText({ sheet: 0, row: 0, col: 2 }, 'Cost')
-  wb.setText({ sheet: 0, row: 0, col: 3 }, 'Margin')
+  const ws = wb.sheet(0)
+  ws.setValues('A1', [['Month', 'Revenue', 'Cost', 'Margin', 'Picked', 'Result']])
 
   rows.forEach(([month, revenue, cost], i) => {
-    const row = i + 1
-    wb.setText({ sheet: 0, row, col: 0 }, month)
-    wb.setNumber({ sheet: 0, row, col: 1 }, revenue)
-    wb.setNumber({ sheet: 0, row, col: 2 }, cost)
-    wb.setFormula({ sheet: 0, row, col: 3 }, `=B${row + 1}-C${row + 1}`)
+    const row = i + 2
+    ws.setValues(`A${row}`, [[month, revenue, cost]])
+    ws.setFormula(`D${row}`, `=B${row}-C${row}`)
   })
 
-  wb.setText({ sheet: 0, row: 0, col: 4 }, 'Picked')
-  wb.setText({ sheet: 0, row: 0, col: 5 }, 'Result')
-  wb.setText({ sheet: 0, row: 1, col: 4 }, activeFunction.value.name)
-  wb.setFormula(targetAddr, activeFunction.value.formula)
+  ws.setValue('E2', activeFunction.value.name)
+  ws.setFormula(TARGET, activeFunction.value.formula)
   wb.recalc()
 }
 
 onMounted(async () => {
   if (!host.value) return
-  let wb: WorkbookHandleType | null = null
+  let wb: Workbook | null = null
   try {
-    spreadsheetApi = await import('@libraz/formulon-cell')
+    const spreadsheetApi = await import('@libraz/formulon-cell')
     if (disposed) return
-    const { Spreadsheet, WorkbookHandle, mutators, isUsingStub } = spreadsheetApi
-    wb = await WorkbookHandle.createDefault()
+    const { mount, Workbook } = spreadsheetApi
+    wb = await Workbook.createDefault()
     if (disposed) {
       wb.dispose()
       return
     }
     seedWorkbook(wb)
 
-    const mounted = await Spreadsheet.mount(host.value, {
+    const mounted = await mount(host.value, {
       workbook: wb,
       ui: {
         profile: 'embedded',
-        features: { formulaBar: true },
-        advancedFeatures: { wheel: false }
+        features: { formulaBar: true, wheel: false }
       },
       policy: spreadsheetApi.viewerPolicy(),
-      viewport: { range: { sheet: 0, r0: 0, c0: 0, r1: 7, c1: 5 } },
+      viewport: { mode: 'fixed', range: 'A1:F8' },
       contextMenu: { mode: 'disabled' },
       locale: isJa.value ? 'ja' : 'en',
       theme: isDark.value ? 'ink' : 'paper'
@@ -185,10 +174,11 @@ onMounted(async () => {
     }
     spreadsheet = mounted
     workbook = wb
-    mutators.setActive(spreadsheet.store, targetAddr)
+    mounted.selection.set(TARGET)
     readResult()
-    engine.value = workbook.isStub || isUsingStub() ? 'stub' : `formulon ${workbook.version}`
-    status.value = workbook.isStub || isUsingStub() ? 'fallback' : 'ready'
+    const stub = wb.engine === 'stub'
+    status.value = stub ? 'fallback' : 'ready'
+    engine.value = stub ? 'stub' : `formulon ${wb.engineVersion}`
   } catch (error) {
     wb?.dispose()
     workbook = null
@@ -208,7 +198,7 @@ onBeforeUnmount(() => {
 })
 
 watch(isDark, (dark) => {
-  spreadsheet?.setTheme(dark ? 'ink' : 'paper')
+  spreadsheet?.update({ theme: dark ? 'ink' : 'paper' })
 })
 
 watch(isJa, async (ja) => {

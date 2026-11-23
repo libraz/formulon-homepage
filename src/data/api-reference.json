@@ -4,7 +4,7 @@
   "source": {
     "repository": "https://github.com/libraz/formulon",
     "version": "0.19.0",
-    "commit": "f6afd1c82c48db5848f54f0026dbf3f7fb35fa04",
+    "commit": "e49de9e5fcd9308af6d1f4849fc33f14a6c1db4e",
     "files": {
       "wasm": ["src/wasm/formulon.d.ts"],
       "python": [

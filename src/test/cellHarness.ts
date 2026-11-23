@@ -1,16 +1,23 @@
 import type { SpreadsheetInstance } from '@libraz/formulon-cell'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { expect, vi } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
 import type { Component } from 'vue'
-import { getCellApi } from '../components/demos/engine'
+import { cellAddress, getCellApi } from '../components/demos/engine'
 
-/** Observe real mounts without replacing the engine or spreadsheet implementation. */
+/**
+ * Observe real mounts without replacing the engine or spreadsheet implementation.
+ *
+ * `mount` is a named export of an ES module namespace, which cannot be spied on in place;
+ * setup.ts replaces the module's `mount` with a pass-through `vi.fn` that this wraps.
+ */
 export async function captureMounts(options: { trackDisposals?: boolean } = {}) {
   const api = await getCellApi()
-  const original = api.Spreadsheet.mount
+  const actual =
+    await vi.importActual<typeof import('@libraz/formulon-cell')>('@libraz/formulon-cell')
+  const original = actual.mount
   const instances: SpreadsheetInstance[] = []
   const disposed: SpreadsheetInstance[] = []
-  const spy = vi.spyOn(api.Spreadsheet, 'mount').mockImplementation(async (...args) => {
+  const spy = vi.mocked(api.mount).mockImplementation(async (...args) => {
     const instance = await original(...args)
     if (options.trackDisposals) {
       const originalDispose = instance.dispose.bind(instance)
@@ -21,6 +28,9 @@ export async function captureMounts(options: { trackDisposals?: boolean } = {}) 
     }
     instances.push(instance)
     return instance
+  })
+  onTestFinished(() => {
+    spy.mockImplementation(original)
   })
   return { api, instances, disposed, spy, original }
 }
@@ -38,8 +48,9 @@ export async function ready(wrapper: VueWrapper) {
   await expect.poll(() => wrapper.find('[data-busy="true"]').exists()).toBe(false)
 }
 
+/** The value of the cell on sheet 0 at 0-based `(row, col)`: a number, string, boolean, error record or `null`. */
 export function cellNumber(instance: SpreadsheetInstance, row: number, col: number) {
-  return instance.store.getState().data.cells.get(`0:${row}:${col}`)?.value
+  return instance.workbook.sheet(0).getValue(cellAddress(row, col))
 }
 
 export function requiredElement<T extends Element = HTMLElement>(selector: string): T {

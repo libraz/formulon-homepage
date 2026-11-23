@@ -2,18 +2,17 @@
 /**
  * LocaleSwitchDemo — a live locale/profile round trip on one workbook.
  *
- * The grid's own selector and the host selector both call the public
- * `SpreadsheetInstance.setLocale()` method when the mounted cell package
- * exposes the complete locale surface. The readout is subscribed to the
- * instance's `localeChange` event, so it shows the profile and formula/value
+ * The grid's own selector and the host selector both switch the language through
+ * `SpreadsheetInstance.update({ locale })`. The readout is subscribed to the
+ * instance's `update` event, so it shows the profile and formula/value
  * effects of the switch without remounting or copying state into a second
  * workbook.
  */
-import type { SpreadsheetInstance, WorkbookHandle } from '@libraz/formulon-cell'
+import type { SpreadsheetInstance, Workbook } from '@libraz/formulon-cell'
 import { useData } from 'vitepress'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import DemoFrame from './DemoFrame.vue'
-import { getCellApi } from './engine'
+import { getCellApi, setDemoLocale } from './engine'
 
 const { lang, isDark } = useData()
 const isJa = computed(() => lang.value === 'ja')
@@ -41,12 +40,15 @@ const LOCALE_TAGS: Record<DemoLocale, string> = {
   th: 'th-TH'
 }
 
-const NUMERIC_ADDR = { sheet: 0, row: 1, col: 1 } as const
-const DATE_ADDR = { sheet: 0, row: 1, col: 2 } as const
-const BOOL_ADDR = { sheet: 0, row: 1, col: 3 } as const
-const TOTAL_ADDR = { sheet: 0, row: 1, col: 4 } as const
-const EDITABLE_ADDR = { sheet: 0, row: 2, col: 1 } as const
-const CURRENCY_ADDR = { sheet: 0, row: 2, col: 4 } as const
+const NUMERIC_ADDR = 'B2'
+const DATE_ADDR = 'C2'
+const BOOL_ADDR = 'D2'
+const TOTAL_ADDR = 'E2'
+const EDITABLE_ADDR = 'B3'
+const CURRENCY_ADDR = 'E3'
+
+/** `LocaleFacts.dateOrder` is the engine's `LocaleDateOrder` ordinal: Mdy, Ymd, Dmy. */
+const DATE_ORDER_NAMES = ['mdy', 'ymd', 'dmy'] as const
 
 /** This is the formula kept in the cell; it never changes when the UI locale does. */
 const CANONICAL_FORMULA = '=SUM(B2,B3)+IF(D2,1,0)'
@@ -69,27 +71,6 @@ interface LocaleReadout {
   editableValue: string
   currencyValue: string
 }
-
-interface LocaleRuntimeInstance {
-  setLocale?: (locale: string) => boolean
-}
-
-interface LocaleRuntimeWorkbook {
-  localeFacts?: () => {
-    decimalSeparator?: string
-    listSeparator?: string
-    dateOrder?: string
-    trueName?: string
-    falseName?: string
-  } | null
-  localizeFormulaText?: (formula: string) => string
-}
-
-const localeInstance = (value: SpreadsheetInstance): SpreadsheetInstance & LocaleRuntimeInstance =>
-  value as SpreadsheetInstance & LocaleRuntimeInstance
-
-const localeWorkbook = (value: WorkbookHandle): WorkbookHandle & LocaleRuntimeWorkbook =>
-  value as WorkbookHandle & LocaleRuntimeWorkbook
 
 const initialLocale = (): DemoLocale => (isJa.value ? 'ja' : 'en')
 
@@ -123,20 +104,19 @@ let cellApi: Awaited<ReturnType<typeof getCellApi>> | null = null
 let instance: SpreadsheetInstance | null = null
 let stops: Array<() => void> = []
 let token = 0
-const unsupported = ref(false)
 
 const copy = computed(() =>
   isJa.value
     ? {
         title: 'ロケールを実行時に切り替える',
         description:
-          '同じワークブックを保持したまま、組み込みの 7 言語セレクターとホスト側の setLocale() を試せます。UI、計算プロファイル、式の表示、値の表記が同時に切り替わります。',
+          '同じワークブックを保持したまま、組み込みの 7 言語セレクターとホスト側の update({ locale }) を試せます。UI、計算プロファイル、式の表示、値の表記が同時に切り替わります。',
         hostSelect: 'ホスト側の言語',
-        hostResult: 'setLocale() の結果',
+        hostResult: 'update({ locale }) の結果',
         hostHint: 'ホスト側からも同じインスタンスを切り替えます。',
-        currentLocale: 'instance.locale',
+        currentLocale: 'instance.i18n.locale',
         profile: '計算プロファイル',
-        facts: 'localeFacts()',
+        facts: 'getLocaleFacts()',
         separators: '区切り',
         decimal: '小数',
         list: 'リスト',
@@ -154,20 +134,18 @@ const copy = computed(() =>
         gridHint:
           '数式バーは選択中の式を現在の言語で受け付けます。B3 は編集でき、言語を変えても同じワークブックとセルの値が残ります。',
         failed: 'このロケールへの切り替えに失敗しました。',
-        noEngine: 'ワークブックを準備できません。',
-        unsupported:
-          'この言語切り替えデモには、ロケール API を持つ formulon-cell が必要です。読み込まれたパッケージには必要なロケール API がありません。'
+        noEngine: 'ワークブックを準備できません。'
       }
     : {
         title: 'Switch locales at runtime',
         description:
-          'Keep one workbook while trying the built-in seven-language selector and a host-owned setLocale() control. The UI, calculation profile, formula display and values move together.',
+          'Keep one workbook while trying the built-in seven-language selector and a host-owned update({ locale }) control. The UI, calculation profile, formula display and values move together.',
         hostSelect: 'Host language',
-        hostResult: 'setLocale() result',
+        hostResult: 'update({ locale }) result',
         hostHint: 'The host control calls the same live instance.',
-        currentLocale: 'instance.locale',
+        currentLocale: 'instance.i18n.locale',
         profile: 'Calculation profile',
-        facts: 'localeFacts()',
+        facts: 'getLocaleFacts()',
         separators: 'Separators',
         decimal: 'decimal',
         list: 'list',
@@ -185,9 +163,7 @@ const copy = computed(() =>
         gridHint:
           'The formula bar accepts the selected formula in the active language. B3 is editable, and the same workbook keeps its value across a switch.',
         failed: 'The locale switch was rejected.',
-        noEngine: 'The workbook could not be prepared.',
-        unsupported:
-          'Language switching in this demo requires a formulon-cell build with the locale APIs. The loaded package does not expose the required locale APIs.'
+        noEngine: 'The workbook could not be prepared.'
       }
 )
 
@@ -207,40 +183,26 @@ const formatDate = (value: unknown, locale: DemoLocale): string => {
   }).format(dateFromExcelSerial(value))
 }
 
-const seedWorkbook = (workbook: WorkbookHandle): void => {
-  workbook.setText({ sheet: 0, row: 0, col: 0 }, 'Sample')
-  workbook.setText({ sheet: 0, row: 0, col: 1 }, 'Number')
-  workbook.setText({ sheet: 0, row: 0, col: 2 }, 'Date')
-  workbook.setText({ sheet: 0, row: 0, col: 3 }, 'Boolean')
-  workbook.setText({ sheet: 0, row: 0, col: 4 }, 'Total')
-  workbook.setText({ sheet: 0, row: 1, col: 0 }, 'Locale sample')
-  workbook.setNumber(NUMERIC_ADDR, 1234.5)
-  workbook.setFormula(DATE_ADDR, '=DATE(2026,1,2)')
-  workbook.setFormula(BOOL_ADDR, '=TRUE()')
-  workbook.setFormula(TOTAL_ADDR, CANONICAL_FORMULA)
-  workbook.setText({ sheet: 0, row: 2, col: 0 }, 'Editable')
-  workbook.setNumber(EDITABLE_ADDR, 12)
-  workbook.setFormula(CURRENCY_ADDR, '=DOLLAR(B2)')
-  workbook.setText({ sheet: 0, row: 3, col: 0 }, 'Profile')
-  workbook.setText({ sheet: 0, row: 3, col: 1 }, 'Mac 365')
-  // Keep the date and localized currency visible instead of clipping them.
-  for (const [column, width] of [110, 95, 120, 85, 120].entries())
-    workbook.setColumnWidth(0, column, column, width)
+const seedWorkbook = (workbook: Workbook): void => {
+  const ws = workbook.sheet(0)
+  ws.setValues('A1', [['Sample', 'Number', 'Date', 'Boolean', 'Total']])
+  ws.setValue('A2', 'Locale sample')
+  ws.setValue(NUMERIC_ADDR, 1234.5)
+  ws.setFormula(DATE_ADDR, '=DATE(2026,1,2)')
+  ws.setFormula(BOOL_ADDR, '=TRUE()')
+  ws.setFormula(TOTAL_ADDR, CANONICAL_FORMULA)
+  ws.setValue('A3', 'Editable')
+  ws.setValue(EDITABLE_ADDR, 12)
+  ws.setFormula(CURRENCY_ADDR, '=DOLLAR(B2)')
+  ws.setValues('A4', [['Profile', 'Mac 365']])
+  // Keep the date and localized currency visible instead of clipping them. Widths are
+  // stored in characters, so the pixel figures go through the sheet's width model.
+  ;[110, 95, 120, 85, 120].forEach((px, column) => {
+    ws.setColumnWidth(column, column, ws.convertColumnPtToChars((px * 3) / 4))
+  })
 
-  // Give the date cell a real date format so the mounted grid also reads as a
-  // date. If an older fallback engine lacks style mutation, the host readout
-  // below still formats the numeric serial using the active locale.
-  const currentXf = workbook.getCellXfIndex(DATE_ADDR.sheet, DATE_ADDR.row, DATE_ADDR.col)
-  const currentRecord = currentXf === null ? null : workbook.getCellXf(currentXf)
-  const dateFormat = workbook.addNumFmtCode('yyyy-mm-dd')
-  if (currentRecord && dateFormat >= 0) {
-    const dateXf = workbook.addXfRecord({
-      ...currentRecord,
-      numFmtId: dateFormat,
-      applyNumberFormat: true
-    })
-    if (dateXf >= 0) workbook.setCellXfIndex(DATE_ADDR.sheet, DATE_ADDR.row, DATE_ADDR.col, dateXf)
-  }
+  // Give the date cell a real date format so the mounted grid also reads as a date.
+  ws.updateCellFormat(DATE_ADDR, { numberFormat: 'yyyy-mm-dd' })
   workbook.recalc()
 }
 
@@ -256,51 +218,44 @@ const disposeCurrent = (): void => {
 }
 
 const resetReadout = (): void => {
-  unsupported.value = false
   selectedLocale.value = initialLocale()
   hostLocale.value = initialLocale()
   hostSetResult.value = '—'
   readout.value = emptyReadout()
 }
 
-const readCell = (
-  addr: { sheet: number; row: number; col: number },
-  locale: DemoLocale
-): string => {
-  if (!instance || !cellApi) return '—'
-  const value = instance.workbook.getValue(addr)
-  return cellApi.formatCell(value, LOCALE_TAGS[locale]) || '—'
+const readCell = (a1: string): string => {
+  if (!instance) return '—'
+  return instance.workbook.sheet(0).getDisplayText(a1).text || '—'
 }
 
 const refreshReadout = (): void => {
   if (!instance || !cellApi) return
   try {
-    const workbook = localeWorkbook(instance.workbook)
-    const current = localeFromValue(instance.locale) ?? selectedLocale.value
-    const facts = workbook.localeFacts?.() ?? null
-    const dateCell = instance.workbook.getValue(DATE_ADDR)
-    const dateNumber = dateCell.kind === 'number' ? dateCell.value : null
-    const storedFormula = instance.workbook.cellFormula(TOTAL_ADDR) ?? ''
+    const workbook = instance.workbook
+    const sheet = workbook.sheet(0)
+    const current = localeFromValue(instance.i18n.locale) ?? selectedLocale.value
+    const facts = workbook.getLocaleFacts()
+    const dateCell = sheet.getValue(DATE_ADDR)
+    const dateNumber = typeof dateCell === 'number' ? dateCell : null
+    const storedFormula = sheet.getFormula(TOTAL_ADDR) ?? ''
     selectedLocale.value = current
     hostLocale.value = current
     readout.value = {
-      locale: instance.locale,
-      profile: instance.workbook.spreadsheetProfileId() ?? '—',
-      decimalSeparator: facts?.decimalSeparator ?? '—',
-      listSeparator: facts?.listSeparator ?? '—',
-      dateOrder: facts?.dateOrder ?? '—',
-      trueName: facts?.trueName ?? '—',
-      falseName: facts?.falseName ?? '—',
+      locale: instance.i18n.locale,
+      profile: workbook.getProfileId() ?? '—',
+      decimalSeparator: facts.decimalSeparator,
+      listSeparator: facts.listSeparator,
+      dateOrder: DATE_ORDER_NAMES[facts.dateOrder],
+      trueName: facts.trueName,
+      falseName: facts.falseName,
       canonicalFormula: storedFormula || '—',
-      localizedFormula:
-        storedFormula && workbook.localizeFormulaText
-          ? workbook.localizeFormulaText(storedFormula)
-          : '—',
-      numericValue: readCell(NUMERIC_ADDR, current),
+      localizedFormula: storedFormula ? workbook.localizeFormula(storedFormula) : '—',
+      numericValue: readCell(NUMERIC_ADDR),
       dateValue: formatDate(dateNumber, current),
-      boolValue: readCell(BOOL_ADDR, current),
-      editableValue: readCell(EDITABLE_ADDR, current),
-      currencyValue: readCell(CURRENCY_ADDR, current)
+      boolValue: readCell(BOOL_ADDR),
+      editableValue: readCell(EDITABLE_ADDR),
+      currencyValue: readCell(CURRENCY_ADDR)
     }
   } catch (error) {
     failure.value = String(error)
@@ -308,33 +263,16 @@ const refreshReadout = (): void => {
 }
 
 watch(lang, (siteLocale) => {
-  if (unsupported.value) {
-    return
-  }
   if (!instance) return
-  const mounted = localeInstance(instance)
-  if (typeof mounted.setLocale !== 'function') {
-    unsupported.value = true
-    failure.value = copy.value.unsupported
-    return
-  }
   const requested = siteLocale === 'ja' ? 'ja' : 'en'
-  if (instance.locale === requested) return
-  try {
-    if (!mounted.setLocale(requested)) {
-      failure.value = copy.value.failed
-      return
-    }
-    failure.value = ''
-  } catch (error) {
-    failure.value = String(error)
-  }
+  if (instance.i18n.locale === requested) return
+  failure.value = setDemoLocale(instance, requested) ? '' : copy.value.failed
 })
 
 watch(isDark, (dark) => {
   if (!instance) return
   try {
-    instance.setTheme(dark ? 'ink' : 'paper')
+    instance.update({ theme: dark ? 'ink' : 'paper' })
   } catch (error) {
     failure.value = String(error)
   }
@@ -343,65 +281,51 @@ watch(isDark, (dark) => {
 const attachEvents = (mounted: SpreadsheetInstance): void => {
   clearSubscriptions()
   stops.push(
-    mounted.on('localeChange', () => {
+    mounted.on('update', (event) => {
+      if (event.keys.includes('locale')) refreshReadout()
+    })
+  )
+  stops.push(
+    mounted.on('cell', () => {
       refreshReadout()
     })
   )
   stops.push(
-    mounted.on('cellChange', () => {
-      refreshReadout()
-    })
-  )
-  stops.push(
-    mounted.on('changeBatch', () => {
-      mounted.recalc()
+    mounted.on('change', () => {
       refreshReadout()
     })
   )
   refreshReadout()
 }
 
-const supportsLocaleSwitch = (mounted: SpreadsheetInstance): boolean =>
-  typeof localeInstance(mounted).setLocale === 'function' &&
-  typeof localeWorkbook(mounted.workbook).localeFacts === 'function' &&
-  typeof localeWorkbook(mounted.workbook).localizeFormulaText === 'function'
-
-const mountInstance = async (mine: number, target: HTMLDivElement): Promise<boolean> => {
-  if (!cellApi || mine !== token) return true
-  const mounted = await cellApi.Spreadsheet.mount(target, {
+const mountInstance = async (mine: number, target: HTMLDivElement): Promise<void> => {
+  if (!cellApi || mine !== token) return
+  const mounted = await cellApi.mount(target, {
     locale: selectedLocale.value,
     seed: seedWorkbook,
-    viewport: {
-      range: { sheet: 0, r0: 0, c0: 0, r1: 4, c1: 4 },
-      tabBoundary: 'stop'
-    },
+    viewport: { mode: 'fixed', range: 'A1:E5', tabBoundary: 'stop' },
+    theme: isDark.value ? 'ink' : 'paper',
     ui: {
       profile: 'embedded',
       platform: 'mac',
-      theme: isDark.value ? 'ink' : 'paper',
       features: {
         formulaBar: true,
         statusBar: true,
         localeSwitcher: true,
         clipboard: true,
-        shortcuts: true
-      },
-      advancedFeatures: { wheel: false }
+        shortcuts: true,
+        wheel: false
+      }
     }
   })
   if (mine !== token) {
     mounted.dispose()
-    return true
-  }
-  if (!supportsLocaleSwitch(mounted)) {
-    mounted.dispose()
-    return false
+    return
   }
   instance = mounted
-  version.value = mounted.workbook.version
-  cellApi.mutators.setActive(mounted.store, { sheet: 0, row: 1, col: 4 })
+  version.value = mounted.workbook.engineVersion
+  mounted.selection.set(TOTAL_ADDR)
   attachEvents(mounted)
-  return true
 }
 
 const start = async (): Promise<void> => {
@@ -417,11 +341,7 @@ const start = async (): Promise<void> => {
     await nextTick()
     if (mine !== token) return
     if (!host.value) throw new Error(copy.value.noEngine)
-    const mounted = await mountInstance(mine, host.value)
-    if (mine !== token) return
-    if (!mounted) {
-      unsupported.value = true
-    }
+    await mountInstance(mine, host.value)
   } catch (error) {
     if (mine === token) {
       disposeCurrent()
@@ -443,25 +363,13 @@ const reset = (): void => {
 const onHostLocaleChange = (event: Event): void => {
   const requested = localeFromValue((event.target as HTMLSelectElement).value)
   if (!requested || !instance) return
-  const mounted = localeInstance(instance)
-  if (typeof mounted.setLocale !== 'function') {
-    unsupported.value = true
-    hostSetResult.value = 'false'
-    return
-  }
-  try {
-    const accepted = mounted.setLocale(requested)
-    hostSetResult.value = String(accepted)
-    if (!accepted) {
-      hostLocale.value = localeFromValue(instance.locale) ?? hostLocale.value
-      failure.value = copy.value.failed
-    } else {
-      failure.value = ''
-    }
-  } catch (error) {
-    hostSetResult.value = 'false'
-    hostLocale.value = localeFromValue(instance.locale) ?? hostLocale.value
-    failure.value = String(error)
+  const accepted = setDemoLocale(instance, requested)
+  hostSetResult.value = String(accepted)
+  if (accepted) {
+    failure.value = ''
+  } else {
+    hostLocale.value = localeFromValue(instance.i18n.locale) ?? hostLocale.value
+    failure.value = copy.value.failed
   }
 }
 
@@ -482,77 +390,72 @@ onBeforeUnmount(() => {
     @run="start"
     @reset="reset"
   >
-    <p v-if="unsupported" class="demo-hint is-error" role="status" data-locale-unsupported>
-      {{ copy.unsupported }}
-    </p>
-    <template v-else>
-      <div class="locale-switch-demo__controls">
-        <label class="demo-field locale-switch-demo__host-control">
-          <span class="demo-label">{{ copy.hostSelect }}</span>
-          <select
-            class="demo-select"
-            :value="hostLocale"
-            :aria-label="copy.hostSelect"
-            data-host-locale
-            @change="onHostLocaleChange"
-          >
-            <option v-for="locale in LOCALES" :key="locale" :value="locale">
-              {{ LOCALE_NAMES[locale] }} ({{ locale }})
-            </option>
-          </select>
-        </label>
-        <p class="demo-hint locale-switch-demo__host-hint">
-          {{ copy.hostHint }} {{ copy.hostResult }}:
-          <span class="is-formula" data-host-set-result>{{ hostSetResult }}</span>
-        </p>
+    <div class="locale-switch-demo__controls">
+      <label class="demo-field locale-switch-demo__host-control">
+        <span class="demo-label">{{ copy.hostSelect }}</span>
+        <select
+          class="demo-select"
+          :value="hostLocale"
+          :aria-label="copy.hostSelect"
+          data-host-locale
+          @change="onHostLocaleChange"
+        >
+          <option v-for="locale in LOCALES" :key="locale" :value="locale">
+            {{ LOCALE_NAMES[locale] }} ({{ locale }})
+          </option>
+        </select>
+      </label>
+      <p class="demo-hint locale-switch-demo__host-hint">
+        {{ copy.hostHint }} {{ copy.hostResult }}:
+        <span class="is-formula" data-host-set-result>{{ hostSetResult }}</span>
+      </p>
+    </div>
+
+    <p v-if="failure" class="demo-hint is-error" role="alert">{{ failure }}</p>
+
+    <div
+      ref="host"
+      class="locale-switch-demo__host demo-sheet__host"
+      data-locale-demo-host
+    ></div>
+
+    <p class="demo-hint" role="status">{{ copy.gridHint }}</p>
+
+    <dl class="demo-result locale-switch-demo__readout">
+      <div>
+        <dt>{{ copy.currentLocale }}</dt>
+        <dd class="is-formula" data-readout="locale">{{ readout.locale }}</dd>
       </div>
-
-      <p v-if="failure" class="demo-hint is-error" role="alert">{{ failure }}</p>
-
-      <div
-        ref="host"
-        class="locale-switch-demo__host demo-sheet__host"
-        data-locale-demo-host
-      ></div>
-
-      <p class="demo-hint" role="status">{{ copy.gridHint }}</p>
-
-      <dl class="demo-result locale-switch-demo__readout">
-        <div>
-          <dt>{{ copy.currentLocale }}</dt>
-          <dd class="is-formula" data-readout="locale">{{ readout.locale }}</dd>
-        </div>
-        <div>
-          <dt>{{ copy.profile }}</dt>
-          <dd class="is-formula" data-readout="profile">{{ readout.profile }}</dd>
-        </div>
-        <div class="is-wide">
-          <dt>{{ copy.facts }}</dt>
-          <dd data-readout="facts">
-            {{ copy.decimal }} <code>{{ readout.decimalSeparator }}</code> ·
-            {{ copy.list }} <code>{{ readout.listSeparator }}</code> ·
-            {{ copy.order }} <code>{{ readout.dateOrder }}</code> ·
-            {{ copy.booleans }} <code>{{ readout.trueName }}/{{ readout.falseName }}</code>
-          </dd>
-        </div>
-        <div>
-          <dt>{{ copy.values }}</dt>
-          <dd data-readout="values">
-            {{ copy.numeric }} <code>{{ readout.numericValue }}</code> ·
-            {{ copy.date }} <code>{{ readout.dateValue }}</code> ·
-            {{ copy.bool }} <code>{{ readout.boolValue }}</code> ·
-            {{ copy.editable }} <code>{{ readout.editableValue }}</code> ·
-            {{ copy.currency }} <code data-readout="currency">{{ readout.currencyValue }}</code>
-          </dd>
-        </div>
-        <div class="is-wide">
-          <dt>{{ copy.formula }}</dt>
-          <dd data-readout="formula">
-            <span>{{ copy.stored }}: </span><code>{{ readout.canonicalFormula }}</code><br />
-            <span>{{ copy.localized }}: </span><code>{{ readout.localizedFormula }}</code>
-          </dd>
-        </div>
-      </dl>
-    </template>
+      <div>
+        <dt>{{ copy.profile }}</dt>
+        <dd class="is-formula" data-readout="profile">{{ readout.profile }}</dd>
+      </div>
+      <div class="is-wide">
+        <dt>{{ copy.facts }}</dt>
+        <dd data-readout="facts">
+          {{ copy.decimal }} <code>{{ readout.decimalSeparator }}</code> ·
+          {{ copy.list }} <code>{{ readout.listSeparator }}</code> ·
+          {{ copy.order }} <code>{{ readout.dateOrder }}</code> ·
+          {{ copy.booleans }} <code>{{ readout.trueName }}/{{ readout.falseName }}</code>
+        </dd>
+      </div>
+      <div>
+        <dt>{{ copy.values }}</dt>
+        <dd data-readout="values">
+          {{ copy.numeric }} <code>{{ readout.numericValue }}</code> ·
+          {{ copy.date }} <code>{{ readout.dateValue }}</code> ·
+          {{ copy.bool }} <code>{{ readout.boolValue }}</code> ·
+          {{ copy.editable }} <code>{{ readout.editableValue }}</code> ·
+          {{ copy.currency }} <code data-readout="currency">{{ readout.currencyValue }}</code>
+        </dd>
+      </div>
+      <div class="is-wide">
+        <dt>{{ copy.formula }}</dt>
+        <dd data-readout="formula">
+          <span>{{ copy.stored }}: </span><code>{{ readout.canonicalFormula }}</code><br />
+          <span>{{ copy.localized }}: </span><code>{{ readout.localizedFormula }}</code>
+        </dd>
+      </div>
+    </dl>
   </DemoFrame>
 </template>

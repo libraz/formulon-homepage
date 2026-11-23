@@ -8,7 +8,7 @@
   "localeCount": 14,
   "measuredProfileCount": 15,
   "mcpToolCount": 48,
-  "mcpServerVersion": "0.11.0",
+  "mcpServerVersion": "0.12.0",
   "wasmSizeBudget": {
     "$comment": "Mirrors the defaults in the core repo's tools/bench/wasm_size_report.sh.",
     "uncompressed": {
@@ -23,12 +23,12 @@
   "wasmShippedSize": {
     "$comment": "Sizes of the WASM binaries in the docsVersion npm package. scripts/check-facts.mjs compares the uncompressed sizes with the installed package when its version equals docsVersion.",
     "serial": {
-      "bytes": 5256654,
-      "brotliBytes": 1688202
+      "bytes": 5256572,
+      "brotliBytes": 1687620
     },
     "threads": {
-      "bytes": 5312347,
-      "brotliBytes": 1690663
+      "bytes": 5312265,
+      "brotliBytes": 1689675
     }
   }
 }

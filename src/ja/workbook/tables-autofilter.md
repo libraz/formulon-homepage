@@ -48,6 +48,10 @@ with Workbook.create_default() as wb:
 
 :::
 
+テーブルを作成し、見出し行と集計行を切り替え、行を挿入すると、テーブルの範囲と `Sales[[#Totals],[Sales]]` がどう変わるかを確認できます。
+
+<TableDemo />
+
 ユーザー定義のテーブルスタイルとピボットテーブルスタイルは、`wb.listTableStyles()` で列挙し、`getTableStyle(name)` で名前を指定して読み、`setTableStyle(style)` で名前を指定して追加または置換し、`removeTableStyle(name)` で削除します。Python は `list_table_styles()`、`get_table_style()`、`set_table_style()`、`remove_table_style()` です。スタイルは、名前、使用できる対象を示す `table` / `pivot` フラグ（省略するとどちらも `true`）、書式を付けた領域ごとの `elements` の要素 `{ type, size?, dxfIndex? }` で構成されます。`type` は `TableStyleElementType`（`WholeTable`、`HeaderRow`、`FirstRowStripe` など）、`size` は縞の幅（省略すると 1）、`dxfIndex` は差分書式の指定です（`null` か省略は書式なしで領域だけを列挙します）。`setTableStyle` は `TableStyleInput` を受け取り、`getTableStyle` が返す `TableStyle` はそのまま渡せます。名前は組み込みのテーブル、ピボットテーブル、スライサーのスタイル名にできず、同じ種類の要素は 1 つまでです。要素の `dxfIndex` がワークブックの差分書式の数以上だと `StatusCode.IndexOutOfRange` で失敗します。読み込んだファイルのユーザー定義スタイルのうち、名前が組み込みスタイルと同じものは、デスクトップ版と同じく破棄し、その名前を指すテーブルとピボットテーブルは名前を保ちます。スタイルを削除すると、スタイルのフラグにかかわらず、そのスタイルを使っていたテーブルはすべて既定のテーブルスタイルに、ピボットテーブルはすべて既定のピボットテーブルスタイルに切り替わります。そのスタイルを指していた既定の指定は `TableStyleMedium2` / `PivotStyleLight16` に戻ります。`getTableStyleDefaults()` / `updateTableStyleDefaults({ tableStyleName, pivotStyleName })` はワークブックの既定のテーブルスタイル名とピボットテーブルスタイル名を読み書きします。`null` を渡すとその指定を削除し、空文字列は `StatusCode.InvalidArgument` で失敗します。
 
 テーブルやピボットテーブルがスタイル名を受け取るところで、名前を検査します。`addTable`、`table.updateStyleOptions`、`pivot.updateStyleOptions`、`updateTableStyleDefaults` は、`table` / `pivot` フラグがその種類を除いているユーザー定義スタイルと、組み込みのスライサースタイルを `StatusCode.InvalidArgument` で拒否します。スタイル名を指定しない `addTable` と `addPivot` は、ワークブックの既定のスタイルがその種類を除いている場合に `StatusCode.PreconditionFailed` で失敗します。`setTableStyle` でスタイルを置き換えた結果、そのスタイルを使っているものの種類がフラグで除かれる場合は、`StatusCode.PreconditionFailed` で失敗し、何も変わりません。

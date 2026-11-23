@@ -288,6 +288,8 @@ with Workbook.create_default() as wb:
 
 `table.insertRows(first?, last?)`（Python は `insert_rows`）は、Excel のテーブル行の挿入と同じようにデータ行を挿入します。下に動くのはテーブルの列にあるセルだけで、テーブルは挿入した分だけ広がり、構造化参照、AutoFilter、集計行も追従します。`first` と `last` はシートの行番号ではなく、データ行の中での 0 始まりの位置です。引数を省くと 1 行を末尾に追加し、集計行があればその上に入ります。
 
+行を挿入したときにテーブルの範囲と `[#Totals]` の参照がどう変わるかは、[テーブルのデモ](/ja/workbook/tables-autofilter)で確認できます。
+
 ::: code-group
 
 ```js run [JavaScript]

@@ -51,7 +51,7 @@ describe('full spreadsheet demo', () => {
     expect(portal).not.toBeNull()
     expect(getComputedStyle(portal).position).toBe('absolute')
     const instance = instances[0]
-    instance.openFormatDialog('number')
+    instance.dialogs.open('format', { tab: 'number' })
     await expect.poll(() => portal.children.length).toBeGreaterThan(0)
     expect(surface.getBoundingClientRect().height).toBeCloseTo(height, 0)
     expect(sheet.getBoundingClientRect().height).toBeGreaterThan(height - 60)
@@ -60,21 +60,16 @@ describe('full spreadsheet demo', () => {
   it('recalculates rendered dependent cells and follows site locale/theme', async () => {
     const { instances } = await openDemo()
     const instance = instances[0]
-    expect(cellNumber(instance, 1, 3)).toEqual({ kind: 'number', value: 5400 })
-    const result = instance.commands.execute({
-      type: 'cellBatch',
-      operation: 'valueEdit',
-      origin: 'instanceApi',
-      changes: [{ addr: { sheet: 0, row: 1, col: 1 }, input: '20000' }]
-    })
+    expect(cellNumber(instance, 1, 3)).toBe(5400)
+    const result = instance.applyChanges([{ at: 'B2', input: '20000' }], { history: 'record' })
     expect(result.status).toBe('applied')
-    expect(cellNumber(instance, 1, 3)).toEqual({ kind: 'number', value: 12600 })
-    const setTheme = vi.spyOn(instance, 'setTheme')
+    expect(cellNumber(instance, 1, 3)).toBe(12600)
+    const update = vi.spyOn(instance, 'update')
     lang.value = 'ja'
     isDark.value = true
     await nextTick()
     expect(instance.i18n.locale).toBe('ja')
-    expect(setTheme).toHaveBeenCalledWith('ink')
+    expect(update).toHaveBeenCalledWith({ theme: 'ink' })
     expect(document.querySelector('.cell-full-demo__close')?.getAttribute('aria-label')).toBe(
       'フルデモを閉じる'
     )
@@ -94,18 +89,18 @@ describe('full spreadsheet demo', () => {
       '.cell-full-demo__sheet .fc-host__locale-switcher-select'
     )
     await userEvent.selectOptions(select, 'de')
-    await expect.poll(() => instance.locale).toBe('de')
-    expect(instance.workbook.spreadsheetProfileId()).toBe('windows-de_DE')
-    const formula = instance.workbook.cellFormula({ sheet: 0, row: 9, col: 1 })
+    await expect.poll(() => instance.i18n.locale).toBe('de')
+    expect(instance.workbook.getProfileId()).toBe('win-365-de_DE')
+    const formula = instance.workbook.sheet(0).getFormula('B10')
     expect(formula).toBe('=SUM(B2:B9)')
-    expect(instance.workbook.getFormulaForDisplay(formula ?? '')).toBe('=SUMME(B2:B9)')
+    expect(instance.workbook.localizeFormula(formula ?? '')).toBe('=SUMME(B2:B9)')
 
     await userEvent.selectOptions(
       requiredElement<HTMLSelectElement>('.cell-full-demo__platform select'),
       'mac'
     )
     await expect.poll(() => instance.host.dataset.fcPlatform).toBe('mac')
-    expect(instance.workbook.spreadsheetProfileId()).toBe('mac-de_DE')
+    expect(instance.workbook.getProfileId()).toBe('mac-365-de_DE')
     expect(
       document.querySelector('.cell-full-demo__sheet .fc-host__locale-switcher-select')
     ).not.toBeNull()
@@ -115,24 +110,19 @@ describe('full spreadsheet demo', () => {
   it('switches to Mac chrome and its palette without remounting the edited workbook', async () => {
     const { instances } = await openDemo()
     const instance = instances[0]
-    const result = instance.commands.execute({
-      type: 'cellBatch',
-      operation: 'valueEdit',
-      origin: 'instanceApi',
-      changes: [{ addr: { sheet: 0, row: 1, col: 1 }, input: '20000' }]
-    })
+    const result = instance.applyChanges([{ at: 'B2', input: '20000' }], { history: 'record' })
     expect(result.status).toBe('applied')
-    expect(cellNumber(instance, 1, 3)).toEqual({ kind: 'number', value: 12600 })
+    expect(cellNumber(instance, 1, 3)).toBe(12600)
 
     const platform = requiredElement<HTMLSelectElement>('.cell-full-demo__platform select')
     await userEvent.selectOptions(platform, 'mac')
     await expect.poll(() => instance.host.dataset.fcPlatform).toBe('mac')
     expect(instances).toEqual([instance])
-    expect(cellNumber(instance, 1, 1)).toEqual({ kind: 'number', value: 20000 })
-    expect(cellNumber(instance, 1, 3)).toEqual({ kind: 'number', value: 12600 })
+    expect(cellNumber(instance, 1, 1)).toBe(20000)
+    expect(cellNumber(instance, 1, 3)).toBe(12600)
     await expect.element(page.getByRole('tab', { name: 'Draw', exact: true })).toBeVisible()
 
-    instance.openFunctionArguments('SUM')
+    instance.dialogs.open('functionArguments', { name: 'SUM' })
     await expect
       .poll(() => document.querySelector('.fc-mac-formula-palette:not([hidden])'))
       .not.toBeNull()
@@ -150,7 +140,7 @@ describe('full spreadsheet demo', () => {
     lang.value = 'ja'
     await nextTick()
     expect(instance.i18n.locale).toBe('ja')
-    instance.openFunctionArguments('SUM')
+    instance.dialogs.open('functionArguments', { name: 'SUM' })
     await expect
       .poll(() => document.querySelector('.fc-mac-formula-palette:not([hidden])'))
       .not.toBeNull()
@@ -168,7 +158,7 @@ describe('full spreadsheet demo', () => {
     await userEvent.selectOptions(platform, 'default')
     await expect.poll(() => instance.host.dataset.fcPlatform).toBe('default')
     expect(instances).toEqual([instance])
-    expect(cellNumber(instance, 1, 1)).toEqual({ kind: 'number', value: 20000 })
+    expect(cellNumber(instance, 1, 1)).toBe(20000)
     expect(document.querySelector('.fc-mac-formula-palette')).toBeNull()
   })
 
@@ -182,8 +172,8 @@ describe('full spreadsheet demo', () => {
     const formulaInput = requiredElement<HTMLTextAreaElement>('.fc-host__formulabar-input')
     const draft = '=1+SUM(2,3)*4'
     const caret = draft.indexOf('2') + 1
-    const beforeValue = instance.workbook.getValue({ sheet: 0, row: 0, col: 0 })
-    const beforeFormula = instance.workbook.cellFormula({ sheet: 0, row: 0, col: 0 })
+    const beforeValue = instance.workbook.sheet(0).getValue('A1')
+    const beforeFormula = instance.workbook.sheet(0).getFormula('A1')
     await userEvent.fill(formulaInput, draft)
     formulaInput.setSelectionRange(caret, caret)
     formulaInput.dispatchEvent(new Event('select', { bubbles: true }))
@@ -192,7 +182,7 @@ describe('full spreadsheet demo', () => {
     expect(formulaInput.selectionEnd).toBe(caret)
     expect(formulaInput.closest('.fc-host__formulabar')?.getAttribute('data-fc-editing')).toBe('1')
 
-    instance.openFunctionArguments('SUM')
+    instance.dialogs.open('functionArguments', { name: 'SUM' })
     await expect
       .poll(() => document.querySelector('.fc-mac-formula-palette:not([hidden])'))
       .not.toBeNull()
@@ -207,8 +197,8 @@ describe('full spreadsheet demo', () => {
       .poll(() => document.querySelector('.fc-mac-formula-palette:not([hidden])'))
       .toBeNull()
     expect(document.querySelector('.cell-full-demo__overlay')).not.toBeNull()
-    expect(instance.workbook.getValue({ sheet: 0, row: 0, col: 0 })).toEqual(beforeValue)
-    expect(instance.workbook.cellFormula({ sheet: 0, row: 0, col: 0 })).toBe(beforeFormula)
+    expect(instance.workbook.sheet(0).getValue('A1')).toEqual(beforeValue)
+    expect(instance.workbook.sheet(0).getFormula('A1')).toBe(beforeFormula)
     expect(formulaInput.isConnected).toBe(true)
     expect(document.activeElement).toBe(formulaInput)
     expect(formulaInput.value).toBe(draft)
@@ -221,7 +211,7 @@ describe('full spreadsheet demo', () => {
     const { instances } = await openDemo()
     const instance = instances[0]
     const dispose = vi.spyOn(instance, 'dispose')
-    instance.openFindReplace('find')
+    instance.dialogs.open('findReplace', { tab: 'find' })
     await expect
       .poll(() => document.querySelector('.fc-find')?.getClientRects().length ?? 0)
       .toBeGreaterThan(0)
@@ -243,7 +233,7 @@ describe('full spreadsheet demo', () => {
     const pending = new Promise<void>((resolve) => {
       release = resolve
     })
-    let mounted: Awaited<ReturnType<typeof api.Spreadsheet.mount>> | undefined
+    let mounted: Awaited<ReturnType<typeof api.mount>> | undefined
     let dispose: ReturnType<typeof vi.spyOn> | undefined
     spy.mockImplementation(async (...args) => {
       mounted = await original(...args)

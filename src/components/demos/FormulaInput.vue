@@ -114,7 +114,7 @@ const names = computed(() => catalog.value.names)
 const signatures = computed(() => catalog.value.signatures)
 const suggestion = computed<FunctionSuggestion | null>(() => {
   if (!focused.value || dismissed.value) return null
-  return suggestFunctions(props.modelValue, clampCaret(caret.value), 8, { names: names.value })
+  return suggestFunctions(props.modelValue, clampCaret(caret.value), 8)
 })
 const suggestionMatches = computed(() => suggestion.value?.matches ?? [])
 const hasSuggestions = computed(() => suggestionMatches.value.length > 0)
@@ -130,10 +130,7 @@ const resolveName = (raw: string): string => {
 }
 
 const activeSignature = computed<ActiveSignature | null>(() =>
-  findActiveSignature(props.modelValue, clampCaret(caret.value), {
-    names: names.value,
-    signatures: signatures.value
-  })
+  findActiveSignature(props.modelValue, clampCaret(caret.value), signatures.value)
 )
 
 const selectedName = computed(() => (props.functionName ? resolveName(props.functionName) : ''))
