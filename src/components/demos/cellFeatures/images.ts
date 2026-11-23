@@ -2,7 +2,6 @@ import { getEngine } from '../engine'
 import type { CellFeatureScenario } from './types'
 
 const SIZE = 32
-const ALT = 'A sun over a hill'
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n
@@ -106,19 +105,14 @@ const scenario: CellFeatureScenario = {
       control: 'formatCellsHome',
       range: 'B1',
       run: ({ wb }) => {
-        const ws = wb.sheet(0)
-        ws.setColumnWidth('B:B', 24)
-        // The grid lays pictures out again on a drawing change, not on a column resize.
-        ws.listPictures()[0]?.update({ description: ALT })
+        wb.sheet(0).setColumnWidth('B:B', 24)
       }
     },
     {
       control: 'formatCellsHome',
       range: 'A2',
       run: ({ wb }) => {
-        const ws = wb.sheet(0)
-        ws.setRowHeight('2', 72)
-        ws.listPictures()[0]?.update({ description: `${ALT}.` })
+        wb.sheet(0).setRowHeight('2', 72)
       }
     }
   ],

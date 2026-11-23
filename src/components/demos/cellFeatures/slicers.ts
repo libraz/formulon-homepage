@@ -12,7 +12,7 @@ const clickItem = (host: HTMLElement, value: string, additive = false) => {
 }
 
 const scenario: CellFeatureScenario = {
-  tab: 'insert',
+  tab: 'tableDesign',
   height: 320,
   seed: (wb) => {
     const ws = wb.sheet(0)
@@ -35,7 +35,7 @@ const scenario: CellFeatureScenario = {
       range: 'A1',
       run: ({ wb }) => {
         wb.sheet(0).addSlicer(TABLE, 'Region', {
-          anchor: { fromRow: 0, fromCol: 4, toRow: 9, toCol: 6 }
+          anchor: { fromRow: 0, fromCol: 4, toRow: 9, toCol: 7 }
         })
       }
     },
