@@ -343,9 +343,4 @@ onBeforeUnmount(() => {
   min-height: 2.1rem;
   box-sizing: border-box;
 }
-
-.demo-frame .demo-result dt.table-demo__label {
-  letter-spacing: 0;
-  text-transform: none;
-}
 </style>

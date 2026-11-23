@@ -183,6 +183,12 @@
   transition: background var(--transition-fast);
 }
 
+/* White on the lifted dark-mode brand is ~2.5:1; ink text clears 4.5:1. */
+:root.dark .demo-frame .demo-frame__run,
+:root.dark .demo-frame .demo-button:not(.demo-button--ghost) {
+  color: #0b0f17;
+}
+
 .demo-frame .demo-frame__run:hover,
 .demo-frame .demo-button:hover {
   background: var(--vp-c-brand-2);
@@ -337,8 +343,7 @@
 .demo-label {
   font-family: var(--font-mono);
   font-size: var(--demo-fs-label);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--color-text-tertiary);
 }
 
@@ -603,8 +608,7 @@
 .demo-frame .demo-result dt {
   font-family: var(--font-mono);
   font-size: var(--demo-fs-label);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--color-text-tertiary);
 }
 

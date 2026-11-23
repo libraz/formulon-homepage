@@ -332,6 +332,12 @@ html[lang="ja"] .vp-doc .custom-block li {
   border: none;
 }
 
+/* Identifiers keep their case inside uppercased headers. */
+.vp-doc th code:where(:not(.fc-host *, .fc-overlay-portal *)) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
 .vp-doc tr:where(:not(.fc-host *, .fc-overlay-portal *)) {
   background: transparent !important;
   border-top: 1px solid var(--vp-c-divider);

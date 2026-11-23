@@ -205,10 +205,3 @@ onBeforeUnmount(() => {
     </dl>
   </DemoFrame>
 </template>
-
-<style scoped>
-.demo-frame .demo-result dt {
-  letter-spacing: 0;
-  text-transform: none;
-}
-</style>

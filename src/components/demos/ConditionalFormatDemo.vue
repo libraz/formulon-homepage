@@ -277,10 +277,19 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .cf-demo__match {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
-  margin-right: 0.9rem;
+  gap: 0 0.35rem;
+}
+
+.cf-demo__match + .cf-demo__match {
+  margin-top: 0.25rem;
+}
+
+/* The list column wraps instead of scrolling inside a narrow half-panel. */
+.cf-demo :deep(.demo-grid--list th) {
+  white-space: normal;
 }
 
 .cf-demo__swatch {

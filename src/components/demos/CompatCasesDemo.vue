@@ -126,26 +126,25 @@ const reset = () => {
 </template>
 
 <style scoped>
-/* Values must never break mid-number, so only the formula column wraps. */
+/* Formulas never break; only the long result columns wrap, so the grid fits its frame. */
 .demo-grid.compat-cases :is(th, td) {
   padding: 0.25rem 0.4rem;
   font-size: 0.8rem;
   white-space: nowrap;
 }
 
-/* The floor keeps short formulas whole; on a narrow screen the grid scrolls. */
-.demo-grid.compat-cases td:first-child {
-  min-width: 16ch;
+.demo-grid.compat-cases td:not(:first-child) {
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-/* Inline code is nowrap site-wide; a long formula must wrap inside its cell. */
+.demo-grid.compat-cases td:first-child {
+  min-width: max-content;
+}
+
 .compat-cases__formula {
   font-size: inherit;
-  white-space: normal;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  white-space: nowrap;
 }
 
 .compat-cases__seed {

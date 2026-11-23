@@ -233,9 +233,4 @@ onBeforeUnmount(() => {
 .chart-demo__numbers {
   font-variant-numeric: tabular-nums;
 }
-
-.demo-frame .demo-result dt.chart-demo__label {
-  letter-spacing: 0;
-  text-transform: none;
-}
 </style>
