@@ -14,6 +14,8 @@ description: formulon-mcp でブックに条件付き書式と入力規則を追
 
 この例では `Sheet1` を含む新しいワークブックを作り、`B2:B5` に金額、`C2:C5` にステータスを入れます。`win-365-en_US` を指定すると最初のシート名が決まります。2 つのオブジェクト操作ツールは、範囲を `B2:B5` のような A1 形式の文字列で受け取ります。0 始まりの矩形 `{ "firstRow": 1, "firstCol": 1, "lastRow": 4, "lastCol": 1 }` も指定できます。
 
+<SheetFigure figure="mcp-cf-validation" />
+
 `formulon_open_workbook` でセッションを作り、`formulon_set_range` で見出しと 4 件のデータを書き込みます。
 
 ```json

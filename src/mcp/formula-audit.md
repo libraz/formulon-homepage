@@ -106,6 +106,8 @@ Rename the initial sheet before writing the qualified `Data!` range:
 
 Write the input columns and repeated formulas. The input values keep every row in the selected run populated. `D5` is a constant, `D7` is blank, `D9` uses a different formula pattern, and `D11` produces a formula error after recalculation.
 
+<SheetFigure figure="audit-outliers" />
+
 #### `formulon_set_range`
 
 ```json

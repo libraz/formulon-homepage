@@ -19,6 +19,8 @@ A whole-column reference is searched over its declared length, the blank cells p
 
 The cases are in the [`lookup_approx_whole_axis` golden](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/lookup_approx_whole_axis.golden.json), at zero tolerance.
 
+<SheetFigure figure="approx-lookup-whole-column" />
+
 `MATCH` takes `lookup_array` only as a range or an array: `=MATCH(1,1,0)` and `=MATCH(1,1/(A1<>""),0)` return `#N/A`, while a one-cell reference and `{1}` count as a one-cell range.
 
 ## A blank lookup value

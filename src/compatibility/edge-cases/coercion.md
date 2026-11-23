@@ -14,6 +14,8 @@ Excel distinguishes a cell that was never written, a cell holding a zero-length 
 | Zero-length text constant | Yes | No |
 | Formula returning `""` | Yes | No |
 
+<SheetFigure figure="blank-kinds" />
+
 - `CELL("contents")` of a blank cell is still a blank. With `A1` empty, `=ISBLANK(CELL("contents",A1))` is `TRUE`, `LEN` of it is `0` and `&""` gives `""`, although `=CELL("contents",A1)` alone shows `0`.
 - An empty delimiter is refused rather than ignored: `=TEXTSPLIT("a,b","")` is `#VALUE!`, as is a `TEXTSPLIT` with neither a column nor a row delimiter. A row delimiter alone splits the text into a column.
 
@@ -40,6 +42,8 @@ When several arguments fail, the result is the error of the first one the functi
 | Cell by cell, in position order, inside a range too | `GCD` and `LCM`, which read every value as given | With `A2` = `"x"` and `B2` = `=1/0`, `=GCD(A2:B2)` is `#VALUE!`; swap the two cells and it is `#DIV/0!` ([golden: `range_raw_order`](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/range_raw_order.golden.json)). |
 
 With `=1/0`, `=NA()` and `5` in `A1:A3`, `=VALUETOTEXT(A1)` returns `#DIV/0!`, while `=ARRAYTOTEXT(A1:A3)` writes the errors as text: `#DIV/0!, #N/A, 5`.
+
+<SheetFigure figure="error-order" />
 
 ## Union references
 

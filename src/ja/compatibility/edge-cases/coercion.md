@@ -14,6 +14,8 @@ Excel は「何もない」状態を 3 種類区別します。一度も書き�
 | 長さ 0 の文字列定数 | 数える | 数えない |
 | `""` を返す数式 | 数える | 数えない |
 
+<SheetFigure figure="blank-kinds" />
+
 - 空のセルに対する `CELL("contents")` も空のままです。`A1` が空のとき、`=ISBLANK(CELL("contents",A1))` は `TRUE`、その `LEN` は `0`、`&""` の結果は `""` ですが、`=CELL("contents",A1)` だけを入力したセルには `0` と表示されます。
 - 空の区切り文字は無視されずにエラーになります。`=TEXTSPLIT("a,b","")` は `#VALUE!` で、列の区切り文字も行の区切り文字も指定しない `TEXTSPLIT` も `#VALUE!` です。行の区切り文字だけを指定すると、文字列を縦に分割します。
 
@@ -40,6 +42,8 @@ Excel は「何もない」状態を 3 種類区別します。一度も書き�
 | 範囲の中でも、セルごとに位置順に | 値を与えられたとおりに読む `GCD` と `LCM` | `A2` が `"x"`、`B2` が `=1/0` のとき、`=GCD(A2:B2)` は `#VALUE!` です。2 つのセルを入れ替えると `#DIV/0!` になります（[golden: `range_raw_order`](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/range_raw_order.golden.json)）。 |
 
 `A1:A3` が `=1/0`、`=NA()`、`5` のとき、`=VALUETOTEXT(A1)` は `#DIV/0!` を返しますが、`=ARRAYTOTEXT(A1:A3)` はエラーを文字列として書き出し、`#DIV/0!, #N/A, 5` になります。
+
+<SheetFigure figure="error-order" />
 
 ## 複数範囲の参照
 

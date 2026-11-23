@@ -14,6 +14,8 @@ A prompt that names the source or asks for a new workbook, the range, the condit
 
 This example creates a new workbook with `Sheet1`, then adds amounts in `B2:B5` and statuses in `C2:C5`. Choosing `win-365-en_US` makes the first sheet name predictable. Both object tools take ranges as A1 text such as `B2:B5`; a zero-based rectangle `{ "firstRow": 1, "firstCol": 1, "lastRow": 4, "lastCol": 1 }` is accepted in its place.
 
+<SheetFigure figure="mcp-cf-validation" />
+
 Call `formulon_open_workbook` to create a session, then call `formulon_set_range` to write the header and four records:
 
 ```json

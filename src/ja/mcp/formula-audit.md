@@ -106,6 +106,8 @@ description: formulon-mcp で、繰り返し数式の欠落、定数の埋め込
 
 入力列と繰り返し数式を書き込みます。入力値によって選択範囲の各行が埋まります。`D5` は定数、`D7` は空白、`D9` は異なる数式パターン、`D11` は再計算後に数式エラーになります。
 
+<SheetFigure figure="audit-outliers" />
+
 #### `formulon_set_range`
 
 ```json

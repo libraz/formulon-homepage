@@ -19,6 +19,8 @@ description: 'Formulon が、Excel の検索経路、空白の検索値、暗黙
 
 ケースは [`lookup_approx_whole_axis` の golden](https://github.com/libraz/formulon/blob/main/tests/oracle/targets/mac-365-ja_JP/golden/lookup_approx_whole_axis.golden.json)にあり、許容誤差は 0 です。
 
+<SheetFigure figure="approx-lookup-whole-column" />
+
 `MATCH` は、Excel と同じく `lookup_array` を範囲か配列としてだけ受け取ります。`=MATCH(1,1,0)` と `=MATCH(1,1/(A1<>""),0)` は `#N/A` を返し、1 セルの参照と `{1}` は 1 セルの範囲として扱います。
 
 ## 空白の検索値

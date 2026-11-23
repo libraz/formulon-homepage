@@ -14,6 +14,8 @@ The core repository's [`tests/divergence.yaml`](https://github.com/libraz/formul
 | Cells downstream of a cycle, iteration off | Values also depend on whether the cells were entered before or after the cycle closed | Propagates a multi-cell cycle's `#REF!`; computes from 0 downstream of a self-cycle | Excel's historical entry order cannot be recovered from the workbook. |
 | Calculation at open of a file that carries no Compatibility Version and has no cached values | Mac Excel: version 2 until the next full recalculation | No recalculation at open; cached values stay as written, and the first recalculation uses version 1 | Formulon evaluates a file without the version as version 1, matching Excel's full recalculation rather than its open-time pass. |
 
+<SheetFigure figure="two-cell-cycle" />
+
 ## Values Formulon cannot or does not reproduce
 
 | Case | Excel | Formulon | Reason |
