@@ -6,6 +6,8 @@ description: Set the calculation mode and calcPr options, read and set the Compa
 
 Calculation settings are workbook state that decides how the engine computes: the calc mode, the other `<calcPr>` options, the Compatibility Version, and iterative calculation for intentional cycles.
 
+<CellFeatureDemo feature="iterative-calc" />
+
 ## Calculation settings and file persistence
 
 Calc mode (`wb.getCalcMode()` / `wb.setCalcMode()`, with `CalcMode.Auto`, `Manual`, or `AutoNoTable`; `get_calc_mode()` / `set_calc_mode()` in Python) and iterative settings are workbook state while the workbook is open, and the mode is saved in the file. The mode decides when dirty cells are computed, as [When calculation runs](/workbook/recalculation#when-calculation-runs) describes. A workbook loaded with `Manual` stays manual, so reading it returns its stored values until `recalc()`.

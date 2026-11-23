@@ -6,6 +6,8 @@ description: 'Formulon が認識する Excel 関数名のうち、ローカル�
 
 このページは、Formulon が認識する Excel 関数名の一覧と、各関数をローカルで評価できるかどうかを説明します。内部的には、実行時レジストリの `RegistryCatalog.CoverageReport` と、`tools/catalog/function_status.tsv` の対応状況注記に基づきます。
 
+<CellFeatureDemo feature="lookup-functions" />
+
 ::: warning 認識対象は「ローカルで実行できる関数」と同じではありません
 {{ FUNCTION_COUNT }} という数は、Formulon が名前を認識する Excel 関数の数です。この中には `COPILOT`、`PY`、`IMAGE`、`RTD`、`STOCKHISTORY`、`WEBSERVICE`、翻訳関数、CUBE 接続関数のように、Excel 側では外部サービスやホスト固有の状態へ処理を委ねる関数も含まれます。これらは意図的に名前を認識しますが、ローカル実装済みではありません。
 :::

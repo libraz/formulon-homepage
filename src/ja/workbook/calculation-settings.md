@@ -6,6 +6,8 @@ description: 計算モードとその他の calcPr 設定の読み書き、互�
 
 計算設定は、エンジンがどのように計算するかを決めるワークブックの状態です。計算モード、その他の `<calcPr>` 設定、互換性バージョン、意図的な循環参照のための反復計算を扱います。
 
+<CellFeatureDemo feature="iterative-calc" />
+
 ## 計算設定の保存 {#calculation-settings-and-file-persistence}
 
 計算モード（`wb.getCalcMode()` / `wb.setCalcMode()`。値は `CalcMode.Auto`、`Manual`、`AutoNoTable`。Python では `get_calc_mode()` / `set_calc_mode()`）と反復計算の設定は、ワークブックを開いている間の状態です。計算モードはファイルに保存される設定で、再計算待ちのセルをいつ計算するかを[計算が行われるタイミング](/ja/workbook/recalculation#when-calculation-runs)のとおりに決めます。Manual で保存したワークブックは Manual のまま読み込まれ、`recalc()` を呼ぶまで保存済みの値が読めます。

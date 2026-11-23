@@ -6,6 +6,8 @@ description: ピボットテーブルのキャッシュにワークシートソ�
 
 ピボットキャッシュは、ピボットテーブルが集計する元データのフィールドとレコードを保持します。このページでは、キャッシュの読み取り元、更新による再構築、手で組み立てる方法を説明します。
 
+<CellFeatureDemo feature="pivot-refresh" />
+
 ## キャッシュを更新する {#refresh}
 
 `cache.setWorksheetSource(source)`（Python は `set_worksheet_source(PivotWorksheetSourceInput(...))`）は、キャッシュの読み込み元を次のいずれかで指定します。

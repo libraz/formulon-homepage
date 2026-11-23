@@ -6,6 +6,8 @@ description: 'Find out which Excel function names Formulon recognizes, which run
 
 This page explains which Excel function names Formulon recognizes and which of them execute locally. Internally, it reflects the runtime registry report from `RegistryCatalog.CoverageReport` and the availability annotations in `tools/catalog/function_status.tsv`.
 
+<CellFeatureDemo feature="lookup-functions" />
+
 ::: warning Recognized does not mean locally executable
 The {{ FUNCTION_COUNT }}-function number is the count of Excel function names Formulon recognizes. It includes names that Excel routes to external services or host-specific state, such as `COPILOT`, `PY`, `IMAGE`, `RTD`, `STOCKHISTORY`, `WEBSERVICE`, translation functions, and CUBE connection functions. Those are recognized deliberately, but they are not local implementations.
 :::

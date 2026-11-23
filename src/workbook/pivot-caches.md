@@ -6,6 +6,8 @@ description: Point a PivotTable cache at its worksheet source, refresh it, and b
 
 A pivot cache holds the source fields and records that PivotTables summarize. This page covers where a cache reads from, how a refresh rebuilds it, and how to build one by hand.
 
+<CellFeatureDemo feature="pivot-refresh" />
+
 ## Refresh the cache {#refresh}
 
 `cache.setWorksheetSource(source)` (Python `set_worksheet_source(PivotWorksheetSourceInput(...))`) names where the cache reads from, as one of:

@@ -7,6 +7,8 @@ description: Load .xlsx bytes, change input cells, recalculate formulas, and sav
 
 Load workbook bytes, change inputs, read the recalculated results, and save new bytes. No desktop application is involved.
 
+<CellFeatureDemo feature="recalc-chain" />
+
 ::: tip Test with a real workbook early
 Single-formula tests prove the package loads. A representative workbook proves whether file structures, formulas, and locale assumptions fit your use case.
 :::

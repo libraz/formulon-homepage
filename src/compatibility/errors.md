@@ -6,6 +6,8 @@ description: 'How Formulon separates spreadsheet error values such as #DIV/0! fr
 
 Spreadsheet errors are **first-class values**. A formula returning `#DIV/0!` did not crash — it produced an error value, and the host API call that retrieved it succeeded. This separation is preserved across every binding.
 
+<CellFeatureDemo feature="error-values" />
+
 ::: info Glossary: cell error vs host failure
 A *cell error* is an `ExcelError` value (a value with `kind = Error` in the tagged form). It travels through the binding as data. A *host failure* means the host operation itself failed (bad bytes, missing handle, IO error, internal engine failure) and is reported through a separate channel — a thrown `FormulonError`, a non-zero exit code, or a non-zero `fm_status_t`.
 :::

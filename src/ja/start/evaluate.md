@@ -6,6 +6,8 @@ description: WASM、Python、CLI から Excel の数式を 1 つ評価する方�
 
 ワークブックファイルを読み込まずにスプレッドシートの結果だけが欲しい場合は、数式を単独で評価します。読み込み済みのワークブックのセルを使って評価する方法は [読み込み済みワークブックに対する評価](#evaluating-against-a-loaded-workbook) を参照してください。
 
+<CellFeatureDemo feature="first-formula" />
+
 ::: info Excel エラーは値
 `#DIV/0!`、`#VALUE!`、`#NAME?` はスプレッドシートの値として返ります。例外ではなく `ExcelError` の結果です。ホスト API の失敗は、JavaScript と Python では `FormulonError` を送出し、CLI では非ゼロで終了します。構文として読めない数式もホスト側の失敗で、位置は `parseError` に入ります。
 :::

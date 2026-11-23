@@ -6,6 +6,8 @@ description: Evaluate a single Excel formula with Formulon from WASM, Python or 
 
 Evaluate a formula on its own when you need a spreadsheet result without loading a workbook file. To evaluate against cells in a workbook you already loaded, see [Evaluating against a loaded workbook](#evaluating-against-a-loaded-workbook).
 
+<CellFeatureDemo feature="first-formula" />
+
 ::: info Excel errors are values
 `#DIV/0!`, `#VALUE!`, and `#NAME?` travel as spreadsheet values: a result of `ExcelError`, not an exception. Host API failures throw `FormulonError` in JavaScript, raise `FormulonError` in Python, and exit non-zero in the CLI. Formula text that does not parse is a host failure too, with the position in `parseError`.
 :::

@@ -6,6 +6,8 @@ description: 'Follow a workbook from open to save: load .xlsx or .xlsb bytes, ed
 
 Most Formulon integrations follow the same lifecycle: open bytes, mutate, read or save, with the recalculation in between. Knowing where each step happens helps separate calculation responsibilities from IO, UI, and persistence.
 
+<CellFeatureDemo feature="save-reload" />
+
 <DiagramFlow :steps="[
   { label: 'Open workbook bytes', note: 'XLSX or XLSB, sniffed from content' },
   { label: 'Parse workbook model', note: 'sheets · cells · styles · names' },
