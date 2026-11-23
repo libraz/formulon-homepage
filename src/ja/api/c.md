@@ -123,7 +123,7 @@ fm_status_t status = fm_workbook_update_iterative(wb, &p);
 
 `FM_VERSION_MAJOR`、`FM_VERSION_MINOR`、`FM_VERSION_PATCH`、`FM_VERSION_NUMBER` はヘッダーのバージョンをコンパイル時に、`fm_get_version()` と `fm_get_version_number()` はリンクしたライブラリのバージョンを実行時に返します。`FM_CHECK_VERSION()` は、リンクしたライブラリのメジャーとマイナーがヘッダーと同じとき非 0 です。
 
-このリリースで削除した関数と、シグネチャが変わった関数は、[アップグレードガイド](/ja/guides/upgrading#c-abi)の C ABI の節にまとめ、そこから全体の表にリンクしています。
+このリリースで削除した関数と、シグネチャが変わった関数は、[アップグレードガイド](/ja/api/upgrading#c-abi)の C ABI の節にまとめ、そこから全体の表にリンクしています。
 
 ## シート単位の関数
 

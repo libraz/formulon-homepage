@@ -11,14 +11,14 @@ These terms describe workbook data, calculation, and the layers that expose the 
 | Term | Meaning | Details |
 | --- | --- | --- |
 | Headless | Runs without a spreadsheet application's user interface | [Why Formulon](/why) |
-| Runtime | The environment running the application, such as a browser or Node process | [Runtimes](/runtimes/) |
+| Runtime | The environment running the application, such as a browser or Node process | [Runtimes](/api/) |
 | Surface | A host-facing API and distribution format, such as WASM, Python, or CLI | [Choose a surface](/start/choose-runtime) |
 | Binding | Code that exposes the shared core to a host language | [Bindings](/development/bindings) |
 | Excel profile | Runtime rules for the Excel platform and locale being modeled, such as `mac-365-ja_JP`; not saved in the workbook | [Locale profiles](/compatibility/locale-profiles) |
 | UI locale | The language of Cell's controls; a mounted locale change also coordinates its workbook profile | [Language switching](/cell/language-switching) |
 | UI profile | A Cell configuration such as `embedded` or `full` that chooses controls and features | [Options](/cell/options) |
 | Invariant formula | Stored formula text using common English function names and separators, independent of displayed locale | [Formula language](/workbook/language) |
-| Native value | A plain JavaScript or Python value as a read returns it: `null` / `None`, a number, a boolean, a string, an `ExcelError`, or a 2-D array. The tagged `Value` is the alternative form | [API conventions](/guides/api-conventions) |
+| Native value | A plain JavaScript or Python value as a read returns it: `null` / `None`, a number, a boolean, a string, an `ExcelError`, or a 2-D array. The tagged `Value` is the alternative form | [API conventions](/api/conventions) |
 | `struct_size` | The first field of a C ABI record, set to the record's size so the library can tell which layout the caller was compiled against | [C ABI](/api/c) |
 
 ## Cells and calculation

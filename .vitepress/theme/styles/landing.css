@@ -1127,42 +1127,98 @@ a.fln-stack-chip:hover {
   color: var(--biz-ink);
 }
 
-/* Capabilities index strip */
-.fln-capabilities {
+/* Documentation map */
+.fln-map {
+  padding: 96px 32px 72px;
+  background: var(--biz-bg);
+  border-bottom: 1px solid var(--biz-line);
+}
+
+.fln-map-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin-top: 36px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fln-map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px;
   border: 1px solid var(--biz-line);
   border-radius: 14px;
   background: var(--biz-panel);
-  overflow: hidden;
+  color: var(--biz-ink);
 }
 
-.fln-capabilities a {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 22px 24px;
-  background: transparent;
+.fln-map-card h3 {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  font-family: var(--biz-display);
+  font-size: clamp(1.3rem, 1.6vw, 1.55rem);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+
+.fln-map-card h3 a {
   color: var(--biz-ink);
   text-decoration: none;
-  border-left: 1px solid var(--biz-line);
-  transition: background 0.18s ease;
 }
 
-.fln-capabilities a:first-child {
-  border-left: 0;
+.fln-map-card h3 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
-.fln-capabilities a:hover {
-  background: color-mix(in srgb, var(--biz-bg) 60%, transparent);
+.fln-map-card p {
+  margin: 0;
+  color: var(--biz-muted);
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.62;
 }
 
-.dark .fln-capabilities a:hover {
-  background: color-mix(in srgb, var(--biz-bg) 40%, transparent);
+.fln-map-card ul {
+  display: flex;
+  flex-direction: column;
+  margin: auto 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--biz-line);
+  list-style: none;
 }
 
-.fln-capabilities span {
+.fln-map-card li {
+  margin: 0;
+  padding: 0;
+}
+
+.fln-map-card li a {
+  display: block;
+  padding: 5px 0;
+  color: var(--biz-ink);
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 0.92rem;
+  text-decoration: none;
+}
+
+.fln-map-card li a:hover {
+  color: var(--biz-accent-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fln-map-also {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 28px 0 0;
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 0.92rem;
+}
+
+.fln-map-also span {
   font-family: "JetBrains Mono", monospace;
   font-size: 0.7rem;
   font-weight: 500;
@@ -1171,14 +1227,14 @@ a.fln-stack-chip:hover {
   color: var(--biz-muted);
 }
 
-.fln-capabilities strong {
-  font-family: var(--biz-display);
-  font-weight: 500;
-  font-size: 1rem;
-  line-height: 1.45;
-  letter-spacing: -0.01em;
+.fln-map-also a {
   color: var(--biz-ink);
-  transition: color 0.18s ease;
+  text-decoration: none;
+}
+
+.fln-map-also a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ---------- Why Formulon ---------- */
@@ -1900,7 +1956,7 @@ a.fln-stack-chip:hover {
 .fln-mcp-tools,
 .fln-stack-grid,
 .fln-path,
-.fln-capabilities,
+.fln-map-card,
 .fln-demo-board {
   border-radius: 8px;
 }
@@ -2017,15 +2073,13 @@ a.fln-stack-chip:hover {
 }
 
 .fln-mcp-tools,
-.fln-stack-grid,
-.fln-capabilities {
+.fln-stack-grid {
   background: var(--biz-line);
 }
 
 .fln-mcp-tools div,
 .fln-stack-cell,
 .fln-path,
-.fln-capabilities a,
 .fln-demo-board .fln-demo-result .fln-demo-result-cell {
   background: var(--biz-panel);
 }
@@ -2085,8 +2139,7 @@ a.fln-stack-chip:hover {
 .fln-stack-header h2,
 .fln-start-header h2,
 .fln-demo-copy h2,
-.fln-path strong,
-.fln-capabilities strong {
+.fln-path strong {
   word-break: auto-phrase;
   text-wrap: balance;
 }
@@ -2214,7 +2267,7 @@ a.fln-stack-chip[data-status="unpublished"]:hover {
 /* ---------- Keyboard focus ----------
  * A single pass covering every interactive element the homepage
  * components introduce. Several of these sit inside `overflow: hidden`
- * containers with rounded corners (.fln-stack-grid, .fln-capabilities,
+ * containers with rounded corners (.fln-stack-grid,
  * .fln-demo-board), so a default outline would get clipped; a negative
  * outline-offset keeps the ring fully inside the element's own box in
  * every case instead of only fixing the ones that happen to clip. */
@@ -2223,7 +2276,8 @@ a.fln-stack-chip[data-status="unpublished"]:hover {
 .fln-path:focus-visible,
 .fln-stack-cell:focus-visible,
 .fln-stack-chip:focus-visible,
-.fln-capabilities a:focus-visible,
+.fln-map-card a:focus-visible,
+.fln-map-also a:focus-visible,
 .fln-demo-copy a:focus-visible,
 .fln-function-strip button:focus-visible,
 .cell-full-demo__intro button:focus-visible,
@@ -2467,11 +2521,8 @@ a.fln-stack-chip[data-status="unpublished"]:hover {
   .fln-path-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .fln-capabilities {
+  .fln-map-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .fln-capabilities a:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
   }
 }
 
@@ -2554,16 +2605,11 @@ a.fln-stack-chip[data-status="unpublished"]:hover {
   .fln-path-grid {
     grid-template-columns: 1fr;
   }
-  .fln-capabilities {
+  .fln-map {
+    padding: 56px 20px 40px;
+  }
+  .fln-map-grid {
     grid-template-columns: 1fr;
-  }
-  .fln-capabilities a,
-  .fln-capabilities a:first-child {
-    border-left: 0;
-    border-top: 1px solid var(--biz-line);
-  }
-  .fln-capabilities a:first-child {
-    border-top: 0;
   }
   .fln-demo {
     padding: 56px 20px 80px;

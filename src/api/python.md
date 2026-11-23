@@ -278,7 +278,7 @@ A partial update takes keyword-only arguments that default to `UNCHANGED`: an om
 - `chart.update_legend`, `chart.update_display`, `table.update`
 - `ws.update_sparkline_group`, `ws.update_protected_range`, `shape.update`, `slicer.update`
 
-A group argument such as `font` or `fill` is a patch mapping or the record the matching getter returns; an unknown key raises `TypeError`. The rules behind this are on [API conventions](/guides/api-conventions).
+A group argument such as `font` or `fill` is a patch mapping or the record the matching getter returns; an unknown key raises `TypeError`. The rules behind this are on [API conventions](/api/conventions).
 
 ```python run [Python]
 from formulon import Workbook

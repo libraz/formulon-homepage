@@ -50,6 +50,6 @@ Formulon is pre-1.0, and APIs and package layout may still change before the fir
 
 ## Read next
 
-- [Use cases](/scenarios/) — browser upload, Node service, Python batch, CI regression, and agents.
+- [Applications](/scenarios/) — browser upload, Node service, Python batch, CI regression, and agents.
 - [Formula coverage](/compatibility/formula-coverage) — which functions run, and why {{ FUNCTION_STUBS }} do not.
 - [FAQ](/faq) — licensing, runtimes, and safety questions.

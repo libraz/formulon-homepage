@@ -23,7 +23,7 @@ const copy = computed(() =>
         sub: 'Formulon は同じ C++17 計算エンジンを WebAssembly、Python、Native Node、CLI、MCP から使えます。Excel や Microsoft のランタイム、COM 自動化なしで .xlsx / .xlsb を読み込み、数式を評価・再計算して保存できます。ブラウザ向けの表計算 UI は formulon-cell が同じエンジンの上で提供します。',
         primary: { text: 'クイックスタート', link: '/ja/start/install' },
         secondary: { text: 'Formulon を選ぶ理由', link: '/ja/why' },
-        tertiary: { text: 'ユースケースを見る', link: '/ja/tasks/' },
+        tertiary: { text: 'ガイドを見る', link: '/ja/tasks/' },
         demo: { text: 'デモを試す', link: '/ja/demos' },
         stats: [
           { value: `v${DOCS_VERSION}`, label: 'ドキュメント対象' },
@@ -54,7 +54,7 @@ const copy = computed(() =>
         sub: 'Formulon ships one C++17 calculation core across WASM, Python, Native Node, CLI, and MCP so applications can read, evaluate, recalculate, and write .xlsx / .xlsb files without Excel, Microsoft runtimes, or COM automation. For a spreadsheet UI in the browser, formulon-cell builds on the same engine.',
         primary: { text: 'Quick Start', link: '/start/install' },
         secondary: { text: 'Why Formulon', link: '/why' },
-        tertiary: { text: 'Browse use cases', link: '/tasks/' },
+        tertiary: { text: 'Browse the guides', link: '/tasks/' },
         demo: { text: 'Try the live demos', link: '/demos' },
         stats: [
           { value: `v${DOCS_VERSION}`, label: 'Documentation target' },

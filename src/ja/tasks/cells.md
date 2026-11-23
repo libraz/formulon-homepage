@@ -49,7 +49,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-種別まで区別したいとき、たとえば空白セルと空文字列を見分けたいときは、タグ付きの `Value` を返す `getTypedValue`（Python は `get_typed_value`）を使います。ネイティブ値とタグ付きの値の対応は [API の規約](/ja/guides/api-conventions#native-values-and-typed-values) にあります。
+種別まで区別したいとき、たとえば空白セルと空文字列を見分けたいときは、タグ付きの `Value` を返す `getTypedValue`（Python は `get_typed_value`）を使います。ネイティブ値とタグ付きの値の対応は [API の規約](/ja/api/conventions#native-values-and-typed-values) にあります。
 
 ## ブロックを読み書きする
 
@@ -255,7 +255,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-1904 年日付システム（`getDate1904()`）では、すべてのシリアル値が 1,462 日ずれます。`Date` と `datetime` の値は、ワークブックが使っているほうのシステムに従います。細かい規則は [API の規約](/ja/guides/api-conventions#dates) にあります。
+1904 年日付システム（`getDate1904()`）では、すべてのシリアル値が 1,462 日ずれます。`Date` と `datetime` の値は、ワークブックが使っているほうのシステムに従います。細かい規則は [API の規約](/ja/api/conventions#dates) にあります。
 
 ## 表示形式を設定して表示文字列を読む
 
@@ -408,5 +408,5 @@ with Workbook.create_default() as wb:
 ## 次に読むもの
 
 - [数式と再計算](/ja/tasks/formulas): 数式、計算モード、表示文字列。
-- [API の規約](/ja/guides/api-conventions): ネイティブ値、範囲、部分更新。
+- [API の規約](/ja/api/conventions): ネイティブ値、範囲、部分更新。
 - [WASM API](/ja/api/wasm#a1) と [Python API](/ja/api/python#a1): ブロック単位の読み書きのメンバー。

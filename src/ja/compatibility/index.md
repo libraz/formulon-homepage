@@ -33,3 +33,25 @@ Formulon はまだ 1.0 未満です。認識する関数名 **{{ FUNCTION_COUNT 
 | テキスト挙動 | Mac の実測照合、Windows の単語順、関数ごとの強度を [テキスト照合](/ja/compatibility/text-collation) で確認 |
 | エラー | `#VALUE!`、`#REF!`、パーサー失敗、ホスト例外の扱いを [エラーモデル](/ja/compatibility/errors) で確認 |
 | 検証 | プロファイルごとに取得した Excel の値、受け入れ済み差分、関数カタログの検証完了チェックを [Oracle テスト](/ja/compatibility/oracle-testing) で確認 |
+
+## このセクションのページ {#pages}
+
+| グループ | ページ | 内容 |
+| --- | --- | --- |
+| 互換性 | [数式カバレッジ](/ja/compatibility/formula-coverage) | ローカルで実行できる関数と外部サービススタブ |
+| 互換性 | [ファイル形式サポート](/ja/compatibility/file-format-support) | 形式ごとの読み込み、書き出し、保持の境界 |
+| 互換性 | [ロケールプロファイル](/ja/compatibility/locale-profiles) | プロファイル ID、ロケール情報、数式ローカライズ |
+| 互換性 | [文字列の比較と並べ替え](/ja/compatibility/text-collation) | 照合の挙動と関数ごとの強度 |
+| 互換性 | [エラーモデル](/ja/compatibility/errors) | セルのエラー値とホスト側の失敗の区別 |
+| 互換性をどこまで詰めているか | [概要](/ja/compatibility/edge-cases) | Excel から取得した値と照合した代表的なケース |
+| 互換性をどこまで詰めているか | [数値と丸め](/ja/compatibility/edge-cases/numbers) | 浮動小数点と丸めの残差 |
+| 互換性をどこまで詰めているか | [日付と時刻](/ja/compatibility/edge-cases/dates) | 日付のシリアル値と時刻の扱い |
+| 互換性をどこまで詰めているか | [空白・型変換・エラーの優先順位](/ja/compatibility/edge-cases/coercion) | 型変換とエラーの優先順位 |
+| 互換性をどこまで詰めているか | [ロケールと OS による文字列の違い](/ja/compatibility/edge-cases/text) | ロケールと OS で変わる文字列の結果 |
+| 互換性をどこまで詰めているか | [検索・共通部分・スピル](/ja/compatibility/edge-cases/lookup-spill) | 検索の一致、共通部分、スピルの形 |
+| 互換性をどこまで詰めているか | [編集と保存](/ja/compatibility/edge-cases/workbook) | 編集と保存をまたぐワークブックの挙動 |
+| 互換性をどこまで詰めているか | [残っている差分](/ja/compatibility/edge-cases/differences) | Excel との既知の差分 |
+| 互換性をどこまで詰めているか | [他のアプリケーションで確かめる](/ja/compatibility/edge-cases/evaluate) | 同じケースを別のアプリケーションで試す方法 |
+| 検証のしくみ | [互換性モデル](/ja/compatibility/model) | 互換性の意味と範囲の決め方 |
+| 検証のしくみ | [Oracle テスト](/ja/compatibility/oracle-testing) | 取得した Excel の値、受け入れ済み差分、検証完了チェック |
+| 検証のしくみ | [対象外の機能](/ja/compatibility/non-goals) | Formulon が意図的に扱わないもの |

@@ -135,57 +135,22 @@ const startSidebar = [
     ]
   },
   {
-    text: 'Next steps',
+    text: 'About Formulon',
     items: [
-      { text: 'Use cases', link: '/tasks/' },
       { text: 'Why Formulon', link: '/why' },
       { text: 'Demos', link: '/demos' },
-      { text: 'Glossary', link: '/glossary' },
-      { text: 'FAQ', link: '/faq' }
+      { text: 'FAQ', link: '/faq' },
+      { text: 'Glossary', link: '/glossary' }
     ]
   }
 ]
 
-const useCasesSidebar = [
+const guidesSidebar = [
   {
-    text: 'Use cases',
-    items: [{ text: 'Overview', link: '/tasks/' }]
-  },
-  {
-    text: 'Files and cells',
+    text: 'Guides',
     items: [
-      { text: 'Open, edit and save', link: '/tasks/files' },
-      { text: 'Read and write cells', link: '/tasks/cells' },
-      { text: 'Insert and delete', link: '/tasks/structure' }
-    ]
-  },
-  {
-    text: 'Formulas',
-    items: [
-      { text: 'Formulas and recalculation', link: '/tasks/formulas' },
-      { text: 'Dynamic arrays', link: '/tasks/dynamic-arrays' },
-      { text: 'Tables', link: '/tasks/tables' },
-      { text: 'Defined names', link: '/tasks/names' },
-      { text: 'Errors and diagnostics', link: '/tasks/errors' }
-    ]
-  },
-  {
-    text: 'Workbook features',
-    items: [
-      { text: 'PivotTables', link: '/tasks/pivots' },
-      { text: 'Charts', link: '/tasks/charts' },
-      { text: 'Conditional formats', link: '/tasks/conditional-formats' },
-      { text: 'Validation and filters', link: '/tasks/validation' },
-      { text: 'Printing', link: '/tasks/printing' },
-      { text: 'Comments', link: '/tasks/comments' }
-    ]
-  },
-  {
-    text: 'Integration',
-    items: [
-      { text: 'Locales and profiles', link: '/tasks/locale' },
-      { text: 'Render in your own UI', link: '/tasks/render' },
-      { text: 'Off the main thread', link: '/tasks/concurrency' }
+      { text: 'Overview', link: '/tasks/' },
+      { text: 'Workbook engine', link: '/workbook/' }
     ]
   },
   {
@@ -198,81 +163,15 @@ const useCasesSidebar = [
       { text: 'openpyxl returns None', link: '/scenarios/openpyxl-formula-values' },
       { text: 'CI workbook regression', link: '/scenarios/ci-regression' }
     ]
-  }
-]
-
-const runtimesSidebar = [
-  {
-    text: 'Runtimes',
-    items: [
-      { text: 'Overview', link: '/runtimes/' },
-      { text: 'WASM / browser', link: '/runtimes/wasm' },
-      { text: 'Python', link: '/runtimes/python' },
-      { text: 'Native Node', link: '/runtimes/node-native' },
-      { text: 'CLI', link: '/runtimes/cli' }
-    ]
   },
   {
-    text: 'API reference',
+    text: 'Files, cells and sheets',
+    collapsed: true,
     items: [
-      { text: 'Overview', link: '/api/' },
-      { text: 'API conventions', link: '/guides/api-conventions' },
-      { text: 'Package surfaces', link: '/api/surfaces' },
-      { text: 'C API', link: '/api/c' },
-      { text: 'WASM API', link: '/api/wasm' },
-      { text: 'Python API', link: '/api/python' },
-      { text: 'CLI reference', link: '/api/cli' },
-      { text: 'Symbol index', link: '/api/index-symbols' },
-      { text: 'Upgrading', link: '/guides/upgrading' }
-    ]
-  }
-]
-
-const compatibilitySidebar = [
-  {
-    text: 'Compatibility',
-    items: [
-      { text: 'Overview', link: '/compatibility/' },
-      {
-        text: 'How far compatibility goes',
-        link: '/compatibility/edge-cases',
-        collapsed: false,
-        items: [
-          { text: 'Numbers and rounding', link: '/compatibility/edge-cases/numbers' },
-          { text: 'Dates and times', link: '/compatibility/edge-cases/dates' },
-          { text: 'Blanks, coercion and error order', link: '/compatibility/edge-cases/coercion' },
-          { text: 'Text by locale and host', link: '/compatibility/edge-cases/text' },
-          {
-            text: 'Lookups, intersection and spills',
-            link: '/compatibility/edge-cases/lookup-spill'
-          },
-          { text: 'Edits and saves', link: '/compatibility/edge-cases/workbook' },
-          { text: 'Remaining differences', link: '/compatibility/edge-cases/differences' },
-          { text: 'Checking another application', link: '/compatibility/edge-cases/evaluate' }
-        ]
-      },
-      { text: 'Formula coverage', link: '/compatibility/formula-coverage' },
-      { text: 'File format support', link: '/compatibility/file-format-support' },
-      { text: 'Locale profiles', link: '/compatibility/locale-profiles' },
-      { text: 'Text comparison and sorting', link: '/compatibility/text-collation' },
-      { text: 'Error model', link: '/compatibility/errors' }
-    ]
-  },
-  {
-    text: 'How it is verified',
-    items: [
-      { text: 'Compatibility model', link: '/compatibility/model' },
-      { text: 'Oracle testing', link: '/compatibility/oracle-testing' },
-      { text: 'Non-goals', link: '/compatibility/non-goals' }
-    ]
-  }
-]
-
-const workbookSidebar = [
-  {
-    text: 'Workbook',
-    items: [
-      { text: 'Overview', link: '/workbook/' },
+      { text: 'Open, edit and save', link: '/tasks/files' },
+      { text: 'Read and write cells', link: '/tasks/cells' },
+      { text: 'Insert, delete and move', link: '/tasks/structure' },
+      { text: 'Define names', link: '/tasks/names' },
       { text: 'Lifecycle', link: '/workbook/lifecycle' },
       { text: 'Sheets, cells and structure', link: '/workbook/operations' },
       { text: 'Names and links', link: '/workbook/names-links' },
@@ -282,8 +181,14 @@ const workbookSidebar = [
     ]
   },
   {
-    text: 'Formulas',
+    text: 'Formulas and calculation',
+    collapsed: true,
     items: [
+      { text: 'Enter and recalculate formulas', link: '/tasks/formulas' },
+      { text: 'Spill a dynamic array', link: '/tasks/dynamic-arrays' },
+      { text: 'Handle errors', link: '/tasks/errors' },
+      { text: 'Work with profiles and locales', link: '/tasks/locale' },
+      { text: 'Run off the main thread', link: '/tasks/concurrency' },
       { text: 'Formula engine', link: '/workbook/formula-engine' },
       { text: 'Formula language', link: '/workbook/language' },
       { text: 'Recalculation', link: '/workbook/recalculation' },
@@ -292,21 +197,98 @@ const workbookSidebar = [
     ]
   },
   {
-    text: 'Workbook features',
+    text: 'Tables, pivots and rules',
+    collapsed: true,
     items: [
-      { text: 'Presentation and geometry', link: '/workbook/presentation' },
+      { text: 'Work with tables', link: '/tasks/tables' },
+      { text: 'Build a PivotTable', link: '/tasks/pivots' },
+      { text: 'Validate input and filter rows', link: '/tasks/validation' },
+      { text: 'Add conditional formatting', link: '/tasks/conditional-formats' },
       { text: 'Tables and AutoFilter', link: '/workbook/tables-autofilter' },
       { text: 'Filters and validation', link: '/workbook/filters-validation' },
       { text: 'Conditional formats', link: '/workbook/conditional-formats' },
-      { text: 'Comments and notes', link: '/workbook/comments' },
-      { text: 'Images and drawings', link: '/workbook/images' },
-      { text: 'Shapes', link: '/workbook/shapes' },
-      { text: 'Slicers', link: '/workbook/slicers' },
-      { text: 'Sparklines', link: '/workbook/sparklines' },
-      { text: 'Charts', link: '/workbook/charts' },
       { text: 'PivotTables', link: '/workbook/pivots' },
       { text: 'Pivot caches', link: '/workbook/pivot-caches' },
-      { text: 'PivotTable fields', link: '/workbook/pivot-fields' }
+      { text: 'PivotTable fields', link: '/workbook/pivot-fields' },
+      { text: 'Slicers', link: '/workbook/slicers' }
+    ]
+  },
+  {
+    text: 'Charts, drawings and display',
+    collapsed: true,
+    items: [
+      { text: 'Create and edit a chart', link: '/tasks/charts' },
+      { text: 'Add notes and comments', link: '/tasks/comments' },
+      { text: 'Render in your own UI', link: '/tasks/render' },
+      { text: 'Set up printing', link: '/tasks/printing' },
+      { text: 'Charts', link: '/workbook/charts' },
+      { text: 'Images and drawings', link: '/workbook/images' },
+      { text: 'Shapes', link: '/workbook/shapes' },
+      { text: 'Sparklines', link: '/workbook/sparklines' },
+      { text: 'Comments and notes', link: '/workbook/comments' },
+      { text: 'Presentation and geometry', link: '/workbook/presentation' }
+    ]
+  }
+]
+
+const apiSidebar = [
+  {
+    text: 'Runtimes & API',
+    items: [
+      { text: 'Overview', link: '/api/' },
+      { text: 'Package surfaces', link: '/api/surfaces' },
+      { text: 'API conventions', link: '/api/conventions' },
+      { text: 'Symbol index', link: '/api/index-symbols' },
+      { text: 'Upgrading', link: '/api/upgrading' }
+    ]
+  },
+  {
+    text: 'By runtime',
+    items: [
+      { text: 'WASM / browser guide', link: '/runtimes/wasm' },
+      { text: 'WASM API', link: '/api/wasm' },
+      { text: 'Native Node', link: '/runtimes/node-native' },
+      { text: 'Python guide', link: '/runtimes/python' },
+      { text: 'Python API', link: '/api/python' },
+      { text: 'CLI guide', link: '/runtimes/cli' },
+      { text: 'CLI reference', link: '/api/cli' },
+      { text: 'C API', link: '/api/c' }
+    ]
+  }
+]
+
+const compatibilitySidebar = [
+  {
+    text: 'Compatibility',
+    items: [
+      { text: 'Overview', link: '/compatibility/' },
+      { text: 'Formula coverage', link: '/compatibility/formula-coverage' },
+      { text: 'File format support', link: '/compatibility/file-format-support' },
+      { text: 'Locale profiles', link: '/compatibility/locale-profiles' },
+      { text: 'Text comparison and sorting', link: '/compatibility/text-collation' },
+      { text: 'Error model', link: '/compatibility/errors' }
+    ]
+  },
+  {
+    text: 'How far compatibility goes',
+    items: [
+      { text: 'Overview', link: '/compatibility/edge-cases' },
+      { text: 'Numbers and rounding', link: '/compatibility/edge-cases/numbers' },
+      { text: 'Dates and times', link: '/compatibility/edge-cases/dates' },
+      { text: 'Blanks, coercion and error order', link: '/compatibility/edge-cases/coercion' },
+      { text: 'Text by locale and host', link: '/compatibility/edge-cases/text' },
+      { text: 'Lookups, intersection and spills', link: '/compatibility/edge-cases/lookup-spill' },
+      { text: 'Edits and saves', link: '/compatibility/edge-cases/workbook' },
+      { text: 'Remaining differences', link: '/compatibility/edge-cases/differences' },
+      { text: 'Checking another application', link: '/compatibility/edge-cases/evaluate' }
+    ]
+  },
+  {
+    text: 'How it is verified',
+    items: [
+      { text: 'Compatibility model', link: '/compatibility/model' },
+      { text: 'Oracle testing', link: '/compatibility/oracle-testing' },
+      { text: 'Non-goals', link: '/compatibility/non-goals' }
     ]
   }
 ]
@@ -330,12 +312,7 @@ const cellSidebar = [
       { text: 'Ribbon toolbar', link: '/cell/toolbar' },
       { text: 'Modals and fullscreen', link: '/cell/modals' },
       { text: 'Theming', link: '/cell/theming' },
-      { text: 'Platform and Mac UI', link: '/cell/platform' }
-    ]
-  },
-  {
-    text: 'Language',
-    items: [
+      { text: 'Platform and Mac UI', link: '/cell/platform' },
       { text: 'Language switching', link: '/cell/language-switching' },
       { text: 'i18n', link: '/cell/i18n' }
     ]
@@ -420,57 +397,22 @@ const jaStartSidebar = [
     ]
   },
   {
-    text: '次のステップ',
+    text: 'Formulon について',
     items: [
-      { text: 'ユースケース', link: '/ja/tasks/' },
       { text: 'Formulon が必要な理由', link: '/ja/why' },
       { text: 'デモ', link: '/ja/demos' },
-      { text: '用語集', link: '/ja/glossary' },
-      { text: 'FAQ', link: '/ja/faq' }
+      { text: 'FAQ', link: '/ja/faq' },
+      { text: '用語集', link: '/ja/glossary' }
     ]
   }
 ]
 
-const jaUseCasesSidebar = [
+const jaGuidesSidebar = [
   {
-    text: 'ユースケース',
-    items: [{ text: '概要', link: '/ja/tasks/' }]
-  },
-  {
-    text: 'ファイルとセル',
+    text: 'ガイド',
     items: [
-      { text: '開いて編集し保存する', link: '/ja/tasks/files' },
-      { text: 'セルを読み書きする', link: '/ja/tasks/cells' },
-      { text: '挿入と削除', link: '/ja/tasks/structure' }
-    ]
-  },
-  {
-    text: '数式',
-    items: [
-      { text: '数式と再計算', link: '/ja/tasks/formulas' },
-      { text: '動的配列', link: '/ja/tasks/dynamic-arrays' },
-      { text: 'テーブル', link: '/ja/tasks/tables' },
-      { text: '名前の定義', link: '/ja/tasks/names' },
-      { text: 'エラーと診断', link: '/ja/tasks/errors' }
-    ]
-  },
-  {
-    text: 'ワークブックの機能',
-    items: [
-      { text: 'ピボットテーブル', link: '/ja/tasks/pivots' },
-      { text: 'グラフ', link: '/ja/tasks/charts' },
-      { text: '条件付き書式', link: '/ja/tasks/conditional-formats' },
-      { text: '入力規則とフィルター', link: '/ja/tasks/validation' },
-      { text: '印刷', link: '/ja/tasks/printing' },
-      { text: 'コメント', link: '/ja/tasks/comments' }
-    ]
-  },
-  {
-    text: '組み込み',
-    items: [
-      { text: 'ロケールとプロファイル', link: '/ja/tasks/locale' },
-      { text: '独自 UI に描画する', link: '/ja/tasks/render' },
-      { text: 'メインスレッドの外で動かす', link: '/ja/tasks/concurrency' }
+      { text: '概要', link: '/ja/tasks/' },
+      { text: 'ワークブックエンジン', link: '/ja/workbook/' }
     ]
   },
   {
@@ -483,78 +425,15 @@ const jaUseCasesSidebar = [
       { text: 'openpyxl で値が None', link: '/ja/scenarios/openpyxl-formula-values' },
       { text: 'CI で回帰検査', link: '/ja/scenarios/ci-regression' }
     ]
-  }
-]
-
-const jaRuntimesSidebar = [
-  {
-    text: '実行環境',
-    items: [
-      { text: '概要', link: '/ja/runtimes/' },
-      { text: 'WASM / ブラウザ', link: '/ja/runtimes/wasm' },
-      { text: 'Python', link: '/ja/runtimes/python' },
-      { text: 'Native Node', link: '/ja/runtimes/node-native' },
-      { text: 'CLI', link: '/ja/runtimes/cli' }
-    ]
   },
   {
-    text: 'API リファレンス',
+    text: 'ファイル・セル・シート',
+    collapsed: true,
     items: [
-      { text: '概要', link: '/ja/api/' },
-      { text: 'API の規約', link: '/ja/guides/api-conventions' },
-      { text: 'パッケージと API', link: '/ja/api/surfaces' },
-      { text: 'C API', link: '/ja/api/c' },
-      { text: 'WASM API', link: '/ja/api/wasm' },
-      { text: 'Python API', link: '/ja/api/python' },
-      { text: 'CLI リファレンス', link: '/ja/api/cli' },
-      { text: 'シンボル索引', link: '/ja/api/index-symbols' },
-      { text: 'アップグレード', link: '/ja/guides/upgrading' }
-    ]
-  }
-]
-
-const jaCompatibilitySidebar = [
-  {
-    text: '互換性',
-    items: [
-      { text: '概要', link: '/ja/compatibility/' },
-      {
-        text: '互換性をどこまで詰めているか',
-        link: '/ja/compatibility/edge-cases',
-        collapsed: false,
-        items: [
-          { text: '数値と丸め', link: '/ja/compatibility/edge-cases/numbers' },
-          { text: '日付と時刻', link: '/ja/compatibility/edge-cases/dates' },
-          { text: '空白・型変換・エラーの優先順位', link: '/ja/compatibility/edge-cases/coercion' },
-          { text: 'ロケールと OS による文字列の違い', link: '/ja/compatibility/edge-cases/text' },
-          { text: '検索・共通部分・スピル', link: '/ja/compatibility/edge-cases/lookup-spill' },
-          { text: '編集と保存', link: '/ja/compatibility/edge-cases/workbook' },
-          { text: '残っている差分', link: '/ja/compatibility/edge-cases/differences' },
-          { text: '他のアプリケーションで確かめる', link: '/ja/compatibility/edge-cases/evaluate' }
-        ]
-      },
-      { text: '数式カバレッジ', link: '/ja/compatibility/formula-coverage' },
-      { text: 'ファイル形式サポート', link: '/ja/compatibility/file-format-support' },
-      { text: 'ロケールプロファイル', link: '/ja/compatibility/locale-profiles' },
-      { text: '文字列の比較と並べ替え', link: '/ja/compatibility/text-collation' },
-      { text: 'エラーモデル', link: '/ja/compatibility/errors' }
-    ]
-  },
-  {
-    text: '検証のしくみ',
-    items: [
-      { text: '互換性モデル', link: '/ja/compatibility/model' },
-      { text: 'Oracle テスト', link: '/ja/compatibility/oracle-testing' },
-      { text: '対象外の機能', link: '/ja/compatibility/non-goals' }
-    ]
-  }
-]
-
-const jaWorkbookSidebar = [
-  {
-    text: 'ワークブック',
-    items: [
-      { text: '概要', link: '/ja/workbook/' },
+      { text: '開いて編集し保存する', link: '/ja/tasks/files' },
+      { text: 'セルを読み書きする', link: '/ja/tasks/cells' },
+      { text: '挿入・削除・移動する', link: '/ja/tasks/structure' },
+      { text: '名前を定義する', link: '/ja/tasks/names' },
       { text: 'ライフサイクル', link: '/ja/workbook/lifecycle' },
       { text: 'シート・セル・構造', link: '/ja/workbook/operations' },
       { text: '名前とリンク', link: '/ja/workbook/names-links' },
@@ -564,8 +443,14 @@ const jaWorkbookSidebar = [
     ]
   },
   {
-    text: '数式',
+    text: '数式と計算',
+    collapsed: true,
     items: [
+      { text: '数式を入力して再計算する', link: '/ja/tasks/formulas' },
+      { text: '動的配列をスピルさせる', link: '/ja/tasks/dynamic-arrays' },
+      { text: 'エラーを処理する', link: '/ja/tasks/errors' },
+      { text: 'プロファイルとロケールを扱う', link: '/ja/tasks/locale' },
+      { text: 'メインスレッドの外で動かす', link: '/ja/tasks/concurrency' },
       { text: '数式エンジン', link: '/ja/workbook/formula-engine' },
       { text: '数式の言語', link: '/ja/workbook/language' },
       { text: '再計算', link: '/ja/workbook/recalculation' },
@@ -574,21 +459,98 @@ const jaWorkbookSidebar = [
     ]
   },
   {
-    text: 'ワークブックの機能',
+    text: 'テーブル・ピボット・入力規則',
+    collapsed: true,
     items: [
-      { text: '表示とレイアウト', link: '/ja/workbook/presentation' },
+      { text: 'テーブルを使う', link: '/ja/tasks/tables' },
+      { text: 'ピボットテーブルを作る', link: '/ja/tasks/pivots' },
+      { text: '入力を検証して行を絞り込む', link: '/ja/tasks/validation' },
+      { text: '条件付き書式を追加する', link: '/ja/tasks/conditional-formats' },
       { text: 'テーブルと AutoFilter', link: '/ja/workbook/tables-autofilter' },
       { text: 'フィルターと入力規則', link: '/ja/workbook/filters-validation' },
       { text: '条件付き書式', link: '/ja/workbook/conditional-formats' },
-      { text: 'コメントとメモ', link: '/ja/workbook/comments' },
-      { text: '画像と描画', link: '/ja/workbook/images' },
-      { text: '図形', link: '/ja/workbook/shapes' },
-      { text: 'スライサー', link: '/ja/workbook/slicers' },
-      { text: 'スパークライン', link: '/ja/workbook/sparklines' },
-      { text: 'グラフ', link: '/ja/workbook/charts' },
       { text: 'ピボットテーブル', link: '/ja/workbook/pivots' },
       { text: 'ピボットキャッシュ', link: '/ja/workbook/pivot-caches' },
-      { text: 'ピボットのフィールド設定', link: '/ja/workbook/pivot-fields' }
+      { text: 'ピボットのフィールド設定', link: '/ja/workbook/pivot-fields' },
+      { text: 'スライサー', link: '/ja/workbook/slicers' }
+    ]
+  },
+  {
+    text: 'グラフ・描画・表示',
+    collapsed: true,
+    items: [
+      { text: 'グラフを作成して編集する', link: '/ja/tasks/charts' },
+      { text: 'メモとコメントを付ける', link: '/ja/tasks/comments' },
+      { text: '独自 UI に描画する', link: '/ja/tasks/render' },
+      { text: '印刷を設定する', link: '/ja/tasks/printing' },
+      { text: 'グラフ', link: '/ja/workbook/charts' },
+      { text: '画像と描画', link: '/ja/workbook/images' },
+      { text: '図形', link: '/ja/workbook/shapes' },
+      { text: 'スパークライン', link: '/ja/workbook/sparklines' },
+      { text: 'コメントとメモ', link: '/ja/workbook/comments' },
+      { text: '表示とレイアウト', link: '/ja/workbook/presentation' }
+    ]
+  }
+]
+
+const jaApiSidebar = [
+  {
+    text: '実行環境と API',
+    items: [
+      { text: '概要', link: '/ja/api/' },
+      { text: 'パッケージと API', link: '/ja/api/surfaces' },
+      { text: 'API の規約', link: '/ja/api/conventions' },
+      { text: 'シンボル索引', link: '/ja/api/index-symbols' },
+      { text: 'アップグレード', link: '/ja/api/upgrading' }
+    ]
+  },
+  {
+    text: '実行環境別',
+    items: [
+      { text: 'WASM / ブラウザ ガイド', link: '/ja/runtimes/wasm' },
+      { text: 'WASM API', link: '/ja/api/wasm' },
+      { text: 'Native Node', link: '/ja/runtimes/node-native' },
+      { text: 'Python ガイド', link: '/ja/runtimes/python' },
+      { text: 'Python API', link: '/ja/api/python' },
+      { text: 'CLI ガイド', link: '/ja/runtimes/cli' },
+      { text: 'CLI リファレンス', link: '/ja/api/cli' },
+      { text: 'C API', link: '/ja/api/c' }
+    ]
+  }
+]
+
+const jaCompatibilitySidebar = [
+  {
+    text: '互換性',
+    items: [
+      { text: '概要', link: '/ja/compatibility/' },
+      { text: '数式カバレッジ', link: '/ja/compatibility/formula-coverage' },
+      { text: 'ファイル形式サポート', link: '/ja/compatibility/file-format-support' },
+      { text: 'ロケールプロファイル', link: '/ja/compatibility/locale-profiles' },
+      { text: '文字列の比較と並べ替え', link: '/ja/compatibility/text-collation' },
+      { text: 'エラーモデル', link: '/ja/compatibility/errors' }
+    ]
+  },
+  {
+    text: '互換性をどこまで詰めているか',
+    items: [
+      { text: '概要', link: '/ja/compatibility/edge-cases' },
+      { text: '数値と丸め', link: '/ja/compatibility/edge-cases/numbers' },
+      { text: '日付と時刻', link: '/ja/compatibility/edge-cases/dates' },
+      { text: '空白・型変換・エラーの優先順位', link: '/ja/compatibility/edge-cases/coercion' },
+      { text: 'ロケールと OS による文字列の違い', link: '/ja/compatibility/edge-cases/text' },
+      { text: '検索・共通部分・スピル', link: '/ja/compatibility/edge-cases/lookup-spill' },
+      { text: '編集と保存', link: '/ja/compatibility/edge-cases/workbook' },
+      { text: '残っている差分', link: '/ja/compatibility/edge-cases/differences' },
+      { text: '他のアプリケーションで確かめる', link: '/ja/compatibility/edge-cases/evaluate' }
+    ]
+  },
+  {
+    text: '検証のしくみ',
+    items: [
+      { text: '互換性モデル', link: '/ja/compatibility/model' },
+      { text: 'Oracle テスト', link: '/ja/compatibility/oracle-testing' },
+      { text: '対象外の機能', link: '/ja/compatibility/non-goals' }
     ]
   }
 ]
@@ -612,12 +574,7 @@ const jaCellSidebar = [
       { text: 'リボンツールバー', link: '/ja/cell/toolbar' },
       { text: 'モーダルと全画面表示', link: '/ja/cell/modals' },
       { text: 'テーマ設定', link: '/ja/cell/theming' },
-      { text: 'プラットフォームと Mac UI', link: '/ja/cell/platform' }
-    ]
-  },
-  {
-    text: '言語',
-    items: [
+      { text: 'プラットフォームと Mac UI', link: '/ja/cell/platform' },
       { text: '言語切り替え', link: '/ja/cell/language-switching' },
       { text: '国際化（i18n）', link: '/ja/cell/i18n' }
     ]
@@ -913,46 +870,37 @@ export default defineConfig({
       lang: 'en',
       themeConfig: {
         nav: [
-          { text: 'Start', link: '/start/' },
-          { text: 'Use cases', link: '/tasks/', activeMatch: '^/(tasks|scenarios)/' },
+          { text: 'Start', link: '/start/', activeMatch: '^/(start/|(why|demos|faq|glossary)$)' },
+          { text: 'Guides', link: '/tasks/', activeMatch: '^/(tasks|scenarios|workbook)/' },
+          { text: 'Runtimes & API', link: '/api/', activeMatch: '^/(api|runtimes)/' },
+          { text: 'Compatibility', link: '/compatibility/', activeMatch: '^/compatibility/' },
+          { text: 'formulon-cell', link: '/cell/', activeMatch: '^/cell/' },
+          { text: 'MCP server', link: '/mcp/', activeMatch: '^/mcp/' },
           {
-            text: 'Reference',
-            activeMatch: '^/(workbook|api|guides|runtimes|compatibility)/',
+            text: docsVersionTag,
+            activeMatch: '^/development/',
             items: [
-              { text: 'Workbook features', link: '/workbook/' },
-              { text: 'API reference', link: '/api/' },
-              { text: 'Runtimes', link: '/runtimes/' },
-              { text: 'Compatibility', link: '/compatibility/' }
+              { text: 'Changelog', link: changelogUrl },
+              { text: 'Upgrading', link: '/api/upgrading' },
+              { text: 'Development', link: '/development/' }
             ]
-          },
-          { text: 'Demos', link: '/demos' },
-          {
-            text: 'Products',
-            items: [
-              { text: 'formulon-cell', link: '/cell/' },
-              { text: 'MCP server', link: '/mcp/' }
-            ]
-          },
-          { text: 'Development', link: '/development/' },
-          { text: 'FAQ', link: '/faq' },
-          { text: docsVersionTag, items: [{ text: 'Changelog', link: changelogUrl }] }
+          }
         ],
         sidebar: {
           '/start/': startSidebar,
-          '/guides/': runtimesSidebar,
-          '/demos': startSidebar,
-          '/tasks/': useCasesSidebar,
-          '/scenarios/': useCasesSidebar,
-          '/runtimes/': runtimesSidebar,
-          '/api/': runtimesSidebar,
-          '/workbook/': workbookSidebar,
-          '/mcp/': mcpSidebar,
-          '/cell/': cellSidebar,
-          '/compatibility/': compatibilitySidebar,
-          '/development/': developmentSidebar,
           '/why': startSidebar,
+          '/demos': startSidebar,
           '/faq': startSidebar,
-          '/glossary': startSidebar
+          '/glossary': startSidebar,
+          '/tasks/': guidesSidebar,
+          '/scenarios/': guidesSidebar,
+          '/workbook/': guidesSidebar,
+          '/api/': apiSidebar,
+          '/runtimes/': apiSidebar,
+          '/compatibility/': compatibilitySidebar,
+          '/cell/': cellSidebar,
+          '/mcp/': mcpSidebar,
+          '/development/': developmentSidebar
         },
         socialLinks: [{ icon: 'github', link: githubUrl }],
         footer: {
@@ -968,46 +916,41 @@ export default defineConfig({
         'WebAssembly、Python、CLI、ネイティブ用途に組み込めるヘッドレスな Excel 互換計算エンジン。',
       themeConfig: {
         nav: [
-          { text: 'はじめる', link: '/ja/start/' },
-          { text: 'ユースケース', link: '/ja/tasks/', activeMatch: '^/ja/(tasks|scenarios)/' },
           {
-            text: 'リファレンス',
-            activeMatch: '^/ja/(workbook|api|guides|runtimes|compatibility)/',
-            items: [
-              { text: 'ワークブックの機能', link: '/ja/workbook/' },
-              { text: 'API リファレンス', link: '/ja/api/' },
-              { text: '実行環境', link: '/ja/runtimes/' },
-              { text: '互換性', link: '/ja/compatibility/' }
-            ]
+            text: 'はじめる',
+            link: '/ja/start/',
+            activeMatch: '^/ja/(start/|(why|demos|faq|glossary)$)'
           },
-          { text: 'デモ', link: '/ja/demos' },
+          { text: 'ガイド', link: '/ja/tasks/', activeMatch: '^/ja/(tasks|scenarios|workbook)/' },
+          { text: '実行環境と API', link: '/ja/api/', activeMatch: '^/ja/(api|runtimes)/' },
+          { text: '互換性', link: '/ja/compatibility/', activeMatch: '^/ja/compatibility/' },
+          { text: 'formulon-cell', link: '/ja/cell/', activeMatch: '^/ja/cell/' },
+          { text: 'MCP サーバー', link: '/ja/mcp/', activeMatch: '^/ja/mcp/' },
           {
-            text: 'プロダクト',
+            text: docsVersionTag,
+            activeMatch: '^/ja/development/',
             items: [
-              { text: 'formulon-cell', link: '/ja/cell/' },
-              { text: 'MCP サーバー', link: '/ja/mcp/' }
+              { text: 'Changelog', link: changelogUrl },
+              { text: 'アップグレード', link: '/ja/api/upgrading' },
+              { text: '開発', link: '/ja/development/' }
             ]
-          },
-          { text: '開発', link: '/ja/development/' },
-          { text: 'FAQ', link: '/ja/faq' },
-          { text: docsVersionTag, items: [{ text: 'Changelog', link: changelogUrl }] }
+          }
         ],
         sidebar: {
           '/ja/start/': jaStartSidebar,
-          '/ja/guides/': jaRuntimesSidebar,
-          '/ja/demos': jaStartSidebar,
-          '/ja/tasks/': jaUseCasesSidebar,
-          '/ja/scenarios/': jaUseCasesSidebar,
-          '/ja/runtimes/': jaRuntimesSidebar,
-          '/ja/api/': jaRuntimesSidebar,
-          '/ja/workbook/': jaWorkbookSidebar,
-          '/ja/mcp/': jaMcpSidebar,
-          '/ja/cell/': jaCellSidebar,
-          '/ja/compatibility/': jaCompatibilitySidebar,
-          '/ja/development/': jaDevelopmentSidebar,
           '/ja/why': jaStartSidebar,
+          '/ja/demos': jaStartSidebar,
           '/ja/faq': jaStartSidebar,
-          '/ja/glossary': jaStartSidebar
+          '/ja/glossary': jaStartSidebar,
+          '/ja/tasks/': jaGuidesSidebar,
+          '/ja/scenarios/': jaGuidesSidebar,
+          '/ja/workbook/': jaGuidesSidebar,
+          '/ja/api/': jaApiSidebar,
+          '/ja/runtimes/': jaApiSidebar,
+          '/ja/compatibility/': jaCompatibilitySidebar,
+          '/ja/cell/': jaCellSidebar,
+          '/ja/mcp/': jaMcpSidebar,
+          '/ja/development/': jaDevelopmentSidebar
         },
         socialLinks: [{ icon: 'github', link: githubUrl }],
         footer: {

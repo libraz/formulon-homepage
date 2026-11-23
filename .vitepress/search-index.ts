@@ -287,6 +287,7 @@ export function localePages(options: SearchIndexOptions, locale: string): Source
 
 const SECTION_BY_DIRECTORY: Record<string, SearchSection> = {
   api: 'api',
+  runtimes: 'api',
   compatibility: 'compat',
   cell: 'cell',
   mcp: 'mcp',

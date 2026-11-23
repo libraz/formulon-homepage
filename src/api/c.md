@@ -123,7 +123,7 @@ A `struct_size` below the library's first layout of the record returns `FM_STATU
 
 `FM_VERSION_MAJOR`, `FM_VERSION_MINOR`, `FM_VERSION_PATCH` and `FM_VERSION_NUMBER` give the header's version at compile time, and `fm_get_version()` and `fm_get_version_number()` give the linked library's at run time. `FM_CHECK_VERSION()` is non-zero when the linked library has the same major and minor version as the header.
 
-The functions removed in this release and the ones whose signature changed are summarized under C ABI in the [upgrading guide](/guides/upgrading#c-abi), which links to the full tables.
+The functions removed in this release and the ones whose signature changed are summarized under C ABI in the [upgrading guide](/api/upgrading#c-abi), which links to the full tables.
 
 ## Sheet-scoped functions
 

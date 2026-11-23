@@ -49,7 +49,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-`getTypedValue` (Python `get_typed_value`) returns the tagged `Value` when the kind matters, for example to tell a blank cell from an empty string. [API conventions](/guides/api-conventions#native-values-and-typed-values) lists the native and tagged forms.
+`getTypedValue` (Python `get_typed_value`) returns the tagged `Value` when the kind matters, for example to tell a blank cell from an empty string. [API conventions](/api/conventions#native-values-and-typed-values) lists the native and tagged forms.
 
 ## Read and write a block
 
@@ -255,7 +255,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-The 1904 date system (`getDate1904()`) shifts every serial by 1,462 days; `Date` and `datetime` values follow whichever system the workbook uses. [API conventions](/guides/api-conventions#dates) gives the exact rules.
+The 1904 date system (`getDate1904()`) shifts every serial by 1,462 days; `Date` and `datetime` values follow whichever system the workbook uses. [API conventions](/api/conventions#dates) gives the exact rules.
 
 ## Apply a number format and read the display text
 
@@ -408,5 +408,5 @@ with Workbook.create_default() as wb:
 ## Read next
 
 - [Formulas and recalculation](/tasks/formulas): formulas, calculation modes and display text.
-- [API conventions](/guides/api-conventions): native values, ranges and partial updates.
+- [API conventions](/api/conventions): native values, ranges and partial updates.
 - [WASM API](/api/wasm#a1) and [Python API](/api/python#a1): the block access members.

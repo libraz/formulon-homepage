@@ -575,4 +575,4 @@ It is `StatusCode.IndexOutOfRange` (`SheetIndexOutOfRange` for a sheet) wherever
 ## Where to go next
 
 - [Use cases](/tasks/) uses these rules in short recipes.
-- [Upgrading](/guides/upgrading) lists what changed in the current release.
+- [Upgrading](/api/upgrading) lists what changed in the current release.

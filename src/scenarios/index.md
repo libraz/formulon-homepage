@@ -2,9 +2,9 @@
 description: 'Workflow patterns for Formulon: browser upload, Node service, Python batch job, CI regression check, AI agent editing, and an embedded spreadsheet UI.'
 ---
 
-# Scenarios
+# Applications {#scenarios}
 
-These pages show how Formulon fits into concrete workflows. Each scenario uses a different runtime or product — pick the one closest to your deployment, then read the matching [Runtime](/runtimes/) page for setup details.
+These pages show how Formulon fits into concrete workflows. Each scenario uses a different runtime or product — pick the one closest to your deployment, then read the matching page under [Runtimes and API](/api/) for setup details.
 
 ::: info Start with a real workbook
 After the one-formula quick start, test one representative workbook as early as possible. Spreadsheet engines fail or succeed on workbook details, not only on isolated formulas.
@@ -49,4 +49,4 @@ Every scenario follows the same `load → mutate → read → save` lifecycle de
 
 Before adopting any scenario, inspect the workbook's formulas and decide how to handle external-service functions. Formulon has **{{ FUNCTION_IMPLEMENTED }} real implementations among {{ FUNCTION_COUNT }} recognized names**, including the environment-bound `CELL` and `INFO`; the remaining {{ FUNCTION_STUBS }} are deliberate unavailable service stubs that return a fixed Excel error, such as `COPILOT`, `PY`, `IMAGE`, `WEBSERVICE`, `STOCKHISTORY`, `RTD`, and CUBE connection functions. Treat those as product decisions: reject the workbook, show a compatibility warning, or route it to an Excel-backed workflow.
 
-For runtime-specific setup, see [Runtimes](/runtimes/). For the engine-side flow, see [Workbook lifecycle](/workbook/lifecycle).
+For runtime-specific setup, see [Runtimes and API](/api/). For the engine-side flow, see [Workbook lifecycle](/workbook/lifecycle).

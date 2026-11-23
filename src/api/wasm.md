@@ -9,7 +9,7 @@ import reference from '@/data/api-reference.json'
 
 # WASM API
 
-The authoritative TypeScript declarations are shipped as `dist/formulon.d.ts`. This page summarizes the public shape. The same API, with the same names, is available from `@libraz/formulon-native` ([Native Node](/runtimes/node-native)). The cross-surface conventions are on [API conventions](/guides/api-conventions), and every symbol has an entry in the [symbol index](/api/index-symbols).
+The authoritative TypeScript declarations are shipped as `dist/formulon.d.ts`. This page summarizes the public shape. The same API, with the same names, is available from `@libraz/formulon-native` ([Native Node](/runtimes/node-native)). The cross-surface conventions are on [API conventions](/api/conventions), and every symbol has an entry in the [symbol index](/api/index-symbols).
 
 ::: tip Use the declaration file
 When this page and your installed package differ, the `dist/formulon.d.ts` file in your exact package version is authoritative.

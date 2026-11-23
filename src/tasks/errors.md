@@ -123,7 +123,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-A boolean argument takes `true` or `false` only; no other value is read as truthy. [API conventions](/guides/api-conventions#errors-a-wrong-call-and-a-refused-value) has the constraint vocabulary and the class each case raises.
+A boolean argument takes `true` or `false` only; no other value is read as truthy. [API conventions](/api/conventions#errors-a-wrong-call-and-a-refused-value) has the constraint vocabulary and the class each case raises.
 
 ## Read an Excel error in a cell
 
@@ -265,5 +265,5 @@ A status with no narrower class raises the class of its range, and `Precondition
 ## Read next
 
 - [Error model](/compatibility/errors): cell errors, host failures and every status.
-- [API conventions](/guides/api-conventions#errors-a-wrong-call-and-a-refused-value): argument checks on every binding.
+- [API conventions](/api/conventions#errors-a-wrong-call-and-a-refused-value): argument checks on every binding.
 - [Troubleshooting](/start/troubleshooting): common failures and their fixes.

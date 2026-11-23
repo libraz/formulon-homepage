@@ -278,7 +278,7 @@ with Workbook.create_default() as wb:
 - `chart.update_legend`、`chart.update_display`、`table.update`
 - `ws.update_sparkline_group`、`ws.update_protected_range`、`shape.update`、`slicer.update`
 
-`font` や `fill` のようなグループ引数は、パッチのマッピングか、対応する getter が返すレコードです。未知のキーは `TypeError` になります。背景の規則は [API の規約](/ja/guides/api-conventions) にあります。
+`font` や `fill` のようなグループ引数は、パッチのマッピングか、対応する getter が返すレコードです。未知のキーは `TypeError` になります。背景の規則は [API の規約](/ja/api/conventions) にあります。
 
 ```python run [Python]
 from formulon import Workbook

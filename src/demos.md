@@ -35,7 +35,7 @@ Each demo runs the real engine in your browser; nothing is sent to a server. Eac
 - [How far compatibility goes](/compatibility/edge-cases): run floating-point, date, coercion, locale and spill edge cases and compare each result with the value captured from Excel.
 - [Function lookup](/compatibility/formula-coverage): search the function catalog read from the running engine, with arity and implementation status.
 - [Error model](/compatibility/errors): compare a formula error value with a host failure from loading invalid bytes.
-- [Errors: a wrong call and a refused value](/guides/api-conventions#errors-a-wrong-call-and-a-refused-value): evaluate a formula that returns an error next to a load that throws.
+- [Errors: a wrong call and a refused value](/api/conventions#errors-a-wrong-call-and-a-refused-value): evaluate a formula that returns an error next to a load that throws.
 - [Function catalog](/workbook/formula-engine#function-catalog): search the catalog by name or purpose, with counts read from the running engine.
 - [Mac and Windows text collation](/compatibility/text-collation#mac-and-windows-profiles-use-different-models): run `MATCH`, `CODE` and `LENB` under both Japanese profiles.
 

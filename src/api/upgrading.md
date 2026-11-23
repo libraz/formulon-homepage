@@ -16,7 +16,7 @@ Install an exact version, and read the guides between your version and the new o
 
 0.19 makes the C ABI, the two JavaScript packages and the Python package one interface, with the same names, the same records and the same error model. Almost every program written against 0.18 needs changes, and most of them are renames.
 
-The [upgrade guide](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#overview) covers every change with before and after code. This section lists what you have to act on: first the changes every surface shares, then each surface's own. The rules behind the new shapes are on [API conventions](/guides/api-conventions).
+The [upgrade guide](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#overview) covers every change with before and after code. This section lists what you have to act on: first the changes every surface shares, then each surface's own. The rules behind the new shapes are on [API conventions](/api/conventions).
 
 1. Pin the new version and install it. A C caller also recompiles.
 2. In TypeScript, run the compiler. Most renamed keys and types are compile errors.
@@ -209,7 +209,7 @@ Details: [A1 addresses and block access](https://github.com/libraz/formulon/blob
 
 ### Changes on every surface
 
-These apply to JavaScript, Python and C alike; the names are the JavaScript ones, and the Python and C names follow the [naming rule](/guides/api-conventions).
+These apply to JavaScript, Python and C alike; the names are the JavaScript ones, and the Python and C names follow the [naming rule](/api/conventions).
 
 #### Behaviour that changed without an error
 
@@ -608,4 +608,4 @@ See [Command line](https://github.com/libraz/formulon/blob/main/docs/releases/up
 - `getCellRectPt` and `getWidthModel` take an optional `mode` that defaults to `GeometryMode.Display`.
 - `getTypedValue`, `getDate`, `getUsedRange`, `iterRows`, `getTabColor`, `setTabColor`, `enumName` and the `ExcelError` class in JavaScript, and the Python equivalents; a `Workbook` iterates its sheets, and `getMemoryUsage` is on the WebAssembly package as on the native one.
 - `eval -` reads a formula from standard input, `eval --in FILE` evaluates against a workbook, `dump --range A1:B2` limits the dump, and `--local` accepts localized formula text.
-- A WASM `Workbook` you forget to dispose may now be released at garbage collection, as the native package already does. See [API conventions](/guides/api-conventions#lifetime).
+- A WASM `Workbook` you forget to dispose may now be released at garbage collection, as the native package already does. See [API conventions](/api/conventions#lifetime).

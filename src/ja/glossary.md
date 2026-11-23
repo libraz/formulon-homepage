@@ -11,14 +11,14 @@ description: 再計算待ちのセル、参照元・参照先、スピル、ラ�
 | 用語 | 意味 | 詳細 |
 | --- | --- | --- |
 | ヘッドレス | 表計算アプリケーションの操作画面を使わずに動くこと | [Formulon が必要な理由](/ja/why) |
-| 実行環境（runtime） | ブラウザや Node プロセスなど、アプリケーションが動く環境 | [実行環境](/ja/runtimes/) |
+| 実行環境（runtime） | ブラウザや Node プロセスなど、アプリケーションが動く環境 | [実行環境](/ja/api/) |
 | 実行入口（surface） | WASM、Python、CLI など、ホストから見える API と配布形式の組 | [実行入口を選ぶ](/ja/start/choose-runtime) |
 | バインディング | 共通のコアをホスト言語から呼び出せるようにするコード | [バインディング](/ja/development/bindings) |
 | Excel プロファイル | `mac-365-ja_JP` など、再現する Excel のプラットフォームと地域設定。実行時の設定で、ファイルには保存されません | [ロケールプロファイル](/ja/compatibility/locale-profiles) |
 | UI ロケール | Cell の操作画面の言語。マウント後の言語変更はワークブックの Excel プロファイルも連動して変更します | [言語切り替え](/ja/cell/language-switching) |
 | UI プロファイル | `embedded`、`full` など、Cell の操作部品や機能を選ぶ設定 | [設定オプション](/ja/cell/options) |
 | 数式の共通表記（invariant formula） | 表示言語に依存しない、英語の関数名と共通の区切り文字を使う保存用の数式 | [数式の言語](/ja/workbook/language) |
-| ネイティブ値 | 読み取りが返す素の JavaScript / Python の値。`null` / `None`、数値、真偽値、文字列、`ExcelError`、2 次元配列のいずれかです。別の形式がタグ付きの `Value` です | [API の規約](/ja/guides/api-conventions) |
+| ネイティブ値 | 読み取りが返す素の JavaScript / Python の値。`null` / `None`、数値、真偽値、文字列、`ExcelError`、2 次元配列のいずれかです。別の形式がタグ付きの `Value` です | [API の規約](/ja/api/conventions) |
 | `struct_size` | C ABI のレコードの先頭フィールド。レコードのサイズを設定し、呼び出し側がどのレイアウトでコンパイルされたかをライブラリが判別できるようにします | [C ABI](/ja/api/c) |
 
 ## セルと計算

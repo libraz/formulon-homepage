@@ -69,7 +69,7 @@ with Workbook.create_default() as wb:
     print(ws[0, 1])  # 200.0
 ```
 
-`wb.sheet(key)` returns the handle for one sheet, `listSheets()` returns all of them, and `addSheet(name?, { insertBefore? })` and `copySheet(source, { insertBefore?, newName? })` return the handle of the new sheet. Python spells these `list_sheets()`, `add_sheet(name=None, insert_before=None)`, and `copy_sheet(...)`; a `Workbook` is also iterable over its sheets. A sheet is addressed by index, name or handle, and a handle keeps pointing at its sheet through add, move and rename. A table, a PivotTable, a chart and the other objects are handles too. [API conventions](/guides/api-conventions) states the addressing forms and the lifetime of a handle.
+`wb.sheet(key)` returns the handle for one sheet, `listSheets()` returns all of them, and `addSheet(name?, { insertBefore? })` and `copySheet(source, { insertBefore?, newName? })` return the handle of the new sheet. Python spells these `list_sheets()`, `add_sheet(name=None, insert_before=None)`, and `copy_sheet(...)`; a `Workbook` is also iterable over its sheets. A sheet is addressed by index, name or handle, and a handle keeps pointing at its sheet through add, move and rename. A table, a PivotTable, a chart and the other objects are handles too. [API conventions](/api/conventions) states the addressing forms and the lifetime of a handle.
 
 Every method of a handle that takes a cell accepts two forms: 0-based coordinates `(row, col)` (`setNumber(0, 1, 5)`) or one A1 string such as `B3`, `$B$3`, or `b3` (`setNumber('B3', 5)`). A method that takes a rectangle accepts `'A1:B2'` as well as a `CellRect`. An A1 address with a sheet name (`Sheet1!B3`) or more than one cell where one is expected (`B3:C4`) fails with `StatusCode.InvalidArgument`, because the handle already fixes the sheet. Python `ws["B3"]` and `ws[row, col]` read and write native values.
 
@@ -126,7 +126,7 @@ Stored formulas use invariant English names. A displayed formula can be localize
 
 ## One set of rules for JavaScript and Python
 
-The two APIs follow the same conventions: range arguments, `update` as a partial change, unknown keys that throw `TypeError`, lookups that return `null` or throw `NotFound`, and a workbook you release with `dispose()`. Learn a rule on one method and it holds for the rest of the family and in the other language. [API conventions](/guides/api-conventions) states each rule with an example.
+The two APIs follow the same conventions: range arguments, `update` as a partial change, unknown keys that throw `TypeError`, lookups that return `null` or throw `NotFound`, and a workbook you release with `dispose()`. Learn a rule on one method and it holds for the rest of the family and in the other language. [API conventions](/api/conventions) states each rule with an example.
 
 ## Continue with one working example
 

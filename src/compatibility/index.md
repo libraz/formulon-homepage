@@ -33,3 +33,25 @@ Formulon remains pre-1.0. Of the **{{ FUNCTION_COUNT }}** recognized names, **{{
 | Text behavior | Mac measured collation, Windows word sort, and per-function strength in [Text collation](/compatibility/text-collation) |
 | Errors | `#VALUE!`, `#REF!`, parser failures, and host exceptions in [Error model](/compatibility/errors) |
 | Verification | Captured Excel values per profile, accepted divergences, and the closure checks in [Oracle testing](/compatibility/oracle-testing) |
+
+## Pages in this section {#pages}
+
+| Group | Page | What it covers |
+| --- | --- | --- |
+| Compatibility | [Formula coverage](/compatibility/formula-coverage) | Which functions run locally and which are service stubs |
+| Compatibility | [File format support](/compatibility/file-format-support) | Read, write and preserve boundaries per format |
+| Compatibility | [Locale profiles](/compatibility/locale-profiles) | The profile IDs, locale facts and formula localization |
+| Compatibility | [Text comparison and sorting](/compatibility/text-collation) | Collation behavior and per-function strength |
+| Compatibility | [Error model](/compatibility/errors) | Spreadsheet error values versus host failures |
+| How far compatibility goes | [Overview](/compatibility/edge-cases) | Selected cases checked against captured Excel values |
+| How far compatibility goes | [Numbers and rounding](/compatibility/edge-cases/numbers) | Floating-point and rounding residues |
+| How far compatibility goes | [Dates and times](/compatibility/edge-cases/dates) | Date serials and time handling |
+| How far compatibility goes | [Blanks, coercion and error order](/compatibility/edge-cases/coercion) | Type coercion and error precedence |
+| How far compatibility goes | [Text by locale and host](/compatibility/edge-cases/text) | Text results that vary by locale and operating system |
+| How far compatibility goes | [Lookups, intersection and spills](/compatibility/edge-cases/lookup-spill) | Lookup matching, intersection and spill shape |
+| How far compatibility goes | [Edits and saves](/compatibility/edge-cases/workbook) | Workbook behavior across edits and saves |
+| How far compatibility goes | [Remaining differences](/compatibility/edge-cases/differences) | Known differences from Excel |
+| How far compatibility goes | [Checking another application](/compatibility/edge-cases/evaluate) | Running the same cases against another application |
+| How it is verified | [Compatibility model](/compatibility/model) | What compatibility means and how it is scoped |
+| How it is verified | [Oracle testing](/compatibility/oracle-testing) | Captured Excel values, accepted divergences and closure checks |
+| How it is verified | [Non-goals](/compatibility/non-goals) | What Formulon deliberately does not do |

@@ -9,7 +9,7 @@ formulon-cell is before 1.0, so a minor release may change the API incompatibly.
 
 ## Moving from 0.14
 
-The release requires `@libraz/formulon` 0.19, whose own changes are on [Upgrading](/guides/upgrading). The root entry now exports `mount()`, the `Workbook` and `Sheet` facade, the policy helpers and the types their signatures use; everything else moved to a subpath or became internal.
+The release requires `@libraz/formulon` 0.19, whose own changes are on [Upgrading](/api/upgrading). The root entry now exports `mount()`, the `Workbook` and `Sheet` facade, the policy helpers and the types their signatures use; everything else moved to a subpath or became internal.
 
 Code that reads engine records follows the engine's model:
 
@@ -439,4 +439,4 @@ A React ref and a Vue template ref hold `{ spreadsheet }`, the mounted `Spreadsh
 - [API surface](/cell/api) — the entry points and the live instance.
 - [React and Vue adapters](/cell/frameworks) — the components, props and hooks.
 - [Internationalization](/cell/i18n) — locale files and `Strings` overrides.
-- [Upgrading the engine](/guides/upgrading) — the `@libraz/formulon` changes this release requires.
+- [Upgrading the engine](/api/upgrading) — the `@libraz/formulon` changes this release requires.

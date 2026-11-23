@@ -254,11 +254,11 @@ const LIMIT_CLAIMS = {
 const LIMIT_PAGES = {
   styledRangeCells: {
     'compatibility/errors.md': 2, 'api/wasm.md': 2, 'api/python.md': 1, 'api/c.md': 1,
-    'guides/upgrading.md': 1, 'workbook/styles.md': 2
+    'api/upgrading.md': 1, 'workbook/styles.md': 2
   },
   valuesRangeCells: { 'compatibility/errors.md': 1, 'api/wasm.md': 1, 'api/python.md': 1 },
   evaluatedArrayElements: { 'workbook/dynamic-arrays.md': 1, 'compatibility/edge-cases/differences.md': 1 },
-  paginationPages: { 'guides/upgrading.md': 1, 'compatibility/errors.md': 1 },
+  paginationPages: { 'api/upgrading.md': 1, 'compatibility/errors.md': 1 },
   pivotCacheRecordCells: {
     'compatibility/file-format-support.md': 2, 'compatibility/errors.md': 1, 'workbook/file-formats.md': 1
   },
@@ -268,7 +268,7 @@ const LIMIT_PAGES = {
   maxParts: { 'compatibility/file-format-support.md': 1 },
   maxRatio: { 'compatibility/file-format-support.md': 1 },
   maxSchedulerThreads: {
-    'api/wasm.md': 3, 'compatibility/errors.md': 1, 'guides/api-conventions.md': 2, 'guides/upgrading.md': 1,
+    'api/wasm.md': 3, 'compatibility/errors.md': 1, 'api/conventions.md': 2, 'api/upgrading.md': 1,
     'runtimes/wasm.md': 1, 'tasks/concurrency.md': 1, 'workbook/lifecycle.md': 2
   },
   maxRecalcThreads: { 'api/cli.md': 2, 'runtimes/cli.md': 1 }

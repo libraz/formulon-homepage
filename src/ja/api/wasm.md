@@ -9,7 +9,7 @@ import reference from '@/data/api-reference.json'
 
 # WASM API
 
-正式な TypeScript 宣言はパッケージ同梱の `dist/formulon.d.ts` です。このページは主要 API の要約です。同じ API が同じ名前で `@libraz/formulon-native`（[ネイティブ Node](/ja/runtimes/node-native)）にもあります。サーフェス共通の規約は [API の規約](/ja/guides/api-conventions)、個々のシンボルは [シンボル索引](/ja/api/index-symbols) にあります。
+正式な TypeScript 宣言はパッケージ同梱の `dist/formulon.d.ts` です。このページは主要 API の要約です。同じ API が同じ名前で `@libraz/formulon-native`（[ネイティブ Node](/ja/runtimes/node-native)）にもあります。サーフェス共通の規約は [API の規約](/ja/api/conventions)、個々のシンボルは [シンボル索引](/ja/api/index-symbols) にあります。
 
 ::: tip 宣言ファイルを優先する
 ページとインストール済みパッケージで内容が食い違う場合、対応バージョンの `dist/formulon.d.ts` を正としてください。

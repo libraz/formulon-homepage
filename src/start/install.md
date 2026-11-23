@@ -7,7 +7,7 @@ description: Install Formulon for JavaScript and WebAssembly, Python, or the CLI
 Use the surface that matches where the workbook will run.
 
 ::: warning Production installs
-The README commands try Formulon out. For a production service, commit the lockfile, install the exact version it records, and upgrade deliberately: read the [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) and the [upgrading guide](/guides/upgrading) first, then run your own workbooks through the new version before it ships. Formulon is pre-1.0, so a minor release can change the API.
+The README commands try Formulon out. For a production service, commit the lockfile, install the exact version it records, and upgrade deliberately: read the [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) and the [upgrading guide](/api/upgrading) first, then run your own workbooks through the new version before it ships. Formulon is pre-1.0, so a minor release can change the API.
 :::
 
 The package commands below install the version these pages describe. To build the same release yourself, follow [Build from source](/development/build-from-source). The cell packages have their own release cycle; [Language switching](/cell/language-switching) covers their runtime locale and calculation-profile controls.

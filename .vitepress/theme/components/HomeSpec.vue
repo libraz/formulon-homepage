@@ -3,7 +3,6 @@ import { useData } from 'vitepress'
 import { computed } from 'vue'
 
 type Path = { key: string; title: string; description: string; link: string }
-type Capability = { key: string; value: string; link: string }
 
 const { lang } = useData()
 const isJa = computed(() => lang.value === 'ja')
@@ -106,71 +105,13 @@ const paths = computed<Path[]>(() =>
         }
       ]
 )
-
-const capabilities = computed<Capability[]>(() =>
-  isJa.value
-    ? [
-        {
-          key: 'MCP',
-          value: 'AI エージェント向けのワークブック操作ツール',
-          link: '/ja/mcp/'
-        },
-        {
-          key: 'Runtime',
-          value: 'WASM / Python / Native Node / CLI が同じ C++17 エンジンを使用',
-          link: '/ja/runtimes/'
-        },
-        {
-          key: 'Applications',
-          value: 'ブラウザアップロード、Python バッチ、CI 回帰検査',
-          link: '/ja/scenarios/'
-        },
-        {
-          key: 'Workbook',
-          value: '動的配列、ピボットテーブル、行列の挿入削除、反復計算',
-          link: '/ja/workbook/'
-        },
-        {
-          key: 'Compatibility',
-          value: '関数の対応状況と Excel 由来の期待値',
-          link: '/ja/compatibility/'
-        }
-      ]
-    : [
-        {
-          key: 'MCP',
-          value: 'Workbook operation tools for AI agents',
-          link: '/mcp/'
-        },
-        {
-          key: 'Runtime',
-          value: 'WASM, Python, Native Node, and CLI share one C++17 core',
-          link: '/runtimes/'
-        },
-        {
-          key: 'Applications',
-          value: 'Browser upload, Python batch, and CI workbook regression',
-          link: '/scenarios/'
-        },
-        {
-          key: 'Workbook',
-          value: 'Dynamic arrays, PivotTables, structural edits, iterative calculation',
-          link: '/workbook/'
-        },
-        {
-          key: 'Compatibility',
-          value: 'Function availability and Excel oracle data',
-          link: '/compatibility/'
-        }
-      ]
-)
 </script>
 
 <template>
   <section class="fln-start" :aria-label="heading">
     <div class="fln-start-inner">
       <header class="fln-start-header">
-        <span class="fln-section-mark" data-volume="01">{{ sectionLabel }}</span>
+        <span class="fln-section-mark" data-volume="02">{{ sectionLabel }}</span>
         <h2>{{ heading }}</h2>
         <p>{{ subheading }}</p>
       </header>
@@ -179,12 +120,6 @@ const capabilities = computed<Capability[]>(() =>
           <span class="fln-path-key">{{ path.key }}</span>
           <strong>{{ path.title }}</strong>
           <span class="fln-path-desc">{{ path.description }}</span>
-        </a>
-      </div>
-      <div class="fln-capabilities" role="list">
-        <a v-for="cap in capabilities" :key="cap.key" :href="cap.link" role="listitem">
-          <span>{{ cap.key }}</span>
-          <strong>{{ cap.value }}</strong>
         </a>
       </div>
     </div>

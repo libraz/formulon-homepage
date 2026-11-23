@@ -50,6 +50,6 @@ Formulon は 1.0 前で、最初の安定版までに API やパッケージ構�
 
 ## 次に読むもの
 
-- [利用例](/ja/scenarios/): ブラウザでのアップロード、Node サービス、Python の一括処理、CI の回帰検査、エージェント
+- [アプリケーション例](/ja/scenarios/): ブラウザでのアップロード、Node サービス、Python の一括処理、CI の回帰検査、エージェント
 - [数式カバレッジ](/ja/compatibility/formula-coverage): 実行できる関数と、{{ FUNCTION_STUBS }} 個が実行できない理由
 - [FAQ](/ja/faq): ライセンス、実行環境、安全性についての質問

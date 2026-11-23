@@ -7,7 +7,7 @@ description: JavaScript と WebAssembly、Python、CLI 向けの Formulon のイ
 ワークブックを動かす場所に合う実行入口を選びます。
 
 ::: warning 本番での導入
-README のコマンドは、Formulon を試すためのものです。本番のサービスでは、ロックファイルをコミットし、記録された正確なバージョンをインストールして、アップグレードは意図して行ってください。[CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) と [アップグレードガイド](/ja/guides/upgrading) を読み、新しいバージョンで自分のワークブックを試してから出荷します。Formulon は 1.0 より前なので、マイナーリリースで API が変わることがあります。
+README のコマンドは、Formulon を試すためのものです。本番のサービスでは、ロックファイルをコミットし、記録された正確なバージョンをインストールして、アップグレードは意図して行ってください。[CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) と [アップグレードガイド](/ja/api/upgrading) を読み、新しいバージョンで自分のワークブックを試してから出荷します。Formulon は 1.0 より前なので、マイナーリリースで API が変わることがあります。
 :::
 
 以下のインストール例は、このドキュメントが説明するバージョンを入れます。同じリリースを自分でビルドする場合は、[ソースからビルドする](/ja/development/build-from-source) を参照してください。cell パッケージは別のリリース周期です。実行時のロケールと Excel プロファイルの操作は [言語切り替え](/ja/cell/language-switching) にまとめています。

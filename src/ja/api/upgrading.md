@@ -16,7 +16,7 @@ Formulon は 1.0 より前の段階です。マイナーリリースでは API �
 
 0.19 では、C ABI、2 つの JavaScript パッケージ、Python パッケージが、同じ名前、同じレコード、同じエラーモデルを持つ 1 つのインターフェースになりました。0.18 向けに書いたプログラムはほぼすべて修正が必要で、その大半は名前の変更です。
 
-[アップグレードガイド](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#overview) はすべての変更を変更前後のコード付きで説明しています。この節では、利用者が対応しなければならない点を、まず全サーフェスに共通する変更、次に各サーフェス固有の変更の順に挙げます。新しい形の背景にある規則は [API の規約](/ja/guides/api-conventions) にあります。
+[アップグレードガイド](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#overview) はすべての変更を変更前後のコード付きで説明しています。この節では、利用者が対応しなければならない点を、まず全サーフェスに共通する変更、次に各サーフェス固有の変更の順に挙げます。新しい形の背景にある規則は [API の規約](/ja/api/conventions) にあります。
 
 1. 新しいバージョンを指定してインストールします。C から使う場合は再コンパイルも必要です。
 2. TypeScript ではコンパイラーを実行します。キーや型の名前の変更は、ほとんどがコンパイルエラーになります。
@@ -209,7 +209,7 @@ with Workbook.create_default() as wb:
 
 ### 全サーフェス共通の変更 {#changes-on-every-surface}
 
-ここは JavaScript、Python、C のすべてに当てはまります。名前は JavaScript のものを使い、Python と C の名前は[命名規則](/ja/guides/api-conventions)に従います。
+ここは JavaScript、Python、C のすべてに当てはまります。名前は JavaScript のものを使い、Python と C の名前は[命名規則](/ja/api/conventions)に従います。
 
 #### エラーにならずに変わった動作
 
@@ -608,4 +608,4 @@ C から使う場合は再コンパイルが必要です。すべてのレコー
 - `getCellRectPt` と `getWidthModel` は、省略可能な `mode` を取ります。既定は `GeometryMode.Display` です。
 - JavaScript の `getTypedValue`、`getDate`、`getUsedRange`、`iterRows`、`getTabColor`、`setTabColor`、`enumName`、`ExcelError` クラスと、Python の対応するメンバー。`Workbook` はシートを反復でき、`getMemoryUsage` はネイティブ版と同じく WebAssembly パッケージにもあります。
 - `eval -` は標準入力から数式を読み、`eval --in FILE` はワークブックに対して評価し、`dump --range A1:B2` はダンプを範囲で絞り、`--local` はローカライズされた数式テキストを受け付けます。
-- dispose し忘れた WASM の `Workbook` は、ネイティブパッケージと同じく、ガベージコレクションで解放されることがあります。[API の規約](/ja/guides/api-conventions#lifetime) を参照してください。
+- dispose し忘れた WASM の `Workbook` は、ネイティブパッケージと同じく、ガベージコレクションで解放されることがあります。[API の規約](/ja/api/conventions#lifetime) を参照してください。

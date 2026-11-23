@@ -108,7 +108,7 @@ const copy = computed(() =>
   <section class="fln-why" aria-labelledby="fln-why-title">
     <div class="fln-why-inner">
       <header class="fln-start-header">
-        <span class="fln-section-mark" data-volume="02">{{ copy.section }}</span>
+        <span class="fln-section-mark" data-volume="03">{{ copy.section }}</span>
         <h2 id="fln-why-title">{{ copy.heading }}</h2>
         <p>{{ copy.body }}</p>
       </header>

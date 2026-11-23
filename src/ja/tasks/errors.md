@@ -123,7 +123,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-真偽値の引数が受け付けるのは `true` と `false` だけで、それ以外の値を真偽に読み替えることはありません。制約の語彙と、各ケースで送出されるクラスは [API の規約](/ja/guides/api-conventions#errors-a-wrong-call-and-a-refused-value) にあります。
+真偽値の引数が受け付けるのは `true` と `false` だけで、それ以外の値を真偽に読み替えることはありません。制約の語彙と、各ケースで送出されるクラスは [API の規約](/ja/api/conventions#errors-a-wrong-call-and-a-refused-value) にあります。
 
 ## セルの Excel エラーを読む
 
@@ -265,5 +265,5 @@ with Workbook.create_default() as wb:
 ## 次に読むもの
 
 - [エラーモデル](/ja/compatibility/errors): セルのエラー、ホスト側の失敗、すべてのステータス。
-- [API の規約](/ja/guides/api-conventions#errors-a-wrong-call-and-a-refused-value): すべてのバインディングで行う引数の検査。
+- [API の規約](/ja/api/conventions#errors-a-wrong-call-and-a-refused-value): すべてのバインディングで行う引数の検査。
 - [トラブルシューティング](/ja/start/troubleshooting): よくある失敗と対処。

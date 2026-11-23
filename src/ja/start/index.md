@@ -34,10 +34,14 @@ Formulon は、Excel の操作画面を使わずに動くスプレッドシー�
 | パッケージを入れる | [インストール](/ja/start/install) |
 | 1 つの数式を評価する | [数式を評価する](/ja/start/evaluate) |
 | ワークブックを再計算する | [ワークブックを再計算する](/ja/start/recalculate) |
-| シートの読み取り、日付の書き込み、ピボットとグラフの作成、XLSB の保存 | [ユースケース](/ja/tasks/) |
 | 組み込み時のよくある失敗を直す | [トラブルシュート](/ja/start/troubleshooting) |
-| 結果を Excel と比べる | [数式カバレッジ](/ja/compatibility/formula-coverage)、[ファイル形式サポート](/ja/compatibility/file-format-support)、[エラーモデル](/ja/compatibility/errors) |
-| 実行環境に組み込む | [WASM](/ja/runtimes/wasm)、[Python](/ja/runtimes/python)、[Native Node](/ja/runtimes/node-native)、[CLI](/ja/runtimes/cli) |
-| ワークブックの挙動を知る | [ライフサイクル](/ja/workbook/lifecycle)、[数式エンジン](/ja/workbook/formula-engine)、[再計算](/ja/workbook/recalculation) |
-| API を調べる | [API 一覧](/ja/api/surfaces)、[WASM API](/ja/api/wasm)、[Python API](/ja/api/python)、[CLI リファレンス](/ja/api/cli) |
-| 具体的な流れから始める | [利用例](/ja/scenarios/) |
+
+## 次に読むもの {#where-next}
+
+| セクション | 内容 | 最初に読むページ |
+| --- | --- | --- |
+| [ガイド](/ja/tasks/) | シートの読み取り、日付の書き込み、ピボットとグラフの作成、XLSB の保存の手順と、ワークブックのライフサイクル、数式エンジン、再計算の説明、具体的な流れの例 | [ライフサイクル](/ja/workbook/lifecycle)、[数式エンジン](/ja/workbook/formula-engine)、[再計算](/ja/workbook/recalculation)、[アプリケーション例](/ja/scenarios/) |
+| [実行環境と API](/ja/api/) | 実行環境ごとの導入手順と、WASM・Python・Native Node・CLI・C の API リファレンス | [WASM](/ja/runtimes/wasm)、[Python](/ja/runtimes/python)、[Native Node](/ja/runtimes/node-native)、[CLI](/ja/runtimes/cli)、[API 一覧](/ja/api/surfaces)、[WASM API](/ja/api/wasm)、[Python API](/ja/api/python)、[CLI リファレンス](/ja/api/cli) |
+| [互換性](/ja/compatibility/) | 結果を Excel と比べる方法。数式の対応状況、ファイル形式、エラーモデル | [数式カバレッジ](/ja/compatibility/formula-coverage)、[ファイル形式サポート](/ja/compatibility/file-format-support)、[エラーモデル](/ja/compatibility/errors) |
+| [formulon-cell](/ja/cell/) | Web アプリに埋め込む表計算 UI コンポーネント | [インストール](/ja/cell/install)、[組み込みガイド](/ja/cell/embedding) |
+| [MCP サーバー](/ja/mcp/) | AI エージェント向けのワークブック操作ツール | [インストール](/ja/mcp/install) |
