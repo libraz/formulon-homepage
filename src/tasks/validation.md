@@ -112,6 +112,8 @@ with Workbook.create_default() as wb:
 
 A `Custom` rule passes when its formula is true. The formula is written for the top-left cell of the range and its relative references shift for the other cells, so `C2<=B2*10` over `C2:C100` compares each row's C with the same row's B.
 
+<SheetFigure figure="validation-relative" />
+
 ::: code-group
 
 ```js run [JavaScript]

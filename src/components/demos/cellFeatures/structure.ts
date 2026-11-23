@@ -27,7 +27,8 @@ const scenario: CellFeatureScenario = {
       steps: [
         'Select row 3 and choose Home > Insert > Insert Sheet Rows. A blank row opens, and the sum in B6 now reads =SUM(B2:B5).',
         'Select C2 and choose Home > Insert > Insert Sheet Columns. The Total column moves right, and the sum in E6 follows it.',
-        'Select row 2 and choose Home > Delete > Delete Sheet Rows. The row is gone and the sums are recalculated without it.'
+        'Select row 2 and choose Home > Delete > Delete Sheet Rows. The row is gone and the sums are recalculated without it.',
+        'Select column D, the Q2 figures, and choose Home > Delete > Delete Sheet Columns. The Total formulas read the deleted cells, so D3 now shows #REF! and its formula reads =B3+#REF!.'
       ]
     },
     ja: {
@@ -36,7 +37,8 @@ const scenario: CellFeatureScenario = {
       steps: [
         '行 3 を選択し、ホーム → 挿入 → シートの行を挿入を選びます。空白の行ができ、B6 の合計は =SUM(B2:B5) になります。',
         'C2 を選択し、ホーム → 挿入 → シートの列を挿入を選びます。Total の列が右へ動き、E6 の合計も追従します。',
-        '行 2 を選択し、ホーム → 削除 → シートの行を削除を選びます。行が消え、合計はその行を除いて再計算されます。'
+        '行 2 を選択し、ホーム → 削除 → シートの行を削除を選びます。行が消え、合計はその行を除いて再計算されます。',
+        'Q2 の数値がある D 列を選択し、ホーム → 削除 → シートの列を削除を選びます。Total の数式は削除されたセルを参照していたため、D3 は #REF! になり、数式は =B3+#REF! と読めます。'
       ]
     }
   },
@@ -63,6 +65,14 @@ const scenario: CellFeatureScenario = {
       run: ({ instance }) => {
         instance.commands.execute('deleteRows')
         instance.selection.set('B5')
+      }
+    },
+    {
+      control: 'deleteRows',
+      range: 'D1:D5',
+      run: ({ instance, wb }) => {
+        wb.sheet(0).deleteColumns(3, 3)
+        instance.selection.set('D3')
       }
     }
   ]

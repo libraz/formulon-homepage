@@ -173,17 +173,7 @@ Python では `PivotCellExpansion.COLLAPSED` / `EXPANDED` / `None`、C では `f
 
 `getLayout()` はピボットを評価するだけで、何も書き込みません。エンジンはピボットの作成時や編集時にレポートをワークシートのセルへ書き込みます。キャッシュやレコードを変更すると `pivot.isProjectionPending()` が `true` になり、`pivot.project()` か `cache.refresh()` を実行するまでシートのセルは古いままです。保存するとピボットテーブルの定義とキャッシュが保持され、Excel が表示と更新を行えます。
 
-<DiagramGrid :regions="[
-  { range: 'D1:E4', label: 'range: 投影されたレポート（D1 を起点）', tone: 'outline' },
-  { range: 'D1:E1', label: 'Header: Row Labels とデータフィールドの見出し', tone: 'alt' },
-  { range: 'D2:D3', label: 'RowLabel: 行アイテムごとに 1 セル', tone: 'card' },
-  { range: 'E2:E3', label: 'Data: 集計された値', tone: 'card' },
-  { range: 'D4:E4', label: 'GrandTotal: 総計の行', tone: 'alt' }
-]" :marks="[
-  { cell: 'D2', text: 'East' }, { cell: 'E2', text: '10' },
-  { cell: 'D3', text: 'West' }, { cell: 'E3', text: '30' },
-  { cell: 'E4', text: '40' }
-]" label="D1 を起点とする Region / Sales のピボットは D1:E4 に及びます。1 行目は Header のセル、2 行目と 3 行目は RowLabel と Data のセルが 1 つずつ、4 行目は GrandTotal のセルです。" caption="各領域が PivotCellKind です。この図のセルはすべて expansion が null です。行ラベルは最も内側のフィールドのラベルなので、Excel はボタンを描きません。" />
+<SheetFigure figure="pivot-layout" />
 
 ::: code-group
 

@@ -173,17 +173,7 @@ Python reports `PivotCellExpansion.COLLAPSED` / `EXPANDED` / `None`. C reports `
 
 `getLayout()` evaluates the pivot and writes nothing. The engine writes the report into the worksheet cells when the pivot is created or edited. After a cache or record change `pivot.isProjectionPending()` is `true` and the sheet cells are stale until `pivot.project()` or `cache.refresh()` runs. Saving preserves the PivotTable definition and cache for Excel to render and refresh.
 
-<DiagramGrid :regions="[
-  { range: 'D1:E4', label: 'range: the projected report, anchored at D1', tone: 'outline' },
-  { range: 'D1:E1', label: 'Header: the Row Labels and data-field captions', tone: 'alt' },
-  { range: 'D2:D3', label: 'RowLabel: one cell per row item', tone: 'card' },
-  { range: 'E2:E3', label: 'Data: the aggregated values', tone: 'card' },
-  { range: 'D4:E4', label: 'GrandTotal: the grand-total row', tone: 'alt' }
-]" :marks="[
-  { cell: 'D2', text: 'East' }, { cell: 'E2', text: '10' },
-  { cell: 'D3', text: 'West' }, { cell: 'E3', text: '30' },
-  { cell: 'E4', text: '40' }
-]" label="The Region / Sales pivot anchored at D1 covers D1:E4. Row 1 holds the Header cells, rows 2 and 3 a RowLabel and a Data cell each, and row 4 the GrandTotal cells." caption="Each region is a PivotCellKind. Every cell here has expansion null: the row labels are innermost-field labels, so Excel draws no button." />
+<SheetFigure figure="pivot-layout" />
 
 ::: code-group
 

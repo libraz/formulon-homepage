@@ -163,6 +163,8 @@ A `cellIs` rule compares with worksheet semantics: a blank cell is `0` against a
 
 An expression is written for the top-left cell of the bounding box of all the rule's ranges and shifts for the others, so `formula1: '$B1>100'` over `A1:C10` tests column B of each row.
 
+<SheetFigure figure="cf-relative-formula" />
+
 | Condition | Result |
 | --- | --- |
 | A formula, or a formula-typed threshold, that does not parse | Rejected with a parser status (1000–1014) and a `parseError` |

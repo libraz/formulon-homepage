@@ -97,6 +97,8 @@ A1 を `150` に変更すると、B1 は再計算待ちになります。再計�
 - `Manual` では、読み取りはキャッシュ値を返します。`recalc()` を呼ぶまで B1 は `200` のままです。
 - `recalc()` は、どちらのモードでも、再計算待ちのセルをその場で計算します。
 
+<CellFeatureDemo feature="formula-value" />
+
 <DiagramFlow
   :steps="[
     { label: '入力を変更', note: 'A1 を 150 にする' },

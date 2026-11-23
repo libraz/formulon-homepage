@@ -27,6 +27,8 @@ Consider this three-cell chain:
 | `B1` | `=A1*2` | `20` |
 | `C1` | `=B1+1` | `21` |
 
+<SheetFigure figure="dirty-chain" />
+
 If `A1` changes to `12`, `B1` and `C1` become dirty: their cached values stay `20` and `21` until the engine computes them.
 
 In the default Auto mode that happens when a value is read or the workbook is saved, so `ws.getValue('C1')` returns `25` without a call to `recalc()`. `recalc()` computes the dirty cells at a moment the host picks, and it is the only trigger under Manual mode. A partial recalculation only updates the requested cells and the formulas they read.

@@ -97,6 +97,8 @@ Changing A1 to `150` makes B1 need recalculation. The calculation mode decides w
 - In `Manual`, a read returns the cached value, and B1 keeps `200` until `recalc()` runs.
 - `recalc()` computes the dirty cells now, in either mode.
 
+<CellFeatureDemo feature="formula-value" />
+
 <DiagramFlow
   :steps="[
     { label: 'Write input', note: 'A1 becomes 150' },

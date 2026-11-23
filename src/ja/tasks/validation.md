@@ -112,6 +112,8 @@ with Workbook.create_default() as wb:
 
 `Custom` の規則は、数式が真のときに通ります。数式は範囲の左上のセルを基準に書き、相対参照はほかのセルに合わせてずれます。そのため `C2:C100` に `C2<=B2*10` を設定すると、各行の C 列を同じ行の B 列と比べます。
 
+<SheetFigure figure="validation-relative" />
+
 ::: code-group
 
 ```js run [JavaScript]

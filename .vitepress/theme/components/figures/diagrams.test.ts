@@ -239,10 +239,6 @@ describe('DiagramGrid', () => {
     expect(narrow.panels[1].y).toBeGreaterThanOrEqual(narrow.panels[0].height)
   })
 
-  it('finds the figures in both locales', () => {
-    expect(gridFigures.length).toBeGreaterThan(0)
-  })
-
   for (const figure of gridFigures) {
     const first = figure.panels[0].regions[0]?.label
     const name = `${figure.page} DiagramGrid "${first}"`
