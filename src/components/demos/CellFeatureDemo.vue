@@ -909,7 +909,8 @@ const start = async () => {
 }
 
 @media (max-width: 560px) {
-  .player__button span {
+  .player__button span,
+  .player__script-hint {
     display: none;
   }
 
