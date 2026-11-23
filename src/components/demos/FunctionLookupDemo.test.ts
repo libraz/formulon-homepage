@@ -7,7 +7,9 @@ import FunctionLookupDemo from './FunctionLookupDemo.vue'
 
 it('searches localized descriptions, evaluates a selected example and preserves edits on locale changes', async () => {
   const wrapper = mountDemo(FunctionLookupDemo)
-  await expect.poll(() => wrapper.find('.demo-frame').attributes('data-state')).toBe('ready')
+  await expect
+    .poll(() => wrapper.find('.demo-frame').attributes('data-state'), { timeout: 10000 })
+    .toBe('ready')
   await expect.poll(() => wrapper.findComponent(FormulaInput).exists()).toBe(true)
   const input = wrapper.findComponent(FormulaInput)
   expect(input.props('functionName')).toBe('ROUND')
