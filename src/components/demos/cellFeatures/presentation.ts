@@ -11,19 +11,27 @@ const scenario: CellFeatureScenario = {
     wb.recalc()
   },
   play: [
-    ({ instance, wb }) => {
-      instance.selection.set('A2')
-      wb.sheet(0).updateView({ freezeRows: 1 })
+    {
+      control: 'freeze',
+      range: 'A2',
+      run: ({ wb }) => {
+        wb.sheet(0).updateView({ freezeRows: 1 })
+      }
     },
-    async ({ wb }) => {
-      const ws = wb.sheet(0)
-      ws.updateView({ showGridLines: false })
-      await new Promise((resolve) => setTimeout(resolve, 600))
-      ws.updateView({ showGridLines: true, zoomPct: 125 })
+    {
+      control: 'viewGridlines',
+      run: async ({ wb }) => {
+        const ws = wb.sheet(0)
+        ws.updateView({ showGridLines: false })
+        await new Promise((resolve) => setTimeout(resolve, 600))
+        ws.updateView({ showGridLines: true, zoomPct: 125 })
+      }
     },
-    ({ instance, wb }) => {
-      instance.selection.set('4:6')
-      wb.sheet(0).setRowHidden('4:6', true)
+    {
+      range: '4:6',
+      run: ({ wb }) => {
+        wb.sheet(0).setRowHidden('4:6', true)
+      }
     }
   ],
   copy: {

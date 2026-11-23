@@ -14,12 +14,18 @@ const scenario: CellFeatureScenario = {
     wb.recalc()
   },
   play: [
-    ({ instance, wb }) => {
-      instance.selection.set('B2')
-      wb.sheet(0).setComment('B2', { text: 'Includes customs fees' })
+    {
+      control: 'notesReview',
+      range: 'B2',
+      run: ({ wb }) => {
+        wb.sheet(0).setComment('B2', { text: 'Includes customs fees' })
+      }
     },
-    ({ wb }) => {
-      wb.sheet(0).setCommentVisible(1, 1, true)
+    {
+      control: 'notesReview',
+      run: ({ wb }) => {
+        wb.sheet(0).setCommentVisible(1, 1, true)
+      }
     }
   ],
   copy: {

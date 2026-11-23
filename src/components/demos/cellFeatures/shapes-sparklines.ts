@@ -16,24 +16,31 @@ const scenario: CellFeatureScenario = {
     wb.recalc()
   },
   play: [
-    async ({ instance, wb }) => {
-      const { SparklineType } = (await getEngine()).formulon
-      wb.sheet(0).addSparklineGroup({
-        type: SparklineType.Line,
-        sparklines: [2, 3, 4].map((row) => ({ location: `G${row}`, source: `B${row}:F${row}` }))
-      })
-      instance.selection.set('I2')
+    {
+      run: async ({ instance, wb }) => {
+        const { SparklineType } = (await getEngine()).formulon
+        wb.sheet(0).addSparklineGroup({
+          type: SparklineType.Line,
+          sparklines: [2, 3, 4].map((row) => ({ location: `G${row}`, source: `B${row}:F${row}` }))
+        })
+        instance.selection.set('I2')
+      }
     },
-    ({ wb }) => {
-      wb.sheet(0).setValue('F2', 4)
-      wb.recalc()
+    {
+      run: ({ wb }) => {
+        wb.sheet(0).setValue('F2', 4)
+        wb.recalc()
+      }
     },
-    ({ wb }) => {
-      wb.sheet(0).addShape({
-        anchor: { fromRow: 5, fromCol: 1, toRow: 9, toCol: 4 },
-        presetGeometry: 'roundRect',
-        fill: { color: '#FFF2CC' }
-      })
+    {
+      control: 'shapesInsert',
+      run: ({ wb }) => {
+        wb.sheet(0).addShape({
+          anchor: { fromRow: 5, fromCol: 1, toRow: 9, toCol: 4 },
+          presetGeometry: 'roundRect',
+          fill: { color: '#FFF2CC' }
+        })
+      }
     }
   ],
   copy: {

@@ -16,17 +16,24 @@ const scenario: CellFeatureScenario = {
     wb.recalc()
   },
   play: [
-    ({ instance }) => {
-      instance.selection.set('A1:C5')
-      instance.commands.execute('chartInsert')
+    {
+      control: 'chartInsert',
+      range: 'A1:C5',
+      run: ({ instance }) => {
+        instance.commands.execute('chartInsert')
+      }
     },
-    ({ wb }) => {
-      wb.sheet(0).setValue('B3', 240)
-      wb.recalc()
+    {
+      run: ({ wb }) => {
+        wb.sheet(0).setValue('B3', 240)
+        wb.recalc()
+      }
     },
-    async ({ wb }) => {
-      const { ChartPlotType } = (await getEngine()).formulon
-      wb.sheet(0).listCharts()[0]?.setType(0, ChartPlotType.Line)
+    {
+      run: async ({ wb }) => {
+        const { ChartPlotType } = (await getEngine()).formulon
+        wb.sheet(0).listCharts()[0]?.setType(0, ChartPlotType.Line)
+      }
     }
   ],
   copy: {

@@ -19,6 +19,15 @@ export interface CellFeatureContext {
 /** Performs one step in the mounted sheet, as the reader would through the UI. */
 export type CellFeatureAction = (ctx: CellFeatureContext) => void | Promise<void>
 
+/** One played step: what the player points at first, then the action itself. */
+export interface CellFeatureStep {
+  /** `data-ribbon-command` of the ribbon control the step's text names; the player points at it. */
+  control?: string
+  /** Range the step acts on; the player selects it before running the step. */
+  range?: string
+  run: CellFeatureAction
+}
+
 /**
  * One feature demo: a seeded workbook mounted with the ribbon open on `tab`.
  * Each file in this directory default-exports one of these; the file name is
@@ -30,6 +39,6 @@ export interface CellFeatureScenario {
   height?: number
   seed: (wb: Workbook) => void
   copy: { en: CellFeatureCopy; ja: CellFeatureCopy }
-  /** One action per entry of `copy.*.steps`, in the same order; the play button runs them. */
-  play: CellFeatureAction[]
+  /** One step per entry of `copy.*.steps`, in the same order; the play button runs them. */
+  play: CellFeatureStep[]
 }

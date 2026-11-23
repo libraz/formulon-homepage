@@ -16,29 +16,37 @@ const scenario: CellFeatureScenario = {
     wb.recalc()
   },
   play: [
-    async ({ instance, wb }) => {
-      const { ValidationType } = (await getEngine()).formulon
-      instance.selection.set('B2:B5')
-      wb.sheet(0).addValidation({
-        ranges: 'B2:B5',
-        type: ValidationType.List,
-        formula1: '"Open,Shipped,Closed"',
-        showInCellDropdown: true
-      })
-      instance.selection.set('B2')
+    {
+      control: 'dataValidation',
+      range: 'B2:B5',
+      run: async ({ instance, wb }) => {
+        const { ValidationType } = (await getEngine()).formulon
+        wb.sheet(0).addValidation({
+          ranges: 'B2:B5',
+          type: ValidationType.List,
+          formula1: '"Open,Shipped,Closed"',
+          showInCellDropdown: true
+        })
+        instance.selection.set('B2')
+      }
     },
-    ({ wb }) => {
-      wb.sheet(0).setValue('B2', 'Shipped')
+    {
+      run: ({ wb }) => {
+        wb.sheet(0).setValue('B2', 'Shipped')
+      }
     },
-    async ({ instance, wb }) => {
-      const { FilterKind } = (await getEngine()).formulon
-      const ws = wb.sheet(0)
-      instance.selection.set('A1:C5')
-      ws.setAutoFilter({
-        range: 'A1:C5',
-        columns: [{ columnOffset: 1, kind: FilterKind.Values, values: ['Shipped'] }]
-      })
-      ws.applyAutoFilter()
+    {
+      control: 'filter',
+      range: 'A1:C5',
+      run: async ({ wb }) => {
+        const { FilterKind } = (await getEngine()).formulon
+        const ws = wb.sheet(0)
+        ws.setAutoFilter({
+          range: 'A1:C5',
+          columns: [{ columnOffset: 1, kind: FilterKind.Values, values: ['Shipped'] }]
+        })
+        ws.applyAutoFilter()
+      }
     }
   ],
   copy: {

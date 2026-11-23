@@ -41,20 +41,29 @@ const scenario: CellFeatureScenario = {
     }
   },
   play: [
-    ({ instance }) => {
-      instance.selection.set('A3:D3')
-      instance.commands.execute('insertRows')
-      instance.selection.set('B6')
+    {
+      control: 'insertRows',
+      range: 'A3:D3',
+      run: ({ instance }) => {
+        instance.commands.execute('insertRows')
+        instance.selection.set('B6')
+      }
     },
-    ({ instance, wb }) => {
-      instance.selection.set('C2')
-      wb.sheet(0).insertColumns(2, 2)
-      instance.selection.set('E6')
+    {
+      control: 'insertRows',
+      range: 'C2',
+      run: ({ instance, wb }) => {
+        wb.sheet(0).insertColumns(2, 2)
+        instance.selection.set('E6')
+      }
     },
-    ({ instance }) => {
-      instance.selection.set('A2:E2')
-      instance.commands.execute('deleteRows')
-      instance.selection.set('B5')
+    {
+      control: 'deleteRows',
+      range: 'A2:E2',
+      run: ({ instance }) => {
+        instance.commands.execute('deleteRows')
+        instance.selection.set('B5')
+      }
     }
   ]
 }

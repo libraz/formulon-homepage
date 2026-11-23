@@ -34,17 +34,24 @@ const scenario: CellFeatureScenario = {
     }
   },
   play: [
-    ({ instance }) => {
-      instance.selection.set('A2')
-      instance.applyChanges([{ at: 'A2', input: '150' }], { history: 'record' })
+    {
+      range: 'A2',
+      run: ({ instance }) => {
+        instance.applyChanges([{ at: 'A2', input: '150' }], { history: 'record' })
+      }
     },
-    ({ instance }) => {
-      instance.selection.set('B2')
-      instance.applyChanges([{ at: 'B2', input: '20' }], { history: 'record' })
+    {
+      range: 'B2',
+      run: ({ instance }) => {
+        instance.applyChanges([{ at: 'B2', input: '20' }], { history: 'record' })
+      }
     },
-    ({ instance }) => {
-      instance.selection.set('D2')
-      instance.commands.execute('precedents')
+    {
+      control: 'precedents',
+      range: 'D2',
+      run: ({ instance }) => {
+        instance.commands.execute('precedents')
+      }
     }
   ]
 }

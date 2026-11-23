@@ -16,27 +16,36 @@ const scenario: CellFeatureScenario = {
     wb.recalc()
   },
   play: [
-    async ({ instance, wb }) => {
-      const { FillPattern } = (await getEngine()).formulon
-      instance.selection.set('A1:C1')
-      instance.commands.execute('bold')
-      wb.sheet(0).updateCellFormat('A1:C1', {
-        fill: { pattern: FillPattern.Solid, foreground: '#FFE699' }
-      })
+    {
+      control: 'bold',
+      range: 'A1:C1',
+      run: async ({ instance, wb }) => {
+        const { FillPattern } = (await getEngine()).formulon
+        instance.commands.execute('bold')
+        wb.sheet(0).updateCellFormat('A1:C1', {
+          fill: { pattern: FillPattern.Solid, foreground: '#FFE699' }
+        })
+      }
     },
-    ({ instance }) => {
-      instance.selection.set('B2:B5')
-      instance.commands.execute('currency')
-      instance.selection.set('C2:C5')
-      instance.commands.execute('percent')
+    {
+      control: 'currency',
+      range: 'B2:B5',
+      run: ({ instance }) => {
+        instance.commands.execute('currency')
+        instance.selection.set('C2:C5')
+        instance.commands.execute('percent')
+      }
     },
-    async ({ instance, wb }) => {
-      const { BorderStyle } = (await getEngine()).formulon
-      const side = { style: BorderStyle.Thin, color: '#000000' }
-      instance.selection.set('A1:C5')
-      wb.sheet(0).updateCellFormat('A1:C5', {
-        border: { left: side, right: side, top: side, bottom: side }
-      })
+    {
+      control: 'borders',
+      range: 'A1:C5',
+      run: async ({ wb }) => {
+        const { BorderStyle } = (await getEngine()).formulon
+        const side = { style: BorderStyle.Thin, color: '#000000' }
+        wb.sheet(0).updateCellFormat('A1:C5', {
+          border: { left: side, right: side, top: side, bottom: side }
+        })
+      }
     }
   ],
   copy: {

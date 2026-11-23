@@ -17,35 +17,43 @@ const scenario: CellFeatureScenario = {
     wb.recalc()
   },
   play: [
-    async ({ instance, wb }) => {
-      const { CfRuleType, ComparisonOperator, FillPattern } = (await getEngine()).formulon
-      instance.selection.set('B2:B6')
-      wb.sheet(0).addCfRule({
-        type: CfRuleType.CellIs,
-        ranges: 'B2:B6',
-        operator: ComparisonOperator.GreaterThan,
-        formula1: '70',
-        format: { fill: { pattern: FillPattern.Solid, foreground: '#FFC7CE' } }
-      })
-      instance.selection.set('D2')
+    {
+      control: 'conditional',
+      range: 'B2:B6',
+      run: async ({ instance, wb }) => {
+        const { CfRuleType, ComparisonOperator, FillPattern } = (await getEngine()).formulon
+        wb.sheet(0).addCfRule({
+          type: CfRuleType.CellIs,
+          ranges: 'B2:B6',
+          operator: ComparisonOperator.GreaterThan,
+          formula1: '70',
+          format: { fill: { pattern: FillPattern.Solid, foreground: '#FFC7CE' } }
+        })
+        instance.selection.set('D2')
+      }
     },
-    async ({ instance, wb }) => {
-      const { CfRuleType, CfValueObjectType } = (await getEngine()).formulon
-      instance.selection.set('B2:B6')
-      wb.sheet(0).addCfRule({
-        type: CfRuleType.DataBar,
-        ranges: 'B2:B6',
-        dataBar: {
-          min: { type: CfValueObjectType.Min },
-          max: { type: CfValueObjectType.Max },
-          fill: '#638EC6'
-        }
-      })
-      instance.selection.set('D2')
+    {
+      control: 'conditional',
+      range: 'B2:B6',
+      run: async ({ instance, wb }) => {
+        const { CfRuleType, CfValueObjectType } = (await getEngine()).formulon
+        wb.sheet(0).addCfRule({
+          type: CfRuleType.DataBar,
+          ranges: 'B2:B6',
+          dataBar: {
+            min: { type: CfValueObjectType.Min },
+            max: { type: CfValueObjectType.Max },
+            fill: '#638EC6'
+          }
+        })
+        instance.selection.set('D2')
+      }
     },
-    ({ wb }) => {
-      wb.sheet(0).setValue('B3', 20)
-      wb.recalc()
+    {
+      run: ({ wb }) => {
+        wb.sheet(0).setValue('B3', 20)
+        wb.recalc()
+      }
     }
   ],
   copy: {

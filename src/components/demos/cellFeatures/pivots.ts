@@ -5,7 +5,7 @@ const PIVOT = 'SalesSummary'
 
 const scenario: CellFeatureScenario = {
   tab: 'insert',
-  height: 300,
+  height: 420,
   seed: (wb) => {
     const ws = wb.sheet(0)
     ws.setValues('A1', [
@@ -20,29 +20,36 @@ const scenario: CellFeatureScenario = {
     wb.recalc()
   },
   play: [
-    async ({ instance, wb }) => {
-      const { PivotAggregation, PivotAxis } = (await getEngine()).formulon
-      instance.selection.set('A1:C7')
-      const cache = wb.addPivotCache()
-      cache.setWorksheetSource({ range: 'Sheet1!A1:C7' })
-      cache.refresh()
-      const report = wb.addSheet('Sheet2')
-      const pivot = report.addPivot({ name: PIVOT, cacheId: cache.cacheId, anchor: 'A3' })
-      pivot.setFieldAxis('Region', PivotAxis.Row)
-      pivot.setFieldAxis('Sales', PivotAxis.Value)
-      pivot.addDataField({
-        name: 'Sum of Sales',
-        fieldIndex: 'Sales',
-        aggregation: PivotAggregation.Sum
-      })
-      instance.selection.set('Sheet2!A3')
+    {
+      control: 'pivotTableInsert',
+      range: 'A1:C7',
+      run: async ({ instance, wb }) => {
+        const { PivotAggregation, PivotAxis } = (await getEngine()).formulon
+        const cache = wb.addPivotCache()
+        cache.setWorksheetSource({ range: 'Sheet1!A1:C7' })
+        cache.refresh()
+        const report = wb.addSheet('Sheet2')
+        const pivot = report.addPivot({ name: PIVOT, cacheId: cache.cacheId, anchor: 'A3' })
+        pivot.setFieldAxis('Region', PivotAxis.Row)
+        pivot.setFieldAxis('Sales', PivotAxis.Value)
+        pivot.addDataField({
+          name: 'Sum of Sales',
+          fieldIndex: 'Sales',
+          aggregation: PivotAggregation.Sum
+        })
+        instance.selection.set('Sheet2!A3')
+      }
     },
-    async ({ wb }) => {
-      const { PivotAxis } = (await getEngine()).formulon
-      wb.sheet('Sheet2').pivot(PIVOT).setFieldAxis('Product', PivotAxis.Row)
+    {
+      run: async ({ wb }) => {
+        const { PivotAxis } = (await getEngine()).formulon
+        wb.sheet('Sheet2').pivot(PIVOT).setFieldAxis('Product', PivotAxis.Row)
+      }
     },
-    ({ wb }) => {
-      wb.sheet('Sheet2').pivot(PIVOT).setFieldAxis('Region', null)
+    {
+      run: ({ wb }) => {
+        wb.sheet('Sheet2').pivot(PIVOT).setFieldAxis('Region', null)
+      }
     }
   ],
   copy: {

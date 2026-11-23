@@ -37,17 +37,24 @@ const scenario: CellFeatureScenario = {
     }
   },
   play: [
-    ({ instance }) => {
-      instance.selection.set('D5')
-      instance.applyChanges([{ at: 'D5', input: '=SUM(D2:D4)' }], { history: 'record' })
+    {
+      range: 'D5',
+      run: ({ instance }) => {
+        instance.applyChanges([{ at: 'D5', input: '=SUM(D2:D4)' }], { history: 'record' })
+      }
     },
-    ({ instance }) => {
-      instance.selection.set('E3')
-      instance.applyChanges([{ at: 'E3', input: '=B3/C3' }], { history: 'record' })
+    {
+      range: 'E3',
+      run: ({ instance }) => {
+        instance.applyChanges([{ at: 'E3', input: '=B3/C3' }], { history: 'record' })
+      }
     },
-    ({ instance }) => {
-      instance.selection.set('E3')
-      instance.commands.execute('precedents')
+    {
+      control: 'precedents',
+      range: 'E3',
+      run: ({ instance }) => {
+        instance.commands.execute('precedents')
+      }
     }
   ]
 }

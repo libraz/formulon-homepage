@@ -35,14 +35,19 @@ const scenario: CellFeatureScenario = {
     }
   },
   play: [
-    ({ instance }) => {
-      instance.selection.set('B1')
+    {
+      range: 'B1',
+      run: () => {}
     },
-    ({ instance }) => {
-      setDemoLocale(instance, 'de')
+    {
+      run: ({ instance }) => {
+        setDemoLocale(instance, 'de')
+      }
     },
-    ({ instance }) => {
-      setDemoLocale(instance, pageLocale())
+    {
+      run: ({ instance }) => {
+        setDemoLocale(instance, pageLocale())
+      }
     }
   ]
 }

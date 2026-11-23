@@ -36,17 +36,23 @@ const scenario: CellFeatureScenario = {
     }
   },
   play: [
-    ({ instance }) => {
-      instance.selection.set('D2')
-      instance.applyChanges([{ at: 'D2', input: '=SORT(A2:B6,2,-1)' }], { history: 'record' })
+    {
+      range: 'D2',
+      run: ({ instance }) => {
+        instance.applyChanges([{ at: 'D2', input: '=SORT(A2:B6,2,-1)' }], { history: 'record' })
+      }
     },
-    ({ instance }) => {
-      instance.selection.set('G2')
-      instance.applyChanges([{ at: 'G2', input: '=SEQUENCE(5)' }], { history: 'record' })
+    {
+      range: 'G2',
+      run: ({ instance }) => {
+        instance.applyChanges([{ at: 'G2', input: '=SEQUENCE(5)' }], { history: 'record' })
+      }
     },
-    ({ instance }) => {
-      instance.selection.set('D4')
-      instance.applyChanges([{ at: 'D4', input: 'x' }], { history: 'record' })
+    {
+      range: 'D4',
+      run: ({ instance }) => {
+        instance.applyChanges([{ at: 'D4', input: 'x' }], { history: 'record' })
+      }
     }
   ]
 }

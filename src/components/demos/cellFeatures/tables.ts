@@ -20,23 +20,30 @@ const scenario: CellFeatureScenario = {
     wb.recalc()
   },
   play: [
-    ({ instance, wb }) => {
-      instance.selection.set(RANGE)
-      wb.sheet(0).addTable({ range: RANGE, name: TABLE })
-      instance.selection.set('A1')
+    {
+      control: 'formatTableInsert',
+      range: RANGE,
+      run: ({ instance, wb }) => {
+        wb.sheet(0).addTable({ range: RANGE, name: TABLE })
+        instance.selection.set('A1')
+      }
     },
-    async ({ wb }) => {
-      const { FilterKind } = (await getEngine()).formulon
-      const table = wb.table(TABLE)
-      table.setAutoFilter({
-        range: RANGE,
-        columns: [{ columnOffset: 0, kind: FilterKind.Values, values: ['West', 'North'] }]
-      })
-      table.applyAutoFilter()
-      wb.recalc()
+    {
+      run: async ({ wb }) => {
+        const { FilterKind } = (await getEngine()).formulon
+        const table = wb.table(TABLE)
+        table.setAutoFilter({
+          range: RANGE,
+          columns: [{ columnOffset: 0, kind: FilterKind.Values, values: ['West', 'North'] }]
+        })
+        table.applyAutoFilter()
+        wb.recalc()
+      }
     },
-    ({ wb }) => {
-      wb.table(TABLE).update({ totalsRow: true })
+    {
+      run: ({ wb }) => {
+        wb.table(TABLE).update({ totalsRow: true })
+      }
     }
   ],
   copy: {

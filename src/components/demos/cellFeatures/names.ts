@@ -10,19 +10,25 @@ const scenario: CellFeatureScenario = {
     wb.recalc()
   },
   play: [
-    ({ instance, wb }) => {
-      instance.selection.set('A2:A4')
-      wb.setDefinedName({ name: 'Sales', formula: 'Sheet1!$A$2:$A$4' })
-      instance.selection.set('A2:A4')
+    {
+      control: 'namedRanges',
+      range: 'A2:A4',
+      run: ({ wb }) => {
+        wb.setDefinedName({ name: 'Sales', formula: 'Sheet1!$A$2:$A$4' })
+      }
     },
-    ({ instance, wb }) => {
-      wb.sheet(0).setFormula('C2', '=SUM(Sales)')
-      wb.recalc()
-      instance.selection.set('C2')
+    {
+      range: 'C2',
+      run: ({ wb }) => {
+        wb.sheet(0).setFormula('C2', '=SUM(Sales)')
+        wb.recalc()
+      }
     },
-    ({ wb }) => {
-      wb.sheet(0).setValue('A2', 40)
-      wb.recalc()
+    {
+      run: ({ wb }) => {
+        wb.sheet(0).setValue('A2', 40)
+        wb.recalc()
+      }
     }
   ],
   copy: {
