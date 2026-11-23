@@ -249,7 +249,7 @@ watch(isJa, async (ja) => {
           </button>
         </div>
 
-        <p>
+        <p class="fln-demo-credit">
           {{ isJa ? '表計算 UI：' : 'Spreadsheet UI:' }}
           <a :href="isJa ? '/ja/cell/' : '/cell/'">formulon-cell</a>
         </p>
