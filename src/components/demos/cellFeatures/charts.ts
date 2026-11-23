@@ -3,7 +3,7 @@ import type { CellFeatureScenario } from './types'
 
 const scenario: CellFeatureScenario = {
   tab: 'insert',
-  height: 300,
+  height: 400,
   seed: (wb) => {
     const ws = wb.sheet(0)
     ws.setValues('A1', [
