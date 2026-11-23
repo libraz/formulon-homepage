@@ -60,15 +60,15 @@
   },
   "dependencies": {
     "@libraz/formulon": "0.19.0",
-    "@libraz/formulon-cell": "0.15.2",
-    "@libraz/formulon-cell-vue": "0.15.2",
+    "@libraz/formulon-cell": "0.15.3",
+    "@libraz/formulon-cell-vue": "0.15.3",
     "@libraz/suzume": "^0.10.0",
     "vue": "^3.5.46",
     "zustand": "^5.1.0"
   },
   "resolutions": {
     "@libraz/formulon": "0.19.0",
-    "@libraz/formulon-cell": "0.15.2",
-    "@libraz/formulon-cell-vue": "0.15.2"
+    "@libraz/formulon-cell": "0.15.3",
+    "@libraz/formulon-cell-vue": "0.15.3"
   }
 }
