@@ -213,9 +213,9 @@ with Workbook.create_default() as wb:
 
 :::
 
-Create the table below, switch its header row and totals row, and insert a row to see the table range and `Sales[[#Totals],[Sales]]` follow.
+Turn on the total row, insert a row and type into it to see the table range and a structured reference such as `Sales[Sales]` follow.
 
-<TableDemo />
+<CellFeatureDemo feature="table-structure" />
 
 ## Table and PivotTable styles
 

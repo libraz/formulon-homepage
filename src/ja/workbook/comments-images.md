@@ -100,8 +100,6 @@ description: セルのメモ、スレッド形式のコメント、画像を、�
 | ノートがないセルへの `setCommentVisible` | `StatusCode.NotFound` で失敗 | `set_comment_visible()` が `NotFoundError` を送出 |
 | ノートがないセルへの `getCommentVisible` | `null` | `get_comment_visible()` が `None` を返す（ノートがあればブール値） |
 
-<CommentNotesDemo />
-
 ### ノートの再保存
 
 再保存では、各ノートのボックス（`x:Anchor`）、表示状態、コメントパーツの作成者テーブルが保持され、どのノートからも参照されていない作成者も残ります。ノートの追加、削除、表示を行うと、他のノートのボックスや表示状態をリセットせずに描画を再生成し、ボックスは行・列の編集でノートに追随します。

@@ -225,9 +225,9 @@ with Workbook.create_default() as wb:
 | `ws.getPrecedents(row, col, depth)` | `C1 = B1+1` の場合の `ws.getPrecedents(0, 2, 1)` | C1 が読むセル `B1`（参照元セル） |
 | `ws.getDependents(row, col, depth)` | `B1 = A1*2` の場合の `ws.getDependents(0, 1, 1)` | B1 を読む数式セル `C1`（参照先セル） |
 
-下のパネルで数式を並べたシートのセルを選ぶと、矢印はこの 2 つの呼び出しが返したアドレスから描かれます。`depth` を上げると、`D1` の背後にある数式セルを順にたどり、最終的に A 列の定数まで確認できます。
+下のシートで `D2` の参照元、続けて `C2` の参照元をトレースすると、数式の連鎖を 1 セルずつ遡れます。さらに `A2` の参照先をトレースし、最後に矢印を削除します。
 
-<TraceDemo />
+<CellFeatureDemo feature="trace" />
 
 ## 全体再計算と部分再計算 {#full-vs-partial-recalculation}
 

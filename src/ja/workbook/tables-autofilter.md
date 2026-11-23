@@ -213,9 +213,9 @@ with Workbook.create_default() as wb:
 
 :::
 
-テーブルを作成し、見出し行と集計行を切り替え、行を挿入すると、テーブルの範囲と `Sales[[#Totals],[Sales]]` がどう変わるかを確認できます。
+集計行をオンにし、行を挿入して入力すると、テーブルの範囲と `Sales[Sales]` のような構造化参照がどう変わるかを確認できます。
 
-<TableDemo />
+<CellFeatureDemo feature="table-structure" />
 
 ## テーブルとピボットテーブルのスタイル
 

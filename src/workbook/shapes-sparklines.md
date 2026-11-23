@@ -319,7 +319,9 @@ An update rewrites the modelled attributes, colours, and date range, and keeps t
 
 A group's `id` is opaque and stays valid while the workbook is open, whatever is added or removed or whichever rows move; it is assigned again on load. A number is a position and shifts when a group is added or removed. An unknown id throws `StatusCode.NotFound`.
 
-<SparklineShapeDemo />
+Switch a sparkline group to another type and change a shape's preset and text in the sheet below.
+
+<CellFeatureDemo feature="sparkline-types" />
 
 ### Sparkline saving and bindings
 

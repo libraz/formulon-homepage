@@ -100,8 +100,6 @@ A note loaded from a file keeps its formatted runs, each with its own font, thro
 | `setCommentVisible` where no note is anchored | Throws `StatusCode.NotFound` | `set_comment_visible()` raises `NotFoundError` |
 | `getCommentVisible` where no note is anchored | `null` | `get_comment_visible()` returns `None` (a bool otherwise) |
 
-<CommentNotesDemo />
-
 ### Resaving notes
 
 A resave keeps each note's box (`x:Anchor`), its visibility, and the authors table of the comments part, including authors no remaining note names. Adding, removing, or showing a note regenerates the drawing without resetting the other notes' boxes or visibility, and a box follows its note through row and column edits.

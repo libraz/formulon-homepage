@@ -18,7 +18,6 @@ const ApiReferenceTable = defineAsyncComponent(() => import('./components/ApiRef
 const FormulaEvalDemo = defineAsyncComponent(() => import('@/components/demos/FormulaEvalDemo.vue'))
 const SpillDemo = defineAsyncComponent(() => import('@/components/demos/SpillDemo.vue'))
 const PivotDemo = defineAsyncComponent(() => import('@/components/demos/PivotDemo.vue'))
-const TraceDemo = defineAsyncComponent(() => import('@/components/demos/TraceDemo.vue'))
 const RecalcDemo = defineAsyncComponent(() => import('@/components/demos/RecalcDemo.vue'))
 const FunctionLookupDemo = defineAsyncComponent(
   () => import('@/components/demos/FunctionLookupDemo.vue')
@@ -38,15 +37,8 @@ const ConditionalFormatDemo = defineAsyncComponent(
 const TableDemo = defineAsyncComponent(() => import('@/components/demos/TableDemo.vue'))
 const CompatCasesDemo = defineAsyncComponent(() => import('@/components/demos/CompatCasesDemo.vue'))
 const CompatCaseSet = defineAsyncComponent(() => import('@/components/demos/CompatCaseSet.vue'))
-const SparklineShapeDemo = defineAsyncComponent(
-  () => import('@/components/demos/SparklineShapeDemo.vue')
-)
-const CommentNotesDemo = defineAsyncComponent(
-  () => import('@/components/demos/CommentNotesDemo.vue')
-)
 const CellFeatureDemo = defineAsyncComponent(() => import('@/components/demos/CellFeatureDemo.vue'))
 const SheetFigure = defineAsyncComponent(() => import('@/components/demos/SheetFigure.vue'))
-const ChartDemo = defineAsyncComponent(() => import('@/components/demos/ChartDemo.vue'))
 const DrawingAnchorDemo = defineAsyncComponent(
   () => import('@/components/demos/DrawingAnchorDemo.vue')
 )
@@ -92,7 +84,6 @@ export default {
     app.component('FormulaEvalDemo', FormulaEvalDemo)
     app.component('SpillDemo', SpillDemo)
     app.component('PivotDemo', PivotDemo)
-    app.component('TraceDemo', TraceDemo)
     app.component('RecalcDemo', RecalcDemo)
     app.component('FunctionLookupDemo', FunctionLookupDemo)
     app.component('IterativeDemo', IterativeDemo)
@@ -108,9 +99,6 @@ export default {
     app.component('CompatCaseSet', CompatCaseSet)
     app.component('CellFeatureDemo', CellFeatureDemo)
     app.component('SheetFigure', SheetFigure)
-    app.component('ChartDemo', ChartDemo)
-    app.component('CommentNotesDemo', CommentNotesDemo)
-    app.component('SparklineShapeDemo', SparklineShapeDemo)
     app.component('DrawingAnchorDemo', DrawingAnchorDemo)
     app.component('CellTokenCascade', CellTokenCascade)
     app.component('SearchResultsView', SearchResultsView)

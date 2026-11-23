@@ -225,9 +225,9 @@ That graph can also be read back through the `Sheet` handle. Both calls take `(r
 | `ws.getPrecedents(row, col, depth)` | For `C1 = B1+1`, `ws.getPrecedents(0, 2, 1)` | `B1`, the cell that `C1` reads |
 | `ws.getDependents(row, col, depth)` | For `B1 = A1*2`, `ws.getDependents(0, 1, 1)` | `C1`, the formula cell that reads `B1` |
 
-Pick a cell in the seeded sheet below and the arrows are drawn from the addresses those calls returned. Raise the depth and the chain behind `D1` unwinds a column at a time, back to the literals in column A.
+In the sheet below, trace the precedents of `D2` and then of `C2` to unwind the chain a cell at a time, then trace the dependents of `A2` and remove the arrows.
 
-<TraceDemo />
+<CellFeatureDemo feature="trace" />
 
 ## Full vs partial recalculation
 

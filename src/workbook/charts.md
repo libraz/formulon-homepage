@@ -205,8 +205,6 @@ A chart type outside the six creatable kinds, such as radar, stock or surface, i
 
 The new chart has its series caches filled from the cells it reads.
 
-<ChartDemo />
-
 ## Editing a chart
 
 Every edit throws `FormulonError` on failure and returns nothing, except `addSeries`, which returns the new series' `seriesId`. All of them are methods of the `Chart` handle.

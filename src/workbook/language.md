@@ -311,9 +311,7 @@ Formula text that shows `SINGLE` / `ANCHORARRAY` as `@` / `#`, or places an impl
 
 ## Try dynamic language switching
 
-This demo uses the real Cell UI and engine. Change the language on the mounted sheet and compare its active profile, displayed formula and stored formula. Edits remain in the same workbook. See [the language switching guide](/cell/language-switching) for host controls, persistence and failed-switch handling.
-
-<LocaleSwitchDemo />
+Playing the sheet at the top of this page switches the same workbook to German and back. The ribbon labels, the function names in the formula bar and the decimal separator change; the stored formulas do not. See [the language switching guide](/cell/language-switching) for host controls, persistence and failed-switch handling.
 
 ## Read next
 
