@@ -112,7 +112,7 @@ Delete a row or column that a formula reads and compare the formulas before and 
 
 <StructureDemo />
 
-Defined names, conditional formats, validations, tables and chart series follow the same rules. A picture, chart, shape, form control or OLE object that moves and sizes with cells is removed when a delete covers all of its rows or all of its columns ([Drawing anchors](/workbook/comments-images#drawing-anchors)). [Sheets, cells and structure](/workbook/operations#structure) lists what else moves with the cells.
+Defined names, conditional formats, validations, tables and chart series follow the same rules. A picture, chart, shape, form control or OLE object that moves and sizes with cells is removed when a delete covers all of its rows or all of its columns ([Drawing anchors](/workbook/images#drawing-anchors)). [Sheets, cells and structure](/workbook/operations#structure) lists what else moves with the cells.
 
 ## Insert and delete cells
 

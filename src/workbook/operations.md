@@ -518,8 +518,11 @@ For a function picker, `formulon.mergeFunctionMetadata()` (on the `Formulon` obj
 - [Names, merges, hyperlinks and outlines](/workbook/names-links) — defined names, merges, hyperlinks, outline levels, and sheet protection.
 - [Styles and workbook settings](/workbook/styles) — cell formats, named cell styles, workbook settings, and protection.
 - [Recalculation](/workbook/recalculation) — when edits become visible values.
-- [Comments and images](/workbook/comments-images) — threaded comments, persons, drawing objects, and picture anchors.
-- [Shapes, slicers and sparklines](/workbook/shapes-sparklines) — shapes, text boxes, connectors, table slicers, and sparkline groups.
+- [Comments and notes](/workbook/comments) — threaded comments, persons and notes.
+- [Images and drawings](/workbook/images) — drawing objects, picture anchors and pictures in cells.
+- [Shapes](/workbook/shapes) — shapes, text boxes and connectors.
+- [Slicers](/workbook/slicers) — table slicers.
+- [Sparklines](/workbook/sparklines) — sparkline groups.
 - [Surface matrix](/api/surfaces) — what each binding exposes.
 - [`Table` handle](/api/wasm#table-handle) ([Python](/api/python#table-handle)) — `insertRows`, `insertColumns` and the other table members.
 - [Compatibility / Errors](/compatibility/errors) — what edits to expect on malformed input.

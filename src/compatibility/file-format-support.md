@@ -15,7 +15,7 @@ Read means Formulon can parse the structure. Write means it can emit it. Preserv
 | `.xlsx` read | Implemented for workbook, sheets, cells, styles, shared strings, relationships, tables, names, comments, threaded comments and people, hyperlinks, merges, typed AutoFilters, validations, conditional formatting, pivot structures, drawing objects, pictures, shapes, sparkline groups, table slicers, protected ranges, What-If data tables, and custom table styles |
 | `.xlsx` write | Writes the modeled workbook features listed above, including typed AutoFilter, picture, shape and chart edits, and preserves package parts where supported; verify business-critical structures in the emitted package |
 | Data-validation evaluation | `ws.validateValue()` checks an explicit proposed value and `ws.getInvalidCells()` checks stored cell values; neither mutates cells or enforces later edits |
-| `.xlsb` read/write | Models/emits styles (including gradient fills and dxf font effects), row/column layout, merges, `date1904`, calculation settings, workbook properties, every workbook window and its sheet views, frozen and split panes, dynamic-array metadata, supported tokenized formulas, conditional formatting (including custom icon sets), data validation, tables with calculated columns, totals and structured references, sparkline groups, What-If data tables, PivotTables and their caches, protected ranges, sheet/workbook protection metadata, sheet AutoFilters and sort state, print options, margins, page setup, header/footer and manual breaks, notes and threaded comments, and custom table and PivotTable styles. Pictures, charts, and shapes are written as a sheet drawing. What stays deferred is listed under [Preservation rule](#preservation-rule) and the [XLSB boundaries](/workbook/xlsb). |
+| `.xlsb` read/write | Models and emits the features listed under [.xlsb features](#xlsb-features). What stays deferred is listed under [Preservation rule](#preservation-rule) and the [XLSB boundaries](/workbook/xlsb). |
 | `.xlsm` macro bytes | Preserve, never execute |
 | Legacy `.xls` | Out of scope |
 | Password-protected packages | Not decrypted. An encrypted workbook and a legacy `.xls` are both OLE compound files, and loading either fails with `StatusCode.IoZipEncrypted`; decrypt or convert to `.xlsx` first |
@@ -35,7 +35,32 @@ Read means Formulon can parse the structure. Write means it can emit it. Preserv
   ] }
 ]" />
 
-`formulon recalc` picks the output container from the `-o` extension, which must be `.xlsx` or `.xlsb`; any other name needs `--format xlsx|xlsb` and otherwise exits 64. Bindings pick it from the explicit `WorkbookFormat` passed to `save(format)` (Python: `save(format=...)`), which defaults to XLSX; Python `save(path)` picks the format from a `.xlsx` or `.xlsb` extension and refuses any other extension unless `format=` is given; in JavaScript, `save('xlsb')` writes XLSB. Readers inspect package contents, so a file name does not select the input format.
+### Output container {#output-container}
+
+- `formulon recalc` picks the output container from the `-o` extension, which must be `.xlsx` or `.xlsb`; any other name needs `--format xlsx|xlsb` and otherwise exits 64.
+- Bindings pick it from the explicit `WorkbookFormat` passed to `save(format)` (Python: `save(format=...)`), which defaults to XLSX.
+- Python `save(path)` picks the format from a `.xlsx` or `.xlsb` extension and refuses any other extension unless `format=` is given.
+- In JavaScript, `save('xlsb')` writes XLSB.
+- Readers inspect package contents, so a file name does not select the input format.
+
+### .xlsb features {#xlsb-features}
+
+An `.xlsb` file models and emits:
+
+- Styles, including gradient fills and dxf font effects.
+- Row and column layout, merges, `date1904`, calculation settings and workbook properties.
+- Every workbook window and its sheet views, and frozen and split panes.
+- Dynamic-array metadata and supported tokenized formulas.
+- Conditional formatting, including custom icon sets, and data validation.
+- Tables with calculated columns, totals and structured references.
+- Sparkline groups, What-If data tables, and PivotTables and their caches.
+- Protected ranges, and sheet and workbook protection metadata.
+- Sheet AutoFilters and sort state.
+- Print options, margins, page setup, header/footer and manual breaks.
+- Notes and threaded comments.
+- Custom table and PivotTable styles.
+
+Pictures, charts, and shapes are written as a sheet drawing.
 
 ## Load limits
 
@@ -67,10 +92,15 @@ For XLSX, Formulon semantically owns the typed AutoFilter, picture, and chart op
   - a PivotChart over it (`chartFormat`);
 - table slicers from an `.xlsx` source.
 
-`wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` count these through `deferredFeatureCount` / `deferred_feature_count`. A plain `save()` does not report what it left out, so save with diagnostics to see it; see [XLSB](/workbook/xlsb). A feature the XLSB writer cannot write at all is not deferred: the save fails with `StatusCode.IoFeatureNotWritable` and writes nothing; such features are protected ranges and sparkline sources the binary records cannot hold. An outline level of 8 or more is written as 7, as in `.xlsx`, without a report. Workbook settings that Excel itself drops from an `.xlsb` save, such as `workbookPr` `dateCompatibility` and `allowRefreshQuery`, are left out without a report. Table slicers and custom views loaded from an `.xlsb` file survive an `.xlsb` resave. Other features that Formulon does not semantically own are preserved as package structure where practical, so another tool can continue to own authoring or rendering.
+- `wb.saveWithDiagnostics()` / `wb.save_with_diagnostics()` count these through `deferredFeatureCount` / `deferred_feature_count`. A plain `save()` does not report what it left out, so save with diagnostics to see it; see [XLSB](/workbook/xlsb).
+- A feature the XLSB writer cannot write at all is not deferred: the save fails with `StatusCode.IoFeatureNotWritable` and writes nothing; such features are protected ranges and sparkline sources the binary records cannot hold.
+- An outline level of 8 or more is written as 7, as in `.xlsx`, without a report.
+- Workbook settings that Excel itself drops from an `.xlsb` save, such as `workbookPr` `dateCompatibility` and `allowRefreshQuery`, are left out without a report.
+- Table slicers and custom views loaded from an `.xlsb` file survive an `.xlsb` resave.
+- Other features that Formulon does not semantically own are preserved as package structure where practical, so another tool can continue to own authoring or rendering.
 
 ## Calculation rule
 
 Only features represented in the calculation engine affect recalculation. `ws.evaluateAutoFilter()` and `ws.validateValue()` are explicit checks; `ws.applyAutoFilter()` changes row visibility and marks dependent `SUBTOTAL` / `AGGREGATE` formulas dirty, so call `recalc()` before reading updated values, while `validateValue()` never stores its proposed value. Preserved structures are not automatically interpreted.
 
-See [Filters and validation](/workbook/filters-validation), [Comments and images](/workbook/comments-images), and [Presentation and geometry](/workbook/presentation) for the API boundaries behind this matrix.
+See [Filters and validation](/workbook/filters-validation), [Comments and notes](/workbook/comments) and [Images and drawings](/workbook/images), and [Presentation and geometry](/workbook/presentation) for the API boundaries behind this matrix.

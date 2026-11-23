@@ -85,7 +85,7 @@ C の呼び出しは `fm_sheet_add_chart`、`fm_sheet_get_chart`、`fm_sheet_get
 
 グラフは `Drawing` のサブクラスである `Chart` ハンドルです。`ws.addChart` が新しいグラフのハンドルを返し、`ws.chart(id)` は `objectId`（または `Drawing`）で既存のグラフを取得し、`ws.listCharts()` は一覧を返します。シートはオブジェクトごとにハンドルを 1 つだけ保持するので、同じグラフを何度引いても同じオブジェクトが返ります。`ws.listDrawings()` は画像を含むアンカー付きのオブジェクトをすべて返し、`kind` が `DrawingObjectKind.Chart` のものがグラフです。`ws.removeDrawing` でグラフを削除すると、ハンドルのメンバーのうち `sheet`、`objectId`、`kind` 以外はすべて `StatusCode.NotFound` を投げます。
 
-グラフの移動、サイズ変更、重なり順の変更、スナップショットには、画像と共通のメンバー `chart.update({ name, description, hidden, anchor })`、`setZOrder`、`snapshot` を使います。シート側には `ws.restoreDrawing` と `ws.removeDrawing` があります。詳しくは [コメントと画像](/ja/workbook/comments-images#drawing-anchors) を参照してください。
+グラフの移動、サイズ変更、重なり順の変更、スナップショットには、画像と共通のメンバー `chart.update({ name, description, hidden, anchor })`、`setZOrder`、`snapshot` を使います。シート側には `ws.restoreDrawing` と `ws.removeDrawing` があります。詳しくは [コメントと画像](/ja/workbook/images#drawing-anchors) を参照してください。
 
 ### グラフシート
 
@@ -261,7 +261,7 @@ Python ではパッチのフィールドがキーワード専用引数（`chart.
 
 ## 塗りと線 {#paint}
 
-塗りは `ChartFill`（`color`、`transparencyPct`、`none`、`other`）、線は `ChartLine` で、線はさらに `widthPt`、`dash`、`headEnd`、`tailEnd` を持ちます。系列、データ要素、マーカー、グラフエリアとプロットエリア、[図形](/ja/workbook/shapes-sparklines#drawing-shapes)は、この 2 つのレコードを共通で使います。`none` は明示的な塗りなし・線なしです。`other` はグラデーション、パターン、画像など、レコードで表現できない塗りを示し、読み取り専用で、保存しても保たれます。
+塗りは `ChartFill`（`color`、`transparencyPct`、`none`、`other`）、線は `ChartLine` で、線はさらに `widthPt`、`dash`、`headEnd`、`tailEnd` を持ちます。系列、データ要素、マーカー、グラフエリアとプロットエリア、[図形](/ja/workbook/shapes#drawing-shapes)は、この 2 つのレコードを共通で使います。`none` は明示的な塗りなし・線なしです。`other` はグラデーション、パターン、画像など、レコードで表現できない塗りを示し、読み取り専用で、保存しても保たれます。
 
 `color` は `DrawingColor` として読みます。
 

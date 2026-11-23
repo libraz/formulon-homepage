@@ -619,8 +619,11 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 - [表示とレイアウト](/ja/workbook/presentation) ─ 表示文字列、テーマ、スタイル、寸法、ページ分割
 - [テーブルと AutoFilter](/ja/workbook/tables-autofilter) ─ テーブルハンドル、列、スタイル、AutoFilter の範囲
 - [フィルターと入力規則](/ja/workbook/filters-validation) ─ AutoFilter と候補値の検証
-- [コメントと画像](/ja/workbook/comments-images) ─ スレッドコメント、人物、描画オブジェクト、画像
-- [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) ─ 図形、テキストボックス、コネクタ、テーブルスライサー、スパークライングループ
+- [コメントとメモ](/ja/workbook/comments) ─ スレッドコメント、人物、メモ
+- [画像と描画](/ja/workbook/images) ─ 描画オブジェクト、画像のアンカー、セル内の画像
+- [図形](/ja/workbook/shapes) ─ 図形、テキストボックス、コネクタ
+- [スライサー](/ja/workbook/slicers) ─ テーブルスライサー
+- [スパークライン](/ja/workbook/sparklines) ─ スパークライングループ
 - [再計算](/ja/workbook/recalculation) ─ 変更されたセル、反復計算、時計に依存する関数
 - [ファイル形式](/ja/workbook/file-formats) ─ XLSX / XLSB の選択と保持境界
 - [ソースからビルド](/ja/development/build-from-source) ─ ネイティブライブラリとツールのビルド

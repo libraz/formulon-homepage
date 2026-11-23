@@ -4,7 +4,7 @@ description: 'Add notes and threaded comments to cells: register people, start a
 
 # Add notes and threaded comments
 
-Use this page to annotate cells the way Excel 365 does, with plain notes or with conversation threads that name their authors and mention other people. [Comments and images](/workbook/comments-images) covers the model, and the calls are under [Comments and hyperlinks](/api/wasm#comments-links) and [Threaded comments and persons](/api/wasm#threaded-comments) in the WASM API and the [Python API](/api/python#threaded-comments).
+Use this page to annotate cells the way Excel 365 does, with plain notes or with conversation threads that name their authors and mention other people. [Comments and notes](/workbook/comments) covers the model, and the calls are under [Comments and hyperlinks](/api/wasm#comments-links) and [Threaded comments and persons](/api/wasm#threaded-comments) in the WASM API and the [Python API](/api/python#threaded-comments).
 
 ## Add a note
 
@@ -169,7 +169,11 @@ with Workbook.create_default() as wb:
 
 ## Set the timestamp in UTC
 
-`created` is stored in UTC, and it is the one date input that reads a JavaScript `Date` through its UTC getters. Every other `Date` input, such as a cell value or a pinned clock, reads the local getters. So build a `created` value with `Date.UTC(...)` or an ISO string ending in `Z`, and build a cell date with `new Date(year, monthIndex, day)`. A `CivilTime` record passed as `created` is taken as UTC. Python reads a naive `datetime` in `created` as UTC and converts an aware one. Seconds are kept and milliseconds are dropped. An omitted `created` is the current UTC time. When the workbook has a pinned clock (`setPinnedNow`), that wall-clock time is written as given, without conversion.
+`created` is stored in UTC, and it is the one date input that reads a JavaScript `Date` through its UTC getters. Every other `Date` input, such as a cell value or a pinned clock, reads the local getters. So build a `created` value with `Date.UTC(...)` or an ISO string ending in `Z`, and build a cell date with `new Date(year, monthIndex, day)`.
+
+A `CivilTime` record passed as `created` is taken as UTC. Python reads a naive `datetime` in `created` as UTC and converts an aware one. Seconds are kept and milliseconds are dropped.
+
+An omitted `created` is the current UTC time. When the workbook has a pinned clock (`setPinnedNow`), that wall-clock time is written as given, without conversion.
 
 ::: code-group
 
@@ -225,7 +229,9 @@ with Workbook.create_default() as wb:
 
 ## Mention a person
 
-A mention ties a span of the comment text to a person: `start` and `end` are the half-open span `[start, end)`, and the span usually covers the `@Name` text. Each binding counts the span in its own string indices: JavaScript in UTF-16 code units, as `indexOf`, `length` and `slice` do, and Python in code points, as `str.index`, `len` and slicing do. The offsets of the same text differ between the two when it holds a character outside the Basic Multilingual Plane, such as most emoji, and neither needs a conversion.
+A mention ties a span of the comment text to a person: `start` and `end` are the half-open span `[start, end)`, and the span usually covers the `@Name` text. Each binding counts the span in its own string indices: JavaScript in UTF-16 code units, as `indexOf`, `length` and `slice` do, and Python in code points, as `str.index`, `len` and slicing do.
+
+The offsets of the same text differ between the two when it holds a character outside the Basic Multilingual Plane, such as most emoji, and neither needs a conversion.
 
 ::: code-group
 

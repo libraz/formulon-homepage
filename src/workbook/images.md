@@ -1,128 +1,22 @@
 ---
-description: Work with cell notes, threaded comments, and pictures in a workbook, including image bytes and drawing anchors.
+description: Work with pictures in a workbook, including image bytes, drawing anchors and pictures in cells.
 ---
 
-# Comments and images
+# Images and drawings {#drawing-anchors}
 
-The workbook model separates cell notes, threaded discussions, people, and drawing objects, which include pictures, charts, shapes, and table slicers. This page covers notes, threaded comments and pictures; shapes, table slicers and sparkline groups are on [Shapes, slicers and sparklines](/workbook/shapes-sparklines).
-
-<CellFeatureDemo feature="comments" />
+A drawing object is a `Drawing` handle, and `Picture`, `Chart`, `Shape` and `Slicer` are its subclasses; charts share the members below, and chart content is covered in [Charts](/workbook/charts). The APIs expose their stored metadata and media bytes; they do not render drawings.
 
 ## What you can do
 
-- Read threaded comments and their replies: [Reading threads](#reading-threads).
-- Add, update and remove comments: [Adding, updating and removing comments](#adding-updating-and-removing-comments).
-- Work with classic notes, and show or hide a note without hovering: [Notes](#notes), [Note visibility](#note-visibility).
 - Add a picture to a sheet: [Adding a picture](#adding-a-picture).
 - Place a picture in a cell: [Pictures in cells](#pictures-in-cells).
 - Remove or update a drawing: [Removing a drawing](#removing-a-drawing), [Updating a drawing](#updating-a-drawing).
 
-## Threaded comments and people
-
-### Reading threads
-
-`ws.listThreadedComments()` returns a flat file-order list: each thread opener is followed by its replies. `ws.listThreadedComments('B2')`, or `(row, col)`, lists only the thread at that cell, and `[]` when it has none. Python spells it `list_threaded_comments(cell=None)`.
-
-A `ThreadedComment` carries these fields:
-
-| Field | Meaning |
-| --- | --- |
-| `id` | A GUID string in braces |
-| `cell` | The anchor, a zero-based `CellAddress` |
-| `personId` | The person id |
-| `created` | The timestamp, a `CivilTime` (Python `datetime`); `null` when the file has none or it cannot be parsed. The hundredths of a second are dropped |
-| `text` | The comment text |
-| `parentId` | Empty on an opener |
-| `done` | The resolved state |
-| `mentions` | The mention spans, in UTF-16 code units in JavaScript and code points in Python |
-
-Offsets count a line break as one character. The `.xlsx` file counts it as two, and a load and a save convert between the two, so a mention after a line break keeps its place.
-
-### Adding, updating and removing comments
-
-`ws.addThreadedComment(comment)` opens a thread at `cell` when `parentId` is empty or omitted. Otherwise it adds a reply and ignores `cell`. Two of its keys take several forms:
-
-| Key | Accepts |
-| --- | --- |
-| `created` | A `CivilTime` (read as UTC), a `Date` (read through its UTC getters) or `null` (the pinned clock, else now). Python converts an aware `datetime` to UTC and reads a naive `datetime` or a `date` as UTC |
-| `cell` | A `CellAddress` or an A1 cell (A1 when omitted) |
-
-`ws.updateThreadedComment(id, patch)` changes the `text`, the `mentions` or the resolved state. `done` is accepted on a thread's opening comment only.
-
-`ws.removeThreadedComment(id)` removes a comment. Removing an opener removes its whole thread.
-
-### People
-
-`wb.listPeople()` reads the workbook person list and `wb.addPerson(person)` adds one. The person fields behave as follows:
-
-| Field | Behavior |
-| --- | --- |
-| `displayName` | Required |
-| `id` | An omitted `id` is generated as a GUID |
-| `userId`, `providerId` | `null` when omitted |
-
-An empty `id` or `providerId` fails with `StatusCode.InvalidArgument`.
-
-`wb.removePerson(id)` fails in these cases:
-
-| Condition | Result |
-| --- | --- |
-| A comment or mention still names the person | `StatusCode.InvalidArgument` |
-| An unknown id | `StatusCode.NotFound` |
-
-### Saving threads
-
-Each thread keeps Excel's legacy note stub synchronized. Saving `.xlsx` writes that note in the UI language of the profile's locale, as one plain run with CRLF line breaks. A save orders a thread's replies by creation time and then id, as Excel does on save.
-
-The thread's own text is written with CRLF line breaks and its replies in the same order. The Japanese wording is measured; the other languages use the wording Excel ships for that UI language. Row and column insertions and deletions move or remove comment anchors with their cells.
-
-### Notes
-
-Classic notes remain available through these members:
-
-| Member | Does |
-| --- | --- |
-| `ws.getComment(row, col)` | Returns the note, or `null` (Python `None`) when no note is anchored at the cell |
-| `ws.listComments()` | Lists the notes, including those anchored on otherwise-empty cells |
-| `ws.setComment(row, col, comment)` | Sets a note; `comment` is `{ text, author? }` |
-| `ws.setComment(row, col, null)` | Removes a note, and does nothing when there is none |
-
-An omitted or empty `author` means none and reads back as `null`. Python spells the comment `Comment(text)`, and its `author` reads `None`. An empty `text` passed to `setComment` writes an empty note.
-
-A note loaded from a file keeps its formatted runs, each with its own font, through a save. Setting a note's text through the API replaces them with plain text.
-
-### Note visibility
-
-`ws.getCommentVisible(row, col)` reports whether a note is shown without hovering. It returns a Boolean, or `null` when no note is anchored there. `ws.setCommentVisible(row, col, visible)` shows or hides the note while keeping the note's box geometry.
-
-| Condition | JavaScript | Python |
-| --- | --- | --- |
-| `setCommentVisible` where no note is anchored | Throws `StatusCode.NotFound` | `set_comment_visible()` raises `NotFoundError` |
-| `getCommentVisible` where no note is anchored | `null` | `get_comment_visible()` returns `None` (a bool otherwise) |
-
-### Resaving notes
-
-A resave keeps each note's box (`x:Anchor`), its visibility, and the authors table of the comments part, including authors no remaining note names. Adding, removing, or showing a note regenerates the drawing without resetting the other notes' boxes or visibility, and a box follows its note through row and column edits.
-
-Each remaining note re-emits its own original `<v:shape>` (fill, stroke, shadow, text-box style, font, size) with only its anchor, visibility, and cell patched. A new note gets the default shape.
-
-Each thread keeps Excel's legacy note stub synchronized. Saving `.xlsx` writes that note in the UI language of the profile's locale, as one plain run with CRLF line breaks, and orders a thread's replies by creation time and then id, as Excel does on save; the thread's own text is written with CRLF line breaks and its replies in the same order. The Japanese wording is measured; the other languages use the wording Excel ships for that UI language. Row and column insertions and deletions move or remove comment anchors with their cells. Classic notes remain available through `ws.getComment(row, col)`, `ws.listComments()`, and `ws.setComment(row, col, comment)`, where `comment` is `{ text, author? }` and an omitted or empty `author` means none and reads back as `null` (Python `Comment(text)`, whose `author` reads `None`); `ws.setComment(row, col, null)` removes a note (and does nothing when there is none), while an empty `text` passed to `setComment` writes an empty note. `ws.listComments()` includes notes anchored on otherwise-empty cells, and `getComment()` returns `null` (Python `None`) when no note is anchored at the cell. A note loaded from a file keeps its formatted runs, each with its own font, through a save; setting a note's text through the API replaces them with plain text.
-
-`ws.getCommentVisible(row, col)` reports whether a note is shown without hovering (a Boolean, or `null` when no note is anchored there), and `ws.setCommentVisible(row, col, visible)` shows or hides it while keeping the note's box geometry. `setCommentVisible` throws `StatusCode.NotFound` when no note is anchored at the cell. In Python, `get_comment_visible()` returns a bool, or `None` when no note exists there, and `set_comment_visible()` raises `NotFoundError`. A resave keeps each note's box (`x:Anchor`), its visibility, and the authors table of the comments part, including authors no remaining note names. Adding, removing, or showing a note regenerates the drawing without resetting the other notes' boxes or visibility, and a box follows its note through row and column edits. Each remaining note re-emits its own original `<v:shape>` (fill, stroke, shadow, text-box style, font, size) with only its anchor, visibility, and cell patched; a new note gets the default shape.
-
-### Threaded comment and person bindings
-
-The C calls are `fm_sheet_get_threaded_comment_count`, `fm_sheet_get_threaded_comment_at`, `fm_sheet_add_threaded_comment`, `fm_sheet_update_threaded_comment`, `fm_sheet_remove_threaded_comment`, `fm_workbook_get_person_count`, `fm_workbook_get_person_at`, `fm_workbook_add_person`, and `fm_workbook_remove_person`. WASM and Native Node use the matching camelCase methods; Python uses snake_case.
-
-## Image bytes and drawing anchors {#drawing-anchors}
-
-A drawing object is a `Drawing` handle, and `Picture`, `Chart`, `Shape` and `Slicer` are its subclasses; charts share the members below, and chart content is covered in [Charts](/workbook/charts). The APIs expose their stored metadata and media bytes; they do not render drawings.
-
-### Image information
+## Image information
 
 `formulon.getImageInfo(bytes)` recognizes PNG, JPEG, GIF, and BMP bytes and returns `ImageFormat` plus pixel dimensions. It reads no workbook, so it lives on the `formulon` object (Python `formulon.get_image_info(data)`).
 
-### Finding drawings
+## Finding drawings
 
 `ws.listDrawings()` lists the handles of pictures, charts, shapes, groups, connectors, and other anchored objects; `ws.drawing(objectId)` returns one. The handle is an instance of the class its `kind` selects, and the sheet keeps one handle per object id, so every lookup returns the same object.
 
@@ -140,7 +34,7 @@ A lookup fails in these cases:
 | A missing id | `StatusCode.NotFound` |
 | An object of another kind | `StatusCode.InvalidArgument` |
 
-### Reading a drawing
+## Reading a drawing
 
 | Member | Reads or does |
 | --- | --- |
@@ -149,7 +43,7 @@ A lookup fails in these cases:
 | `drawing.sheet`, `objectId`, `kind` | The hosting sheet, the object's id in its drawing, and its kind. They stay readable after the object is removed |
 | `drawing.name` | The object's current name, read each time |
 
-### Adding a picture
+## Adding a picture
 
 `ws.addPicture(bytes, { name, description, hidden, anchor })` returns the `Picture`. `bytes` is anything `load` accepts: a `Uint8Array`, an `ArrayBuffer` or another view.
 
@@ -159,7 +53,7 @@ A lookup fails in these cases:
 
 <DrawingAnchorDemo />
 
-### Removing a drawing
+## Removing a drawing
 
 `ws.removeDrawing(objectOrId)` removes a picture, chart, shape or slicer frame, leaves the other drawing objects, and throws `StatusCode.NotFound` for an unknown id. Unused media is removed when no object references it.
 
@@ -169,7 +63,7 @@ One-cell and two-cell picture anchors update with row and column insertions and 
 
 Once an object is removed, every member of its handle but `sheet`, `objectId` and `kind` throws `StatusCode.NotFound`.
 
-### Updating a drawing
+## Updating a drawing
 
 `update(patch)` is one member of every drawing handle (`Picture`, `Chart`, `Shape`, `Slicer`). Its keys are:
 
@@ -207,7 +101,7 @@ A rotation that is not finite or lies beyond about ±35791 degrees throws `Statu
 
 Python's `update(name=, description=, hidden=, anchor=)` takes the anchor as a `DrawingAnchorInput`, as in `picture.update(anchor=DrawingAnchorInput(from_row=2, from_col=0))`.
 
-### Z-order and snapshots
+## Z-order and snapshots
 
 `setZOrder(index)` and `snapshot()` are members of `Picture`, `Chart` and `Shape`. A `Slicer` has `setZOrder`; a slicer has no `snapshot`.
 
@@ -217,11 +111,11 @@ Python's `update(name=, description=, hidden=, anchor=)` takes the anchor as a `
 
 Parsed drawings are required, which includes drawings loaded from XLSB. A retained XLSB drawing the reader cannot lift reports `StatusCode.IoDrawingUnparseable`.
 
-### Drawing bindings
+## Drawing bindings
 
 The C calls are `fm_get_image_info`, `fm_sheet_get_drawing_object_count`, `fm_sheet_get_drawing_object_at`, `fm_sheet_get_picture`, `fm_sheet_add_picture`, `fm_sheet_remove_drawing`, `fm_sheet_update_drawing`, `fm_sheet_set_drawing_z_order`, `fm_sheet_snapshot_drawing`, and `fm_sheet_restore_drawing`; they take the sheet index and object id that a handle carries. The renderer and hit testing remain outside this API.
 
-### Example
+## Example
 
 ::: code-group
 
@@ -268,7 +162,7 @@ with Workbook.create_default() as wb:
 
 :::
 
-### Saving to XLSB
+## Saving to XLSB
 
 Pictures, charts, and shapes are written to XLSB as a sheet drawing. A drawing that also holds slicer frames, SmartArt, or other non-chart graphic frames is not linked.
 
@@ -278,11 +172,11 @@ Notes, their drawing, threaded comments and persons are written for each sheet a
 
 A drawing loaded from XLSB is listed and editable like an XLSX drawing; one the reader cannot lift is retained verbatim and passes through on save. See [File formats](/workbook/file-formats) for the full boundary. Legacy note text and regenerated comment VML geometry approximate Excel.
 
-### Pictures in cells {#pictures-in-cells}
+## Pictures in cells {#pictures-in-cells}
 
 A picture placed in a cell, as Excel's Place in Cell does, is a value of its own kind: `ValueKind.Picture` (Python `ValueKind.PICTURE`, C `FM_VALUE_KIND_PICTURE`). Code that switches over every `ValueKind` needs a case for `Picture`.
 
-#### Reading cell pictures
+### Reading cell pictures
 
 | Call | Returns |
 | --- | --- |
@@ -293,7 +187,7 @@ A picture placed in a cell, as Excel's Place in Cell does, is a value of its own
 
 A `CellPicture` is the `ImageProperties` of the image (`format`, `widthPx`, `heightPx` and `bytes`) plus `altText`, which is `null` when there is none. The id belongs to one workbook and still names its picture after the last cell holding it is cleared.
 
-#### Placing a picture
+### Placing a picture
 
 `ws.setCellPicture(row, col, { bytes, altText? })` places an image. `ws.setValue(cell, picture)` with an `ExcelPicture` or a `PictureValue` places the picture an id names, which copies a picture to another cell. Either write replaces a formula in the cell.
 
@@ -316,8 +210,15 @@ A refused call leaves the cell as it was.
 
 Python spells the calls `get_cell_picture()` and `set_cell_picture()`, takes a `CellPictureInput(bytes, alt_text=None)`, a `CellPicture` read back, or `None`, and names the fields `bytes`, `alt_text`, `format`, `width_px` and `height_px`.
 
-#### Formulas and saving
+### Formulas and saving
 
 A formula that reads a picture cell returns the picture, so `=A1` over a picture cell has this kind, as does an evaluation result that contains one. `TYPE` gives 128, `ISERROR` gives `FALSE` and `COUNTA` counts the cell. A function that needs a number or text from it, as `A1&"x"` does, gives `#VALUE!`.
 
 `.xlsx` and `.xlsb` keep placed pictures and formula-result pictures, with their alt text; a picture whose media part is missing is saved as a plain `#VALUE!` cell. The remaining differences from Excel are listed under [Remaining differences](/compatibility/edge-cases/differences).
+
+## Read next
+
+- [Comments and notes](/workbook/comments) — threaded comments, people, and notes.
+- [Shapes](/workbook/shapes) — drawing shapes, text boxes and connectors.
+- [Slicers](/workbook/slicers) — table slicers.
+- [Charts](/workbook/charts) — read, create, and edit charts, and resolve their series against cell values.

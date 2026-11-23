@@ -41,7 +41,7 @@ The OOXML reader/writer handles:
 
 Print settings have typed setters (see [Presentation, geometry, and pagination](/workbook/presentation#author-worksheet-print-settings)), with raw XML setters on `ws.ooxml` for fields the model does not cover; a malformed fragment is rejected before it is stored.
 
-Typed AutoFilters, data-validation checks, and picture editing are covered in [Filters and validation](/workbook/filters-validation) and [Comments and images](/workbook/comments-images).
+Typed AutoFilters, data-validation checks, and picture editing are covered in [Filters and validation](/workbook/filters-validation) and [Comments and notes](/workbook/comments) and [Images and drawings](/workbook/images).
 
 ### External links in a saved file
 
@@ -140,8 +140,13 @@ Number formats are written with their stored codes for custom ids from 164 and f
 
 A save writes fonts and named cell styles the way Excel does under the workbook profile's locale.
 
-- A font linked to the theme (`scheme` `Minor` or `Major`) already carries the theme's face for the profile's script, because it takes that name when the workbook is loaded and whenever the theme, the font or the profile changes ([Styles and workbook settings](/workbook/styles)); the save writes the name it holds. A minor font stored as `ＭＳ Ｐゴシック` in a workbook whose theme has a Calibri minor Latin face reads and saves as `Calibri` once loaded under an `en_US` profile. A workbook without a theme part uses the built-in Office theme. Fonts without a scheme are written as stored.
-- Under a `ja_JP`, `zh_CN`, `zh_TW` or `ko_KR` profile, each sheet that has no `<phoneticPr>` gets the locale's phonetic font: font 0's face and theme link at the locale's phonetic size (6 pt with charset 128 for `ja_JP`; 9 pt, 9 pt and 8 pt with `type="noConversion"` for the others). An equal font already in the table is reused, and a sheet that states its own `<phoneticPr>` is written as it is. A workbook whose font 0 has no theme link gets no phonetic font, because Excel picks that face from the fonts installed on the machine.
+- A font linked to the theme (`scheme` `Minor` or `Major`) already carries the theme's face for the profile's script, because it takes that name when the workbook is loaded and whenever the theme, the font or the profile changes ([Styles and workbook settings](/workbook/styles)); the save writes the name it holds.
+  - A minor font stored as `ＭＳ Ｐゴシック` in a workbook whose theme has a Calibri minor Latin face reads and saves as `Calibri` once loaded under an `en_US` profile.
+  - A workbook without a theme part uses the built-in Office theme.
+  - Fonts without a scheme are written as stored.
+- Under a `ja_JP`, `zh_CN`, `zh_TW` or `ko_KR` profile, each sheet that has no `<phoneticPr>` gets the locale's phonetic font: font 0's face and theme link at the locale's phonetic size (6 pt with charset 128 for `ja_JP`; 9 pt, 9 pt and 8 pt with `type="noConversion"` for the others).
+  - An equal font already in the table is reused, and a sheet that states its own `<phoneticPr>` is written as it is.
+  - A workbook whose font 0 has no theme link gets no phonetic font, because Excel picks that face from the fonts installed on the machine.
 - A built-in cell style is written under its name in the profile's UI language (`Comma` becomes `桁区切り [0.00]` under `ja_JP`). It is dropped unless a cell, row or column format uses it, or it is Normal, hidden or marked `customBuiltin`; custom styles are always kept.
 - Styles whose saved names are equal under the profile's collation are written as one: the first keeps its name and flags and takes the last one's format, and the cell formats that pointed at any of them point at it. `<cellStyles>` is sorted by name under the same collation, and `<cellStyleXfs>` lists Normal first, then the outline styles, then the rest.
 - A table or table column keeps a cell style name only when it names a style the workbook holds; an English built-in spelling is removed under another language.
@@ -227,7 +232,7 @@ Saved XLSX and XLSB files carry Excel's rich error values. A `#SPILL!`, a `#CALC
 
 Loading reads them back before any recalc: each cell gets its real error, a blocked formula keeps its spill range, and a blocked PivotTable report is blocked again ([When a report is blocked](/workbook/pivots#blocked-report)).
 
-Other rich values, such as [pictures in cells](/workbook/comments-images#pictures-in-cells) and linked data types, are read per cell and written back to XLSX and XLSB, and they cross between the two formats in both directions. Writing a value or a formula to such a cell, or clearing it, drops its rich value, inserting and deleting rows and columns moves or drops the values, and an image no remaining value uses is left out of the saved file, as Excel does.
+Other rich values, such as [pictures in cells](/workbook/images#pictures-in-cells) and linked data types, are read per cell and written back to XLSX and XLSB, and they cross between the two formats in both directions. Writing a value or a formula to such a cell, or clearing it, drops its rich value, inserting and deleting rows and columns moves or drops the values, and an image no remaining value uses is left out of the saved file, as Excel does.
 
 A rich-data layout the model cannot carry keeps its parts as they were, and each cell keeps its rich value through a save to either format. A save to the other format converts their metadata part:
 
@@ -251,6 +256,7 @@ Workbooks containing VBA can round-trip through Formulon, but macros are never e
 - [Lifecycle](/workbook/lifecycle) — how bytes become the workbook model.
 - [Operations](/workbook/operations) — sheet, cell, and structure edits.
 - [Filters and validation](/workbook/filters-validation) — typed AutoFilters and explicit data-validation checks.
-- [Comments and images](/workbook/comments-images) — threaded comments and anchored picture operations.
+- [Comments and notes](/workbook/comments) — threaded comments, persons and notes.
+- [Images and drawings](/workbook/images) — drawing objects, picture anchors and pictures in cells.
 - [Presentation and geometry](/workbook/presentation) — drawing boundaries and workbook presentation metadata.
 - [Compatibility / File format support](/compatibility/file-format-support) — read / write / preserve matrix.

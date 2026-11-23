@@ -1014,6 +1014,9 @@ for blob in (saved, b""):
 - [Presentation and geometry](/workbook/presentation) — display text, themes, styles, dimensions, and pagination.
 - [Tables and AutoFilter](/workbook/tables-autofilter) — table handles, columns, styles, and AutoFilter ranges.
 - [Filters and validation](/workbook/filters-validation) — AutoFilter state and proposed-value checks.
-- [Comments and images](/workbook/comments-images) — threaded comments, persons, drawing objects, and pictures.
-- [Shapes, slicers and sparklines](/workbook/shapes-sparklines) — shapes, text boxes, connectors, table slicers, and sparkline groups.
+- [Comments and notes](/workbook/comments) — threaded comments, persons and notes.
+- [Images and drawings](/workbook/images) — drawing objects, picture anchors and pictures in cells.
+- [Shapes](/workbook/shapes) — shapes, text boxes and connectors.
+- [Slicers](/workbook/slicers) — table slicers.
+- [Sparklines](/workbook/sparklines) — sparkline groups.
 - [Python batch recalculation](/scenarios/python-batch) — end-to-end pipeline.

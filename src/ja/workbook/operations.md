@@ -518,8 +518,11 @@ WASM / Native Node の `formulon.listFunctionNames()`、Python の `formulon.lis
 - [名前・結合・ハイパーリンク・アウトライン](/ja/workbook/names-links) ─ 定義名、結合、ハイパーリンク、アウトラインのレベル、シート保護
 - [書式とワークブック設定](/ja/workbook/styles) ─ セルの書式、名前付きセルスタイル、ワークブックの設定と保護
 - [再計算](/ja/workbook/recalculation) ─ 編集がいつ値に反映されるか
-- [コメントと画像](/ja/workbook/comments-images) ─ スレッドコメント、ユーザー、描画オブジェクト、画像のアンカー
-- [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) ─ 図形、テキストボックス、コネクタ、テーブルスライサー、スパークライングループ
+- [コメントとメモ](/ja/workbook/comments) ─ スレッドコメント、人物、メモ
+- [画像と描画](/ja/workbook/images) ─ 描画オブジェクト、画像のアンカー、セル内の画像
+- [図形](/ja/workbook/shapes) ─ 図形、テキストボックス、コネクタ
+- [スライサー](/ja/workbook/slicers) ─ テーブルスライサー
+- [スパークライン](/ja/workbook/sparklines) ─ スパークライングループ
 - [API 一覧](/ja/api/surfaces) ─ 各バインディングが公開する範囲の比較
 - [`Table` ハンドル](/ja/api/wasm#table-handle)（[Python](/ja/api/python#table-handle)） ─ `insertRows`、`insertColumns` などテーブルのメンバー
 - [互換性 / エラー](/ja/compatibility/errors) ─ 不正入力時の挙動

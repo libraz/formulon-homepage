@@ -5,7 +5,11 @@ outline: [2, 3]
 
 # API conventions
 
-The JavaScript and Python APIs follow the same rules, so what you learn from one method carries over to the rest of its family and to the other language. Python names are the snake_case forms of the JavaScript ones (`updateCellFormat` is `update_cell_format`), and a Python keyword argument has the name of the JavaScript object key. This page states each rule once. The [WASM API](/api/wasm) and [Python API](/api/python) pages list the methods that follow them.
+The JavaScript and Python APIs follow the same rules, so what you learn from one method carries over to the rest of its family and to the other language.
+
+Python names are the snake_case forms of the JavaScript ones (`updateCellFormat` is `update_cell_format`), and a Python keyword argument has the name of the JavaScript object key.
+
+This page states each rule once. The [WASM API](/api/wasm) and [Python API](/api/python) pages list the methods that follow them.
 
 ## Reading values
 
@@ -147,7 +151,11 @@ When `setValues` fails part-way on a syntax error, the cells before the failing 
 
 ### Syntax errors
 
-A formula that does not parse fails the call that entered it. The error is a `FormulonError` (Python `FormulaSyntaxError`, which is also a `ValueError` but not an `InvalidArgumentError`) whose `code` is a parser status from 1000 to 1014 and whose `parseError` (Python `parse_error`, with the same five fields) says where. `start` and `end` are UTF-16 offsets into the text you passed, and `line` and `column` are 1-based. `parseReference` and the A1 arguments fail the same way, with status 1004 and a span over the whole text.
+A formula that does not parse fails the call that entered it. The error is a `FormulonError` (Python `FormulaSyntaxError`, which is also a `ValueError` but not an `InvalidArgumentError`).
+
+- `code` is a parser status from 1000 to 1014.
+- `parseError` (Python `parse_error`, with the same five fields) says where. `start` and `end` are UTF-16 offsets into the text you passed, and `line` and `column` are 1-based.
+- `parseReference` and the A1 arguments fail the same way, with status 1004 and a span over the whole text.
 
 ::: code-group
 
@@ -194,9 +202,19 @@ with formulon.Workbook.create_default() as wb:
 
 ### Dates
 
-`setValue`, `setValues` and `ws[...] =` accept a JavaScript `Date` (read through its local getters, milliseconds dropped, as Python reads a naive `datetime`) and a Python `date`, `datetime` or `time`. Every `Date` argument in the API is read the same way, with one exception: `ThreadedCommentInput.created` reads the UTC getters, because a threaded comment stores its timestamp in UTC (see [Comments and images](/workbook/comments-images)). The value is stored as a serial number in the workbook's date system. When the cell's effective format is General, the cell also gets a built-in format: id 14 for a date, id 22 for a date with a time (a JavaScript `Date` at local midnight counts as a date), `h:mm:ss` for a time. Ids 14 and 22 are written in the profile's own pattern, `m/d/yy` and `m/d/yy h:mm` under en-US and `yyyy/m/d` and `yyyy/m/d h:mm` under ja-JP. A Python `datetime` with a time zone raises `ValueError`, and a `timedelta` raises `TypeError`.
+`setValue`, `setValues` and `ws[...] =` accept a JavaScript `Date` (read through its local getters, milliseconds dropped, as Python reads a naive `datetime`) and a Python `date`, `datetime` or `time`.
 
-`getDate` (Python `get_date`) reads a date cell back as a `Date` whose local wall-clock fields equal the serial's calendar fields (Python: a naive `datetime` with those fields), so `ws.setValue(cell, ws.getDate(cell))` stores the same value back. It returns `null` for an empty cell and fails with `InvalidArgument` for a cell that is not a number. A local time that falls in a daylight-saving gap resolves as the `Date` constructor does, and a time that exists is never shifted. A plain `getValue` of a date cell stays a number, because a date is a number with a format.
+- Every `Date` argument in the API is read the same way, with one exception: `ThreadedCommentInput.created` reads the UTC getters, because a threaded comment stores its timestamp in UTC (see [Comments and notes](/workbook/comments)).
+- The value is stored as a serial number in the workbook's date system.
+- When the cell's effective format is General, the cell also gets a built-in format: id 14 for a date, id 22 for a date with a time (a JavaScript `Date` at local midnight counts as a date), `h:mm:ss` for a time.
+- Ids 14 and 22 are written in the profile's own pattern, `m/d/yy` and `m/d/yy h:mm` under en-US and `yyyy/m/d` and `yyyy/m/d h:mm` under ja-JP.
+- A Python `datetime` with a time zone raises `ValueError`, and a `timedelta` raises `TypeError`.
+
+`getDate` (Python `get_date`) reads a date cell back as a `Date` whose local wall-clock fields equal the serial's calendar fields (Python: a naive `datetime` with those fields), so `ws.setValue(cell, ws.getDate(cell))` stores the same value back.
+
+- It returns `null` for an empty cell and fails with `InvalidArgument` for a cell that is not a number.
+- A local time that falls in a daylight-saving gap resolves as the `Date` constructor does, and a time that exists is never shifted.
+- A plain `getValue` of a date cell stays a number, because a date is a number with a format.
 
 ::: code-group
 
@@ -232,7 +250,10 @@ with formulon.Workbook.create_default() as wb:
 
 ### Colours
 
-A colour you pass is a `ColorInput`: a `'#RRGGBB'` or `'#AARRGGBB'` string, or a `Color` object. A colour you read is a `Color` with `kind` (`ColorKind`), `argb` (a number, AARRGGBB), `theme`, `tint` and `indexed`; only the fields that match `kind` are meaningful. The same two types apply to fonts, fills, borders, conditional formats, sparklines, shapes, the chart parts and the tab colour (`ws.getTabColor()`, `ws.setTabColor(color | null)`). A theme or indexed colour is not resolved to RGB by a read; `wb.resolveColor` renders it.
+- A colour you pass is a `ColorInput`: a `'#RRGGBB'` or `'#AARRGGBB'` string, or a `Color` object.
+- A colour you read is a `Color` with `kind` (`ColorKind`), `argb` (a number, AARRGGBB), `theme`, `tint` and `indexed`; only the fields that match `kind` are meaningful.
+- The same two types apply to fonts, fills, borders, conditional formats, sparklines, shapes, the chart parts and the tab colour (`ws.getTabColor()`, `ws.setTabColor(color | null)`).
+- A theme or indexed colour is not resolved to RGB by a read; `wb.resolveColor` renders it.
 
 ::: code-group
 
@@ -269,9 +290,18 @@ with formulon.Workbook.create_default() as wb:
 
 Every row or column span is a closed interval `(first, last)`, inserts and deletes included: `insertRows(first, last)` inserts `last - first + 1` rows before row `first`, as `setRowHeight(first, last, height)` styles them. A `first` greater than `last` is `InvalidArgument`. Both forms also accept a span string, `'3:5'` for rows and `'C:E'` for columns.
 
-A rectangle argument takes a `CellRect` or an A1 string such as `'A1:B2'`; any other value throws `TypeError` in every binding (`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`). Wherever a record has a field that holds a cell or a range, that field takes an A1 string too: `PivotInput.anchor: 'E1'`, the `ranges` of a validation or a conditional format, a print area. A field that holds an array of ranges takes a single string. A `SheetRect` field takes `'Sheet1!A1:B2'`; without a sheet prefix the string resolves on the record's own sheet. A string with several space-separated areas is not accepted. The exceptions that stay numeric are the anchors with EMU offsets (`DrawingAnchorInput`) and the base cell of `ReferenceNotationOptions`.
+A rectangle argument takes a `CellRect` or an A1 string such as `'A1:B2'`; any other value throws `TypeError` in every binding (`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`).
 
-A field that holds one rectangle is named `range`, and a field that holds a list of them is named `ranges`, in every record and in Python keyword arguments (`TableInput.range`, `ArrayFormula.range`, `ParsedReference.range`, `ProtectedRangeInput.ranges`, `get_values(range)`). A rectangle on its own sheet is a `CellRect`; one that names its sheet is a `SheetRect`. A single cell is a `CellAddress` (`{ row, col }`), in a field called `cell`, `active`, `topLeft` or `location`, and takes an A1 cell such as `'B2'` on input. A defined name's `scope` is a `SheetRef` or `null` for the workbook.
+- Wherever a record has a field that holds a cell or a range, that field takes an A1 string too: `PivotInput.anchor: 'E1'`, the `ranges` of a validation or a conditional format, a print area.
+- A field that holds an array of ranges takes a single string.
+- A `SheetRect` field takes `'Sheet1!A1:B2'`; without a sheet prefix the string resolves on the record's own sheet.
+- A string with several space-separated areas is not accepted.
+- The exceptions that stay numeric are the anchors with EMU offsets (`DrawingAnchorInput`) and the base cell of `ReferenceNotationOptions`.
+
+- A field that holds one rectangle is named `range`, and a field that holds a list of them is named `ranges`, in every record and in Python keyword arguments (`TableInput.range`, `ArrayFormula.range`, `ParsedReference.range`, `ProtectedRangeInput.ranges`, `get_values(range)`).
+- A rectangle on its own sheet is a `CellRect`; one that names its sheet is a `SheetRect`.
+- A single cell is a `CellAddress` (`{ row, col }`), in a field called `cell`, `active`, `topLeft` or `location`, and takes an A1 cell such as `'B2'` on input.
+- A defined name's `scope` is a `SheetRef` or `null` for the workbook.
 
 ::: code-group
 
@@ -308,7 +338,14 @@ with formulon.Workbook.create_default() as wb:
 
 :::
 
-Four readers cover a block of cells. `getValues(range?)` returns a dense grid with a slot for every position, `listCells(range?)` lists only the cells that hold a value or a formula, `getCellsInRange(range?, { cursor, limit })` pages through a large range, and `iterRows(range?)` (Python `iter_rows`) walks rows of native values. `getTypedValues(range?)` is `getValues` with tagged values. `getUsedRange()` returns the bounding rectangle of the cells that hold a value or a formula, formatting not included, or `null`.
+Four readers cover a block of cells:
+
+- `getValues(range?)` returns a dense grid with a slot for every position.
+- `listCells(range?)` lists only the cells that hold a value or a formula.
+- `getCellsInRange(range?, { cursor, limit })` pages through a large range.
+- `iterRows(range?)` (Python `iter_rows`) walks rows of native values.
+
+`getTypedValues(range?)` is `getValues` with tagged values. `getUsedRange()` returns the bounding rectangle of the cells that hold a value or a formula, formatting not included, or `null`.
 
 The five block reads share one default: an omitted or `null` `range` is the used range. A sheet with no used range gives `[]` from `getValues`, no rows from `iterRows`, no cells from `listCells`, and an empty page with `nextCursor: null` from `getCellsInRange`. [Sheets, cells and structure](/workbook/operations) compares them.
 
@@ -320,7 +357,14 @@ A `Workbook` is iterable: `for (const ws of wb)` yields its sheets in order.
 
 ## Optional trailing arguments
 
-A trailing argument with an obvious default can be left out. `getPrecedents(cell)` and `getDependents(cell)` follow one level (`depth` 1), `recalcParallel()` chooses the thread count itself (`threadCount` 0, at most 8), `copySheet(index)` appends the copy, and `evaluateCfRange(range)` evaluates time-period rules against today: the pinned date when the workbook has one, otherwise the host's date. Python takes the same defaults (`get_precedents`, `get_dependents`, `copy_sheet`, `evaluate_cf_range`). An argument beyond the ones a method declares throws `TypeError` naming the method and how many arguments it takes.
+A trailing argument with an obvious default can be left out:
+
+- `getPrecedents(cell)` and `getDependents(cell)` follow one level (`depth` 1).
+- `recalcParallel()` chooses the thread count itself (`threadCount` 0, at most 8).
+- `copySheet(index)` appends the copy.
+- `evaluateCfRange(range)` evaluates time-period rules against today: the pinned date when the workbook has one, otherwise the host's date.
+
+Python takes the same defaults (`get_precedents`, `get_dependents`, `copy_sheet`, `evaluate_cf_range`). An argument beyond the ones a method declares throws `TypeError` naming the method and how many arguments it takes.
 
 ## Set, update and patch
 
@@ -442,7 +486,9 @@ The rule, date-period and value-object numbers of conditional formats, the valid
 - Workbook: the cell XF, font, fill, border, number format, DXF and cell-style-XF tables (`getCellXf`, `addCellXf`, `listFonts`, `addNumberFormat` and the others in each family), the named cell styles, and the passthrough parts.
 - Sheet: the stored XML fragments (`getPageSetupXml` and its setters, and the same for auto-filter, margins, print options, header and footer, and sheet properties), the XF index of a cell, row or column, and the column and row styles.
 
-Everything an everyday task needs sits directly on `wb` and `ws`: `updateCellFormat` and `getCellFormat` change and read a format by name, `updateCellFormat('B:B', …)` formats a whole column, `setDefaultFont` and the theme members stay where they are. The XF-layer reads and resets, such as `ws.ooxml.getEffectiveStyle(row, col)` for the style the engine draws and `ws.ooxml.resetCellXfIndex(row, col)`, are on `ooxml`. Reach for `ooxml` when the task is about the file's own tables. The `ooxml` property always returns the same object, and the members are not repeated on `wb` or `ws`.
+Everything an everyday task needs sits directly on `wb` and `ws`: `updateCellFormat` and `getCellFormat` change and read a format by name, `updateCellFormat('B:B', …)` formats a whole column, `setDefaultFont` and the theme members stay where they are.
+
+The XF-layer reads and resets, such as `ws.ooxml.getEffectiveStyle(row, col)` for the style the engine draws and `ws.ooxml.resetCellXfIndex(row, col)`, are on `ooxml`. Reach for `ooxml` when the task is about the file's own tables. The `ooxml` property always returns the same object, and the members are not repeated on `wb` or `ws`.
 
 ::: code-group
 
@@ -483,7 +529,12 @@ A handle identifies a sheet, not a position or a name:
 - A handle follows its sheet across add, copy, move, and rename. `ws.index` and `ws.name` report the current position and name.
 - After `removeSheet`, every use of that handle throws `StatusCode.NotFound`. After the workbook is disposed (Python: closed), every use throws `StatusCode.BindingInvalidHandle` (Python `WorkbookClosedError`).
 
-Objects other than sheets work the same way. A table, a PivotTable, a pivot cache, a chart, a picture, a shape and a slicer are handles too: `ws.table(ref)`, `ws.pivot(name)`, `wb.pivotCache(id)`, `ws.chart(id)`, `ws.picture(id)`, `ws.shape(id)` and `ws.slicer(id)`. The parent keeps `add*`, `remove*`, `list*` and the lookup, and every `add*` returns the handle; an operation on the object is a method of the handle (`ws.pivot('Sales').addDataField(spec)`, `ws.chart(1).setTitle('Revenue')`). Chart, picture, shape and slicer share the members of `Drawing` (`ws.drawing(id)`). A handle follows its object while others are added or removed and throws `StatusCode.NotFound` once the object is gone. Python has the same classes: `formulon.Table`, `Pivot`, `PivotCache`, `Drawing`, `Picture`, `Chart`, `Shape` and `Slicer`.
+Objects other than sheets work the same way. A table, a PivotTable, a pivot cache, a chart, a picture, a shape and a slicer are handles too: `ws.table(ref)`, `ws.pivot(name)`, `wb.pivotCache(id)`, `ws.chart(id)`, `ws.picture(id)`, `ws.shape(id)` and `ws.slicer(id)`.
+
+- The parent keeps `add*`, `remove*`, `list*` and the lookup, and every `add*` returns the handle; an operation on the object is a method of the handle (`ws.pivot('Sales').addDataField(spec)`, `ws.chart(1).setTitle('Revenue')`).
+- Chart, picture, shape and slicer share the members of `Drawing` (`ws.drawing(id)`).
+- A handle follows its object while others are added or removed and throws `StatusCode.NotFound` once the object is gone.
+- Python has the same classes: `formulon.Table`, `Pivot`, `PivotCache`, `Drawing`, `Picture`, `Chart`, `Shape` and `Slicer`.
 
 ## Lifetime
 
@@ -491,13 +542,35 @@ Objects other than sheets work the same way. A table, a PivotTable, a pivot cach
 
 ## Rules kept on purpose
 
-- **`add*` returns one of three forms.** It returns a handle when the new thing is an object you go on to use (`addSheet`, `addTable`, `addPivot`, `addChart`, `addShape`, `addSlicer`, `addPicture`, `addPivotCache`). It returns the index or id of the new record when later calls address the record by that number (`addValidation`, `addCfRule`, `addProtectedRange`, `addSparklineGroup`, `addFont`, `addCellXf`). It returns what it created when the record has no identity apart from its position or key: `addMerge` the stored `CellRect`, `addDataTable` the top-left `CellAddress` of the result range, `addPerson` the stored id.
-- **Python keeps `get_` and `set_` methods.** Each name is the snake_case form of the JavaScript one, and most getters take a cell, a range or a key, which a property cannot. A Python argument that shares a name with a built-in keeps it.
-- **`setComment` replaces, and `setHyperlink` replaces a link with the same range.** A cell has at most one comment, so `setComment(cell, comment)` sets or replaces it. Hyperlinks may overlap, as in Excel: `setHyperlink(link)` replaces the link on exactly `link.range` and appends it otherwise, and `removeHyperlink(range)` removes every link that intersects the range. `removeHyperlinkAt(hyperlinkIndex)` removes a single link by its position in `listHyperlinks()`.
-- **Tables and pivots belong to the sheet.** `ws.addTable(input)`, `ws.table(ref)` and `ws.pivot(ref)` work the same way, and a table index is local to its sheet. A table name is unique in the workbook, so `wb.table(name)` is the one workbook-wide lookup and finds it from anywhere.
-- **A negative position is an error.** It is `StatusCode.IndexOutOfRange` (`SheetIndexOutOfRange` for a sheet) wherever a call takes a position. Only Python `wb[-1]` counts from the end, as a sequence does and returns the last sheet.
-- **One error class in JavaScript.** `FormulonError` carries `code`, `message`, `context` and, for a syntax error, `parseError`; Python has subclasses for the same statuses.
-- **A cell argument can name its sheet only through the sheet handle.** `wb.sheet('Sheet1').getValue('A1')` reads a cell of another sheet; `ws.getValue('Sheet1!A1')` is refused with that advice.
+### `add*` returns one of three forms {#add-return-forms}
+
+- It returns a handle when the new thing is an object you go on to use (`addSheet`, `addTable`, `addPivot`, `addChart`, `addShape`, `addSlicer`, `addPicture`, `addPivotCache`).
+- It returns the index or id of the new record when later calls address the record by that number (`addValidation`, `addCfRule`, `addProtectedRange`, `addSparklineGroup`, `addFont`, `addCellXf`).
+- It returns what it created when the record has no identity apart from its position or key: `addMerge` the stored `CellRect`, `addDataTable` the top-left `CellAddress` of the result range, `addPerson` the stored id.
+### Python keeps `get_` and `set_` methods {#python-get-set}
+
+Each name is the snake_case form of the JavaScript one, and most getters take a cell, a range or a key, which a property cannot. A Python argument that shares a name with a built-in keeps it.
+### `setComment` replaces, and `setHyperlink` replaces a link with the same range {#set-comment-and-hyperlink}
+
+A cell has at most one comment, so `setComment(cell, comment)` sets or replaces it.
+
+Hyperlinks may overlap, as in Excel:
+
+- `setHyperlink(link)` replaces the link on exactly `link.range` and appends it otherwise.
+- `removeHyperlink(range)` removes every link that intersects the range.
+- `removeHyperlinkAt(hyperlinkIndex)` removes a single link by its position in `listHyperlinks()`.
+### Tables and pivots belong to the sheet {#tables-and-pivots-belong-to-the-sheet}
+
+`ws.addTable(input)`, `ws.table(ref)` and `ws.pivot(ref)` work the same way, and a table index is local to its sheet. A table name is unique in the workbook, so `wb.table(name)` is the one workbook-wide lookup and finds it from anywhere.
+### A negative position is an error {#negative-position}
+
+It is `StatusCode.IndexOutOfRange` (`SheetIndexOutOfRange` for a sheet) wherever a call takes a position. Only Python `wb[-1]` counts from the end, as a sequence does and returns the last sheet.
+### One error class in JavaScript {#one-error-class}
+
+`FormulonError` carries `code`, `message`, `context` and, for a syntax error, `parseError`; Python has subclasses for the same statuses.
+### A cell argument names its sheet only through the sheet handle {#cell-argument-sheet}
+
+`wb.sheet('Sheet1').getValue('A1')` reads a cell of another sheet; `ws.getValue('Sheet1!A1')` is refused with that advice.
 
 ## Where to go next
 

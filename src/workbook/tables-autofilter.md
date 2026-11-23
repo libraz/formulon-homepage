@@ -271,6 +271,6 @@ Row and column insert/delete operations move sheet and table AutoFilter ranges w
 ## Read next
 
 - [Filters and validation](/workbook/filters-validation) — setting, evaluating, applying, and clearing the AutoFilter criteria.
-- [Shapes, slicers and sparklines](/workbook/shapes-sparklines) — table slicers that filter a table.
+- [Slicers](/workbook/slicers) — table slicers that filter a table.
 - [Sheets, cells and structure](/workbook/operations) — row and column edits that move tables with their cells.
 - [`Table` handle](/api/wasm#table-handle) ([Python](/api/python#table-handle)) — `insertRows`, `insertColumns` and the other table members.

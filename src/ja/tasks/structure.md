@@ -112,7 +112,7 @@ with Workbook.create_default() as wb:
 
 <StructureDemo />
 
-定義名、条件付き書式、入力規則、テーブル、グラフの系列も同じ規則に従います。セルに合わせて移動とサイズ変更をする画像、グラフ、図形、フォームコントロール、OLE オブジェクトは、削除がそのすべての行、またはすべての列にかかると削除されます（[描画アンカー](/ja/workbook/comments-images#drawing-anchors)）。セルと一緒に移動するほかの要素は [シート・セル・構造](/ja/workbook/operations#structure) に挙げています。
+定義名、条件付き書式、入力規則、テーブル、グラフの系列も同じ規則に従います。セルに合わせて移動とサイズ変更をする画像、グラフ、図形、フォームコントロール、OLE オブジェクトは、削除がそのすべての行、またはすべての列にかかると削除されます（[描画アンカー](/ja/workbook/images#drawing-anchors)）。セルと一緒に移動するほかの要素は [シート・セル・構造](/ja/workbook/operations#structure) に挙げています。
 
 ## セルを挿入・削除する
 

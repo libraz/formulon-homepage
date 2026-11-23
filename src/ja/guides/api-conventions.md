@@ -5,7 +5,11 @@ outline: [2, 3]
 
 # API の規約
 
-JavaScript と Python の API は同じ規則に従っています。1 つのメソッドで覚えたことは、同じ族のほかのメソッドにも、もう一方の言語にも当てはまります。Python の名前は JavaScript の名前を snake_case にしたものです（`updateCellFormat` は `update_cell_format`）。Python のキーワード引数の名前は、JavaScript のオブジェクトのキーと同じです。このページでは各規則を 1 回だけ説明します。規則に従うメソッドの一覧は [WASM API](/ja/api/wasm) と [Python API](/ja/api/python) のページにあります。
+JavaScript と Python の API は同じ規則に従っています。1 つのメソッドで覚えたことは、同じ族のほかのメソッドにも、もう一方の言語にも当てはまります。
+
+Python の名前は JavaScript の名前を snake_case にしたものです（`updateCellFormat` は `update_cell_format`）。Python のキーワード引数の名前は、JavaScript のオブジェクトのキーと同じです。
+
+このページでは各規則を 1 回だけ説明します。規則に従うメソッドの一覧は [WASM API](/ja/api/wasm) と [Python API](/ja/api/python) のページにあります。
 
 ## 値の読み取り
 
@@ -147,7 +151,11 @@ print(formulon.evaluate_formula("=SEQUENCE(2,2)"))  # [[1.0, 2.0], [3.0, 4.0]]
 
 ### 構文エラー {#syntax-errors}
 
-構文を解析できない数式は、入力した呼び出しを失敗させます。エラーは `FormulonError`（Python は `FormulaSyntaxError`。`ValueError` でもありますが、`InvalidArgumentError` ではありません）で、`code` は 1000 から 1014 のパーサーのステータス、`parseError`（Python は同じ 5 項目を持つ `parse_error`）が位置を示します。`start` と `end` は、渡した文字列に対する UTF-16 のオフセットで、`line` と `column` は 1 始まりです。`parseReference` と A1 の引数も同じ形で失敗し、ステータスは 1004、範囲は文字列全体です。
+構文を解析できない数式は、入力した呼び出しを失敗させます。エラーは `FormulonError`（Python は `FormulaSyntaxError`。`ValueError` でもありますが、`InvalidArgumentError` ではありません）です。
+
+- `code` は 1000 から 1014 のパーサーのステータスです。
+- `parseError`（Python は同じ 5 項目を持つ `parse_error`）が位置を示します。`start` と `end` は、渡した文字列に対する UTF-16 のオフセットで、`line` と `column` は 1 始まりです。
+- `parseReference` と A1 の引数も同じ形で失敗し、ステータスは 1004、範囲は文字列全体です。
 
 ::: code-group
 
@@ -194,9 +202,19 @@ with formulon.Workbook.create_default() as wb:
 
 ### 日付 {#dates}
 
-`setValue`、`setValues`、`ws[...] =` は、JavaScript の `Date`（ローカルのゲッターで読み、ミリ秒は切り捨てます。Python が naive な `datetime` を読むのと同じです）と、Python の `date`、`datetime`、`time` を受け付けます。API の `Date` 引数はどれも同じ読み方ですが、`ThreadedCommentInput.created` だけは UTC のゲッターで読みます。スレッド形式のコメントは時刻を UTC で保存するためです（[コメントと画像](/ja/workbook/comments-images) を参照）。値はブックの日付システムに従うシリアル値で保存されます。セルの実効の書式が General のときは、日付の書式も付きます。日付は組み込みの ID 14、時刻つきの日付は ID 22（ローカルの 0 時の JavaScript `Date` は日付として扱います）、時刻だけなら `h:mm:ss` です。ID 14 と 22 の中身はプロファイルによって変わり、en-US では `m/d/yy` と `m/d/yy h:mm`、ja-JP では `yyyy/m/d` と `yyyy/m/d h:mm` です。タイムゾーンつきの Python の `datetime` は `ValueError`、`timedelta` は `TypeError` です。
+`setValue`、`setValues`、`ws[...] =` は、JavaScript の `Date`（ローカルのゲッターで読み、ミリ秒は切り捨てます。Python が naive な `datetime` を読むのと同じです）と、Python の `date`、`datetime`、`time` を受け付けます。
 
-`getDate`（Python は `get_date`）は、日付のセルを `Date`（Python は `datetime`）として読み戻します。返す `Date` は、ローカルの壁時計の各フィールドがシリアル値の暦のフィールドと一致します（Python はそのフィールドを持つ naive な `datetime`）。そのため `ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。夏時間の切り替えで存在しないローカル時刻は `Date` のコンストラクターと同じように解決し、存在する時刻がずれることはありません。空のセルは `null`、数値でないセルは `InvalidArgument` で失敗します。日付のセルを `getValue` で読むと数値のままです。日付は書式を持つ数値だからです。
+- API の `Date` 引数はどれも同じ読み方ですが、`ThreadedCommentInput.created` だけは UTC のゲッターで読みます。スレッド形式のコメントは時刻を UTC で保存するためです（[コメントとメモ](/ja/workbook/comments) を参照）。
+- 値はブックの日付システムに従うシリアル値で保存されます。
+- セルの実効の書式が General のときは、日付の書式も付きます。日付は組み込みの ID 14、時刻つきの日付は ID 22（ローカルの 0 時の JavaScript `Date` は日付として扱います）、時刻だけなら `h:mm:ss` です。
+- ID 14 と 22 の中身はプロファイルによって変わり、en-US では `m/d/yy` と `m/d/yy h:mm`、ja-JP では `yyyy/m/d` と `yyyy/m/d h:mm` です。
+- タイムゾーンつきの Python の `datetime` は `ValueError`、`timedelta` は `TypeError` です。
+
+`getDate`（Python は `get_date`）は、日付のセルを `Date`（Python は `datetime`）として読み戻します。返す `Date` は、ローカルの壁時計の各フィールドがシリアル値の暦のフィールドと一致します（Python はそのフィールドを持つ naive な `datetime`）。そのため `ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。
+
+- 空のセルは `null`、数値でないセルは `InvalidArgument` で失敗します。
+- 夏時間の切り替えで存在しないローカル時刻は `Date` のコンストラクターと同じように解決し、存在する時刻がずれることはありません。
+- 日付のセルを `getValue` で読むと数値のままです。日付は書式を持つ数値だからです。
 
 ::: code-group
 
@@ -232,7 +250,10 @@ with formulon.Workbook.create_default() as wb:
 
 ### 色
 
-渡す色は `ColorInput` で、`'#RRGGBB'` か `'#AARRGGBB'` の文字列、または `Color` オブジェクトです。読み取る色は `Color` で、`kind`（`ColorKind`）、`argb`（AARRGGBB の数値）、`theme`、`tint`、`indexed` を持ちます。意味を持つのは `kind` に対応するフィールドだけです。フォント、塗り、罫線、条件付き書式、スパークライン、図形、グラフの部品、タブの色（`ws.getTabColor()`、`ws.setTabColor(color | null)`）で、同じ 2 つの型を使います。テーマ色やインデックス色は、読み取りでは RGB に解決されません。解決した色は `wb.resolveColor` で得ます。
+- 渡す色は `ColorInput` で、`'#RRGGBB'` か `'#AARRGGBB'` の文字列、または `Color` オブジェクトです。
+- 読み取る色は `Color` で、`kind`（`ColorKind`）、`argb`（AARRGGBB の数値）、`theme`、`tint`、`indexed` を持ちます。意味を持つのは `kind` に対応するフィールドだけです。
+- フォント、塗り、罫線、条件付き書式、スパークライン、図形、グラフの部品、タブの色（`ws.getTabColor()`、`ws.setTabColor(color | null)`）で、同じ 2 つの型を使います。
+- テーマ色やインデックス色は、読み取りでは RGB に解決されません。解決した色は `wb.resolveColor` で得ます。
 
 ::: code-group
 
@@ -269,9 +290,18 @@ with formulon.Workbook.create_default() as wb:
 
 行や列のスパンはすべて、挿入と削除を含めて両端を含む閉区間 `(first, last)` です。`insertRows(first, last)` は行 `first` の前に `last - first + 1` 行を挿入し、`setRowHeight(first, last, height)` も同じ範囲を指定します。`first` が `last` より大きいと `InvalidArgument` です。どちらの形も、行なら `'3:5'`、列なら `'C:E'` のスパン文字列を受け付けます。
 
-矩形の引数は `CellRect` か `'A1:B2'` のような A1 文字列を取り、それ以外の値はどのバインディングでも `TypeError` です（`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`）。レコードのフィールドがセルや範囲を持つ場合も、A1 文字列を受け付けます。`PivotInput.anchor: 'E1'`、検証や条件付き書式の `ranges`、印刷範囲が該当します。範囲の配列を取るフィールドは、文字列 1 つも受け付けます。`SheetRect` のフィールドは `'Sheet1!A1:B2'` を取り、シート名がなければレコード自身のシートで解決します。空白で区切った複数の領域の文字列は受け付けません。数値のままなのは、EMU のオフセットを伴うアンカー（`DrawingAnchorInput`）と、`ReferenceNotationOptions` の基準セルです。
+矩形の引数は `CellRect` か `'A1:B2'` のような A1 文字列を取り、それ以外の値はどのバインディングでも `TypeError` です（`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`）。
 
-矩形 1 つを持つフィールドは `range`、矩形のリストを持つフィールドは `ranges` という名前で、どのレコードでも Python のキーワード引数でも同じです（`TableInput.range`、`ArrayFormula.range`、`ParsedReference.range`、`ProtectedRangeInput.ranges`、`get_values(range)`）。自分のシート上の矩形は `CellRect`、シート名を伴う矩形は `SheetRect` です。単一のセルは `CellAddress`（`{ row, col }`）で、`cell`、`active`、`topLeft`、`location` といった名前のフィールドに入り、入力では `'B2'` のような A1 形式のセルも受け付けます。定義名の `scope` は `SheetRef`、ワークブックスコープなら `null` です。
+- レコードのフィールドがセルや範囲を持つ場合も、A1 文字列を受け付けます。`PivotInput.anchor: 'E1'`、検証や条件付き書式の `ranges`、印刷範囲が該当します。
+- 範囲の配列を取るフィールドは、文字列 1 つも受け付けます。
+- `SheetRect` のフィールドは `'Sheet1!A1:B2'` を取り、シート名がなければレコード自身のシートで解決します。
+- 空白で区切った複数の領域の文字列は受け付けません。
+- 数値のままなのは、EMU のオフセットを伴うアンカー（`DrawingAnchorInput`）と、`ReferenceNotationOptions` の基準セルです。
+
+- 矩形 1 つを持つフィールドは `range`、矩形のリストを持つフィールドは `ranges` という名前で、どのレコードでも Python のキーワード引数でも同じです（`TableInput.range`、`ArrayFormula.range`、`ParsedReference.range`、`ProtectedRangeInput.ranges`、`get_values(range)`）。
+- 自分のシート上の矩形は `CellRect`、シート名を伴う矩形は `SheetRect` です。
+- 単一のセルは `CellAddress`（`{ row, col }`）で、`cell`、`active`、`topLeft`、`location` といった名前のフィールドに入り、入力では `'B2'` のような A1 形式のセルも受け付けます。
+- 定義名の `scope` は `SheetRef`、ワークブックスコープなら `null` です。
 
 ::: code-group
 
@@ -308,7 +338,14 @@ with formulon.Workbook.create_default() as wb:
 
 :::
 
-セルのブロックを読む方法は 4 つあります。`getValues(range?)` はすべての位置に枠のある密な格子を返し、`listCells(range?)` は値か数式を持つセルだけを列挙し、`getCellsInRange(range?, { cursor, limit })` は大きな範囲をページングして読み、`iterRows(range?)`（Python は `iter_rows`）はネイティブ値の行を順に返します。`getTypedValues(range?)` は `getValues` の型付き版です。`getUsedRange()` は、値か数式を持つセルの外接矩形（書式は含みません）か `null` を返します。
+セルのブロックを読む方法は 4 つあります。
+
+- `getValues(range?)` はすべての位置に枠のある密な格子を返します。
+- `listCells(range?)` は値か数式を持つセルだけを列挙します。
+- `getCellsInRange(range?, { cursor, limit })` は大きな範囲をページングして読みます。
+- `iterRows(range?)`（Python は `iter_rows`）はネイティブ値の行を順に返します。
+
+`getTypedValues(range?)` は `getValues` の型付き版です。`getUsedRange()` は、値か数式を持つセルの外接矩形（書式は含みません）か `null` を返します。
 
 5 つのブロック読み取りは既定値を共有し、`range` を省略するか `null` にすると使用範囲を指します。使用範囲のないシートでは、`getValues` は `[]`、`iterRows` は行なし、`listCells` はセルなし、`getCellsInRange` は `nextCursor: null` の空のページを返します。違いは [シート・セル・構造](/ja/workbook/operations) で比べています。
 
@@ -320,7 +357,14 @@ with formulon.Workbook.create_default() as wb:
 
 ## 末尾の引数の省略
 
-既定値が自明な末尾の引数は省略できます。`getPrecedents(cell)` と `getDependents(cell)` は 1 段だけたどり（`depth` は 1）、`recalcParallel()` はスレッド数を自分で決め（`threadCount` は 0、最大 8）、`copySheet(index)` は複製を末尾に追加し、`evaluateCfRange(range)` は期間指定のルールを今日の日付で評価します。今日の日付は、ワークブックに固定した日時があればその日付、なければホストの日付です。Python も同じ既定値を取ります（`get_precedents`、`get_dependents`、`copy_sheet`、`evaluate_cf_range`）。メソッドが宣言するより多い引数を渡すと、メソッド名と引数の上限を含む `TypeError` が投げられます。
+既定値が自明な末尾の引数は省略できます。
+
+- `getPrecedents(cell)` と `getDependents(cell)` は 1 段だけたどります（`depth` は 1）。
+- `recalcParallel()` はスレッド数を自分で決めます（`threadCount` は 0、最大 8）。
+- `copySheet(index)` は複製を末尾に追加します。
+- `evaluateCfRange(range)` は期間指定のルールを今日の日付で評価します。今日の日付は、ワークブックに固定した日時があればその日付、なければホストの日付です。
+
+Python も同じ既定値を取ります（`get_precedents`、`get_dependents`、`copy_sheet`、`evaluate_cf_range`）。メソッドが宣言するより多い引数を渡すと、メソッド名と引数の上限を含む `TypeError` が投げられます。
 
 ## set・update・パッチ
 
@@ -442,7 +486,9 @@ C ライブラリが値の集合を定義しているものは、数値の表で
 - ワークブック: セル XF、フォント、塗り、罫線、表示形式、DXF、セルスタイル XF の各テーブル（`getCellXf`、`addCellXf`、`listFonts`、`addNumberFormat` など、各族のメソッド）、名前付きセルスタイル、パススルーのパーツ。
 - シート: 保存されている XML 断片（`getPageSetupXml` とその setter。オートフィルタ、余白、印刷オプション、ヘッダーとフッター、シートのプロパティも同様）、セル・行・列の XF インデックス、列と行のスタイル。
 
-日常の作業に必要なものは、`wb` と `ws` に直接あります。`updateCellFormat` と `getCellFormat` は書式を名前で変更・読み取りし、`updateCellFormat('B:B', …)` は列全体を整えます。`setDefaultFont` とテーマのメンバーは変わらず `wb` と `ws` にあります。エンジンが描画に使うスタイルを返す `ws.ooxml.getEffectiveStyle(row, col)` や `ws.ooxml.resetCellXfIndex(row, col)` など、XF 層の読み取りとリセットは `ooxml` にあります。ファイル自身のテーブルを扱う作業のときに `ooxml` を使ってください。`ooxml` プロパティは常に同じオブジェクトを返し、メンバーは `wb` や `ws` には重ねて置いていません。
+日常の作業に必要なものは、`wb` と `ws` に直接あります。`updateCellFormat` と `getCellFormat` は書式を名前で変更・読み取りし、`updateCellFormat('B:B', …)` は列全体を整えます。`setDefaultFont` とテーマのメンバーは変わらず `wb` と `ws` にあります。
+
+エンジンが描画に使うスタイルを返す `ws.ooxml.getEffectiveStyle(row, col)` や `ws.ooxml.resetCellXfIndex(row, col)` など、XF 層の読み取りとリセットは `ooxml` にあります。ファイル自身のテーブルを扱う作業のときに `ooxml` を使ってください。`ooxml` プロパティは常に同じオブジェクトを返し、メンバーは `wb` や `ws` には重ねて置いていません。
 
 ::: code-group
 
@@ -483,7 +529,12 @@ key は `SheetRef` で、シートを対象にするワークブックのメソ�
 - ハンドルは、シートの追加、コピー、移動、名前変更のあとも同じシートを指します。現在の位置と名前は `ws.index` と `ws.name` で読めます。
 - `removeSheet` のあとは、そのハンドルのあらゆる呼び出しが `StatusCode.NotFound` で失敗します。ワークブックを破棄（Python では close）したあとは、`StatusCode.BindingInvalidHandle`（Python は `WorkbookClosedError`）で失敗します。
 
-シート以外のオブジェクトも同じ形で扱います。テーブル、ピボットテーブル、ピボットキャッシュ、グラフ、画像、図形、スライサーもハンドルで、`ws.table(ref)`、`ws.pivot(name)`、`wb.pivotCache(id)`、`ws.chart(id)`、`ws.picture(id)`、`ws.shape(id)`、`ws.slicer(id)` で取得します。親のオブジェクトには `add*`、`remove*`、`list*` と取得用のメソッドがあり、`add*` はどれもハンドルを返します。オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addDataField(spec)`、`ws.chart(1).setTitle('Revenue')`）。グラフ、画像、図形、スライサーは `Drawing` のメンバーを共有します（`ws.drawing(id)`）。ハンドルは、ほかのオブジェクトが追加・削除されても対象に追随し、対象が削除されると `StatusCode.NotFound` を投げます。Python にも同じクラスがあります。`formulon.Table`、`Pivot`、`PivotCache`、`Drawing`、`Picture`、`Chart`、`Shape`、`Slicer` です。
+シート以外のオブジェクトも同じ形で扱います。テーブル、ピボットテーブル、ピボットキャッシュ、グラフ、画像、図形、スライサーもハンドルで、`ws.table(ref)`、`ws.pivot(name)`、`wb.pivotCache(id)`、`ws.chart(id)`、`ws.picture(id)`、`ws.shape(id)`、`ws.slicer(id)` で取得します。
+
+- 親のオブジェクトには `add*`、`remove*`、`list*` と取得用のメソッドがあり、`add*` はどれもハンドルを返します。オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addDataField(spec)`、`ws.chart(1).setTitle('Revenue')`）。
+- グラフ、画像、図形、スライサーは `Drawing` のメンバーを共有します（`ws.drawing(id)`）。
+- ハンドルは、ほかのオブジェクトが追加・削除されても対象に追随し、対象が削除されると `StatusCode.NotFound` を投げます。
+- Python にも同じクラスがあります。`formulon.Table`、`Pivot`、`PivotCache`、`Drawing`、`Picture`、`Chart`、`Shape`、`Slicer` です。
 
 ## 寿命 {#lifetime}
 
@@ -491,13 +542,35 @@ key は `SheetRef` で、シートを対象にするワークブックのメソ�
 
 ## 意図して残している規則
 
-- **`add*` の戻り値は 3 通りです。** 追加したものを続けて操作するオブジェクトなら、ハンドルを返します（`addSheet`、`addTable`、`addPivot`、`addChart`、`addShape`、`addSlicer`、`addPicture`、`addPivotCache`）。以降の呼び出しがその番号でレコードを指すなら、新しいレコードのインデックスか ID を返します（`addValidation`、`addCfRule`、`addProtectedRange`、`addSparklineGroup`、`addFont`、`addCellXf`）。位置やキーのほかに識別するものがないレコードなら、作ったものを返します。`addMerge` は保存された `CellRect`、`addDataTable` は結果範囲の左上の `CellAddress`、`addPerson` は保存された ID です。
-- **Python は `get_` と `set_` のメソッドを保ちます。** 名前は JavaScript の名前の snake_case 形で、多くのゲッターがセル・範囲・キーを引数に取るためです。プロパティでは引数を渡せません。組み込み名と同じ名前の引数は、その名前のままです。
-- **`setComment` は置き換え、`setHyperlink` は同じ範囲のリンクを置き換えます。** セルに付けられるコメントは 1 つなので、`setComment(cell, comment)` は設定するか置き換えます。ハイパーリンクは Excel と同じく重なり合えます。`setHyperlink(link)` は `link.range` とまったく同じ範囲のリンクを置き換え、それ以外は追加します。`removeHyperlink(range)` は範囲と交わるリンクをすべて削除します。リンクを 1 つだけ削除するには、`listHyperlinks()` での位置を `removeHyperlinkAt(hyperlinkIndex)` に渡します。
-- **テーブルとピボットはシートに属します。** `ws.addTable(input)`、`ws.table(ref)`、`ws.pivot(ref)` は同じ形で動き、テーブルのインデックスはそのシート内だけで通用します。テーブル名はワークブック内で一意なので、`wb.table(name)` がワークブック全体を名前で探す唯一のメソッドで、どこからでも見つかります。
-- **負の位置はエラーです。** 位置を取る呼び出しでは `StatusCode.IndexOutOfRange`（シートは `SheetIndexOutOfRange`）です。Python の `wb[-1]` だけは、シーケンスと同じく最後のシートを返します。
-- **JavaScript のエラークラスは 1 つです。** `FormulonError` が `code`、`message`、`context`、構文エラーでは `parseError` を持ちます。Python は同じステータスにサブクラスを用意しています。
-- **別のシートのセルを指すには、シートのハンドルを使います。** `wb.sheet('Sheet1').getValue('A1')` で別のシートのセルを読めます。`ws.getValue('Sheet1!A1')` は拒否され、エラーでシートのハンドルを使うよう案内されます。
+### `add*` の戻り値は 3 通り {#add-return-forms}
+
+- 追加したものを続けて操作するオブジェクトなら、ハンドルを返します（`addSheet`、`addTable`、`addPivot`、`addChart`、`addShape`、`addSlicer`、`addPicture`、`addPivotCache`）。
+- 以降の呼び出しがその番号でレコードを指すなら、新しいレコードのインデックスか ID を返します（`addValidation`、`addCfRule`、`addProtectedRange`、`addSparklineGroup`、`addFont`、`addCellXf`）。
+- 位置やキーのほかに識別するものがないレコードなら、作ったものを返します。`addMerge` は保存された `CellRect`、`addDataTable` は結果範囲の左上の `CellAddress`、`addPerson` は保存された ID です。
+### Python は `get_` と `set_` のメソッドを保つ {#python-get-set}
+
+名前は JavaScript の名前の snake_case 形で、多くのゲッターがセル・範囲・キーを引数に取るためです。プロパティでは引数を渡せません。組み込み名と同じ名前の引数は、その名前のままです。
+### `setComment` は置き換え、`setHyperlink` は同じ範囲のリンクを置き換える {#set-comment-and-hyperlink}
+
+セルに付けられるコメントは 1 つなので、`setComment(cell, comment)` は設定するか置き換えます。
+
+ハイパーリンクは Excel と同じく重なり合えます。
+
+- `setHyperlink(link)` は `link.range` とまったく同じ範囲のリンクを置き換え、それ以外は追加します。
+- `removeHyperlink(range)` は範囲と交わるリンクをすべて削除します。
+- リンクを 1 つだけ削除するには、`listHyperlinks()` での位置を `removeHyperlinkAt(hyperlinkIndex)` に渡します。
+### テーブルとピボットはシートに属する {#tables-and-pivots-belong-to-the-sheet}
+
+`ws.addTable(input)`、`ws.table(ref)`、`ws.pivot(ref)` は同じ形で動き、テーブルのインデックスはそのシート内だけで通用します。テーブル名はワークブック内で一意なので、`wb.table(name)` がワークブック全体を名前で探す唯一のメソッドで、どこからでも見つかります。
+### 負の位置はエラー {#negative-position}
+
+位置を取る呼び出しでは `StatusCode.IndexOutOfRange`（シートは `SheetIndexOutOfRange`）です。Python の `wb[-1]` だけは、シーケンスと同じく最後のシートを返します。
+### JavaScript のエラークラスは 1 つ {#one-error-class}
+
+`FormulonError` が `code`、`message`、`context`、構文エラーでは `parseError` を持ちます。Python は同じステータスにサブクラスを用意しています。
+### 別のシートのセルを指すには、シートのハンドルを使う {#cell-argument-sheet}
+
+`wb.sheet('Sheet1').getValue('A1')` で別のシートのセルを読めます。`ws.getValue('Sheet1!A1')` は拒否され、エラーでシートのハンドルを使うよう案内されます。
 
 ## 次に読むもの
 

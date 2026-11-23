@@ -85,7 +85,7 @@ The C calls are `fm_sheet_add_chart`, `fm_sheet_get_chart`, `fm_sheet_get_chart_
 
 A chart is a `Chart` handle, a subclass of `Drawing`. `ws.addChart` returns one, `ws.chart(id)` looks one up by `objectId` (or by a `Drawing`), and `ws.listCharts()` lists them; the sheet keeps one handle per object, so every lookup of the same chart returns the same object. `ws.listDrawings()` reports every anchored object, charts and pictures included, and a chart is the entry whose `kind` is `DrawingObjectKind.Chart`. Once the chart is removed with `ws.removeDrawing`, every member of its handle but `sheet`, `objectId` and `kind` throws `StatusCode.NotFound`.
 
-Moving, resizing, restacking and snapshotting a chart use the members it shares with pictures: `chart.update({ name, description, hidden, anchor })`, `setZOrder` and `snapshot`, with `ws.restoreDrawing` and `ws.removeDrawing` on the sheet. See [Comments and images](/workbook/comments-images#drawing-anchors).
+Moving, resizing, restacking and snapshotting a chart use the members it shares with pictures: `chart.update({ name, description, hidden, anchor })`, `setZOrder` and `snapshot`, with `ws.restoreDrawing` and `ws.removeDrawing` on the sheet. See [Comments and images](/workbook/images#drawing-anchors).
 
 ### Chartsheets
 
@@ -261,7 +261,7 @@ Colours of axes, titles and labels are `'#RRGGBB'` strings or `Color` objects on
 
 ## Paint {#paint}
 
-A fill is a `ChartFill` (`color`, `transparencyPct`, `none`, `other`) and an outline a `ChartLine`, which adds `widthPt`, `dash`, `headEnd` and `tailEnd`. Series, points, markers, the chart and plot areas and [shapes](/workbook/shapes-sparklines#drawing-shapes) use the same two records. `none` is an explicit no-fill or no-line, and `other` marks paint the record cannot state, such as a gradient, pattern or picture, which is read only and kept on save.
+A fill is a `ChartFill` (`color`, `transparencyPct`, `none`, `other`) and an outline a `ChartLine`, which adds `widthPt`, `dash`, `headEnd` and `tailEnd`. Series, points, markers, the chart and plot areas and [shapes](/workbook/shapes#drawing-shapes) use the same two records. `none` is an explicit no-fill or no-line, and `other` marks paint the record cannot state, such as a gradient, pattern or picture, which is read only and kept on save.
 
 `color` reads as a `DrawingColor`:
 

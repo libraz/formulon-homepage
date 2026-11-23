@@ -1,0 +1,187 @@
+---
+description: ワークシート上の図形、テキストボックス、コネクタの描画と編集を扱う方法です。
+---
+
+# 図形 {#drawing-shapes}
+
+図形、テキストボックス、コネクタ、グループは、画像やグラフの隣に置かれるワークシート上のオブジェクトで、セルの値を持ちません。このページでは、そのハンドルとメンバーを説明します。描画に共通するメンバーと画像のバイト列は [画像と描画](/ja/workbook/images) を参照してください。
+
+<CellFeatureDemo feature="shapes-sparklines" />
+
+## できること
+
+- シート上の図形、テキストボックス、コネクタ、グループを一覧する: [図形の読み取り](#図形の読み取り)
+- 図形を追加、更新、削除する: [図形の追加](#図形の追加)、[図形の更新](#図形の更新)、[図形の削除](#図形の削除)
+
+## 図形の読み取り
+
+`ws.listShapes()` は、シートの描画に含まれる `xdr:sp` の図形とテキストボックス、`xdr:cxnSp` の線とコネクタ、`xdr:grpSp` のグループを、背面から順に、ハンドルとして列挙します。グループの子は列挙されません。
+
+`shape.getProperties()` は `ShapeProperties` を返します。
+
+| フィールド | 意味 |
+| --- | --- |
+| `objectId` | オブジェクトの ID |
+| `kind` | `DrawingObjectKind` |
+| `presetGeometry` | プリセット図形。カスタム図形やグループでは `null` |
+| `text` | 段落を `\n` で連結したもの |
+| `textBox` | テキストボックスの状態 |
+| `fill`、`line` | `ChartFill` と `ChartLine`（幅は `widthPt`）。図形に固有の塗りや線がなければ `null` で、図形のスタイルの塗りや線で描かれます |
+| `rotationDeg`、`flipH`、`flipV` | 回転と反転 |
+| `adjustValues` | 調整ハンドル |
+| `textVert` | 文字の方向 |
+| `startConnection`、`endConnection` | コネクタの接続 |
+
+回転は保存されている値のまま読むので、360 は 360、-90 は -90 と読みます。Excel の反転コマンドは反転のフラグを切り替え、回転を (360 − r) mod 360 にします。
+
+`adjustValues` は、図形が指定する調整ハンドル（`adj` など）の名前から DrawingML の生の値への対応で、なければ `{}` です。プリセットが定義する調整ハンドルだけを 1 回ずつ並べるので、保存で残るものと一致します。それ以外の調整ハンドルは保存時に省かれます。
+
+`textVert` は `ShapeTextVert`（`Horz`、`Vert`、`Vert270`、`EaVert`、`WordArtVert`、`WordArtVertRtl`、`MongolianVert`）で、図形が指定していなければ `null` になり、Excel は横書きで描きます。
+
+コネクタの `startConnection` と `endConnection` は `{ objectId, siteIndex }` で、その端が接続している同じ描画内の図形と、0 から数えた接続ポイントを表します。接続していない端や、コネクタ以外のオブジェクトでは `null` です。
+
+塗りと線は[グラフの塗りと線のレコード](/ja/workbook/charts#paint)で、変換と Excel が描く色を含む `DrawingColor` として読む `color`、`transparencyPct`、明示的な塗りなし・線なしを表す `none` を持ち、線は端の飾りも持ちます。`other` はレコードで表現できない塗り（グラデーション、パターン、画像）で `true` になり、読み取り専用です。
+
+名前、説明、表示状態、アンカーは、どの種類でも `getDrawingProperties()` で読みます。
+
+## 図形の追加
+
+`ws.addShape(spec)` は図形を最前面に追加し、その `Shape` ハンドルを返します。描画のないシートには描画が作られ、既存の描画の内容は保持されます。
+
+挿入は `DrawingPlacementInput` の共通キー（`name`、`description`、`hidden`、`anchor`）を受け取ります。`anchor` は `kind` で指定しない限り 2 セルで、`to*` の範囲か 0 でないサイズが必要で、絶対位置にはなりません。既定値は次のとおりです。
+
+| キー | 既定値・規則 |
+| --- | --- |
+| `presetGeometry` | `rect` |
+| `name` | `Shape <id>` |
+| `fill`、`line` | 省略するか `null` にすると、図形はスタイルの塗りや線で描かれます。`none: true` で明示的な塗りなし・線なしになります |
+
+線やコネクタのジオメトリを `presetGeometry` に指定するとコネクタになり、テキストは持てず、直線コネクタは幅または高さが 0 でもかまいません。
+
+レコードで表現できない図形は `other` の塗りや空のフィールドで列挙され、保存してもそのまま通過します。図形は画像と同様に行・列の編集に追随します。
+
+## 図形の更新
+
+`shape.update(patch)` は `patch` に指定したキーだけを適用し、図形の XML の残りはそのまま保ちます。図形のキー（`presetGeometry`、`text`、`textBox`、`fill`、`line`、`rotationDeg`、`flipH`、`flipV`、`adjustValues`、`textVert`）と、`update` の共通キー（先に適用されます）を受け取ります。
+
+| キー | 効果 |
+| --- | --- |
+| `rotationDeg` | 1/60000 度の精度で渡したとおりに保存し、`0` で回転を取り除きます |
+| `flipH`、`flipV` | `false` で反転を取り除きます |
+| `textVert` | 文字の方向を設定し、`null` で削除します |
+| `fill`、`line` | グラフと同じ塗り・線のパッチ（`{ color, transparencyPct, none }`。線は `widthPt`、`dash`、`headEnd`、`tailEnd` も）で、グラフの系列と同じようにマージされます。`null` で図形に固有の塗りや線を削除します |
+| `adjustValues` | 次のとおり、調整ハンドルの名前ごとにマージされます |
+
+有限でない `rotationDeg` や、およそ ±35791 度を超える値は `StatusCode.InvalidArgument` で失敗します。
+
+更新で省略したキーは適用されません。`fill: null` または `line: null` は図形に固有の塗りや線を削除し、`textVert: null` は文字の方向を削除します。ほかのキーは `null` を受け付けません。未知のキーは `TypeError` です。`objectId`、`kind`、`startConnection`、`endConnection` は無視されるので、`getProperties()` で読んだ値をそのまま渡し直せます。
+
+## 調整値
+
+`adjustValues` は調整ハンドルの名前ごとにマージされます。数値はその値を設定し、`null` は削除してプリセットの既定値に戻し、指定しなかったものは保たれます。`presetGeometry` を変えるとすべての調整値が消え、そのあとでパッチの `adjustValues` が適用されます。
+
+追加と更新のどちらでも、次の場合は失敗します。
+
+| 条件 | 結果 |
+| --- | --- |
+| 不正な名前 | `StatusCode.InvalidArgument` |
+| 図形のプリセットが定義していない名前（`rect` のように調整ハンドルを持たないプリセットではすべての名前） | `StatusCode.InvalidArgument` |
+| プリセット図形でない図形への指定 | `StatusCode.InvalidArgument` |
+| 65 個以上の指定 | `StatusCode.SecurityResourceLimit` |
+
+名前を検査するのは、Excel がそのようなガイドを含むファイルを開かないためです。
+
+## コネクタ
+
+編集によるコネクタの切り離しと引き直しは次のとおりです。
+
+| 編集 | コネクタへの影響 |
+| --- | --- |
+| コネクタの変形を変える反転や回転、コネクタの移動 | Excel と同じく、両端を接続先の図形から切り離します |
+| 左上の角を動かさないサイズ変更 | 接続は保たれます |
+| 移動とサイズ変更を 1 つのパッチで行う | 移動として扱います |
+| 図形、それを含むグループ、それがある行の削除 | その図形に接続していたコネクタの端はすべて切り離されます。コネクタの形ともう一方の端はそのまま残ります |
+| 図形や画像の位置、サイズ、回転、反転、プリセット、調整値、またはそのグループのアンカーを変えて、コネクタが接続している接続点が動く | Excel と同じくコネクタも動きます |
+
+両端が接続された直線のコネクタは 2 つの接続点の間に引き直され、反転は向きに合わせて設定されます。
+
+両端が接続されたカギ線と曲線のコネクタは、Excel と同じく 2 つの図形の回転前の枠を回り込むように引き直されます。
+
+- 最初の曲がり角は始点と終点側の図形の中ほどに来て、折り返す必要がある場合は図形から 18 pt 外側を通ります。
+- 長さ 0 の辺は 1 pt として扱います。
+- 線分の数（2〜5）と調整値は、2 つの接続点が図形から出る向きで決まります。
+- 2 つの図形が重なっている場合、経路は両方の向こう側を通り、離れる図形と入る図形だけを避けます。
+- 出ていく経路や戻る経路をふさぐ図形があると、5 本の線分で回り込みます。
+
+図形の接続点の一覧にない番号の接続点に付いた端は、どちらの図形が動いても位置を保ちますが、コネクタは引き直されます。その端は右向きに出て、回り込む図形はないものとして扱われます。もう一方の端が実在する接続点に付いていれば、その接続点に付いて動きます。そのため `bentConnector4` のようなカギ線コネクタが、3 本の線分の `bentConnector3` になることがあります。範囲外の番号は書かれたとおりに保存されます。
+
+片端だけが接続されたコネクタは、その端の移動量だけ、もう一方の端も含めて移動し、プリセットと調整値を保ちます。
+
+## 図形の削除
+
+`ws.removeDrawing(shape)` は図形、コネクタ、グループを子ごと削除します。
+
+## 例
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+const shape = ws.addShape({
+  anchor: { fromRow: 1, fromCol: 1, toRow: 4, toCol: 4 },
+  presetGeometry: 'roundRect',
+  text: 'Review',
+  fill: { color: '#FFF2CC' },
+})
+shape.update({ text: 'Approved', rotationDeg: 0 })
+const props = shape.getProperties()
+console.log(props.text, props.fill.color.base.argb.toString(16)) // Approved fffff2cc
+```
+
+```python run [Python]
+from formulon import ChartFill, DrawingAnchorInput, ShapeInput, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    shape = ws.add_shape(ShapeInput(
+        anchor=DrawingAnchorInput(from_row=1, from_col=1, to_row=4, to_col=4),
+        preset_geometry="roundRect",
+        text="Review",
+        fill=ChartFill(color="#FFF2CC"),
+    ))
+    shape.update(text="Approved", rotation_deg=0)
+    props = shape.get_properties()
+    print(props.text, hex(props.fill.color.base.argb))  # Approved 0xfffff2cc
+```
+
+:::
+
+## 図形の色
+
+図形の色はグラフの色と同じく、入力では `'#RRGGBB'` 文字列、`Color`、または変換付きの基本色を受け取り、読み出しでは `DrawingColor` です。更新で省略したキーは変更されません。
+
+## 図形のバインディング
+
+Python は `add_shape()` に `ShapeInput` を、`shape.update()` にキーワード引数（`preset_geometry`、`fill`、`line`、`adjust_values`、`text_vert`、`anchor` など）を渡します。キーワード引数の既定値は `UNCHANGED` で、`fill=None` は図形に固有の塗りを削除します。`list_shapes()` は `Shape` ハンドルのリストを返し、`shape.get_properties()` は `ShapeProperties` を返します。
+
+C の呼び出しは次のとおりです。
+
+- `fm_sheet_get_drawing_object_count` と `_at`（全種類の列挙）
+- `fm_sheet_get_shape`
+- `fm_sheet_add_shape`（`fm_drawing_anchor_t` を埋め込んだ `fm_shape_spec_t`）
+- `fm_sheet_update_shape`（`fm_shape_patch_t`）
+- 共通フィールド用の `fm_sheet_update_drawing`
+- `fm_sheet_remove_drawing`
+
+読み出しのレコードは `fm_shape_info_t` です。
+
+## 次に読むもの
+
+- [スライサー](/ja/workbook/slicers) ─ テーブルスライサーと、それが絞り込むテーブル
+- [スパークライン](/ja/workbook/sparklines) ─ スパークライングループとその参照元
+- [画像と描画](/ja/workbook/images) ─ すべての種類に共通する描画のメンバーと画像のバイト列
+- [グラフ](/ja/workbook/charts) ─ グラフの読み取り、作成、編集と、系列のセル値への解決

@@ -271,6 +271,6 @@ WASM・Native Node・Python は、シートとテーブルの型付き AutoFilte
 ## 次に読むもの
 
 - [フィルターと入力規則](/ja/workbook/filters-validation) ─ AutoFilter の条件の設定、評価、適用、クリア
-- [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) ─ テーブルを絞り込むテーブルスライサー
+- [スライサー](/ja/workbook/slicers) ─ テーブルを絞り込むテーブルスライサー
 - [シート・セル・構造](/ja/workbook/operations) ─ テーブルをセルと一緒に動かす行・列の編集
 - [`Table` ハンドル](/ja/api/wasm#table-handle)（[Python](/ja/api/python#table-handle)）─ `insertRows`、`insertColumns` などのテーブルメンバー

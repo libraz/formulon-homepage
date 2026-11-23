@@ -21,7 +21,7 @@ The core repository's [`tests/divergence.yaml`](https://github.com/libraz/formul
 | Case | Excel | Formulon | Reason |
 | --- | --- | --- | --- |
 | `=MID("a😀b😁c",2,4)` in a Compatibility Version 1 workbook | Mac Excel: `😀b` followed by half of `😁` (a lone surrogate) | `😀b😁` | Formulon holds text as UTF-8, which cannot carry a lone surrogate, so a cut through a two-unit character takes the whole character. `REPLACE` cuts the same way. |
-| A picture in a cell read by a chart, a table's totals-row label, a What-If data table or a PivotTable refresh | The picture; a PivotTable row label shows it | `#VALUE!` | Formula reads carry the picture (`=A1`, `TYPE`, `ISERROR`, `COUNTA`); these readers do not. See [Pictures in cells](/workbook/comments-images#pictures-in-cells). |
+| A picture in a cell read by a chart, a table's totals-row label, a What-If data table or a PivotTable refresh | The picture; a PivotTable row label shows it | `#VALUE!` | Formula reads carry the picture (`=A1`, `TYPE`, `ISERROR`, `COUNTA`); these readers do not. See [Pictures in cells](/workbook/images#pictures-in-cells). |
 | `=WEEKNUM(DATE(2024,1,1),99)` on Mac | Alternates between 1 and `#NUM!` across cells and runs | `#NUM!` for unsupported return types on every host | Classified as `excel-no-value`: there is no reproducible Mac value to capture. |
 | `ENCODEURL` on Mac | `#NAME?`: Mac Excel 365 does not register the function | Percent-encodes as UTF-8, as Windows Excel does | Classified as `excel-no-value`: the Mac target produces no value to compare against. |
 | `=CELL("address",Sheet2!A1)` in a book that was never saved | `[Book11]Sheet2!$A$1`, prefixed with the window name | `Sheet2!$A$1` | A workbook with no location has no window name in Formulon. |

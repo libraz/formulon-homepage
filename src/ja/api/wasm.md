@@ -982,8 +982,11 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 - [表示とレイアウト](/ja/workbook/presentation) ─ 表示文字列、テーマ、スタイル、寸法、ページ分割
 - [テーブルと AutoFilter](/ja/workbook/tables-autofilter) ─ テーブルハンドル、列、スタイル、AutoFilter の範囲
 - [フィルターと入力規則](/ja/workbook/filters-validation) ─ AutoFilter と候補値の検証
-- [コメントと画像](/ja/workbook/comments-images) ─ スレッドコメント、人物、描画オブジェクト、画像
-- [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) ─ 図形、テキストボックス、コネクタ、テーブルスライサー、スパークライングループ
+- [コメントとメモ](/ja/workbook/comments) ─ スレッドコメント、人物、メモ
+- [画像と描画](/ja/workbook/images) ─ 描画オブジェクト、画像のアンカー、セル内の画像
+- [図形](/ja/workbook/shapes) ─ 図形、テキストボックス、コネクタ
+- [スライサー](/ja/workbook/slicers) ─ テーブルスライサー
+- [スパークライン](/ja/workbook/sparklines) ─ スパークライングループ
 - [動的配列](/ja/workbook/dynamic-arrays) ─ 上記で触れたスピルの挙動
 - [エラーモデル](/ja/compatibility/errors) ─ 各エラーコードの意味
 - [ファイル形式サポート](/ja/compatibility/file-format-support) ─ XLSB が現在どこまで往復保存できるか

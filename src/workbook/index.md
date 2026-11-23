@@ -32,8 +32,11 @@ If the distinction between a formula and its cached value is new, start with [Ba
 - [Tables and AutoFilter](/workbook/tables-autofilter) — authoring tables, their columns and styles, and AutoFilter ranges.
 - [Filters and validation](/workbook/filters-validation) — visible rows and proposed-value checks.
 - [Conditional formats](/workbook/conditional-formats) — rules, differential formats, and evaluation for rendering.
-- [Comments and images](/workbook/comments-images) — threaded discussions and anchored pictures.
-- [Shapes, slicers and sparklines](/workbook/shapes-sparklines) — shapes, text boxes, connectors, table slicers, and sparkline groups.
+- [Comments and notes](/workbook/comments) — threaded comments, persons and notes.
+- [Images and drawings](/workbook/images) — drawing objects, picture anchors and pictures in cells.
+- [Shapes](/workbook/shapes) — shapes, text boxes and connectors.
+- [Slicers](/workbook/slicers) — table slicers.
+- [Sparklines](/workbook/sparklines) — sparkline groups.
 - [Charts](/workbook/charts) — read, create, and edit charts, and resolve their series against cell values.
 - [File formats](/workbook/file-formats) — OOXML and preservation boundaries.
 - [XLSB](/workbook/xlsb) — what the XLSB writer emits, keeps, leaves out, or refuses.
