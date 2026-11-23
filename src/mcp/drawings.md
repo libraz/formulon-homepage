@@ -10,7 +10,7 @@ Three tools change the objects and colours around the cells of an open session: 
 
 Open a session first and provide an existing PNG, JPEG, GIF, or BMP file, at most 20 MiB. `formulon_image_operation` inserts it at an unqualified cell anchor on the selected sheet. Sizes and offsets (`width`, `height`, `offsetX`, `offsetY`) use `{size,unit?}`, where `unit` is `pt` by default or `px` / `mm`. Specifying one dimension preserves aspect ratio; omitting both uses the image's pixel size at 96 DPI. `anchorKind` is `oneCell` or `twoCell`, which stretches with row/column sizing; insert uses `oneCell` when it is omitted.
 
-The insert result reports `objectId`, source dimensions, and placement. Without a `name`, the first picture placed on a sheet is named `Picture 1`. List includes pictures, charts, shapes, and other drawing kinds; get returns picture bytes, and move, reorder, and remove operate on pictures and charts. Shapes have their own tool, described [below](#shapes). Replace `2` below with the returned picture id. Get returns image content when the format is known, followed by JSON metadata; it can also write the bytes to `outputPath`.
+The insert result reports `objectId`, source dimensions, and placement. Without a `name`, the first picture placed on a sheet is named `Picture 1`, and an omitted `description` takes the engine's default. List includes pictures, charts, shapes, and other drawing kinds; get returns picture bytes, and move, reorder, and remove operate on pictures and charts. Shapes have their own tool, described [below](#shapes). Replace `2` below with the returned picture id. Get returns image content when the format is known, followed by JSON metadata; it can also write the bytes to `outputPath`.
 
 #### `formulon_image_operation`: insert
 
@@ -71,7 +71,7 @@ Insertion, movement, reordering, and removal mark the session dirty and preserve
 
 ### Pictures in cells {#in-cell-images}
 
-`insertInCell`, `getInCell` and `removeInCell` work on a PNG or JPEG picture held in a cell itself, as Excel's Place in Cell does; the picture sizes with the cell. `anchor` is the cell, and `path` is required for `insertInCell`. Placing replaces whatever the cell held, a formula included, and a formula that reads the cell sees `#VALUE!`.
+`insertInCell`, `getInCell` and `removeInCell` work on a PNG or JPEG picture held in a cell itself, as Excel's Place in Cell does; the picture sizes with the cell. `anchor` is the cell, and `path` is required for `insertInCell`. Placing replaces whatever the cell held, a formula included, and a formula that reads the cell carries the picture: `TYPE` returns 128 and `ISERROR` returns FALSE.
 
 #### `formulon_image_operation`: insertInCell
 

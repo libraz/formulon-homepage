@@ -141,8 +141,8 @@ UI ライブラリの `SpreadsheetProfileId` は `mac-de_DE`・`windows-de_DE` �
 <DiagramLayers :layers="[
   { title: '入力', nodes: [{ label: 'シート名', note: '参照に現れる名前' }] },
   { title: '規則', nodes: [
-      { label: '保存される数式', note: '英語の規則：先頭が数字か .、TRUE / FALSE、A1 や R1C1 の形、他の文字' },
-      { label: 'ADDRESS', note: '有効なプロファイルの規則：その R1C1 の文字と論理値の名前、2 バイト言語の U+3000', tone: 'alt' }
+      { label: '保存される数式', note: '英語の規則：先頭が数字か .、TRUE / FALSE、A1 や R1C1 の形' },
+      { label: 'ADDRESS', note: '有効なプロファイルの規則：その R1C1 の文字と論理値の名前', tone: 'alt' }
     ] },
   { title: '出力', nodes: [{ label: '\'Name\'!A1', note: '規則が求めるときに引用符で囲む' }] }
 ]" label="シート名は、保存される数式では英語の規則で、ADDRESS の出力では有効なプロファイルの規則で引用符で囲まれます" caption="同じシート名でも、プロファイルによっては ADDRESS の出力でだけ引用符が必要になります。" />

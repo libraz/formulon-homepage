@@ -59,7 +59,7 @@ The same server also supports these concrete tasks:
 
 ## What the server operates on
 
-The server loads `.xlsx` and `.xlsb` paths, or creates a workbook when no input path is supplied. New workbook defaults, including the sheet name, follow the selected [Excel profile](/mcp/workflow#excel-profile); the default profile creates `Sheet1`. It delegates workbook calculation and file parsing to `@libraz/formulon`, which is loaded as WASM by the MCP server. These pages cover server `0.11.0`; check the installed server and engine versions through `formulon_version`.
+The server loads `.xlsx` and `.xlsb` paths, or creates a workbook when no input path is supplied. New workbook defaults, including the sheet name, follow the selected [Excel profile](/mcp/workflow#excel-profile); the default profile creates `Sheet1`. It delegates workbook calculation and file parsing to `@libraz/formulon`, which is loaded as WASM by the MCP server. These pages cover server `0.12.0`; check the installed server and engine versions through `formulon_version`.
 
 Sheet references accept a zero-based sheet index or an exact sheet name. Cell and range coordinates are zero-based when sent as numeric `row` and `col` values. A1 addresses such as `Summary!B2` are easier to read and are accepted by the high-level cell tools. Range readers and preview tools require a bounded rectangular range on one sheet; whole-column, whole-row, and 3-D references are rejected by the MCP A1 parser, except that styling (`formulon_style_range` and the `style` operation of `formulon_apply_layout`) takes whole columns and rows.
 
@@ -83,7 +83,7 @@ The tool surface has a high-level path for common work and an advanced path for 
 Paths are resolved relative to the MCP server process's working directory. Give every save an explicit `outputPath`, and choose the extension deliberately:
 
 - `.xlsx` is the preferred output for authored Tables, PivotTables, comments, print settings, and other rich workbook features.
-- `.xlsb` selects the binary writer. PivotTables are written whether they were opened from a file or built in the session, and so are the custom views of a workbook opened from `.xlsx`; anything the binary format cannot hold is left out and counted in `losses.deferredFeatures`. A data bar whose minimum or maximum is a formula cannot be written to `.xlsb`; the save fails with `IoFeatureNotWritable` and writes nothing.
+- `.xlsb` selects the binary writer. PivotTables are written whether they were opened from a file or built in the session, and so are the custom views of a workbook opened from `.xlsx`; anything the binary format cannot hold, such as a PivotTable with alternative text or one whose cache is saved without its data, is left out and counted in `losses.deferredFeatures`. A workbook holding something the format cannot store at all, such as a protected range whose security descriptor it cannot keep, fails the save with `IoFeatureNotWritable` and writes nothing.
 - `bytes` in a save response is a byte count, not file content.
 
 Opening a file reports `session.loadLosses` when the reader could not decode part of it. Saving reports `losses` when the writer could not carry something forward. Inspect both before describing a round trip as lossless. A lossy save leaves the session marked dirty.
@@ -96,3 +96,5 @@ Opening a file reports `session.loadLosses` when the reader could not decode par
 - A preview is a server-rendered approximation. It reports geometry, formulas, fonts, page breaks, and warnings, but Excel may render a different font or feature that the preview renderer does not implement.
 
 Read [Workflow](/mcp/workflow) for the session contract, then [Tools](/mcp/tools) when the task needs an exact field or response shape.
+
+Related: [Formulon](/) is the calculation engine behind the server, and [formulon-cell](/cell/) is the browser spreadsheet component.

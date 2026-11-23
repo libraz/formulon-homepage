@@ -141,8 +141,8 @@ The UI library uses names such as `mac-de_DE` and `windows-de_DE` for its `Sprea
 <DiagramLayers :layers="[
   { title: 'Input', nodes: [{ label: 'Sheet name', note: 'as it appears in a reference' }] },
   { title: 'Rules', nodes: [
-      { label: 'Stored formula', note: 'English rules: leading digit or dot, TRUE / FALSE, A1 or R1C1 shape, other characters' },
-      { label: 'ADDRESS', note: 'active profile rules: its R1C1 letters and boolean names; U+3000 in double-byte locales', tone: 'alt' }
+      { label: 'Stored formula', note: 'English rules: digit or dot first, TRUE / FALSE, A1 or R1C1 shape' },
+      { label: 'ADDRESS', note: 'active profile rules: its R1C1 letters and boolean names', tone: 'alt' }
     ] },
   { title: 'Output', nodes: [{ label: '\'Name\'!A1', note: 'quoted when its rules call for it' }] }
 ]" label="A sheet name is quoted by English rules in stored formulas and by the active profile's rules in ADDRESS output" caption="The same sheet name can need quotes in ADDRESS output under one profile and not in a stored formula." />
