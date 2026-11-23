@@ -14,6 +14,7 @@
  * The sheets here are sized to their content, so nothing is lost.
  */
 import type { SpreadsheetInstance, Workbook } from '@libraz/formulon-cell'
+import type { RibbonTab } from '@libraz/formulon-cell/toolbar'
 import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { getCellApi, setDemoLocale } from './engine'
@@ -23,7 +24,7 @@ const props = withDefaults(
     /** Workbook to render, as the bytes of a saved .xlsx / .xlsb. */
     bytes?: Uint8Array | null
     /** Seeds a fresh workbook instead; ignored when `bytes` is set. */
-    seed?: (wb: Workbook) => void
+    seed?: (wb: Workbook) => void | Promise<void>
     /** Grid height in pixels, capped against the viewport by the stylesheet. */
     height?: number
     /** Uses a viewer policy, so the reader can select but not type. */
@@ -31,8 +32,21 @@ const props = withDefaults(
     /** Replaces the default hint when the demo has something specific to say
      *  about what the reader should do with this sheet. */
     hint?: string
+    /** Mounts the full UI with the ribbon open on this tab, so the reader
+     *  runs the feature through the ribbon and context menu as in Excel. */
+    ribbonTab?: RibbonTab
+    /** Renders only the grid; the host component shows the credit and hints itself. */
+    bare?: boolean
   }>(),
-  { bytes: null, seed: undefined, height: 300, readOnly: false, hint: undefined }
+  {
+    bytes: null,
+    seed: undefined,
+    height: 300,
+    readOnly: false,
+    hint: undefined,
+    ribbonTab: undefined,
+    bare: false
+  }
 )
 
 const emit = defineEmits<{ ready: [SpreadsheetInstance] }>()
@@ -90,29 +104,36 @@ const mount = async () => {
       wb.dispose()
       return
     }
-    if (!props.bytes) props.seed?.(wb)
+    if (!props.bytes) await props.seed?.(wb)
 
     const el = host.value
     if (!el) {
       wb.dispose()
       return
     }
+    // The ribbon is mounted by `toolbar`, not by the `ui` profile.
+    const toolbar = props.ribbonTab
+      ? (await import('@libraz/formulon-cell/toolbar')).ribbon({ activeTab: props.ribbonTab })
+      : undefined
     const mounted = await cell.mount(el, {
       workbook: wb,
-      ui: {
-        profile: 'embedded',
-        // charts, illustrations and hoverComment draw the workbook's charts,
-        // shapes, pictures and notes, which the embedded profile leaves off.
-        features: {
-          formulaBar: true,
-          clipboard: true,
-          shortcuts: true,
-          wheel: false,
-          charts: true,
-          illustrations: true,
-          hoverComment: true
-        }
-      },
+      ui: props.ribbonTab
+        ? { features: { wheel: false } }
+        : {
+            profile: 'embedded',
+            // charts, illustrations and hoverComment draw the workbook's charts,
+            // shapes, pictures and notes, which the embedded profile leaves off.
+            features: {
+              formulaBar: true,
+              clipboard: true,
+              shortcuts: true,
+              wheel: false,
+              charts: true,
+              illustrations: true,
+              hoverComment: true
+            }
+          },
+      toolbar,
       policy: props.readOnly ? cell.viewerPolicy() : undefined,
       contextMenu: props.readOnly ? { mode: 'disabled' } : undefined,
       locale: isJa.value ? 'ja' : 'en',
@@ -136,7 +157,7 @@ const mount = async () => {
   }
 }
 
-watch(() => [props.bytes, props.seed], mount, { immediate: true, flush: 'post' })
+watch(() => [props.bytes, props.seed, props.ribbonTab], mount, { immediate: true, flush: 'post' })
 
 watch(
   () => props.readOnly,
@@ -167,12 +188,12 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="demo-sheet">
-    <p class="demo-hint">
+    <p v-if="!bare" class="demo-hint">
       {{ isJa ? 'このシートの UI は' : 'Spreadsheet UI powered by' }}
       <a :href="isJa ? '/ja/cell/' : '/cell/'">formulon-cell</a>
       {{ isJa ? 'を使用しています。' : '' }}
     </p>
-    <p v-if="engineVersion" class="demo-hint">{{ copy.engine }} · {{ engineVersion }}</p>
+    <p v-if="engineVersion && !bare" class="demo-hint">{{ copy.engine }} · {{ engineVersion }}</p>
     <div
       ref="host"
       class="demo-sheet__host"
@@ -180,6 +201,6 @@ onBeforeUnmount(() => {
       :style="{ '--demo-sheet-height': `${height}px` }"
     ></div>
     <p v-if="failure" class="demo-hint is-error">{{ copy.failed }} {{ failure }}</p>
-    <p v-else class="demo-hint">{{ hint || (readOnly ? copy.hintReadOnly : copy.hint) }}</p>
+    <p v-else-if="!bare" class="demo-hint">{{ hint || (readOnly ? copy.hintReadOnly : copy.hint) }}</p>
   </div>
 </template>

@@ -44,6 +44,8 @@ const SparklineShapeDemo = defineAsyncComponent(
 const CommentNotesDemo = defineAsyncComponent(
   () => import('@/components/demos/CommentNotesDemo.vue')
 )
+const CellFeatureDemo = defineAsyncComponent(() => import('@/components/demos/CellFeatureDemo.vue'))
+const SheetFigure = defineAsyncComponent(() => import('@/components/demos/SheetFigure.vue'))
 const ChartDemo = defineAsyncComponent(() => import('@/components/demos/ChartDemo.vue'))
 const DrawingAnchorDemo = defineAsyncComponent(
   () => import('@/components/demos/DrawingAnchorDemo.vue')
@@ -104,6 +106,8 @@ export default {
     app.component('TableDemo', TableDemo)
     app.component('CompatCasesDemo', CompatCasesDemo)
     app.component('CompatCaseSet', CompatCaseSet)
+    app.component('CellFeatureDemo', CellFeatureDemo)
+    app.component('SheetFigure', SheetFigure)
     app.component('ChartDemo', ChartDemo)
     app.component('CommentNotesDemo', CommentNotesDemo)
     app.component('SparklineShapeDemo', SparklineShapeDemo)
