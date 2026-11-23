@@ -16,7 +16,7 @@
 import type { SpreadsheetInstance, Workbook } from '@libraz/formulon-cell'
 import type { RibbonTab } from '@libraz/formulon-cell/toolbar'
 import { useData } from 'vitepress'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { getCellApi, setDemoLocale } from './engine'
 
 const props = withDefaults(
@@ -58,6 +58,10 @@ const host = ref<HTMLDivElement | null>(null)
 const failure = ref('')
 const busy = ref(true)
 const engineVersion = ref('')
+// Rows of a ja book are taller (Excel-ja default font), so heights sized against an en book
+// are stretched by the ratio of the book's default row height to the en one.
+const EN_ROW_PT = 102 / 7
+const rowScale = ref(1)
 
 let instance: SpreadsheetInstance | null = null
 let workbook: Workbook | null = null
@@ -99,12 +103,21 @@ const mount = async () => {
   let wb: Workbook | null = null
   try {
     const cell = await getCellApi()
-    wb = props.bytes ? await cell.Workbook.load(props.bytes) : await cell.Workbook.createDefault()
+    // A seeded book is created under the locale it mounts with, so text the engine writes
+    // while seeding (pivot captions, for one) is already in the page language.
+    wb = props.bytes
+      ? await cell.Workbook.load(props.bytes)
+      : await cell.Workbook.createDefault({ locale: isJa.value ? 'ja' : 'en' })
     if (mine !== token) {
       wb.dispose()
       return
     }
     if (!props.bytes) await props.seed?.(wb)
+    rowScale.value = Math.max(
+      1,
+      wb.sheet(0).getFormatDefaults().effectiveDefaultRowHeightPt / EN_ROW_PT
+    )
+    await nextTick()
 
     const el = host.value
     if (!el) {
@@ -198,7 +211,7 @@ onBeforeUnmount(() => {
       ref="host"
       class="demo-sheet__host"
       :data-busy="busy"
-      :style="{ '--demo-sheet-height': `${height}px` }"
+      :style="{ '--demo-sheet-height': `${Math.round(height * rowScale)}px` }"
     ></div>
     <p v-if="failure" class="demo-hint is-error">{{ copy.failed }} {{ failure }}</p>
     <p v-else-if="!bare" class="demo-hint">{{ hint || (readOnly ? copy.hintReadOnly : copy.hint) }}</p>
