@@ -26,7 +26,11 @@ Most applications use three pieces from `@libraz/formulon-cell`: `Workbook` for 
 | Vue component and composables | `@libraz/formulon-cell-vue` |
 | Styles | `@libraz/formulon-cell/styles.css` (grid, dialogs, ribbon, all themes) |
 
-The root entry point exports `mount`, the `Workbook` facade, the policy helpers, and the types their signatures use. It does not export internal modules or re-export the engine's types; import those from `@libraz/formulon`, listed as a direct dependency at the engine version the cell release uses. The published type declarations carry the doc comments of every exported symbol, so an editor shows them on hover, and they are the complete symbol list. No declaration maps ship, so go-to-definition lands in the `.d.ts` files. This page explains how the main pieces fit together.
+The root entry point exports `mount`, the `Workbook` facade, the policy helpers, and the types their signatures use. It does not export internal modules or re-export the engine's types. Import those from `@libraz/formulon`, listed as a direct dependency at the engine version the cell release uses.
+
+The published type declarations carry the doc comments of every exported symbol, so an editor shows them on hover, and they are the complete symbol list. No declaration maps ship, so go-to-definition lands in the `.d.ts` files.
+
+This page explains how the main pieces fit together.
 
 ## Workbook {#workbook}
 
@@ -49,13 +53,38 @@ function closeView() {
 }
 ```
 
-Use `Workbook.createDefault()` for a new workbook and `Workbook.load()` for `.xlsx` or `.xlsb` bytes obtained from a file or an API. Pass the workbook to `mount()` when the host must prepare or load data first. `save()` returns `{ bytes, format, losses }`, written in the format the workbook was loaded from unless `format` says otherwise; [Host integration](/cell/host-integration#saved-state) lists what the file keeps, how to read load and save losses, and how to write `.xlsb`. `createDefault({ locale, platform })` creates a workbook with the defaults of the `default` or `mac` platform, and `load(bytes, { locale, platform })` opens a file under that host profile; see [Platform and Mac UI](/cell/platform#sheet-geometry).
+Use `Workbook.createDefault()` for a new workbook and `Workbook.load()` for `.xlsx` or `.xlsb` bytes obtained from a file or an API. Pass the workbook to `mount()` when the host must prepare or load data first.
 
-`workbook.sheet(ref)` returns a `Sheet` by position, name, or facade; its cell members take A1 text, as in `sheet.setValue('B4', 100)` and `sheet.getValue('B4')`, and are the engine's `Sheet` members of the same name. Wrap a multi-cell write in `workbook.batch(() => { … })` to recalculate once and record one undo step instead of one per cell. `workbook.on('change', listener)` reports the cells and other parts each operation changed, with the `origin` of its writes; one event carries one origin. A `Workbook` or `Sheet` setter and `batch()` report it synchronously, before they return. A write made outside them, by `instance.applyChanges()` or an edit in the grid, is reported one microtask later, after the write's own values and the instance's synchronous `cell` and `change` events. `workbook.engineVersion` is the version of the calc engine the workbook runs on, and `workbook.engine` is `'wasm'`, or `'stub'` for the opt-in stub engine, whose `engineVersion` is `'stub'`. [Install](/cell/install#host-sizing) explains which workbook the instance disposes.
+`save()` returns `{ bytes, format, losses }`, written in the format the workbook was loaded from unless `format` says otherwise. [Host integration](/cell/host-integration#saved-state) lists what the file keeps, how to read load and save losses, and how to write `.xlsb`.
 
-Sheet and table names resolve with the engine's name rules. `sheet.copy({ insertBefore, newName })` copies a sheet with its cells, formats and objects. `sheet.findAll({ query, matchCase, matchEntireCell, matchByte, lookIn, searchBy, range })` lists the cells a query finds in values, formulas, notes or threaded comments, comparing as the Find dialog does, and `sheet.replaceAll({ ..., replacement })` replaces in constants or formulas as one undo step; like the other `Sheet` writes, it is not gated by the interaction policy. `workbook.getCalcMode()` / `setCalcMode()` and `getIterative()` / `updateIterative()` read and change the calculation settings: leaving Manual recalculates what the edits made under it left dirty, a mounted ribbon shows the new mode, and `workbook.on('change')` reports the `'calc'` part. An engine failure throws a `FormulonError`; a read of an optional list (merges, hyperlinks, conditional formats, tables, external links, passthrough parts) returns an empty list when the engine cannot provide one.
+`createDefault({ locale, platform })` creates a workbook with the defaults of the `default` or `mac` platform, and `load(bytes, { locale, platform })` opens a file under that host profile. See [Platform and Mac UI](/cell/platform#sheet-geometry).
 
-Sheet protection has three members. `sheet.protect(options?)` returns a promise and protects the sheet with the `allow*` flags of `ProtectOptions`; its `password` is hashed with Web Crypto (SHA-512, salted, 100,000 spins, as Excel writes it) and only the hash reaches the workbook. Without Web Crypto, a call with a `password` rejects with a `FormulonError` of status `NotImplemented`. `sheet.unprotect(password?)` also returns a promise; it removes the protection, leaves an unprotected sheet as it is, and rejects with a failure of kind `protected` when the sheet has a password and the one given does not match. `sheet.getSheetProtection()` returns the current protection record, or `null`. Like the other `Sheet` writes, these are not gated by the interaction policy.
+`workbook.sheet(ref)` returns a `Sheet` by position, name, or facade. Its cell members take A1 text, as in `sheet.setValue('B4', 100)` and `sheet.getValue('B4')`, and are the engine's `Sheet` members of the same name.
+
+Wrap a multi-cell write in `workbook.batch(() => { … })` to recalculate once and record one undo step instead of one per cell.
+
+`workbook.on('change', listener)` reports the cells and other parts each operation changed, with the `origin` of its writes. One event carries one origin.
+
+- A `Workbook` or `Sheet` setter and `batch()` report it synchronously, before they return.
+- A write made outside them, by `instance.applyChanges()` or an edit in the grid, is reported one microtask later, after the write's own values and the instance's synchronous `cell` and `change` events.
+
+`workbook.engineVersion` is the version of the calc engine the workbook runs on, and `workbook.engine` is `'wasm'`, or `'stub'` for the opt-in stub engine, whose `engineVersion` is `'stub'`. [Install](/cell/install#host-sizing) explains which workbook the instance disposes.
+
+Sheet and table names resolve with the engine's name rules. `sheet.copy({ insertBefore, newName })` copies a sheet with its cells, formats and objects.
+
+`sheet.findAll({ query, matchCase, matchEntireCell, matchByte, lookIn, searchBy, range })` lists the cells a query finds in values, formulas, notes or threaded comments, comparing as the Find dialog does. `sheet.replaceAll({ ..., replacement })` replaces in constants or formulas as one undo step. Like the other `Sheet` writes, it is not gated by the interaction policy.
+
+`workbook.getCalcMode()` / `setCalcMode()` and `getIterative()` / `updateIterative()` read and change the calculation settings. Leaving Manual recalculates what the edits made under it left dirty, a mounted ribbon shows the new mode, and `workbook.on('change')` reports the `'calc'` part.
+
+An engine failure throws a `FormulonError`. A read of an optional list (merges, hyperlinks, conditional formats, tables, external links, passthrough parts) returns an empty list when the engine cannot provide one.
+
+Sheet protection has three members. Like the other `Sheet` writes, they are not gated by the interaction policy.
+
+| Member | Behaviour |
+| --- | --- |
+| `sheet.protect(options?)` | Returns a promise and protects the sheet with the `allow*` flags of `ProtectOptions`. Its `password` is hashed with Web Crypto (SHA-512, salted, 100,000 spins, as Excel writes it) and only the hash reaches the workbook. Without Web Crypto, a call with a `password` rejects with a `FormulonError` of status `NotImplemented` |
+| `sheet.unprotect(password?)` | Also returns a promise. It removes the protection, leaves an unprotected sheet as it is, and rejects with a failure of kind `protected` when the sheet has a password and the one given does not match |
+| `sheet.getSheetProtection()` | Returns the current protection record, or `null` |
 
 ## Mounting and the live instance
 
@@ -140,7 +169,11 @@ For save flows and trusted updates, see [Host integration](/cell/host-integratio
 
 ## Commands and dialogs {#commands}
 
-`instance.commands.execute(id)` runs a ribbon command, or a cell command such as `openHyperlink`, on the current selection. It throws `policy-denied` or `protected` when the command may not run; `commands.can(id)` answers first. `commands.can()` also takes an intent: `{ kind: 'select' }`, `{ kind: 'copy' }`, or `{ kind: 'edit', operation, sheet?, at }`, decided as `applyChanges()` decides a batch over the same cells. The answer follows the policy, the protection, and the selection, so ask again after an `update`, a `change`, or a selection change. `buildRibbonModel()` from `@libraz/formulon-cell/toolbar` lists the command IDs; see [Ribbon toolbar](/cell/toolbar#tabs-and-display).
+`instance.commands.execute(id)` runs a ribbon command, or a cell command such as `openHyperlink`, on the current selection. It throws `policy-denied` or `protected` when the command may not run; `commands.can(id)` answers first.
+
+`commands.can()` also takes an intent: `{ kind: 'select' }`, `{ kind: 'copy' }`, or `{ kind: 'edit', operation, sheet?, at }`, decided as `applyChanges()` decides a batch over the same cells. The answer follows the policy, the protection, and the selection, so ask again after an `update`, a `change`, or a selection change.
+
+`buildRibbonModel()` from `@libraz/formulon-cell/toolbar` lists the command IDs; see [Ribbon toolbar](/cell/toolbar#tabs-and-display).
 
 Use `instance.dialogs.open(id, options?)` when the action opens one of the built-in dialogs, for example `'format'` or `'pageSetup'`. On Mac, `dialogs.open('functionArguments', { name?, category? })` opens the nonmodal picker; `category` is ignored when `name` names a function.
 
@@ -165,7 +198,11 @@ const pinned = formatA1Cell(3, 1, true) // $B$4
 
 ## Units for cell and sheet layout
 
-`instance.measureColumnWidths()`, `measureRowHeights()`, and AutoFit results use CSS pixels. Column measurement reserves width for filter and table-header controls. Font sizes in the ribbon and in the workbook are typographic points; the conversion is `px = pt * 96 / 72`. Formulon stores row heights in points and column widths in characters; the cell layer converts those values at the engine boundary, using the workbook platform's column-width model (`default` or `mac`). Pixels here are canonical sheet pixels. On screen they are multiplied by the sheet zoom (10% to 400%) and the platform's screen scale; see [Platform and Mac UI](/cell/platform#sheet-geometry). The ribbon's Row Height and Column Width commands take points and characters.
+`instance.measureColumnWidths()`, `measureRowHeights()`, and AutoFit results use CSS pixels. Column measurement reserves width for filter and table-header controls.
+
+Font sizes in the ribbon and in the workbook are typographic points; the conversion is `px = pt * 96 / 72`. Formulon stores row heights in points and column widths in characters; the cell layer converts those values at the engine boundary, using the workbook platform's column-width model (`default` or `mac`).
+
+Pixels here are canonical sheet pixels. On screen they are multiplied by the sheet zoom (10% to 400%) and the platform's screen scale; see [Platform and Mac UI](/cell/platform#sheet-geometry). The ribbon's Row Height and Column Width commands take points and characters.
 
 ## CSV import and export
 
@@ -177,7 +214,14 @@ const csv = sheet.exportCsv({ locale: 'de-DE', delimiter: ';' })
 sheet.importCsv(csv, { at: 'A1', locale: 'de-DE', delimiter: ';' })
 ```
 
-`delimiter` accepts `,` or `;` and defaults to `,`. Export writes the sheet's used range unless `range` names another, and defaults to the workbook's locale; pass a locale to format numbers and booleans for a regional CSV file. Import reads from `at` the way typing each field would, in `locale` or the workbook's locale. `Sheet.importCsv()` is host code and writes every field, protected sheet or not, and throws `limit-exceeded` above 100,000 cells. `instance.importCsv(text, { at })` is the import the user's policy and protection decide; it returns a `ChangeBatchResult` and reports a refusal, or more than 100,000 cells, in `rejections` instead of throwing. To export what the user has selected, pass `instance.selection.get().range` as `range`.
+`delimiter` accepts `,` or `;` and defaults to `,`.
+
+- Export writes the sheet's used range unless `range` names another, and defaults to the workbook's locale. Pass a locale to format numbers and booleans for a regional CSV file.
+- Import reads from `at` the way typing each field would, in `locale` or the workbook's locale.
+- `Sheet.importCsv()` is host code and writes every field, protected sheet or not, and throws `limit-exceeded` above 100,000 cells.
+- `instance.importCsv(text, { at })` is the import the user's policy and protection decide. It returns a `ChangeBatchResult` and reports a refusal, or more than 100,000 cells, in `rejections` instead of throwing.
+
+To export what the user has selected, pass `instance.selection.get().range` as `range`.
 
 ## Language and strings {#i18n-controller}
 
@@ -192,7 +236,13 @@ instance.i18n.override('ja', {
 })
 ```
 
-`instance.i18n.locale` is the committed locale, and `instance.i18n.strings` the resolved labels. `update({ locale })` is the runtime path: it synchronizes the workbook profile and throws a `FormulonError` when the change is rejected, keeping the current locale. `i18n.override(locale, strings)` layers label overrides over a locale's dictionary, and `i18n.on('change')` reports every locale or label change. See [Language switching](/cell/language-switching) for the selector, formula text, edit commit, and rejection behavior, and [Internationalization](/cell/i18n) for overrides and subscriptions.
+`instance.i18n.locale` is the committed locale, and `instance.i18n.strings` the resolved labels.
+
+- `update({ locale })` is the runtime path. It synchronizes the workbook profile and throws a `FormulonError` when the change is rejected, keeping the current locale.
+- `i18n.override(locale, strings)` layers label overrides over a locale's dictionary.
+- `i18n.on('change')` reports every locale or label change.
+
+See [Language switching](/cell/language-switching) for the selector, formula text, edit commit, and rejection behavior, and [Internationalization](/cell/i18n) for overrides and subscriptions.
 
 ## Theme {#theme-controller}
 

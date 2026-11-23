@@ -8,7 +8,11 @@ description: 'ワークシートのテーブルを作成し、数式で構造化
 
 ## テーブルを作成する
 
-先に見出しとデータを書き込み、それから `ws.addTable({ range, name, columns })`（Python は `add_table(TableInput(...))`）を呼びます。見出し行がある場合、列名は見出しのセルから読み取られ、空の見出しセルにはプロファイルの列を表す語と番号（`Column2`、`列2`）が付きます。`columns` を指定するときは、文字が入っている見出しセルと一致させる必要があり、空の見出しセルにはその名前が書き込まれます。見出し行だけの範囲を指定すると、その下に空のデータ行が 1 行加わり、テーブルの列にある埋まったセルは下へ移動します。グリッドの最終行では `StatusCode.PreconditionFailed` が送出されます。戻り値は `Table` ハンドルです。
+先に見出しとデータを書き込み、それから `ws.addTable({ range, name, columns })`（Python は `add_table(TableInput(...))`）を呼びます。戻り値は `Table` ハンドルです。
+
+- 見出し行がある場合、列名は見出しのセルから読み取られます。空の見出しセルにはプロファイルの列を表す語と番号（`Column2`、`列2`）が付きます。
+- `columns` を指定するときは、文字が入っている見出しセルと一致させる必要があり、空の見出しセルにはその名前が書き込まれます。
+- 見出し行だけの範囲を指定すると、その下に空のデータ行が 1 行加わり、テーブルの列にある埋まったセルは下へ移動します。グリッドの最終行では `StatusCode.PreconditionFailed` が送出されます。
 
 ::: code-group
 
@@ -127,7 +131,15 @@ with Workbook.create_default() as wb:
 
 ## 集計行を追加する
 
-`table.update({ totalsRow: true })`（Python は `update(totals_row=True)`）は、テーブルの下に 1 行を加え、範囲を 1 行広げます。テーブルが初めて集計行を表示するときは、Excel と同じ既定値が入ります。先頭の列にはプロファイルの言語のラベル（`Total`、`集計`）が、最後の列には、データセルがすべて日付でない数値なら `Sum`、そうでなければ `Count` が入ります。1 列だけのテーブルには関数だけが入ります。組み込みの集計関数は 1xx 番台のコードを使った `SUBTOTAL` として書かれるので、フィルターで非表示になった行は集計から外れます。
+`table.update({ totalsRow: true })`（Python は `update(totals_row=True)`）は、テーブルの下に 1 行を加え、範囲を 1 行広げます。
+
+テーブルが初めて集計行を表示するときは、Excel と同じ既定値が入ります。
+
+- 先頭の列にはプロファイルの言語のラベル（`Total`、`集計`）が入ります。
+- 最後の列には、データセルがすべて日付でない数値なら `Sum`、そうでなければ `Count` が入ります。
+- 1 列だけのテーブルには関数だけが入ります。
+
+組み込みの集計関数は 1xx 番台のコードを使った `SUBTOTAL` として書かれるので、フィルターで非表示になった行は集計から外れます。
 
 列の集計を変えるには、パッチの `columns` を使います。`columns` の `i` 番目の要素が `i` 番目の列に対応し、省略したキーはその列の設定のまま変わりません。集計行をオフにしても各列の設定は残り、もう一度オンにすると元に戻ります。すべての列の設定を消してあれば、戻った集計行は空です。
 
@@ -176,7 +188,9 @@ with Workbook.create_default() as wb:
 
 :::
 
-テーブルの列の下にあるセルは、集計行の分だけ 1 行下へ移動します。テーブルの下で、結合、別のテーブル、ピボットテーブル、複数セルの配列数式、データテーブルがそれらの列をまたいでいる場合は何も移動せず、すぐ下の行が空いている必要があります。空いていなければ `StatusCode.PreconditionFailed` が送出され、何も変わりません。`update({ totalsRow: false })` は集計行を取り除いて下のセルを上へ戻します。下で列をまたぐものがある場合は、行を空にするだけです。
+テーブルの列の下にあるセルは、集計行の分だけ 1 行下へ移動します。テーブルの下で、結合、別のテーブル、ピボットテーブル、複数セルの配列数式、データテーブルがそれらの列をまたいでいる場合は何も移動せず、すぐ下の行が空いている必要があります。空いていなければ `StatusCode.PreconditionFailed` が送出され、何も変わりません。
+
+`update({ totalsRow: false })` は集計行を取り除いて下のセルを上へ戻します。下で列をまたぐものがある場合は、行を空にするだけです。
 
 `columns` はテーブルの列数より短くてもかまいません。`{}` を渡した列は変わりません。列数より長い配列は `StatusCode.IndexOutOfRange` になります。設定を消すには `null`（Python は `None`）を指定します。`TableTotalsRowFunction.Custom` には空でない `totalsRowFormula` が必要で、それ以外の関数を指定すると数式は消えます。列名はパッチでは変えられないので、`table.renameColumn` を使います。
 
@@ -184,7 +198,11 @@ with Workbook.create_default() as wb:
 
 ## 見出し行をオフ・オンにする {#header-row}
 
-`table.update({ headerRow: false })`（Python は `update(header_row=False)`）は、見出しのセルを書式ごと削除し、テーブルの範囲から先頭の行を外します。テーブルの AutoFilter もなくなりますが、列名は残るので、列を指す構造化参照はそのまま使えます。見出し行を指す参照（`Sales[#Headers]`、`Sales[[#Headers],[Sales]]`）は、見出し行がオフの間 `#REF!` になります。データ行のないテーブルでは見出し行をオフにできず、`StatusCode.PreconditionFailed` が送出されます。
+`table.update({ headerRow: false })`（Python は `update(header_row=False)`）は、見出しのセルを書式ごと削除し、テーブルの範囲から先頭の行を外します。
+
+- テーブルの AutoFilter もなくなりますが、列名は残るので、列を指す構造化参照はそのまま使えます。
+- 見出し行を指す参照（`Sales[#Headers]`、`Sales[[#Headers],[Sales]]`）は、見出し行がオフの間 `#REF!` になります。
+- データ行のないテーブルでは見出し行をオフにできず、`StatusCode.PreconditionFailed` が送出されます。
 
 `update({ headerRow: true })` は列名を書き戻します。データの 1 行上がテーブルの列の範囲で空いていれば、列名はそこに入り、テーブルは上へ広がります。その行が埋まっている場合や、テーブルがシートの先頭行から始まる場合は、`CellShift.Down` を指定した `insertCells` と同じく、テーブルの列が先頭のデータ行から 1 行下へ移動し、空いた行に列名が入ります。
 
@@ -480,7 +498,15 @@ with Workbook.create_default() as wb:
 
 E 列の数式はテーブルの行の右側にあったので、行と一緒に F 列へ移動しています。
 
-`first` が負の場合やテーブルの末尾を越える場合は `StatusCode.IndexOutOfRange`（Python は `IndexOutOfRangeError`）、`last` が `first` より前の場合は `StatusCode.InvalidArgument` が送出されます。`first` なしで `last` を渡すと `TypeError`、小数の位置は `RangeError`（Python は `TypeError`）です。値、配列数式、テーブル自身をシートの最終行より先に押し出す挿入や、ピボットテーブルやデータテーブルを分断する挿入は `StatusCode.PreconditionFailed` を送出し、何も変えません。
+挿入が失敗する場合:
+
+| 条件 | 結果 |
+| --- | --- |
+| `first` が負、またはテーブルの末尾を越える | `StatusCode.IndexOutOfRange`（Python は `IndexOutOfRangeError`） |
+| `last` が `first` より前 | `StatusCode.InvalidArgument` |
+| `first` なしで `last` を渡す | `TypeError` |
+| 小数の位置 | `RangeError`（Python は `TypeError`） |
+| 値、配列数式、テーブル自身をシートの最終行より先に押し出す挿入、またはピボットテーブルやデータテーブルを分断する挿入 | `StatusCode.PreconditionFailed`。何も変わりません |
 
 ::: code-group
 
@@ -531,9 +557,20 @@ with Workbook.create_default() as wb:
 
 :::
 
+テーブルを作成し、見出し行と集計行を切り替え、行を挿入すると、テーブルの範囲と `Sales[[#Totals],[Sales]]` がどう変わるかを確認できます。
+
+<TableDemo />
+
 ## テーブルから行を削除する {#delete-rows-from-a-table}
 
-`ws.deleteRows` と `ws.deleteCells` は Excel のテーブルの規則に従います。見出し行を含み、テーブル全体は含まない範囲は `StatusCode.PreconditionFailed` になり、テーブル全体を含む範囲はテーブルを削除します。すべてのデータ行を含む範囲では、先頭のデータ行が空の状態で残ります。集計行を含む範囲は集計行をオフにし、各列の集計の設定を消すので、次に `totalsRow: true` にすると既定値がもう一度入ります。
+`ws.deleteRows` と `ws.deleteCells` は Excel のテーブルの規則に従います。
+
+| 範囲 | 結果 |
+| --- | --- |
+| 見出し行を含み、テーブル全体は含まない | `StatusCode.PreconditionFailed` になります |
+| テーブル全体を含む | テーブルを削除します |
+| すべてのデータ行を含む | 先頭のデータ行が空の状態で残ります |
+| 集計行を含む | 集計行をオフにし、各列の集計の設定を消すので、次に `totalsRow: true` にすると既定値がもう一度入ります |
 
 ::: code-group
 

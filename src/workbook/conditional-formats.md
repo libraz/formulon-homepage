@@ -71,13 +71,47 @@ with Workbook.create_default() as wb:
 
 :::
 
-Native Node (`@libraz/formulon-native`) has the same methods as the WASM package. `ranges` takes an A1 string (`'A1:A4'`), a `CellRect`, or an array of either; `listCfRules()` reads them back as `CellRect`s. Python has one input dataclass per rule type (`CfExpressionRuleInput`, `CfCellIsRuleInput`, `CfColorScaleRuleInput`, `CfDataBarRuleInput`, `CfIconSetRuleInput`, `CfTop10RuleInput`, `CfAboveAverageRuleInput`, `CfTextRuleInput`, `CfTimePeriodRuleInput`, `CfPlainRuleInput`) that carries only the fields its type uses, and `ConditionalFormatInput` is their union; a field of another type is a `TypeError`. `dxf_index` is `Optional`: a value that is not `None` is stored, and `None` leaves the field out. `ConditionalFormat.operator`, `rank`, `std_dev`, and `time_period` are `None` when the rule does not state them, so a rule read back can be passed to `add_cf_rule` unchanged. A `cellIs` rule with no operator never matches, and a rule with no `dxfIndex` matches without a format to apply.
+### Ranges and Python inputs
+
+Native Node (`@libraz/formulon-native`) has the same methods as the WASM package. `ranges` takes an A1 string (`'A1:A4'`), a `CellRect`, or an array of either; `listCfRules()` reads them back as `CellRect`s.
+
+Python has one input dataclass per rule type that carries only the fields its type uses:
+
+- `CfExpressionRuleInput`
+- `CfCellIsRuleInput`
+- `CfColorScaleRuleInput`
+- `CfDataBarRuleInput`
+- `CfIconSetRuleInput`
+- `CfTop10RuleInput`
+- `CfAboveAverageRuleInput`
+- `CfTextRuleInput`
+- `CfTimePeriodRuleInput`
+- `CfPlainRuleInput`
+
+`ConditionalFormatInput` is their union; a field of another type is a `TypeError`.
+
+`dxf_index` is `Optional`: a value that is not `None` is stored, and `None` leaves the field out. `ConditionalFormat.operator`, `rank`, `std_dev`, and `time_period` are `None` when the rule does not state them, so a rule read back can be passed to `add_cf_rule` unchanged.
+
+A `cellIs` rule with no operator never matches, and a rule with no `dxfIndex` matches without a format to apply.
 
 ## Differential formats
 
-`wb.ooxml.addDxf()` / `wb.ooxml.add_dxf()` appends a record to the workbook's `dxf` table and returns its index, which is the rule's `dxfIndex`. A record holds any of `font`, `fill`, `border`, and `numberFormat` (Python: `font`, `fill`, `border`, `number_format`); a part left out does not change that aspect of the cell. Several rules can share one record. `wb.ooxml.getDxf()` / `get_dxf()` reads a record back and `wb.ooxml.listDxfs()` / `list_dxfs()` lists the whole table.
+| Member | Does |
+| --- | --- |
+| `wb.ooxml.addDxf()` / `wb.ooxml.add_dxf()` | Appends a record to the workbook's `dxf` table and returns its index, which is the rule's `dxfIndex` |
+| `wb.ooxml.getDxf()` / `get_dxf()` | Reads a record back |
+| `wb.ooxml.listDxfs()` / `list_dxfs()` | Lists the whole table |
 
-Colours are `'#RRGGBB'` or `'#AARRGGBB'` strings, or `Color` objects (`{ kind, argb, theme, tint, indexed }`). A record read back carries `Color` objects whose `argb` is the number `0xAARRGGBB`. For a fill, use `FillPattern.Solid` and give `background` the colour as well as `foreground`: Excel draws a solid differential fill from its background colour. For a font, set only the fields to change, such as `bold: true` or `color: '#9C0006'`; a field left out or `null` is not stated by the record. A differential font carries `<sz>` only when `size` is a number: a font without one leaves the cell's size unchanged, whereas a font with `size` saves it with the record, so then keep the default 11 or set it to the body font size.
+A record holds any of `font`, `fill`, `border`, and `numberFormat` (Python: `font`, `fill`, `border`, `number_format`); a part left out does not change that aspect of the cell. Several rules can share one record.
+
+Colours are `'#RRGGBB'` or `'#AARRGGBB'` strings, or `Color` objects (`{ kind, argb, theme, tint, indexed }`). A record read back carries `Color` objects whose `argb` is the number `0xAARRGGBB`.
+
+| Part | Guidance |
+| --- | --- |
+| Fill | Use `FillPattern.Solid` and give `background` the colour as well as `foreground`: Excel draws a solid differential fill from its background colour |
+| Font | Set only the fields to change, such as `bold: true` or `color: '#9C0006'`; a field left out or `null` is not stated by the record |
+
+A differential font carries `<sz>` only when `size` is a number. A font without one leaves the cell's size unchanged, whereas a font with `size` saves it with the record, so then keep the default 11 or set it to the body font size.
 
 ## Rule types and operators
 
@@ -99,21 +133,59 @@ Colours are `'#RRGGBB'` or `'#AARRGGBB'` strings, or `Color` objects (`{ kind, a
 
 The tables are ordinal objects, and `enumName(CfRuleType, 3)` returns `'DataBar'` (Python `enum_name(CfRuleType, 3)`, `'DATA_BAR'`); it returns `null` (`None`) when no member has the value. Reading a rule back gives the number, and the same call names it.
 
+### Operators and comparison
+
 The `cellIs` `operator` is a `ComparisonOperator`: `Between` (0), `NotBetween`, `Equal`, `NotEqual`, `LessThan`, `LessThanOrEqual`, `GreaterThan`, `GreaterThanOrEqual` (7). Validation and custom AutoFilter conditions use the same table. A between rule accepts its bounds in either order.
 
 A `cellIs` rule compares with worksheet semantics: a blank cell is `0` against a number and `""` against text, and values order as numbers, then text, then booleans. Error cells match a does-not-contain text rule and do not match a no-blanks rule.
 
+### Time periods
+
 `timePeriod` is a `DatePeriod`: `Today` (0), `Yesterday`, `Tomorrow`, `Last7Days`, `ThisMonth`, `LastMonth`, `NextMonth`, `ThisWeek`, `LastWeek`, `NextWeek` (9).
 
-`formula1` / `formula2` are accepted with or without a leading `=` (`'$B1>100'` and `'=$B1>100'` are the same input), A rule's `formula1`, `formula2` and formula-typed thresholds read back with the leading `=`. A formula that starts with `==` is rejected. An expression is written for the top-left cell of the bounding box of all the rule's ranges and shifts for the others, so `formula1: '$B1>100'` over `A1:C10` tests column B of each row. A formula, or a formula-typed threshold, that does not parse is rejected with a parser status (1000–1014) and a `parseError`. An empty string for a rule's id, formula or threshold value fails with `StatusCode.InvalidArgument`; omit it to generate the id or fill a text rule's formula. A text rule (contains, does not contain, begins with, ends with) formats the cells its stored formula selects, as Excel does, and an error cell matches only a does-not-contain rule. A rule added through the API stores the formula Excel writes for its text, such as `NOT(ISERROR(SEARCH("abc",A1)))`, so a contains rule with an empty `text` matches every cell that is not an error. The `text` itself is the operand the rule shows: it is kept and read back as stored, and an empty `text` stays distinct from an omitted one. Text, blanks, errors, and time-period rules added without a formula get the formula Excel stores for them, anchored at the same cell, and `formula1` reads it back. A contains rule matches like `SEARCH`, wildcards included, and begins-with and ends-with rules compare under the active profile's [collation](/compatibility/text-collation). To check what a predicate returns at one cell without adding a rule, use `ws.evaluateCfFormula()` (see [Ad-hoc formula evaluation](/workbook/operations#ad-hoc-formula-evaluation)).
+### Formulas
+
+`formula1` / `formula2` are accepted with or without a leading `=` (`'$B1>100'` and `'=$B1>100'` are the same input). A rule's `formula1`, `formula2` and formula-typed thresholds read back with the leading `=`. A formula that starts with `==` is rejected.
+
+An expression is written for the top-left cell of the bounding box of all the rule's ranges and shifts for the others, so `formula1: '$B1>100'` over `A1:C10` tests column B of each row.
+
+| Condition | Result |
+| --- | --- |
+| A formula, or a formula-typed threshold, that does not parse | Rejected with a parser status (1000–1014) and a `parseError` |
+| An empty string for a rule's id, formula or threshold value | `StatusCode.InvalidArgument`; omit it to generate the id or fill a text rule's formula |
+
+#### Text, blank, error and time-period rules
+
+A text rule (contains, does not contain, begins with, ends with) formats the cells its stored formula selects, as Excel does, and an error cell matches only a does-not-contain rule.
+
+A rule added through the API stores the formula Excel writes for its text, such as `NOT(ISERROR(SEARCH("abc",A1)))`, so a contains rule with an empty `text` matches every cell that is not an error. The `text` itself is the operand the rule shows: it is kept and read back as stored, and an empty `text` stays distinct from an omitted one.
+
+Text, blanks, errors, and time-period rules added without a formula get the formula Excel stores for them, anchored at the same cell, and `formula1` reads it back.
+
+A contains rule matches like `SEARCH`, wildcards included, and begins-with and ends-with rules compare under the active profile's [collation](/compatibility/text-collation).
+
+To check what a predicate returns at one cell without adding a rule, use `ws.evaluateCfFormula()` (see [Ad-hoc formula evaluation](/workbook/operations#ad-hoc-formula-evaluation)).
+
+### Priority
 
 `priority` orders rules across the sheet: a lower number is evaluated first. When it is omitted or not positive, the new rule goes after every existing rule. With `stopIfTrue`, a match stops evaluation of lower-priority rules for that cell.
 
-`ws.setCfRulePriority(cfRule, priority)` / `set_cf_rule_priority(cf_rule, priority)` gives an existing rule that priority. Every other rule whose priority number is the same or higher, including rules a loaded file keeps outside the model, has its number raised by one; rules that tie shift together. A `priority` above the current maximum shifts nothing, and one below 1 fails with `StatusCode.InvalidArgument`. After `addCfRule`, `setCfRulePriority(id, 1)` puts the new rule first. The order of `listCfRules()` does not change.
+`ws.setCfRulePriority(cfRule, priority)` / `set_cf_rule_priority(cf_rule, priority)` gives an existing rule that priority. Every other rule whose priority number is the same or higher, including rules a loaded file keeps outside the model, has its number raised by one; rules that tie shift together.
+
+| Priority passed | Result |
+| --- | --- |
+| Above the current maximum | Shifts nothing |
+| Below 1 | Fails with `StatusCode.InvalidArgument` |
+
+After `addCfRule`, `setCfRulePriority(id, 1)` puts the new rule first. The order of `listCfRules()` does not change.
 
 ## Evaluate a range
 
-`ws.evaluateCfRange(range, { today, timePeriodRules })` / `ws.evaluate_cf_range(range, *, today=None, time_period_rules=True)` evaluates every rule on the sheet against the inclusive `CellRect`. It does not change the workbook. With `timePeriodRules: false` (`time_period_rules=False`) no date is used and no `TimePeriod` rule matches; combining that with `today` is `InvalidArgument`. The options are a `CfRangeEvaluationOptions` object (in Python both are keyword-only). The result is a list of `{ row, col, matches }` that holds only cells that matched at least one rule, each with its matches in priority order:
+`ws.evaluateCfRange(range, { today, timePeriodRules })` / `ws.evaluate_cf_range(range, *, today=None, time_period_rules=True)` evaluates every rule on the sheet against the inclusive `CellRect`. It does not change the workbook.
+
+The options are a `CfRangeEvaluationOptions` object (in Python both are keyword-only). With `timePeriodRules: false` (`time_period_rules=False`) no date is used and no `TimePeriod` rule matches; combining that with `today` is `InvalidArgument`.
+
+The result is a list of `{ row, col, matches }` that holds only cells that matched at least one rule, each with its matches in priority order:
 
 | `kind` (`CfMatchKind`) | Match | Fields to read |
 | --- | --- | --- |
@@ -122,9 +194,15 @@ A `cellIs` rule compares with worksheet semantics: a blank cell is `0` against a
 | `DataBar` | Data bar | `bar`: `lengthPct`, `axisPositionPct`, `isNegative`, `fill`, `border` (`null` when the bar draws none), `gradient`, `direction` |
 | `IconSet` | Icon set | `icon`: `iconSet`, `iconIndex` |
 
-A match is one of four shapes told apart by `kind`, and each carries only the fields of its kind, so `if (m.kind === CfMatchKind.DataBar) m.bar` narrows in TypeScript; every shape also has `priority`. Colours in a match are `Color` objects whose `argb` is `0xAARRGGBB`. Python's `CfMatch` has `kind`, `priority` and the members `dxf_index`, `color`, `bar` and `icon`, the ones the kind does not use being `None`, with the snake-case field names and the `CfMatchKind` `IntEnum`.
+A match is one of four shapes told apart by `kind`, and each carries only the fields of its kind, so `if (m.kind === CfMatchKind.DataBar) m.bar` narrows in TypeScript. Every shape also has `priority`. Colours in a match are `Color` objects whose `argb` is `0xAARRGGBB`.
 
-`today` is the date that time-period rules compare against: a `CivilTime` or a `Date` (Python `date` or `datetime`), read as local wall-clock fields. Left out, it is the pinned clock when the workbook has one (`wb.setPinnedNow()`), else the local date. To pass the current local date:
+Python's `CfMatch` has `kind`, `priority` and the members `dxf_index`, `color`, `bar` and `icon`, the ones the kind does not use being `None`, with the snake-case field names and the `CfMatchKind` `IntEnum`.
+
+### The `today` option
+
+`today` is the date that time-period rules compare against: a `CivilTime` or a `Date` (Python `date` or `datetime`), read as local wall-clock fields. Left out, it is the pinned clock when the workbook has one (`wb.setPinnedNow()`), else the local date.
+
+To pass the current local date:
 
 ::: code-group
 
@@ -170,6 +248,8 @@ with Workbook.create_default() as wb:
 
 :::
 
+### Drawing the result
+
 `ws.ooxml.getEffectiveStyle()` does not include conditional formatting. A host that renders cells applies the matched differential format over the effective style itself.
 
 Edit a value in the grid to see which cells `evaluateCfRange()` reports and which rules match each one.
@@ -178,7 +258,15 @@ Edit a value in the grid to see which cells `evaluateCfRange()` reports and whic
 
 ## Color scales, data bars, and icon sets
 
-Visual rules position a cell between thresholds. Each threshold is a value object with a `type` (a `CfValueObjectType`: `Number`, `Percent`, `Percentile`, `Min`, `Max`, `Formula`, `AutoMin`, `AutoMax`), a `value` string where the type needs one (`null` on a read for a type that has none), and `gte`. The threshold a read returns passes back to a rule input as is. Colours are `'#RRGGBB'` strings or `Color` objects.
+Visual rules position a cell between thresholds. Each threshold is a value object:
+
+| Field | Holds |
+| --- | --- |
+| `type` | A `CfValueObjectType`: `Number`, `Percent`, `Percentile`, `Min`, `Max`, `Formula`, `AutoMin`, `AutoMax` |
+| `value` | A string where the type needs one (`null` on a read for a type that has none) |
+| `gte` | The comparison flag |
+
+The threshold a read returns passes back to a rule input as is. Colours are `'#RRGGBB'` strings or `Color` objects.
 
 ::: code-group
 
@@ -264,23 +352,82 @@ with Workbook.create_default() as wb:
 
 :::
 
+### Color scales
+
 A **color scale** takes two or three thresholds and the same number of colours. The match reports the interpolated `color`.
 
-A **data bar** takes `min`, `max`, and `fill`, plus `showValue` and `minLengthPct` / `maxLengthPct` (defaults 10 and 90). It also carries the `x14` extension settings: `gradient`, `axisPosition` (`CfDataBarAxisPosition`: `Automatic`, `Middle`, `None`), `negativeFill`, `border`, `negativeBorder`, `axisColor`, and `direction` (`CfDataBarDirection`: `Context` follows the sheet's reading direction, `LeftToRight`, `RightToLeft`). Omitted values use the model defaults: gradient fill, automatic axis, the positive fill for negative values, no border, and a black axis. The match gives the bar's length and axis position as percentages of the cell width, stated from the left edge; `isNegative` marks a negative value. The host mirrors the bar for a `RightToLeft` rule, and for a `Context` rule on a right-to-left sheet.
+### Data bars
 
-An **icon set** takes `name`, an `IconSetName`, and exactly N−1 `thresholds` between the buckets of an N-icon set; `ThreeArrows` takes two. Adding a rule with any other count is rejected with `StatusCode.InvalidArgument`, and evaluation ignores thresholds past N−1 in a loaded rule. The members are `ThreeArrows`, `ThreeArrowsGray`, `ThreeFlags`, `ThreeTrafficLights1`, `ThreeTrafficLights2`, `ThreeSigns`, `ThreeSymbols`, `ThreeSymbols2`, `FourArrows`, `FourArrowsGray`, `FourRedToBlack`, `FourRating`, `FourTrafficLights`, `FiveArrows`, `FiveArrowsGray`, `FiveRating` and `FiveQuarters`; the leading word is the level count. `floor` is the lower bound of the lowest bucket and defaults to `percent 0`; a value below it gets no icon and no match. `iconIndex` counts from `0` for the lowest bucket, and `reverse` flips it. The `percent` flag is kept for round-trip only; each threshold's own `type` decides how it is read.
+A **data bar** takes `min`, `max`, and `fill`, plus `showValue` and `minLengthPct` / `maxLengthPct` (defaults 10 and 90). It also carries the `x14` extension settings:
 
-A set can draw its own icons instead of the ones its `name` implies. Give `icons`, one entry per level (the set's icon count), each naming the set the icon comes from as an `IconSetName` and its zero-based `iconIndex` within that set: `{ iconSet: IconSetName.ThreeTriangles, iconIndex: 0 }` in JavaScript, `CfIcon(IconSetName.THREE_TRIANGLES, 0)` in Python. A custom level also takes `ThreeStars` (17), `ThreeTriangles` (18), `FiveBoxes` (19) and `NoIcons` (20, a level that draws nothing); a rule's own `name` rejects those four with `StatusCode.InvalidArgument`. Omit `icons` for the set's own icons. Evaluation still buckets against `name`, so `iconIndex` selects the level and the host looks up that level's entry. Custom icons are saved in the rule's `x14` extension, and a rule Excel stores only there loads as one rule.
+| Key | Meaning |
+| --- | --- |
+| `gradient` | Gradient fill |
+| `axisPosition` | A `CfDataBarAxisPosition`: `Automatic`, `Middle`, `None` |
+| `negativeFill` | Fill for negative values |
+| `border`, `negativeBorder` | Borders |
+| `axisColor` | The axis colour |
+| `direction` | A `CfDataBarDirection`: `Context` follows the sheet's reading direction, `LeftToRight`, `RightToLeft` |
+
+Omitted values use the model defaults: gradient fill, automatic axis, the positive fill for negative values, no border, and a black axis.
+
+The match gives the bar's length and axis position as percentages of the cell width, stated from the left edge; `isNegative` marks a negative value. The host mirrors the bar for a `RightToLeft` rule, and for a `Context` rule on a right-to-left sheet.
+
+### Icon sets
+
+An **icon set** takes `name`, an `IconSetName`, and exactly N−1 `thresholds` between the buckets of an N-icon set; `ThreeArrows` takes two. Adding a rule with any other count is rejected with `StatusCode.InvalidArgument`, and evaluation ignores thresholds past N−1 in a loaded rule.
+
+The members are `ThreeArrows`, `ThreeArrowsGray`, `ThreeFlags`, `ThreeTrafficLights1`, `ThreeTrafficLights2`, `ThreeSigns`, `ThreeSymbols`, `ThreeSymbols2`, `FourArrows`, `FourArrowsGray`, `FourRedToBlack`, `FourRating`, `FourTrafficLights`, `FiveArrows`, `FiveArrowsGray`, `FiveRating` and `FiveQuarters`; the leading word is the level count.
+
+`floor` is the lower bound of the lowest bucket and defaults to `percent 0`; a value below it gets no icon and no match. `iconIndex` counts from `0` for the lowest bucket, and `reverse` flips it. The `percent` flag is kept for round-trip only; each threshold's own `type` decides how it is read.
+
+#### Custom icons
+
+A set can draw its own icons instead of the ones its `name` implies. Give `icons`, one entry per level (the set's icon count), each naming the set the icon comes from as an `IconSetName` and its zero-based `iconIndex` within that set: `{ iconSet: IconSetName.ThreeTriangles, iconIndex: 0 }` in JavaScript, `CfIcon(IconSetName.THREE_TRIANGLES, 0)` in Python.
+
+A custom level also takes `ThreeStars` (17), `ThreeTriangles` (18), `FiveBoxes` (19) and `NoIcons` (20, a level that draws nothing); a rule's own `name` rejects those four with `StatusCode.InvalidArgument`.
+
+Omit `icons` for the set's own icons. Evaluation still buckets against `name`, so `iconIndex` selects the level and the host looks up that level's entry. Custom icons are saved in the rule's `x14` extension, and a rule Excel stores only there loads as one rule.
 
 ## Read back and remove rules
 
-`ws.listCfRules()` / `list_cf_rules()` returns every rule on the sheet in one flattened list. `ws.addCfRule()` returns the new rule's `id` string. `ws.removeCfRule(cfRule)` removes one rule, and `ws.clearCfRules()` removes all of them. `ws.getCfRule(cfRule)` reads one rule, and `ws.updateCfRule(cfRule, patch)` changes the keys `patch` names. `cfRule` is the rule's position in the list or its `id` (`ws.removeCfRule(rules[0].id)`). An unknown id throws `StatusCode.NotFound` from `removeCfRule`, `updateCfRule` and `setCfRulePriority`, while `getCfRule` returns `null` (Python `None`); a position past the end throws `StatusCode.IndexOutOfRange`. A loaded file can hold rules that share one id. The id then names the first of them, and a later one is reached by its position. Adding or removing a rule renumbers the list, so read it again before using an index; an id does not move. An `id` must be a GUID in braces (`'{12345678-1234-1234-1234-123456789ABC}'`), stored upper case; omitted, the engine generates one. An id the sheet already uses throws `StatusCode.AlreadyExists`, so a rule read back is re-added to the same sheet with its `id` cleared.
+| Member | Does |
+| --- | --- |
+| `ws.listCfRules()` / `list_cf_rules()` | Returns every rule on the sheet in one flattened list |
+| `ws.addCfRule()` | Returns the new rule's `id` string |
+| `ws.removeCfRule(cfRule)` | Removes one rule |
+| `ws.clearCfRules()` | Removes all of them |
+| `ws.getCfRule(cfRule)` | Reads one rule |
+| `ws.updateCfRule(cfRule, patch)` | Changes the keys `patch` names |
+
+`cfRule` is the rule's position in the list or its `id` (`ws.removeCfRule(rules[0].id)`).
+
+| Condition | Result |
+| --- | --- |
+| An unknown id in `removeCfRule`, `updateCfRule` or `setCfRulePriority` | Throws `StatusCode.NotFound` |
+| An unknown id in `getCfRule` | Returns `null` (Python `None`) |
+| A position past the end | Throws `StatusCode.IndexOutOfRange` |
+| An `id` the sheet already uses | Throws `StatusCode.AlreadyExists` |
+
+A loaded file can hold rules that share one id. The id then names the first of them, and a later one is reached by its position.
+
+Adding or removing a rule renumbers the list, so read it again before using an index; an id does not move.
+
+An `id` must be a GUID in braces (`'{12345678-1234-1234-1234-123456789ABC}'`), stored upper case; omitted, the engine generates one. A rule read back is re-added to the same sheet with its `id` cleared.
 
 A rule read back can be passed to `addCfRule()` / `add_cf_rule()` unchanged, visual payloads included. A `formula1` or `formula2` is accepted with or without a leading `=`, so a round trip never doubles it. Python returns a `ConditionalFormat` record, which carries the same fields as `ConditionalFormatInput`.
 
 ## Saving and loading
 
-Rules are saved in both `.xlsx` and `.xlsb`, with the differential formats they use, data-bar `x14` settings, icon-set floors and custom icons, and the theme or indexed colours of a loaded rule. A rule edited after load is written from the model. When several data bars of a loaded file share one `x14` id, each takes the settings of the last payload with that id, as Excel shows them, and a save gives each its own id. A formula threshold is written to `.xlsb` too; an `.xlsb` save of a threshold whose formula names a defined name of another workbook fails with `StatusCode.InvalidArgument` and writes nothing. Inserting or deleting rows and columns moves rule ranges and formulas.
+### What is saved
+
+Rules are saved in both `.xlsx` and `.xlsb`, with the differential formats they use, data-bar `x14` settings, icon-set floors and custom icons, and the theme or indexed colours of a loaded rule. A rule edited after load is written from the model.
+
+When several data bars of a loaded file share one `x14` id, each takes the settings of the last payload with that id, as Excel shows them, and a save gives each its own id.
+
+A formula threshold is written to `.xlsb` too; an `.xlsb` save of a threshold whose formula names a defined name of another workbook fails with `StatusCode.InvalidArgument` and writes nothing. Inserting or deleting rows and columns moves rule ranges and formulas.
+
+### Merging rules on open
 
 Opening `.xlsx` or `.xlsb` merges rules as Excel does on open. Two rules combine into one when all of these hold:
 
@@ -288,11 +435,31 @@ Opening `.xlsx` or `.xlsb` merges rules as Excel does on open. Two rules combine
 - their ranges together form one rectangle, or cover the same cells;
 - no rule with a priority between theirs overlaps the range of the later one.
 
-The merged rule keeps the lower priority number and takes the combined range, and merging repeats until no pair is left. Only formula-based rules merge: expression, cell value, text, blank and error rules, and date periods. Top/bottom, above-average, duplicate and unique values, colour scales, data bars and icon sets never merge. A loaded workbook can therefore list fewer rules than the file holds, matching what Excel shows; evaluation results do not change. Rules added through the API are kept as added in the workbook, and a save writes them merged by the same rules, as the blocks Excel keeps after opening the file. A sheet whose conditional formats Formulon keeps only verbatim is not merged.
+The merged rule keeps the lower priority number and takes the combined range, and merging repeats until no pair is left.
 
-Opening a file also rewrites the ranges of formula-based blocks, on every sheet and whether or not any rules merged. When every rule of a block is a formula-based rule of the kinds above, Excel's open is followed: two of its range pieces that tile one rectangle are joined, repeatedly, the joined piece keeping the earlier piece's place, and the pieces are then ordered by top row: a block stored as `A3:B3 A1:B2` reads as `A1:B3`. Formulon leaves the pieces of every other block as stored: blocks holding colour scales, data bars, icon sets, top/bottom, above-average or duplicate and unique rules, pivot-scoped blocks and blocks carrying extension content. One of these is reordered without joining: in a block holding a single data bar or colour scale rule, when the first piece is one cell, the first two pieces trade places on every load, as in Excel. A block stored as `B2 B3` reads as `B3 B2`, so saving and opening it again alternates between the two orders; `D4:E4 B2 D5:E5` keeps its order.
+Only formula-based rules merge: expression, cell value, text, blank and error rules, and date periods. Top/bottom, above-average, duplicate and unique values, colour scales, data bars and icon sets never merge.
 
-A save writes the rules in Excel's layout. Rules with the same ranges share one `<conditionalFormatting>` block, in priority order, and blocks are ordered by their first area: left column, then top row, right column and bottom row. Each rule gets a differential format record of its own in the file, even when rules share one in the workbook. A workbook saved and reloaded can therefore list its rules in a different order, with different `dxfIndex` values, as the example below shows.
+A loaded workbook can therefore list fewer rules than the file holds, matching what Excel shows; evaluation results do not change. Rules added through the API are kept as added in the workbook, and a save writes them merged by the same rules, as the blocks Excel keeps after opening the file. A sheet whose conditional formats Formulon keeps only verbatim is not merged.
+
+### Range pieces on open
+
+Opening a file also rewrites the ranges of formula-based blocks, on every sheet and whether or not any rules merged.
+
+When every rule of a block is a formula-based rule of the kinds above, Excel's open is followed: two of its range pieces that tile one rectangle are joined, repeatedly, the joined piece keeping the earlier piece's place, and the pieces are then ordered by top row. A block stored as `A3:B3 A1:B2` reads as `A1:B3`.
+
+Formulon leaves the pieces of every other block as stored:
+
+- blocks holding colour scales, data bars, icon sets, top/bottom, above-average or duplicate and unique rules
+- pivot-scoped blocks
+- blocks carrying extension content
+
+One of these is reordered without joining: in a block holding a single data bar or colour scale rule, when the first piece is one cell, the first two pieces trade places on every load, as in Excel. A block stored as `B2 B3` reads as `B3 B2`, so saving and opening it again alternates between the two orders; `D4:E4 B2 D5:E5` keeps its order.
+
+### Layout on save
+
+A save writes the rules in Excel's layout. Rules with the same ranges share one `<conditionalFormatting>` block, in priority order, and blocks are ordered by their first area: left column, then top row, right column and bottom row.
+
+Each rule gets a differential format record of its own in the file, even when rules share one in the workbook. A workbook saved and reloaded can therefore list its rules in a different order, with different `dxfIndex` values, as the example below shows.
 
 ::: code-group
 

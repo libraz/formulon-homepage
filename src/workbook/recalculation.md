@@ -14,11 +14,19 @@ Consider this three-cell chain:
 | `B1` | `=A1*2` | `20` |
 | `C1` | `=B1+1` | `21` |
 
-If `A1` changes to `12`, `B1` and `C1` become dirty: their cached values stay `20` and `21` until the engine computes them. In the default Auto mode that happens when a value is read or the workbook is saved, so `ws.getValue('C1')` returns `25` without a call to `recalc()`. `recalc()` computes the dirty cells at a moment the host picks, and it is the only trigger under Manual mode. A partial recalculation only updates the requested cells and the formulas they read.
+If `A1` changes to `12`, `B1` and `C1` become dirty: their cached values stay `20` and `21` until the engine computes them.
+
+In the default Auto mode that happens when a value is read or the workbook is saved, so `ws.getValue('C1')` returns `25` without a call to `recalc()`. `recalc()` computes the dirty cells at a moment the host picks, and it is the only trigger under Manual mode. A partial recalculation only updates the requested cells and the formulas they read.
 
 A cell is dirty when an edit or a load has left its calculated value out of date; the dirty cells are what a calculation computes. (A pivot whose sheet cells are out of date after a cache change is called pending instead; see [Pivot tables](/workbook/pivots).)
 
-`wb.hasDirtyCells()` (Python `has_dirty_cells()`) tells whether edits have been made since the last full calculation. It covers cells, names, the profile, and row, column and sheet edits, but not volatile functions: a workbook whose only formula is `=NOW()` reports `false` after a calculation. Right after `load()` it reports `true` when the file loads with its formulas dirty, or when the file marks some formulas for recalculation or leaves some without a cached value, as [Reading the values stored in a file](#reading-the-values-stored-in-a-file) describes. `recalcViewport` computes the cells it needs but does not shrink the dirty set, so a dependent left outside the requested rectangle keeps the flag `true`; a failed calculation leaves it set. Calling `recalc()` from inside the iterative-progress callback throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, like every other `Workbook` method.
+`wb.hasDirtyCells()` (Python `has_dirty_cells()`) tells whether edits have been made since the last full calculation. It covers cells, names, the profile, and row, column and sheet edits, but not volatile functions: a workbook whose only formula is `=NOW()` reports `false` after a calculation.
+
+Right after `load()` it reports `true` when the file loads with its formulas dirty, or when the file marks some formulas for recalculation or leaves some without a cached value, as [Reading the values stored in a file](#reading-the-values-stored-in-a-file) describes.
+
+`recalcViewport` computes the cells it needs but does not shrink the dirty set, so a dependent left outside the requested rectangle keeps the flag `true`; a failed calculation leaves it set.
+
+Calling `recalc()` from inside the iterative-progress callback throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, like every other `Workbook` method.
 
 ## When calculation runs
 
@@ -40,11 +48,25 @@ Call `recalc()` when:
 
 `recalcViewport` computes the cells one rectangle needs and nothing more; see [Full vs partial recalculation](#full-vs-partial-recalculation).
 
-`wb.recalcFull()` (Python `recalc_full()`, C `fm_workbook_recalc_full`) computes every formula in every sheet, dirty or not, under any calc mode, as Excel's full calculation does. A file that opens with its stored values keeps them until something recomputes them, and this is the call that computes all of them afresh. Data tables follow the calc mode as in `recalc()`, so under `AutoNoTable` call `recalcDataTables()` for them. A call that fails leaves every formula dirty. `wb.recalcFullParallel(threadCount)` (WASM and Native Node, C `fm_workbook_recalc_full_parallel`) runs the same pass on the parallel scheduler and returns its statistics, as `recalcParallel` does.
+`wb.recalcFull()` (Python `recalc_full()`, C `fm_workbook_recalc_full`) computes every formula in every sheet, dirty or not, under any calc mode, as Excel's full calculation does. A file that opens with its stored values keeps them until something recomputes them, and this is the call that computes all of them afresh.
+
+Data tables follow the calc mode as in `recalc()`, so under `AutoNoTable` call `recalcDataTables()` for them. A call that fails leaves every formula dirty.
+
+`wb.recalcFullParallel(threadCount)` (WASM and Native Node, C `fm_workbook_recalc_full_parallel`) runs the same pass on the parallel scheduler and returns its statistics, as `recalcParallel` does.
 
 ### Reading the values stored in a file
 
-A file is read the way Excel opens it. A file saved in Auto mode that asks for a full calculation on load (`fullCalcOnLoad`), or whose `calcId` differs from the one the current Excel stamps, has every formula marked dirty, so the first read or `save()` recomputes them and replaces the values the file carried. Any other file keeps its cached values, and only two kinds of formula start dirty: the formulas the file marks for recalculation and the formulas without a cached value. A file saved in Manual mode stays in Manual mode, keeps its cached values the same way and ignores `fullCalcOnLoad`; there, the first `recalc()` computes the dirty formulas and the cells that read them. `recalcFull()` recomputes every formula of a file that opened with its stored values. To read the stored values of a file that loads dirty as they are, switch to Manual mode right after the load. `wb.setCalcOnSave(false)` additionally makes a Manual-mode `save()` write the stored values unchanged; in Auto mode `save()` always computes first.
+A file is read the way Excel opens it:
+
+| File | On load |
+| --- | --- |
+| A file saved in Auto mode that asks for a full calculation on load (`fullCalcOnLoad`), or whose `calcId` differs from the one the current Excel stamps | Every formula is marked dirty, so the first read or `save()` recomputes them and replaces the values the file carried |
+| Any other file | Keeps its cached values; only two kinds of formula start dirty: the formulas the file marks for recalculation and the formulas without a cached value |
+| A file saved in Manual mode | Stays in Manual mode, keeps its cached values the same way and ignores `fullCalcOnLoad`; the first `recalc()` computes the dirty formulas and the cells that read them |
+
+`recalcFull()` recomputes every formula of a file that opened with its stored values.
+
+To read the stored values of a file that loads dirty as they are, switch to Manual mode right after the load. `wb.setCalcOnSave(false)` additionally makes a Manual-mode `save()` write the stored values unchanged; in Auto mode `save()` always computes first.
 
 ::: code-group
 
@@ -98,7 +120,16 @@ with Workbook.load(data) as loaded:
 
 ### Telling which values are stale {#stale-values}
 
-Under `Manual` or `AutoNoTable`, a formula cell can hold a value that its inputs have since outdated. `ws.isCellStale(row, col)` (or an A1 address; Python `is_cell_stale()`) tells whether it does, without recalculating, so a host can draw those cells differently. Under `Auto` it is always `false`, because a read computes the cell first. A cell without a formula, an empty cell and a member of a spill read `false`; ask the spill's anchor instead. While any edit is pending, every volatile formula (`NOW`, `RAND`, `OFFSET`, `INDIRECT` and the like) and every formula that reads one, directly or through other cells, is stale too, as Excel marks them. A Manual-mode save computes every pending formula first, so nothing stays stale, unless `wb.setCalcOnSave(false)` (Python `set_calc_on_save(False)`) is set. With it off, the save records every stale formula as needing recalculation, as Excel does, and marks the workbook as not fully calculated. Either way, every volatile formula and every formula that reads one is recorded as needing recalculation. Loading a file saved in Manual mode reports the recorded formulas as stale again.
+Under `Manual` or `AutoNoTable`, a formula cell can hold a value that its inputs have since outdated. `ws.isCellStale(row, col)` (or an A1 address; Python `is_cell_stale()`) tells whether it does, without recalculating, so a host can draw those cells differently.
+
+`ws.isCellStale` reads `false` in these cases:
+
+- Under `Auto`, always, because a read computes the cell first.
+- A cell without a formula, an empty cell and a member of a spill; ask the spill's anchor instead.
+
+While any edit is pending, every volatile formula (`NOW`, `RAND`, `OFFSET`, `INDIRECT` and the like) and every formula that reads one, directly or through other cells, is stale too, as Excel marks them.
+
+A Manual-mode save computes every pending formula first, so nothing stays stale, unless `wb.setCalcOnSave(false)` (Python `set_calc_on_save(False)`) is set. With it off, the save records every stale formula as needing recalculation, as Excel does, and marks the workbook as not fully calculated. Either way, every volatile formula and every formula that reads one is recorded as needing recalculation. Loading a file saved in Manual mode reports the recorded formulas as stale again.
 
 ::: code-group
 
@@ -174,13 +205,26 @@ The recalculation engine keeps state across edits:
   { title: 'Done', nodes: [{ label: 'Mark clean', note: 'a full calculation clears the whole dirty set' }] }
 ]" label="Edits and volatile functions mark cells dirty; recalc evaluates them, writes values or updates spill shapes, then marks them clean" caption="recalcViewport makes only the requested cells current; only a full calculation clears the whole dirty set." />
 
-That graph can also be read back through the `Sheet` handle. For `C1 = B1+1`, `ws.getPrecedents(0, 2, 1)` returns `B1`, the cell that `C1` reads. For `B1 = A1*2`, `ws.getDependents(0, 1, 1)` returns `C1`, the formula cell that reads `B1`. Both take `(row, col, depth)` and return `{ sheet, row, col }` nodes; Python spells them `ws.get_precedents()` and `ws.get_dependents()`, with `depth` defaulting to `1`. Pick a cell in the seeded sheet below and the arrows are drawn from the addresses those calls returned. Raise the depth and the chain behind `D1` unwinds a column at a time, back to the literals in column A.
+That graph can also be read back through the `Sheet` handle. Both calls take `(row, col, depth)` and return `{ sheet, row, col }` nodes; Python spells them `ws.get_precedents()` and `ws.get_dependents()`, with `depth` defaulting to `1`.
+
+| Call | Example | Returns |
+| --- | --- | --- |
+| `ws.getPrecedents(row, col, depth)` | For `C1 = B1+1`, `ws.getPrecedents(0, 2, 1)` | `B1`, the cell that `C1` reads |
+| `ws.getDependents(row, col, depth)` | For `B1 = A1*2`, `ws.getDependents(0, 1, 1)` | `C1`, the formula cell that reads `B1` |
+
+Pick a cell in the seeded sheet below and the arrows are drawn from the addresses those calls returned. Raise the depth and the chain behind `D1` unwinds a column at a time, back to the literals in column A.
 
 <TraceDemo />
 
 ## Full vs partial recalculation
 
-A full calculation (`recalc()`, or the one a read or save runs) walks every dirty cell in topological order, and visits cells in a deterministic order, so spill winners and legacy array blocks resolve the same way on every run. `ws.recalcViewport(rect)` (Python `ws.recalc_viewport(rect)`) recomputes the dirty formula cells needed to make the requested rectangle of that sheet current, including their transitive precedents, and returns how many cells it recomputed. Dirty cells outside that dependency closure, including dependents of cells just recomputed, remain dirty and keep their previous cached values. A later read in Auto mode, a `recalc()`, or a partial recalc whose closure includes them refreshes them. Pass the output cells you want to display; use `recalc()` to update the whole workbook under Manual mode.
+A full calculation (`recalc()`, or the one a read or save runs) walks every dirty cell in topological order, and visits cells in a deterministic order, so spill winners and legacy array blocks resolve the same way on every run.
+
+`ws.recalcViewport(rect)` (Python `ws.recalc_viewport(rect)`) recomputes the dirty formula cells needed to make the requested rectangle of that sheet current, including their transitive precedents, and returns how many cells it recomputed.
+
+Dirty cells outside that dependency closure, including dependents of cells just recomputed, remain dirty and keep their previous cached values. A later read in Auto mode, a `recalc()`, or a partial recalc whose closure includes them refreshes them.
+
+Pass the output cells you want to display; use `recalc()` to update the whole workbook under Manual mode.
 
 <DiagramFlow :steps="[
   { label: 'A1', note: 'edited' },
@@ -230,9 +274,17 @@ with Workbook.create_default() as wb:
 
 ## Pinning clock-dependent calculations
 
-When a workbook has no pinned clock, `NOW()`, `TODAY()`, and pivot relative-period filters read the host clock. Each read can observe a different instant, including across a midnight boundary. A pin gives all of them one local civil-time reading for a reproducible recalculation.
+When a workbook has no pinned clock, `NOW()`, `TODAY()`, and pivot relative-period filters read the host clock. Each read can observe a different instant, including across a midnight boundary.
 
-The pin lives on the `Workbook`. JavaScript uses `wb.getPinnedNow()` and `wb.setPinnedNow(time)`, where `time` is a `CivilTime` object (`year`, `month`, `day`, `hour`, `minute`, `second`) or a `Date` (read through its local getters, milliseconds dropped), and `null` clears the pin; the getter returns `null` while the host clock is active. Python uses `wb.get_pinned_now()` and `wb.set_pinned_now(t)` with a `datetime.datetime`, a `datetime.date` (midnight) or `None`. The CLI takes `--now <date[Thh:mm:ss]>`.
+A pin gives all of them one local civil-time reading for a reproducible recalculation.
+
+The pin lives on the `Workbook`:
+
+| Binding | Calls |
+| --- | --- |
+| JavaScript | `wb.getPinnedNow()` and `wb.setPinnedNow(time)`, where `time` is a `CivilTime` object (`year`, `month`, `day`, `hour`, `minute`, `second`) or a `Date` (read through its local getters, milliseconds dropped); `null` clears the pin, and the getter returns `null` while the host clock is active |
+| Python | `wb.get_pinned_now()` and `wb.set_pinned_now(t)` with a `datetime.datetime`, a `datetime.date` (midnight) or `None` |
+| CLI | `--now <date[Thh:mm:ss]>` |
 
 ::: code-group
 
@@ -267,11 +319,21 @@ with Workbook.create_default() as wb:
 
 :::
 
-The pin uses local civil fields rather than a timestamp, so it has no residual timezone interpretation. An invalid pin throws `FormulonError` with `StatusCode.InvalidArgument`: `setPinnedNow()` rejects a year outside 1900–9999, a month outside 1–12, an invalid day for that month, an hour outside 0–23, or a minute / second outside 0–59; it does not roll invalid fields into another date. Setting or clearing the pin marks every formula cell dirty and clears affected derived PivotTable results; the cached values are recomputed by the next read in Auto mode or by `recalc()`. The pin is model state, not file state: saving does not record it and a reloaded workbook follows the host clock until pinned again.
+The pin uses local civil fields rather than a timestamp, so it has no residual timezone interpretation.
+
+An invalid pin throws `FormulonError` with `StatusCode.InvalidArgument`: `setPinnedNow()` rejects a year outside 1900–9999, a month outside 1–12, an invalid day for that month, an hour outside 0–23, or a minute / second outside 0–59; it does not roll invalid fields into another date.
+
+Setting or clearing the pin marks every formula cell dirty and clears affected derived PivotTable results; the cached values are recomputed by the next read in Auto mode or by `recalc()`.
+
+The pin is model state, not file state: saving does not record it and a reloaded workbook follows the host clock until pinned again.
 
 ## Workbook-wide invalidation
 
-Changing iterative-calculation options, the Excel profile, or the pinned clock marks every formula cell dirty. A profile given to `Workbook.load` (`{ profileId }`, Python `profile_id=`) is not a change: the workbook opens under it with the dirty state the file sets, so a file saved in Manual mode keeps its own stale formulas. Selecting a profile with `setProfileId` after the load marks every formula dirty instead. Context-dependent changes also clear derived PivotTable results that depend on them. The next calculation, which is the next read in Auto mode or a `recalc()`, refreshes the formulas and any dependent pivot results; setting an identical effective value is a no-op.
+Changing iterative-calculation options, the Excel profile, or the pinned clock marks every formula cell dirty.
+
+A profile given to `Workbook.load` (`{ profileId }`, Python `profile_id=`) is not a change: the workbook opens under it with the dirty state the file sets, so a file saved in Manual mode keeps its own stale formulas. Selecting a profile with `setProfileId` after the load marks every formula dirty instead.
+
+Context-dependent changes also clear derived PivotTable results that depend on them. The next calculation, which is the next read in Auto mode or a `recalc()`, refreshes the formulas and any dependent pivot results; setting an identical effective value is a no-op.
 
 ## Compatibility Version {#compatibility-version}
 
@@ -279,9 +341,13 @@ The Compatibility Version, the other calculation settings and iterative calculat
 
 ## What-If data tables
 
-A What-If data table (`<f t="dataTable">`) is modelled, not frozen into values. The sheet keeps each table's result range, its orientation and its input cells, and a save writes the formula back on the anchor cell. Substitution values sit in the row above the result range and the column to its left. A one-variable table has a row or a column input cell; a two-variable table has both.
+A What-If data table (`<f t="dataTable">`) is modelled, not frozen into values. The sheet keeps each table's result range, its orientation and its input cells, and a save writes the formula back on the anchor cell.
 
-A full calculation fills the result cells by substituting each value into the input cell(s), recalculating the cells that read them, and restoring the inputs. Under `CalcMode.AutoNoTable` a calculation leaves them alone until `wb.recalcDataTables()` (`recalc_data_tables()`), which computes every table on demand whatever the mode. `ws.recalcViewport()` never computes data tables.
+Substitution values sit in the row above the result range and the column to its left. A one-variable table has a row or a column input cell; a two-variable table has both.
+
+A full calculation fills the result cells by substituting each value into the input cell(s), recalculating the cells that read them, and restoring the inputs.
+
+Under `CalcMode.AutoNoTable` a calculation leaves them alone until `wb.recalcDataTables()` (`recalc_data_tables()`), which computes every table on demand whatever the mode. `ws.recalcViewport()` never computes data tables.
 
 ::: code-group
 
@@ -326,11 +392,15 @@ XLSX and XLSB both round-trip data tables; XLSB writes them as `BrtTable`.
 
 ## Recovering a missing-sheet reference
 
-A formula entered while a referenced sheet is absent initially evaluates to `#REF!`. Adding that sheet, or renaming an existing sheet into the referenced name, reparses the affected formulas and rebuilds their dependencies. The next calculation produces the result, and later edits continue to propagate. Recovery covers direct references, ranges, 3-D spans, defined-name aliases, and spill references; unrelated spills remain intact.
+A formula entered while a referenced sheet is absent initially evaluates to `#REF!`. Adding that sheet, or renaming an existing sheet into the referenced name, reparses the affected formulas and rebuilds their dependencies. The next calculation produces the result, and later edits continue to propagate.
+
+Recovery covers direct references, ranges, 3-D spans, defined-name aliases, and spill references; unrelated spills remain intact.
 
 ## `INDIRECT` and R1C1 references
 
-`INDIRECT(ref_text, FALSE)` parses `ref_text` as R1C1 text. Absolute references use forms such as `R5C2`; relative axes use forms such as `R[-1]C`, resolved from the cell containing the formula. A bare `R` or `C` means the current row or column, and an endpoint naming only one axis is unbounded along the other (`R5` is the whole of row 5, just as `5:5` is). The `a1` argument selects a grammar rather than adding a fallback: A1 text with `FALSE`, and R1C1 text with `TRUE`, return `#REF!`. Relative R1C1 text also returns `#REF!` when an ad-hoc evaluation entry point has no formula cell to use as its anchor.
+`INDIRECT(ref_text, FALSE)` parses `ref_text` as R1C1 text. Absolute references use forms such as `R5C2`; relative axes use forms such as `R[-1]C`, resolved from the cell containing the formula. A bare `R` or `C` means the current row or column, and an endpoint naming only one axis is unbounded along the other (`R5` is the whole of row 5, just as `5:5` is).
+
+The `a1` argument selects a grammar rather than adding a fallback: A1 text with `FALSE`, and R1C1 text with `TRUE`, return `#REF!`. Relative R1C1 text also returns `#REF!` when an ad-hoc evaluation entry point has no formula cell to use as its anchor.
 
 ## Correctness over speed
 

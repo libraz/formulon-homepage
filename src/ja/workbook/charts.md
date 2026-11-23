@@ -18,15 +18,65 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 
 グラフの移動、サイズ変更、重なり順の変更、スナップショットには、画像と共通のメンバー `chart.update({ name, description, hidden, anchor })`、`setZOrder`、`snapshot` を使います。シート側には `ws.restoreDrawing` と `ws.removeDrawing` があります。詳しくは [コメントと画像](/ja/workbook/comments-images#drawing-anchors) を参照してください。
 
-グラフシートは `ws.kind` が `SheetKind.Chartsheet` のシートです。`ws.getChart()`（Python は `get_chart()`）はそのグラフを、`ws.chart(objectId)` と同じハンドルで返します。ほかの種類のシートや、グラフのないグラフシートでは `null` です。`SheetKind` にはほかに `Worksheet`、`Dialogsheet`、`Macrosheet`、`Other` があります。ワークシート以外のシートはセルを持たず、見出し、名前、表示状態と自身のパーツを保存で保ちます。ただし `.xlsx` か `.xlsm` から読み込んだマクロシートは、数式から見ると例外です。それを参照するワークシートの数式はファイルに保存されている値を読みます。マクロシート自身の数式は読み込まず再計算もせず、3-D の範囲はマクロシートを含めません。C では `fm_sheet_get_kind` と `fm_sheet_get_chartsheet_chart` です。
+### グラフシート
 
-`Sheet` のメンバーの多くはワークシートを必要とします。ほかの種類のシートでは、シートの種類を示すメッセージとともに `StatusCode.InvalidArgument`（Python は `InvalidArgumentError`、C は `FM_STATUS_INVALID_ARGUMENT`）で失敗します。`kind`、`getVisibility`、`setVisibility` はどのシートでも使えます。グラフシートは、自身のパーツが保存しているもの、つまりビュー、見出しの色、ページ設定、余白、ヘッダーとフッター、`getChart` で得られるグラフにも答えます。セル、結合、テーブルなどワークシートの内容の一覧は空で返ります。
+グラフシートは `ws.kind` が `SheetKind.Chartsheet` のシートです。`ws.getChart()`（Python は `get_chart()`）はそのグラフを、`ws.chart(objectId)` と同じハンドルで返します。ほかの種類のシートや、グラフのないグラフシートでは `null` です。
 
-パーツが保存しているものの setter は、グラフシートでは次のように働きます。[`updateView`](/ja/workbook/presentation#display-state) と `setTabColor` は適用でき、`setTabColor` で設定した新しい色や色の解除は、保存時に `.xlsx` でも `.xlsb` でもグラフシートのパーツに書き込まれます。`ooxml.setSheetPrXml` は `<sheetPr>` の `published` 属性と `codeName` 属性、`<tabColor>` 子要素を適用し、どちらの形式でも保存されます。ほかの属性や子要素は、それを示して `StatusCode.InvalidArgument` を投げます。`updatePageMargins`、`updateHeaderFooter`、`updatePageSetup` と、生 XML の `ooxml.setPageMarginsXml`、`ooxml.setHeaderFooterXml`、`ooxml.setPageSetupXml` も適用でき、値は `.xlsx` でも `.xlsb` でも保存後に残ります。グラフシートが保存するのは用紙サイズと向きだけなので、`updatePageSetup` と `ooxml.setPageSetupXml` は `scalePct`、`fitToWidth`、`fitToHeight`、`fitToPage` を `StatusCode.InvalidArgument` で拒否し、メッセージにはフィールド名が入ります（`Sheet.updatePageSetup patch.scalePct states the scale, which a chartsheet does not store`）。印刷オプションはワークシート専用のままで、`updatePrintOptions` と `ooxml.setPrintOptionsXml` は `StatusCode.InvalidArgument` を投げます。`orientation` を持たないグラフシートのページ設定は、`.xlsx` でも `.xlsb` でも縦向きとして保存されます。パーツが保存しているもののうち、ここに挙げていない setter は、getter が返す値と同じ値を渡したときだけ成功します。
+`SheetKind` にはほかに `Worksheet`、`Dialogsheet`、`Macrosheet`、`Other` があります。ワークシート以外のシートはセルを持たず、見出し、名前、表示状態と自身のパーツを保存で保ちます。
 
-グラフシートの保護は `getChartsheetProtection()`（Python は `get_chartsheet_protection()`）で読みます。`allowEditContent`、`allowEditObjects` と、保存されているパスワードの状態（`algorithmName`、`hashValue`、`saltValue`、`spinCount`、`legacyPasswordHash`）を返し、ワークシートと、パーツに保護の記述がないグラフシートでは `null` を返します。`setChartsheetProtection(protection)`（Python は `set_chartsheet_protection()`、C は `fm_sheet_set_chartsheet_protection`）は、getter が返す形のレコードで保護を置き換えます。キーはすべて省略でき、`allowEditContent` と `allowEditObjects` を省略すると `false` です。保護は解除できません。`null` や、何も保護しないレコード（ハッシュも旧形式のパスワードもなく、両方のフラグが `true`）は、保護のないグラフシートと、すでに同じ保護を持つグラフシートでは何もせず、それ以外の保護されたグラフシートでは `StatusCode.InvalidArgument`（`Chartsheet protection cannot be removed`）を投げます。ワークシートでは `setChartsheetProtection` が `StatusCode.InvalidArgument` を投げます。ワークシートの保護には `getSheetProtection` と `setSheetProtection` を使います。`getSheetProtection` は引き続きグラフシートを拒否します。属性のない `sheetProtection` 要素を持つ `.xlsx` のグラフシートは両方のフラグが `true` として読めますが、`.xlsb` で保存すると同じシートは `null` になります。`.xlsb` は、設定されたフラグかパスワードのハッシュでしか保護を表さないためです。
+ただし `.xlsx` か `.xlsm` から読み込んだマクロシートは、数式から見ると例外です。それを参照するワークシートの数式はファイルに保存されている値を読みます。マクロシート自身の数式は読み込まず再計算もせず、3-D の範囲はマクロシートを含めません。
 
-グラフシートは参照先になりません。`=Chart1!A1` のように、セルや範囲の参照でグラフシートを指す数式を入力すると、セル、定義名、条件付き書式、データの入力規則のどれでも `StatusCode.ParserInvalidReference` になります。`INDIRECT` を通してグラフシートを指す参照や、ファイルから読み込んだ数式の中の参照は `#REF!` と評価され、読み込んだ文字列はそのまま保たれます。3D 参照の範囲に対する `SHEETS` は、両端の間にあるシートをグラフシートも含めてすべて数えます。そのほかの関数は、範囲の内側にあるグラフシートからはセルを読まず、エラーにもしません。
+C では `fm_sheet_get_kind` と `fm_sheet_get_chartsheet_chart` です。
+
+### グラフシートの Sheet メンバー
+
+`Sheet` のメンバーの多くはワークシートを必要とします。ほかの種類のシートでは、シートの種類を示すメッセージとともに `StatusCode.InvalidArgument`（Python は `InvalidArgumentError`、C は `FM_STATUS_INVALID_ARGUMENT`）で失敗します。
+
+`kind`、`getVisibility`、`setVisibility` はどのシートでも使えます。グラフシートは、自身のパーツが保存しているもの、つまりビュー、見出しの色、ページ設定、余白、ヘッダーとフッター、`getChart` で得られるグラフにも答えます。セル、結合、テーブルなどワークシートの内容の一覧は空で返ります。
+
+パーツが保存しているものの setter は、グラフシートでは次のように働きます。
+
+| setter | グラフシートでの動作 |
+| --- | --- |
+| [`updateView`](/ja/workbook/presentation#display-state)、`setTabColor` | 適用できます。`setTabColor` で設定した新しい色や色の解除は、保存時に `.xlsx` でも `.xlsb` でもグラフシートのパーツに書き込まれます |
+| `ooxml.setSheetPrXml` | `<sheetPr>` の `published` 属性と `codeName` 属性、`<tabColor>` 子要素を適用し、どちらの形式でも保存されます。ほかの属性や子要素は、それを示して `StatusCode.InvalidArgument` を投げます |
+| `updatePageMargins`、`updateHeaderFooter`、`updatePageSetup`、`ooxml.setPageMarginsXml`、`ooxml.setHeaderFooterXml`、`ooxml.setPageSetupXml` | 適用でき、値は `.xlsx` でも `.xlsb` でも保存後に残ります |
+| `scalePct`、`fitToWidth`、`fitToHeight`、`fitToPage` を指定した `updatePageSetup`、`ooxml.setPageSetupXml` | `StatusCode.InvalidArgument` で拒否します。グラフシートが保存するのは用紙サイズと向きだけだからです。メッセージにはフィールド名が入ります（`Sheet.updatePageSetup patch.scalePct states the scale, which a chartsheet does not store`） |
+| `updatePrintOptions`、`ooxml.setPrintOptionsXml` | `StatusCode.InvalidArgument` を投げます。印刷オプションはワークシート専用のままです |
+| パーツが保存しているもののうち、ここに挙げていない setter | getter が返す値と同じ値を渡したときだけ成功します |
+
+`orientation` を持たないグラフシートのページ設定は、`.xlsx` でも `.xlsb` でも縦向きとして保存されます。
+
+### グラフシートの保護
+
+`getChartsheetProtection()`（Python は `get_chartsheet_protection()`）は、`allowEditContent`、`allowEditObjects` と、保存されているパスワードの状態（`algorithmName`、`hashValue`、`saltValue`、`spinCount`、`legacyPasswordHash`）を返します。ワークシートと、パーツに保護の記述がないグラフシートでは `null` を返します。
+
+`setChartsheetProtection(protection)`（Python は `set_chartsheet_protection()`、C は `fm_sheet_set_chartsheet_protection`）は、getter が返す形のレコードで保護を置き換えます。キーはすべて省略でき、`allowEditContent` と `allowEditObjects` を省略すると `false` です。
+
+保護は解除できません。
+
+| 呼び出し | 結果 |
+| --- | --- |
+| `null`、または何も保護しないレコード（ハッシュも旧形式のパスワードもなく、両方のフラグが `true`）を、保護のないグラフシートか、すでに同じ保護を持つグラフシートに渡す | 何もしません |
+| 同じ呼び出しをそれ以外の保護されたグラフシートに行う | `StatusCode.InvalidArgument`（`Chartsheet protection cannot be removed`）を投げます |
+| ワークシートへの `setChartsheetProtection` | `StatusCode.InvalidArgument` を投げます |
+
+ワークシートの保護には `getSheetProtection` と `setSheetProtection` を使います。`getSheetProtection` は引き続きグラフシートを拒否します。
+
+属性のない `sheetProtection` 要素を持つ `.xlsx` のグラフシートは両方のフラグが `true` として読めますが、`.xlsb` で保存すると同じシートは `null` になります。`.xlsb` は、設定されたフラグかパスワードのハッシュでしか保護を表さないためです。
+
+### グラフシートの参照
+
+グラフシートは参照先になりません。
+
+| 参照 | 結果 |
+| --- | --- |
+| `=Chart1!A1` のように、セルや範囲の参照でグラフシートを指す数式の入力（セル、定義名、条件付き書式、データの入力規則のどれでも） | `StatusCode.ParserInvalidReference` |
+| `INDIRECT` を通してグラフシートを指す参照や、ファイルから読み込んだ数式の中の参照 | `#REF!` と評価され、読み込んだ文字列はそのまま保たれます |
+| 3D 参照の範囲に対する `SHEETS` | 両端の間にあるシートをグラフシートも含めてすべて数えます |
+| 範囲に対するそのほかの関数 | 範囲の内側にあるグラフシートからはセルを読まず、エラーにもしません |
+
+### グラフ内の指定
 
 グラフの内部では、プロットグループを `plots` のインデックス、系列を `seriesId`（`c:idx` の値。編集しても変わりません）、軸を `id` で指定します。
 
@@ -40,9 +90,28 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 
 `ws.chart(99)` は、シートにオブジェクト 99 がなければ `StatusCode.NotFound` の `FormulonError` を、オブジェクトがグラフでなければ `StatusCode.InvalidArgument` を投げます。
 
-`ChartProperties` には、名前、説明、タイトル、凡例、`blanksAs`、`plotVisibleOnly`、`chartArea` と `plotArea`、`plots`、`axes`、`filter`、`source` が含まれます。`chartArea` と `plotArea` は `ChartAreaPaint` レコード（`{ fill, line }`）で、ファイルが指定していない側は `null` になり、グラフスタイルの塗りや線で描かれます。`filter` はグラフフィルターが隠す `{ hiddenSeries, hiddenCategories }` で、フィルターがなければ 2 つの空リストです。`source` は `ChartSource` で、すべての系列の元になった `range`（`SheetRect`）、方向、見出しのフラグを記録し、系列が共通の範囲を持たない場合は `null` です。各プロットは種類、グループ化、系列ごとの参照、塗りつぶし、線、マーカー、データ要素、データラベルを持ちます。作成できる 6 種類以外のグラフ（レーダー、株価、サーフェスなど）も読み取れます。`ChartPlotType` はすべてのプロットグループを表し、`isExtended`、`isPivotChart`、`onChartsheet` で特殊な形式を判別できます。
+`ChartProperties` は次のフィールドを持ちます。
 
-`data` は Excel の規則で各系列を数値に解決したものです。`domain` は `ChartDomain`（`Category` または `Xy`）です。`categories` にラベルが入り、`series` の `values` には要素ごとに `states`（`ChartPointState` の `Value`、`Gap`、`Connect`）が対応します。解決できなかった参照は `unresolved` に並びます。解決済み系列は x 値の数値書式 `xNumberFormat`（Python は `x_number_format`）も持ちます（XY ドメイン以外では `null`、Python では `None` です）。`getPreview` は `range`、`direction`、`headerRow`、`headerColumn`、`blanksAs`、`plotVisibleOnly`、`naAsBlank` を受け取るので、エディターは別のソース範囲を確定する前に、何がプロットされるかを表示できます。
+| フィールド | 意味 |
+| --- | --- |
+| 名前と表示 | 名前、説明、タイトル、凡例、`blanksAs`、`plotVisibleOnly`、`axes` |
+| `chartArea`、`plotArea` | `ChartAreaPaint` レコード（`{ fill, line }`）。ファイルが指定していない側は `null` になり、グラフスタイルの塗りや線で描かれます |
+| `plots` | 各プロットは種類、グループ化、系列ごとの参照、塗りつぶし、線、マーカー、データ要素、データラベルを持ちます |
+| `filter` | グラフフィルターが隠す `{ hiddenSeries, hiddenCategories }`。フィルターがなければ 2 つの空リストです |
+| `source` | `ChartSource`。すべての系列の元になった `range`（`SheetRect`）、方向、見出しのフラグを記録し、系列が共通の範囲を持たない場合は `null` です |
+
+作成できる 6 種類以外のグラフ（レーダー、株価、サーフェスなど）も読み取れます。`ChartPlotType` はすべてのプロットグループを表し、`isExtended`、`isPivotChart`、`onChartsheet` で特殊な形式を判別できます。
+
+`data` は Excel の規則で各系列を数値に解決したものです。
+
+| フィールド | 意味 |
+| --- | --- |
+| `domain` | `ChartDomain`（`Category` または `Xy`） |
+| `categories` | ラベル |
+| `series` | `values` には要素ごとに `states`（`ChartPointState` の `Value`、`Gap`、`Connect`）が対応します。解決済み系列は x 値の数値書式 `xNumberFormat`（Python は `x_number_format`）も持ちます（XY ドメイン以外では `null`、Python では `None` です） |
+| `unresolved` | 解決できなかった参照 |
+
+`getPreview` は `range`、`direction`、`headerRow`、`headerColumn`、`blanksAs`、`plotVisibleOnly`、`naAsBlank` を受け取るので、エディターは別のソース範囲を確定する前に、何がプロットされるかを表示できます。
 
 ## グラフの作成
 
@@ -60,6 +129,8 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | `name`、`description`、`hidden`、`anchor` | `addPicture` と同じ `DrawingPlacementInput` のキーで、オプションの最上位に指定します。オブジェクト名と代替テキスト、表示状態、配置です。`anchor.kind` を省略すると 2 セルアンカーで、`widthEmu` または `heightEmu` が 0 なら Excel の既定サイズになります。 |
 
 新しいグラフの系列キャッシュは、参照先のセルの値で埋められます。
+
+<ChartDemo />
 
 ## グラフの編集
 
@@ -82,9 +153,36 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | `addSeries(plot, patch)` | 系列を末尾に追加します。パッチには `values`（散布図では `y`）が必要です。 |
 | `removeSeries(plot, seriesId)` | 系列を削除します。 |
 
-パッチでは、`undefined` のフィールドは変更なしで、`null` は削除の形があるフィールドだけが削除を表します。軸では `title`、`min`、`max`、`majorUnit`、`minorUnit`、`numberFormat`、`logBase`、`tickLabelPosition`、系列では `name`、`categories`、`x`、`fill`、`line`、`marker`、`labels`、`updateDisplay` では `blanksAs`、`plotVisibleOnly`、`naAsBlank`、`style` です。プロットの `varyColors` や凡例の `overlay` など、ほかのキーに `null` を渡すと `TypeError` で、空のパッチは何も変えません。Python ではパッチのフィールドがキーワード専用引数（`chart.update_plot(0, gap_width_pct=80)`）で、既定値の `UNCHANGED` は変更なしです。`None` は `null` と同じキーだけを削除し、ほかのキーでは `TypeError` になります。削除できるキーを持たない `update_plot` は、どの引数でも `None` を受け付けません。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。`chartArea` と `plotArea` 自体は `null` を受け付けず、その `fill` や `line` に `null` を渡すとその塗りや線を削除します。プロットの種類にないフィールドは拒否されます。`holeSizePct`（10 から 90）はドーナツのプロットにだけ指定できます。軸では、範囲の端を `null` にすると自動になり、`logBase` を `null` にすると線形軸に戻り、`crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。`tickLabelPosition` は `ChartTickLabelPosition`（`NextTo`、`High`、`Low`、`None`）で、`null` で既定に戻ります。軸、タイトル、ラベルの色は、入力では `'#RRGGBB'` 文字列か `Color` オブジェクトで、読み戻すと `Color` オブジェクト（`argb` は `0xAARRGGBB`）になり、色がなければ `null` です。塗りと線の色は[塗りと線](#paint)で説明します。
+### パッチの規則
+
+パッチでは、`undefined` のフィールドは変更なしで、`null` は削除の形があるフィールドだけが削除を表します。
+
+| パッチ | `null` で削除できるキー |
+| --- | --- |
+| 軸 | `title`、`min`、`max`、`majorUnit`、`minorUnit`、`numberFormat`、`logBase`、`tickLabelPosition` |
+| 系列 | `name`、`categories`、`x`、`fill`、`line`、`marker`、`labels` |
+| `updateDisplay` | `blanksAs`、`plotVisibleOnly`、`naAsBlank`、`style` |
+
+プロットの `varyColors` や凡例の `overlay` など、ほかのキーに `null` を渡すと `TypeError` で、空のパッチは何も変えません。
+
+Python ではパッチのフィールドがキーワード専用引数（`chart.update_plot(0, gap_width_pct=80)`）で、既定値の `UNCHANGED` は変更なしです。`None` は `null` と同じキーだけを削除し、ほかのキーでは `TypeError` になります。削除できるキーを持たない `update_plot` は、どの引数でも `None` を受け付けません。`fill` のような入れ子のフィールドは `TypedDict` で、同じ規則に従います。
+
+`chartArea` と `plotArea` 自体は `null` を受け付けず、その `fill` や `line` に `null` を渡すとその塗りや線を削除します。プロットの種類にないフィールドは拒否されます。`holeSizePct`（10 から 90）はドーナツのプロットにだけ指定できます。
+
+軸については次のとおりです。
+
+- 範囲の端を `null` にすると自動になります。
+- `logBase` を `null` にすると線形軸に戻ります。
+- `crosses: ChartAxisCrosses.At` のときに `crossesAt` が読まれます。
+- `tickLabelPosition` は `ChartTickLabelPosition`（`NextTo`、`High`、`Low`、`None`）で、`null` で既定に戻ります。
+
+軸、タイトル、ラベルの色は、入力では `'#RRGGBB'` 文字列か `Color` オブジェクトで、読み戻すと `Color` オブジェクト（`argb` は `0xAARRGGBB`）になり、色がなければ `null` です。塗りと線の色は[塗りと線](#paint)で説明します。
+
+### タイトルとマーカー
 
 `setTitle` は文字列、`null`、`{ kind, text?, formula? }`（Python は `ChartTitle`）を受け取ります。`ChartTitleKind.Auto` を指定すると Excel の自動タイトルに戻ります。`updateAxis` の `title` パッチにも同じタイトルオブジェクトを指定できます。マーカー記号には `x`、`star`、`plus`、`dot`、`dash` があります。`picture` マーカーは読み取れますが、マーカーパッチから設定できません。
+
+### 系列の参照
 
 系列の `name`、`categories`、`x` に `null` を渡すと、その参照を削除します。空の文字列は、どの系列の参照でも `StatusCode.InvalidArgument` で拒否されます。
 
@@ -101,9 +199,21 @@ Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取�
 | `resolved` | 変換を適用したあと Excel が描く不透明な色です。エンジンが扱わない変換や、値を持たない変換があるときは `null` です。 |
 | `resolvedTransparencyPct` | Excel が描く透明度（パーセント）です。`alpha`、`alphaMod`、`alphaOff` の変換を書かれた順に適用します。`alpha` は不透明度を設定し、`alphaMod` は掛け、`alphaOff` は足し、それぞれ不透明から完全な透明までの範囲に収めます。これらの変換がなければ `0` で、`null` になるのは `resolved` が `null` のときだけです。透明度の変換は `resolved` を変えません。 |
 
-入力の `color` には、`'#RRGGBB'` か `'#AARRGGBB'` の文字列、`Rgb` または `Theme` の `Color`、または `{ base, transforms? }`（`transforms` は `{ name, value? }` の配列）を渡せます。インデックス色と自動色は拒否されます。読み戻した `DrawingColor` もそのまま入力に渡せ、`resolved` の 2 つのフィールドは無視されます。`tint` が 0 でない `Theme` の色は `lumMod` と `lumOff` の変換の省略形で、読み戻すとその 2 つの変換になり、ほかの変換と一緒には指定できません。`transparencyPct` と並べて `alpha` 変換を書く場合は同じ不透明度でなければならず、違えば `StatusCode.InvalidArgument` で失敗します。1 つの色に指定できる変換は 64 個までで、超えると `StatusCode.SecurityResourceLimit` です。変換の名前は英字で始まり英数字が続く 32 文字以内です。
+入力の `color` には次を渡せます。
 
-`dash` は `ChartLineDash` で、`Solid`、`Dash`、`Dot`、`DashDot`、`SysDot`、`SysDash`、`LgDash`、`LgDashDot`、`LgDashDotDot`、`SysDashDot`、`SysDashDotDot` があり、ユーザー定義の破線は読み取り時に `Other` になります。`headEnd` と `tailEnd` は線の始点と終点の飾りで、それぞれ `{ type, width, length }` です。`type` は `ChartLineEndType`（`None`、`Triangle`、`Stealth`、`Diamond`、`Oval`、`Arrow`）、`width` と `length` は `ChartLineEndSize`（`Small`、`Medium`、`Large`）で、指定がなければ `null` になり、Excel は中サイズで描きます。パッチは端の飾りを丸ごと置き換えるので、省略したサイズは残りません。`null` を渡すと飾りを削除します。Excel が端の飾りを描くのは、線、コネクタ、円弧のような開いた図形だけです。
+- `'#RRGGBB'` か `'#AARRGGBB'` の文字列
+- `Rgb` または `Theme` の `Color`
+- `{ base, transforms? }`（`transforms` は `{ name, value? }` の配列）
+
+インデックス色と自動色は拒否されます。読み戻した `DrawingColor` もそのまま入力に渡せ、`resolved` の 2 つのフィールドは無視されます。
+
+`tint` が 0 でない `Theme` の色は `lumMod` と `lumOff` の変換の省略形で、読み戻すとその 2 つの変換になり、ほかの変換と一緒には指定できません。`transparencyPct` と並べて `alpha` 変換を書く場合は同じ不透明度でなければならず、違えば `StatusCode.InvalidArgument` で失敗します。
+
+1 つの色に指定できる変換は 64 個までで、超えると `StatusCode.SecurityResourceLimit` です。変換の名前は英字で始まり英数字が続く 32 文字以内です。
+
+`dash` は `ChartLineDash` で、`Solid`、`Dash`、`Dot`、`DashDot`、`SysDot`、`SysDash`、`LgDash`、`LgDashDot`、`LgDashDotDot`、`SysDashDot`、`SysDashDotDot` があり、ユーザー定義の破線は読み取り時に `Other` になります。
+
+`headEnd` と `tailEnd` は線の始点と終点の飾りで、それぞれ `{ type, width, length }` です。`type` は `ChartLineEndType`（`None`、`Triangle`、`Stealth`、`Diamond`、`Oval`、`Arrow`）、`width` と `length` は `ChartLineEndSize`（`Small`、`Medium`、`Large`）で、指定がなければ `null` になり、Excel は中サイズで描きます。パッチは端の飾りを丸ごと置き換えるので、省略したサイズは残りません。`null` を渡すと飾りを削除します。Excel が端の飾りを描くのは、線、コネクタ、円弧のような開いた図形だけです。
 
 Python ではフィールド名が `transparency_pct`、`width_pt`、`head_end`、`tail_end`、`resolved_transparency_pct` になり、変換付きの色は `DrawingColorInput(base, transforms)` と `ColorTransform(name, value)` で渡します。C では色は `fm_chart_fill_t` と `fm_chart_line_t` の中の `fm_drawing_color_t` です。
 

@@ -33,7 +33,18 @@ console.log(String(formulon.evaluateFormula('=1/0'))) // #DIV/0!
 
 `createFormulon(options?)` accepts `locateFile(path, prefix)`, `print(msg)`, and `printErr(msg)`; other keys are ignored. Use `locateFile` when a bundler serves the `.wasm` file from a different URL.
 
-The resolved `Formulon` object is frozen. It holds the `Workbook` class (its static factories create workbooks), the `FormulonError` and `ExcelError` classes, every enum table, the `ErrorDisplayName` table, and the library functions: `evaluateFormula`, `evaluateTypedFormula`, `getVersion`, `setLogMinLevel`, `setLogSink`, `enumName`, `toNative`, `convertCivilToSerial`, `convertSerialToCivil`, and `mergeFunctionMetadata`. The functions that read no workbook state live here too, so they need no `Workbook`: `getFunctionMetadata`, `listFunctionNames`, `localizeFunctionName`, `canonicalizeFunctionName`, `localizeFormula`, `canonicalizeFormula`, `getLocaleFacts`, `listProfileIds`, `compareText`, `getCollationClasses`, and `getImageInfo`. The enum tables, `ErrorDisplayName`, `PIVOT_VALUES_FIELD`, `FormulonError`, `ExcelError`, `enumName`, `toNative`, and `mergeFunctionMetadata` are also named exports of the package. Each `createFormulon()` call yields its own `Workbook` and `Sheet` classes, so `instanceof` holds only within one result; across results, compare `constructor.name` (or `e.name === 'FormulonError'` for errors).
+The resolved `Formulon` object is frozen. It holds:
+
+- the `Workbook` class (its static factories create workbooks)
+- the `FormulonError` and `ExcelError` classes
+- every enum table and the `ErrorDisplayName` table
+- the library functions `evaluateFormula`, `evaluateTypedFormula`, `getVersion`, `setLogMinLevel`, `setLogSink`, `enumName`, `toNative`, `convertCivilToSerial`, `convertSerialToCivil`, and `mergeFunctionMetadata`
+
+The functions that read no workbook state live here too, so they need no `Workbook`: `getFunctionMetadata`, `listFunctionNames`, `localizeFunctionName`, `canonicalizeFunctionName`, `localizeFormula`, `canonicalizeFormula`, `getLocaleFacts`, `listProfileIds`, `compareText`, `getCollationClasses`, and `getImageInfo`.
+
+The enum tables, `ErrorDisplayName`, `PIVOT_VALUES_FIELD`, `FormulonError`, `ExcelError`, `enumName`, `toNative`, and `mergeFunctionMetadata` are also named exports of the package.
+
+Each `createFormulon()` call yields its own `Workbook` and `Sheet` classes, so `instanceof` holds only within one result. Across results, compare `constructor.name` (or `e.name === 'FormulonError'` for errors).
 
 `formulon.evaluateFormula(formula)` evaluates read-only at `Sheet1!A1` of a fresh workbook and returns a native value: a scalar for a 1×1 result, the rows of the array for any other shape. `formulon.evaluateTypedFormula(formula)` returns the tagged `Value` instead, with an array result as an `ArrayValue`. A formula that does not parse throws [`FormulonError` with `parseError`](#parse-errors). `setLogMinLevel(level)` and `setLogSink(sink)` change process-wide state: the default `LogLevel.Off` writes nothing, `sink(record: Uint8Array)` receives one JSON record that is valid only during the call, and `null` restores the stderr fallback.
 
@@ -66,17 +77,37 @@ console.log(ws.getValue(2, 0), ws.name, ws.index) // 5 Sheet1 0
 console.log(wb.sheet('sheet1') === ws) // true
 ```
 
-`wb.sheet(key)` takes a `SheetRef`: a `Sheet`, a 0-based index, or a name (matched case-insensitively). The workbook keeps one handle per sheet, so `wb.sheet(0) === wb.sheet('Sheet1')`, and `for (const ws of wb)` visits the handles in sheet order. A handle follows its sheet through `addSheet`, `copySheet`, `ws.move`, `ws.rename`, and `removeSheet`. After `removeSheet`, every member of that handle except `workbook` throws `FormulonError` with `StatusCode.NotFound`; after `wb.dispose()`, every handle throws `StatusCode.BindingInvalidHandle`. The sheet-management methods on `Workbook` (`removeSheet`, `setActiveSheet`) accept any `SheetRef`. Renaming and moving a sheet are methods of the `Sheet` handle: `wb.sheet('Data').rename('Model')`, `wb.sheet(1).move(0)`.
+`wb.sheet(key)` takes a `SheetRef`: a `Sheet`, a 0-based index, or a name (matched case-insensitively). The workbook keeps one handle per sheet, so `wb.sheet(0) === wb.sheet('Sheet1')`, and `for (const ws of wb)` visits the handles in sheet order.
 
-Tables, PivotTables, pivot caches and drawing objects follow the same rule. `wb.table(ref)`, `ws.pivot(ref)`, `wb.pivotCache(id)`, `ws.chart(id)` and the other lookups return a handle, the parent's `add*` call returns one, and an operation on the object is a method of the handle (`ws.pivot('Sales').addDataField(spec)`, `ws.chart(1).setTitle('Revenue')`). The parent keeps `add*`, `remove*` and `list*`. The parent hands out one handle per object, so repeated lookups return the same object, and a handle follows its object while others are added or removed. Once the object is removed, every member of its handle except its identity members (`workbook` or `sheet`, and `objectId`, `kind` or `cacheId` where the class has them) throws `StatusCode.NotFound`. A `list*` result is an array of handles; to serialize one, map each element through `getProperties()` (`getDrawingProperties()` on a `Drawing`) first. Every named collection compares names by Unicode simple case folding, as sheet names do: defined names, tables, table styles, cell styles, protected ranges, pivots, slicers, people and GUID ids. `Budget` and `BUDGET` collide (`StatusCode.AlreadyExists`), `=ä` resolves a name `Ä`, and structured references and table column names fold the same way. A GUID id is accepted in either case and stored upper-case.
+A handle follows its sheet through `addSheet`, `copySheet`, `ws.move`, `ws.rename`, and `removeSheet`. After `removeSheet`, every member of that handle except `workbook` throws `FormulonError` with `StatusCode.NotFound`. After `wb.dispose()`, every handle throws `StatusCode.BindingInvalidHandle`.
+
+The sheet-management methods on `Workbook` (`removeSheet`, `setActiveSheet`) accept any `SheetRef`. Renaming and moving a sheet are methods of the `Sheet` handle: `wb.sheet('Data').rename('Model')`, `wb.sheet(1).move(0)`.
+
+Tables, PivotTables, pivot caches and drawing objects follow the same rule. `wb.table(ref)`, `ws.pivot(ref)`, `wb.pivotCache(id)`, `ws.chart(id)` and the other lookups return a handle, the parent's `add*` call returns one, and an operation on the object is a method of the handle (`ws.pivot('Sales').addDataField(spec)`, `ws.chart(1).setTitle('Revenue')`). The parent keeps `add*`, `remove*` and `list*`.
+
+The parent hands out one handle per object, so repeated lookups return the same object, and a handle follows its object while others are added or removed. Once the object is removed, every member of its handle except its identity members (`workbook` or `sheet`, and `objectId`, `kind` or `cacheId` where the class has them) throws `StatusCode.NotFound`.
+
+A `list*` result is an array of handles. To serialize one, map each element through `getProperties()` (`getDrawingProperties()` on a `Drawing`) first.
+
+Every named collection compares names by Unicode simple case folding, as sheet names do: defined names, tables, table styles, cell styles, protected ranges, pivots, slicers, people and GUID ids. `Budget` and `BUDGET` collide (`StatusCode.AlreadyExists`), `=ä` resolves a name `Ä`, and structured references and table column names fold the same way. A GUID id is accepted in either case and stored upper-case.
 
 ### A1 addresses and block access {#a1}
 
-Every method with a cell argument takes either `(row, col)` or one A1 string in place of the pair (`ws.setNumber('A1', 5)`, `ws.evaluateCfFormula('B2', 'A1', '=TRUE')`). A method with two cell pairs takes both as coordinates or both as A1; mixing the forms throws `TypeError`. A string that carries a sheet prefix, names a range where one cell is expected, or is not an address (`'Sheet1!A1'`, `'A1:B2'`, `''`, `'R1C1'`) throws `FormulonError` with `StatusCode.InvalidArgument`. `$A$1`, lowercase, and a leading zero (`'A01'`) are accepted. A rectangle argument takes `'A1:B2'` as well as a `CellRect`, and a single cell such as `'A1'` is read as a 1×1 rectangle; any other value throws `TypeError` (`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`). A string argument or field takes a JavaScript string only, and an `ArrayBuffer` or a typed array there throws `TypeError` (`must be a string`).
+Every method with a cell argument takes either `(row, col)` or one A1 string in place of the pair (`ws.setNumber('A1', 5)`, `ws.evaluateCfFormula('B2', 'A1', '=TRUE')`). A method with two cell pairs takes both as coordinates or both as A1; mixing the forms throws `TypeError`.
+
+A string that carries a sheet prefix, names a range where one cell is expected, or is not an address (`'Sheet1!A1'`, `'A1:B2'`, `''`, `'R1C1'`) throws `FormulonError` with `StatusCode.InvalidArgument`. `$A$1`, lowercase, and a leading zero (`'A01'`) are accepted.
+
+A rectangle argument takes `'A1:B2'` as well as a `CellRect`, and a single cell such as `'A1'` is read as a 1×1 rectangle. Any other value throws `TypeError` (`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`).
+
+A string argument or field takes a JavaScript string only, and an `ArrayBuffer` or a typed array there throws `TypeError` (`must be a string`).
 
 Records take A1 strings wherever they hold a cell or a range: `PivotInput.anchor` is `'E1'`, a validation or conditional-format range is `'A1:B10'`, a print area is a string, and a single string stands in where an array of ranges is expected. Any other positional argument beyond a method's declared count throws `TypeError("Sheet.setNumber takes at most 2 arguments")`.
 
-`ws.getValues(range?)` reads a block as rows of native values, with `null` for an empty cell and spilled values included; a range of more than 4,194,304 cells throws `SecurityResourceLimit`. `ws.getTypedValues(range)` returns the same block as tagged `Value`s. An omitted or `null` `range` selects `ws.getUsedRange()` for `getValues`, `getTypedValues`, `getCellsInRange`, `iterRows` and `listCells`; a sheet with no used range yields no rows, no cells and an empty page. `ws.setValues(a1, values)` (or `setValues(row, col, values)`) writes a rectangular array of `number | string | boolean | null | Date | ExcelError | Value` with the `setValue` rules, including the leading-`=` rule in [Formulas and text](#formulas-text). Every element and the shape are validated before the first cell is written. A write the engine itself refuses part-way, such as one that overlaps a data table, leaves the earlier cells in place.
+`ws.getValues(range?)` reads a block as rows of native values, with `null` for an empty cell and spilled values included; a range of more than 4,194,304 cells throws `SecurityResourceLimit`. `ws.getTypedValues(range)` returns the same block as tagged `Value`s.
+
+An omitted or `null` `range` selects `ws.getUsedRange()` for `getValues`, `getTypedValues`, `getCellsInRange`, `iterRows` and `listCells`. A sheet with no used range yields no rows, no cells and an empty page.
+
+`ws.setValues(a1, values)` (or `setValues(row, col, values)`) writes a rectangular array of `number | string | boolean | null | Date | ExcelError | Value` with the `setValue` rules, including the leading-`=` rule in [Formulas and text](#formulas-text). Every element and the shape are validated before the first cell is written. A write the engine itself refuses part-way, such as one that overlaps a data table, leaves the earlier cells in place.
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -108,7 +139,11 @@ console.log(ws.getValue('A1'), ws.getValue('A2')) // 2 =1+1
 
 ### Dates {#dates}
 
-`ws.setValue(cell, date)` takes a JavaScript `Date` and stores its local components (`getFullYear()` to `getSeconds()`, milliseconds dropped) as a serial, honoring the workbook's date system. A General-format cell also gets the built-in short-date format, id 14 for a whole day and id 22 when the time of day is not midnight, written in the profile's own pattern (`m/d/yy` and `m/d/yy h:mm` under en-US, `yyyy/m/d` and `yyyy/m/d h:mm` under ja-JP). `ws.getDate(cell)` reads a number cell back as the `Date` whose local wall-clock fields equal the serial's calendar fields, so `ws.setValue(cell, ws.getDate(cell))` round-trips. A local time that does not exist, inside a daylight-saving gap, resolves as `new Date(y, m, d, h, mi, s)` does, and a time that exists is never shifted. It returns `null` for an empty cell and throws `InvalidArgument` for a cell that holds no number. `wb.setPinnedNow` also accepts a `Date`, and `formulon.convertCivilToSerial` takes optional `hour`, `minute` and `second`.
+`ws.setValue(cell, date)` takes a JavaScript `Date` and stores its local components (`getFullYear()` to `getSeconds()`, milliseconds dropped) as a serial, honoring the workbook's date system. A General-format cell also gets the built-in short-date format, id 14 for a whole day and id 22 when the time of day is not midnight, written in the profile's own pattern (`m/d/yy` and `m/d/yy h:mm` under en-US, `yyyy/m/d` and `yyyy/m/d h:mm` under ja-JP).
+
+`ws.getDate(cell)` reads a number cell back as the `Date` whose local wall-clock fields equal the serial's calendar fields, so `ws.setValue(cell, ws.getDate(cell))` round-trips. A local time that does not exist, inside a daylight-saving gap, resolves as `new Date(y, m, d, h, mi, s)` does, and a time that exists is never shifted. It returns `null` for an empty cell and throws `InvalidArgument` for a cell that holds no number.
+
+`wb.setPinnedNow` also accepts a `Date`, and `formulon.convertCivilToSerial` takes optional `hour`, `minute` and `second`.
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -142,7 +177,13 @@ console.log(ws.getTabColor().kind === formulon.ColorKind.Rgb) // true
 
 Under `CalcMode.Auto`, the default, a value read (`getValue`, `getValues`, `getTypedValue`, `listCells`, `getDisplayText`) and a `save` first compute the cells that edits left dirty, so a read after a write sees the new value without a `recalc()` call. Such a read can run the iterative-progress callback and can fail with a recalculation status (`StatusCode` 4000-4006). Under `CalcMode.Manual` nothing is computed until `recalc()`, and a read returns the cached value (`null` when there is none). `wb.recalc()` computes the dirty cells now; `wb.hasDirtyCells()` is `true` while any cell is dirty.
 
-A loaded file has every formula dirty only when Excel would recalculate it on open: it sets `fullCalcOnLoad` or does not carry the current `calcId`, and it is not in Manual mode. The first read or `save` then recomputes them. Any other file opens with its stored values, apart from the formulas it marks for recalculation and those without a cached value; a file saved in Manual mode stays in Manual mode ([Reading the values stored in a file](/workbook/recalculation#reading-the-values-stored-in-a-file)). `wb.recalcFull()` recomputes every formula, dirty or not, under any calc mode. To read the values stored in a file that loads dirty, call `wb.setCalcMode(formulon.CalcMode.Manual)` right after `load`, and `wb.setCalcOnSave(false)` to save them unchanged. A volatile function such as `NOW()` is re-evaluated when a change or `recalc()` recomputes it, not on every read. `recalcViewport` computes the cells in view but does not clear the dirty flag.
+A loaded file has every formula dirty only when Excel would recalculate it on open: it sets `fullCalcOnLoad` or does not carry the current `calcId`, and it is not in Manual mode. The first read or `save` then recomputes them.
+
+Any other file opens with its stored values, apart from the formulas it marks for recalculation and those without a cached value. A file saved in Manual mode stays in Manual mode ([Reading the values stored in a file](/workbook/recalculation#reading-the-values-stored-in-a-file)).
+
+`wb.recalcFull()` recomputes every formula, dirty or not, under any calc mode. To read the values stored in a file that loads dirty, call `wb.setCalcMode(formulon.CalcMode.Manual)` right after `load`, and `wb.setCalcOnSave(false)` to save them unchanged.
+
+A volatile function such as `NOW()` is re-evaluated when a change or `recalc()` recomputes it, not on every read. `recalcViewport` computes the cells in view but does not clear the dirty flag.
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -159,7 +200,15 @@ console.log(wb.hasDirtyCells()) // false
 
 ### Partial updates and collection lists {#patches}
 
-A partial update is one patch record: an omitted key keeps its value, an empty patch changes nothing, and `null` clears only a key the patch type names as clearable. These calls take a patch: `ws.updateView`, `ws.updateCellFormat`, `ws.updatePageSetup`, `ws.updatePageMargins`, `ws.updatePrintOptions`, `ws.updateHeaderFooter`, `ws.updateFormatDefaults`, `wb.updateIterative`, `wb.updateTableStyleDefaults`, `pivot.updateField`, `pivot.updateFieldItem`, `pivot.updateOptions`, `pivot.updateStyleOptions`, `cache.updateOptions`, `chart.updateLegend` and `chart.updateDisplay`. A setter also accepts the record its getter returns and ignores the fields it cannot set. A key that is not in the patch type throws `TypeError`, and so does `null` for a key that has no cleared state.
+A partial update is one patch record: an omitted key keeps its value, an empty patch changes nothing, and `null` clears only a key the patch type names as clearable. These calls take a patch:
+
+- `ws.updateView`, `ws.updateCellFormat`, `ws.updatePageSetup`, `ws.updatePageMargins`, `ws.updatePrintOptions`, `ws.updateHeaderFooter`, `ws.updateFormatDefaults`
+- `wb.updateIterative`, `wb.updateTableStyleDefaults`
+- `pivot.updateField`, `pivot.updateFieldItem`, `pivot.updateOptions`, `pivot.updateStyleOptions`
+- `cache.updateOptions`
+- `chart.updateLegend`, `chart.updateDisplay`
+
+A setter also accepts the record its getter returns and ignores the fields it cannot set. A key that is not in the patch type throws `TypeError`, and so does `null` for a key that has no cleared state.
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -214,7 +263,26 @@ Neither package substitutes `0`, `""`, `false`, or an empty object for a missing
 
 ### Formula syntax errors {#parse-errors}
 
-A formula that does not parse throws `FormulonError` whose `code` is one of the parser statuses 1000-1014 and whose `parseError` is `{ code, start, end, line, column }`. `code` is a `ParseErrorCode`, `start` and `end` are UTF-16 offsets into the text passed in (`end` exclusive), and `line` and `column` are 1-based. The same error is thrown whichever way the formula enters: a cell, a string starting with `=`, an ad-hoc evaluation, a defined name, a conditional-format or validation formula, a table column formula, a pivot calculated field, or `parseReference`. For a record argument, `context` names the field (`field=formula2`). `#NAME?` is reserved for a well-formed formula that names something unknown.
+A formula that does not parse throws `FormulonError` whose `code` is one of the parser statuses 1000-1014 and whose `parseError` is `{ code, start, end, line, column }`:
+
+| Field | Meaning |
+| --- | --- |
+| `code` | A `ParseErrorCode`. |
+| `start`, `end` | UTF-16 offsets into the text passed in (`end` exclusive). |
+| `line`, `column` | 1-based. |
+
+The same error is thrown whichever way the formula enters:
+
+- a cell
+- a string starting with `=`
+- an ad-hoc evaluation
+- a defined name
+- a conditional-format or validation formula
+- a table column formula
+- a pivot calculated field
+- `parseReference`
+
+For a record argument, `context` names the field (`field=formula2`). `#NAME?` is reserved for a well-formed formula that names something unknown.
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -342,7 +410,15 @@ using reloaded = formulon.Workbook.load(xlsb)
 console.log(reloaded.sheet(0).getValue('A1')) // 42
 ```
 
-`Workbook.load(bytes)` takes a `Uint8Array`, an `ArrayBuffer` or any other typed array or `DataView`; read a `Blob` with `await blob.arrayBuffer()`. It accepts either container without a separate flag: the loader detects `.xlsb` vs. `.xlsx` from the package bytes themselves, not from a file name, so the same call handles both. Empty input fails with `StatusCode.InvalidArgument`, a damaged archive with one of the `StatusCode.Io*` codes, and any other kind of value throws `TypeError`. `Workbook.load(bytes, { profileId })` loads under a profile without making any formula stale; see [Workbook lifecycle](/workbook/lifecycle). `save(formulon.WorkbookFormat.Xlsb)` is how JavaScript writes XLSB. See [File format support](/compatibility/file-format-support) for what round-trips through each container.
+`Workbook.load(bytes)` takes a `Uint8Array`, an `ArrayBuffer` or any other typed array or `DataView`; read a `Blob` with `await blob.arrayBuffer()`. It accepts either container without a separate flag: the loader detects `.xlsb` vs. `.xlsx` from the package bytes themselves, not from a file name, so the same call handles both.
+
+| Input | Result |
+| --- | --- |
+| Empty input | Fails with `StatusCode.InvalidArgument`. |
+| A damaged archive | Fails with one of the `StatusCode.Io*` codes. |
+| Any other kind of value | Throws `TypeError`. |
+
+`Workbook.load(bytes, { profileId })` loads under a profile without making any formula stale; see [Workbook lifecycle](/workbook/lifecycle). `save(formulon.WorkbookFormat.Xlsb)` is how JavaScript writes XLSB. See [File format support](/compatibility/file-format-support) for what round-trips through each container.
 
 `saveWithDiagnostics(format?)` returns the saved `bytes` together with counters for losses and deferred features observed by the writer. `getDiagnostics()` returns the counters captured when the workbook was loaded. The counters have partial coverage: an all-zero result means that none of the documented losses occurred, not that the package was compared byte-for-byte or that no diagnostic event was logged.
 
@@ -382,9 +458,15 @@ console.log(wb.getPinnedNow()) // null
 
 ## Profiles and formula text
 
-New workbooks use the `win-365-en_US` profile; the `ProfileId` type lists the 28 ids, and `wb.getProfileId()` / `wb.setProfileId(id)` read and select one. A profile is workbook state: it controls locale-sensitive evaluation, number and date rendering, text comparison, and localized Excel names. Formula input remains the English canonical spelling; use the text helpers to convert a displayed formula before storing it. The profile id is not written into the file, so apply it again after loading. The catalog contains 28 ids, `{mac,win}-365-{ja_JP,en_US,de_DE,fr_FR,zh_CN,ko_KR,th_TH,es_ES,es_MX,pt_BR,ru_RU,zh_TW,it_IT,nl_NL}`. Locale facts for every `mac-*` profile and `win-365-ja_JP` are measured against Excel; the other 13 Windows profiles use estimated locale data.
+New workbooks use the `win-365-en_US` profile; the `ProfileId` type lists the 28 ids, and `wb.getProfileId()` / `wb.setProfileId(id)` read and select one. A profile is workbook state: it controls locale-sensitive evaluation, number and date rendering, text comparison, and localized Excel names.
 
-`Workbook.createDefault()` keeps the ordinary one-sheet defaults, including Calibri 11. `Workbook.createForProfile(profileId)` also records the selected profile and applies its new-workbook defaults: body and optional phonetic fonts, the `Normal` style and first-sheet names, cell-xf alignment, phonetic settings, page margins, and the Mac row-height and base-column-width values. It writes no theme part, so a fresh workbook reads as using the default Office theme. A `win-*` profile means Windows Excel at 100% display scaling: the new workbook states the default row height its Normal font takes (18.75 pt for 游ゴシック 11 under `win-365-ja_JP`), and the column metrics use the engine defaults. An unknown id fails with `StatusCode.InvalidArgument`.
+Formula input remains the English canonical spelling; use the text helpers to convert a displayed formula before storing it. The profile id is not written into the file, so apply it again after loading.
+
+The catalog contains 28 ids, `{mac,win}-365-{ja_JP,en_US,de_DE,fr_FR,zh_CN,ko_KR,th_TH,es_ES,es_MX,pt_BR,ru_RU,zh_TW,it_IT,nl_NL}`. Locale facts for every `mac-*` profile and `win-365-ja_JP` are measured against Excel; the other 13 Windows profiles use estimated locale data.
+
+`Workbook.createDefault()` keeps the ordinary one-sheet defaults, including Calibri 11. `Workbook.createForProfile(profileId)` also records the selected profile and applies its new-workbook defaults: body and optional phonetic fonts, the `Normal` style and first-sheet names, cell-xf alignment, phonetic settings, page margins, and the Mac row-height and base-column-width values.
+
+It writes no theme part, so a fresh workbook reads as using the default Office theme. A `win-*` profile means Windows Excel at 100% display scaling: the new workbook states the default row height its Normal font takes (18.75 pt for 游ゴシック 11 under `win-365-ja_JP`), and the column metrics use the engine defaults. An unknown id fails with `StatusCode.InvalidArgument`.
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -400,7 +482,13 @@ console.log(shown, stored, facts.decimalSeparator) // =SUMME(1,5;WAHR) =SUM(1.5,
 console.log(wb.getProfileId()) // mac-365-de_DE
 ```
 
-`localizeFormula()` rewrites function names, list and array separators, decimal points, Boolean names, and error names. It preserves strings, external qualifiers, and structured-reference brackets, and requotes sheet qualifiers by the profile's display rule. A third argument, `ReferenceNotationOptions` `{ r1c1, baseRow, baseCol }` (the options `wb.parseReference` takes), spells references in the profile's R1C1 form ([R1C1 references](/workbook/language#r1c1)). `canonicalizeFormula()` performs the inverse rewrite, writing the stored English quoting and, with `r1c1`, reading R1C1 back into A1. Both are pure text transforms that install nothing, and both check the grammar first: a formula that does not parse throws `FormulonError` with a parser status and `parseError`, whose UTF-16 offsets index into the text you passed (the canonical text for `localizeFormula`, the localized text for `canonicalizeFormula`). Use `wb.setProfileId()` for evaluation behavior and pass stored, en-invariant text to `ws.setFormula()`.
+`localizeFormula()` rewrites function names, list and array separators, decimal points, Boolean names, and error names. It preserves strings, external qualifiers, and structured-reference brackets, and requotes sheet qualifiers by the profile's display rule. A third argument, `ReferenceNotationOptions` `{ r1c1, baseRow, baseCol }` (the options `wb.parseReference` takes), spells references in the profile's R1C1 form ([R1C1 references](/workbook/language#r1c1)).
+
+`canonicalizeFormula()` performs the inverse rewrite, writing the stored English quoting and, with `r1c1`, reading R1C1 back into A1.
+
+Both are pure text transforms that install nothing, and both check the grammar first: a formula that does not parse throws `FormulonError` with a parser status and `parseError`, whose UTF-16 offsets index into the text you passed (the canonical text for `localizeFormula`, the localized text for `canonicalizeFormula`).
+
+Use `wb.setProfileId()` for evaluation behavior and pass stored, en-invariant text to `ws.setFormula()`.
 
 `formulon.getLocaleFacts()` returns separators, Boolean names, date order, currency, and localized error names for the selected profile. Its `collationMeasured` is true for `mac-*` profiles and false for every Windows profile, including `win-365-ja_JP`.
 
@@ -410,7 +498,19 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 ## Functions and methods {#main-workbook-methods}
 
-Generated from `src/wasm/formulon.d.ts` at the reference source revision. Members of `wb.ooxml` and `ws.ooxml` are listed under [Part-level members](#ooxml). Names starting with `formulon.` are on the object `createFormulon()` resolves to, names starting with `Workbook.` are the static factories on `formulon.Workbook`, names starting with `wb.` are `Workbook` instance methods, names starting with `ws.` are `Sheet` instance methods, and names starting with `table.`, `pivot.`, `cache.`, `drawing.`, `picture.`, `chart.`, `shape.` or `slicer.` are the members of that handle class; `createFormulon` is the package export. A summary is the first sentence of the declaration's doc comment; an overload or a setter without its own comment takes the summary of the overload or the paired getter.
+Generated from `src/wasm/formulon.d.ts` at the reference source revision. Members of `wb.ooxml` and `ws.ooxml` are listed under [Part-level members](#ooxml).
+
+The name prefixes tell what a member is called on:
+
+| Prefix | Members of |
+| --- | --- |
+| `formulon.` | The object `createFormulon()` resolves to. |
+| `Workbook.` | The static factories on `formulon.Workbook`. |
+| `wb.` | `Workbook` instance methods. |
+| `ws.` | `Sheet` instance methods. |
+| `table.`, `pivot.`, `cache.`, `drawing.`, `picture.`, `chart.`, `shape.`, `slicer.` | That handle class. |
+
+`createFormulon` is the package export. A summary is the first sentence of the declaration's doc comment; an overload or a setter without its own comment takes the summary of the overload or the paired getter.
 
 Below each method table, a second table lists the exported types of that section: interfaces, classes, enum tables, type aliases and constants. Expand a row to see an interface's fields or an enum's members with their values; a field's description is the first sentence of its doc comment. An enum table and the union of its ordinals share a name and are one row. `Formulon`, `Workbook`, `Sheet` and the handle interfaces have rows of their own, while their members are the methods above. Types that no section claims are under [Common types](#common-types).
 
@@ -570,7 +670,6 @@ These tables are generated from the core source for documentation target {{ refe
 
 <ApiReferenceTable surface="wasm" family="pivot-caches" kind="types" />
 
-
 ### Part-level members {#ooxml}
 
 `wb.ooxml` and `ws.ooxml` hold the members that read and write the parts of the file directly. Everyday formatting does not need them: use `ws.updateCellFormat(range, patch)` and `ws.getCellFormat(cell)`, and `updateCellFormat('B:B', ...)` for a whole column or row.
@@ -660,11 +759,25 @@ Types that several sections use: values, cell addresses and rectangles, and shee
 
 `ws.setCellPhoneticRuns()` accepts an ordered, non-overlapping UTF-16 partition of the annotated cell text. `ws.setCellPhoneticProperties()` changes its font, kana form, and alignment independently of those readings; every value setter clears both the runs and their properties, so call it after the cell's text.
 
-`wb.recalcParallel(threadCount)` is synchronous and returns `ParallelRecalcStats`. The default `@libraz/formulon` entry evaluates this call serially and reports `workerThreadsStarted === 0`. The `@libraz/formulon/threads` entry starts workers: a count of `0` selects automatic detection capped at 8 workers, `1` stays on the caller thread, and `2..8` sets the worker upper bound. `threadCount` is optional (0 = automatic, capped at 8); a non-number is `TypeError`, a fractional or non-finite number `RangeError`, a negative number `InvalidArgument`, and one above 8 `SecurityResourceLimit`. `wb.recalcFullParallel(threadCount)` runs `recalcFull()` the same way, takes the same `threadCount`, and marks nothing dirty when it refuses the count.
+`wb.recalcParallel(threadCount)` is synchronous and returns `ParallelRecalcStats`. The default `@libraz/formulon` entry evaluates this call serially and reports `workerThreadsStarted === 0`. The `@libraz/formulon/threads` entry starts workers:
+
+| `threadCount` | Effect |
+| --- | --- |
+| `0` | Automatic detection, capped at 8 workers. |
+| `1` | Stays on the caller thread. |
+| `2..8` | Sets the worker upper bound. |
+
+`threadCount` is optional (0 = automatic, capped at 8). A non-number is `TypeError`, a fractional or non-finite number `RangeError`, a negative number `InvalidArgument`, and one above 8 `SecurityResourceLimit`.
+
+`wb.recalcFullParallel(threadCount)` runs `recalcFull()` the same way, takes the same `threadCount`, and marks nothing dirty when it refuses the count.
 
 `wb.updateIterative({ enabled, maxIterations, maxChange })` stores iterative-calculation settings; an omitted key keeps its value. `wb.getIterative()` reads them back as an `IterativeSettings` object; `maxIterations` must be in `1..32767`, and anything else throws `InvalidArgument`.
 
-`wb.setIterativeProgress(callback)` and `formulon.setLogSink(sink)` accept a function or `null`; any other value throws `TypeError` and keeps the installed callback. `setLogSink` is process-wide state. The sink receives one `LogEvent` per event, `{ level, event, ...fields }`, where `level` is a `LogLevel` ordinal and the other keys are the event's own fields; the object is fresh and the sink owns it. An exception thrown by the sink is dropped. Delivery is synchronous in the WASM package; in Native Node a record raised on an engine thread reaches the sink after the native call that produced it returns. A `Workbook` method called from the iterative progress callback throws `FormulonError` with `code === StatusCode.GraphRecalcReentrant` (4005) and changes nothing.
+`wb.setIterativeProgress(callback)` and `formulon.setLogSink(sink)` accept a function or `null`; any other value throws `TypeError` and keeps the installed callback. `setLogSink` is process-wide state.
+
+The sink receives one `LogEvent` per event, `{ level, event, ...fields }`, where `level` is a `LogLevel` ordinal and the other keys are the event's own fields; the object is fresh and the sink owns it. An exception thrown by the sink is dropped. Delivery is synchronous in the WASM package; in Native Node a record raised on an engine thread reaches the sink after the native call that produced it returns.
+
+A `Workbook` method called from the iterative progress callback throws `FormulonError` with `code === StatusCode.GraphRecalcReentrant` (4005) and changes nothing.
 
 `wb.setCalcMode(mode)` takes a `CalcMode`, a setting saved in the file. `Auto` computes dirty cells before a read or a save, `Manual` only when `recalc()` is called, and `AutoNoTable` behaves as `Auto` but skips data-table results until `wb.recalcDataTables()` runs. `getFullPrecision()`, `getCalcOnSave()`, `getRefMode()`, and `getDate1904()` read the corresponding `<calcPr>` and `<workbookPr>` settings, and each has a setter. Other `<calcPr>` attributes are kept across a resave.
 
@@ -672,13 +785,42 @@ Types that several sections use: values, cell addresses and rectangles, and shee
 
 `ws.isCellStale(row, col)` (or an A1 address) tells whether a formula cell holds a value its inputs have outdated, under `Manual` or `AutoNoTable`, without recalculating; it is always `false` under `Auto`. `ws.listCircularReferences()` returns the cells of the sheet that sit in an unresolved circular reference as `CellAddress` records in row-major order; under `Auto` it calculates first, and it lists nothing while iterative calculation is on. See [Recalculation](/workbook/calculation-settings#circular-references).
 
-`wb.getLocation()` returns where the workbook is saved as a `WorkbookLocation` `{ directory, fileName }` (`directory` is `null` when only a name is set), or `null` when it has none; loading from bytes leaves it unset. `wb.setLocation({ directory, fileName })` sets it, `null` unsets it, and a `directory` that is empty or not absolute fails with `InvalidArgument`. The folder is stored in a canonical POSIX (`/a/b`), drive (`C:/a`) or UNC (`//server/share/a`) form. The location is metadata only and never touches a file system. It drives `CELL("filename")` and `CELL("address")` ([Formula language](/workbook/language#workbook-location)), the `Book.xlsx!Name` spelling of the workbook's own names, and the folder path and relative hyperlink targets written into a saved file. Set it to the destination before saving to a new place, as Excel's Save As does.
+`wb.getLocation()` returns where the workbook is saved as a `WorkbookLocation` `{ directory, fileName }` (`directory` is `null` when only a name is set), or `null` when it has none; loading from bytes leaves it unset. `wb.setLocation({ directory, fileName })` sets it, `null` unsets it, and a `directory` that is empty or not absolute fails with `InvalidArgument`. The folder is stored in a canonical POSIX (`/a/b`), drive (`C:/a`) or UNC (`//server/share/a`) form.
 
-`wb.activeSheet()` / `wb.setActiveSheet(sheet)` read and write the active tab and return or take `Sheet` handles; setting it makes the sheet the only tab-selected one and rejects a hidden sheet. Hiding or removing the active sheet activates the next visible sheet to the right, otherwise the nearest visible one on the left. `ws.updateView(patch)` writes any of the `SheetView` fields (`topLeft` and `paneTopLeft` for the scroll origins, each a `CellAddress` or an A1 cell, `splitXTwips` / `splitYTwips`, `freezeRows` / `freezeCols`, the `show*` flags, `zoomPct`, `viewMode`, `rightToLeft`, `tabSelected`, `visibility`), and `ws.getView()` returns the whole record. A new workbook's first sheet reads `tabSelected: true`. A freeze and a split are exclusive: a patch that sets both throws `TypeError`, a split replaces a freeze and the other way round, and `0` removes either. The patch is checked against the merged state before anything is written; a failure the engine reports part-way leaves the fields it already applied. `ws.getSelection()` / `ws.setSelection({ active, ranges? })` address the selection of the active pane; `active` is a `CellAddress` or an A1 cell, and `ranges` may be empty or omitted.
+The location is metadata only and never touches a file system. It drives:
+
+- `CELL("filename")` and `CELL("address")` ([Formula language](/workbook/language#workbook-location))
+- the `Book.xlsx!Name` spelling of the workbook's own names
+- the folder path and relative hyperlink targets written into a saved file
+
+Set it to the destination before saving to a new place, as Excel's Save As does.
+
+`wb.activeSheet()` / `wb.setActiveSheet(sheet)` read and write the active tab and return or take `Sheet` handles; setting it makes the sheet the only tab-selected one and rejects a hidden sheet. Hiding or removing the active sheet activates the next visible sheet to the right, otherwise the nearest visible one on the left.
+
+`ws.updateView(patch)` writes any of the `SheetView` fields, and `ws.getView()` returns the whole record:
+
+| Fields | Meaning |
+| --- | --- |
+| `topLeft`, `paneTopLeft` | The scroll origins, each a `CellAddress` or an A1 cell. |
+| `splitXTwips`, `splitYTwips` | The split position in twips. |
+| `freezeRows`, `freezeCols` | The freeze. |
+| `show*` flags, `zoomPct`, `viewMode`, `rightToLeft`, `tabSelected`, `visibility` | The other view fields. |
+
+A new workbook's first sheet reads `tabSelected: true`. A freeze and a split are exclusive: a patch that sets both throws `TypeError`, a split replaces a freeze and the other way round, and `0` removes either. The patch is checked against the merged state before anything is written; a failure the engine reports part-way leaves the fields it already applied.
+
+`ws.getSelection()` / `ws.setSelection({ active, ranges? })` address the selection of the active pane; `active` is a `CellAddress` or an A1 cell, and `ranges` may be empty or omitted.
 
 `ws.setRowCollapsed()` and `ws.setColumnCollapsed()` set the outline `collapsed` flag that `listRowOverrides()` and `listColumnOverrides()` report. An outline level above 7 fails with `StatusCode.InvalidArgument`.
 
-`ws.addDataTable(input)`, `ws.getDataTable(row, col)`, and `ws.removeDataTable(row, col)` (each also takes an A1 string) manage What-If data tables (`<f t="dataTable">`). `recalc()` fills one-variable (column or row input) and two-variable tables by substituting each value into the input cells, recalculating the cells that read them, and restoring the inputs. Writing into a result cell fails, as does a row or column insert or delete that cuts through the table or its header row and column (`StatusCode.PreconditionFailed` for the edit). `addDataTable` fails with `StatusCode.DataTableInvalid` (8005) when no input cell is given, an input lies inside the result range, or the range overlaps another table.
+`ws.addDataTable(input)`, `ws.getDataTable(row, col)`, and `ws.removeDataTable(row, col)` (each also takes an A1 string) manage What-If data tables (`<f t="dataTable">`). `recalc()` fills one-variable (column or row input) and two-variable tables by substituting each value into the input cells, recalculating the cells that read them, and restoring the inputs.
+
+Writing into a result cell fails, as does a row or column insert or delete that cuts through the table or its header row and column (`StatusCode.PreconditionFailed` for the edit).
+
+`addDataTable` fails with `StatusCode.DataTableInvalid` (8005) when:
+
+- no input cell is given
+- an input lies inside the result range
+- the range overlaps another table
 
 `ws.listShapes()`, `ws.addShape()`, `shape.update()`, and `ws.removeDrawing()` cover the shapes, text boxes, connectors, and groups of a sheet's drawing. An update rewrites only the fields it names and keeps the rest of the shape's XML. A shape the record cannot express is listed with `other: true` on its `fill` or `line`, or with empty fields, and passes through a save unchanged.
 
@@ -688,9 +830,29 @@ Types that several sections use: values, cell addresses and rectangles, and shee
 
 `wb.getWorkbookProtection()` / `wb.setWorkbookProtection()` read and write `<workbookProtection>`, and `ws.listProtectedRanges()`, `ws.addProtectedRange()`, `ws.updateProtectedRange()`, and `ws.removeProtectedRange()` manage a sheet's `<protectedRange>` entries. Password hashes are stored as the host computes them. Neither protection is enforced on cell edits.
 
-`ws.listTables()` returns the sheet's `Table` handles, and `table.getProperties()` reads a table's name, range, `headerRow` and `totalsRow` flags, and its columns; `table.getStyleOptions()` reads its style name and stripe toggles. A table's position in the array is its sheet-local index, and `ws.table` and `ws.removeTable` take that index, the table's name or its handle; `wb.table(name)` finds a table on any sheet. `table.update`, `rename`, `renameColumn`, and the table AutoFilter methods are members of the handle. `table.update({ columns })` patches column `i` with element `i` through the keys `totalsRowFunction`, `totalsRowLabel`, `totalsRowFormula` and `calculatedFormula`; while the totals row is shown, its cell is written to match. A refused element names its index and field (`Table.update patch.columns[1].totalsRowFunction must be a number`), and a `columns` array longer than the table is `IndexOutOfRange`. `table.insertRows(first?, last?)` and `insertColumns(first?, last?)` refuse a `first` that is negative or past the count with `IndexOutOfRange`, a `last` below `first` or outside the grid with `InvalidArgument`, and a `last` without `first` with `TypeError`. `wb.getTableStyle()`, `setTableStyle()`, `removeTableStyle()`, `getTableStyleDefaults()`, and `updateTableStyleDefaults()` manage custom `<tableStyles>` and the default table and PivotTable style names; removing a style moves the tables and PivotTables that used it to the default table or PivotTable style, as the style's `table` / `pivot` flags allow; `pivot.getStyleOptions()` / `pivot.updateStyleOptions(patch)` read and write a PivotTable's style. `wb.setDefinedName({ name, formula, scope?, comment?, hidden? })` (`scope` is a `SheetRef`; omitted or `null` is workbook scope) adds a name or replaces every attribute of the existing one in the same scope, so an omitted `comment` or `hidden` returns to its default.
+`ws.listTables()` returns the sheet's `Table` handles, and `table.getProperties()` reads a table's name, range, `headerRow` and `totalsRow` flags, and its columns; `table.getStyleOptions()` reads its style name and stripe toggles. A table's position in the array is its sheet-local index, and `ws.table` and `ws.removeTable` take that index, the table's name or its handle; `wb.table(name)` finds a table on any sheet. `table.update`, `rename`, `renameColumn`, and the table AutoFilter methods are members of the handle.
 
-`ws.setHyperlink(link)` takes a `HyperlinkInput` whose `range` is required: a `CellRect` or an A1 range, `'B2'` for one cell. A link on exactly that range is replaced in place; any other is appended, and overlapping links coexist. `ws.getHyperlink(cell)` reads the earliest-added link that covers the cell, and `ws.removeHyperlink(range)` removes every link that intersects the range, each one whole (`StatusCode.NotFound` when none does). Setting applies Excel's Hyperlink cell style to every cell of the range: the font becomes the Normal font underlined in theme colour 10, while fill, number format, border, alignment and protection stay. An empty top-left cell receives `display`, else the stored target, else `location`, as text. `removeHyperlink` and `clearHyperlinks` reset every cell of each removed link's range to format 0, including cells that a remaining link covers. A range to format that exceeds 134,217,728 cells and is not a whole column or row fails with `StatusCode.SecurityResourceLimit` and changes nothing. A target is stored the way Excel stores it: an http, https or ftp URL gets a lowercase scheme and host and `/` for an empty path, and a local path becomes a `file:///` URL, resolved against the folder of `wb.getLocation()` when it is relative.
+`table.update({ columns })` patches column `i` with element `i` through the keys `totalsRowFunction`, `totalsRowLabel`, `totalsRowFormula` and `calculatedFormula`; while the totals row is shown, its cell is written to match. A refused element names its index and field (`Table.update patch.columns[1].totalsRowFunction must be a number`), and a `columns` array longer than the table is `IndexOutOfRange`.
+
+`table.insertRows(first?, last?)` and `insertColumns(first?, last?)` refuse these arguments:
+
+| Argument | Result |
+| --- | --- |
+| A `first` that is negative or past the count | `IndexOutOfRange` |
+| A `last` below `first` or outside the grid | `InvalidArgument` |
+| A `last` without `first` | `TypeError` |
+
+`wb.getTableStyle()`, `setTableStyle()`, `removeTableStyle()`, `getTableStyleDefaults()`, and `updateTableStyleDefaults()` manage custom `<tableStyles>` and the default table and PivotTable style names. Removing a style moves the tables and PivotTables that used it to the default table or PivotTable style, as the style's `table` / `pivot` flags allow. `pivot.getStyleOptions()` / `pivot.updateStyleOptions(patch)` read and write a PivotTable's style.
+
+`wb.setDefinedName({ name, formula, scope?, comment?, hidden? })` (`scope` is a `SheetRef`; omitted or `null` is workbook scope) adds a name or replaces every attribute of the existing one in the same scope, so an omitted `comment` or `hidden` returns to its default.
+
+`ws.setHyperlink(link)` takes a `HyperlinkInput` whose `range` is required: a `CellRect` or an A1 range, `'B2'` for one cell. A link on exactly that range is replaced in place; any other is appended, and overlapping links coexist. `ws.getHyperlink(cell)` reads the earliest-added link that covers the cell, and `ws.removeHyperlink(range)` removes every link that intersects the range, each one whole (`StatusCode.NotFound` when none does).
+
+Setting applies Excel's Hyperlink cell style to every cell of the range: the font becomes the Normal font underlined in theme colour 10, while fill, number format, border, alignment and protection stay. An empty top-left cell receives `display`, else the stored target, else `location`, as text.
+
+`removeHyperlink` and `clearHyperlinks` reset every cell of each removed link's range to format 0, including cells that a remaining link covers. A range to format that exceeds 134,217,728 cells and is not a whole column or row fails with `StatusCode.SecurityResourceLimit` and changes nothing.
+
+A target is stored the way Excel stores it: an http, https or ftp URL gets a lowercase scheme and host and `/` for an empty path, and a local path becomes a `file:///` URL, resolved against the folder of `wb.getLocation()` when it is relative.
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -776,7 +938,9 @@ Geometry methods use `GeometryMode.Display` for the 96-DPI screen model and `Geo
 
 `wb.getThemeFonts()` returns the four theme typefaces; `wb.getThemeScriptFont({ scheme, script })` reads one script entry and `wb.setThemeScriptFont({ scheme, script, typeface })` changes or appends one. The defaults and the `Jpan` fallback rule are in [Presentation and geometry](/workbook/presentation).
 
-`cache.addFieldSharedItem(fieldIndex, value)` appends a shared item to a cache field, and `pivot.addFieldItem(fieldIndex, { cacheIndex }, { visible })` addresses a manual-filter item by that shared-item index. The index form is the only one that can identify a blank pivot member; an empty name passed to `pivot.addFieldItem()` is text matching and cannot do so. An unresolved index is accepted but filters nothing. A field placed on an axis lists its items at once, so `addFieldItem` throws `StatusCode.AlreadyExists` for an item the field lists, and `pivot.updateFieldItem(fieldIndex, itemIndex, { visible: false })` hides one of those. `clearFieldItems(fieldIndex)` followed by `addFieldItem` sets a custom order for a field sorted `Manual`.
+`cache.addFieldSharedItem(fieldIndex, value)` appends a shared item to a cache field, and `pivot.addFieldItem(fieldIndex, { cacheIndex }, { visible })` addresses a manual-filter item by that shared-item index. The index form is the only one that can identify a blank pivot member; an empty name passed to `pivot.addFieldItem()` is text matching and cannot do so. An unresolved index is accepted but filters nothing.
+
+A field placed on an axis lists its items at once, so `addFieldItem` throws `StatusCode.AlreadyExists` for an item the field lists, and `pivot.updateFieldItem(fieldIndex, itemIndex, { visible: false })` hides one of those. `clearFieldItems(fieldIndex)` followed by `addFieldItem` sets a custom order for a field sorted `Manual`.
 
 Data-validation input defaults `allowBlank` to `false` when omitted. Pass `allowBlank: true` to allow empty cells.
 
@@ -786,7 +950,11 @@ AutoFilter criteria are stored separately from row visibility. Use `ws.evaluateA
 
 `ws.getPagination()` returns the resolved print layout in one `Pagination` object: `printArea`, `rowBreaks`, `columnBreaks`, `pageCount`, `paper`, `margins`, `printable`, `scalePct`, `pageOrder`, `printTitles`, and `pages`. Each entry of `rowBreaks` and `columnBreaks` carries `manual`, `true` for a break a user placed. `paper` reports point dimensions, orientation, and whether the stored paper code was known. `pages` lists physical pages in print order. A missing declared print area leaves `printArea` empty while pagination falls back to the used range (`ws.getPrintArea()` returns `null`); the manual-break arrays parallel their break arrays.
 
-`ws.evaluateFormula` and `ws.evaluateCfFormula` evaluate formula text against an existing workbook **without mutating it or joining the dependency graph**. They resolve local and cross-sheet references, defined names, and `ROW()` / `COLUMN()` anchoring; conditional-format evaluation also shifts relative references from the rule anchor and applies Excel-style predicate coercion, and `evaluateCfFormula` returns a `boolean`. A 1×1 result is returned as the scalar and any other shape as a 2-D array of native values; `evaluateTypedFormula` returns the tagged `Value`, with an array as an `ArrayValue`. A formula that reads its own anchor cell reads that cell's current value in every calculation mode, as Excel's Evaluate does, and is not a self-cycle.
+`ws.evaluateFormula` and `ws.evaluateCfFormula` evaluate formula text against an existing workbook **without mutating it or joining the dependency graph**. They resolve local and cross-sheet references, defined names, and `ROW()` / `COLUMN()` anchoring; conditional-format evaluation also shifts relative references from the rule anchor and applies Excel-style predicate coercion, and `evaluateCfFormula` returns a `boolean`.
+
+A 1×1 result is returned as the scalar and any other shape as a 2-D array of native values; `evaluateTypedFormula` returns the tagged `Value`, with an array as an `ArrayValue`.
+
+A formula that reads its own anchor cell reads that cell's current value in every calculation mode, as Excel's Evaluate does, and is not a self-cycle.
 
 `ws.evaluateFormulaArray` is the whole-array companion to `ws.evaluateFormula`. It shares the same read-only resolution and never joins the dependency graph, but always returns the whole result as rows of native values (`NativeValue[][]`; a scalar is a 1×1 array). `evaluateTypedFormulaArray` returns rows of tagged `Value`s. Range-shaped defined names evaluate as `Array` values and spill-phantom cells are enumerated by `listCells()`.
 

@@ -37,13 +37,52 @@ The OOXML reader/writer handles:
 - sheet views, freeze panes, hidden tabs,
 - per-row / per-column overrides.
 
-Print settings have typed setters (see [Presentation, geometry, and pagination](/workbook/presentation#author-worksheet-print-settings)), with raw XML setters on `ws.ooxml` for fields the model does not cover; a malformed fragment is rejected before it is stored. External references entered in formulas create or reuse an external-link record, and both writers keep the link table, the relative location a link records beside its target, and the formula through a save and reload. The values still come only from the cache in the file. A save writes only the links something in the workbook references, as Excel's save does, and numbers them again from 1, so the link parts and every `[n]` in formulas and defined names follow the new numbers. A link that only a defined name references is kept. Content written back as stored (extension lists, VML drawings, passthrough parts, table formulas) and OLE or DDE links cannot be renumbered, so every link up to the highest number they name is kept, and a workbook with a binary macro or dialog sheet or a formula that does not parse keeps every link. The drop is in the file only: `wb.listExternalLinks()` still lists every link, and a later save writes one again once something references it. Typed AutoFilters, data-validation checks, and picture editing are covered in [Filters and validation](/workbook/filters-validation) and [Comments and images](/workbook/comments-images).
+### Print settings, filters and pictures
 
-Phonetic runs and rendering properties round-trip through XLSX and XLSB. The per-cell Show Phonetic flag is read and written with `ws.getCellShowPhonetic(row, col)` / `ws.setCellShowPhonetic(row, col, show)` (`get_cell_show_phonetic` / `set_cell_show_phonetic` in Python). It lives on constants and blanks only: Excel does not keep it on formula cells, so a formula cell's flag is neither saved nor read from a file. Font theme `scheme` values also round-trip, so a theme-linked Normal font remains linked after save. A sheet's phonetic settings (`<phoneticPr>` font, type and alignment) are written to and read from `.xlsb` too, so they survive a conversion either way; one whose font index lies past the workbook's font table points at font 0 when the file is opened, as Excel reads it.
+Print settings have typed setters (see [Presentation, geometry, and pagination](/workbook/presentation#author-worksheet-print-settings)), with raw XML setters on `ws.ooxml` for fields the model does not cover; a malformed fragment is rejected before it is stored.
 
-Attributes and children the model does not interpret on comments, conditional formats, styles, pivot caches and tables are kept across a resave. Smart tags are not: a save leaves out the worksheet `<smartTags>`, the workbook `smartTagPr` and `smartTagTypes`, and the `.xlsb` smart-tag records, as Excel's own save does in both formats. Sizes read from a file are bounded on load, recalculation and save; a pivot cache above 2^25 record slots fails the load with `StatusCode.SecurityResourceLimit` (see [Load limits](/compatibility/file-format-support#load-limits)). Every saved worksheet carries `<sheetViews>`, a default view as `<sheetView workbookViewId="0"/>`, as Excel writes it; Mac Excel opens a worksheet without that element with every custom row height scaled by 4/3. A sheet name that begins or ends with an apostrophe makes the file fail to load with `StatusCode.IoSheetCorrupt`, since Excel refuses such a name too.
+Typed AutoFilters, data-validation checks, and picture editing are covered in [Filters and validation](/workbook/filters-validation) and [Comments and images](/workbook/comments-images).
+
+### External links in a saved file
+
+External references entered in formulas create or reuse an external-link record, and both writers keep the link table, the relative location a link records beside its target, and the formula through a save and reload. The values still come only from the cache in the file.
+
+A save writes only the links something in the workbook references, as Excel's save does, and numbers them again from 1, so the link parts and every `[n]` in formulas and defined names follow the new numbers. A link that only a defined name references is kept.
+
+Some content cannot be renumbered:
+
+- Content written back as stored (extension lists, VML drawings, passthrough parts, table formulas) and OLE or DDE links: every link up to the highest number they name is kept.
+- A workbook with a binary macro or dialog sheet or a formula that does not parse: every link is kept.
+
+The drop is in the file only: `wb.listExternalLinks()` still lists every link, and a later save writes one again once something references it.
+
+### Phonetic runs
+
+Phonetic runs and rendering properties round-trip through XLSX and XLSB.
+
+The per-cell Show Phonetic flag is read and written with `ws.getCellShowPhonetic(row, col)` / `ws.setCellShowPhonetic(row, col, show)` (`get_cell_show_phonetic` / `set_cell_show_phonetic` in Python). It lives on constants and blanks only: Excel does not keep it on formula cells, so a formula cell's flag is neither saved nor read from a file.
+
+Font theme `scheme` values also round-trip, so a theme-linked Normal font remains linked after save.
+
+A sheet's phonetic settings (`<phoneticPr>` font, type and alignment) are written to and read from `.xlsb` too, so they survive a conversion either way; one whose font index lies past the workbook's font table points at font 0 when the file is opened, as Excel reads it.
+
+### Content the model does not interpret
+
+Attributes and children the model does not interpret on comments, conditional formats, styles, pivot caches and tables are kept across a resave.
+
+Smart tags are not: a save leaves out the worksheet `<smartTags>`, the workbook `smartTagPr` and `smartTagTypes`, and the `.xlsb` smart-tag records, as Excel's own save does in both formats.
+
+Sizes read from a file are bounded on load, recalculation and save; a pivot cache above 2^25 record slots fails the load with `StatusCode.SecurityResourceLimit` (see [Load limits](/compatibility/file-format-support#load-limits)).
+
+Every saved worksheet carries `<sheetViews>`, a default view as `<sheetView workbookViewId="0"/>`, as Excel writes it; Mac Excel opens a worksheet without that element with every custom row height scaled by 4/3.
+
+A sheet name that begins or ends with an apostrophe makes the file fail to load with `StatusCode.IoSheetCorrupt`, since Excel refuses such a name too.
+
+### Built-in number format ids
 
 `wb.ooxml.getNumberFormat(numFmtId)` (`wb.ooxml.get_number_format` in Python) also resolves built-in ids that have no ECMA-376 format code, such as the East Asian date ids 31 and 55–58, the Thai-digit ids 59–81 and the currency ids 5–8. It returns the code the workbook's Excel profile renders them with, so a cell saved by a Japanese, Chinese or Korean desktop spreadsheet reports its date format. Ids with an ECMA-376 code return that code.
+
+### Cached values on load
 
 ::: tip Caching behavior
 On load, formula cells keep both the formula text and the cached value found in the file, and the formulas are marked dirty. In the default Auto calc mode the first read or save replaces the cached values with the engine's computed values, so the file written contains coherent formula / value pairs. To read the cached values as the file stores them, set `CalcMode.Manual` right after the load (see [Recalculation](/workbook/recalculation#reading-the-values-stored-in-a-file)).
@@ -63,7 +102,13 @@ A blank cell that carries only a format is held as a run of columns in its row. 
 Loading reads the same forms back: a bare `<c r="A1"/>` under a row or column format is an explicit default format, and a `<c s="0"/>` with no row or column format under it is not a cell.
 
 ::: info Saving does not change the open workbook
-The writer drops and folds blanks in the file only. Until the file is reloaded, `getRowXfIndex` reports no format for a row saved as a row format, `getCellXfIndex` and `listCellXfIndices` still report the blanks that were not written, and `getEffectiveStyle` names the cell as the source. Display, `getUsedRange`, pagination and the saved file are unaffected.
+The writer drops and folds blanks in the file only. Until the file is reloaded:
+
+- `getRowXfIndex` reports no format for a row saved as a row format.
+- `getCellXfIndex` and `listCellXfIndices` still report the blanks that were not written.
+- `getEffectiveStyle` names the cell as the source.
+
+Display, `getUsedRange`, pagination and the saved file are unaffected.
 :::
 
 ### Cell formats in a saved file
@@ -74,9 +119,20 @@ A save compacts the cell format table (`<cellXfs>`, and its counterpart in the `
 - formats that no cell, row or column uses are dropped, except the default format 0;
 - the rest keep their order, and cells inside a merged range take entries of their own after the others, as Excel writes them.
 
-Every cell, row and column style index in the file is renumbered to match, so a workbook saved and reopened can report different `getCellXfIndex` values for the same cells. The formats and cell style names they resolve to are unchanged, and the open workbook is not modified. An `.xlsb` whose styles part is written back unchanged keeps its cell formats as stored, and so does a workbook that holds a macro sheet, a dialog sheet or a shared-workbook revision log.
+Every cell, row and column style index in the file is renumbered to match, so a workbook saved and reopened can report different `getCellXfIndex` values for the same cells. The formats and cell style names they resolve to are unchanged, and the open workbook is not modified.
 
-Differential formats (dxfs) are written the same way: a save keeps only the ones something in the saved file references (conditional-format rules, table and column formats, custom table style elements, colour filters, sort conditions, PivotTable formats) and renumbers every reference, as Excel does. Each user gets its own record, so a reopened file can hold more dxfs than the open workbook, whose dxf indices do not change.
+An `.xlsb` whose styles part is written back unchanged keeps its cell formats as stored, and so does a workbook that holds a macro sheet, a dialog sheet or a shared-workbook revision log.
+
+Differential formats (dxfs) are written the same way: a save keeps only the ones something in the saved file references and renumbers every reference, as Excel does. The references that count are:
+
+- conditional-format rules
+- table and column formats
+- custom table style elements
+- colour filters
+- sort conditions
+- PivotTable formats
+
+Each user gets its own record, so a reopened file can hold more dxfs than the open workbook, whose dxf indices do not change.
 
 Number formats are written with their stored codes for custom ids from 164 and for the built-in ids Excel's own save declares (5–8, 23–26, 41–44 and 63–66), so a file's currency and accounting formats keep their codes; every other built-in id is written without a code, as Excel writes it.
 
@@ -94,15 +150,32 @@ A new workbook of any profile saves its fonts and styles unchanged, and so does 
 
 ### Hyperlinks in a saved file
 
-A save writes a local hyperlink target relative to the folder of `wb.getLocation()` when the two share at least one folder, compared case-sensitively. With the location's folder at `/Users/me/Reports/2026`, the target `/Users/me/Documents/f.xlsx` is written `../../Documents/f.xlsx`, and that relative text is also the saved `display` (followed by ` - <location>` when there is one) unless the link has its own. A stray `%` in a plain path, relative or absolute (one that does not start a `%XX` escape), is written `%25`, and a load reads `%20` in a plain absolute path as a space, as Excel does. Other local targets stay absolute, and a space in an external target is written `%20`. The model keeps the absolute target.
+A save writes a local hyperlink target relative to the folder of `wb.getLocation()` when the two share at least one folder, compared case-sensitively. With the location's folder at `/Users/me/Reports/2026`, the target `/Users/me/Documents/f.xlsx` is written `../../Documents/f.xlsx`, and that relative text is also the saved `display` (followed by ` - <location>` when there is one) unless the link has its own.
+
+A stray `%` in a plain path, relative or absolute (one that does not start a `%XX` escape), is written `%25`, and a load reads `%20` in a plain absolute path as a space, as Excel does.
+
+Other local targets stay absolute, and a space in an external target is written `%20`. The model keeps the absolute target.
 
 The folder of `getLocation` is written as the file's absolute folder path in `.xlsx` and `.xlsb`, and left out when there is none. The folder path in a loaded file is not kept and does not set the location.
 
 ### Write both containers and read them back {#container-round-trip}
 
-Saving is explicit about container format: `wb.save(format)` takes a `WorkbookFormat` to choose XLSB over XLSX (XLSX when omitted; Python `save(format=...)`). Python `save(path)` without `format` picks XLSX for `.xlsx` and XLSB for `.xlsb` (any case); any other extension is refused with `ValueError` unless `format=` is given, and a `format` that contradicts a `.xlsx` or `.xlsb` extension raises `InvalidArgumentError`. `wb.saveWithDiagnostics(format)` / `save_with_diagnostics(format=...)` use the same selector and expose partial loss counters, while `wb.getDiagnostics()` / `get_diagnostics()` expose counters captured during load. The CLI's `-o` follows the same rule, with `--format xlsx|xlsb` for another name; without it, any other extension exits with status 64. Loading, in contrast, is content-sniffed: `Workbook.load()` opens both formats as ZIP packages and inspect their workbook parts and content types, normally `xl/workbook.xml` for XLSX and `xl/workbook.bin` for XLSB. The file name is not used for detection.
+`wb.save(format)` takes a `WorkbookFormat` to choose XLSB over XLSX (XLSX when omitted; Python `save(format=...)`). Saving is explicit about container format; Python and the CLI also infer it from the file name:
 
-The panel below writes one workbook into both containers and hands each result straight back to `Workbook.load()`, with no file name to go on. The counters are whatever `saveWithDiagnostics()` reported for that write; an all-zero panel means none of the reported loss categories occurred on it. The counters are partial diagnostics, so verify business-critical structures in the emitted package as well.
+| Call | Result |
+| --- | --- |
+| Python `save(path)` without `format`, with a `.xlsx` or `.xlsb` extension (any case) | XLSX for `.xlsx`, XLSB for `.xlsb` |
+| Python `save(path)` without `format`, with any other extension | Refused with `ValueError` unless `format=` is given |
+| Python `format` that contradicts a `.xlsx` or `.xlsb` extension | `InvalidArgumentError` |
+| The CLI's `-o`, same rule, with `--format xlsx\|xlsb` for another name | Without `--format`, any other extension exits with status 64 |
+
+`wb.saveWithDiagnostics(format)` / `save_with_diagnostics(format=...)` use the same selector and expose partial loss counters, while `wb.getDiagnostics()` / `get_diagnostics()` expose counters captured during load.
+
+Loading, in contrast, is content-sniffed: `Workbook.load()` opens both formats as ZIP packages and inspect their workbook parts and content types, normally `xl/workbook.xml` for XLSX and `xl/workbook.bin` for XLSB. The file name is not used for detection.
+
+The panel below writes one workbook into both containers and hands each result straight back to `Workbook.load()`, with no file name to go on.
+
+The counters are whatever `saveWithDiagnostics()` reported for that write; an all-zero panel means none of the reported loss categories occurred on it. The counters are partial diagnostics, so verify business-critical structures in the emitted package as well.
 
 All ZIP entries in saved XLSX and XLSB files use the fixed timestamp `1980-01-01 00:00`. Saving the same unchanged workbook model in the same format produces identical bytes, allowing byte-for-byte comparisons in regression tests.
 
@@ -148,7 +221,20 @@ XLSB has its own page: [XLSB](/workbook/xlsb) lists what the writer emits, keeps
 | Form controls | passthrough | no | yes |
 | VBA project | passthrough | never | yes |
 
-Saved XLSX and XLSB files carry Excel's rich error values. A `#SPILL!`, a `#CALC!` or a `#VALUE!` with a reason is stored the way Excel stores it, so Excel shows that error, not a plain `#VALUE!`, before it recalculates. Loading reads them back before any recalc: each cell gets its real error, a blocked formula keeps its spill range, and a blocked PivotTable report is blocked again ([When a report is blocked](/workbook/pivots#blocked-report)). Other rich values, such as [pictures in cells](/workbook/comments-images#pictures-in-cells) and linked data types, are read per cell and written back to XLSX and XLSB, and they cross between the two formats in both directions. Writing a value or a formula to such a cell, or clearing it, drops its rich value, inserting and deleting rows and columns moves or drops the values, and an image no remaining value uses is left out of the saved file, as Excel does. A rich-data layout the model cannot carry keeps its parts as they were, and each cell keeps its rich value through a save to either format; a save to the other format converts their metadata part, and when that part does not convert, the save fails with `StatusCode.IoFeatureNotWritable` while a cell still names it. Such a workbook cannot take a new picture: `setCellPicture` fails with `StatusCode.IoFeatureNotWritable`.
+### Rich error values and rich data
+
+Saved XLSX and XLSB files carry Excel's rich error values. A `#SPILL!`, a `#CALC!` or a `#VALUE!` with a reason is stored the way Excel stores it, so Excel shows that error, not a plain `#VALUE!`, before it recalculates.
+
+Loading reads them back before any recalc: each cell gets its real error, a blocked formula keeps its spill range, and a blocked PivotTable report is blocked again ([When a report is blocked](/workbook/pivots#blocked-report)).
+
+Other rich values, such as [pictures in cells](/workbook/comments-images#pictures-in-cells) and linked data types, are read per cell and written back to XLSX and XLSB, and they cross between the two formats in both directions. Writing a value or a formula to such a cell, or clearing it, drops its rich value, inserting and deleting rows and columns moves or drops the values, and an image no remaining value uses is left out of the saved file, as Excel does.
+
+A rich-data layout the model cannot carry keeps its parts as they were, and each cell keeps its rich value through a save to either format. A save to the other format converts their metadata part:
+
+| Condition | Result |
+| --- | --- |
+| The metadata part does not convert, while a cell still names it | The save fails with `StatusCode.IoFeatureNotWritable` |
+| `setCellPicture` on such a workbook | Fails with `StatusCode.IoFeatureNotWritable` |
 
 ::: warning VBA is preserved, not run
 Workbooks containing VBA can round-trip through Formulon, but macros are never executed. Calculations that depend on macro-side state will diverge from Excel.

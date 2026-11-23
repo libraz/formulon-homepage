@@ -71,15 +71,28 @@ Code that reads engine records follows the engine's model:
 | `findAll(state, opts)` / `replaceAll(...)` | `sheet.findAll({ query, ... })` / `sheet.replaceAll({ query, replacement })`; the watch helpers are `instance.watches` |
 | The `functions` mount option and `formula.evaluate` | LAMBDA defined names in the workbook; `formulaHints` describes calls for the cell editor |
 
-`SpreadsheetInstance` is the class `mount()` returns. `instance.store`, `instance.formula` and `instance.features` have no replacement on it; `resolveSpreadsheetUiOptions` from `/extensions` resolves a profile's switches. `instance.toolbar` returns an `InstanceRibbon` (`activeTab`, `update`, `execute`, `focusActiveTab`, `on('change')`). `refreshPrinterProfiles()` resolves with `null` rather than `undefined` when no profile list was ever supplied, and `formatPainter` and `borderDraw` are `null`, not `undefined`, when the feature is off.
+`SpreadsheetInstance` is the class `mount()` returns.
 
-`instance.cells` replaces `CellRegistry`: `registerFormatter`, `unregisterFormatter`, `resolveDisplay`, `formatterIds` and `subscribe` are `add`, `remove`, `get`, `list` and `on('change')`, and a formatter is a `CellFormatter`. `instance.history` keeps `clear`; `canUndo`, `canRedo` and `canRepeat` are read-only properties, `undo()` and `redo()` return nothing, `repeat()` replaces `repeatLast()`, and `on('change')` replaces `subscribe`. Its other members are gone.
+- `instance.store`, `instance.formula` and `instance.features` have no replacement on it. `resolveSpreadsheetUiOptions` from `/extensions` resolves a profile's switches.
+- `instance.toolbar` returns an `InstanceRibbon` (`activeTab`, `update`, `execute`, `focusActiveTab`, `on('change')`).
+- `refreshPrinterProfiles()` resolves with `null` rather than `undefined` when no profile list was ever supplied.
+- `formatPainter` and `borderDraw` are `null`, not `undefined`, when the feature is off.
 
-`ExtensionContext` carries `workbook`, `spreadsheet` (an `ExtensionSpreadsheet`) and the `I18n` view as `i18n`; `store`, `history`, `getWb`, `onWorkbookChange` and `ExtensionHandle.rebindWorkbook` are gone. `SpreadsheetUiOptions` has no `theme` (use the `theme` option) and no `advancedFeatures`: its switches are in `features`.
+`instance.cells` replaces `CellRegistry`. `registerFormatter`, `unregisterFormatter`, `resolveDisplay`, `formatterIds` and `subscribe` are `add`, `remove`, `get`, `list` and `on('change')`, and a formatter is a `CellFormatter`.
+
+`instance.history` keeps `clear`. `canUndo`, `canRedo` and `canRepeat` are read-only properties, and `undo()` and `redo()` return nothing. `repeat()` replaces `repeatLast()`, and `on('change')` replaces `subscribe`. Its other members are gone.
+
+`ExtensionContext` carries `workbook`, `spreadsheet` (an `ExtensionSpreadsheet`) and the `I18n` view as `i18n`. `store`, `history`, `getWb`, `onWorkbookChange` and `ExtensionHandle.rebindWorkbook` are gone.
+
+`SpreadsheetUiOptions` has no `theme` (use the `theme` option) and no `advancedFeatures`. Its switches are in `features`.
 
 ### Viewport {#viewport}
 
-The `viewport` option and `update({ viewport })` take a `ViewportConfig`, `{ mode: 'auto' }` or `{ mode: 'fixed', range }` with `range` an A1 range, in place of `ViewportOptions`, which is removed from the root entry. Both modes take `selectable`, `tabNavigation` and `tabBoundary`; in `'auto'` mode the Tab options take effect only together with `selectable`. An unset `tabBoundary` is `'leave'` when the grid is the spreadsheet's only region, so a grid-only spreadsheet that relied on Tab staying in the grid at the viewport edge sets `tabBoundary: 'stop'`.
+The `viewport` option and `update({ viewport })` take a `ViewportConfig`, `{ mode: 'auto' }` or `{ mode: 'fixed', range }` with `range` an A1 range. `ViewportOptions` is removed from the root entry.
+
+Both modes take `selectable`, `tabNavigation` and `tabBoundary`. In `'auto'` mode the Tab options take effect only together with `selectable`.
+
+An unset `tabBoundary` is `'leave'` when the grid is the spreadsheet's only region. A grid-only spreadsheet that relied on Tab staying in the grid at the viewport edge sets `tabBoundary: 'stop'`.
 
 | 0.14 | Now |
 | --- | --- |
@@ -100,13 +113,35 @@ Keys pressed in a modal dialog no longer bubble out of it. A host shortcut that 
 
 ### Results of cell writes {#change-batch-result}
 
-Every batch of cell writes returns one `ChangeBatchResult`: `status` is `'applied'` or `'refused'`, `applied` lists the `{ sheet, at }` cells whose content changed, `range` is the rectangle the batch wrote, and `rejections` holds the one `BatchRejection { sheet, at, code, reason }` that refused it. A batch is all or nothing.
+Every batch of cell writes returns one `ChangeBatchResult`. A batch is all or nothing.
 
-- `applyChanges(changes, options)` takes `CellChange` items, `{ sheet?, at, input }` or `{ sheet?, at, value, formula? }`, in place of `{ addr, ... }`. `at` is an A1 address or a `{ row, col }` cell address, `sheet` is a sheet index, name or `Sheet` (the active sheet when left out), and `value` is an engine `Value`: `{ kind: 'number', value: 42 }` is `{ kind: ValueKind.Number, number: 42 }`, with `ValueKind` from `@libraz/formulon`. The options argument is required, and `{ history: 'reset' }` is what leaving it out meant. A host's `origin` starts with `host:`, as in `'host:my-import'`.
-- `applyChanges` writes nothing when any change is refused, and is decided by the interaction policy and sheet protection whatever its history mode, `'reset'` included. Ungated writes go through the `Sheet` setters and `Sheet.importCsv`.
+| Field | Holds |
+| --- | --- |
+| `status` | `'applied'` or `'refused'` |
+| `applied` | The `{ sheet, at }` cells whose content changed |
+| `range` | The rectangle the batch wrote |
+| `rejections` | The one `BatchRejection { sheet, at, code, reason }` that refused the batch |
+
+`applyChanges(changes, options)`:
+
+- It takes `CellChange` items, `{ sheet?, at, input }` or `{ sheet?, at, value, formula? }`, in place of `{ addr, ... }`.
+- `at` is an A1 address or a `{ row, col }` cell address. `sheet` is a sheet index, name or `Sheet`, and is the active sheet when left out.
+- `value` is an engine `Value`: `{ kind: 'number', value: 42 }` is `{ kind: ValueKind.Number, number: 42 }`, with `ValueKind` from `@libraz/formulon`.
+- The options argument is required, and `{ history: 'reset' }` is what leaving it out meant.
+- A host's `origin` starts with `host:`, as in `'host:my-import'`.
+- It writes nothing when any change is refused. The interaction policy and sheet protection decide it whatever its history mode, `'reset'` included.
+- Ungated writes go through the `Sheet` setters and `Sheet.importCsv`.
+
+Other changes to results and policy:
+
 - `importCSV`, `applyPasteSpecial`, `SpreadsheetInstance.pasteSpecial` and `clipboard.pasteSpecial` return a `ChangeBatchResult`; `ImportResult` and `PasteSpecialResult` are removed.
-- The `'noop'` status is gone: a batch that changes nothing is `'applied'` with an empty `applied`. The `'rejected'` status is `'refused'`, `rejected` is `rejections`, and `revision` is read from the instance instead of the result. The `'unsupported'` permission code is `'effectTooLarge'`: a batch or operation whose range or merged cells are too large to authorize is refused with it.
-- `InteractionPolicy.batchDenied`, `BatchDeniedMode` and the `moveCells` interaction operation are removed. A batch is refused by its first refused cell, and cut, drag-move and Insert Copied Cells are decided as the paste and insert they perform. Delete `batchDenied: 'reject'`. `'skipIneligible'` has no replacement: apply the eligible cells as their own `applyChanges` batch. A restriction on `moveCells` becomes one on `paste` and the insert operations.
+- The `'noop'` status is gone: a batch that changes nothing is `'applied'` with an empty `applied`.
+- The `'rejected'` status is `'refused'`, `rejected` is `rejections`, and `revision` is read from the instance instead of the result.
+- The `'unsupported'` permission code is `'effectTooLarge'`. A batch or operation whose range or merged cells are too large to authorize is refused with it.
+- `InteractionPolicy.batchDenied`, `BatchDeniedMode` and the `moveCells` interaction operation are removed.
+- A batch is refused by its first refused cell. Cut, drag-move and Insert Copied Cells are decided as the paste and insert they perform.
+- Delete `batchDenied: 'reject'`. `'skipIneligible'` has no replacement: apply the eligible cells as their own `applyChanges` batch.
+- A restriction on `moveCells` becomes one on `paste` and the insert operations.
 - `RecalcEvent.dirty` is `RecalcEvent.cells`, a list of `ChangedCell`. `BatchRejection.addr` is `sheet` and `at`, and `reason` is always set.
 
 ### Removed exports {#removed-exports}
@@ -234,7 +269,14 @@ These names keep their meaning and are imported from a subpath:
 
 `MountToolbarOptions` keeps `hooks`, `ribbonTabs`, `activeTab` and `formulaBarVisible`, and gains `displayMode` and `signal`; its other options are gone. The callbacks `onTabChange`, `onCollapsedChange`, `onDisplayModeChange`, `onBackstageOpenChange` and `onFormulaBarChange` are `Toolbar.on('change')`, whose state holds `activeTab`, `displayMode`, `formulaBarVisible` and `backstageOpen`, and `Toolbar.update(patch)` sets the same fields after mount. `onThemeChange` is the instance's `on('update')`.
 
-In `@libraz/formulon-cell/charts`, `CategoryChartData.categories` is a list of `ChartCategory` (`{ id?, label }`), so `categoryIds` is gone, and `categoryFormatCode` is `categoryNumberFormat`. `CategoryChartSeries.values` and `states` are `points`, a list of `CategoryChartPoint` (`{ value, state? }`). `formatCode` is `numberFormat` on `CategoryChartSeries` and `XYChartSeries`, `xFormatCode` is `xNumberFormat`, and the `DataLabelSpec` alias is gone in favour of `ChartDataLabelSpec`. `formatTick(value, true)` is `formatTick(value, { percent: true })`, and `linearScale(v, 0, 10, 200, 0)` is `linearScale(v, { domain: { min: 0, max: 10 }, range: { from: 200, to: 0 } })`.
+In `@libraz/formulon-cell/charts`:
+
+- `CategoryChartData.categories` is a list of `ChartCategory` (`{ id?, label }`), so `categoryIds` is gone, and `categoryFormatCode` is `categoryNumberFormat`.
+- `CategoryChartSeries.values` and `states` are `points`, a list of `CategoryChartPoint` (`{ value, state? }`).
+- `formatCode` is `numberFormat` on `CategoryChartSeries` and `XYChartSeries`, and `xFormatCode` is `xNumberFormat`.
+- The `DataLabelSpec` alias is gone in favour of `ChartDataLabelSpec`.
+- `formatTick(value, true)` is `formatTick(value, { percent: true })`.
+- `linearScale(v, 0, 10, 200, 0)` is `linearScale(v, { domain: { min: 0, max: 10 }, range: { from: 200, to: 0 } })`.
 
 ### Locale files and `Strings` {#strings}
 
@@ -293,18 +335,71 @@ Keys that no part of the UI reads were removed. A locale pack or a `strings` ove
 | `mac.automate.gallery` | The View Scripts menu; View Scripts › Samples opens the same script list |
 | `showHideNoteReview`, `showAllNotesReview` | `notesReview`, the Notes menu of the default profile's Review tab; `showCommentsReview` is Show Comments |
 
-The menu factory keys `reviewComments` and `reviewNewComment` give way to `reviewNotes`. The Freeze Panes menu's first entry has the menu item ID `mac.view.freeze.panes`. An interaction policy that checked a Mac ribbon button's ID when a slicer or sparklines were added through the instance API checks `slicerInsert` and `sparklineInsert` instead.
+- The menu factory keys `reviewComments` and `reviewNewComment` give way to `reviewNotes`.
+- The Freeze Panes menu's first entry has the menu item ID `mac.view.freeze.panes`.
+- An interaction policy that checked a Mac ribbon button's ID when a slicer or sparklines were added through the instance API checks `slicerInsert` and `sparklineInsert` instead.
 
 ### React and Vue adapters {#adapters}
 
-- The adapters no longer re-export anything from `@libraz/formulon-cell`. Import `SpreadsheetInstance`, `ThemeName`, `InteractionPolicy`, `viewerPolicy` and the other core names from `@libraz/formulon-cell`, and `RibbonTab`, `RIBBON_TABS` and `EXCEL365_STANDARD_RIBBON_TABS` from `@libraz/formulon-cell/toolbar`. The React root exports `Spreadsheet`, `SpreadsheetToolbar`, `useSpreadsheet`, `useSelection`, `useI18n`, `useSpreadsheetEvent` and the types `SpreadsheetProps`, `SpreadsheetRef` and `SpreadsheetToolbarProps`. The Vue root exports the same components and composables and the types `SpreadsheetProps`, `SpreadsheetEmits`, `SpreadsheetExposed`, `SpreadsheetToolbarProps` and `SpreadsheetToolbarEmits`.
-- The `Spreadsheet` props are the `SpreadsheetOptions` keys plus the adapter's own: React `className`, `style`, `children` and `errorFallback`; Vue `class`, `style`, `errorFallback` and a default slot that receives `{ spreadsheet }`. Every key except `seed` and `signal` is applied to the live instance with `update` when it changes, so an inline object literal no longer remounts, and an option `update` refuses is reported to `onError` (React) or `@error` (Vue).
-- Props that moved with the options: `features` is `ui.features`; `getWorkbookName`, `printerProfiles`, `printerProfileId`, `refreshPrinterProfiles`, `captureScreenClip` and `getFunctionArgumentHelp` are `host.workbookName`, `host.printerProfiles`, `host.printerProfileId`, `host.refreshPrinterProfiles`, `host.captureScreenClip` and `host.functionArgumentHelp`; `toolbar` takes `ribbon()` or `null` in place of `true` or `MountToolbarOptions`; `workbook` takes a `Workbook`. The `functions` prop is gone.
-- React events are `onReady`, `onChange`, `onCell`, `onWorkbook`, `onRecalc`, `onUpdate`, `onSelectionChange`, `onLocaleChange` and `onError`: `onChangeBatch` is `onChange`, `onCellChange` is `onCell`, `onWorkbookChange` is `onWorkbook`, and `onThemeChange` is `onUpdate`. `onSelectionChange` receives a `SelectionState` (`{ sheet, active, range, ranges }`) in place of `{ active, anchor, range }`. Vue emits are `ready`, `change`, `cell`, `workbook`, `recalc`, `update`, `selectionChange`, `localeChange` and `error`: `change-batch` is `change`, `cellChange` is `cell`, `workbookChange` is `workbook`, and `themeChange` is `update`.
-- A React ref and a Vue template ref hold `{ spreadsheet }`, the mounted `SpreadsheetInstance` or `null`; the `instance` field is renamed.
-- `useSpreadsheet(spreadsheet, selector)`, `useSelection`, `useI18n` and `useSpreadsheetEvent` take the instance or `null` and return `null` until it is mounted and while it is disposed. The fallback-value argument and the placeholder `'ja'` locale are gone, and the selector receives the `SpreadsheetInstance`. In Vue the composables accept a ref, a getter or a plain value and return a ref; `useI18n` returns one ref of `{ locale, strings }`.
-- `SpreadsheetToolbar` takes `spreadsheet` in place of `instance`, and one `hooks: RibbonHooks` object in place of `onSpellingReview`, `onAccessibilityCheck`, `onRunScript`, `onDrawPen`, `onDrawEraser`, `onTranslate`, `onAddIn` and `dropdownActions`. Its `locale` prop is gone because the ribbon follows the instance. Adding or removing a hook remounts the ribbon; a new function identity is picked up in place. In React the tab is `activeTab` with `onTabChange` (or `defaultActiveTab`), `onToolbarReady` is `onReady`, which receives the `Toolbar` or `null`, and `onError` stays a prop. In Vue the tab is `v-model:activeTab`, and `ready` and `error` are emits.
-- Vue exports `SpreadsheetToolbar` from the package root, and the `./toolbar.vue` subpath is removed. React's `Toolbar` alias of `SpreadsheetToolbar` is removed. Neither adapter exposes `./toolbar.css`; load the ribbon CSS from `@libraz/formulon-cell/styles/toolbar.css`, or `@libraz/formulon-cell/styles.css`, which includes it.
+#### Imports
+
+The adapters no longer re-export anything from `@libraz/formulon-cell`.
+
+- Import `SpreadsheetInstance`, `ThemeName`, `InteractionPolicy`, `viewerPolicy` and the other core names from `@libraz/formulon-cell`.
+- Import `RibbonTab`, `RIBBON_TABS` and `EXCEL365_STANDARD_RIBBON_TABS` from `@libraz/formulon-cell/toolbar`.
+- The React root exports `Spreadsheet`, `SpreadsheetToolbar`, `useSpreadsheet`, `useSelection`, `useI18n`, `useSpreadsheetEvent` and the types `SpreadsheetProps`, `SpreadsheetRef` and `SpreadsheetToolbarProps`.
+- The Vue root exports the same components and composables and the types `SpreadsheetProps`, `SpreadsheetEmits`, `SpreadsheetExposed`, `SpreadsheetToolbarProps` and `SpreadsheetToolbarEmits`.
+- Vue exports `SpreadsheetToolbar` from the package root, and the `./toolbar.vue` subpath is removed. React's `Toolbar` alias of `SpreadsheetToolbar` is removed.
+- Neither adapter exposes `./toolbar.css`. Load the ribbon CSS from `@libraz/formulon-cell/styles/toolbar.css`, or `@libraz/formulon-cell/styles.css`, which includes it.
+
+#### Props
+
+The `Spreadsheet` props are the `SpreadsheetOptions` keys plus the adapter's own:
+
+- React adds `className`, `style`, `children` and `errorFallback`.
+- Vue adds `class`, `style`, `errorFallback` and a default slot that receives `{ spreadsheet }`.
+
+Every key except `seed` and `signal` is applied to the live instance with `update` when it changes, so an inline object literal no longer remounts. An option `update` refuses is reported to `onError` (React) or `@error` (Vue).
+
+Props that moved with the options:
+
+- `features` is `ui.features`.
+- `getWorkbookName`, `printerProfiles`, `printerProfileId`, `refreshPrinterProfiles`, `captureScreenClip` and `getFunctionArgumentHelp` are `host.workbookName`, `host.printerProfiles`, `host.printerProfileId`, `host.refreshPrinterProfiles`, `host.captureScreenClip` and `host.functionArgumentHelp`.
+- `toolbar` takes `ribbon()` or `null` in place of `true` or `MountToolbarOptions`.
+- `workbook` takes a `Workbook`.
+- The `functions` prop is gone.
+
+#### Events
+
+React events are `onReady`, `onChange`, `onCell`, `onWorkbook`, `onRecalc`, `onUpdate`, `onSelectionChange`, `onLocaleChange` and `onError`.
+
+- `onChangeBatch` is `onChange`, `onCellChange` is `onCell`, `onWorkbookChange` is `onWorkbook`, and `onThemeChange` is `onUpdate`.
+- `onSelectionChange` receives a `SelectionState` (`{ sheet, active, range, ranges }`) in place of `{ active, anchor, range }`.
+
+Vue emits are `ready`, `change`, `cell`, `workbook`, `recalc`, `update`, `selectionChange`, `localeChange` and `error`.
+
+- `change-batch` is `change`, `cellChange` is `cell`, `workbookChange` is `workbook`, and `themeChange` is `update`.
+
+#### Refs and hooks
+
+A React ref and a Vue template ref hold `{ spreadsheet }`, the mounted `SpreadsheetInstance` or `null`. The `instance` field is renamed.
+
+`useSpreadsheet(spreadsheet, selector)`, `useSelection`, `useI18n` and `useSpreadsheetEvent`:
+
+- They take the instance or `null` and return `null` until it is mounted and while it is disposed.
+- The fallback-value argument and the placeholder `'ja'` locale are gone, and the selector receives the `SpreadsheetInstance`.
+- In Vue the composables accept a ref, a getter or a plain value and return a ref. `useI18n` returns one ref of `{ locale, strings }`.
+
+#### SpreadsheetToolbar
+
+- It takes `spreadsheet` in place of `instance`.
+- It takes one `hooks: RibbonHooks` object in place of `onSpellingReview`, `onAccessibilityCheck`, `onRunScript`, `onDrawPen`, `onDrawEraser`, `onTranslate`, `onAddIn` and `dropdownActions`.
+- Its `locale` prop is gone because the ribbon follows the instance.
+- Adding or removing a hook remounts the ribbon. A new function identity is picked up in place.
+- In React the tab is `activeTab` with `onTabChange` (or `defaultActiveTab`). `onToolbarReady` is `onReady`, which receives the `Toolbar` or `null`, and `onError` stays a prop.
+- In Vue the tab is `v-model:activeTab`, and `ready` and `error` are emits.
+
+#### Import and ref changes
 
 | 0.14 | Now |
 | --- | --- |

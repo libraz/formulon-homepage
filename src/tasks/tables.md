@@ -8,7 +8,11 @@ Use this when a range of records should behave as an Excel table: formulas addre
 
 ## Create a table
 
-Write the header and the data first, then call `ws.addTable({ range, name, columns })` (Python `add_table(TableInput(...))`). With a header row the column names are read from the header cells, and an empty header cell takes the profile's column word and a number (`Column2`, `列2`). `columns`, when given, must match every header cell that holds text, and an empty one receives its name. A range of only the header row gets one blank data row below it, and occupied cells in the table's columns move down; on the last row of the grid the call throws `StatusCode.PreconditionFailed`. The call returns a `Table` handle.
+Write the header and the data first, then call `ws.addTable({ range, name, columns })` (Python `add_table(TableInput(...))`). The call returns a `Table` handle.
+
+- With a header row the column names are read from the header cells. An empty header cell takes the profile's column word and a number (`Column2`, `列2`).
+- `columns`, when given, must match every header cell that holds text, and an empty one receives its name.
+- A range of only the header row gets one blank data row below it, and occupied cells in the table's columns move down. On the last row of the grid the call throws `StatusCode.PreconditionFailed`.
 
 ::: code-group
 
@@ -127,7 +131,15 @@ with Workbook.create_default() as wb:
 
 ## Add a totals row
 
-`table.update({ totalsRow: true })` (Python `update(totals_row=True)`) adds a row below the table and grows its range by one. The first time a table shows its totals row, the engine fills in Excel's defaults: a label in the first column in the profile's language (`Total`, `集計`), and in the last column `Sum` when every data cell is a number that is not a date, otherwise `Count`. A one-column table gets only the function. A built-in function is written as `SUBTOTAL` with the 1xx code, so it skips rows a filter hides.
+`table.update({ totalsRow: true })` (Python `update(totals_row=True)`) adds a row below the table and grows its range by one.
+
+The first time a table shows its totals row, the engine fills in Excel's defaults:
+
+- A label in the first column in the profile's language (`Total`, `集計`).
+- In the last column, `Sum` when every data cell is a number that is not a date, otherwise `Count`.
+- A one-column table gets only the function.
+
+A built-in function is written as `SUBTOTAL` with the 1xx code, so it skips rows a filter hides.
 
 The `columns` key of a patch changes a column's totals. Element `i` of `columns` patches column `i`, and an omitted key keeps the column's setting. Turning the totals row off keeps each column's settings, and turning it on again restores them; when every column's settings are cleared, the restored row is empty.
 
@@ -176,7 +188,9 @@ with Workbook.create_default() as wb:
 
 :::
 
-The cells below the table's columns move down one row to make room. When a merge, another table, a PivotTable, a multi-cell array formula or a data table straddles those columns below the table, nothing moves and the row directly below must be free; otherwise the call throws `StatusCode.PreconditionFailed` and changes nothing. `update({ totalsRow: false })` removes the row and moves the cells below back up, or only empties it when something straddles the columns below.
+The cells below the table's columns move down one row to make room. When a merge, another table, a PivotTable, a multi-cell array formula or a data table straddles those columns below the table, nothing moves and the row directly below must be free. Otherwise the call throws `StatusCode.PreconditionFailed` and changes nothing.
+
+`update({ totalsRow: false })` removes the row and moves the cells below back up, or only empties it when something straddles the columns below.
 
 `columns` may be shorter than the table, and `{}` leaves a column alone; an array longer than the table throws `StatusCode.IndexOutOfRange`. `null` (Python `None`) clears a setting. `TableTotalsRowFunction.Custom` needs a non-empty `totalsRowFormula`, and any other function drops the formula. A column's name is not part of the patch; rename it with `table.renameColumn`.
 
@@ -184,7 +198,11 @@ Writing to a totals-row cell updates its column the way Excel does. Text or a nu
 
 ## Turn the header row off and on {#header-row}
 
-`table.update({ headerRow: false })` (Python `update(header_row=False)`) deletes the header cells, formatting included, and the table's range loses its top row. The table's AutoFilter goes with them, but the column names are kept, so structured references by column keep working. A reference to the header row (`Sales[#Headers]`, `Sales[[#Headers],[Sales]]`) reads `#REF!` while the header row is off. A table with no data row cannot turn its header row off; the call throws `StatusCode.PreconditionFailed`.
+`table.update({ headerRow: false })` (Python `update(header_row=False)`) deletes the header cells, formatting included, and the table's range loses its top row.
+
+- The table's AutoFilter goes with them, but the column names are kept, so structured references by column keep working.
+- A reference to the header row (`Sales[#Headers]`, `Sales[[#Headers],[Sales]]`) reads `#REF!` while the header row is off.
+- A table with no data row cannot turn its header row off. The call throws `StatusCode.PreconditionFailed`.
 
 `update({ headerRow: true })` writes the names back. When the row above the data is empty within the table's columns, the names go there and the table grows upward. When that row is occupied, or the table starts on the first sheet row, the table's columns move down one row from the first data row, as `insertCells` with `CellShift.Down` does, and the names are written into the freed row.
 
@@ -480,7 +498,15 @@ with Workbook.create_default() as wb:
 
 The formulas in column E sat to the right of the table's rows, so they moved with them into column F.
 
-A `first` that is negative or past the end of the table throws `StatusCode.IndexOutOfRange` (Python `IndexOutOfRangeError`), and a `last` below `first` throws `StatusCode.InvalidArgument`. A `last` without `first` is a `TypeError`, and a fractional position throws `RangeError` (Python `TypeError`). An insert that would push a value, an array formula or the table itself past the last sheet row, or that cuts through a PivotTable or a data table, throws `StatusCode.PreconditionFailed` and changes nothing.
+Failures of an insert:
+
+| Condition | Result |
+| --- | --- |
+| `first` negative or past the end of the table | `StatusCode.IndexOutOfRange` (Python `IndexOutOfRangeError`) |
+| `last` below `first` | `StatusCode.InvalidArgument` |
+| `last` without `first` | `TypeError` |
+| A fractional position | `RangeError` (Python `TypeError`) |
+| An insert that would push a value, an array formula or the table itself past the last sheet row, or that cuts through a PivotTable or a data table | `StatusCode.PreconditionFailed`; nothing changes |
 
 ::: code-group
 
@@ -531,9 +557,20 @@ with Workbook.create_default() as wb:
 
 :::
 
+Create the table below, switch its header row and totals row, and insert a row to see the table range and `Sales[[#Totals],[Sales]]` follow.
+
+<TableDemo />
+
 ## Delete rows from a table {#delete-rows-from-a-table}
 
-`ws.deleteRows` and `ws.deleteCells` follow Excel's table rules. A span that holds the header row but not the whole table throws `StatusCode.PreconditionFailed`, and a span that covers the whole table removes it. A span over every data row keeps the first data row, emptied. A span over the totals row turns the totals row off and clears every column's totals settings, so the next `totalsRow: true` fills in the defaults again.
+`ws.deleteRows` and `ws.deleteCells` follow Excel's table rules.
+
+| Span | Result |
+| --- | --- |
+| Holds the header row but not the whole table | Throws `StatusCode.PreconditionFailed` |
+| Covers the whole table | Removes the table |
+| Covers every data row | Keeps the first data row, emptied |
+| Covers the totals row | Turns the totals row off and clears every column's totals settings, so the next `totalsRow: true` fills in the defaults again |
 
 ::: code-group
 

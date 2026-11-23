@@ -6,22 +6,33 @@ description: 'How Formulon handles breaking changes before 1.0, and what JavaScr
 
 ## Version policy
 
-Formulon is before 1.0. A minor release may change the API incompatibly, and a patch release does not. Each minor release with breaking changes comes with an upgrade guide in the repository, `docs/releases/upgrading-<major>.<minor>.md`; a patch release has none. The [release notes index](https://github.com/libraz/formulon/blob/main/docs/releases/README.md) lists every guide, and the [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) marks each breaking change as BREAKING. Install an exact version, and read the guides between your version and the new one before you move.
+Formulon is before 1.0. A minor release may change the API incompatibly, and a patch release does not.
+
+Each minor release with breaking changes comes with an upgrade guide in the repository, `docs/releases/upgrading-<major>.<minor>.md`. A patch release has none. The [release notes index](https://github.com/libraz/formulon/blob/main/docs/releases/README.md) lists every guide, and the [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) marks each breaking change as BREAKING.
+
+Install an exact version, and read the guides between your version and the new one before you move.
 
 ## Moving to 0.19
 
-0.19 makes the C ABI, the two JavaScript packages and the Python package one interface, with the same names, the same records and the same error model. Almost every program written against 0.18 needs changes, and most of them are renames. The [upgrade guide](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#overview) covers every change with before and after code; this section lists what you have to act on: first the changes every surface shares, then each surface's own. The rules behind the new shapes are on [API conventions](/guides/api-conventions).
+0.19 makes the C ABI, the two JavaScript packages and the Python package one interface, with the same names, the same records and the same error model. Almost every program written against 0.18 needs changes, and most of them are renames.
+
+The [upgrade guide](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#overview) covers every change with before and after code. This section lists what you have to act on: first the changes every surface shares, then each surface's own. The rules behind the new shapes are on [API conventions](/guides/api-conventions).
 
 1. Pin the new version and install it. A C caller also recompiles.
 2. In TypeScript, run the compiler. Most renamed keys and types are compile errors.
-3. In JavaScript without types and in Python, search your code for the former names in the guide's [name migration tables](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#name-migration). Some changes fail only at run time: an unknown key throws `TypeError`, and so does a keyword argument passed under its old name.
+3. In JavaScript without types and in Python, search your code for the former names in the guide's [name migration tables](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#name-migration). Some changes fail only at run time. An unknown key throws `TypeError`, and so does a keyword argument passed under its old name.
 4. Run your tests.
 
 The guide also lists the changes [binding by binding](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#steps-by-binding).
 
 ### Names
 
-One naming convention covers every public function, type and field in C, JavaScript and Python, and the former names are removed with no aliases. `Col` survives only in coordinate names such as `firstCol` (`PivotAxis.Col` is `PivotAxis.Column`, and likewise `PivotCellKind.ColumnLabel` and `PivotShowValuesAs.PercentOfColumn`), and a field with a unit carries it (`zoomScale` is `zoomPct`, a margin `left` is `leftIn`, a font `size` is `sizePt`). A rename that did not change the call's shape is not repeated here: look it up in [Name migration](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#name-migration).
+One naming convention covers every public function, type and field in C, JavaScript and Python, and the former names are removed with no aliases.
+
+- `Col` survives only in coordinate names such as `firstCol`. `PivotAxis.Col` is `PivotAxis.Column`, and likewise `PivotCellKind.ColumnLabel` and `PivotShowValuesAs.PercentOfColumn`.
+- A field with a unit carries it: `zoomScale` is `zoomPct`, a margin `left` is `leftIn`, a font `size` is `sizePt`.
+
+A rename that did not change the call's shape is not repeated here. Look it up in [Name migration](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#name-migration).
 
 ### Sheet handles
 
@@ -37,13 +48,40 @@ A sheet-scoped call moves from the workbook onto a `Sheet` handle, and the sheet
 + wb[sheet].set_number(row, col, 42.0)  # or wb.sheet(sheet)
 ```
 
-Calls that address the whole workbook (`save`, `recalc`, `addFont`, `setDefinedName`, `setProfileId` and the others without a sheet argument) stay on `Workbook`. `wb.sheet(key)` takes an index, a name or a `Sheet`, and returns the same object for the same sheet; the handle follows its sheet through add, copy, move and rename, and throws `StatusCode.NotFound` once the sheet is removed. Tables, pivots, pivot caches, charts, pictures, shapes and slicers are handles in the same way. The parent keeps `add*`, `remove*`, `list*` and the lookup (`ws.table(name)`, `ws.pivot(ref)`, `ws.chart(id)`), every `add*` returns the handle, and a `list*` call returns handles, so map them through `getProperties()` before `JSON.stringify`. A failed call throws `FormulonError` (Python: `FormulonError` or a subclass) instead of returning a status. [Sheet handles](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#sheet-handles) in the guide has the full list.
+Calls that address the whole workbook (`save`, `recalc`, `addFont`, `setDefinedName`, `setProfileId` and the others without a sheet argument) stay on `Workbook`.
+
+`wb.sheet(key)`:
+
+- It takes an index, a name or a `Sheet`.
+- It returns the same object for the same sheet.
+- The handle follows its sheet through add, copy, move and rename.
+- It throws `StatusCode.NotFound` once the sheet is removed.
+
+Tables, pivots, pivot caches, charts, pictures, shapes and slicers are handles in the same way. The parent keeps `add*`, `remove*`, `list*` and the lookup (`ws.table(name)`, `ws.pivot(ref)`, `ws.chart(id)`). Every `add*` returns the handle, and a `list*` call returns handles, so map them through `getProperties()` before `JSON.stringify`.
+
+A failed call throws `FormulonError` (Python: `FormulonError` or a subclass) instead of returning a status. [Sheet handles](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#sheet-handles) in the guide has the full list.
 
 ### Method shapes
 
-Positional argument lists became records, and the verb says what the call does to them. `set<X>(record)` replaces a record and `set<X>(null)` removes it, `update<X>(patch)` changes only the keys the patch names, and `reset<X>` restores the default. So `setIterative(enabled, maxIterations, maxChange)` is `updateIterative(patch)`, `clearPinnedNow()` is `setPinnedNow(null)`, `removeAutoFilter()` is `setAutoFilter(null)`, and `clearRowHeight` is `resetRowHeight`. An unknown key in a patch or an input record throws `TypeError` at any depth, and `null` is accepted only for a key that can be cleared.
+Positional argument lists became records, and the verb says what the call does to them.
 
-A hyperlink carries the range it covers: `setHyperlink(link)`, whose `HyperlinkInput.range` is required, replaces `addHyperlink` and `addHyperlinkRange`. A link on exactly that range is replaced in place and any other is appended, `removeHyperlink(range)` removes every link that intersects the range, and `setHyperlink(cell, null)` is gone. Setting applies Excel's Hyperlink cell style to the range, and removing resets it to the default format.
+| Verb | Does |
+| --- | --- |
+| `set<X>(record)` | Replaces a record |
+| `set<X>(null)` | Removes it |
+| `update<X>(patch)` | Changes only the keys the patch names |
+| `reset<X>` | Restores the default |
+
+So `setIterative(enabled, maxIterations, maxChange)` is `updateIterative(patch)`, `clearPinnedNow()` is `setPinnedNow(null)`, `removeAutoFilter()` is `setAutoFilter(null)`, and `clearRowHeight` is `resetRowHeight`.
+
+An unknown key in a patch or an input record throws `TypeError` at any depth. `null` is accepted only for a key that can be cleared.
+
+A hyperlink carries the range it covers. `setHyperlink(link)`, whose `HyperlinkInput.range` is required, replaces `addHyperlink` and `addHyperlinkRange`.
+
+- A link on exactly that range is replaced in place, and any other is appended.
+- `removeHyperlink(range)` removes every link that intersects the range.
+- `setHyperlink(cell, null)` is gone.
+- Setting applies Excel's Hyperlink cell style to the range, and removing resets it to the default format.
 
 Row and column spans are inclusive `(first, last)` pairs, inserts and deletes included:
 
@@ -52,7 +90,22 @@ Row and column spans are inclusive `(first, last)` pairs, inserts and deletes in
 + ws.insertRows(3, 4)  // rows 3 to 4, inclusive
 ```
 
-Objects that live under a key are addressed by it. `addCfRule` returns the rule's `CfRuleId`, validations and sparkline groups have ids, a protected range is found by its name, and a position still works where a list has one. A drawing's placement is one nested `anchor`, and `drawing.update({ name, description, hidden, anchor })` replaces `rename` and `setAnchor` on every drawing kind. A table column's totals and calculated-column formula go through `table.update({ columns })` (Python `update(columns=[TableColumnPatch(...)])`), which replaces `setColumnTotals` and `TableColumnTotalsInput`; element `i` patches column `i`. A pivot item bound to a cache index is `pivot.addFieldItem(field, { cacheIndex }, { visible: false })`, and a pivot cache's worksheet source is `{ range, sheet, name }`, or `null` to remove it:
+Objects that live under a key are addressed by it.
+
+- `addCfRule` returns the rule's `CfRuleId`.
+- Validations and sparkline groups have ids.
+- A protected range is found by its name.
+- A position still works where a list has one.
+
+Drawings and tables:
+
+- A drawing's placement is one nested `anchor`, and `drawing.update({ name, description, hidden, anchor })` replaces `rename` and `setAnchor` on every drawing kind.
+- A table column's totals and calculated-column formula go through `table.update({ columns })` (Python `update(columns=[TableColumnPatch(...)])`), which replaces `setColumnTotals` and `TableColumnTotalsInput`. Element `i` patches column `i`.
+
+Pivots:
+
+- A pivot item bound to a cache index is `pivot.addFieldItem(field, { cacheIndex }, { visible: false })`.
+- A pivot cache's worksheet source is `{ range, sheet, name }`, or `null` to remove it:
 
 ::: code-group
 
@@ -89,14 +142,35 @@ with Workbook.create_default() as wb:
 
 ### Enums
 
-A member that stood for "absent" is gone, and the field reads `null` (Python `None`) instead: a chart without a legend has `legend: null`, not `ChartLegendPosition.None`, and `ChartTitleKind.None` and `ChartAxisCrosses.Absent` are gone the same way. Removing such a member renumbers the rest of its enum (`ChartLegendPosition`, `ChartAxisCrosses`), so a stored number has to be read back through the enum. Several enums are renumbered so that the file format's default is 0, and one table now serves a concept that had one per feature. `AnchorKind` and `AnchorEditAs` start with `Default`, `PivotSortOrder` starts with `Manual`, and `ComparisonOperator` is shared by conditional formats, validation and AutoFilter. `BlanksAs` replaces `ChartBlanksAs` and `SparklineEmptyCells`, `PivotDatePeriod`, whose members are bit flags from seconds to years, replaces `PivotDateGrouping`, and `PivotFilterKind` replaces `PivotFilterType`. `WorkbookFormat` has no `Unknown`, so `Xlsx` and `Xlsb` are 0 and 1, and `ChartPlotType.Chartex` is `Extended`. Code that stores the numbers rather than the member names changes meaning, so compare against the members. Strings that named a closed set (`TableTotalsRowFunction`, `TableStyleElementType`, `ChartTickLabelPosition`, `ChartDomain`, a custom icon's `iconSet`) are numbers now, and a string there throws `TypeError`. `ChartInsertKind` is removed:
+A member that stood for "absent" is gone, and the field reads `null` (Python `None`) instead. A chart without a legend has `legend: null`, not `ChartLegendPosition.None`, and `ChartTitleKind.None` and `ChartAxisCrosses.Absent` are gone the same way. Removing such a member renumbers the rest of its enum (`ChartLegendPosition`, `ChartAxisCrosses`), so a stored number has to be read back through the enum.
+
+Several enums are renumbered so that the file format's default is 0, and one table now serves a concept that had one per feature.
+
+- `AnchorKind` and `AnchorEditAs` start with `Default`, and `PivotSortOrder` starts with `Manual`.
+- `ComparisonOperator` is shared by conditional formats, validation and AutoFilter.
+- `BlanksAs` replaces `ChartBlanksAs` and `SparklineEmptyCells`.
+- `PivotDatePeriod`, whose members are bit flags from seconds to years, replaces `PivotDateGrouping`.
+- `PivotFilterKind` replaces `PivotFilterType`.
+- `WorkbookFormat` has no `Unknown`, so `Xlsx` and `Xlsb` are 0 and 1.
+- `ChartPlotType.Chartex` is `Extended`.
+
+Code that stores the numbers rather than the member names changes meaning, so compare against the members.
+
+Strings that named a closed set (`TableTotalsRowFunction`, `TableStyleElementType`, `ChartTickLabelPosition`, `ChartDomain`, a custom icon's `iconSet`) are numbers now, and a string there throws `TypeError`. `ChartInsertKind` is removed:
 
 ```diff
 - ws.addChart({ kind: ChartInsertKind.Column, source: 'A1:B5' })
 + ws.addChart({ type: ChartPlotType.Bar, barDirection: ChartBarDirection.Column, range: 'A1:B5' })
 ```
 
-`StatusCode.SheetIndexOutOfRange` and `InvalidSheetName` moved to 10 and 11, `IndexOutOfRange` (13) is new, `SheetCountLimitExceeded` is retired (a workbook past the sheet cap is `SecurityResourceLimit`), the codes that no call returned are removed, and `ThreadedCommentInvalid` is retired. Status 5002, documented as `kIoFileTooLarge`, is retired too: every engine ceiling that is not an Excel limit, such as an over-budget input, an oversized archive entry or too many archive parts, is `SecurityResourceLimit` (6005; Python `SecurityError`), and only the compression-ratio check stays `IoZipBomb`. The new numbers are in [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums).
+Status code changes:
+
+- `StatusCode.SheetIndexOutOfRange` and `InvalidSheetName` moved to 10 and 11, and `IndexOutOfRange` (13) is new.
+- `SheetCountLimitExceeded` is retired. A workbook past the sheet cap is `SecurityResourceLimit`.
+- The codes that no call returned are removed, and `ThreadedCommentInvalid` is retired.
+- Status 5002, documented as `kIoFileTooLarge`, is retired too. Every engine ceiling that is not an Excel limit, such as an over-budget input, an oversized archive entry or too many archive parts, is `SecurityResourceLimit` (6005; Python `SecurityError`). Only the compression-ratio check stays `IoZipBomb`.
+
+The new numbers are in [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums).
 
 ### Result fields
 
@@ -107,11 +181,31 @@ An absent value reads `null` (Python `None`) on every read, where it used to be 
 + if (field.axis === null) placeOnRows(field)
 ```
 
-A field that holds one rectangle is `range` and a list of them `ranges` (`rect` and `ref` are gone), a single cell is a `CellAddress` in a field such as `cell` or `topLeft`, and a defined name's `localSheetId` is `scope`. A fill's `fg`, `bg`, `fgArgb` and `bgArgb` are `foreground` and `background`, and every colour, a border side's included, is one `Color` record (`kind`, `argb`, `theme`, `tint`, `indexed`) in place of `ColorSpec`. A chart or shape fill or line colour is a `DrawingColor`: that record as its `base`, its DrawingML `transforms`, and the colour Excel renders as `resolved` ([Charts](/workbook/charts#paint)). The fields that changed are listed under [Result fields](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#result-fields).
+- A field that holds one rectangle is `range` and a list of them `ranges`. `rect` and `ref` are gone.
+- A single cell is a `CellAddress` in a field such as `cell` or `topLeft`.
+- A defined name's `localSheetId` is `scope`.
+- A fill's `fg`, `bg`, `fgArgb` and `bgArgb` are `foreground` and `background`.
+- Every colour, a border side's included, is one `Color` record (`kind`, `argb`, `theme`, `tint`, `indexed`) in place of `ColorSpec`.
+- A chart or shape fill or line colour is a `DrawingColor`: that record as its `base`, its DrawingML `transforms`, and the colour Excel renders as `resolved` ([Charts](/workbook/charts#paint)).
+
+The fields that changed are listed under [Result fields](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#result-fields).
 
 ### A1 addresses and block access
 
-Every method with a cell argument takes `(row, col)` or an A1 string, and every method with a rectangle takes `'A1:B2'` as well as a `CellRect`; a row or column span also takes `'2:5'` or `'B:D'`. A sheet prefix, or a range where one cell is expected, is `InvalidArgument`. `Sheet.get` and `Sheet.set` are removed, and in Python `ws["A1"]` and `ws[row, col]` read and write native values. `getValues(range)` and `setValues(a1, values)` move a block in one call, and one `list*` call replaces every count-and-index pair. A read returns a native value (`getTypedValue` gives the tagged `Value`), and a string that starts with `=` written through `setValue` or `ws[...] =` is a formula, so text from users goes through `setText`. Details: [A1 addresses and block access](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#a1-addresses-and-block-access).
+Addresses:
+
+- Every method with a cell argument takes `(row, col)` or an A1 string.
+- Every method with a rectangle takes `'A1:B2'` as well as a `CellRect`. A row or column span also takes `'2:5'` or `'B:D'`.
+- A sheet prefix, or a range where one cell is expected, is `InvalidArgument`.
+
+Block access:
+
+- `Sheet.get` and `Sheet.set` are removed. In Python `ws["A1"]` and `ws[row, col]` read and write native values.
+- `getValues(range)` and `setValues(a1, values)` move a block in one call, and one `list*` call replaces every count-and-index pair.
+- A read returns a native value (`getTypedValue` gives the tagged `Value`).
+- A string that starts with `=` written through `setValue` or `ws[...] =` is a formula, so text from users goes through `setText`.
+
+Details: [A1 addresses and block access](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#a1-addresses-and-block-access).
 
 ### Changes on every surface
 
@@ -175,7 +269,13 @@ Code that ran on 0.18 keeps running, with a different result.
 - A stored book-level external `[1]!#REF!` reads differently. When the link's target is an absolute path such as `/data/ExtSource.xlsx`, `[1]!#REF!`, `=COUNTA([1]!#REF!)` and `=ISERROR([1]!#REF!)` are `#REF!`, `1` and `TRUE`, where 0.18 returned `#NAME?` in every such cell. For every link the formula text now names a sheet after the file, as Excel saves it: `=COUNTA([ShortBook1.xlsx]ShortBook1!#REF!)` where 0.18 read `=COUNTA(ShortBook1.xlsx!#REF!)`, and `=COUNTA('/data/[ExtSource.xlsx]ExtSource'!#REF!)` where 0.18 read `=COUNTA('/data/ExtSource.xlsx'!#REF!)`.
 - `COUNTBLANK` over a reference into a closed workbook counts the cells the link cache holds no value for: with only `S!A1` cached, `=COUNTBLANK([1]S!A1:A5)` is `4`, where 0.18 returned `#VALUE!` for a single external cell, a range and a whole column alike. `COUNTIF` and the other `*IF` functions there still return `#VALUE!`.
 - A 3-D span entered last-to-first reads back in tab order: `=SUM(Sheet3:Sheet1!A1)` reads `=SUM(Sheet1:Sheet3!A1)`, where 0.18 kept the typed order. The value does not change. Code that compares `getFormula` output with the text it entered must expect the reordered span.
-- `setDefinedName` with the profile locale's spelling of a built-in name stores that built-in. With `Print_Area` under en_US or ja_JP, or `Druckbereich` under de_DE, a formula naming `Sheet2`, and `Sheet1` active, the name is stored as `_xlnm.Print_Area` in `Sheet1`'s scope and `getPrintArea()` on `Sheet1` reads it, where 0.18 stored the typed name at workbook scope and every sheet's print area read as empty. A new `Print_Area` or `Print_Titles` at workbook scope becomes local to the active worksheet whatever sheet its formula names, and stays at workbook scope when a chartsheet is active; with a dialog sheet or macro sheet active, or scoped to a sheet that is not a worksheet, it fails with `InvalidArgument`. Other built-in names are stored as the built-in in the requested scope. `getDefinedName` and `removeDefinedName` find the stored entry by the typed spelling. Code that reads a name back under the name it passed must allow for the new name and scope: `resolveDefinedNameKey(input)` returns the key a set stores under.
+- `setDefinedName` with the profile locale's spelling of a built-in name stores that built-in.
+  - With `Print_Area` under en_US or ja_JP, or `Druckbereich` under de_DE, a formula naming `Sheet2`, and `Sheet1` active, the name is stored as `_xlnm.Print_Area` in `Sheet1`'s scope and `getPrintArea()` on `Sheet1` reads it. 0.18 stored the typed name at workbook scope and every sheet's print area read as empty.
+  - A new `Print_Area` or `Print_Titles` at workbook scope becomes local to the active worksheet whatever sheet its formula names, and stays at workbook scope when a chartsheet is active.
+  - With a dialog sheet or macro sheet active, or scoped to a sheet that is not a worksheet, it fails with `InvalidArgument`.
+  - Other built-in names are stored as the built-in in the requested scope.
+  - `getDefinedName` and `removeDefinedName` find the stored entry by the typed spelling.
+  - Code that reads a name back under the name it passed must allow for the new name and scope. `resolveDefinedNameKey(input)` returns the key a set stores under.
 - `Workbook.load(bytes, { profileId })` reads a defined name stored without `_xlnm.` but spelled as that profile locale's built-in as the built-in, and the formulas naming it follow, unless that built-in is already visible from the name's scope. A workbook-scope `Druckbereich` loads as `_xlnm.Print_Area` under de_DE and `=ROWS(Druckbereich)` reads back `=ROWS(Print_Area)`; under en_US, ja_JP and the default profile it stays an ordinary name. 0.18 kept it an ordinary name under every profile.
 - A save writes only the external links something in the workbook references, as Excel's save does, wherever an unreferenced link sits, and numbers the survivors again from 1: the link parts and every `[n]` in formulas and defined names follow the new numbers. 0.18 wrote every loaded link. A link only a defined name references is kept; content written back as stored and OLE or DDE links keep every link up to the highest number they name, and a workbook with a binary macro or dialog sheet or a formula that does not parse keeps every link. The model keeps every link, so `listExternalLinks()` is unchanged; only the written file differs, and code that reads `[n]` from the saved file must expect the new numbers.
 - A loaded workbook numbers its external links by first use, as Excel does on open: defined names, then cell formulas from the active sheet, then the other sheets in tab order. 0.18 kept the file's stored order, so `[n]` in formula text and `bookNumber` can differ from the file.
@@ -240,11 +340,22 @@ Each of these succeeded in 0.18 and now throws without changing the workbook.
 - A chart or shape fill or line colour given without its `kind` (`TypeError`); 0.18 dropped it.
 - `setCellStyle` on a built-in style with a record that carries a different `builtinId` (`AlreadyExists`).
 - `Pivot.updateField` with a `sortByField` that names no value field (`NotFound`, where 0.18 sorted by label), and `setFieldDateGroup` on a field whose values are plain numbers rather than dates (`PreconditionFailed`).
-- Formulas Excel refuses to enter, in cells, defined names, conditional formats and validations, with a parser status and `parseError`: `LARGE`, `SMALL`, `PERCENTILE`, `PERCENTILE.INC`, `PERCENTILE.EXC`, `QUARTILE`, `QUARTILE.INC`, `QUARTILE.EXC`, `TRIMMEAN` and `FVSCHEDULE` with other than two arguments, other argument counts and reference-only arguments Excel refuses (`=ABS(1,2)`, `=COUNTIF(1,1)`), a typed `ANCHORARRAY(...)` call with or without `_xlfn.` (`B1#` is the spelling), and the error literals `#CALC!`, `#SPILL!`, `#CONNECT!`, `#BLOCKED!`, `#BUSY!`, `#FIELD!` and `#UNKNOWN!`. Pass the data of the two-argument functions as one range or array constant: `=LARGE(A1,A2,3)` becomes `=LARGE(A1:A2,3)`. A formula already stored in a file still loads, and `setError` still writes the newer errors.
+- Formulas Excel refuses to enter, in cells, defined names, conditional formats and validations, fail with a parser status and `parseError`:
+  - `LARGE`, `SMALL`, `PERCENTILE`, `PERCENTILE.INC`, `PERCENTILE.EXC`, `QUARTILE`, `QUARTILE.INC`, `QUARTILE.EXC`, `TRIMMEAN` and `FVSCHEDULE` with other than two arguments.
+  - Other argument counts and reference-only arguments Excel refuses (`=ABS(1,2)`, `=COUNTIF(1,1)`).
+  - A typed `ANCHORARRAY(...)` call with or without `_xlfn.` (`B1#` is the spelling).
+  - The error literals `#CALC!`, `#SPILL!`, `#CONNECT!`, `#BLOCKED!`, `#BUSY!`, `#FIELD!` and `#UNKNOWN!`.
+
+  Pass the data of the two-argument functions as one range or array constant: `=LARGE(A1,A2,3)` becomes `=LARGE(A1:A2,3)`. A formula already stored in a file still loads, and `setError` still writes the newer errors.
 - A call that returns a value rather than a reference as an endpoint of `:`: `=A9:IFERROR(A2:A4,0)` and `=SORT(A2:A4):A9` fail with `ParserInvalidReference` (1004). A file that stores one keeps it, and it evaluates to `#VALUE!`. 0.18 accepted both with status 0 and the cell evaluated to an error.
 - A typed reference into another workbook whose sheet name, or either end of whose span, runs past 31 UTF-16 units (`ParserInvalidReference`, in a cell, defined name, conditional format or data validation). 0.18 stored it as typed and evaluated it to `#REF!`. A formula loaded from a file keeps such a name unchanged.
 - A typed formula whose cell or range reference names a chartsheet, such as `=Chart1!A1` or `=SUM(Chart1!A1:B2)` (`ParserInvalidReference`, in a cell, defined name, conditional format or data validation). 0.18 accepted it and evaluated it to `0`.
-- Most sheet calls on a sheet that is not a worksheet (`InvalidArgument`, Python `InvalidArgumentError`, naming its kind). 0.18 answered every call there: on a chartsheet or dialog sheet a cell read gave a blank, a cell write was accepted, read back and saved, and the print area read as empty. 0.19 refuses cell reads and writes and the other worksheet calls. A chartsheet answers what its own part stores (its view, tab colour, page setup, margins, header and footer, protection and chart) and returns its lists of worksheet content empty; [Charts](/workbook/charts) lists which of its setters apply. `kind`, `getVisibility` and `setVisibility` work on every sheet, so code that walks every sheet should check `ws.kind` first. In the CLI, `paginate` on a chartsheet fails with a message that it needs a worksheet, where 0.18 exited 0 with zero pages.
+- Most sheet calls on a sheet that is not a worksheet (`InvalidArgument`, Python `InvalidArgumentError`, naming its kind).
+  - 0.18 answered every call there: on a chartsheet or dialog sheet a cell read gave a blank, a cell write was accepted, read back and saved, and the print area read as empty.
+  - 0.19 refuses cell reads and writes and the other worksheet calls.
+  - A chartsheet answers what its own part stores (its view, tab colour, page setup, margins, header and footer, protection and chart) and returns its lists of worksheet content empty. [Charts](/workbook/charts) lists which of its setters apply.
+  - `kind`, `getVisibility` and `setVisibility` work on every sheet, so code that walks every sheet should check `ws.kind` first.
+  - In the CLI, `paginate` on a chartsheet fails with a message that it needs a worksheet, where 0.18 exited 0 with zero pages.
 - A view change on a sheet that is not a worksheet (`InvalidArgument`), except a chartsheet's zoom and selected tab; a patch restating the reported view is accepted and changes nothing. On a dialog sheet, macro sheet or other sheet, reading the view is refused too. 0.18 read a chartsheet's or dialog sheet's view as worksheet defaults (zoom 100, not the file's), and `setSheetZoom` returned ok and read back the new zoom; on a chartsheet the change was dropped at save. 0.19 reads a chartsheet's zoom from the file and saves a zoom change, ending zoom-to-fit.
 - `addDataField` / `setDataField` (Python `add_data_field` / `set_data_field`, C `fm_sheet_add_pivot_data_field` / `fm_sheet_set_pivot_data_field`) with a name that repeats another data field's name or a field's source or custom name (`AlreadyExists`); 0.18 stored it. An empty or blank caption counts as a name, and a data field may keep its own caption.
 - `''` where 0.18 read it as absent (`InvalidArgument`): a hyperlink `target` (0.18's form for an in-workbook link; pass `null` with a `location`), a validation `formula1` / `formula2`, a sheet, workbook or protected-range hash string, a threaded comment's parent id, and a conditional-format rule's `formula1` (0.18 filled a text rule's formula from it as from `null`). Omit the field or pass `null` (Python `None`).
@@ -260,7 +371,17 @@ The other way round, `addTable` names a blank or repeated header `Column1`, `Col
 - A formula that does not parse fails with a parser status (1000 to 1014) and a `parseError` position.
 - A conditional-format rule's, colour filter's, sort condition's or custom table style element's `dxfIndex` past the differential-format table is `IndexOutOfRange`; 0.18 returned `InvalidArgument` for a table style element, and the AutoFilter setters accepted the index and wrote a dangling id.
 - A chart series with more points than an Excel column holds is `InvalidArgument`; 0.18 returned `SecurityResourceLimit`.
-- These engine ceilings return `SecurityResourceLimit` (6005, Python `SecurityError`) with a `part=<name> requested=<n> limit=<n>` context: a page grid over 2^24 pages (0.18: status 9005, now retired), a PivotTable result over its cell limit (0.18: `FunctionOverflow`), a workbook past the sheet cap (0.18: status 5053, now retired), `getValues` and `getTypedValues` over 4,194,304 cells and a thread count above 8 (0.18: `InvalidArgument`), a raw print-settings XML fragment over its size limit (0.18: `PreconditionFailed`), a drawing edit past the reader's part or size limits (0.18: `InvalidArgument`), an `.xlsb` array constant of more than 65,536 elements (0.18: a corrupt-file status), and a picture over 32 MiB, a sparkline group of more than 65,536 sparklines, more than 16,384 ranges in one call and more than 1,024 gradient stops in a fill. [Engine ceilings](/compatibility/errors#engine-ceilings) lists every `part`. More than 1,026 manual page breaks on an axis is `InvalidArgument`, an Excel limit; 0.18 returned `PreconditionFailed`.
+- These engine ceilings return `SecurityResourceLimit` (6005, Python `SecurityError`) with a `part=<name> requested=<n> limit=<n>` context:
+  - A page grid over 2^24 pages (0.18: status 9005, now retired).
+  - A PivotTable result over its cell limit (0.18: `FunctionOverflow`).
+  - A workbook past the sheet cap (0.18: status 5053, now retired).
+  - `getValues` and `getTypedValues` over 4,194,304 cells and a thread count above 8 (0.18: `InvalidArgument`).
+  - A raw print-settings XML fragment over its size limit (0.18: `PreconditionFailed`).
+  - A drawing edit past the reader's part or size limits (0.18: `InvalidArgument`).
+  - An `.xlsb` array constant of more than 65,536 elements (0.18: a corrupt-file status).
+  - A picture over 32 MiB, a sparkline group of more than 65,536 sparklines, more than 16,384 ranges in one call and more than 1,024 gradient stops in a fill.
+
+  [Engine ceilings](/compatibility/errors#engine-ceilings) lists every `part`. More than 1,026 manual page breaks on an axis is `InvalidArgument`, an Excel limit; 0.18 returned `PreconditionFailed`.
 - Removing the only sheet is `PreconditionFailed` (9); 0.18 returned status 5052 (`CannotRemoveLastSheet`), which is retired.
 - The statuses 7004 (`BindingWasmInitFailed`) and 7005 to 7007 (`CliInvalidArgs`, `CliFileNotFound`, `CliOutputFailed`) are removed with the other codes no call returned, and the numbers stay unused. The command line reports these conditions through its exit statuses.
 

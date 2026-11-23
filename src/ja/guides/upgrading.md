@@ -6,11 +6,17 @@ description: 1.0 より前の Formulon が破壊的な変更をどう扱うか�
 
 ## バージョン方針
 
-Formulon は 1.0 より前の段階です。マイナーリリースでは API が非互換に変わることがあり、パッチリリースでは変わりません。破壊的な変更を含むマイナーリリースには、リポジトリーの `docs/releases/upgrading-<major>.<minor>.md` にアップグレードガイドが付きます。パッチリリースにはありません。ガイドの一覧は [リリースノートの目次](https://github.com/libraz/formulon/blob/main/docs/releases/README.md) にあり、破壊的な変更は [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) で BREAKING と示されます。正確なバージョンを指定してインストールし、移行の前に、今のバージョンから新しいバージョンまでのガイドを読んでください。
+Formulon は 1.0 より前の段階です。マイナーリリースでは API が非互換に変わることがあり、パッチリリースでは変わりません。
+
+破壊的な変更を含むマイナーリリースには、リポジトリーの `docs/releases/upgrading-<major>.<minor>.md` にアップグレードガイドが付きます。パッチリリースにはありません。ガイドの一覧は [リリースノートの目次](https://github.com/libraz/formulon/blob/main/docs/releases/README.md) にあり、破壊的な変更は [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) で BREAKING と示されます。
+
+正確なバージョンを指定してインストールし、移行の前に、今のバージョンから新しいバージョンまでのガイドを読んでください。
 
 ## 0.19 への移行
 
-0.19 では、C ABI、2 つの JavaScript パッケージ、Python パッケージが、同じ名前、同じレコード、同じエラーモデルを持つ 1 つのインターフェースになりました。0.18 向けに書いたプログラムはほぼすべて修正が必要で、その大半は名前の変更です。[アップグレードガイド](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#overview) はすべての変更を変更前後のコード付きで説明しています。この節では、利用者が対応しなければならない点を、まず全サーフェスに共通する変更、次に各サーフェス固有の変更の順に挙げます。新しい形の背景にある規則は [API の規約](/ja/guides/api-conventions) にあります。
+0.19 では、C ABI、2 つの JavaScript パッケージ、Python パッケージが、同じ名前、同じレコード、同じエラーモデルを持つ 1 つのインターフェースになりました。0.18 向けに書いたプログラムはほぼすべて修正が必要で、その大半は名前の変更です。
+
+[アップグレードガイド](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#overview) はすべての変更を変更前後のコード付きで説明しています。この節では、利用者が対応しなければならない点を、まず全サーフェスに共通する変更、次に各サーフェス固有の変更の順に挙げます。新しい形の背景にある規則は [API の規約](/ja/guides/api-conventions) にあります。
 
 1. 新しいバージョンを指定してインストールします。C から使う場合は再コンパイルも必要です。
 2. TypeScript ではコンパイラーを実行します。キーや型の名前の変更は、ほとんどがコンパイルエラーになります。
@@ -21,7 +27,12 @@ Formulon は 1.0 より前の段階です。マイナーリリースでは API �
 
 ### 名前
 
-C、JavaScript、Python のすべての公開関数、型、フィールドが 1 つの命名規則に従い、以前の名前は別名を残さずに削除されました。`Col` が残るのは `firstCol` のような座標の名前だけで（`PivotAxis.Col` は `PivotAxis.Column`。`PivotCellKind.ColumnLabel` や `PivotShowValuesAs.PercentOfColumn` も同様です）、単位のあるフィールドは名前に単位を含みます（`zoomScale` は `zoomPct`、余白の `left` は `leftIn`、フォントの `size` は `sizePt`）。呼び出しの形が変わらない改名はここでは繰り返しません。[名前の対応表](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#name-migration) で調べてください。
+C、JavaScript、Python のすべての公開関数、型、フィールドが 1 つの命名規則に従い、以前の名前は別名を残さずに削除されました。
+
+- `Col` が残るのは `firstCol` のような座標の名前だけです。`PivotAxis.Col` は `PivotAxis.Column` で、`PivotCellKind.ColumnLabel` や `PivotShowValuesAs.PercentOfColumn` も同様です。
+- 単位のあるフィールドは名前に単位を含みます。`zoomScale` は `zoomPct`、余白の `left` は `leftIn`、フォントの `size` は `sizePt` です。
+
+呼び出しの形が変わらない改名はここでは繰り返しません。[名前の対応表](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#name-migration) で調べてください。
 
 ### シートハンドル
 
@@ -37,13 +48,40 @@ C、JavaScript、Python のすべての公開関数、型、フィールドが 1
 + wb[sheet].set_number(row, col, 42.0)  # or wb.sheet(sheet)
 ```
 
-ワークブック全体を対象にする呼び出し（`save`、`recalc`、`addFont`、`setDefinedName`、`setProfileId` など、シートの引数を取らないもの）は `Workbook` に残ります。`wb.sheet(key)` はインデックス、名前、`Sheet` のどれでも受け取り、同じシートには同じオブジェクトを返します。ハンドルは追加、コピー、移動、名前の変更をしてもそのシートを指し続け、シートを削除すると `StatusCode.NotFound` を投げます。テーブル、ピボット、ピボットキャッシュ、グラフ、画像、図形、スライサーも同じようにハンドルです。親は `add*`、`remove*`、`list*` と検索（`ws.table(name)`、`ws.pivot(ref)`、`ws.chart(id)`）を持ち、`add*` はどれもハンドルを返します。`list*` もハンドルを返すので、`JSON.stringify` の前に `getProperties()` でレコードにしてください。失敗した呼び出しは、状態を返す代わりに `FormulonError`（Python は `FormulonError` かそのサブクラス）を投げます。一覧はガイドの [Sheet handles](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#sheet-handles) にあります。
+ワークブック全体を対象にする呼び出し（`save`、`recalc`、`addFont`、`setDefinedName`、`setProfileId` など、シートの引数を取らないもの）は `Workbook` に残ります。
+
+`wb.sheet(key)` について:
+
+- インデックス、名前、`Sheet` のどれでも受け取ります。
+- 同じシートには同じオブジェクトを返します。
+- ハンドルは追加、コピー、移動、名前の変更をしてもそのシートを指し続けます。
+- シートを削除すると `StatusCode.NotFound` を投げます。
+
+テーブル、ピボット、ピボットキャッシュ、グラフ、画像、図形、スライサーも同じようにハンドルです。親は `add*`、`remove*`、`list*` と検索（`ws.table(name)`、`ws.pivot(ref)`、`ws.chart(id)`）を持ちます。`add*` はどれもハンドルを返し、`list*` もハンドルを返すので、`JSON.stringify` の前に `getProperties()` でレコードにしてください。
+
+失敗した呼び出しは、状態を返す代わりに `FormulonError`（Python は `FormulonError` かそのサブクラス）を投げます。一覧はガイドの [Sheet handles](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#sheet-handles) にあります。
 
 ### メソッドの形
 
-位置引数の並びはレコードになり、動詞が操作を表します。`set<X>(record)` はレコードを置き換え、`set<X>(null)` は削除します。`update<X>(patch)` はパッチに書いたキーだけを変え、`reset<X>` は既定値に戻します。そのため、`setIterative(enabled, maxIterations, maxChange)` は `updateIterative(patch)`、`clearPinnedNow()` は `setPinnedNow(null)`、`removeAutoFilter()` は `setAutoFilter(null)`、`clearRowHeight` は `resetRowHeight` になりました。パッチや入力レコードの未知のキーは、どの深さでも `TypeError` になります。`null` を受け付けるのは消去できるキーだけです。
+位置引数の並びはレコードになり、動詞が操作を表します。
 
-ハイパーリンクは覆う範囲をレコードに持ちます。`HyperlinkInput.range` が必須の `setHyperlink(link)` が `addHyperlink` と `addHyperlinkRange` に代わりました。範囲がちょうど一致するリンクはその場で置き換え、それ以外は追加します。`removeHyperlink(range)` は範囲と交わるリンクをすべて削除し、`setHyperlink(cell, null)` はなくなりました。設定すると範囲に Excel の「ハイパーリンク」セルスタイルが付き、削除すると既定の書式に戻ります。
+| 動詞 | 動作 |
+| --- | --- |
+| `set<X>(record)` | レコードを置き換える |
+| `set<X>(null)` | レコードを削除する |
+| `update<X>(patch)` | パッチに書いたキーだけを変える |
+| `reset<X>` | 既定値に戻す |
+
+そのため、`setIterative(enabled, maxIterations, maxChange)` は `updateIterative(patch)`、`clearPinnedNow()` は `setPinnedNow(null)`、`removeAutoFilter()` は `setAutoFilter(null)`、`clearRowHeight` は `resetRowHeight` になりました。
+
+パッチや入力レコードの未知のキーは、どの深さでも `TypeError` になります。`null` を受け付けるのは消去できるキーだけです。
+
+ハイパーリンクは覆う範囲をレコードに持ちます。`HyperlinkInput.range` が必須の `setHyperlink(link)` が `addHyperlink` と `addHyperlinkRange` に代わりました。
+
+- 範囲がちょうど一致するリンクはその場で置き換え、それ以外は追加します。
+- `removeHyperlink(range)` は範囲と交わるリンクをすべて削除します。
+- `setHyperlink(cell, null)` はなくなりました。
+- 設定すると範囲に Excel の「ハイパーリンク」セルスタイルが付き、削除すると既定の書式に戻ります。
 
 行と列の範囲は、挿入と削除も含めて両端を含む `(first, last)` の組です。
 
@@ -52,7 +90,22 @@ C、JavaScript、Python のすべての公開関数、型、フィールドが 1
 + ws.insertRows(3, 4)  // rows 3 to 4, inclusive
 ```
 
-キーを持つオブジェクトはそのキーで指定します。`addCfRule` はルールの `CfRuleId` を返し、入力規則とスパークライングループには ID があり、保護範囲は名前で探します。位置のある一覧では、位置での指定も使えます。描画オブジェクトの配置は入れ子の `anchor` 1 つにまとまり、どの種類の描画オブジェクトでも `drawing.update({ name, description, hidden, anchor })` が `rename` と `setAnchor` の代わりになります。テーブルの列の集計と計算列の数式は `table.update({ columns })`（Python は `update(columns=[TableColumnPatch(...)])`）で設定し、`setColumnTotals` と `TableColumnTotalsInput` はなくなりました。`i` 番目の要素が `i` 番目の列を変更します。キャッシュのインデックスに結び付けるピボットのアイテムは `pivot.addFieldItem(field, { cacheIndex }, { visible: false })` で、ピボットキャッシュのワークシートソースは `{ range, sheet, name }` です。削除するには `null` を渡します。
+キーを持つオブジェクトはそのキーで指定します。
+
+- `addCfRule` はルールの `CfRuleId` を返します。
+- 入力規則とスパークライングループには ID があります。
+- 保護範囲は名前で探します。
+- 位置のある一覧では、位置での指定も使えます。
+
+描画オブジェクトとテーブルについて:
+
+- 描画オブジェクトの配置は入れ子の `anchor` 1 つにまとまり、どの種類の描画オブジェクトでも `drawing.update({ name, description, hidden, anchor })` が `rename` と `setAnchor` の代わりになります。
+- テーブルの列の集計と計算列の数式は `table.update({ columns })`（Python は `update(columns=[TableColumnPatch(...)])`）で設定し、`setColumnTotals` と `TableColumnTotalsInput` はなくなりました。`i` 番目の要素が `i` 番目の列を変更します。
+
+ピボットについて:
+
+- キャッシュのインデックスに結び付けるピボットのアイテムは `pivot.addFieldItem(field, { cacheIndex }, { visible: false })` です。
+- ピボットキャッシュのワークシートソースは `{ range, sheet, name }` です。削除するには `null` を渡します。
 
 ::: code-group
 
@@ -89,14 +142,35 @@ with Workbook.create_default() as wb:
 
 ### 列挙型
 
-「なし」を表していたメンバーは削除され、そのフィールドは `null`（Python は `None`）を返します。凡例のないグラフは `ChartLegendPosition.None` ではなく `legend: null` です。`ChartTitleKind.None` と `ChartAxisCrosses.Absent` も同じく削除されました。こうしたメンバーを削除すると、同じ列挙型の残りのメンバーの番号も変わります（`ChartLegendPosition`、`ChartAxisCrosses`）。保存した番号は、列挙型を通して読み直してください。いくつかの列挙型は、ファイル形式の既定値が 0 になるように番号が振り直され、機能ごとに別だった表は 1 つにまとまりました。`AnchorKind` と `AnchorEditAs` は `Default` から、`PivotSortOrder` は `Manual` から始まり、`ComparisonOperator` は条件付き書式、入力規則、AutoFilter で共通です。`ChartBlanksAs` と `SparklineEmptyCells` は `BlanksAs` に、`PivotDateGrouping` は `PivotDatePeriod` になりました。`PivotDatePeriod` のメンバーは、秒から年までのビットフラグです。`PivotFilterType` は `PivotFilterKind` になりました。`WorkbookFormat` に `Unknown` はなくなり、`Xlsx` と `Xlsb` は 0 と 1 です。`ChartPlotType.Chartex` は `Extended` です。メンバー名ではなく番号を保存しているコードは意味が変わるので、メンバーと比較してください。閉じた集合を表していた文字列（`TableTotalsRowFunction`、`TableStyleElementType`、`ChartTickLabelPosition`、`ChartDomain`、カスタムアイコンの `iconSet`）は数値になり、文字列を渡すと `TypeError` です。`ChartInsertKind` は削除されました。
+「なし」を表していたメンバーは削除され、そのフィールドは `null`（Python は `None`）を返します。凡例のないグラフは `ChartLegendPosition.None` ではなく `legend: null` です。`ChartTitleKind.None` と `ChartAxisCrosses.Absent` も同じく削除されました。こうしたメンバーを削除すると、同じ列挙型の残りのメンバーの番号も変わります（`ChartLegendPosition`、`ChartAxisCrosses`）。保存した番号は、列挙型を通して読み直してください。
+
+いくつかの列挙型は、ファイル形式の既定値が 0 になるように番号が振り直され、機能ごとに別だった表は 1 つにまとまりました。
+
+- `AnchorKind` と `AnchorEditAs` は `Default` から、`PivotSortOrder` は `Manual` から始まります。
+- `ComparisonOperator` は条件付き書式、入力規則、AutoFilter で共通です。
+- `ChartBlanksAs` と `SparklineEmptyCells` は `BlanksAs` になりました。
+- `PivotDateGrouping` は `PivotDatePeriod` になりました。`PivotDatePeriod` のメンバーは、秒から年までのビットフラグです。
+- `PivotFilterType` は `PivotFilterKind` になりました。
+- `WorkbookFormat` に `Unknown` はなくなり、`Xlsx` と `Xlsb` は 0 と 1 です。
+- `ChartPlotType.Chartex` は `Extended` です。
+
+メンバー名ではなく番号を保存しているコードは意味が変わるので、メンバーと比較してください。
+
+閉じた集合を表していた文字列（`TableTotalsRowFunction`、`TableStyleElementType`、`ChartTickLabelPosition`、`ChartDomain`、カスタムアイコンの `iconSet`）は数値になり、文字列を渡すと `TypeError` です。`ChartInsertKind` は削除されました。
 
 ```diff
 - ws.addChart({ kind: ChartInsertKind.Column, source: 'A1:B5' })
 + ws.addChart({ type: ChartPlotType.Bar, barDirection: ChartBarDirection.Column, range: 'A1:B5' })
 ```
 
-`StatusCode.SheetIndexOutOfRange` と `InvalidSheetName` は 10 と 11 に移り、`IndexOutOfRange`（13）が新設され、`SheetCountLimitExceeded` は廃止されました（シート数の上限を超えると `SecurityResourceLimit` になります）。どの呼び出しも返さなかったコードは削除され、`ThreadedCommentInvalid` は廃止されました。`kIoFileTooLarge` と記されていたステータス 5002 も廃止です。予算を超える入力、大きすぎるアーカイブのエントリ、多すぎるアーカイブのパーツなど、Excel の制限ではないエンジン独自の上限はすべて `SecurityResourceLimit`（6005。Python は `SecurityError`）になり、`IoZipBomb` のままなのは圧縮率の検査だけです。新しい番号はガイドの [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums) にあります。
+ステータスコードの変更:
+
+- `StatusCode.SheetIndexOutOfRange` と `InvalidSheetName` は 10 と 11 に移り、`IndexOutOfRange`（13）が新設されました。
+- `SheetCountLimitExceeded` は廃止されました。シート数の上限を超えると `SecurityResourceLimit` になります。
+- どの呼び出しも返さなかったコードは削除され、`ThreadedCommentInvalid` は廃止されました。
+- `kIoFileTooLarge` と記されていたステータス 5002 も廃止です。予算を超える入力、大きすぎるアーカイブのエントリ、多すぎるアーカイブのパーツなど、Excel の制限ではないエンジン独自の上限はすべて `SecurityResourceLimit`（6005。Python は `SecurityError`）になります。`IoZipBomb` のままなのは圧縮率の検査だけです。
+
+新しい番号はガイドの [Enums](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#enums) にあります。
 
 ### 結果のフィールド
 
@@ -107,11 +181,31 @@ with Workbook.create_default() as wb:
 + if (field.axis === null) placeOnRows(field)
 ```
 
-矩形を 1 つ持つフィールドは `range`、複数持つフィールドは `ranges` で（`rect` と `ref` は廃止）、1 つのセルは `cell` や `topLeft` のようなフィールドの `CellAddress` です。定義名の `localSheetId` は `scope` になりました。塗りつぶしの `fg`、`bg`、`fgArgb`、`bgArgb` は `foreground` と `background` になり、色は罫線の各辺も含めて、`ColorSpec` に代わる 1 つの `Color` レコード（`kind`、`argb`、`theme`、`tint`、`indexed`）です。グラフと図形の塗りと線の色は `DrawingColor` で、このレコードを `base` に持ち、DrawingML の `transforms` と、Excel が描く色 `resolved` を加えたものです（[グラフ](/ja/workbook/charts#paint)）。変わったフィールドはガイドの [Result fields](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#result-fields) にあります。
+- 矩形を 1 つ持つフィールドは `range`、複数持つフィールドは `ranges` です。`rect` と `ref` は廃止されました。
+- 1 つのセルは `cell` や `topLeft` のようなフィールドの `CellAddress` です。
+- 定義名の `localSheetId` は `scope` になりました。
+- 塗りつぶしの `fg`、`bg`、`fgArgb`、`bgArgb` は `foreground` と `background` になりました。
+- 色は罫線の各辺も含めて、`ColorSpec` に代わる 1 つの `Color` レコード（`kind`、`argb`、`theme`、`tint`、`indexed`）です。
+- グラフと図形の塗りと線の色は `DrawingColor` で、このレコードを `base` に持ち、DrawingML の `transforms` と、Excel が描く色 `resolved` を加えたものです（[グラフ](/ja/workbook/charts#paint)）。
+
+変わったフィールドはガイドの [Result fields](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#result-fields) にあります。
 
 ### A1 アドレスとブロックアクセス
 
-セルの引数を取るメソッドは `(row, col)` と A1 形式の文字列のどちらも受け取り、矩形を取るメソッドは `CellRect` のほかに `'A1:B2'` も受け取ります。行や列の範囲には `'2:5'` や `'B:D'` も使えます。シート名の付いた文字列や、1 つのセルを取る場所に渡した範囲は `InvalidArgument` です。`Sheet.get` と `Sheet.set` は削除され、Python では `ws["A1"]` と `ws[row, col]` でネイティブな値を読み書きします。`getValues(range)` と `setValues(a1, values)` はブロックを 1 回の呼び出しで読み書きし、件数とインデックスの組だった取得は 1 つの `list*` 呼び出しに置き換わりました。読み取りはネイティブな値を返し（タグ付きの `Value` は `getTypedValue`）、`setValue` や `ws[...] =` で書いた `=` で始まる文字列は数式になります。利用者から受け取った文字列は `setText` で書いてください。詳しくはガイドの [A1 addresses and block access](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#a1-addresses-and-block-access) にあります。
+アドレス:
+
+- セルの引数を取るメソッドは `(row, col)` と A1 形式の文字列のどちらも受け取ります。
+- 矩形を取るメソッドは `CellRect` のほかに `'A1:B2'` も受け取ります。行や列の範囲には `'2:5'` や `'B:D'` も使えます。
+- シート名の付いた文字列や、1 つのセルを取る場所に渡した範囲は `InvalidArgument` です。
+
+ブロックの読み書き:
+
+- `Sheet.get` と `Sheet.set` は削除され、Python では `ws["A1"]` と `ws[row, col]` でネイティブな値を読み書きします。
+- `getValues(range)` と `setValues(a1, values)` はブロックを 1 回の呼び出しで読み書きし、件数とインデックスの組だった取得は 1 つの `list*` 呼び出しに置き換わりました。
+- 読み取りはネイティブな値を返します（タグ付きの `Value` は `getTypedValue`）。
+- `setValue` や `ws[...] =` で書いた `=` で始まる文字列は数式になります。利用者から受け取った文字列は `setText` で書いてください。
+
+詳しくはガイドの [A1 addresses and block access](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#a1-addresses-and-block-access) にあります。
 
 ### 全サーフェス共通の変更 {#changes-on-every-surface}
 
@@ -175,7 +269,13 @@ with Workbook.create_default() as wb:
 - ブック単位で保存された外部参照 `[1]!#REF!` の読み込みが変わりました。リンク先が `/data/ExtSource.xlsx` のような絶対パスのとき、`[1]!#REF!`、`=COUNTA([1]!#REF!)`、`=ISERROR([1]!#REF!)` はそれぞれ `#REF!`、`1`、`TRUE` です。0.18 はこれらのセルをすべて `#NAME?` にしていました。また、どのリンクでも数式のテキストは Excel が保存する形と同じく、ファイル名のシートを指すようになりました。`=COUNTA([ShortBook1.xlsx]ShortBook1!#REF!)` は 0.18 では `=COUNTA(ShortBook1.xlsx!#REF!)`、`=COUNTA('/data/[ExtSource.xlsx]ExtSource'!#REF!)` は 0.18 では `=COUNTA('/data/ExtSource.xlsx'!#REF!)` と読み戻されていました。
 - 閉じたブックへの参照に対する `COUNTBLANK` は、リンクのキャッシュに値がないセルを数えるようになりました。`S!A1` だけがキャッシュされているとき、`=COUNTBLANK([1]S!A1:A5)` は `4` です。0.18 は外部の単一セル、範囲、列全体のいずれでも `#VALUE!` を返していました。`COUNTIF` などの `*IF` 関数は引き続き `#VALUE!` です。
 - 後ろのシートから前のシートへ向けて入力した 3D 参照の範囲は、シート見出しの順で読み戻されるようになりました。`=SUM(Sheet3:Sheet1!A1)` は `=SUM(Sheet1:Sheet3!A1)` になります。0.18 は入力した順のままでした。値は変わりません。`getFormula` の結果を入力した文字列と比べるコードは、並べ直された範囲を前提にしてください。
-- プロファイルのロケールで組み込みの名前を表す綴りを `setDefinedName` に渡すと、その組み込みの名前として保存されるようになりました。アクティブなワークシートが `Sheet1` のとき、en_US や ja_JP の `Print_Area`、de_DE の `Druckbereich` に `Sheet2` を指す数式を渡すと、`Sheet1` のスコープに `_xlnm.Print_Area` として保存され、`Sheet1` の `getPrintArea()` で読めます。0.18 は入力した名前のままブック全体のスコープに保存し、どのシートの印刷範囲も空でした。ブック全体のスコープで新しく設定した `Print_Area` と `Print_Titles` は、数式がどのシートを指していてもアクティブなワークシートのローカルな名前になり、アクティブなシートがグラフシートのときはブック全体のスコープのままです。アクティブなシートがダイアログシートやマクロシートのとき、またはワークシートではないシートのスコープで設定したときは `InvalidArgument` で失敗します。ほかの組み込みの名前は指定したスコープに組み込みの名前として保存されます。`getDefinedName` と `removeDefinedName` は入力した綴りで保存された項目を見つけます。渡した名前で読み直すコードは、名前とスコープが変わることを前提にしてください。保存先のキーは `resolveDefinedNameKey(input)` で取得できます。
+- プロファイルのロケールで組み込みの名前を表す綴りを `setDefinedName` に渡すと、その組み込みの名前として保存されるようになりました。
+  - アクティブなワークシートが `Sheet1` のとき、en_US や ja_JP の `Print_Area`、de_DE の `Druckbereich` に `Sheet2` を指す数式を渡すと、`Sheet1` のスコープに `_xlnm.Print_Area` として保存され、`Sheet1` の `getPrintArea()` で読めます。0.18 は入力した名前のままブック全体のスコープに保存し、どのシートの印刷範囲も空でした。
+  - ブック全体のスコープで新しく設定した `Print_Area` と `Print_Titles` は、数式がどのシートを指していてもアクティブなワークシートのローカルな名前になり、アクティブなシートがグラフシートのときはブック全体のスコープのままです。
+  - アクティブなシートがダイアログシートやマクロシートのとき、またはワークシートではないシートのスコープで設定したときは `InvalidArgument` で失敗します。
+  - ほかの組み込みの名前は指定したスコープに組み込みの名前として保存されます。
+  - `getDefinedName` と `removeDefinedName` は入力した綴りで保存された項目を見つけます。
+  - 渡した名前で読み直すコードは、名前とスコープが変わることを前提にしてください。保存先のキーは `resolveDefinedNameKey(input)` で取得できます。
 - `Workbook.load(bytes, { profileId })` は、`_xlnm.` なしで保存されていても、そのプロファイルのロケールで組み込みの名前を表す綴りの定義名を組み込みの名前として読み込み、その名前を指す数式もそれに従います。ただし、その組み込みの名前がすでにその名前のスコープから見えている場合は除きます。ブック全体のスコープの `Druckbereich` は de_DE で `_xlnm.Print_Area` として読み込まれ、`=ROWS(Druckbereich)` は `=ROWS(Print_Area)` と読み戻されます。en_US、ja_JP、既定のプロファイルでは通常の名前のままです。0.18 はどのプロファイルでも通常の名前のままでした。
 - 保存時に、Excel の保存と同じく、ブック内のどこかが参照している外部リンクだけを、位置にかかわらず書き出し、1 から振り直すようになりました。リンクのパートと、数式や定義名にある `[n]` は新しい番号に変わります。0.18 は読み込んだリンクをすべて書き出していました。定義名だけが参照しているリンクは残ります。保存されたまま書き戻す内容と OLE や DDE のリンクは、それらが指す最大の番号までのリンクを残し、バイナリのマクロシートやダイアログシート、または解析できない数式を含むブックはすべてのリンクを残します。モデルはすべてのリンクを保持するので `listExternalLinks()` は変わらず、変わるのは書き出したファイルだけです。保存したファイルの `[n]` を読むコードは、番号が変わることを前提にしてください。
 - 読み込んだブックは、Excel が開くときと同じく、外部リンクを最初に使われた順に番号付けするようになりました。定義名、アクティブシートのセルの数式、ほかのシートの数式をタブの順にたどります。0.18 はファイルに保存された順を保っていたので、数式テキストの `[n]` と `bookNumber` はファイルと異なることがあります。
@@ -240,11 +340,22 @@ with Workbook.create_default() as wb:
 - `kind` のないグラフや図形の塗りと線の色（`TypeError`）。0.18 は色を捨てていました。
 - 別の `builtinId` を持つレコードで組み込みのスタイルを指定した `setCellStyle`（`AlreadyExists`）。
 - 値フィールドを指さない `sortByField` を渡した `Pivot.updateField`（`NotFound`。0.18 はラベルで並べ替えていました）と、値が日付ではなく数値のフィールドへの `setFieldDateGroup`（`PreconditionFailed`）。
-- セル、定義名、条件付き書式、入力規則で、Excel が入力を拒否する数式。パーサーのステータスと `parseError` で失敗します。引数が 2 個でない `LARGE`、`SMALL`、`PERCENTILE`、`PERCENTILE.INC`、`PERCENTILE.EXC`、`QUARTILE`、`QUARTILE.INC`、`QUARTILE.EXC`、`TRIMMEAN`、`FVSCHEDULE`、Excel が拒否するそのほかの引数の数と参照だけを取る引数（`=ABS(1,2)`、`=COUNTIF(1,1)`）、`_xlfn.` の有無にかかわらず入力した `ANCHORARRAY(...)` の呼び出し（綴りは `B1#` です）、エラーのリテラル `#CALC!`、`#SPILL!`、`#CONNECT!`、`#BLOCKED!`、`#BUSY!`、`#FIELD!`、`#UNKNOWN!` です。2 引数の関数のデータは 1 つの範囲か配列定数で渡します。`=LARGE(A1,A2,3)` は `=LARGE(A1:A2,3)` にします。ファイルに保存済みの数式は引き続き読み込め、`setError` は新しいエラーも書き込めます。
+- セル、定義名、条件付き書式、入力規則で、Excel が入力を拒否する数式は、パーサーのステータスと `parseError` で失敗します。
+  - 引数が 2 個でない `LARGE`、`SMALL`、`PERCENTILE`、`PERCENTILE.INC`、`PERCENTILE.EXC`、`QUARTILE`、`QUARTILE.INC`、`QUARTILE.EXC`、`TRIMMEAN`、`FVSCHEDULE`。
+  - Excel が拒否するそのほかの引数の数と参照だけを取る引数（`=ABS(1,2)`、`=COUNTIF(1,1)`）。
+  - `_xlfn.` の有無にかかわらず入力した `ANCHORARRAY(...)` の呼び出し（綴りは `B1#` です）。
+  - エラーのリテラル `#CALC!`、`#SPILL!`、`#CONNECT!`、`#BLOCKED!`、`#BUSY!`、`#FIELD!`、`#UNKNOWN!`。
+
+  2 引数の関数のデータは 1 つの範囲か配列定数で渡します。`=LARGE(A1,A2,3)` は `=LARGE(A1:A2,3)` にします。ファイルに保存済みの数式は引き続き読み込め、`setError` は新しいエラーも書き込めます。
 - 参照ではなく値を返す呼び出しを `:` の端点にした数式。`=A9:IFERROR(A2:A4,0)` や `=SORT(A2:A4):A9` は `ParserInvalidReference`（1004）で失敗します。そのような数式を保存しているファイルでは数式がそのまま保たれ、`#VALUE!` と評価されます。0.18 はどちらもステータス 0 で受け付け、セルはエラーと評価されていました。
 - 別のブックへの参照で、シート名、または範囲のどちらかの端のシート名が UTF-16 で 31 単位を超えるものの入力（セル、定義名、条件付き書式、データの入力規則のどれでも `ParserInvalidReference`）。0.18 は入力したとおりに保存し、`#REF!` と評価していました。ファイルから読み込んだ数式では、そのような名前もそのまま保たれます。
 - `=Chart1!A1` や `=SUM(Chart1!A1:B2)` のように、セルや範囲の参照でグラフシートを指す数式の入力（セル、定義名、条件付き書式、データの入力規則のどれでも `ParserInvalidReference`）。0.18 は受け付けて `0` と評価していました。
-- ワークシート以外のシートに対する、シートの呼び出しの多く（その種類を示す `InvalidArgument`。Python は `InvalidArgumentError`）。0.18 はこうしたシートでもすべての呼び出しに答えていました。グラフシートやダイアログシートでは、セルの読み取りは空の値を返し、セルへの書き込みは受け付けられて読み戻しも保存もでき、印刷範囲は空として返りました。0.19 では、セルの読み書きなどワークシート用の呼び出しは失敗します。グラフシートは自身のパーツが保存しているもの（ビュー、見出しの色、ページ設定、余白、ヘッダーとフッター、保護、グラフ）に答え、ワークシートの内容の一覧は空で返します。どの setter が使えるかは[グラフ](/ja/workbook/charts)にあります。`kind`、`getVisibility`、`setVisibility` はどのシートでも使えるので、すべてのシートをたどるコードでは先に `ws.kind` を確認してください。CLI の `paginate` は、グラフシートに対してワークシートが必要だというメッセージで失敗します。0.18 は終了コード 0 でページ数 0 を出力していました。
+- ワークシート以外のシートに対する、シートの呼び出しの多くは失敗します（その種類を示す `InvalidArgument`。Python は `InvalidArgumentError`）。
+  - 0.18 はこうしたシートでもすべての呼び出しに答えていました。グラフシートやダイアログシートでは、セルの読み取りは空の値を返し、セルへの書き込みは受け付けられて読み戻しも保存もでき、印刷範囲は空として返りました。
+  - 0.19 では、セルの読み書きなどワークシート用の呼び出しは失敗します。
+  - グラフシートは自身のパーツが保存しているもの（ビュー、見出しの色、ページ設定、余白、ヘッダーとフッター、保護、グラフ）に答え、ワークシートの内容の一覧は空で返します。どの setter が使えるかは[グラフ](/ja/workbook/charts)にあります。
+  - `kind`、`getVisibility`、`setVisibility` はどのシートでも使えるので、すべてのシートをたどるコードでは先に `ws.kind` を確認してください。
+  - CLI の `paginate` は、グラフシートに対してワークシートが必要だというメッセージで失敗します。0.18 は終了コード 0 でページ数 0 を出力していました。
 - ワークシート以外のシートでのビューの変更（`InvalidArgument`）。例外はグラフシートのズームと選択中のタブです。取得したビューと同じ値を渡すパッチは受け付けられ、何も変更しません。ダイアログシート、マクロシート、その他のシートでは、ビューの取得も拒否されます。0.18 はグラフシートやダイアログシートのビューをワークシートの既定値（ファイルの値ではなくズーム 100）として返し、`setSheetZoom` は成功を返して新しいズームを読み戻しましたが、グラフシートでは保存時に変更を捨てていました。0.19 はグラフシートのズームをファイルから読み、ズームの変更を保存して、ウィンドウに合わせる設定を解除します。
 - ほかのデータフィールドの名前や、フィールドの元の名前またはユーザー設定の名前と重なる名前を指定した `addDataField` / `setDataField`（Python は `add_data_field` / `set_data_field`、C は `fm_sheet_add_pivot_data_field` / `fm_sheet_set_pivot_data_field`。`AlreadyExists`）。0.18 はそのまま保存していました。空や空白だけの見出しも名前として数え、データフィールドが自分の見出しを保つことはできます。
 - 0.18 で「なし」と読んでいたフィールドへの `''`（`InvalidArgument`）。ハイパーリンクの `target`（0.18 でブック内のリンクを表す形。`location` と一緒に `null` を渡します）、入力規則の `formula1` / `formula2`、シート・ブック・保護範囲のハッシュ文字列、スレッド形式のコメントの親 ID、条件付き書式のルールの `formula1`（0.18 では `null` と同じくテキストのルールの数式を補っていました）です。フィールドを省略するか、`null`（Python は `None`）を渡します。
@@ -260,7 +371,17 @@ with Workbook.create_default() as wb:
 - 解析できない数式は、パーサーのステータス（1000 から 1014）と位置を示す `parseError` で失敗します。
 - 条件付き書式のルール、色フィルター、並べ替え条件、ユーザー定義のテーブルスタイル要素の `dxfIndex` が差分書式テーブルを越えると `IndexOutOfRange` です。0.18 はテーブルスタイル要素に `InvalidArgument` を返し、AutoFilter のセッターはインデックスをそのまま受け付けて、存在しない id を書き込んでいました。
 - Excel の 1 列に収まる数を超える点を持つグラフ系列は `InvalidArgument` です。0.18 は `SecurityResourceLimit` を返していました。
-- 次のエンジンの上限は、`part=<name> requested=<n> limit=<n>` というコンテキスト付きの `SecurityResourceLimit`（6005。Python は `SecurityError`）を返します。2^24 ページを超えるページグリッド（0.18 はステータス 9005 で、今は廃止）、セル数の上限を超えるピボットテーブルの結果（0.18 は `FunctionOverflow`）、シート数の上限を超えるワークブック（0.18 はステータス 5053 で、今は廃止）、4,194,304 セルを超える `getValues` と `getTypedValues` と 8 を超えるスレッド数（0.18 は `InvalidArgument`）、サイズの上限を超える印刷設定の生の XML 断片（0.18 は `PreconditionFailed`）、リーダーのパーツ数やサイズの上限を超える図形の編集（0.18 は `InvalidArgument`）、65,536 要素を超える `.xlsb` の配列定数（0.18 は破損ファイルのステータス）、32 MiB を超える画像、65,536 個を超えるスパークラインを持つグループ、1 回の呼び出しで 16,384 を超える範囲、塗りつぶしにある 1,024 を超えるグラデーション分岐点です。`part` の一覧は [エンジンの上限](/ja/compatibility/errors#engine-ceilings) にあります。1 つの軸に 1,026 個を超える手動改ページを置くと、Excel の上限なので `InvalidArgument` です。0.18 は `PreconditionFailed` を返していました。
+- 次のエンジンの上限は、`part=<name> requested=<n> limit=<n>` というコンテキスト付きの `SecurityResourceLimit`（6005。Python は `SecurityError`）を返します。
+  - 2^24 ページを超えるページグリッド（0.18 はステータス 9005 で、今は廃止）。
+  - セル数の上限を超えるピボットテーブルの結果（0.18 は `FunctionOverflow`）。
+  - シート数の上限を超えるワークブック（0.18 はステータス 5053 で、今は廃止）。
+  - 4,194,304 セルを超える `getValues` と `getTypedValues` と 8 を超えるスレッド数（0.18 は `InvalidArgument`）。
+  - サイズの上限を超える印刷設定の生の XML 断片（0.18 は `PreconditionFailed`）。
+  - リーダーのパーツ数やサイズの上限を超える図形の編集（0.18 は `InvalidArgument`）。
+  - 65,536 要素を超える `.xlsb` の配列定数（0.18 は破損ファイルのステータス）。
+  - 32 MiB を超える画像、65,536 個を超えるスパークラインを持つグループ、1 回の呼び出しで 16,384 を超える範囲、塗りつぶしにある 1,024 を超えるグラデーション分岐点。
+
+  `part` の一覧は [エンジンの上限](/ja/compatibility/errors#engine-ceilings) にあります。1 つの軸に 1,026 個を超える手動改ページを置くと、Excel の上限なので `InvalidArgument` です。0.18 は `PreconditionFailed` を返していました。
 - 唯一のシートの削除は `PreconditionFailed`（9）です。0.18 が返していたステータス 5052（`CannotRemoveLastSheet`）は廃止されました。
 - ステータス 7004（`BindingWasmInitFailed`）と 7005 から 7007（`CliInvalidArgs`、`CliFileNotFound`、`CliOutputFailed`）は、どの呼び出しも返さなかったほかのコードと一緒に削除され、番号は未使用のままです。コマンドラインはこれらの状況を終了ステータスで伝えます。
 

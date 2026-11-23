@@ -6,15 +6,51 @@ description: Create an Excel PivotTable from a pivot cache, read the projected l
 
 A PivotTable has two separate parts: a **pivot cache** holding the source fields and records, and a **pivot table** that places and aggregates those fields on a worksheet. Create the cache, give it a worksheet source and refresh it, then create and configure the pivot table.
 
-Formulon projects the configured cache into worksheet cells: the report is written at the pivot's anchor when the pivot is created or edited, and `pivot.getLayout()` reads the same projection as a list of cells. A change to the cache or its records marks the pivot as pending (`pivot.isProjectionPending()`), and `pivot.project()` writes the report again. `ws.addPivot(input)` returns a `Pivot` handle, and `ws.pivot(ref)` or `ws.listPivots()` return the same handle for an existing one: `ref` is the pivot's index (its position in `ws.listPivots()`), its name, or a `Pivot`, so `ws.pivot('SalesSummary').getLayout()` works. The first pivot with that name wins, and an unknown name throws `StatusCode.NotFound`. A handle follows its pivot when pivots are added or removed and survives an edit that fails; once the pivot is removed with `ws.removePivot(ref)`, every member but `sheet` throws `StatusCode.NotFound`. The cache is a `PivotCache` handle in the same way: `wb.addPivotCache()` returns it, `wb.pivotCache(id)` and `wb.listPivotCaches()` look it up. `cache.refresh()` rebuilds a cache from its worksheet source, as Excel's Refresh does (see [Refresh the cache](/workbook/pivot-caches#refresh)). Refreshing from external data connections is a non-goal.
+## Handles and projection
+
+Formulon projects the configured cache into worksheet cells. The report is written at the pivot's anchor when the pivot is created or edited, and `pivot.getLayout()` reads the same projection as a list of cells.
+
+A change to the cache or its records marks the pivot as pending (`pivot.isProjectionPending()`), and `pivot.project()` writes the report again.
+
+| Call | Does |
+| --- | --- |
+| `ws.addPivot(input)` | Returns a `Pivot` handle. |
+| `ws.pivot(ref)` or `ws.listPivots()` | Return the same handle for an existing pivot. |
+| `ws.removePivot(ref)` | Removes the pivot. Every member of its handle but `sheet` then throws `StatusCode.NotFound`. |
+| `wb.addPivotCache()` | Returns a `PivotCache` handle. |
+| `wb.pivotCache(id)` and `wb.listPivotCaches()` | Look a cache up. |
+| `cache.refresh()` | Rebuilds a cache from its worksheet source, as Excel's Refresh does (see [Refresh the cache](/workbook/pivot-caches#refresh)). |
+
+`ref` is the pivot's index (its position in `ws.listPivots()`), its name, or a `Pivot`, so `ws.pivot('SalesSummary').getLayout()` works. The first pivot with that name wins, and an unknown name throws `StatusCode.NotFound`.
+
+A handle follows its pivot when pivots are added or removed and survives an edit that fails.
+
+Refreshing from external data connections is a non-goal.
+
+## Text matching
 
 Pivot item grouping, labels, and order use the workbook's active Excel profile. Mac profiles use their measured locale collation; Windows profiles use the Windows word sort measured on Windows Excel 365 ja-JP. The profile is runtime state and is not saved in the workbook. See [Text collation](/compatibility/text-collation).
 
-Caption filters (`LabelContains`, `LabelBeginsWith`, and authored begins / ends / contains predicates with their negations) use SEARCH-style wildcard matching under the active profile's compare collation. Case, width, and kana fold one character at a time; `*` matches a run, `?` matches one character, and `~` escapes the next wildcard. A loaded pivot matches the stored wildcard pattern when it refreshes, and API label filters use the same rule.
+### Caption filters
+
+Caption filters (`LabelContains`, `LabelBeginsWith`, and authored begins / ends / contains predicates with their negations) use SEARCH-style wildcard matching under the active profile's compare collation.
+
+- Case, width, and kana fold one character at a time.
+- `*` matches a run.
+- `?` matches one character.
+- `~` escapes the next wildcard.
+
+A loaded pivot matches the stored wildcard pattern when it refreshes, and API label filters use the same rule.
 
 ## Create a simple summary
 
-This example creates a `Region` / `Product` / `Sales` cache and configures a row hierarchy with a sum anchored at `E1`. A pivot has one field per cache field, in the cache's order, so a field is addressed by its source name or its position in the cache, and `pivot.setFieldAxis(field, axis)` places it. `cache.refresh()` reads the header row of the source as the field names and every row below it as a record. The engine writes the projected report into the sheet from the anchor, so `E1` reads `Row Labels`; `pivot.getLayout()` returns the same cells with their kind and depth for host rendering. `PivotAxis.Row` is `0`, `PivotAxis.Value` is `2`, and `PivotAggregation.Sum` is `0` when a host uses the C ABI directly.
+This example creates a `Region` / `Product` / `Sales` cache and configures a row hierarchy with a sum anchored at `E1`.
+
+A pivot has one field per cache field, in the cache's order, so a field is addressed by its source name or its position in the cache, and `pivot.setFieldAxis(field, axis)` places it. `cache.refresh()` reads the header row of the source as the field names and every row below it as a record.
+
+The engine writes the projected report into the sheet from the anchor, so `E1` reads `Row Labels`. `pivot.getLayout()` returns the same cells with their kind and depth for host rendering.
+
+`PivotAxis.Row` is `0`, `PivotAxis.Value` is `2`, and `PivotAggregation.Sum` is `0` when a host uses the C ABI directly.
 
 ::: code-group
 
@@ -86,7 +122,11 @@ with Workbook.create_default() as wb:
 
 :::
 
-The pivot `anchor` is the top-left cell of the report: an A1 cell such as `'E1'`, or a zero-based `{ row: 0, col: 4 }` (Python `CellAddress`). A layout cell's `value` is a native value, and a date label reads as its serial: `numberFormat` tells it is a date. The cache source is required before saving a newly authored pivot. A cache without it would produce a package Excel offers to repair, so `save()` fails instead. The anchor locates the projected report, which the engine writes into `E1` and the cells around it. Saving keeps the PivotTable definition and cache for Excel to render and refresh.
+The pivot `anchor` is the top-left cell of the report: an A1 cell such as `'E1'`, or a zero-based `{ row: 0, col: 4 }` (Python `CellAddress`). The anchor locates the projected report, which the engine writes into `E1` and the cells around it.
+
+A layout cell's `value` is a native value, and a date label reads as its serial: `numberFormat` tells it is a date.
+
+The cache source is required before saving a newly authored pivot. A cache without it would produce a package Excel offers to repair, so `save()` fails instead. Saving keeps the PivotTable definition and cache for Excel to render and refresh.
 
 ## Try it
 
@@ -98,7 +138,29 @@ Pivot a small sales table below. The source rows sit in a read-only `formulon-ce
 
 The examples from here on start with a shorter setup: a `Region` / `Sales` cache refreshed from `A1:B3` and a pivot that sums `Sales` by `Region`.
 
-`pivot.getLayout()` / `get_layout()` returns the projected `range` (`null` when there is none) and `cells`; each cell has `row`, `col`, `value` (a native value), `kind` (`PivotCellKind`), `depth`, `fieldName`, `numberFormat`, and `expansion`. `expansion` is the expand / collapse button Excel draws beside a row or column item label: `PivotCellExpansion.Collapsed` (`1`) when the item's inner-field items are hidden, `Expanded` (`0`) when they show, and `null` for a cell with no button, which is an innermost-field label, a subtotal, a grand total, a header or a data cell. Python reports `PivotCellExpansion.COLLAPSED` / `EXPANDED` / `None`; C reports `fm_pivot_cell_info_t::expansion`, with `FM_PIVOT_CELL_EXPANSION_ABSENT` (`-1`) for no button. It evaluates the pivot and writes nothing. The engine writes the report into the worksheet cells when the pivot is created or edited; after a cache or record change `pivot.isProjectionPending()` is `true` and the sheet cells are stale until `pivot.project()` or `cache.refresh()` runs. Saving preserves the PivotTable definition and cache for Excel to render and refresh.
+`pivot.getLayout()` / `get_layout()` returns the projected `range` (`null` when there is none) and `cells`. Each cell has these members:
+
+| Member | Holds |
+| --- | --- |
+| `row`, `col` | The cell's position. |
+| `value` | A native value. |
+| `kind` | A `PivotCellKind`. |
+| `depth` | The depth. |
+| `fieldName` | The field name. |
+| `numberFormat` | The number format. |
+| `expansion` | The expand / collapse button state, below. |
+
+`expansion` is the expand / collapse button Excel draws beside a row or column item label.
+
+| `expansion` | Meaning |
+| --- | --- |
+| `PivotCellExpansion.Collapsed` (`1`) | The item's inner-field items are hidden. |
+| `Expanded` (`0`) | The inner-field items show. |
+| `null` | A cell with no button: an innermost-field label, a subtotal, a grand total, a header or a data cell. |
+
+Python reports `PivotCellExpansion.COLLAPSED` / `EXPANDED` / `None`. C reports `fm_pivot_cell_info_t::expansion`, with `FM_PIVOT_CELL_EXPANSION_ABSENT` (`-1`) for no button.
+
+`getLayout()` evaluates the pivot and writes nothing. The engine writes the report into the worksheet cells when the pivot is created or edited. After a cache or record change `pivot.isProjectionPending()` is `true` and the sheet cells are stale until `pivot.project()` or `cache.refresh()` runs. Saving preserves the PivotTable definition and cache for Excel to render and refresh.
 
 <DiagramGrid :regions="[
   { range: 'D1:E4', label: 'range: the projected report, anchored at D1', tone: 'outline' },
@@ -181,11 +243,34 @@ Pivot authoring edits — including cache-record, field, layout, filter, data-fi
 
 ## When a report is blocked {#blocked-report}
 
-A report needs every cell its layout covers. An edit of a pivot (a field, an item, an option, a filter, a grouping), a `cache.refresh()` or a `pivot.project()` whose report would grow over an occupied cell, or past the sheet edge, is still applied, but the report is not drawn: its old cells are cleared, the anchor holds `#SPILL!` and keeps its format, and the occupant stays as it is. A value, a `=""` formula, any cell of a merge, a legacy array formula, a data table's result cells, a table, a spill range and another pivot's report all occupy a cell. A cell holding only a format does not, and loses that format when the report is drawn over it. A `GETPIVOTDATA` formula that reads a blocked report returns `#REF!`.
+A report needs every cell its layout covers. An edit of a pivot (a field, an item, an option, a filter, a grouping), a `cache.refresh()` or a `pivot.project()` whose report would grow over an occupied cell, or past the sheet edge, is still applied, but the report is not drawn:
 
-`pivot.getSpill()` (Python `get_spill`) returns the report's range, its page-field rows above the anchor included, as the same record `ws.getSpill()` returns at the anchor; the report's other cells read `null` there. `anchor` is the report's anchor cell, below the page-field rows `range` includes. A drawn report reads `{ anchor, blocked: false, cause: null, range }` with the range it was last drawn over. A blocked report reads `{ anchor, blocked: true, cause, range }` with the range it needs, clipped to the grid when it runs past the sheet edge. `cause` is `SpillCause.Occupied`, `SpillCause.Merged` or `SpillCause.BeyondEdge` (Python `OCCUPIED`, `MERGED`, `BEYOND_EDGE`): a range running past the edge is `BeyondEdge` whatever lies inside the grid, and otherwise the first obstruction in row-major order decides. Saved to XLSX or XLSB, a blocked report keeps its blocked form, so a loaded one is blocked again, its anchor reading `#SPILL!`, and is drawn once the range comes free. `isProjectionPending()` is `false` for a blocked report, and `getLayout()` returns the layout it would draw.
+- Its old cells are cleared.
+- The anchor holds `#SPILL!` and keeps its format.
+- The occupant stays as it is.
 
-The report is drawn at the next calculation after the range comes free: the next read under `CalcMode.Auto`, or `wb.recalc()` under `CalcMode.Manual`. A format-only change, such as removing a merge, starts no calculation. When two reports refreshed together meet, the one growing into the other's current report is blocked; when only their new ranges overlap, the one created first is drawn.
+A value, a `=""` formula, any cell of a merge, a legacy array formula, a data table's result cells, a table, a spill range and another pivot's report all occupy a cell. A cell holding only a format does not, and loses that format when the report is drawn over it.
+
+A `GETPIVOTDATA` formula that reads a blocked report returns `#REF!`.
+
+### Reading a blocked report
+
+`pivot.getSpill()` (Python `get_spill`) returns the report's range, its page-field rows above the anchor included, as the same record `ws.getSpill()` returns at the anchor; the report's other cells read `null` there. `anchor` is the report's anchor cell, below the page-field rows `range` includes.
+
+| Report | Record |
+| --- | --- |
+| Drawn | `{ anchor, blocked: false, cause: null, range }`, with the range it was last drawn over. |
+| Blocked | `{ anchor, blocked: true, cause, range }`, with the range it needs, clipped to the grid when it runs past the sheet edge. |
+
+`cause` is `SpillCause.Occupied`, `SpillCause.Merged` or `SpillCause.BeyondEdge` (Python `OCCUPIED`, `MERGED`, `BEYOND_EDGE`). A range running past the edge is `BeyondEdge` whatever lies inside the grid, and otherwise the first obstruction in row-major order decides.
+
+Saved to XLSX or XLSB, a blocked report keeps its blocked form, so a loaded one is blocked again, its anchor reading `#SPILL!`, and is drawn once the range comes free. `isProjectionPending()` is `false` for a blocked report, and `getLayout()` returns the layout it would draw.
+
+### When the report is drawn again
+
+The report is drawn at the next calculation after the range comes free: the next read under `CalcMode.Auto`, or `wb.recalc()` under `CalcMode.Manual`. A format-only change, such as removing a merge, starts no calculation.
+
+When two reports refreshed together meet, the one growing into the other's current report is blocked. When only their new ranges overlap, the one created first is drawn.
 
 ::: code-group
 
@@ -249,15 +334,31 @@ with Workbook.create_default() as wb:
 
 :::
 
-A pivot with no field yet is drawn as Excel's empty placeholder: a bordered frame 3 columns wide and 18 rows high from the anchor, with no values. So `ws.addPivot` fails with `StatusCode.PreconditionFailed`, and creates nothing, when that range is occupied or runs past the sheet edge. `pivot.setAnchor(cell)` moves a report as Excel's cut and paste does: in the destination, values, formulas, merges, spill cells, and legacy array formulas or data tables lying wholly inside are overwritten, and a table there is deleted. The move fails with `PreconditionFailed`, changing nothing, when the destination covers another pivot, meets an array formula or data table crossing its edge, or runs past the sheet edge.
+### Empty pivots and moving a report
+
+A pivot with no field yet is drawn as Excel's empty placeholder: a bordered frame 3 columns wide and 18 rows high from the anchor, with no values. So `ws.addPivot` fails with `StatusCode.PreconditionFailed`, and creates nothing, when that range is occupied or runs past the sheet edge.
+
+`pivot.setAnchor(cell)` moves a report as Excel's cut and paste does. In the destination, values, formulas, merges, spill cells, and legacy array formulas or data tables lying wholly inside are overwritten, and a table there is deleted. The move fails with `PreconditionFailed`, changing nothing, when the destination:
+
+- covers another pivot
+- meets an array formula or data table crossing its edge
+- runs past the sheet edge
 
 
 ## Boundaries
 
 - A cache is rebuilt from its worksheet source only when `refresh()` runs. Setting the source, editing the source cells and `project()` do not read it again.
-- Inserting or deleting rows, columns or cells anywhere on the sheet of a range source marks the cache's source as edited, and a save then leaves out Excel's `dataSourceClean` flag, as Excel does. For a defined-name source, only a row or column insert or delete that changes the extent of the name marks it. The mark lasts until the next refresh; a load, a cache built through the API and a refresh each start unmarked. A table source, and an edit on another sheet, never mark it. A number, text, boolean, error or blank written into a cell of a range or defined-name source marks it too, including the writes a host makes to sort the source, and so does an AutoFilter set over such a source.
+- Inserting or deleting rows, columns or cells anywhere on the sheet of a range source marks the cache's source as edited, and a save then leaves out Excel's `dataSourceClean` flag, as Excel does.
+  - For a defined-name source, only a row or column insert or delete that changes the extent of the name marks it.
+  - The mark lasts until the next refresh; a load, a cache built through the API and a refresh each start unmarked.
+  - A table source, and an edit on another sheet, never mark it.
+  - A number, text, boolean, error or blank written into a cell of a range or defined-name source marks it too, including the writes a host makes to sort the source, and so does an AutoFilter set over such a source.
 - Refreshing from external data connections is outside Formulon's local calculation model.
-- Existing PivotTables can be read, updated, projected, and preserved. PivotTables loaded from `.xlsb` are read into the model like those of an `.xlsx` file; one the reader cannot read stays as stored, so an `.xlsb` save keeps it and an `.xlsx` save leaves it out and counts it in `deferredFeatureCount`. An `.xlsb` save writes an unchanged PivotTable loaded from `.xlsb` as Excel saved it, and one loaded from `.xlsx`, built through the API, edited or refreshed from the model; a PivotTable with a feature the engine does not write to `.xlsb` yet, such as a PivotChart over it, is left out with its cache and the other PivotTables on that cache and counted in `deferredFeatureCount` ([XLSB](/workbook/xlsb)). Keep source-workbook compatibility checks in place when files contain features outside the documented model.
+- Existing PivotTables can be read, updated, projected, and preserved.
+  - PivotTables loaded from `.xlsb` are read into the model like those of an `.xlsx` file. One the reader cannot read stays as stored, so an `.xlsb` save keeps it and an `.xlsx` save leaves it out and counts it in `deferredFeatureCount`.
+  - An `.xlsb` save writes an unchanged PivotTable loaded from `.xlsb` as Excel saved it, and one loaded from `.xlsx`, built through the API, edited or refreshed from the model.
+  - A PivotTable with a feature the engine does not write to `.xlsb` yet, such as a PivotChart over it, is left out with its cache and the other PivotTables on that cache and counted in `deferredFeatureCount` ([XLSB](/workbook/xlsb)).
+  - Keep source-workbook compatibility checks in place when files contain features outside the documented model.
 
 ## Read next
 

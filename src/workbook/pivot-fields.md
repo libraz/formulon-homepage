@@ -8,7 +8,17 @@ Once a pivot exists, each setting is its own call on the `Pivot` handle. This pa
 
 ## Configure an existing pivot
 
-Each structural setting is its own call on the `Pivot` handle; properties of a field or an item are changed with one patch call, `updateField` and `updateFieldItem`, in which an omitted key keeps its value and `null` clears a key that has a cleared form (`customName`, `numberFormat` and `sortByField` on a field, `caption` on an item). An item `caption` of `''` is an empty label, which Excel stores, while `null` removes the rename; for a field's `customName` and `numberFormat`, `''` means the same as `null`. The whole patch is checked first and applied atomically, so a rejected key changes nothing, and an empty patch changes nothing. Items are addressed by the index `addFieldItem` returned, and a field by its position in the cache; a field argument also takes the source name of the cache field (`'Region'`, resolved as [names are](/workbook/names-links)), and so does the `fieldIndex` of `addDataField` and a filter. Python uses the snake_case name unless the table shows otherwise.
+Each structural setting is its own call on the `Pivot` handle. Properties of a field or an item are changed with one patch call, `updateField` and `updateFieldItem`:
+
+- An omitted key keeps its value.
+- `null` clears a key that has a cleared form (`customName`, `numberFormat` and `sortByField` on a field, `caption` on an item).
+- An item `caption` of `''` is an empty label, which Excel stores, while `null` removes the rename.
+- For a field's `customName` and `numberFormat`, `''` means the same as `null`.
+- The whole patch is checked first and applied atomically, so a rejected key changes nothing, and an empty patch changes nothing.
+
+Items are addressed by the index `addFieldItem` returned, and a field by its position in the cache. A field argument also takes the source name of the cache field (`'Region'`, resolved as [names are](/workbook/names-links)), and so does the `fieldIndex` of `addDataField` and a filter.
+
+Python uses the snake_case name unless the table shows otherwise.
 
 | Task | JavaScript (`pivot`) |
 | --- | --- |
@@ -43,21 +53,94 @@ A pivot's definition can be read back whether it was built in the session or loa
 | Cache fields and their type flags | `cache.listFields()` | `cache.list_fields()` |
 | A cache cell | `cache.getRecordValue(recordIndex, fieldIndex)` | `cache.get_record_value` |
 
-`getPageFieldOrder()` and `setPageFieldOrder(indices)` (Python `get_page_field_order`, `set_page_field_order`) read and write the page-axis fields the way the row and column orders do. The Values level is `InvalidArgument` there, and a saved file lists the page fields in this order. A page field with one item visible and the others hidden (`updateFieldItem(field, item, { visible: false })`) shows `(Multiple Items)` above the report, as Excel does, unless the file marks the field as allowing multiple selection; then it shows the item's name.
+### Page fields
 
-`pivot.listFields()` reports each field's `axis` (`null` when it sits on none), sort, number format and subtotals, and `groupBaseIndex` (`group_base_index`): for a group field, the index of the field it groups, otherwise `null`. `getFieldDateGroup(field)` and `getFieldNumericGroup(field)` read the grouping itself, `null` for a field that is not grouped that way. `defaultSubtotal` / `default_subtotal` says whether the automatic subtotal shows and is `false` whenever custom functions are set; `subtotalFunctions` / `subtotal_functions` lists those functions in ascending `PivotAggregation` order. `pivot.listDataFields()` returns the same members as `PivotDataFieldInput`, with `showAsBaseField` / `showAsBaseItem` `null` when unset.
+`getPageFieldOrder()` and `setPageFieldOrder(indices)` (Python `get_page_field_order`, `set_page_field_order`) read and write the page-axis fields the way the row and column orders do. The Values level is `InvalidArgument` there, and a saved file lists the page fields in this order.
 
-`pivot.updateStyleOptions(patch)` / `update_style_options()` set the table style name (`styleName`; `null` writes the style element without a name) and the row-header, column-header, row-stripe, column-stripe and last-column toggles; an omitted key keeps its value, and `null` for a toggle throws `TypeError`. A new pivot takes the `pivotStyleName` of the workbook's table-style defaults (`PivotStyleLight16` unless set) with row headers, column headers and the last column on. `getStyleOptions()` returns `null` (`None`) when the definition has no style element.
+A page field with one item visible and the others hidden (`updateFieldItem(field, item, { visible: false })`) shows `(Multiple Items)` above the report, as Excel does, unless the file marks the field as allowing multiple selection; then it shows the item's name.
 
-A data field added or replaced with no name is named from the profile's pivot wording, such as `Sum of Sales` under an English profile and `合計 / Sales` under `ja_JP`. A name of `''` is kept as an empty caption, as Excel stores it. A name that repeats another data field's name, or a field's source or custom name, fails with `StatusCode.AlreadyExists` and changes nothing; an empty or blank caption counts as a name, so a second data field captioned `''` or `' '` is refused as Excel refuses it, while a data field may keep the caption it already has.
+### Field and data-field listings
 
-`pivot.updateField(fieldIndex, { sortOrder, sortByField })` (Python `update_field(field_index, sort_order=..., sort_by_field=...)`; C `fm_sheet_update_pivot_field`) takes a `PivotSortOrder`: `Manual` (`0`, Excel's default), `Ascending` (`1`), or `Descending` (`2`) — `PivotSortOrder.MANUAL` / `ASCENDING` / `DESCENDING` in Python and `FM_PIVOT_SORT_ORDER_MANUAL` / `_ASCENDING` / `_DESCENDING` in C; any other value is rejected. `Manual` keeps the field's items in the order they were added with `addFieldItem()` and takes no `sortByField`. A field placed on an axis already lists its items, so for a custom order call `clearFieldItems(field)` and add them again in the order wanted; `Ascending` or `Descending` still sorts them. A `Manual` order with a `sortByField` is `StatusCode.InvalidArgument`, and the order is saved as `sortType="manual"`. For the other orders a `null` or empty `sortByField` sorts by label. A `sortByField` that names a value field of the PivotTable sorts the items by that field's totals; the order is read from `.xlsx` and `.xlsb`, kept on refresh, and saved to both formats as Excel saves it. An ascending or descending sort, by label or by a value field, is written to `.xlsb` under the Windows and Mac profiles alike. One that names no value field of the PivotTable fails with `StatusCode.NotFound`. `showDetail` expands or collapses every item of the field; a read reports it as `true` only when every item and the default marker are expanded. An item collapsed through `updateField` or `updateFieldItem` keeps its own row with its totals and drops the rows of the inner fields beneath it, so the report takes fewer rows; this holds for a PivotTable loaded from a file and for one built or refreshed through the API, and the collapse is saved to `.xlsx` and `.xlsb`. An item added by label binds to the cache's shared item of that label, so its saved `<item x>` matches the cache.
+`pivot.listFields()` reports each field's `axis` (`null` when it sits on none), sort, number format and subtotals, and `groupBaseIndex` (`group_base_index`).
 
-`setFieldAxis()` keeps the row and column field orders in step with the field's axis, so a field moved onto the row or column axis appears without a separate order call, and `null` takes it off every axis along with its data fields and filters. A pivot's fields are positional over its cache's fields, so a field's index is the cache field's position. `setRowFieldOrder()` / `setColumnFieldOrder()` set the axis's whole membership: fields left out of the list leave the axis, and a duplicate index is rejected. `clearFields()` takes every field off its axis and empties the orders; the fields themselves stay.
+| Member | Meaning |
+| --- | --- |
+| `groupBaseIndex` | For a group field, the index of the field it groups, otherwise `null`. |
+| `defaultSubtotal` / `default_subtotal` | Whether the automatic subtotal shows. `false` whenever custom functions are set. |
+| `subtotalFunctions` / `subtotal_functions` | Those functions, in ascending `PivotAggregation` order. |
 
-`subtotalTop` defaults to `true` in the Python, Node, and WASM bindings, as in Excel: a group's subtotal sits on its own heading row. With `false`, compact and outline layouts head the group with a label-only row and close it with an `"<item> Total"` row in the locale's wording. A field with custom subtotal functions labels each subtotal row with the function name in the UI locale's wording (for example `East Max`) in Excel's fixed function order, and two or more functions place the subtotals below the group whatever `subtotalTop` says.
+`getFieldDateGroup(field)` and `getFieldNumericGroup(field)` read the grouping itself, `null` for a field that is not grouped that way.
 
-`PivotDataFieldInput.showAs` / `show_as` also supports `PercentOf`, `PercentOfRunningTotal`, `RankAscending`, and `RankDescending`. Set `showAsBaseField` / `show_as_base_field` and `showAsBaseItem` / `show_as_base_item` for modes that need a base item; `showAsBaseItem` is an item index or `PivotShowAsBase.Previous` / `PivotShowAsBase.Next` (Python `PivotShowAsBase.PREVIOUS` / `NEXT`), and both fields read `null` (Python `None`) when no base is set. The same holds for a data field loaded from a file. The example below needs an engine release that reads a loaded base this way, so it is not run yet. Percent of Grand Total and Index divide by the whole-table aggregate when the grand totals are hidden. Loaded x14 `pivotShowAs` values and `subtotalHiddenItems` are preserved on save.
+`pivot.listDataFields()` returns the same members as `PivotDataFieldInput`, with `showAsBaseField` / `showAsBaseItem` `null` when unset.
+
+### Style options
+
+`pivot.updateStyleOptions(patch)` / `update_style_options()` set the table style name and the row-header, column-header, row-stripe, column-stripe and last-column toggles.
+
+- `styleName`: `null` writes the style element without a name.
+- An omitted key keeps its value, and `null` for a toggle throws `TypeError`.
+
+A new pivot takes the `pivotStyleName` of the workbook's table-style defaults (`PivotStyleLight16` unless set) with row headers, column headers and the last column on. `getStyleOptions()` returns `null` (`None`) when the definition has no style element.
+
+### Data field names
+
+A data field added or replaced with no name is named from the profile's pivot wording, such as `Sum of Sales` under an English profile and `合計 / Sales` under `ja_JP`. A name of `''` is kept as an empty caption, as Excel stores it.
+
+A name that repeats another data field's name, or a field's source or custom name, fails with `StatusCode.AlreadyExists` and changes nothing. An empty or blank caption counts as a name, so a second data field captioned `''` or `' '` is refused as Excel refuses it, while a data field may keep the caption it already has.
+
+### Sort order and expansion
+
+`pivot.updateField(fieldIndex, { sortOrder, sortByField })` (Python `update_field(field_index, sort_order=..., sort_by_field=...)`; C `fm_sheet_update_pivot_field`) takes a `PivotSortOrder`. Any other value is rejected.
+
+| `PivotSortOrder` | Value | Python | C |
+| --- | --- | --- | --- |
+| `Manual` | `0` (Excel's default) | `PivotSortOrder.MANUAL` | `FM_PIVOT_SORT_ORDER_MANUAL` |
+| `Ascending` | `1` | `PivotSortOrder.ASCENDING` | `FM_PIVOT_SORT_ORDER_ASCENDING` |
+| `Descending` | `2` | `PivotSortOrder.DESCENDING` | `FM_PIVOT_SORT_ORDER_DESCENDING` |
+
+`Manual` keeps the field's items in the order they were added with `addFieldItem()` and takes no `sortByField`. A field placed on an axis already lists its items, so for a custom order call `clearFieldItems(field)` and add them again in the order wanted; `Ascending` or `Descending` still sorts them. A `Manual` order with a `sortByField` is `StatusCode.InvalidArgument`, and the order is saved as `sortType="manual"`.
+
+For the other orders, a `sortByField` decides what the items are sorted by:
+
+| `sortByField` | Sorts by |
+| --- | --- |
+| `null` or empty | The label. |
+| A value field of the PivotTable | That field's totals. |
+| A name that is no value field of the PivotTable | Fails with `StatusCode.NotFound`. |
+
+The order is read from `.xlsx` and `.xlsb`, kept on refresh, and saved to both formats as Excel saves it. An ascending or descending sort, by label or by a value field, is written to `.xlsb` under the Windows and Mac profiles alike.
+
+`showDetail` expands or collapses every item of the field; a read reports it as `true` only when every item and the default marker are expanded. An item collapsed through `updateField` or `updateFieldItem` keeps its own row with its totals and drops the rows of the inner fields beneath it, so the report takes fewer rows. This holds for a PivotTable loaded from a file and for one built or refreshed through the API, and the collapse is saved to `.xlsx` and `.xlsb`.
+
+An item added by label binds to the cache's shared item of that label, so its saved `<item x>` matches the cache.
+
+### Axes and field order
+
+`setFieldAxis()` keeps the row and column field orders in step with the field's axis, so a field moved onto the row or column axis appears without a separate order call. `null` takes it off every axis along with its data fields and filters.
+
+A pivot's fields are positional over its cache's fields, so a field's index is the cache field's position.
+
+`setRowFieldOrder()` / `setColumnFieldOrder()` set the axis's whole membership: fields left out of the list leave the axis, and a duplicate index is rejected.
+
+`clearFields()` takes every field off its axis and empties the orders; the fields themselves stay.
+
+### Subtotal position
+
+`subtotalTop` defaults to `true` in the Python, Node, and WASM bindings, as in Excel: a group's subtotal sits on its own heading row.
+
+With `false`, compact and outline layouts head the group with a label-only row and close it with an `"<item> Total"` row in the locale's wording.
+
+A field with custom subtotal functions labels each subtotal row with the function name in the UI locale's wording (for example `East Max`) in Excel's fixed function order. Two or more functions place the subtotals below the group whatever `subtotalTop` says.
+
+### Show values as
+
+`PivotDataFieldInput.showAs` / `show_as` also supports `PercentOf`, `PercentOfRunningTotal`, `RankAscending`, and `RankDescending`.
+
+Set `showAsBaseField` / `show_as_base_field` and `showAsBaseItem` / `show_as_base_item` for modes that need a base item. `showAsBaseItem` is an item index or `PivotShowAsBase.Previous` / `PivotShowAsBase.Next` (Python `PivotShowAsBase.PREVIOUS` / `NEXT`), and both fields read `null` (Python `None`) when no base is set. The same holds for a data field loaded from a file.
+
+Percent of Grand Total and Index divide by the whole-table aggregate when the grand totals are hidden. Loaded x14 `pivotShowAs` values and `subtotalHiddenItems` are preserved on save.
+
+The example below needs an engine release that reads a loaded base this way, so it is not run yet.
 
 <!-- pending-engine: W10 -->
 ::: code-group
@@ -107,12 +190,39 @@ with Workbook.load(data) as loaded:
 :::
 
 ::: warning Filter authoring and round-tripping
-A filter added with `pivot.addFilter()` affects `pivot.getLayout()` and `GETPIVOTDATA`, is written by `save()`, and is listed by `pivot.listFilters()` after a reload. A filter states its operand as `value`, a number for a value filter and a string for a label filter (a mismatch is rejected with `StatusCode.InvalidArgument`); the range types (`ValueBetween`, `LabelBetween`, `DateBetween` and their `Not` forms) take the upper bound in `valueHigh`, and no other type may set it. `listFilters()` returns `null` for an operand the filter does not have. Loaded `<filters>` blocks are preserved on save, including `valueEqual`, `valueNotEqual`, `valueGreaterThan`, `valueGreaterThanOrEqual`, `valueLessThan`, `valueLessThanOrEqual`, `valueBetween`, and `valueNotBetween`.
+A filter added with `pivot.addFilter()` affects `pivot.getLayout()` and `GETPIVOTDATA`, is written by `save()`, and is listed by `pivot.listFilters()` after a reload.
+
+A filter states its operand as `value`, a number for a value filter and a string for a label filter (a mismatch is rejected with `StatusCode.InvalidArgument`). The range types (`ValueBetween`, `LabelBetween`, `DateBetween` and their `Not` forms) take the upper bound in `valueHigh`, and no other type may set it. `listFilters()` returns `null` for an operand the filter does not have.
+
+Loaded `<filters>` blocks are preserved on save, including `valueEqual`, `valueNotEqual`, `valueGreaterThan`, `valueGreaterThanOrEqual`, `valueLessThan`, `valueLessThanOrEqual`, `valueBetween`, and `valueNotBetween`.
 :::
 
 ### Group dates by an explicit day interval
 
-`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })` (Python `set_field_date_group(field_index, PivotDateGroupInput(...))`) groups a date field the way Excel's Group command does. `periods` is a mask of `PivotDatePeriod` bits (`Seconds`, `Minutes`, `Hours`, `Days`, `Months`, `Quarters`, `Years`), and each period becomes a group field appended to the pivot cache, finest first. `PivotDatePeriod.Days` with `intervalDays` above 1 is Excel's interval-based grouping; there is no separate week granularity, so use `intervalDays: 7` / `interval_days=7` for a seven-day bucket. The snippet below builds a pivot whose cache has an `OrderDate` field; `dateField` is the field's cache position or source name. `calendar` defaults to `PivotCalendar.Gregorian` and `intervalDays` to `1`. A `start` or `end` that is left out lets the engine use the field's data minimum as Start and the data maximum plus one day as End; an explicit one is a `CivilTime` or a `Date` (Python `date` or `datetime`), read through its local fields. Labels use the bucket's date range; values below or above an explicit window are labelled `<start` or `>end`. `autoStart` / `autoEnd` set to `true` make a bound follow the field's data whatever `start` or `end` holds, and `false` requires the bound. A zero interval, an interval above 1 combined with any period but `Days`, a Start after End, or an empty or unknown mask is rejected with `StatusCode.InvalidArgument`. The field must hold only dates, values from date-formatted cells or given as `Date` (Python `date` or `datetime`); plain numbers are `StatusCode.PreconditionFailed` even when they are valid serials, so group them with `setFieldNumericGroup` instead. `pivot.setFieldDateGroup(fieldIndex, null)` (Python `set_field_date_group(field_index, None)`) removes the grouping, and does nothing for a field that is not grouped.
+`pivot.setFieldDateGroup(fieldIndex, { periods, calendar, intervalDays, start, end })` (Python `set_field_date_group(field_index, PivotDateGroupInput(...))`) groups a date field the way Excel's Group command does.
+
+`periods` is a mask of `PivotDatePeriod` bits (`Seconds`, `Minutes`, `Hours`, `Days`, `Months`, `Quarters`, `Years`), and each period becomes a group field appended to the pivot cache, finest first. `PivotDatePeriod.Days` with `intervalDays` above 1 is Excel's interval-based grouping. There is no separate week granularity, so use `intervalDays: 7` / `interval_days=7` for a seven-day bucket.
+
+The snippet below builds a pivot whose cache has an `OrderDate` field; `dateField` is the field's cache position or source name.
+
+| Key | Meaning |
+| --- | --- |
+| `calendar` | Defaults to `PivotCalendar.Gregorian`. |
+| `intervalDays` | Defaults to `1`. |
+| `start`, `end` | Left out, the engine uses the field's data minimum as Start and the data maximum plus one day as End. An explicit one is a `CivilTime` or a `Date` (Python `date` or `datetime`), read through its local fields. |
+| `autoStart`, `autoEnd` | `true` makes a bound follow the field's data whatever `start` or `end` holds, and `false` requires the bound. |
+
+Labels use the bucket's date range. Values below or above an explicit window are labelled `<start` or `>end`.
+
+| Condition | Result |
+| --- | --- |
+| A zero interval | `StatusCode.InvalidArgument` |
+| An interval above 1 combined with any period but `Days` | `StatusCode.InvalidArgument` |
+| A Start after End | `StatusCode.InvalidArgument` |
+| An empty or unknown mask | `StatusCode.InvalidArgument` |
+| A field holding anything but dates (values from date-formatted cells or given as `Date`, Python `date` or `datetime`) | `StatusCode.PreconditionFailed`, even for plain numbers that are valid serials; group them with `setFieldNumericGroup` instead |
+
+`pivot.setFieldDateGroup(fieldIndex, null)` (Python `set_field_date_group(field_index, None)`) removes the grouping, and does nothing for a field that is not grouped.
 
 `pivot.getFieldDateGroup(field)` (Python `get_field_date_group`) reads the grouping back as a `PivotDateGroup`: the members of the input with the stored bounds as `CivilTime` records (Python naive `datetime`), plus `autoStart` and `autoEnd`, which are `true` while a bound follows the field's data. A bound holds its stored value even then. `setFieldDateGroup` takes the record back as it is.
 
@@ -185,7 +295,29 @@ with Workbook.create_default() as wb:
 
 ### Group numbers into ranges
 
-`pivot.setFieldNumericGroup(field, { interval, start, end })` (Python `set_field_numeric_group(field, PivotNumericGroupInput(...))`) groups a number field into ranges of `interval`, as Excel's Group command does for numbers. The items are `<start` for values below `start`, then one range per `interval` from `start` while the range starts at most at `end` (`0-99`, `100-199` for an interval of 100 from 0), then `>` the first bound past the last range. Those integer-form labels need whole settings and whole source values; when any source value is fractional, the ranges read `0-100`, `100-200` and so on, as Excel labels them. The interval and the bounds may be fractional, and the labels use the workbook locale's decimal separator: an interval of 0.5 from 0 gives `0-0.5`, `0.5-1` and so on, and `0-0,5`, `0,5-1` under de_DE. An omitted `start` or `end` follows the field's smallest or largest value, and `autoStart` / `autoEnd` work as for a date group. A non-positive or non-finite interval or bound, or a start after the end, is `StatusCode.InvalidArgument`, and a field holding anything but numbers is `StatusCode.PreconditionFailed`. `getFieldNumericGroup(field)` (Python `get_field_numeric_group`) reads the grouping back as a `PivotNumericGroup` with `autoStart` / `autoEnd`, which `setFieldNumericGroup` takes back as it is, and `setFieldNumericGroup(field, null)` removes it. A numeric grouping in a loaded file, which Excel stores on the grouped field itself, is evaluated, filtered and refreshed the same way, and is written back to `.xlsx` and `.xlsb`.
+`pivot.setFieldNumericGroup(field, { interval, start, end })` (Python `set_field_numeric_group(field, PivotNumericGroupInput(...))`) groups a number field into ranges of `interval`, as Excel's Group command does for numbers.
+
+The items are, in order:
+
+- `<start` for values below `start`.
+- One range per `interval` from `start` while the range starts at most at `end` (`0-99`, `100-199` for an interval of 100 from 0).
+- `>` the first bound past the last range.
+
+Those integer-form labels need whole settings and whole source values. When any source value is fractional, the ranges read `0-100`, `100-200` and so on, as Excel labels them.
+
+The interval and the bounds may be fractional, and the labels use the workbook locale's decimal separator: an interval of 0.5 from 0 gives `0-0.5`, `0.5-1` and so on, and `0-0,5`, `0,5-1` under de_DE.
+
+An omitted `start` or `end` follows the field's smallest or largest value, and `autoStart` / `autoEnd` work as for a date group.
+
+| Condition | Result |
+| --- | --- |
+| A non-positive or non-finite interval or bound | `StatusCode.InvalidArgument` |
+| A start after the end | `StatusCode.InvalidArgument` |
+| A field holding anything but numbers | `StatusCode.PreconditionFailed` |
+
+`getFieldNumericGroup(field)` (Python `get_field_numeric_group`) reads the grouping back as a `PivotNumericGroup` with `autoStart` / `autoEnd`, which `setFieldNumericGroup` takes back as it is, and `setFieldNumericGroup(field, null)` removes it.
+
+A numeric grouping in a loaded file, which Excel stores on the grouped field itself, is evaluated, filtered and refreshed the same way, and is written back to `.xlsx` and `.xlsb`.
 
 A grouping is written into the report cells when it is set:
 
@@ -242,9 +374,26 @@ A pivot field or data-field number format is a format code such as `#,##0.00` or
 
 ## Calculated fields and items
 
-A calculated field is a cache field whose value is a formula over the other cache fields. `cache.addCalculatedField(name, formula)` (Python `add_calculated_field`) appends it as the last cache field and returns its index; the formula is in English canonical form, names cache fields only, and quotes a name with spaces as `'Net Amt'`. The new field is placed on a pivot like any other, by its name. `cache.setCalculatedFieldFormula(fieldIndex, formula)` replaces the formula, and `cache.removeCalculatedField(fieldIndex)` removes the field together with its data fields in every pivot.
+### Calculated fields
 
-A calculated item is a formula over items of one field. `cache.addCalculatedItem(fieldIndex, name, formula)` adds it to cache field `fieldIndex` and returns its position in solve order; the formula names items the field already holds as shared items, as `East`, `'North East'`, `Region[East]`, `Region[2]` or `Region[-1]`. `cache.listCalculatedItems()` lists the items in solve order (`fieldIndex`, `name`, `formula` with its leading `=`, `scoped`), `cache.setCalculatedItemFormula(index, formula)` and `cache.removeCalculatedItem(index)` change one, and `cache.moveCalculatedItem(index, newIndex)` reorders them. Calculated items that name each other in a loop, as a loaded file can hold, give `#REF!` in the cells the loop reaches. Python spells these `list_calculated_items`, `set_calculated_item_formula`, `remove_calculated_item` and `move_calculated_item`.
+A calculated field is a cache field whose value is a formula over the other cache fields. `cache.addCalculatedField(name, formula)` (Python `add_calculated_field`) appends it as the last cache field and returns its index. The formula is in English canonical form, names cache fields only, and quotes a name with spaces as `'Net Amt'`.
+
+The new field is placed on a pivot like any other, by its name. `cache.setCalculatedFieldFormula(fieldIndex, formula)` replaces the formula, and `cache.removeCalculatedField(fieldIndex)` removes the field together with its data fields in every pivot.
+
+### Calculated items
+
+A calculated item is a formula over items of one field. `cache.addCalculatedItem(fieldIndex, name, formula)` adds it to cache field `fieldIndex` and returns its position in solve order. The formula names items the field already holds as shared items, as `East`, `'North East'`, `Region[East]`, `Region[2]` or `Region[-1]`.
+
+| Call | Does |
+| --- | --- |
+| `cache.listCalculatedItems()` | Lists the items in solve order (`fieldIndex`, `name`, `formula` with its leading `=`, `scoped`). |
+| `cache.setCalculatedItemFormula(index, formula)` | Changes one item's formula. |
+| `cache.removeCalculatedItem(index)` | Removes one item. |
+| `cache.moveCalculatedItem(index, newIndex)` | Reorders them. |
+
+Python spells these `list_calculated_items`, `set_calculated_item_formula`, `remove_calculated_item` and `move_calculated_item`.
+
+Calculated items that name each other in a loop, as a loaded file can hold, give `#REF!` in the cells the loop reaches.
 
 ::: code-group
 
@@ -302,6 +451,27 @@ with Workbook.create_default() as wb:
 
 :::
 
-The cache keeps the rest of its state behind the same handle. `cache.getRecordCount()` and `cache.clearRecords()` (Python `get_record_count`, `clear_records`) count and drop the records. `cache.listFieldSharedItems(fieldIndex)` and `cache.clearFieldSharedItems(fieldIndex)` read and drop one field's shared items. `cache.getWorksheetSource()` returns the source set with `setWorksheetSource`, or `null` (Python `None`) when the cache has none. `cache.getOptions()` / `cache.updateOptions(patch)` read and write `saveData`, `refreshOnLoad` and `missingItemsLimit` (`0` keeps no missing items, up to `1048576`; automatic is `null` in JavaScript and `-1` in Python); an omitted member keeps its value, and Python passes them as keyword arguments (`cache.update_options(refresh_on_load=True)`). `wb.removePivotCache(cache)` (Python `remove_pivot_cache`) removes a cache; it fails while a pivot still references it.
+## Cache state and options
 
-A pivot has its own options as well: `pivot.getOptions()` / `pivot.updateOptions(patch)` (Python `get_options` / `update_options`) cover the PivotTable Options, `pivot.updateField(fieldIndex, { showDetail })` expands or collapses a whole field, and `pivot.getDataFieldDefaultName(fieldIndex, aggregation)` returns the name a new data field would get. `pivot.showDetails('F2')` (or `showDetails(row, col)`; Python `show_details`) writes the records behind a data cell onto a new sheet inserted before the pivot's sheet and returns that sheet.
+The cache keeps the rest of its state behind the same handle.
+
+| Call | Does |
+| --- | --- |
+| `cache.getRecordCount()` and `cache.clearRecords()` (Python `get_record_count`, `clear_records`) | Count and drop the records. |
+| `cache.listFieldSharedItems(fieldIndex)` and `cache.clearFieldSharedItems(fieldIndex)` | Read and drop one field's shared items. |
+| `cache.getWorksheetSource()` | Returns the source set with `setWorksheetSource`, or `null` (Python `None`) when the cache has none. |
+| `cache.getOptions()` / `cache.updateOptions(patch)` | Read and write `saveData`, `refreshOnLoad` and `missingItemsLimit`. |
+| `wb.removePivotCache(cache)` (Python `remove_pivot_cache`) | Removes a cache. Fails while a pivot still references it. |
+
+`missingItemsLimit` is `0` to keep no missing items, up to `1048576`; automatic is `null` in JavaScript and `-1` in Python. An omitted member keeps its value, and Python passes them as keyword arguments (`cache.update_options(refresh_on_load=True)`).
+
+## Pivot options and detail
+
+A pivot has its own options as well.
+
+| Call | Does |
+| --- | --- |
+| `pivot.getOptions()` / `pivot.updateOptions(patch)` (Python `get_options` / `update_options`) | Cover the PivotTable Options. |
+| `pivot.updateField(fieldIndex, { showDetail })` | Expands or collapses a whole field. |
+| `pivot.getDataFieldDefaultName(fieldIndex, aggregation)` | Returns the name a new data field would get. |
+| `pivot.showDetails('F2')` (or `showDetails(row, col)`; Python `show_details`) | Writes the records behind a data cell onto a new sheet inserted before the pivot's sheet and returns that sheet. |

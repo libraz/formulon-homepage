@@ -33,7 +33,18 @@ console.log(String(formulon.evaluateFormula('=1/0'))) // #DIV/0!
 
 `createFormulon(options?)` は `locateFile(path, prefix)`、`print(msg)`、`printErr(msg)` を受け取り、それ以外のキーは無視します。バンドラが `.wasm` ファイルを別の URL から配信する場合は `locateFile` を指定します。
 
-解決された `Formulon` オブジェクトは凍結されています。`Workbook` クラス（静的ファクトリがワークブックを作ります）、`FormulonError` クラスと `ExcelError` クラス、すべての enum テーブル、`ErrorDisplayName` テーブル、ライブラリ関数（`evaluateFormula`、`evaluateTypedFormula`、`getVersion`、`setLogMinLevel`、`setLogSink`、`enumName`、`toNative`、`convertCivilToSerial`、`convertSerialToCivil`、`mergeFunctionMetadata`）を持ちます。ワークブックの状態を読まない関数もここにあり、`Workbook` なしで呼べます（`getFunctionMetadata`、`listFunctionNames`、`localizeFunctionName`、`canonicalizeFunctionName`、`localizeFormula`、`canonicalizeFormula`、`getLocaleFacts`、`listProfileIds`、`compareText`、`getCollationClasses`、`getImageInfo`）。enum テーブル、`ErrorDisplayName`、`PIVOT_VALUES_FIELD`、`FormulonError`、`ExcelError`、`enumName`、`toNative`、`mergeFunctionMetadata` はパッケージの名前付きエクスポートでもあります。`createFormulon()` を呼ぶたびに `Workbook` と `Sheet` のクラスが別々に作られるため、`instanceof` が成り立つのは同じ結果の中だけです。別の結果をまたぐ場合は `constructor.name`（エラーなら `e.name === 'FormulonError'`）で比較します。
+解決された `Formulon` オブジェクトは凍結されています。次のものを持ちます。
+
+- `Workbook` クラス（静的ファクトリがワークブックを作ります）
+- `FormulonError` クラスと `ExcelError` クラス
+- すべての enum テーブルと `ErrorDisplayName` テーブル
+- ライブラリ関数 `evaluateFormula`、`evaluateTypedFormula`、`getVersion`、`setLogMinLevel`、`setLogSink`、`enumName`、`toNative`、`convertCivilToSerial`、`convertSerialToCivil`、`mergeFunctionMetadata`
+
+ワークブックの状態を読まない関数もここにあり、`Workbook` なしで呼べます（`getFunctionMetadata`、`listFunctionNames`、`localizeFunctionName`、`canonicalizeFunctionName`、`localizeFormula`、`canonicalizeFormula`、`getLocaleFacts`、`listProfileIds`、`compareText`、`getCollationClasses`、`getImageInfo`）。
+
+enum テーブル、`ErrorDisplayName`、`PIVOT_VALUES_FIELD`、`FormulonError`、`ExcelError`、`enumName`、`toNative`、`mergeFunctionMetadata` はパッケージの名前付きエクスポートでもあります。
+
+`createFormulon()` を呼ぶたびに `Workbook` と `Sheet` のクラスが別々に作られるため、`instanceof` が成り立つのは同じ結果の中だけです。別の結果をまたぐ場合は `constructor.name`（エラーなら `e.name === 'FormulonError'`）で比較します。
 
 `formulon.evaluateFormula(formula)` は新規ワークブックの `Sheet1!A1` を基準に読み取り専用で評価し、ネイティブ値を返します。1×1 の結果ならスカラー、それ以外の形なら行の配列です。`formulon.evaluateTypedFormula(formula)` は代わりにタグ付きの `Value` を返し、配列の結果は `ArrayValue` になります。解析できない数式は [`parseError` を持つ `FormulonError`](#parse-errors) を送出します。`setLogMinLevel(level)` と `setLogSink(sink)` はプロセス全体の状態を変更します。既定値の `LogLevel.Off` では何も出力しません。`sink(record: Uint8Array)` は JSON レコードを 1 件ずつ受け取り、その配列は呼び出し中だけ有効です。`null` を渡すと stderr への出力に戻ります。
 
@@ -66,17 +77,37 @@ console.log(ws.getValue(2, 0), ws.name, ws.index) // 5 Sheet1 0
 console.log(wb.sheet('sheet1') === ws) // true
 ```
 
-`wb.sheet(key)` は `SheetRef` を受け取ります。`Sheet`、0 始まりのインデックス、名前（大文字小文字を区別しない）のいずれかです。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb.sheet(0) === wb.sheet('Sheet1')` が成り立ち、`for (const ws of wb)` はハンドルをシート順に返します。ハンドルは `addSheet`、`copySheet`、`ws.move`、`ws.rename`、`removeSheet` の後も同じシートを指し続けます。`removeSheet` の後は、そのハンドルの `workbook` を除くすべてのメンバーが `StatusCode.NotFound` の `FormulonError` を送出します。`wb.dispose()` の後は、すべてのハンドルが `StatusCode.BindingInvalidHandle` を送出します。`Workbook` のシート管理メソッド（`removeSheet`、`setActiveSheet`）は任意の `SheetRef` を受け取ります。シートの名前変更と移動は `Sheet` ハンドルのメソッドです（`wb.sheet('Data').rename('Model')`、`wb.sheet(1).move(0)`）。
+`wb.sheet(key)` は `SheetRef` を受け取ります。`Sheet`、0 始まりのインデックス、名前（大文字小文字を区別しない）のいずれかです。ワークブックはシートごとにハンドルを 1 つだけ保持するため、`wb.sheet(0) === wb.sheet('Sheet1')` が成り立ち、`for (const ws of wb)` はハンドルをシート順に返します。
 
-テーブル、ピボットテーブル、ピボットキャッシュ、描画オブジェクトも同じ規則に従います。`wb.table(ref)`、`ws.pivot(ref)`、`wb.pivotCache(id)`、`ws.chart(id)` などの取得はハンドルを返し、親の `add*` もハンドルを返し、オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addDataField(spec)`、`ws.chart(1).setTitle('Revenue')`）。`add*`、`remove*`、`list*` は親に残ります。親はオブジェクトごとにハンドルを 1 つだけ渡すので、何度取得しても同じオブジェクトが返り、ほかのオブジェクトが追加・削除されてもハンドルは対象に追随します。オブジェクトを削除すると、ハンドルのメンバーのうち、識別用のメンバー（`workbook` または `sheet`。クラスによっては `objectId`、`kind`、`cacheId`）以外はすべて `StatusCode.NotFound` を投げます。`list*` の結果はハンドルの配列です。シリアライズするには、各要素を先に `getProperties()`（`Drawing` では `getDrawingProperties()`）に通します。名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID です。`Budget` と `BUDGET` は衝突し（`StatusCode.AlreadyExists`）、`=ä` は名前 `Ä` に解決され、構造化参照とテーブルの列名も同じ規則で比較されます。GUID の ID は大文字小文字のどちらでも受け付け、大文字で保存します。
+ハンドルは `addSheet`、`copySheet`、`ws.move`、`ws.rename`、`removeSheet` の後も同じシートを指し続けます。`removeSheet` の後は、そのハンドルの `workbook` を除くすべてのメンバーが `StatusCode.NotFound` の `FormulonError` を送出します。`wb.dispose()` の後は、すべてのハンドルが `StatusCode.BindingInvalidHandle` を送出します。
+
+`Workbook` のシート管理メソッド（`removeSheet`、`setActiveSheet`）は任意の `SheetRef` を受け取ります。シートの名前変更と移動は `Sheet` ハンドルのメソッドです（`wb.sheet('Data').rename('Model')`、`wb.sheet(1).move(0)`）。
+
+テーブル、ピボットテーブル、ピボットキャッシュ、描画オブジェクトも同じ規則に従います。`wb.table(ref)`、`ws.pivot(ref)`、`wb.pivotCache(id)`、`ws.chart(id)` などの取得はハンドルを返し、親の `add*` もハンドルを返し、オブジェクトに対する操作はハンドルのメソッドです（`ws.pivot('Sales').addDataField(spec)`、`ws.chart(1).setTitle('Revenue')`）。`add*`、`remove*`、`list*` は親に残ります。
+
+親はオブジェクトごとにハンドルを 1 つだけ渡すので、何度取得しても同じオブジェクトが返り、ほかのオブジェクトが追加・削除されてもハンドルは対象に追随します。オブジェクトを削除すると、ハンドルのメンバーのうち、識別用のメンバー（`workbook` または `sheet`。クラスによっては `objectId`、`kind`、`cacheId`）以外はすべて `StatusCode.NotFound` を投げます。
+
+`list*` の結果はハンドルの配列です。シリアライズするには、各要素を先に `getProperties()`（`Drawing` では `getDrawingProperties()`）に通します。
+
+名前付きのコレクションはすべて、シート名と同じく Unicode の単純なケースフォールディングで名前を比較します。対象は定義名、テーブル、テーブルスタイル、セルスタイル、保護範囲、ピボット、スライサー、人物、GUID の ID です。`Budget` と `BUDGET` は衝突し（`StatusCode.AlreadyExists`）、`=ä` は名前 `Ä` に解決され、構造化参照とテーブルの列名も同じ規則で比較されます。GUID の ID は大文字小文字のどちらでも受け付け、大文字で保存します。
 
 ### A1 アドレスとブロックの読み書き {#a1}
 
-セルを引数に取るメソッドは、`(row, col)` の組の代わりに A1 文字列 1 つも受け取ります（`ws.setNumber('A1', 5)`、`ws.evaluateCfFormula('B2', 'A1', '=TRUE')`）。セルの組を 2 つ取るメソッドは、両方を座標で渡すか両方を A1 で渡すかのどちらかで、混在させると `TypeError` になります。シート名の接頭辞が付いた文字列、1 セルを期待する位置の範囲、アドレスではない文字列（`'Sheet1!A1'`、`'A1:B2'`、`''`、`'R1C1'`）は `StatusCode.InvalidArgument` の `FormulonError` を送出します。`$A$1`、小文字、先頭のゼロ付き（`'A01'`）は受け付けます。矩形の引数は `CellRect` に加えて `'A1:B2'` も受け取り、`'A1'` のような 1 セルは 1×1 の矩形として扱います。それ以外の値は `TypeError` です（`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`）。文字列の引数やフィールドは JavaScript の文字列だけを受け取り、`ArrayBuffer` や型付き配列を渡すと `TypeError`（`must be a string`）になります。
+セルを引数に取るメソッドは、`(row, col)` の組の代わりに A1 文字列 1 つも受け取ります（`ws.setNumber('A1', 5)`、`ws.evaluateCfFormula('B2', 'A1', '=TRUE')`）。セルの組を 2 つ取るメソッドは、両方を座標で渡すか両方を A1 で渡すかのどちらかで、混在させると `TypeError` になります。
+
+シート名の接頭辞が付いた文字列、1 セルを期待する位置の範囲、アドレスではない文字列（`'Sheet1!A1'`、`'A1:B2'`、`''`、`'R1C1'`）は `StatusCode.InvalidArgument` の `FormulonError` を送出します。`$A$1`、小文字、先頭のゼロ付き（`'A01'`）は受け付けます。
+
+矩形の引数は `CellRect` に加えて `'A1:B2'` も受け取り、`'A1'` のような 1 セルは 1×1 の矩形として扱います。それ以外の値は `TypeError` です（`Sheet.listShowPhoneticCells range must be a CellRect or an A1 string`）。
+
+文字列の引数やフィールドは JavaScript の文字列だけを受け取り、`ArrayBuffer` や型付き配列を渡すと `TypeError`（`must be a string`）になります。
 
 レコードは、セルや範囲を取る位置のどこでも A1 文字列を受け取ります。`PivotInput.anchor` は `'E1'`、入力規則や条件付き書式の範囲は `'A1:B10'`、印刷範囲は文字列で、範囲の配列を期待する位置には文字列 1 つを渡せます。宣言された個数を超える位置引数は `TypeError("Sheet.setNumber takes at most 2 arguments")` になります。
 
-`ws.getValues(range?)` はブロックをネイティブ値の行として読み、空のセルは `null`、スピルした値も含みます。4,194,304 セルを超える範囲は `SecurityResourceLimit` です。`ws.getTypedValues(range)` は同じブロックをタグ付きの `Value` で返します。`getValues`、`getTypedValues`、`getCellsInRange`、`iterRows`、`listCells` は、`range` を省略するか `null` にすると `ws.getUsedRange()` を対象にします。使用範囲のないシートは、行もセルも返さず、空のページになります。`ws.setValues(a1, values)`（または `setValues(row, col, values)`）は、`number | string | boolean | null | Date | ExcelError | Value` の長方形の配列を `setValue` と同じ規則で書き込みます。先頭が `=` の文字列の扱いは [数式とテキスト](#formulas-text) にあります。最初のセルを書く前に、すべての要素と形を検証します。データテーブルと重なるなど、エンジン自身が途中で拒否した書き込みでは、それまでに書いたセルが残ります。
+`ws.getValues(range?)` はブロックをネイティブ値の行として読み、空のセルは `null`、スピルした値も含みます。4,194,304 セルを超える範囲は `SecurityResourceLimit` です。`ws.getTypedValues(range)` は同じブロックをタグ付きの `Value` で返します。
+
+`getValues`、`getTypedValues`、`getCellsInRange`、`iterRows`、`listCells` は、`range` を省略するか `null` にすると `ws.getUsedRange()` を対象にします。使用範囲のないシートは、行もセルも返さず、空のページになります。
+
+`ws.setValues(a1, values)`（または `setValues(row, col, values)`）は、`number | string | boolean | null | Date | ExcelError | Value` の長方形の配列を `setValue` と同じ規則で書き込みます。先頭が `=` の文字列の扱いは [数式とテキスト](#formulas-text) にあります。最初のセルを書く前に、すべての要素と形を検証します。データテーブルと重なるなど、エンジン自身が途中で拒否した書き込みでは、それまでに書いたセルが残ります。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -108,7 +139,11 @@ console.log(ws.getValue('A1'), ws.getValue('A2')) // 2 =1+1
 
 ### 日付 {#dates}
 
-`ws.setValue(cell, date)` は JavaScript の `Date` を受け取り、ローカルの各成分（`getFullYear()` から `getSeconds()`。ミリ秒は切り捨て）をワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには、組み込みの短い日付の書式も付きます。1 日単位なら ID 14、時刻を含むなら ID 22 で、書式の中身はプロファイルによって変わります（en-US では `m/d/yy` と `m/d/yy h:mm`、ja-JP では `yyyy/m/d` と `yyyy/m/d h:mm`）。`ws.getDate(cell)` は数値のセルを、ローカルの壁時計の各フィールドがシリアル値の暦のフィールドと一致する `Date` として読み戻すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。夏時間の切り替えで存在しないローカル時刻は `new Date(y, m, d, h, mi, s)` と同じように解決し、存在する時刻がずれることはありません。空のセルは `null`、数値でないセルは `InvalidArgument` です。`wb.setPinnedNow` も `Date` を受け取り、`formulon.convertCivilToSerial` の `hour`、`minute`、`second` は省略できます。
+`ws.setValue(cell, date)` は JavaScript の `Date` を受け取り、ローカルの各成分（`getFullYear()` から `getSeconds()`。ミリ秒は切り捨て）をワークブックの日付システムに従ってシリアル値として保存します。表示形式が標準のセルには、組み込みの短い日付の書式も付きます。1 日単位なら ID 14、時刻を含むなら ID 22 で、書式の中身はプロファイルによって変わります（en-US では `m/d/yy` と `m/d/yy h:mm`、ja-JP では `yyyy/m/d` と `yyyy/m/d h:mm`）。
+
+`ws.getDate(cell)` は数値のセルを、ローカルの壁時計の各フィールドがシリアル値の暦のフィールドと一致する `Date` として読み戻すので、`ws.setValue(cell, ws.getDate(cell))` は同じ値を書き戻します。夏時間の切り替えで存在しないローカル時刻は `new Date(y, m, d, h, mi, s)` と同じように解決し、存在する時刻がずれることはありません。空のセルは `null`、数値でないセルは `InvalidArgument` です。
+
+`wb.setPinnedNow` も `Date` を受け取り、`formulon.convertCivilToSerial` の `hour`、`minute`、`second` は省略できます。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -142,7 +177,13 @@ console.log(ws.getTabColor().kind === formulon.ColorKind.Rgb) // true
 
 `CalcMode.Auto`（既定）では、値の読み取り（`getValue`、`getValues`、`getTypedValue`、`listCells`、`getDisplayText`）と `save` が、編集で再計算待ちになったセルを先に計算します。そのため書き込みの後の読み取りは、`recalc()` を呼ばなくても新しい値を返します。この読み取りは反復計算の進捗コールバックを呼ぶことがあり、再計算のステータス（`StatusCode` の 4000〜4006）で失敗することもあります。`CalcMode.Manual` では `recalc()` までは何も計算せず、読み取りはキャッシュ値を返します（なければ `null`）。`wb.recalc()` は再計算待ちのセルを今すぐ計算し、`wb.hasDirtyCells()` は再計算待ちのセルがあれば `true` です。
 
-読み込んだファイルのすべての数式が再計算待ちになるのは、Excel が開くときに再計算するファイル、つまり `fullCalcOnLoad` を設定しているか現在の `calcId` を持たず、Manual モードでないファイルだけです。この場合、最初の読み取りか `save` で再計算されます。それ以外のファイルは保存された値のまま開き、再計算待ちになるのはファイルが再計算の印を付けた数式とキャッシュ値のない数式だけです。Manual モードで保存されたファイルは Manual モードのまま開きます（[ファイルに保存された値を読む](/ja/workbook/recalculation#reading-the-values-stored-in-a-file)）。`wb.recalcFull()` は、計算モードにかかわらず、再計算待ちかどうかに関係なくすべての数式を計算し直します。再計算待ちで読み込まれるファイルの値を読むには、`load` の直後に `wb.setCalcMode(formulon.CalcMode.Manual)` を呼び、変更せずに保存するには `wb.setCalcOnSave(false)` も呼びます。`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalcViewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
+読み込んだファイルのすべての数式が再計算待ちになるのは、Excel が開くときに再計算するファイル、つまり `fullCalcOnLoad` を設定しているか現在の `calcId` を持たず、Manual モードでないファイルだけです。この場合、最初の読み取りか `save` で再計算されます。
+
+それ以外のファイルは保存された値のまま開き、再計算待ちになるのはファイルが再計算の印を付けた数式とキャッシュ値のない数式だけです。Manual モードで保存されたファイルは Manual モードのまま開きます（[ファイルに保存された値を読む](/ja/workbook/recalculation#reading-the-values-stored-in-a-file)）。
+
+`wb.recalcFull()` は、計算モードにかかわらず、再計算待ちかどうかに関係なくすべての数式を計算し直します。再計算待ちで読み込まれるファイルの値を読むには、`load` の直後に `wb.setCalcMode(formulon.CalcMode.Manual)` を呼び、変更せずに保存するには `wb.setCalcOnSave(false)` も呼びます。
+
+`NOW()` のような揮発性関数は、変更や `recalc()` が再計算したときに評価し直され、読み取りのたびには評価されません。`recalcViewport` は表示中のセルを計算しますが、再計算待ちのフラグは下げません。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -159,7 +200,15 @@ console.log(wb.hasDirtyCells()) // false
 
 ### 部分更新とコレクションの列挙 {#patches}
 
-部分更新は 1 つのパッチレコードで行います。省略したキーは値を保ち、空のパッチは何も変更せず、`null` はパッチの型が消去可能と定めたキーだけを消去します。パッチを取る呼び出しは `ws.updateView`、`ws.updateCellFormat`、`ws.updatePageSetup`、`ws.updatePageMargins`、`ws.updatePrintOptions`、`ws.updateHeaderFooter`、`ws.updateFormatDefaults`、`wb.updateIterative`、`wb.updateTableStyleDefaults`、`pivot.updateField`、`pivot.updateFieldItem`、`pivot.updateOptions`、`pivot.updateStyleOptions`、`cache.updateOptions`、`chart.updateLegend`、`chart.updateDisplay` です。setter は getter が返すレコードも受け取り、設定できないフィールドは無視します。パッチの型にないキーは `TypeError` になり、消去の状態がないキーへの `null` も `TypeError` です。
+部分更新は 1 つのパッチレコードで行います。省略したキーは値を保ち、空のパッチは何も変更せず、`null` はパッチの型が消去可能と定めたキーだけを消去します。パッチを取る呼び出しは次のとおりです。
+
+- `ws.updateView`、`ws.updateCellFormat`、`ws.updatePageSetup`、`ws.updatePageMargins`、`ws.updatePrintOptions`、`ws.updateHeaderFooter`、`ws.updateFormatDefaults`
+- `wb.updateIterative`、`wb.updateTableStyleDefaults`
+- `pivot.updateField`、`pivot.updateFieldItem`、`pivot.updateOptions`、`pivot.updateStyleOptions`
+- `cache.updateOptions`
+- `chart.updateLegend`、`chart.updateDisplay`
+
+setter は getter が返すレコードも受け取り、設定できないフィールドは無視します。パッチの型にないキーは `TypeError` になり、消去の状態がないキーへの `null` も `TypeError` です。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -214,7 +263,26 @@ try {
 
 ### 数式の構文エラー {#parse-errors}
 
-解析できない数式は、`code` がパーサーのステータス 1000〜1014 のいずれかで、`parseError` が `{ code, start, end, line, column }` の `FormulonError` を送出します。`code` は `ParseErrorCode`、`start` と `end` は渡したテキストの UTF-16 オフセット（`end` は含まない）、`line` と `column` は 1 始まりです。数式をどこから入力しても同じエラーになります。セル、`=` で始まる文字列、アドホックな評価、定義名、条件付き書式や入力規則の数式、テーブル列の数式、ピボットの集計フィールド、`parseReference` が対象です。レコード引数では、`context` がフィールド名（`field=formula2`）を示します。`#NAME?` は、構文が正しく未知の名前を含む数式にだけ使われます。
+解析できない数式は、`code` がパーサーのステータス 1000〜1014 のいずれかで、`parseError` が `{ code, start, end, line, column }` の `FormulonError` を送出します。
+
+| フィールド | 意味 |
+| --- | --- |
+| `code` | `ParseErrorCode`。 |
+| `start`、`end` | 渡したテキストの UTF-16 オフセット（`end` は含まない）。 |
+| `line`、`column` | 1 始まり。 |
+
+数式をどこから入力しても同じエラーになります。対象は次のとおりです。
+
+- セル
+- `=` で始まる文字列
+- アドホックな評価
+- 定義名
+- 条件付き書式や入力規則の数式
+- テーブル列の数式
+- ピボットの集計フィールド
+- `parseReference`
+
+レコード引数では、`context` がフィールド名（`field=formula2`）を示します。`#NAME?` は、構文が正しく未知の名前を含む数式にだけ使われます。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -342,7 +410,15 @@ using reloaded = formulon.Workbook.load(xlsb)
 console.log(reloaded.sheet(0).getValue('A1')) // 42
 ```
 
-`Workbook.load(bytes)` は `Uint8Array`、`ArrayBuffer`、そのほかの型付き配列や `DataView` を受け取ります。`Blob` は `await blob.arrayBuffer()` で読みます。別のフラグなしにどちらのコンテナも受け付けます。ローダーはファイル名ではなくパッケージのバイト列そのものから `.xlsb` か `.xlsx` かを判別するため、同じ呼び出しで両方を扱えます。空の入力は `StatusCode.InvalidArgument`、破損したアーカイブは `StatusCode.Io*` のいずれかで失敗し、それ以外の種類の値は `TypeError` を送出します。`Workbook.load(bytes, { profileId })` は、数式を再計算待ちにせずにプロファイルを指定して読み込みます（[ワークブックの流れ](/ja/workbook/lifecycle)を参照）。JavaScript から XLSB を書くには `save(formulon.WorkbookFormat.Xlsb)` を使います。各コンテナで何が往復保存されるかは [ファイル形式のサポート](/ja/compatibility/file-format-support) を参照してください。
+`Workbook.load(bytes)` は `Uint8Array`、`ArrayBuffer`、そのほかの型付き配列や `DataView` を受け取ります。`Blob` は `await blob.arrayBuffer()` で読みます。別のフラグなしにどちらのコンテナも受け付けます。ローダーはファイル名ではなくパッケージのバイト列そのものから `.xlsb` か `.xlsx` かを判別するため、同じ呼び出しで両方を扱えます。
+
+| 入力 | 結果 |
+| --- | --- |
+| 空の入力 | `StatusCode.InvalidArgument` で失敗します。 |
+| 破損したアーカイブ | `StatusCode.Io*` のいずれかで失敗します。 |
+| それ以外の種類の値 | `TypeError` を送出します。 |
+
+`Workbook.load(bytes, { profileId })` は、数式を再計算待ちにせずにプロファイルを指定して読み込みます（[ワークブックの流れ](/ja/workbook/lifecycle)を参照）。JavaScript から XLSB を書くには `save(formulon.WorkbookFormat.Xlsb)` を使います。各コンテナで何が往復保存されるかは [ファイル形式のサポート](/ja/compatibility/file-format-support) を参照してください。
 
 `saveWithDiagnostics(format?)` は、保存したバイト列（`bytes`）と、ライターが観測した損失・保留機能のカウンターをあわせて返します。`getDiagnostics()` はワークブックの読み込み時に記録したカウンターを返します。カウンターの対象範囲は限定的です。すべてゼロでも、文書化された損失が起きていないことを意味するだけで、パッケージをバイト単位で比較したことや、診断イベントがログに出ていないことまでは意味しません。
 
@@ -382,9 +458,15 @@ console.log(wb.getPinnedNow()) // null
 
 ## プロファイルと数式テキスト {#profiles-and-formula-text}
 
-新規ワークブックは `win-365-en_US` プロファイルを使います。`ProfileId` 型が 28 個の ID を列挙し、`wb.getProfileId()` と `wb.setProfileId(id)` で読み取りと選択をします。プロファイルはワークブックの状態で、ロケールに依存する評価、数値と日付の表示、テキスト比較、ローカライズされた Excel の名前を決めます。数式の入力は英語の正規表記のままで、表示用の数式を保存する前に、テキストヘルパーで変換します。プロファイル ID はファイルに書き込まれないため、読み込み後にもう一度設定してください。カタログには 28 個の ID があり、`{mac,win}-365-{ja_JP,en_US,de_DE,fr_FR,zh_CN,ko_KR,th_TH,es_ES,es_MX,pt_BR,ru_RU,zh_TW,it_IT,nl_NL}` です。すべての `mac-*` プロファイルと `win-365-ja_JP` のロケール情報は Excel で実測した値で、残り 13 個の Windows プロファイルは推定値です。
+新規ワークブックは `win-365-en_US` プロファイルを使います。`ProfileId` 型が 28 個の ID を列挙し、`wb.getProfileId()` と `wb.setProfileId(id)` で読み取りと選択をします。プロファイルはワークブックの状態で、ロケールに依存する評価、数値と日付の表示、テキスト比較、ローカライズされた Excel の名前を決めます。
 
-`Workbook.createDefault()` は、Calibri 11 を含む通常の 1 シートの既定値を維持します。`Workbook.createForProfile(profileId)` は、選んだプロファイルを記録したうえで、そのプロファイルの新規ワークブック既定値を適用します。本文フォントと必要に応じた読み仮名フォント、`Normal` スタイル名と最初のシート名、セル XF の配置、読み仮名の設定、ページ余白、Mac の行高さと基本列幅です。テーマパーツは書き込まないため、作成直後のワークブックは既定の Office テーマを使うものとして読まれます。`win-*` プロファイルは表示倍率 100% の Windows 版 Excel を表します。新しいワークブックは標準フォントが取る既定の行の高さを明示し（`win-365-ja_JP` の 游ゴシック 11 は 18.75 pt）、列の寸法はエンジンの既定値です。不明な ID は `StatusCode.InvalidArgument` で失敗します。
+数式の入力は英語の正規表記のままで、表示用の数式を保存する前に、テキストヘルパーで変換します。プロファイル ID はファイルに書き込まれないため、読み込み後にもう一度設定してください。
+
+カタログには 28 個の ID があり、`{mac,win}-365-{ja_JP,en_US,de_DE,fr_FR,zh_CN,ko_KR,th_TH,es_ES,es_MX,pt_BR,ru_RU,zh_TW,it_IT,nl_NL}` です。すべての `mac-*` プロファイルと `win-365-ja_JP` のロケール情報は Excel で実測した値で、残り 13 個の Windows プロファイルは推定値です。
+
+`Workbook.createDefault()` は、Calibri 11 を含む通常の 1 シートの既定値を維持します。`Workbook.createForProfile(profileId)` は、選んだプロファイルを記録したうえで、そのプロファイルの新規ワークブック既定値を適用します。本文フォントと必要に応じた読み仮名フォント、`Normal` スタイル名と最初のシート名、セル XF の配置、読み仮名の設定、ページ余白、Mac の行高さと基本列幅です。
+
+テーマパーツは書き込まないため、作成直後のワークブックは既定の Office テーマを使うものとして読まれます。`win-*` プロファイルは表示倍率 100% の Windows 版 Excel を表します。新しいワークブックは標準フォントが取る既定の行の高さを明示し（`win-365-ja_JP` の 游ゴシック 11 は 18.75 pt）、列の寸法はエンジンの既定値です。不明な ID は `StatusCode.InvalidArgument` で失敗します。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -400,7 +482,13 @@ console.log(shown, stored, facts.decimalSeparator) // =SUMME(1,5;WAHR) =SUM(1.5,
 console.log(wb.getProfileId()) // mac-365-de_DE
 ```
 
-`localizeFormula()` は、関数名、リストと配列の区切り、小数点、真偽値の名前、エラー名を書き換えます。文字列、外部ブックの修飾子、構造化参照の角括弧はそのまま残し、シート名の修飾子にはプロファイルの表示の規則で引用符を付け直します。3 番目の引数 `ReferenceNotationOptions` `{ r1c1, baseRow, baseCol }`（`wb.parseReference` と同じオプション）を渡すと、参照をプロファイルの R1C1 形式で書きます（[R1C1 形式の参照](/ja/workbook/language#r1c1)）。`canonicalizeFormula()` は逆方向の書き換えで、保存用の英語の規則で引用符を付け、`r1c1` を付けると R1C1 形式を A1 形式に戻します。どちらも純粋なテキスト変換で、数式の設定はしませんが、先に文法を検査します。解析できない数式はパーサーステータスと `parseError` を持つ `FormulonError` を投げ、UTF-16 のオフセットは渡したテキスト（`localizeFormula` では正規形、`canonicalizeFormula` ではローカライズ後のテキスト）を指します。評価の挙動は `wb.setProfileId()` で切り替え、`ws.setFormula()` には保存形式（英語不変）のテキストを渡してください。
+`localizeFormula()` は、関数名、リストと配列の区切り、小数点、真偽値の名前、エラー名を書き換えます。文字列、外部ブックの修飾子、構造化参照の角括弧はそのまま残し、シート名の修飾子にはプロファイルの表示の規則で引用符を付け直します。3 番目の引数 `ReferenceNotationOptions` `{ r1c1, baseRow, baseCol }`（`wb.parseReference` と同じオプション）を渡すと、参照をプロファイルの R1C1 形式で書きます（[R1C1 形式の参照](/ja/workbook/language#r1c1)）。
+
+`canonicalizeFormula()` は逆方向の書き換えで、保存用の英語の規則で引用符を付け、`r1c1` を付けると R1C1 形式を A1 形式に戻します。
+
+どちらも純粋なテキスト変換で、数式の設定はしませんが、先に文法を検査します。解析できない数式はパーサーステータスと `parseError` を持つ `FormulonError` を投げ、UTF-16 のオフセットは渡したテキスト（`localizeFormula` では正規形、`canonicalizeFormula` ではローカライズ後のテキスト）を指します。
+
+評価の挙動は `wb.setProfileId()` で切り替え、`ws.setFormula()` には保存形式（英語不変）のテキストを渡してください。
 
 `formulon.getLocaleFacts()` は、選んだプロファイルの区切り文字、真偽値の名前、日付の順序、通貨、ローカライズされたエラー名を返します。`collationMeasured` は `mac-*` プロファイルで true、`win-365-ja_JP` を含むすべての Windows プロファイルで false です。
 
@@ -410,7 +498,19 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 ## 関数とメソッド {#main-workbook-methods}
 
-参照元リビジョンの `src/wasm/formulon.d.ts` から生成した一覧です。`formulon.` で始まる名前は `createFormulon()` が返すオブジェクトのメンバー、`Workbook.` で始まる名前は `formulon.Workbook` の静的ファクトリ、`wb.` で始まる名前は `Workbook` のインスタンスメソッド、`ws.` で始まる名前は `Sheet` のインスタンスメソッド、`table.`、`pivot.`、`cache.`、`drawing.`、`picture.`、`chart.`、`shape.`、`slicer.` で始まる名前はそれぞれのハンドルクラスのメンバーです。`createFormulon` はパッケージのエクスポートです。説明列は宣言に付いたドキュメントコメントの最初の 1 文で、API 自身の英語のテキストをそのまま載せています。オーバーロードや setter に固有のコメントがなければ、そのオーバーロードか対応する getter の説明を使います。`wb.ooxml` と `ws.ooxml` のメンバーは [パーツ単位のメンバー](#ooxml) にあります。
+参照元リビジョンの `src/wasm/formulon.d.ts` から生成した一覧です。`wb.ooxml` と `ws.ooxml` のメンバーは [パーツ単位のメンバー](#ooxml) にあります。
+
+名前の接頭辞は、そのメンバーを何に対して呼ぶかを表します。
+
+| 接頭辞 | 対象 |
+| --- | --- |
+| `formulon.` | `createFormulon()` が返すオブジェクトのメンバー。 |
+| `Workbook.` | `formulon.Workbook` の静的ファクトリ。 |
+| `wb.` | `Workbook` のインスタンスメソッド。 |
+| `ws.` | `Sheet` のインスタンスメソッド。 |
+| `table.`、`pivot.`、`cache.`、`drawing.`、`picture.`、`chart.`、`shape.`、`slicer.` | それぞれのハンドルクラスのメンバー。 |
+
+`createFormulon` はパッケージのエクスポートです。説明列は宣言に付いたドキュメントコメントの最初の 1 文で、API 自身の英語のテキストをそのまま載せています。オーバーロードや setter に固有のコメントがなければ、そのオーバーロードか対応する getter の説明を使います。
 
 各節のメソッドの表の下にある 2 つ目の表は、その節に属するエクスポートされた型の一覧です。インターフェース、クラス、列挙型のテーブル、型エイリアス、定数を載せています。行を開くと、インターフェースのフィールドや、列挙型のメンバーとその値が表示されます。フィールドの説明は、そのドキュメントコメントの最初の 1 文です。列挙型のテーブルと、その序数のユニオン型は同じ名前なので 1 行にまとめています。`Formulon`、`Workbook`、`Sheet` と各ハンドルのインターフェースにも行がありますが、メンバーは上のメソッドの表に載っています。どの節にも属さない型は [共通の型](#common-types) にあります。
 
@@ -570,7 +670,6 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 <ApiReferenceTable surface="wasm" family="pivot-caches" kind="types" />
 
-
 ### パーツ単位のメンバー {#ooxml}
 
 `wb.ooxml` と `ws.ooxml` には、ファイルのパーツを直接読み書きするメンバーを置いています。日常の書式設定には要りません。`ws.updateCellFormat(range, patch)` と `ws.getCellFormat(cell)` を使い、列や行全体には `updateCellFormat('B:B', ...)` を使います。
@@ -660,11 +759,25 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 `ws.setCellPhoneticRuns()` は、注釈を付けるセルテキストを UTF-16 で重ならないように順に分割した読みを受け取ります。`ws.setCellPhoneticProperties()` は、読みとは独立にフォント、かな種別、配置を変更します。値を書き込むメソッドはすべて、読みの run とそのプロパティの両方を消すため、セルのテキストを書いた後で呼んでください。
 
-`wb.recalcParallel(threadCount)` は同期呼び出しで、`ParallelRecalcStats` を返します。既定の `@libraz/formulon` の入口ではこの呼び出しを直列に評価し、`workerThreadsStarted === 0` を報告します。`@libraz/formulon/threads` の入口ではワーカーを起動します。`0` は自動検出（最大 8 ワーカー）、`1` は呼び出しスレッドのまま、`2..8` はワーカー数の上限です。`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数は `InvalidArgument`、8 を超える数は `SecurityResourceLimit` です。`wb.recalcFullParallel(threadCount)` は `recalcFull()` を同じように実行し、同じ `threadCount` を受け取ります。件数を拒否した場合は何も再計算待ちにしません。
+`wb.recalcParallel(threadCount)` は同期呼び出しで、`ParallelRecalcStats` を返します。既定の `@libraz/formulon` の入口ではこの呼び出しを直列に評価し、`workerThreadsStarted === 0` を報告します。`@libraz/formulon/threads` の入口ではワーカーを起動します。
+
+| `threadCount` | 効果 |
+| --- | --- |
+| `0` | 自動検出（最大 8 ワーカー）。 |
+| `1` | 呼び出しスレッドのまま。 |
+| `2..8` | ワーカー数の上限。 |
+
+`threadCount` は省略できます（0 は自動で、最大 8）。数値でない値は `TypeError`、小数や有限でない数は `RangeError`、負の数は `InvalidArgument`、8 を超える数は `SecurityResourceLimit` です。
+
+`wb.recalcFullParallel(threadCount)` は `recalcFull()` を同じように実行し、同じ `threadCount` を受け取ります。件数を拒否した場合は何も再計算待ちにしません。
 
 `wb.updateIterative({ enabled, maxIterations, maxChange })` は反復計算の設定を保存し、省略したキーは現在の値を保ちます。`wb.getIterative()` は設定を `IterativeSettings` オブジェクトで返します。`maxIterations` は `1..32767` でなければならず、それ以外は `InvalidArgument` を投げます。
 
-`wb.setIterativeProgress(callback)` と `formulon.setLogSink(sink)` は関数か `null` を受け取ります。それ以外の値は `TypeError` を送出し、登録済みのコールバックはそのまま残ります。`setLogSink` はプロセス全体の状態です。シンクはイベントごとに `{ level, event, ...fields }` の形の `LogEvent` を 1 つ受け取ります。`level` は `LogLevel` の序数で、ほかのキーはそのイベント固有のフィールドです。オブジェクトは毎回新しく作られ、シンクが所有します。シンクが送出した例外は破棄されます。WASM パッケージでは同期的に配信され、Native Node ではエンジンのスレッドで発生した記録が、それを生んだネイティブ呼び出しが戻った後にシンクへ届きます。反復計算の進捗コールバックの中から `Workbook` のメソッドを呼ぶと、`code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` を送出し、何も変更しません。
+`wb.setIterativeProgress(callback)` と `formulon.setLogSink(sink)` は関数か `null` を受け取ります。それ以外の値は `TypeError` を送出し、登録済みのコールバックはそのまま残ります。`setLogSink` はプロセス全体の状態です。
+
+シンクはイベントごとに `{ level, event, ...fields }` の形の `LogEvent` を 1 つ受け取ります。`level` は `LogLevel` の序数で、ほかのキーはそのイベント固有のフィールドです。オブジェクトは毎回新しく作られ、シンクが所有します。シンクが送出した例外は破棄されます。WASM パッケージでは同期的に配信され、Native Node ではエンジンのスレッドで発生した記録が、それを生んだネイティブ呼び出しが戻った後にシンクへ届きます。
+
+反復計算の進捗コールバックの中から `Workbook` のメソッドを呼ぶと、`code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` を送出し、何も変更しません。
 
 `wb.setCalcMode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` を呼んだときだけ計算します。`AutoNoTable` は `Auto` と同じですが、`wb.recalcDataTables()` を呼ぶまでデータテーブルの結果を飛ばします。`getFullPrecision()`、`getCalcOnSave()`、`getRefMode()`、`getDate1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ setter があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
@@ -672,13 +785,42 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 `ws.isCellStale(row, col)`（A1 形式のアドレスも可）は、`Manual` または `AutoNoTable` のもとで、数式セルの値が入力の変更より古いままかどうかを、再計算せずに返します。`Auto` では常に `false` です。`ws.listCircularReferences()` は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `CellAddress` で返します。`Auto` では先に計算し、反復計算が有効な間は何も返しません。詳しくは[再計算](/ja/workbook/calculation-settings#circular-references)を参照してください。
 
-`wb.getLocation()` はワークブックの保存場所を `WorkbookLocation` `{ directory, fileName }` で返します（名前だけが設定されているときは `directory` が `null`）。場所がなければ `null` で、バイト列から読み込んだ直後は未設定です。`wb.setLocation({ directory, fileName })` で設定し、`null` で解除します。`directory` が空か絶対パスでなければ `InvalidArgument` です。フォルダーは POSIX（`/a/b`）、ドライブ（`C:/a`）、UNC（`//server/share/a`）のいずれかの正規形で保持します。保存場所はメタデータで、ファイルシステムには一切触れません。`CELL("filename")` と `CELL("address")`（[数式の言語](/ja/workbook/language#workbook-location)）、ワークブック自身の名前を指す `Book.xlsx!Name` という書き方、保存ファイルに書くフォルダーのパスとハイパーリンクの相対パスがこの値に従います。別の場所に保存する前には、Excel の「名前を付けて保存」と同じように保存先を設定してください。
+`wb.getLocation()` はワークブックの保存場所を `WorkbookLocation` `{ directory, fileName }` で返します（名前だけが設定されているときは `directory` が `null`）。場所がなければ `null` で、バイト列から読み込んだ直後は未設定です。`wb.setLocation({ directory, fileName })` で設定し、`null` で解除します。`directory` が空か絶対パスでなければ `InvalidArgument` です。フォルダーは POSIX（`/a/b`）、ドライブ（`C:/a`）、UNC（`//server/share/a`）のいずれかの正規形で保持します。
 
-`wb.activeSheet()` / `wb.setActiveSheet(sheet)` はアクティブなタブを読み書きし、`Sheet` ハンドルを返す／受け取ります。設定したシートはタブ選択状態がそのシートだけになり、非表示のシートは拒否されます。アクティブなシートを非表示にするか削除すると、右側で最初に見えるシートが、なければ左側で最も近い見えるシートがアクティブになります。`ws.updateView(patch)` は `SheetView` のフィールド（スクロール起点の `topLeft` と `paneTopLeft`（どちらも `CellAddress` か A1 のセル）、ツイップ単位の `splitXTwips` / `splitYTwips`、`freezeRows` / `freezeCols`、`show*` フラグ、`zoomPct`、`viewMode`、`rightToLeft`、`tabSelected`、`visibility`）のどれでも書き込み、`ws.getView()` はレコード全体を返します。新しいワークブックの最初のシートは `tabSelected: true` です。固定と分割は排他で、両方を設定するパッチは `TypeError` になります。分割は固定を置き換え、固定も分割を置き換え、`0` でどちらも解除します。パッチはマージ後の状態に対して検査してから書き込みます。エンジンが途中で失敗を報告した場合は、すでに適用したフィールドが残ります。`ws.getSelection()` / `ws.setSelection({ active, ranges? })` はアクティブなペインの選択範囲を扱います。`active` は `CellAddress` か A1 のセルで、`ranges` は空にも省略にもできます。
+保存場所はメタデータで、ファイルシステムには一切触れません。次の値がこの値に従います。
+
+- `CELL("filename")` と `CELL("address")`（[数式の言語](/ja/workbook/language#workbook-location)）
+- ワークブック自身の名前を指す `Book.xlsx!Name` という書き方
+- 保存ファイルに書くフォルダーのパスとハイパーリンクの相対パス
+
+別の場所に保存する前には、Excel の「名前を付けて保存」と同じように保存先を設定してください。
+
+`wb.activeSheet()` / `wb.setActiveSheet(sheet)` はアクティブなタブを読み書きし、`Sheet` ハンドルを返す／受け取ります。設定したシートはタブ選択状態がそのシートだけになり、非表示のシートは拒否されます。アクティブなシートを非表示にするか削除すると、右側で最初に見えるシートが、なければ左側で最も近い見えるシートがアクティブになります。
+
+`ws.updateView(patch)` は `SheetView` のフィールドのどれでも書き込み、`ws.getView()` はレコード全体を返します。
+
+| フィールド | 意味 |
+| --- | --- |
+| `topLeft`、`paneTopLeft` | スクロール起点。どちらも `CellAddress` か A1 のセル。 |
+| `splitXTwips`、`splitYTwips` | ツイップ単位の分割位置。 |
+| `freezeRows`、`freezeCols` | 固定。 |
+| `show*` フラグ、`zoomPct`、`viewMode`、`rightToLeft`、`tabSelected`、`visibility` | そのほかのビューのフィールド。 |
+
+新しいワークブックの最初のシートは `tabSelected: true` です。固定と分割は排他で、両方を設定するパッチは `TypeError` になります。分割は固定を置き換え、固定も分割を置き換え、`0` でどちらも解除します。パッチはマージ後の状態に対して検査してから書き込みます。エンジンが途中で失敗を報告した場合は、すでに適用したフィールドが残ります。
+
+`ws.getSelection()` / `ws.setSelection({ active, ranges? })` はアクティブなペインの選択範囲を扱います。`active` は `CellAddress` か A1 のセルで、`ranges` は空にも省略にもできます。
 
 `ws.setRowCollapsed()` と `ws.setColumnCollapsed()` は、`listRowOverrides()` と `listColumnOverrides()` が報告するアウトラインの `collapsed` フラグを設定します。アウトラインレベルが 7 を超えると `StatusCode.InvalidArgument` で失敗します。
 
-`ws.addDataTable(input)`、`ws.getDataTable(row, col)`、`ws.removeDataTable(row, col)`（A1 文字列も受け付けます）は What-If のデータテーブル（`<f t="dataTable">`）を管理します。`recalc()` は、1 変数（列入力または行入力）と 2 変数のテーブルを、各値を入力セルに代入し、それを読むセルを再計算して、入力を元に戻す方法で埋めます。結果セルへの書き込みは失敗し、テーブルやそのヘッダー行・列を横切る行・列の挿入と削除も `StatusCode.PreconditionFailed` で失敗します。`addDataTable` は、入力セルが指定されていない場合、入力セルが結果範囲の内側にある場合、範囲がほかのテーブルと重なる場合に、`StatusCode.DataTableInvalid`（8005）で失敗します。
+`ws.addDataTable(input)`、`ws.getDataTable(row, col)`、`ws.removeDataTable(row, col)`（A1 文字列も受け付けます）は What-If のデータテーブル（`<f t="dataTable">`）を管理します。`recalc()` は、1 変数（列入力または行入力）と 2 変数のテーブルを、各値を入力セルに代入し、それを読むセルを再計算して、入力を元に戻す方法で埋めます。
+
+結果セルへの書き込みは失敗し、テーブルやそのヘッダー行・列を横切る行・列の挿入と削除も `StatusCode.PreconditionFailed` で失敗します。
+
+`addDataTable` は、次の場合に `StatusCode.DataTableInvalid`（8005）で失敗します。
+
+- 入力セルが指定されていない
+- 入力セルが結果範囲の内側にある
+- 範囲がほかのテーブルと重なる
 
 `ws.listShapes()`、`ws.addShape()`、`shape.update()`、`ws.removeDrawing()` は、シートの描画にある図形、テキストボックス、コネクタ、グループを扱います。更新は指定したフィールドだけを書き換え、図形の XML の残りは保ちます。レコードで表現できない図形は、`fill` か `line` の `other: true`、または空のフィールドで列挙され、保存してもそのまま通過します。
 
@@ -688,9 +830,29 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 `wb.getWorkbookProtection()` / `wb.setWorkbookProtection()` は `<workbookProtection>` を読み書きし、`ws.listProtectedRanges()`、`ws.addProtectedRange()`、`ws.updateProtectedRange()`、`ws.removeProtectedRange()` はシートの `<protectedRange>` を管理します。パスワードのハッシュは、ホストが計算した値のまま保存します。どちらの保護もセルの編集では強制されません。
 
-`ws.listTables()` はシートの `Table` ハンドルを返し、`table.getProperties()` はテーブルの名前、範囲、`headerRow` と `totalsRow` のフラグ、列を読み取ります。スタイル名とストライプの切り替えは `table.getStyleOptions()` で読み取ります。配列内の位置がシート内のテーブルインデックスで、`ws.table` と `ws.removeTable` は、このインデックス、テーブル名、ハンドルのいずれかを受け取ります。どのシートのテーブルでも `wb.table(name)` で取得できます。`table.update`、`rename`、`renameColumn`、テーブル AutoFilter のメソッドはハンドルのメンバーです。`table.update({ columns })` は、キー `totalsRowFunction`、`totalsRowLabel`、`totalsRowFormula`、`calculatedFormula` を持つ `i` 番目の要素で `i` 番目の列を変更します。集計行が表示されている間は、そのセルも合わせて書き込まれます。拒否された要素は、その番号とフィールドがメッセージに入ります（`Table.update patch.columns[1].totalsRowFunction must be a number`）。テーブルの列数より長い `columns` 配列は `IndexOutOfRange` です。`table.insertRows(first?, last?)` と `insertColumns(first?, last?)` は、負の `first` や数を超える `first` を `IndexOutOfRange`、`first` より小さい `last` やグリッドの外の `last` を `InvalidArgument`、`first` のない `last` を `TypeError` で拒否します。`wb.getTableStyle()`、`setTableStyle()`、`removeTableStyle()`、`getTableStyleDefaults()`、`updateTableStyleDefaults()` は、カスタムの `<tableStyles>` と、テーブル・ピボットテーブルの既定スタイル名を管理します。スタイルを削除すると、それを使っていたテーブルとピボットテーブルは、スタイルの `table` / `pivot` フラグが許す範囲で既定のテーブルスタイル・ピボットテーブルスタイルに切り替わります。`pivot.getStyleOptions()` / `pivot.updateStyleOptions(patch)` はピボットテーブルのスタイルを読み書きします。`wb.setDefinedName({ name, formula, scope?, comment?, hidden? })`（`scope` は `SheetRef` で、省略か `null` ならワークブックスコープ）は、同じスコープに同名の定義名がなければ追加し、あればすべての属性を置き換えます。そのため `comment` や `hidden` を省略すると既定値に戻ります。
+`ws.listTables()` はシートの `Table` ハンドルを返し、`table.getProperties()` はテーブルの名前、範囲、`headerRow` と `totalsRow` のフラグ、列を読み取ります。スタイル名とストライプの切り替えは `table.getStyleOptions()` で読み取ります。配列内の位置がシート内のテーブルインデックスで、`ws.table` と `ws.removeTable` は、このインデックス、テーブル名、ハンドルのいずれかを受け取ります。どのシートのテーブルでも `wb.table(name)` で取得できます。`table.update`、`rename`、`renameColumn`、テーブル AutoFilter のメソッドはハンドルのメンバーです。
 
-`ws.setHyperlink(link)` は、`range` が必須の `HyperlinkInput` を受け取ります。`range` は `CellRect` か A1 の範囲で、1 セルなら `'B2'` です。範囲がちょうど一致するリンクはその場で置き換え、それ以外は末尾に追加します。重なり合うリンクは共存します。`ws.getHyperlink(cell)` はそのセルを含むリンクのうち最も早く追加されたものを読み、`ws.removeHyperlink(range)` は範囲と交わるリンクをすべて、それぞれ丸ごと削除します（交わるリンクがなければ `StatusCode.NotFound`）。設定すると、範囲のすべてのセルに Excel の「ハイパーリンク」セルスタイルが付きます。フォントは標準のフォントに下線とテーマ色 10 を付けたものに置き換わり、塗りつぶし、表示形式、罫線、配置、保護はそのまま残ります。左上のセルが空なら、`display`、なければ格納したリンク先、なければ `location` を文字列として書き込みます。`removeHyperlink` と `clearHyperlinks` は、削除したリンクの範囲のすべてのセルを書式 0 に戻します。残っているリンクが覆うセルも戻ります。書式を付ける範囲が 134,217,728 セルを超え、列全体でも行全体でもない場合は `StatusCode.SecurityResourceLimit` で失敗し、何も変わりません。リンク先は Excel と同じ形で格納します。http、https、ftp の URL はスキームとホストを小文字にし、空のパスを `/` にします。ローカルのパスは `file:///` の URL になり、相対パスは `wb.getLocation()` のフォルダーを基準に解決します。
+`table.update({ columns })` は、キー `totalsRowFunction`、`totalsRowLabel`、`totalsRowFormula`、`calculatedFormula` を持つ `i` 番目の要素で `i` 番目の列を変更します。集計行が表示されている間は、そのセルも合わせて書き込まれます。拒否された要素は、その番号とフィールドがメッセージに入ります（`Table.update patch.columns[1].totalsRowFunction must be a number`）。テーブルの列数より長い `columns` 配列は `IndexOutOfRange` です。
+
+`table.insertRows(first?, last?)` と `insertColumns(first?, last?)` は、次の引数を拒否します。
+
+| 引数 | 結果 |
+| --- | --- |
+| 負の `first` や数を超える `first` | `IndexOutOfRange` |
+| `first` より小さい `last` やグリッドの外の `last` | `InvalidArgument` |
+| `first` のない `last` | `TypeError` |
+
+`wb.getTableStyle()`、`setTableStyle()`、`removeTableStyle()`、`getTableStyleDefaults()`、`updateTableStyleDefaults()` は、カスタムの `<tableStyles>` と、テーブル・ピボットテーブルの既定スタイル名を管理します。スタイルを削除すると、それを使っていたテーブルとピボットテーブルは、スタイルの `table` / `pivot` フラグが許す範囲で既定のテーブルスタイル・ピボットテーブルスタイルに切り替わります。`pivot.getStyleOptions()` / `pivot.updateStyleOptions(patch)` はピボットテーブルのスタイルを読み書きします。
+
+`wb.setDefinedName({ name, formula, scope?, comment?, hidden? })`（`scope` は `SheetRef` で、省略か `null` ならワークブックスコープ）は、同じスコープに同名の定義名がなければ追加し、あればすべての属性を置き換えます。そのため `comment` や `hidden` を省略すると既定値に戻ります。
+
+`ws.setHyperlink(link)` は、`range` が必須の `HyperlinkInput` を受け取ります。`range` は `CellRect` か A1 の範囲で、1 セルなら `'B2'` です。範囲がちょうど一致するリンクはその場で置き換え、それ以外は末尾に追加します。重なり合うリンクは共存します。`ws.getHyperlink(cell)` はそのセルを含むリンクのうち最も早く追加されたものを読み、`ws.removeHyperlink(range)` は範囲と交わるリンクをすべて、それぞれ丸ごと削除します（交わるリンクがなければ `StatusCode.NotFound`）。
+
+設定すると、範囲のすべてのセルに Excel の「ハイパーリンク」セルスタイルが付きます。フォントは標準のフォントに下線とテーマ色 10 を付けたものに置き換わり、塗りつぶし、表示形式、罫線、配置、保護はそのまま残ります。左上のセルが空なら、`display`、なければ格納したリンク先、なければ `location` を文字列として書き込みます。
+
+`removeHyperlink` と `clearHyperlinks` は、削除したリンクの範囲のすべてのセルを書式 0 に戻します。残っているリンクが覆うセルも戻ります。書式を付ける範囲が 134,217,728 セルを超え、列全体でも行全体でもない場合は `StatusCode.SecurityResourceLimit` で失敗し、何も変わりません。
+
+リンク先は Excel と同じ形で格納します。http、https、ftp の URL はスキームとホストを小文字にし、空のパスを `/` にします。ローカルのパスは `file:///` の URL になり、相対パスは `wb.getLocation()` のフォルダーを基準に解決します。
 
 ```js run [JavaScript]
 import createFormulon from '@libraz/formulon'
@@ -776,7 +938,9 @@ console.log(ws.ooxml.listCellXfIndices()) // [ { row: 4, col: 2, xfIndex: 1 } ]
 
 `wb.getThemeFonts()` はテーマの 4 つの書体を返します。`wb.getThemeScriptFont({ scheme, script })` は 1 つのスクリプトのエントリを読み、`wb.setThemeScriptFont({ scheme, script, typeface })` は 1 つを変更または追加します。既定値と `Jpan` のフォールバック規則は [表示とレイアウト](/ja/workbook/presentation) に記載があります。
 
-`cache.addFieldSharedItem(fieldIndex, value)` はキャッシュフィールドに共有項目を追加し、`pivot.addFieldItem(fieldIndex, { cacheIndex }, { visible })` は、手動フィルター項目をその共有項目インデックスで指定します。空白のピボットメンバーを特定できるのはインデックスによる形式だけです。`pivot.addFieldItem()` に空の名前を渡してもテキスト一致になるため、空白メンバーは特定できません。解決できないインデックスは受け付けられますが、何もフィルターしません。軸に置いたフィールドはその時点で項目を並べるので、並んでいる項目に `addFieldItem` を呼ぶと `StatusCode.AlreadyExists` を投げます。並んでいる項目は `pivot.updateFieldItem(fieldIndex, itemIndex, { visible: false })` で隠します。並べ替えが `Manual` のフィールドは、`clearFieldItems(fieldIndex)` のあとに `addFieldItem` を呼んだ順に並びます。
+`cache.addFieldSharedItem(fieldIndex, value)` はキャッシュフィールドに共有項目を追加し、`pivot.addFieldItem(fieldIndex, { cacheIndex }, { visible })` は、手動フィルター項目をその共有項目インデックスで指定します。空白のピボットメンバーを特定できるのはインデックスによる形式だけです。`pivot.addFieldItem()` に空の名前を渡してもテキスト一致になるため、空白メンバーは特定できません。解決できないインデックスは受け付けられますが、何もフィルターしません。
+
+軸に置いたフィールドはその時点で項目を並べるので、並んでいる項目に `addFieldItem` を呼ぶと `StatusCode.AlreadyExists` を投げます。並んでいる項目は `pivot.updateFieldItem(fieldIndex, itemIndex, { visible: false })` で隠します。並べ替えが `Manual` のフィールドは、`clearFieldItems(fieldIndex)` のあとに `addFieldItem` を呼んだ順に並びます。
 
 入力規則の入力では、`allowBlank` を省略すると `false` になります。空のセルを許可するには `allowBlank: true` を渡してください。
 
@@ -786,7 +950,11 @@ AutoFilter の条件は、行の表示状態とは別に保存されます。一
 
 `ws.getPagination()` は、解決済みの印刷レイアウトを 1 つの `Pagination` オブジェクトで返します。`printArea`、`rowBreaks`、`columnBreaks`、`pageCount`、`paper`、`margins`、`printable`、`scalePct`、`pageOrder`、`printTitles`、`pages` を持ちます。`rowBreaks` と `columnBreaks` の各要素は `manual` を持ち、ユーザーが置いた改ページなら `true` です。`paper` はポイント単位の寸法、向き、保存された用紙コードが既知だったかどうかを報告します。`pages` は物理ページを印刷順に並べます。印刷範囲が宣言されていない場合、`printArea` は空のままで、ページ分割は使用範囲にフォールバックします（`ws.getPrintArea()` は `null` を返します）。手動改ページの配列は、改ページの配列と並行します。
 
-`ws.evaluateFormula` と `ws.evaluateCfFormula` は、既存のワークブックに対して数式テキストを **変更せず、依存グラフにも参加せずに** 評価します。ローカルおよび他シートの参照、定義名、`ROW()` / `COLUMN()` の基準位置を解決します。条件付き書式の評価では、ルールのアンカーからの相対参照のずらしと、Excel と同じ述語の型変換も適用し、`evaluateCfFormula` は `boolean` を返します。1×1 の結果はスカラー、それ以外の形は 2 次元配列のネイティブ値で返ります。`evaluateTypedFormula` はタグ付きの `Value` を返し、配列は `ArrayValue` になります。アンカーのセル自身を読む数式は、Excel の Evaluate と同じく、どの計算モードでもそのセルの現在の値を読みます。循環参照にはなりません。
+`ws.evaluateFormula` と `ws.evaluateCfFormula` は、既存のワークブックに対して数式テキストを **変更せず、依存グラフにも参加せずに** 評価します。ローカルおよび他シートの参照、定義名、`ROW()` / `COLUMN()` の基準位置を解決します。条件付き書式の評価では、ルールのアンカーからの相対参照のずらしと、Excel と同じ述語の型変換も適用し、`evaluateCfFormula` は `boolean` を返します。
+
+1×1 の結果はスカラー、それ以外の形は 2 次元配列のネイティブ値で返ります。`evaluateTypedFormula` はタグ付きの `Value` を返し、配列は `ArrayValue` になります。
+
+アンカーのセル自身を読む数式は、Excel の Evaluate と同じく、どの計算モードでもそのセルの現在の値を読みます。循環参照にはなりません。
 
 `ws.evaluateFormulaArray` は `ws.evaluateFormula` の配列全体版です。同じ読み取り専用の解決規則で、依存グラフには参加しませんが、常に結果全体をネイティブ値の行（`NativeValue[][]`。スカラーは 1×1 の配列）として返します。`evaluateTypedFormulaArray` はタグ付きの `Value` の行を返します。範囲を表す定義名は `Array` 値として評価され、スピル先のセルは `listCells()` で列挙されます。
 

@@ -26,7 +26,11 @@ description: パッケージの入口、スプレッドシートのマウント�
 | Vue のコンポーネントとコンポーザブル | `@libraz/formulon-cell-vue` |
 | スタイル | `@libraz/formulon-cell/styles.css`（グリッド、ダイアログ、リボン、全テーマ） |
 
-ルートのエントリーポイントは、`mount`、`Workbook` ファサード、ポリシーヘルパーと、それらのシグネチャが使う型をエクスポートします。内部モジュールやエンジンの型は再エクスポートしません。エンジンの型は、cell のリリースが使うバージョンで直接の依存関係になっている `@libraz/formulon` から読み込みます。公開されている型宣言には、エクスポートされた各シンボルのドキュメントコメントが含まれ、エディターのホバーに表示されます。シンボルの完全な一覧も型宣言です。宣言マップは同梱されないため、定義へ移動すると `.d.ts` ファイルが開きます。このページでは主な要素の関係を説明します。
+ルートのエントリーポイントは、`mount`、`Workbook` ファサード、ポリシーヘルパーと、それらのシグネチャが使う型をエクスポートします。内部モジュールやエンジンの型は再エクスポートしません。エンジンの型は、cell のリリースが使うバージョンで直接の依存関係になっている `@libraz/formulon` から読み込みます。
+
+公開されている型宣言には、エクスポートされた各シンボルのドキュメントコメントが含まれ、エディターのホバーに表示されます。シンボルの完全な一覧も型宣言です。宣言マップは同梱されないため、定義へ移動すると `.d.ts` ファイルが開きます。
+
+このページでは主な要素の関係を説明します。
 
 ## Workbook {#workbook}
 
@@ -49,13 +53,38 @@ function closeView() {
 }
 ```
 
-新しいワークブックには `Workbook.createDefault()` を、ファイルや API から得た `.xlsx` または `.xlsb` のバイト列には `Workbook.load()` を使います。ホストで先にデータを準備・読み込みする場合は、そのワークブックを `mount()` に渡します。`save()` は `{ bytes, format, losses }` を返し、`format` を指定しない限り読み込んだときの形式で書き出します。ファイルに残る内容、読み込みと保存の損失の読み方、`.xlsb` の書き出しは [ホスト統合](/ja/cell/host-integration#saved-state) を参照してください。`createDefault({ locale, platform })` は `default` または `mac` プラットフォームの既定値でワークブックを作成し、`load(bytes, { locale, platform })` はそのホストプロファイルでファイルを開きます。詳しくは [プラットフォームと Mac UI](/ja/cell/platform#sheet-geometry) を参照してください。
+新しいワークブックには `Workbook.createDefault()` を、ファイルや API から得た `.xlsx` または `.xlsb` のバイト列には `Workbook.load()` を使います。ホストで先にデータを準備・読み込みする場合は、そのワークブックを `mount()` に渡します。
 
-`workbook.sheet(ref)` は位置、名前、ファサードのいずれかで `Sheet` を返します。セル操作のメンバーは `sheet.setValue('B4', 100)`、`sheet.getValue('B4')` のように A1 形式の文字列を受け取り、エンジンの `Sheet` の同名メンバーと同じです。複数セルへの書き込みを `workbook.batch(() => { … })` で囲むと、セルごとではなく、再計算 1 回、元に戻す単位 1 つになります。`workbook.on('change', listener)` は、操作ごとに変わったセルとその他の部分を、書き込みの `origin` とともに通知します。1 つのイベントが持つ `origin` は 1 つです。`Workbook` や `Sheet` のセッターと `batch()` は、戻る前に同期的に通知します。それ以外の書き込み、つまり `instance.applyChanges()` やグリッドでの編集は、1 マイクロタスク後に通知されます。そのときには書き込んだ値が読め、インスタンスの同期的な `cell` イベントと `change` イベントはすでに届いています。`workbook.engineVersion` はワークブックが動いている計算エンジンのバージョンです。`workbook.engine` は通常 `'wasm'` で、オプトインのスタブエンジンでは `'stub'` になり、そのとき `engineVersion` も `'stub'` です。インスタンスが破棄するワークブックは [インストール](/ja/cell/install#host-sizing) で説明しています。
+`save()` は `{ bytes, format, losses }` を返し、`format` を指定しない限り読み込んだときの形式で書き出します。ファイルに残る内容、読み込みと保存の損失の読み方、`.xlsb` の書き出しは [ホスト統合](/ja/cell/host-integration#saved-state) を参照してください。
 
-シート名とテーブル名は、エンジンの名前規則で解決します。`sheet.copy({ insertBefore, newName })` は、セル、書式、オブジェクトを含めてシートをコピーします。`sheet.findAll({ query, matchCase, matchEntireCell, matchByte, lookIn, searchBy, range })` は、値、数式、メモ、スレッド形式のコメントからクエリに一致するセルを、［検索］ダイアログと同じ比較で一覧にします。`sheet.replaceAll({ ..., replacement })` は定数または数式を 1 回の元に戻す単位で置換します。ほかの `Sheet` の書き込みと同じく、インタラクションポリシーの対象にはなりません。`workbook.getCalcMode()` / `setCalcMode()` と `getIterative()` / `updateIterative()` は計算の設定を読み書きします。手動計算を抜けると、手動の間の編集で再計算待ちになったセルを計算し、マウントしたリボンは新しいモードを表示し、`workbook.on('change')` は `'calc'` の部分を通知します。エンジンでの失敗は `FormulonError` として送出されます。省略可能な一覧（結合、ハイパーリンク、条件付き書式、テーブル、外部リンク、パススルーパーツ）の読み取りは、エンジンが一覧を返せないとき空の一覧を返します。
+`createDefault({ locale, platform })` は `default` または `mac` プラットフォームの既定値でワークブックを作成し、`load(bytes, { locale, platform })` はそのホストプロファイルでファイルを開きます。詳しくは [プラットフォームと Mac UI](/ja/cell/platform#sheet-geometry) を参照してください。
 
-シートの保護には 3 つのメンバーがあります。`sheet.protect(options?)` は Promise を返し、`ProtectOptions` の `allow*` フラグでシートを保護します。`password` は Web Crypto（SHA-512、ソルト付き、10 万回のスピン。Excel が書き込む形式）でハッシュ化され、ワークブックに渡るのはハッシュだけです。Web Crypto がない環境で `password` を渡すと、ステータス `NotImplemented` の `FormulonError` で reject されます。`sheet.unprotect(password?)` も Promise を返します。保護を解除し、保護されていないシートはそのままにし、シートにパスワードがあって渡した値が一致しないときは、種別 `protected` の失敗で reject されます。`sheet.getSheetProtection()` は現在の保護レコードを返し、保護されていなければ `null` を返します。ほかの `Sheet` の書き込みと同じく、これらは操作ポリシーでは制限されません。
+`workbook.sheet(ref)` は位置、名前、ファサードのいずれかで `Sheet` を返します。セル操作のメンバーは `sheet.setValue('B4', 100)`、`sheet.getValue('B4')` のように A1 形式の文字列を受け取り、エンジンの `Sheet` の同名メンバーと同じです。
+
+複数セルへの書き込みを `workbook.batch(() => { … })` で囲むと、セルごとではなく、再計算 1 回、元に戻す単位 1 つになります。
+
+`workbook.on('change', listener)` は、操作ごとに変わったセルとその他の部分を、書き込みの `origin` とともに通知します。1 つのイベントが持つ `origin` は 1 つです。
+
+- `Workbook` や `Sheet` のセッターと `batch()` は、戻る前に同期的に通知します。
+- それ以外の書き込み、つまり `instance.applyChanges()` やグリッドでの編集は、1 マイクロタスク後に通知されます。そのときには書き込んだ値が読め、インスタンスの同期的な `cell` イベントと `change` イベントはすでに届いています。
+
+`workbook.engineVersion` はワークブックが動いている計算エンジンのバージョンです。`workbook.engine` は通常 `'wasm'` で、オプトインのスタブエンジンでは `'stub'` になり、そのとき `engineVersion` も `'stub'` です。インスタンスが破棄するワークブックは [インストール](/ja/cell/install#host-sizing) で説明しています。
+
+シート名とテーブル名は、エンジンの名前規則で解決します。`sheet.copy({ insertBefore, newName })` は、セル、書式、オブジェクトを含めてシートをコピーします。
+
+`sheet.findAll({ query, matchCase, matchEntireCell, matchByte, lookIn, searchBy, range })` は、値、数式、メモ、スレッド形式のコメントからクエリに一致するセルを、［検索］ダイアログと同じ比較で一覧にします。`sheet.replaceAll({ ..., replacement })` は定数または数式を 1 回の元に戻す単位で置換します。ほかの `Sheet` の書き込みと同じく、インタラクションポリシーの対象にはなりません。
+
+`workbook.getCalcMode()` / `setCalcMode()` と `getIterative()` / `updateIterative()` は計算の設定を読み書きします。手動計算を抜けると、手動の間の編集で再計算待ちになったセルを計算し、マウントしたリボンは新しいモードを表示し、`workbook.on('change')` は `'calc'` の部分を通知します。
+
+エンジンでの失敗は `FormulonError` として送出されます。省略可能な一覧（結合、ハイパーリンク、条件付き書式、テーブル、外部リンク、パススルーパーツ）の読み取りは、エンジンが一覧を返せないとき空の一覧を返します。
+
+シートの保護には 3 つのメンバーがあります。ほかの `Sheet` の書き込みと同じく、これらは操作ポリシーでは制限されません。
+
+| メンバー | 動作 |
+| --- | --- |
+| `sheet.protect(options?)` | Promise を返し、`ProtectOptions` の `allow*` フラグでシートを保護します。`password` は Web Crypto（SHA-512、ソルト付き、10 万回のスピン。Excel が書き込む形式）でハッシュ化され、ワークブックに渡るのはハッシュだけです。Web Crypto がない環境で `password` を渡すと、ステータス `NotImplemented` の `FormulonError` で reject されます |
+| `sheet.unprotect(password?)` | こちらも Promise を返します。保護を解除し、保護されていないシートはそのままにし、シートにパスワードがあって渡した値が一致しないときは、種別 `protected` の失敗で reject されます |
+| `sheet.getSheetProtection()` | 現在の保護レコードを返し、保護されていなければ `null` を返します |
 
 ## マウントと実行中のインスタンス
 
@@ -140,7 +169,11 @@ offLocale()
 
 ## コマンドとダイアログ {#commands}
 
-`instance.commands.execute(id)` は、リボンのコマンドや `openHyperlink` などのセルのコマンドを現在の選択範囲に対して実行します。実行できない場合は `policy-denied` または `protected` を送出し、`commands.can(id)` で事前に確かめられます。`commands.can()` は `{ kind: 'select' }`、`{ kind: 'copy' }`、`{ kind: 'edit', operation, sheet?, at }` のような意図も受け取り、`edit` は同じセルに対する `applyChanges()` と同じ基準で判定されます。答えはポリシー、保護、選択範囲によって変わるため、`update`、`change`、選択範囲の変更の後には確かめ直してください。コマンド ID の一覧は `@libraz/formulon-cell/toolbar` の `buildRibbonModel()` で得られます。[リボンツールバー](/ja/cell/toolbar#tabs-and-display) を参照してください。
+`instance.commands.execute(id)` は、リボンのコマンドや `openHyperlink` などのセルのコマンドを現在の選択範囲に対して実行します。実行できない場合は `policy-denied` または `protected` を送出し、`commands.can(id)` で事前に確かめられます。
+
+`commands.can()` は `{ kind: 'select' }`、`{ kind: 'copy' }`、`{ kind: 'edit', operation, sheet?, at }` のような意図も受け取り、`edit` は同じセルに対する `applyChanges()` と同じ基準で判定されます。答えはポリシー、保護、選択範囲によって変わるため、`update`、`change`、選択範囲の変更の後には確かめ直してください。
+
+コマンド ID の一覧は `@libraz/formulon-cell/toolbar` の `buildRibbonModel()` で得られます。[リボンツールバー](/ja/cell/toolbar#tabs-and-display) を参照してください。
 
 組み込みダイアログを開く操作には `instance.dialogs.open(id, options?)` を使います（例: `'format'`、`'pageSetup'`）。Mac では `dialogs.open('functionArguments', { name?, category? })` でモードレスの関数ピッカーを開きます。`name` が関数を指定している場合、`category` は無視されます。
 
@@ -165,7 +198,11 @@ const pinned = formatA1Cell(3, 1, true) // $B$4
 
 ## セルとシートのレイアウト単位
 
-`instance.measureColumnWidths()`、`measureRowHeights()`、自動調整の結果は CSS ピクセルです。列の計測では、フィルターとテーブル見出しのコントロールの幅も確保します。リボンとワークブックのフォントサイズは活字のポイントで、変換式は `px = pt * 96 / 72` です。Formulon は行の高さをポイント、列幅を文字数で保持し、cell 層はエンジンとの境界で、ワークブックのプラットフォーム（`default` または `mac`）の列幅モデルを使って値を変換します。ここでのピクセルはシート上の基準ピクセルです。画面上ではシートのズーム（10%〜400%）とプラットフォームの画面スケールが掛かります。詳しくは [プラットフォームと Mac UI](/ja/cell/platform#sheet-geometry) を参照してください。リボンの［行の高さ］と［列の幅］はポイントと文字数で指定します。
+`instance.measureColumnWidths()`、`measureRowHeights()`、自動調整の結果は CSS ピクセルです。列の計測では、フィルターとテーブル見出しのコントロールの幅も確保します。
+
+リボンとワークブックのフォントサイズは活字のポイントで、変換式は `px = pt * 96 / 72` です。Formulon は行の高さをポイント、列幅を文字数で保持し、cell 層はエンジンとの境界で、ワークブックのプラットフォーム（`default` または `mac`）の列幅モデルを使って値を変換します。
+
+ここでのピクセルはシート上の基準ピクセルです。画面上ではシートのズーム（10%〜400%）とプラットフォームの画面スケールが掛かります。詳しくは [プラットフォームと Mac UI](/ja/cell/platform#sheet-geometry) を参照してください。リボンの［行の高さ］と［列の幅］はポイントと文字数で指定します。
 
 ## CSV のインポートとエクスポート
 
@@ -177,7 +214,14 @@ const csv = sheet.exportCsv({ locale: 'de-DE', delimiter: ';' })
 sheet.importCsv(csv, { at: 'A1', locale: 'de-DE', delimiter: ';' })
 ```
 
-`delimiter` には `,` または `;` を指定でき、既定は `,` です。エクスポートは `range` で別の範囲を指定しない限りシートの使用範囲を書き出し、ロケールの既定はワークブックのロケールです。地域向けの CSV ファイルにする場合はロケールを渡すと、数値と真偽値をそのロケールの形式で書き出します。インポートは `at` から、各フィールドを入力した場合と同じように、`locale` またはワークブックのロケールで読み込みます。`Sheet.importCsv()` はホストのコードなので、保護されたシートでもすべてのフィールドを書き込み、100,000 セルを超えると `limit-exceeded` を送出します。ユーザーのポリシーと保護で判定するインポートは `instance.importCsv(text, { at })` で、`ChangeBatchResult` を返し、拒否や 100,000 セルの超過は送出せずに `rejections` で通知します。ユーザーが選択している範囲を書き出すには、`instance.selection.get().range` を `range` に渡します。
+`delimiter` には `,` または `;` を指定でき、既定は `,` です。
+
+- エクスポートは `range` で別の範囲を指定しない限りシートの使用範囲を書き出し、ロケールの既定はワークブックのロケールです。地域向けの CSV ファイルにする場合はロケールを渡すと、数値と真偽値をそのロケールの形式で書き出します。
+- インポートは `at` から、各フィールドを入力した場合と同じように、`locale` またはワークブックのロケールで読み込みます。
+- `Sheet.importCsv()` はホストのコードなので、保護されたシートでもすべてのフィールドを書き込み、100,000 セルを超えると `limit-exceeded` を送出します。
+- ユーザーのポリシーと保護で判定するインポートは `instance.importCsv(text, { at })` で、`ChangeBatchResult` を返し、拒否や 100,000 セルの超過は送出せずに `rejections` で通知します。
+
+ユーザーが選択している範囲を書き出すには、`instance.selection.get().range` を `range` に渡します。
 
 ## 言語と文字列 {#i18n-controller}
 
@@ -192,7 +236,13 @@ instance.i18n.override('ja', {
 })
 ```
 
-`instance.i18n.locale` は確定したロケール、`instance.i18n.strings` は解決済みのラベルです。`update({ locale })` が実行時に言語を変える方法で、ワークブックのプロファイルも同期し、変更が拒否されると `FormulonError` を送出して現在のロケールを保ちます。`i18n.override(locale, strings)` はロケールの辞書にラベルの上書きを重ね、`i18n.on('change')` はロケールやラベルの変更をすべて通知します。切り替え UI、数式の表記、編集中の内容の確定、拒否時の動作は [言語を切り替える](/ja/cell/language-switching) を、上書きと購読は [国際化](/ja/cell/i18n) を参照してください。
+`instance.i18n.locale` は確定したロケール、`instance.i18n.strings` は解決済みのラベルです。
+
+- `update({ locale })` が実行時に言語を変える方法で、ワークブックのプロファイルも同期し、変更が拒否されると `FormulonError` を送出して現在のロケールを保ちます。
+- `i18n.override(locale, strings)` はロケールの辞書にラベルの上書きを重ねます。
+- `i18n.on('change')` はロケールやラベルの変更をすべて通知します。
+
+切り替え UI、数式の表記、編集中の内容の確定、拒否時の動作は [言語を切り替える](/ja/cell/language-switching) を、上書きと購読は [国際化](/ja/cell/i18n) を参照してください。
 
 ## テーマ {#theme-controller}
 

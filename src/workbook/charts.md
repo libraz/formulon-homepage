@@ -18,15 +18,65 @@ A chart is a `Chart` handle, a subclass of `Drawing`. `ws.addChart` returns one,
 
 Moving, resizing, restacking and snapshotting a chart use the members it shares with pictures: `chart.update({ name, description, hidden, anchor })`, `setZOrder` and `snapshot`, with `ws.restoreDrawing` and `ws.removeDrawing` on the sheet. See [Comments and images](/workbook/comments-images#drawing-anchors).
 
-A chartsheet is a sheet whose `ws.kind` is `SheetKind.Chartsheet`. `ws.getChart()` (Python `get_chart()`) returns its chart, the handle `ws.chart(objectId)` gives for it, and `null` on any other sheet or on a chartsheet without a chart. `SheetKind` also has `Worksheet`, `Dialogsheet`, `Macrosheet` and `Other`; a sheet that is not a worksheet has no cells, and keeps its tab, name and visibility and its part through a save. A macro sheet loaded from `.xlsx` or `.xlsm` is the exception for formulas: a worksheet formula that refers to it reads the values the file stores there, its own formulas are not loaded or recalculated, and a 3-D span leaves it out. In C these are `fm_sheet_get_kind` and `fm_sheet_get_chartsheet_chart`.
+### Chartsheets
 
-Most `Sheet` members need a worksheet. On any other kind they throw `StatusCode.InvalidArgument` (Python `InvalidArgumentError`, C `FM_STATUS_INVALID_ARGUMENT`) with a message naming the sheet's kind. `kind`, `getVisibility` and `setVisibility` work on every sheet. A chartsheet also answers what its own part stores: its view, tab color, page setup, margins, header and footer, and its chart through `getChart`. Its lists of worksheet content, such as cells, merges and tables, come back empty.
+A chartsheet is a sheet whose `ws.kind` is `SheetKind.Chartsheet`. `ws.getChart()` (Python `get_chart()`) returns its chart, the handle `ws.chart(objectId)` gives for it, and `null` on any other sheet or on a chartsheet without a chart.
 
-The setters for what the part stores apply to a chartsheet as follows. [`updateView`](/workbook/presentation#display-state) and `setTabColor` apply, and a colour or a clear set with `setTabColor` is written into the chartsheet's part by a save in both `.xlsx` and `.xlsb`. `ooxml.setSheetPrXml` applies the `published` and `codeName` attributes and the `<tabColor>` child of `<sheetPr>`, which both formats save; any other attribute or child throws `StatusCode.InvalidArgument` naming it. `updatePageMargins`, `updateHeaderFooter` and `updatePageSetup` apply, as do the raw-XML `ooxml.setPageMarginsXml`, `ooxml.setHeaderFooterXml` and `ooxml.setPageSetupXml`; the values survive an `.xlsx` and an `.xlsb` save. A chartsheet stores only a paper size and an orientation, so `updatePageSetup` and `ooxml.setPageSetupXml` refuse `scalePct`, `fitToWidth`, `fitToHeight` and `fitToPage` with `StatusCode.InvalidArgument`, and the message names the field (`Sheet.updatePageSetup patch.scalePct states the scale, which a chartsheet does not store`). Print options stay worksheet-only: `updatePrintOptions` and `ooxml.setPrintOptionsXml` throw `StatusCode.InvalidArgument`. A save writes a chartsheet page setup that states no `orientation` as portrait, in `.xlsx` and `.xlsb`. Any other setter for something the part stores succeeds only when it restates what the getter reports.
+`SheetKind` also has `Worksheet`, `Dialogsheet`, `Macrosheet` and `Other`. A sheet that is not a worksheet has no cells, and keeps its tab, name and visibility and its part through a save.
 
-A chartsheet's protection is read with `getChartsheetProtection()` (Python `get_chartsheet_protection()`), which returns `allowEditContent`, `allowEditObjects` and the stored password state (`algorithmName`, `hashValue`, `saltValue`, `spinCount`, `legacyPasswordHash`), or `null` on a worksheet and on a chartsheet whose part states no protection. `setChartsheetProtection(protection)` (Python `set_chartsheet_protection()`, C `fm_sheet_set_chartsheet_protection`) replaces it with a record shaped like the one the getter returns; every key is optional, and an omitted `allowEditContent` or `allowEditObjects` is `false`. Protection cannot be removed: `null`, or a record that protects nothing (no hash, no legacy password, both flags `true`), does nothing on an unprotected chartsheet or one that already has that protection, and throws `StatusCode.InvalidArgument` (`Chartsheet protection cannot be removed`) on any other protected one. On a worksheet `setChartsheetProtection` throws `StatusCode.InvalidArgument`; a worksheet's protection is `getSheetProtection` and `setSheetProtection`, and `getSheetProtection` still refuses a chartsheet. An `.xlsx` chartsheet with a bare `sheetProtection` element reads with both flags `true`; after an `.xlsb` save the same sheet reads `null`, since that format states protection only through a set flag or a password hash.
+A macro sheet loaded from `.xlsx` or `.xlsm` is the exception for formulas: a worksheet formula that refers to it reads the values the file stores there, its own formulas are not loaded or recalculated, and a 3-D span leaves it out.
 
-A chartsheet is not a reference target. A typed formula whose cell or range reference names one, such as `=Chart1!A1`, throws `StatusCode.ParserInvalidReference` in a cell, defined name, conditional format or data validation. A reference that reaches a chartsheet through `INDIRECT`, or one in a formula loaded from a file, evaluates to `#REF!`, and the loaded text is kept. `SHEETS` over a 3-D span counts every tab between its ends, a chartsheet included; other functions over the span read no cells from a chartsheet inside it and raise no error for it.
+In C these are `fm_sheet_get_kind` and `fm_sheet_get_chartsheet_chart`.
+
+### Sheet members on a chartsheet
+
+Most `Sheet` members need a worksheet. On any other kind they throw `StatusCode.InvalidArgument` (Python `InvalidArgumentError`, C `FM_STATUS_INVALID_ARGUMENT`) with a message naming the sheet's kind.
+
+`kind`, `getVisibility` and `setVisibility` work on every sheet. A chartsheet also answers what its own part stores: its view, tab color, page setup, margins, header and footer, and its chart through `getChart`. Its lists of worksheet content, such as cells, merges and tables, come back empty.
+
+The setters for what the part stores apply to a chartsheet as follows:
+
+| Setter | On a chartsheet |
+| --- | --- |
+| [`updateView`](/workbook/presentation#display-state), `setTabColor` | Apply. A colour or a clear set with `setTabColor` is written into the chartsheet's part by a save in both `.xlsx` and `.xlsb` |
+| `ooxml.setSheetPrXml` | Applies the `published` and `codeName` attributes and the `<tabColor>` child of `<sheetPr>`, which both formats save; any other attribute or child throws `StatusCode.InvalidArgument` naming it |
+| `updatePageMargins`, `updateHeaderFooter`, `updatePageSetup`, `ooxml.setPageMarginsXml`, `ooxml.setHeaderFooterXml`, `ooxml.setPageSetupXml` | Apply; the values survive an `.xlsx` and an `.xlsb` save |
+| `updatePageSetup`, `ooxml.setPageSetupXml` with `scalePct`, `fitToWidth`, `fitToHeight` or `fitToPage` | Refused with `StatusCode.InvalidArgument`, because a chartsheet stores only a paper size and an orientation. The message names the field (`Sheet.updatePageSetup patch.scalePct states the scale, which a chartsheet does not store`) |
+| `updatePrintOptions`, `ooxml.setPrintOptionsXml` | Throw `StatusCode.InvalidArgument`; print options stay worksheet-only |
+| Any other setter for something the part stores | Succeeds only when it restates what the getter reports |
+
+A save writes a chartsheet page setup that states no `orientation` as portrait, in `.xlsx` and `.xlsb`.
+
+### Chartsheet protection
+
+`getChartsheetProtection()` (Python `get_chartsheet_protection()`) returns `allowEditContent`, `allowEditObjects` and the stored password state (`algorithmName`, `hashValue`, `saltValue`, `spinCount`, `legacyPasswordHash`). It returns `null` on a worksheet and on a chartsheet whose part states no protection.
+
+`setChartsheetProtection(protection)` (Python `set_chartsheet_protection()`, C `fm_sheet_set_chartsheet_protection`) replaces it with a record shaped like the one the getter returns. Every key is optional, and an omitted `allowEditContent` or `allowEditObjects` is `false`.
+
+Protection cannot be removed:
+
+| Call | Result |
+| --- | --- |
+| `null`, or a record that protects nothing (no hash, no legacy password, both flags `true`), on an unprotected chartsheet or one that already has that protection | Does nothing |
+| The same call on any other protected chartsheet | Throws `StatusCode.InvalidArgument` (`Chartsheet protection cannot be removed`) |
+| `setChartsheetProtection` on a worksheet | Throws `StatusCode.InvalidArgument` |
+
+A worksheet's protection is `getSheetProtection` and `setSheetProtection`, and `getSheetProtection` still refuses a chartsheet.
+
+An `.xlsx` chartsheet with a bare `sheetProtection` element reads with both flags `true`. After an `.xlsb` save the same sheet reads `null`, since that format states protection only through a set flag or a password hash.
+
+### Referencing a chartsheet
+
+A chartsheet is not a reference target:
+
+| Reference | Result |
+| --- | --- |
+| A typed formula whose cell or range reference names one, such as `=Chart1!A1`, in a cell, defined name, conditional format or data validation | `StatusCode.ParserInvalidReference` |
+| A reference that reaches a chartsheet through `INDIRECT`, or one in a formula loaded from a file | `#REF!`; the loaded text is kept |
+| `SHEETS` over a 3-D span | Counts every tab between its ends, a chartsheet included |
+| Other functions over the span | Read no cells from a chartsheet inside it and raise no error for it |
+
+### Addressing inside a chart
 
 Within a chart, a plot group is addressed by its index in `plots`, a series by its `seriesId` (the `c:idx` value, stable across edits), and an axis by its `id`.
 
@@ -40,9 +90,28 @@ Within a chart, a plot group is addressed by its index in `plots`, a series by i
 
 `ws.chart(99)` throws `FormulonError` with `StatusCode.NotFound` when the sheet has no object 99, and with `StatusCode.InvalidArgument` when the object is not a chart.
 
-`ChartProperties` carries the name, description, title, legend, `blanksAs`, `plotVisibleOnly`, `chartArea` and `plotArea`, `plots`, `axes`, `filter`, and `source`. `chartArea` and `plotArea` are `ChartAreaPaint` records, `{ fill, line }`, each `null` when the file states none and the chart style draws it. `filter` is the `{ hiddenSeries, hiddenCategories }` the chart filter hides, two empty lists when unfiltered. `source` is a `ChartSource` that records the `range` (a `SheetRect`), direction, and header flags the series were split from, or is `null` when the series do not share one. Each plot has its type, grouping, and per-series references, fill, line, marker, data points and data labels. A chart type outside the six creatable kinds, such as radar, stock or surface, is still readable: `ChartPlotType` covers every plot group, and `isExtended`, `isPivotChart` and `onChartsheet` tell the special forms apart.
+`ChartProperties` carries these fields:
 
-`data` resolves each series into numbers by Excel's rules. `domain` is a `ChartDomain` (`Category` or `Xy`); `categories` holds the labels, `series` holds `values` with one `states` entry per point (`Value`, `Gap` or `Connect`, from `ChartPointState`), and `unresolved` lists references that did not resolve. Each resolved series also carries `xNumberFormat` (`x_number_format` in Python), the number format of its x values (`null` outside the XY domain; Python `None`). `getPreview` accepts `range`, `direction`, `headerRow`, `headerColumn`, `blanksAs`, `plotVisibleOnly` and `naAsBlank`, so an editor can show what a different source range would plot before committing it.
+| Field | Meaning |
+| --- | --- |
+| Name and display | The name, description, title, legend, `blanksAs`, `plotVisibleOnly`, and `axes` |
+| `chartArea`, `plotArea` | `ChartAreaPaint` records, `{ fill, line }`, each `null` when the file states none and the chart style draws it |
+| `plots` | Each plot has its type, grouping, and per-series references, fill, line, marker, data points and data labels |
+| `filter` | The `{ hiddenSeries, hiddenCategories }` the chart filter hides, two empty lists when unfiltered |
+| `source` | A `ChartSource` that records the `range` (a `SheetRect`), direction, and header flags the series were split from, or `null` when the series do not share one |
+
+A chart type outside the six creatable kinds, such as radar, stock or surface, is still readable: `ChartPlotType` covers every plot group, and `isExtended`, `isPivotChart` and `onChartsheet` tell the special forms apart.
+
+`data` resolves each series into numbers by Excel's rules:
+
+| Field | Meaning |
+| --- | --- |
+| `domain` | A `ChartDomain` (`Category` or `Xy`) |
+| `categories` | The labels |
+| `series` | `values` with one `states` entry per point (`Value`, `Gap` or `Connect`, from `ChartPointState`). Each resolved series also carries `xNumberFormat` (`x_number_format` in Python), the number format of its x values (`null` outside the XY domain; Python `None`) |
+| `unresolved` | References that did not resolve |
+
+`getPreview` accepts `range`, `direction`, `headerRow`, `headerColumn`, `blanksAs`, `plotVisibleOnly` and `naAsBlank`, so an editor can show what a different source range would plot before committing it.
 
 ## Creating a chart
 
@@ -60,6 +129,8 @@ Within a chart, a plot group is addressed by its index in `plots`, a series by i
 | `name`, `description`, `hidden`, `anchor` | The `DrawingPlacementInput` keys, as for `addPicture`, at the top level of the options: object name and alternative text, visibility, and placement. An omitted `anchor.kind` is a two-cell anchor, and a zero `widthEmu` or `heightEmu` means Excel's default frame. |
 
 The new chart has its series caches filled from the cells it reads.
+
+<ChartDemo />
 
 ## Editing a chart
 
@@ -82,9 +153,36 @@ Every edit throws `FormulonError` on failure and returns nothing, except `addSer
 | `addSeries(plot, patch)` | Appends a series; the patch must set `values` (`y` for a scatter plot). |
 | `removeSeries(plot, seriesId)` | Removes a series. |
 
-In a patch, an `undefined` field means keep and `null` clears a field that has a cleared form: on an axis `title`, `min`, `max`, `majorUnit`, `minorUnit`, `numberFormat`, `logBase` and `tickLabelPosition`; on a series `name`, `categories`, `x`, `fill`, `line`, `marker` and `labels`; on `updateDisplay` `blanksAs`, `plotVisibleOnly`, `naAsBlank` and `style`. `null` on any other key, such as a plot's `varyColors` or the legend's `overlay`, is a `TypeError`, and an empty patch changes nothing. In Python the patch fields are keyword-only arguments (`chart.update_plot(0, gap_width_pct=80)`) that default to `UNCHANGED`, which means keep. `None` clears the same keys `null` does and raises `TypeError` on any other, so `update_plot`, which has no clearable key, refuses it everywhere; a nested field such as `fill` is a `TypedDict` that follows the same rule. `chartArea` and `plotArea` refuse `null` themselves; `null` for their `fill` or `line` removes that paint. A field the plot type does not have is rejected, and `holeSizePct` (10 to 90) applies to doughnut plots only. On an axis, a `null` bound makes it automatic, a `null` `logBase` makes the axis linear, `crosses: ChartAxisCrosses.At` reads `crossesAt`, and `tickLabelPosition` is a `ChartTickLabelPosition` (`NextTo`, `High`, `Low` or `None`), with `null` restoring the default. Colours of axes, titles and labels are `'#RRGGBB'` strings or `Color` objects on input and read back as `Color` objects (`argb` is `0xAARRGGBB`), or `null` for no colour; fill and line colours are described under [Paint](#paint).
+### Patch rules
+
+In a patch, an `undefined` field means keep and `null` clears a field that has a cleared form:
+
+| Patch | Keys `null` clears |
+| --- | --- |
+| An axis | `title`, `min`, `max`, `majorUnit`, `minorUnit`, `numberFormat`, `logBase` and `tickLabelPosition` |
+| A series | `name`, `categories`, `x`, `fill`, `line`, `marker` and `labels` |
+| `updateDisplay` | `blanksAs`, `plotVisibleOnly`, `naAsBlank` and `style` |
+
+`null` on any other key, such as a plot's `varyColors` or the legend's `overlay`, is a `TypeError`, and an empty patch changes nothing.
+
+In Python the patch fields are keyword-only arguments (`chart.update_plot(0, gap_width_pct=80)`) that default to `UNCHANGED`, which means keep. `None` clears the same keys `null` does and raises `TypeError` on any other, so `update_plot`, which has no clearable key, refuses it everywhere. A nested field such as `fill` is a `TypedDict` that follows the same rule.
+
+`chartArea` and `plotArea` refuse `null` themselves; `null` for their `fill` or `line` removes that paint. A field the plot type does not have is rejected, and `holeSizePct` (10 to 90) applies to doughnut plots only.
+
+On an axis:
+
+- A `null` bound makes it automatic.
+- A `null` `logBase` makes the axis linear.
+- `crosses: ChartAxisCrosses.At` reads `crossesAt`.
+- `tickLabelPosition` is a `ChartTickLabelPosition` (`NextTo`, `High`, `Low` or `None`), with `null` restoring the default.
+
+Colours of axes, titles and labels are `'#RRGGBB'` strings or `Color` objects on input and read back as `Color` objects (`argb` is `0xAARRGGBB`), or `null` for no colour. Fill and line colours are described under [Paint](#paint).
+
+### Titles and markers
 
 `setTitle` accepts text, `null`, or `{ kind, text?, formula? }` (`ChartTitle` in Python). Use `ChartTitleKind.Auto` to return the chart to Excel's automatic title. The `title` patch on `updateAxis` accepts the same title object. Marker symbols include `x`, `star`, `plus`, `dot` and `dash`; `picture` markers can be read but cannot be set with a marker patch.
+
+### Series references
 
 `null` for a series' `name`, `categories` or `x` removes that reference. An empty string is rejected with `StatusCode.InvalidArgument` for every series reference.
 
@@ -101,9 +199,21 @@ A fill is a `ChartFill` (`color`, `transparencyPct`, `none`, `other`) and an out
 | `resolved` | The opaque colour Excel renders after the transforms, or `null` when a transform is one the engine does not model or lacks its value. |
 | `resolvedTransparencyPct` | The transparency Excel renders, as a percentage: the `alpha`, `alphaMod` and `alphaOff` transforms apply in their written order (`alpha` sets the opacity, `alphaMod` scales it and `alphaOff` adds to it, each clamped between opaque and clear). `0` without any of them, and `null` only when `resolved` is `null`. The alpha transforms never change `resolved`. |
 
-On input, `color` takes a `'#RRGGBB'` or `'#AARRGGBB'` string, an `Rgb` or `Theme` `Color`, or `{ base, transforms? }` with `transforms` as `{ name, value? }`; indexed and automatic colours are rejected. A `DrawingColor` read back passes as input, its `resolved` fields ignored. A `Theme` colour with a non-zero `tint` is shorthand for its `lumMod` and `lumOff` transforms, reads back as them, and cannot sit beside other transforms. An `alpha` transform written beside `transparencyPct` must state the same opacity, otherwise the call throws `StatusCode.InvalidArgument`, and a colour takes at most 64 transforms (`StatusCode.SecurityResourceLimit` beyond). A transform name is a letter followed by letters and digits, at most 32 characters.
+On input, `color` takes:
 
-`dash` is a `ChartLineDash`: `Solid`, `Dash`, `Dot`, `DashDot`, `SysDot`, `SysDash`, `LgDash`, `LgDashDot`, `LgDashDotDot`, `SysDashDot` and `SysDashDotDot`, and `Other` on a read for a custom dash. `headEnd` and `tailEnd` are the decorations at a line's start and end, each `{ type, width, length }` with a `ChartLineEndType` (`None`, `Triangle`, `Stealth`, `Diamond`, `Oval`, `Arrow`) and a `ChartLineEndSize` (`Small`, `Medium`, `Large`) width and length, `null` when the end states none and Excel draws it medium. A patch replaces an end whole, so a size it leaves out is dropped, and `null` removes it. Excel draws line ends on open geometry only: lines, connectors and arcs.
+- A `'#RRGGBB'` or `'#AARRGGBB'` string.
+- An `Rgb` or `Theme` `Color`.
+- `{ base, transforms? }`, with `transforms` as `{ name, value? }`.
+
+Indexed and automatic colours are rejected. A `DrawingColor` read back passes as input, its `resolved` fields ignored.
+
+A `Theme` colour with a non-zero `tint` is shorthand for its `lumMod` and `lumOff` transforms, reads back as them, and cannot sit beside other transforms. An `alpha` transform written beside `transparencyPct` must state the same opacity, otherwise the call throws `StatusCode.InvalidArgument`.
+
+A colour takes at most 64 transforms (`StatusCode.SecurityResourceLimit` beyond). A transform name is a letter followed by letters and digits, at most 32 characters.
+
+`dash` is a `ChartLineDash`: `Solid`, `Dash`, `Dot`, `DashDot`, `SysDot`, `SysDash`, `LgDash`, `LgDashDot`, `LgDashDotDot`, `SysDashDot` and `SysDashDotDot`, and `Other` on a read for a custom dash.
+
+`headEnd` and `tailEnd` are the decorations at a line's start and end, each `{ type, width, length }` with a `ChartLineEndType` (`None`, `Triangle`, `Stealth`, `Diamond`, `Oval`, `Arrow`) and a `ChartLineEndSize` (`Small`, `Medium`, `Large`) width and length. Each is `null` when the end states none and Excel draws it medium. A patch replaces an end whole, so a size it leaves out is dropped, and `null` removes it. Excel draws line ends on open geometry only: lines, connectors and arcs.
 
 Python spells the fields `transparency_pct`, `width_pt`, `head_end`, `tail_end` and `resolved_transparency_pct`, and takes `DrawingColorInput(base, transforms)` with `ColorTransform(name, value)` for a colour with transforms. In C the colour is an `fm_drawing_color_t` inside `fm_chart_fill_t` and `fm_chart_line_t`.
 
