@@ -101,7 +101,17 @@ const mount = async () => {
       workbook: wb,
       ui: {
         profile: 'embedded',
-        features: { formulaBar: true, clipboard: true, shortcuts: true, wheel: false }
+        // charts, illustrations and hoverComment draw the workbook's charts,
+        // shapes, pictures and notes, which the embedded profile leaves off.
+        features: {
+          formulaBar: true,
+          clipboard: true,
+          shortcuts: true,
+          wheel: false,
+          charts: true,
+          illustrations: true,
+          hoverComment: true
+        }
       },
       policy: props.readOnly ? cell.viewerPolicy() : undefined,
       contextMenu: props.readOnly ? { mode: 'disabled' } : undefined,

@@ -38,6 +38,16 @@ const ConditionalFormatDemo = defineAsyncComponent(
 const TableDemo = defineAsyncComponent(() => import('@/components/demos/TableDemo.vue'))
 const CompatCasesDemo = defineAsyncComponent(() => import('@/components/demos/CompatCasesDemo.vue'))
 const CompatCaseSet = defineAsyncComponent(() => import('@/components/demos/CompatCaseSet.vue'))
+const SparklineShapeDemo = defineAsyncComponent(
+  () => import('@/components/demos/SparklineShapeDemo.vue')
+)
+const CommentNotesDemo = defineAsyncComponent(
+  () => import('@/components/demos/CommentNotesDemo.vue')
+)
+const ChartDemo = defineAsyncComponent(() => import('@/components/demos/ChartDemo.vue'))
+const DrawingAnchorDemo = defineAsyncComponent(
+  () => import('@/components/demos/DrawingAnchorDemo.vue')
+)
 const DemoFrame = defineAsyncComponent(() => import('@/components/demos/DemoFrame.vue'))
 
 const SearchResultsView = defineAsyncComponent(
@@ -94,6 +104,10 @@ export default {
     app.component('TableDemo', TableDemo)
     app.component('CompatCasesDemo', CompatCasesDemo)
     app.component('CompatCaseSet', CompatCaseSet)
+    app.component('ChartDemo', ChartDemo)
+    app.component('CommentNotesDemo', CommentNotesDemo)
+    app.component('SparklineShapeDemo', SparklineShapeDemo)
+    app.component('DrawingAnchorDemo', DrawingAnchorDemo)
     app.component('CellTokenCascade', CellTokenCascade)
     app.component('SearchResultsView', SearchResultsView)
   },
