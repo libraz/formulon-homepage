@@ -4,13 +4,82 @@ description: Read, create, and edit Excel charts in .xlsx and .xlsb workbooks, a
 
 # Charts
 
-This page covers the engine's chart model. For a browser UI that draws and edits charts, use the [formulon-cell chart guide and demo](/cell/charts).
+A chart is a drawing object on a sheet. Formulon reads charts from Excel-saved workbooks, creates new ones from a cell range, edits their typed properties, and resolves their series against the current cell values.
 
-A chart is a drawing object on a sheet. Formulon reads charts from Excel-saved workbooks, creates new ones from a cell range, edits their typed properties, and resolves their series against the current cell values. It does not render charts; the data and structure API is meant for a viewer, an editor UI, or a script that needs to know what a chart plots.
+<CellFeatureDemo feature="charts" />
 
-Charts saved by Excel in `.xlsx` and `.xlsb` files load for typed reads and edits. Saving a workbook refreshes chart caches from the current stored cell values, even when the chart definition is untouched.
+In the sheet above, formulon-cell draws the charts the engine holds. The engine itself does not render charts. Its data and structure API is meant for a viewer, an editor UI, or a script that needs to know what a chart plots. This page covers that engine model. For a browser UI that draws and edits charts, use the [formulon-cell chart guide and demo](/cell/charts).
 
-A chart loaded from `.xlsb` is edited like an XLSX chart. Only a sheet drawing the reader cannot lift stays retained verbatim, and `ws.addChart` and the edit methods of that sheet's charts throw `StatusCode.IoDrawingUnparseable`. Charts of the extended chart family (`isExtended`) are read-only, and a PivotChart accepts only the edits that do not change its series, such as appearance and title.
+## What you can do
+
+- Create a chart over a cell range with one call: [Creating a chart](#creating-a-chart).
+- Change the plot type, titles, axes, markers and series references: [Editing a chart](#editing-a-chart).
+- Set the fill and line of series, points and chart elements: [Paint](#paint).
+- Read what a chart plots, resolved against the current cell values: [Reading a chart](#reading-a-chart).
+- Address charts on worksheets and chartsheets: [Addressing a chart](#addressing-a-chart).
+- Keep chart references in step with structural edits and saves: [Saving and structural edits](#saving-and-structural-edits).
+
+## Example
+
+The example builds a small table, inserts a column chart, restyles it, and reads back the resolved data.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon, { ChartAxisKind, ChartBarDirection, ChartLegendPosition, ChartPlotType } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+const rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
+ws.setValues('A1', rows)
+
+const chart = ws.addChart({
+  type: ChartPlotType.Bar,
+  barDirection: ChartBarDirection.Column,
+  range: 'A1:B5',
+  title: 'Sales by quarter',
+  legend: ChartLegendPosition.Right,
+  anchor: { fromRow: 6, fromCol: 0 },
+})
+
+const props = chart.getProperties()
+const seriesId = props.plots[0].series[0].seriesId
+chart.updateSeries(0, seriesId, { fill: { color: '#2F6FED' } })
+chart.updateAxis({ kind: ChartAxisKind.Value }, { title: 'Units', min: 0 })
+chart.updatePlot(0, { gapWidthPct: 80 })
+
+const data = chart.getData()
+console.log(data.categories.labels, Array.from(data.series[0].values)) // [ 'Q1', 'Q2', 'Q3', 'Q4' ] [ 120, 150, 90, 180 ]
+```
+
+```python run [Python]
+from formulon import ChartAxisKind, ChartBarDirection, ChartInput, ChartLegendPosition, ChartPlotType, DrawingAnchorInput, Workbook
+
+rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_values('A1', rows)
+
+    chart = ws.add_chart(ChartInput(
+        type=ChartPlotType.BAR, bar_direction=ChartBarDirection.COLUMN, range='A1:B5',
+        title='Sales by quarter', legend=ChartLegendPosition.RIGHT,
+        anchor=DrawingAnchorInput(from_row=6, from_col=0),
+    ))
+
+    props = chart.get_properties()
+    series_id = props.plots[0].series[0].series_id
+    chart.update_series(0, series_id, fill={'color': '#2F6FED'})
+    chart.update_axis(ChartAxisKind.VALUE, title='Units', min=0)
+    chart.update_plot(0, gap_width_pct=80)
+
+    data = chart.get_data()
+    print(data.categories.labels, data.series[0].values)  # ['Q1', 'Q2', 'Q3', 'Q4'] [120.0, 150.0, 90.0, 180.0]
+```
+
+:::
+
+The C calls are `fm_sheet_add_chart`, `fm_sheet_get_chart`, `fm_sheet_get_chart_data`, `fm_sheet_get_chart_preview`, `fm_sheet_set_chart_type`, `fm_sheet_set_chart_title`, `fm_sheet_set_chart_legend`, `fm_sheet_update_chart_legend`, `fm_sheet_update_chart_axis`, `fm_sheet_update_chart_display`, `fm_sheet_update_chart_series`, `fm_sheet_update_chart_point`, `fm_sheet_update_chart_plot`, `fm_sheet_set_chart_filter`, `fm_sheet_set_chart_source`, `fm_sheet_add_chart_series`, and `fm_sheet_remove_chart_series`. WASM and Native Node expose them as methods of the `Chart` handle (`chart.setTitle`, `chart.getData`), and Python as the snake_case methods of its `Chart` class.
 
 ## Addressing a chart
 
@@ -81,6 +150,12 @@ A chartsheet is not a reference target:
 Within a chart, a plot group is addressed by its index in `plots`, a series by its `seriesId` (the `c:idx` value, stable across edits), and an axis by its `id`.
 
 ## Reading a chart
+
+### Charts loaded from a file
+
+Charts saved by Excel in `.xlsx` and `.xlsb` files load for typed reads and edits. Saving a workbook refreshes chart caches from the current stored cell values, even when the chart definition is untouched.
+
+A chart loaded from `.xlsb` is edited like an XLSX chart. Only a sheet drawing the reader cannot lift stays retained verbatim, and `ws.addChart` and the edit methods of that sheet's charts throw `StatusCode.IoDrawingUnparseable`. Charts of the extended chart family (`isExtended`) are read-only, and a PivotChart accepts only the edits that do not change its series, such as appearance and title.
 
 | Method of `chart` | Returns |
 | --- | --- |
@@ -222,65 +297,3 @@ Python spells the fields `transparency_pct`, `width_pt`, `head_end`, `tail_end` 
 On save, the series caches are refreshed from the current stored cell values. Saving never recalculates, so a workbook in manual calculation mode writes the values it currently stores.
 
 Inserting or deleting rows and columns, renaming a sheet, and deleting a sheet all rewrite the references inside charts, the same way they rewrite formulas.
-
-## Example
-
-The example builds a small table, inserts a column chart, restyles it, and reads back the resolved data.
-
-::: code-group
-
-```js run [JavaScript]
-import createFormulon, { ChartAxisKind, ChartBarDirection, ChartLegendPosition, ChartPlotType } from '@libraz/formulon'
-
-const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
-const rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
-ws.setValues('A1', rows)
-
-const chart = ws.addChart({
-  type: ChartPlotType.Bar,
-  barDirection: ChartBarDirection.Column,
-  range: 'A1:B5',
-  title: 'Sales by quarter',
-  legend: ChartLegendPosition.Right,
-  anchor: { fromRow: 6, fromCol: 0 },
-})
-
-const props = chart.getProperties()
-const seriesId = props.plots[0].series[0].seriesId
-chart.updateSeries(0, seriesId, { fill: { color: '#2F6FED' } })
-chart.updateAxis({ kind: ChartAxisKind.Value }, { title: 'Units', min: 0 })
-chart.updatePlot(0, { gapWidthPct: 80 })
-
-const data = chart.getData()
-console.log(data.categories.labels, Array.from(data.series[0].values)) // [ 'Q1', 'Q2', 'Q3', 'Q4' ] [ 120, 150, 90, 180 ]
-```
-
-```python run [Python]
-from formulon import ChartAxisKind, ChartBarDirection, ChartInput, ChartLegendPosition, ChartPlotType, DrawingAnchorInput, Workbook
-
-rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
-with Workbook.create_default() as wb:
-    ws = wb[0]
-    ws.set_values('A1', rows)
-
-    chart = ws.add_chart(ChartInput(
-        type=ChartPlotType.BAR, bar_direction=ChartBarDirection.COLUMN, range='A1:B5',
-        title='Sales by quarter', legend=ChartLegendPosition.RIGHT,
-        anchor=DrawingAnchorInput(from_row=6, from_col=0),
-    ))
-
-    props = chart.get_properties()
-    series_id = props.plots[0].series[0].series_id
-    chart.update_series(0, series_id, fill={'color': '#2F6FED'})
-    chart.update_axis(ChartAxisKind.VALUE, title='Units', min=0)
-    chart.update_plot(0, gap_width_pct=80)
-
-    data = chart.get_data()
-    print(data.categories.labels, data.series[0].values)  # ['Q1', 'Q2', 'Q3', 'Q4'] [120.0, 150.0, 90.0, 180.0]
-```
-
-:::
-
-The C calls are `fm_sheet_add_chart`, `fm_sheet_get_chart`, `fm_sheet_get_chart_data`, `fm_sheet_get_chart_preview`, `fm_sheet_set_chart_type`, `fm_sheet_set_chart_title`, `fm_sheet_set_chart_legend`, `fm_sheet_update_chart_legend`, `fm_sheet_update_chart_axis`, `fm_sheet_update_chart_display`, `fm_sheet_update_chart_series`, `fm_sheet_update_chart_point`, `fm_sheet_update_chart_plot`, `fm_sheet_set_chart_filter`, `fm_sheet_set_chart_source`, `fm_sheet_add_chart_series`, and `fm_sheet_remove_chart_series`. WASM and Native Node expose them as methods of the `Chart` handle (`chart.setTitle`, `chart.getData`), and Python as the snake_case methods of its `Chart` class.

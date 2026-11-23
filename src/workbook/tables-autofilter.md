@@ -6,6 +6,16 @@ description: 'Create worksheet tables and AutoFilters from JavaScript and Python
 
 Worksheet tables and AutoFilters are authored on the `Sheet` handle and read back through a `Table` handle. This page covers creating, renaming, and editing tables, table and PivotTable styles, and how table and sheet AutoFilter ranges follow edits.
 
+<CellFeatureDemo feature="tables" />
+
+## What you can do
+
+- Create a table from a range with `ws.addTable`: [Create a table](#create-a-table).
+- Rename a column or a table: [Rename a column](#rename-a-column), [Rename a table](#rename-a-table).
+- Switch the header row and the totals row: [Header row](#header-row), [Totals row](#totals-row).
+- Insert rows and columns and see the table range and formulas follow: [Insert rows and columns](#insert-rows-and-columns).
+- Choose table and PivotTable styles: [Table and PivotTable styles](#table-and-pivottable-styles).
+- Keep table and sheet AutoFilter ranges in step with edits: [AutoFilter](#autofilter).
 
 ## Handles and lookup
 

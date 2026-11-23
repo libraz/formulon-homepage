@@ -6,6 +6,19 @@ description: 'WASM、Native Node、Python の API で行うワークブックの
 
 `Workbook` と `Sheet` のハンドルは、セルの変更と再計算に加えて、構造編集も扱います。WASM、Native Node、Python は同じ C ABI に沿って広い API を公開し、CLI は再計算と調査に絞っています。
 
+<CellFeatureDemo feature="structure" />
+
+## できること
+
+- シートを追加・名前変更・コピー・移動・非表示・色付けする: [シート](#シート)
+- セルの値、日付、数式を読み書きし、エラー値を読み戻す: [セル](#セル)
+- 範囲の数式やセルを読み取り、一覧やストリームで取り出す: [範囲を調べる](#inspect-a-range)
+- 行と列を挿入・削除し、それを参照する数式を書き換える: [構造編集](#structure)
+- 行や列の一部を挿入・削除し、残りをずらす: [セルの挿入と削除](#cells-shift)
+- セルに書き込まずに数式を評価する: [アドホック数式評価](#ad-hoc-formula-evaluation)
+
+## ハンドルとエラー
+
 シート、名前、テーブル、スタイル、設定などワークブック全体に関わる操作は `wb` で呼びます。1 枚のシートを対象にする操作は、`ws = wb.sheet(key)` で得た `Sheet` ハンドルで呼びます。
 
 呼び出しが失敗すると、以下に示す `StatusCode` を `code` に持つ `FormulonError` が投げられます。Python では `StatusCode.INVALID_SHEET_NAME` のように大文字のスネークケースで表します。
@@ -396,18 +409,9 @@ with Workbook.create_default() as wb:
 | `Right` | `B2:D2 B3:E3 B4:D4` |
 | `Down` | `B2:D2 B3:B4 C3:C5 D3:D4` |
 
-<DiagramGrid :regions="[
-  { range: 'B2:D2', label: 'B2:D2', tone: 'card' },
-  { range: 'B3:E3', label: 'B3:E3', tone: 'alt' },
-  { range: 'B4:D4', label: 'B4:D4', tone: 'card' }
-]" label="B2:D4 の規則に対して C3 を Right で挿入した後の、B2:D2、B3:E3、B4:D4 への分割。" caption="Right: B2:D4 の規則に対して C3 を挿入した後に残る範囲。" />
+<SheetFigure figure="cf-split-right" />
 
-<DiagramGrid :regions="[
-  { range: 'B2:D2', label: 'B2:D2', tone: 'card' },
-  { range: 'B3:B4', label: 'B3:B4', tone: 'alt' },
-  { range: 'C3:C5', label: 'C3:C5', tone: 'card' },
-  { range: 'D3:D4', label: 'D3:D4', tone: 'alt' }
-]" label="B2:D4 の規則に対して C3 を Down で挿入した後の、B2:D2、B3:B4、C3:C5、D3:D4 への分割。" caption="Down: B2:D4 の規則に対して C3 を挿入した後に残る範囲。" />
+<SheetFigure figure="cf-split-down" />
 
 範囲が保存される順序は Excel に合わせてあり、規則の種類によって異なります。移動しただけの範囲も同じように結合します。
 

@@ -4,21 +4,22 @@ description: Apply typed AutoFilters and run data-validation checks on an in-mem
 
 # Filters and validation
 
-Typed AutoFilters and data-validation checks expose spreadsheet decisions without requiring a UI. They operate on the in-memory workbook and use zero-based row and column indices. Sheet filters and validation rules are methods of the `Sheet` handle (`ws = wb.sheet(key)`); table filters are methods of the `Table` handle (`table = ws.table(key)`).
+Typed AutoFilters and data-validation checks expose spreadsheet decisions without requiring a UI. They operate on the in-memory workbook and use zero-based row and column indices.
 
-An AutoFilter definition, its match results, and row visibility are separate states:
+<CellFeatureDemo feature="validation" />
 
-| Operation | Changes filter definition? | Changes row visibility? | Calculation state |
-| --- | --- | --- | --- |
-| `setAutoFilter` | Replaces the criteria | No | Marks visibility-dependent formulas dirty |
-| `evaluateAutoFilter` | No | No; returns matches for body rows | Unchanged |
-| `applyAutoFilter` | No | Hides non-matching rows and shows matches | Marks dependent formulas such as `SUBTOTAL` dirty; the next read recomputes them |
-| `clearAutoFilterCriteria` | Clears criteria | Shows all body rows | Marks visibility-dependent formulas dirty |
-| `setAutoFilter(null)` | Removes the definition | Leaves current visibility unchanged | Marks visibility-dependent formulas dirty |
+## What you can do
 
-These operations do not run recalculation themselves. After a state-changing operation, the next read in Auto calc mode recomputes the formulas that depend on filtering or row visibility; under Manual mode, call `recalc()` first.
+- Set typed AutoFilter criteria without changing row visibility: [Set, evaluate, apply and clear](#set-evaluate-apply-and-clear).
+- Evaluate a filter to see which rows match, or apply it to hide the rest: [Set, evaluate, apply and clear](#set-evaluate-apply-and-clear).
+- Filter by values, custom conditions, colours, icons and sort state: [AutoFilter fields](#autofilter-fields).
+- Check a proposed value against a stored rule: [Check a value](#check-a-value).
+- Use formula rules and list rules: [Formula rules](#formula-rules), [List matching](#list-matching).
+- Update and remove rules: [Update and remove rules](#update-and-remove-rules).
 
 ## Typed AutoFilters
+
+Sheet filters and validation rules are methods of the `Sheet` handle (`ws = wb.sheet(key)`); table filters are methods of the `Table` handle (`table = ws.table(key)`).
 
 `ws.getAutoFilter()` and `table.getAutoFilter()` return the `AutoFilter`, or `null` when no filter exists.
 
@@ -49,6 +50,18 @@ A sort condition's `descending` is a boolean.
 A colour filter's or sort condition's `dxfIndex` must be below the workbook's differential-format count. Otherwise `setAutoFilter` fails with `StatusCode.IndexOutOfRange`, as a conditional-format rule does. A stored index past the count reads back as absent, so `setAutoFilter(getAutoFilter())` succeeds on a loaded file.
 
 ### Set, evaluate, apply and clear
+
+An AutoFilter definition, its match results, and row visibility are separate states:
+
+| Operation | Changes filter definition? | Changes row visibility? | Calculation state |
+| --- | --- | --- | --- |
+| `setAutoFilter` | Replaces the criteria | No | Marks visibility-dependent formulas dirty |
+| `evaluateAutoFilter` | No | No; returns matches for body rows | Unchanged |
+| `applyAutoFilter` | No | Hides non-matching rows and shows matches | Marks dependent formulas such as `SUBTOTAL` dirty; the next read recomputes them |
+| `clearAutoFilterCriteria` | Clears criteria | Shows all body rows | Marks visibility-dependent formulas dirty |
+| `setAutoFilter(null)` | Removes the definition | Leaves current visibility unchanged | Marks visibility-dependent formulas dirty |
+
+These operations do not run recalculation themselves. After a state-changing operation, the next read in Auto calc mode recomputes the formulas that depend on filtering or row visibility; under Manual mode, call `recalc()` first.
 
 | Call | Does |
 | --- | --- |

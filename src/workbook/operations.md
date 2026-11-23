@@ -6,6 +6,19 @@ description: 'Structural edits in the WASM, Native Node and Python APIs: sheets,
 
 The `Workbook` and `Sheet` handles expose structural edits in addition to cell mutation and recalculation. WASM, Native Node, and Python expose broad APIs through the same C ABI; the CLI focuses on recalculation and inspection rather than fine-grained edits.
 
+<CellFeatureDemo feature="structure" />
+
+## What you can do
+
+- Add, rename, copy, move, hide and colour sheets: [Sheets](#sheets).
+- Read and write cell values, dates and formulas, and read back error values: [Cells](#cells).
+- Read formulas and the cells of a range, or list and stream them: [Inspect a range](#inspect-a-range).
+- Insert and delete rows and columns, with the formulas that point at them rewritten: [Structure](#structure).
+- Insert and delete part of a row or column and shift the rest of it: [Insert and delete cells](#cells-shift).
+- Evaluate a formula without writing it into a cell: [Ad-hoc formula evaluation](#ad-hoc-formula-evaluation).
+
+## Handles and errors
+
 Whole-workbook operations (sheets, names, tables, styles, settings) are called on `wb`. Everything that targets one sheet is called on its `Sheet` handle `ws = wb.sheet(key)`.
 
 A failed call throws `FormulonError` whose `code` is the `StatusCode` named below. Python spells the members `StatusCode.INVALID_SHEET_NAME` and so on.
@@ -396,18 +409,9 @@ A conditional-format or validation range that crosses the moving region splits a
 | `Right` | `B2:D2 B3:E3 B4:D4` |
 | `Down` | `B2:D2 B3:B4 C3:C5 D3:D4` |
 
-<DiagramGrid :regions="[
-  { range: 'B2:D2', label: 'B2:D2', tone: 'card' },
-  { range: 'B3:E3', label: 'B3:E3', tone: 'alt' },
-  { range: 'B4:D4', label: 'B4:D4', tone: 'card' }
-]" label="A rule on B2:D4 after inserting C3 with Right, split into B2:D2, B3:E3 and B4:D4." caption="Right: the ranges a rule on B2:D4 holds after inserting C3." />
+<SheetFigure figure="cf-split-right" />
 
-<DiagramGrid :regions="[
-  { range: 'B2:D2', label: 'B2:D2', tone: 'card' },
-  { range: 'B3:B4', label: 'B3:B4', tone: 'alt' },
-  { range: 'C3:C5', label: 'C3:C5', tone: 'card' },
-  { range: 'D3:D4', label: 'D3:D4', tone: 'alt' }
-]" label="A rule on B2:D4 after inserting C3 with Down, split into B2:D2, B3:B4, C3:C5 and D3:D4." caption="Down: the ranges a rule on B2:D4 holds after inserting C3." />
+<SheetFigure figure="cf-split-down" />
 
 The order the ranges are stored in follows Excel's and depends on the rule kind. A range that only moved joins the same way.
 

@@ -6,6 +6,18 @@ description: Configure an existing PivotTable by placing fields, sorting, adding
 
 Once a pivot exists, each setting is its own call on the `Pivot` handle. This page lists those calls, reads a definition back, groups dates and numbers, and adds calculated fields and items.
 
+<CellFeatureDemo feature="pivots" />
+
+## What you can do
+
+- Place fields, set the report layout and change grand totals with one call each: [Configure an existing pivot](#configure-an-existing-pivot).
+- Read a definition back, whether it was built in the session or loaded from a file: [Read a definition back](#read-a-definition-back).
+- Sort fields and control expansion: [Sort order and expansion](#sort-order-and-expansion).
+- Show values in another form: [Show values as](#show-values-as).
+- Group dates by an explicit day interval: [Group dates by an explicit day interval](#group-dates-by-an-explicit-day-interval).
+- Group numbers into ranges: [Group numbers into ranges](#group-numbers-into-ranges).
+- Add calculated fields and items: [Calculated fields and items](#calculated-fields-and-items).
+
 ## Configure an existing pivot
 
 Each structural setting is its own call on the `Pivot` handle. Properties of a field or an item are changed with one patch call, `updateField` and `updateFieldItem`:

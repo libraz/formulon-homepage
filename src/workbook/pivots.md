@@ -6,6 +6,17 @@ description: Create an Excel PivotTable from a pivot cache, read the projected l
 
 A PivotTable has two separate parts: a **pivot cache** holding the source fields and records, and a **pivot table** that places and aggregates those fields on a worksheet. Create the cache, give it a worksheet source and refresh it, then create and configure the pivot table.
 
+<CellFeatureDemo feature="pivots" />
+
+## What you can do
+
+- Build a PivotTable from a pivot cache with a worksheet source: [Create a simple summary](#create-a-simple-summary).
+- Read the projected report as a list of cells with `pivot.getLayout()`: [Handles and projection](#handles-and-projection).
+- Write the report again after a change to the cache with `pivot.project()`: [Handles and projection](#handles-and-projection).
+- Filter labels by caption with wildcard matching: [Caption filters](#caption-filters).
+- See when a report is blocked and when it is drawn again: [When a report is blocked](#blocked-report).
+- Move a report and handle an empty pivot: [Empty pivots and moving a report](#empty-pivots-and-moving-a-report).
+
 ## Handles and projection
 
 Formulon projects the configured cache into worksheet cells. The report is written at the pivot's anchor when the pivot is created or edited, and `pivot.getLayout()` reads the same projection as a list of cells.

@@ -4,7 +4,22 @@ description: How Formulon spills dynamic-array formulas into neighboring cells, 
 
 # Dynamic Arrays
 
-Dynamic arrays let one formula return multiple values that *spill* into neighboring cells. The anchor cell holds the formula; the surrounding spill range holds the computed values. Formulon models the spill shape, dependency edges, and collision behavior as part of recalculation.
+Dynamic arrays let one formula return multiple values that *spill* into neighboring cells. The anchor cell holds the formula; the surrounding spill range holds the computed values.
+
+<CellFeatureDemo feature="dynamic-arrays" />
+
+Formulon models the spill shape, dependency edges, and collision behavior as part of recalculation.
+
+## What you can do
+
+- Return many values from one formula and let them spill into neighbouring cells: [What to expect](#what-to-expect).
+- Get `#SPILL!` instead of an overwrite when a spill meets a non-empty cell or a table: [What to expect](#what-to-expect).
+- Write a legacy Ctrl+Shift+Enter array formula over a fixed block: [Legacy CSE array formulas](#legacy-cse-array-formulas).
+- Spill the result of functions such as `SEQUENCE` and `FILTER`: [Functions that spill](#functions-that-spill).
+- Read spill state and see dependents marked dirty when the shape changes: [Recalculation interaction](#recalculation-interaction).
+- Know the cap on the size of an array a formula evaluates: [Array size limit](#array-size-limit).
+
+## Spill and anchor
 
 ::: info Glossary: spill / spill range
 The rectangle of cells produced when a dynamic-array formula returns more than one value. The top-left cell (the *anchor*) holds the formula text; the other cells obtain their values from that anchor and do not hold independent formulas.
@@ -40,28 +55,7 @@ A legacy Ctrl+Shift+Enter (CSE) array formula is stored as one formula over a fi
   { label: 'Check shape change', note: 'changed → dependents marked dirty' }
 ]" label="Spill evaluation: the anchor evaluates, the result shape is computed, the spill rectangle is checked for collisions, and dependents are marked dirty when the shape changed" caption="A collision writes no values at all: the anchor shows #SPILL! and the spill range stays empty." />
 
-<DiagramGrid :panels="[
-  {
-    title: 'Spill range free',
-    regions: [
-      { range: 'D2:D6', label: 'D2:D6: the spill range, which D2# refers to', tone: 'card' },
-      { range: 'D2', label: 'D2: the anchor, which holds the formula', tone: 'alt' }
-    ],
-    marks: [
-      { cell: 'D2', text: '1' }, { cell: 'D3', text: '2' }, { cell: 'D4', text: '3' },
-      { cell: 'D5', text: '4' }, { cell: 'D6', text: '5' }
-    ]
-  },
-  {
-    title: 'D4 occupied',
-    regions: [
-      { range: 'D2:D6', label: 'D2:D6: the range the result needs; nothing is spilled', tone: 'outline' },
-      { range: 'D4', label: 'D4: already holds a value, so the spill is refused', tone: 'card' },
-      { range: 'D2', label: 'D2: the anchor shows #SPILL!', tone: 'alt' }
-    ],
-    marks: [{ cell: 'D2', text: '#SPILL!' }, { cell: 'D4', text: '42' }]
-  }
-]" label="Two grids with the anchor in D2 holding a five-row result. In the first, D2:D6 is free and the result fills it. In the second, D4 already holds a value, so the anchor shows #SPILL! and nothing is spilled." caption="The anchor owns the whole spill range or none of it: a single occupied cell refuses the spill." />
+<SheetFigure figure="spill-blocked" />
 
 ## Array size limit
 

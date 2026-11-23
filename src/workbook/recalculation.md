@@ -6,6 +6,19 @@ description: 'How recalculation turns edits into updated values: dependency trac
 
 Recalculation is the step that turns workbook edits into updated calculated values. Every host surface — WASM, Python, Native Node, CLI, MCP — flows through the same recalculation core, so behavior should not drift between runtimes.
 
+<CellFeatureDemo feature="recalculation" />
+
+## What you can do
+
+- Edit an input and have the cells that depend on it recomputed: [From an edit to updated values](#from-an-edit-to-updated-values).
+- Choose which calls compute dirty cells with the calc mode: [When calculation runs](#when-calculation-runs).
+- Tell which values are stale: [Telling which values are stale](#stale-values).
+- Compute every dirty cell or only what a rectangle needs: [Full vs partial recalculation](#full-vs-partial-recalculation).
+- Pin `NOW()` and `TODAY()` to one instant for a reproducible recalculation: [Pinning clock-dependent calculations](#pinning-clock-dependent-calculations).
+- Keep What-If data tables modelled rather than frozen into values: [What-If data tables](#what-if-data-tables).
+
+## From an edit to updated values
+
 Consider this three-cell chain:
 
 | Cell | Contents | Value after full recalculation |

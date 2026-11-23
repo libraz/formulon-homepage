@@ -6,6 +6,17 @@ description: 'Defined names, merged cells, hyperlinks, hidden rows and columns, 
 
 Defined names, merged ranges, hyperlinks, row and column outlines, and sheet protection are set on the `Workbook` and `Sheet` handles described in [Sheets, cells and structure](/workbook/operations).
 
+<CellFeatureDemo feature="names" />
+
+## What you can do
+
+- Define a name with workbook or sheet scope and use it in a formula with `wb.setDefinedName`.
+- Merge a range with `ws.addMerge` and list or remove merges.
+- Set a hyperlink to a URL or to a location in the workbook: [Hyperlink ranges](#hyperlink-ranges).
+- Hide rows and columns and set outline levels from 0 to 7.
+- Set the collapsed flag on the row or column that summarises an outline group.
+- Read, replace or update sheet protection.
+
 ::: code-group
 
 ```js run [JavaScript]

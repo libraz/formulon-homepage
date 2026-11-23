@@ -39,23 +39,7 @@ description: 'Formulon が、Excel の検索経路、空白の検索値、暗黙
 値を 1 つだけ受け取る場所に範囲を書くと、数式と同じ行（または列）のセル 1 つに絞り込まれます。これが暗黙の共通部分で、`@` 演算子はこの絞り込みを明示的に指定します。複数の値を返す数式は、その値を右下方向のセルに展開します。これをスピルと呼び、展開先のセルが 1 つでも埋まっていると `#SPILL!` を返します。
 :::
 
-<DiagramGrid :panels="[
-  {
-    title: 'C1 の =@A1:A5',
-    regions: [
-      { range: 'A1:A5', label: 'A1:A5: 範囲', tone: 'card' },
-      { range: 'A1', label: 'A1: 1 行目のセル。C1 の結果', tone: 'alt' },
-      { range: 'C1', label: 'C1: 数式', tone: 'outline' }
-    ]
-  },
-  {
-    title: 'C1 の =@A3:A8',
-    regions: [
-      { range: 'A3:A8', label: 'A3:A8: 1 行目なし、C1 は #VALUE!', tone: 'card' },
-      { range: 'C1', label: 'C1: 数式', tone: 'outline' }
-    ]
-  }
-]" caption="数式と同じ行がセルを決めます。その行にセルがない範囲は #VALUE! です。" />
+<SheetFigure figure="implicit-intersection" />
 
 1 セルだけの範囲は例外です。`=@D1:D1` はどの行や列に書いても `D1` の値を返し、`D1` が空なら `0` を返します。
 

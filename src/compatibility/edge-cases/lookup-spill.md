@@ -39,23 +39,7 @@ In both families `""` finds only a `""` key, and `0` never finds a blank.
 A range in a place that expects one value is reduced to the cell in the formula's own row or column. The `@` operator asks for this explicitly. A formula that returns several values *spills* them into the cells below and to the right; if any of those cells is occupied, the formula returns `#SPILL!`.
 :::
 
-<DiagramGrid :panels="[
-  {
-    title: '=@A1:A5 in C1',
-    regions: [
-      { range: 'A1:A5', label: 'A1:A5: the range', tone: 'card' },
-      { range: 'A1', label: 'A1: the cell in row 1, which C1 returns', tone: 'alt' },
-      { range: 'C1', label: 'C1: the formula', tone: 'outline' }
-    ]
-  },
-  {
-    title: '=@A3:A8 in C1',
-    regions: [
-      { range: 'A3:A8', label: 'A3:A8: no cell in row 1, so C1 is #VALUE!', tone: 'card' },
-      { range: 'C1', label: 'C1: the formula', tone: 'outline' }
-    ]
-  }
-]" caption="The formula's own row picks the cell; a range with no cell in that row is #VALUE!." />
+<SheetFigure figure="implicit-intersection" />
 
 A one-cell range is the exception: `=@D1:D1` returns `D1` from any row or column, and `0` when `D1` is blank.
 

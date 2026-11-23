@@ -6,6 +6,17 @@ description: 'WASM・Native Node・Python の API で扱う、名前、セルの
 
 定義名、セルの結合、ハイパーリンク、行と列のアウトライン、シート保護は、[シート・セル・構造](/ja/workbook/operations)で説明している `Workbook` と `Sheet` のハンドルで設定します。
 
+<CellFeatureDemo feature="names" />
+
+## できること
+
+- `wb.setDefinedName` で、ブックまたはシートをスコープとする名前を定義し、数式で使う。
+- `ws.addMerge` で範囲を結合し、結合を一覧表示または解除する。
+- URL またはブック内の場所へのハイパーリンクを設定する: [ハイパーリンクの範囲](#hyperlink-ranges)
+- 行と列を非表示にし、0 から 7 のアウトラインレベルを設定する。
+- アウトライングループを要約する行または列に、折りたたみのフラグを設定する。
+- シート保護を読み取り、置き換え、更新する。
+
 ::: code-group
 
 ```js run [JavaScript]

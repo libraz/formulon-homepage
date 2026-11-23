@@ -4,13 +4,27 @@ description: Store, evaluate, and save Excel conditional formatting rules, from 
 
 # Conditional Formats
 
-Formulon stores conditional-format rules on a worksheet, evaluates them on request, and saves them with the workbook. The engine does not paint cells. `ws.evaluateCfRange()` tells the host which rules matched each cell and what to draw; the host combines that with the cell's own style.
+Formulon stores conditional-format rules on a worksheet, evaluates them on request, and saves them with the workbook. The engine does not paint cells.
+
+<CellFeatureDemo feature="conditional-formats" />
+
+`ws.evaluateCfRange()` tells the host which rules matched each cell and what to draw; the host combines that with the cell's own style.
+
+## What you can do
+
+- Highlight values above a threshold with a differential format and a `cellIs` rule: [Highlight values above a threshold](#highlight-values-above-a-threshold).
+- Choose from the rule types and operators, including formulas and time periods: [Rule types and operators](#rule-types-and-operators).
+- Set rule priority: [Priority](#priority).
+- Evaluate a range to see which rules matched each cell: [Evaluate a range](#evaluate-a-range).
+- Add color scales, data bars and icon sets: [Color scales, data bars, and icon sets](#color-scales-data-bars-and-icon-sets).
+- Read back and remove rules: [Read back and remove rules](#read-back-and-remove-rules).
+- Save the rules with the workbook and load them again: [Saving and loading](#saving-and-loading).
+
+## Highlight values above a threshold
 
 ::: info Glossary: conditional-format rule
 A rule applies to one or more ranges (its `ranges`) and has a type, a condition, and a priority. A style rule (a value comparison, a formula, a top-N or text test, and so on) points at a *differential format*: a partial style stored in the workbook's `dxf` table, such as a fill or a font colour, that is laid over the cell's style where the rule matches. A visual rule (color scale, data bar, icon set) carries its own colours and thresholds instead. Rules never change the cell's stored style.
 :::
-
-## Highlight values above a threshold
 
 Register the fill with `wb.ooxml.addDxf()`, then add a `cellIs` rule on the sheet with `ws.addCfRule()` that points at it. The example marks values in `A1:A4` that are greater than 70.
 

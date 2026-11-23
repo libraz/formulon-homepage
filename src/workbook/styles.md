@@ -6,6 +6,17 @@ description: 'Format cells and manage the style tables behind them: named cell s
 
 Cell formats, the style tables behind them, named cell styles, and the settings and protection stored on the workbook itself.
 
+<CellFeatureDemo feature="styles" />
+
+## What you can do
+
+- Merge a number format, font, fill, border, alignment and protection patch into a range, then read it back: [Formatting cells](#formatting-cells).
+- Format a whole column or row so cells entered there later take the format: [Formatting cells](#formatting-cells).
+- Read and set the formatting a row or column contributes: [Row and column styles](#row-and-column-styles).
+- Name a format as a cell style in the Cell Styles gallery: [Named cell styles](#named-cell-styles).
+- Read and change workbook settings and protection: [Workbook settings and protection](#workbook-settings-and-protection).
+- Change attributes of the styles a range uses: [Attribute-only range styles](#attribute-only-range-styles).
+
 ## Default style table
 
 `Workbook.createDefault()` (and `fm_workbook_create_default`) starts with Excel's minimum style table: font, border, and cell-style index `0`, plus fill index `0` (`none`) and `1` (`gray125`).

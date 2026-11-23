@@ -6,7 +6,20 @@ description: 'How Formulon evaluates Excel formulas: the function catalog, refer
 
 The evaluator is designed to match Excel semantics for scalar values, ranges, arrays, errors, references, and locale-sensitive behavior. The function catalog is registered at startup; bindings expose enough of it to evaluate any registered function.
 
+<CellFeatureDemo feature="formulas" />
+
 For example, if `A1` contains the number `10` and `B1` contains `=A1*2`, evaluating `B1` produces the number `20`. The formula text, its result kind, and its cached value are distinct: a formula can return a number, text, a Boolean, an error, or an array. The engine supplies these values to the host; a UI such as [formulon-cell](/cell/) decides how to display the grid.
+
+## What you can do
+
+- Evaluate formulas against scalar values, ranges, arrays, errors and references: [References and arrays](#references-and-arrays).
+- Look up the recognized function names by name or by what you want to do: [Function catalog](#function-catalog).
+- Get an error as a value rather than a host exception: [Error behavior](#error-behavior).
+- Know which entries the formula parser refuses before anything changes: [Entry refusals](#entry-refusals).
+- Address cells by zero-based `(row, col)` or by A1 text: [Coordinates](#coordinates).
+- Choose a locale profile that controls number, boolean and error text: [Locale-sensitive behavior](#locale-sensitive-behavior).
+
+## How evaluation works
 
 ::: info Glossary: tree-walker
 The evaluator walks the parsed formula's syntax tree (AST) directly instead of compiling it to bytecode. Every build uses this one evaluator; there is no second fast path that results could drift from.

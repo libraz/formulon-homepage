@@ -4,7 +4,18 @@ description: セルのメモ、スレッド形式のコメント、画像を、�
 
 # コメントと画像
 
-ワークブックモデルは、セルノート、スレッド形式の議論、人物、描画オブジェクト（画像、グラフ、図形、テーブルスライサー）を分けて扱います。このページではメモ、スレッド形式のコメント、画像を扱い、図形、テーブルスライサー、スパークライングループは [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) で扱います。描画オブジェクトは `Drawing` ハンドルで、`Picture`、`Chart`、`Shape`、`Slicer` がそのサブクラスです。グラフも以下のメンバーを共有します。グラフの内容は [グラフ](/ja/workbook/charts) を参照してください。API は保存済みメタデータとメディアのバイト列を公開しますが、描画は行いません。
+ワークブックモデルは、セルノート、スレッド形式の議論、人物、描画オブジェクト（画像、グラフ、図形、テーブルスライサー）を分けて扱います。このページではメモ、スレッド形式のコメント、画像を扱い、図形、テーブルスライサー、スパークライングループは [図形・スライサー・スパークライン](/ja/workbook/shapes-sparklines) で扱います。
+
+<CellFeatureDemo feature="comments" />
+
+## できること
+
+- スレッド形式のコメントと返信を読み取る: [スレッドの読み取り](#スレッドの読み取り)
+- コメントを追加、更新、削除する: [コメントの追加・更新・削除](#コメントの追加・更新・削除)
+- 従来のノートを扱い、ポインターを合わせなくてもノートを表示・非表示にする: [ノート](#ノート)、[ノートの表示](#ノートの表示)
+- シートに画像を追加する: [画像の追加](#画像の追加)
+- セル内に画像を配置する: [セル内の画像](#pictures-in-cells)
+- 描画を削除または更新する: [描画の削除](#描画の削除)、[描画の更新](#描画の更新)
 
 ## スレッド形式のコメントと人物
 
@@ -106,6 +117,8 @@ description: セルのメモ、スレッド形式のコメント、画像を、�
 C の呼び出しは `fm_sheet_get_threaded_comment_count`、`fm_sheet_get_threaded_comment_at`、`fm_sheet_add_threaded_comment`、`fm_sheet_update_threaded_comment`、`fm_sheet_remove_threaded_comment`、`fm_workbook_get_person_count`、`fm_workbook_get_person_at`、`fm_workbook_add_person`、`fm_workbook_remove_person` です。WASM と Native Node は対応する camelCase、Python は snake_case のメソッドを使います。
 
 ## 画像のバイト列と描画アンカー {#drawing-anchors}
+
+描画オブジェクトは `Drawing` ハンドルで、`Picture`、`Chart`、`Shape`、`Slicer` がそのサブクラスです。グラフも以下のメンバーを共有します。グラフの内容は [グラフ](/ja/workbook/charts) を参照してください。API は保存済みメタデータとメディアのバイト列を公開しますが、描画は行いません。
 
 ### 画像情報
 

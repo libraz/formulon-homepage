@@ -4,13 +4,82 @@ description: Excel の .xlsx・.xlsb に含まれるグラフを読み取り、�
 
 # グラフ
 
-このページではエンジンが扱うグラフのデータを説明します。ブラウザ上でグラフを描画・編集する場合は、[formulon-cell のグラフガイドとデモ](/ja/cell/charts) を参照してください。
+グラフはシート上の描画オブジェクトです。Formulon は Excel が保存したワークブックからグラフを読み込み、セル範囲から新しいグラフを作成し、型付きのプロパティを編集し、現在のセル値に対して系列を解決できます。
 
-グラフはシート上の描画オブジェクトです。Formulon は Excel が保存したワークブックからグラフを読み込み、セル範囲から新しいグラフを作成し、型付きのプロパティを編集し、現在のセル値に対して系列を解決できます。グラフの描画は行いません。ビューア、編集 UI、グラフが何をプロットしているかを知りたいスクリプトのために、データと構造を扱う API を提供します。
+<CellFeatureDemo feature="charts" />
 
-Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取り・編集できます。ワークブックを保存すると、グラフ定義を編集していなくても、系列キャッシュはその時点で保持しているセル値から更新されます。
+上のシートでは、エンジンが保持するグラフを formulon-cell が描画します。エンジン自体はグラフを描画せず、ビューア、編集 UI、グラフが何をプロットしているかを知りたいスクリプトのために、データと構造を扱う API を提供します。このページではエンジンが扱うグラフのデータを説明します。ブラウザ上でグラフを描画・編集する場合は、[formulon-cell のグラフガイドとデモ](/ja/cell/charts) を参照してください。
 
-`.xlsb` から読み込んだグラフは XLSX のグラフと同じように編集できます。リーダーが取り込めないシートの描画だけはバイト列のまま保持され、そのシートでは `ws.addChart` と、そのシートのグラフの各編集メソッドが `StatusCode.IoDrawingUnparseable` を投げます。拡張グラフ形式（`isExtended`）のグラフは読み取り専用で、ピボットグラフで編集できるのは、タイトルや書式など系列の構成を変えない操作に限られます。
+## できること
+
+- セル範囲から 1 回の呼び出しでグラフを作成する: [グラフの作成](#グラフの作成)
+- グラフの種類、タイトル、軸、マーカー、系列の参照を変更する: [グラフの編集](#グラフの編集)
+- 系列、データ要素、グラフ要素の塗りと線を設定する: [塗りと線](#paint)
+- グラフが何をプロットしているかを、現在のセル値で解決して読み取る: [グラフの読み取り](#グラフの読み取り)
+- ワークシートとグラフシート上のグラフを指定する: [グラフの指定方法](#グラフの指定方法)
+- 構造の変更と保存にグラフの参照を追従させる: [保存と構造の変更](#保存と構造の変更)
+
+## 例
+
+小さな表を作り、縦棒グラフを挿入して書式を変え、解決済みのデータを読み戻します。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon, { ChartAxisKind, ChartBarDirection, ChartLegendPosition, ChartPlotType } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+const rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
+ws.setValues('A1', rows)
+
+const chart = ws.addChart({
+  type: ChartPlotType.Bar,
+  barDirection: ChartBarDirection.Column,
+  range: 'A1:B5',
+  title: 'Sales by quarter',
+  legend: ChartLegendPosition.Right,
+  anchor: { fromRow: 6, fromCol: 0 },
+})
+
+const props = chart.getProperties()
+const seriesId = props.plots[0].series[0].seriesId
+chart.updateSeries(0, seriesId, { fill: { color: '#2F6FED' } })
+chart.updateAxis({ kind: ChartAxisKind.Value }, { title: 'Units', min: 0 })
+chart.updatePlot(0, { gapWidthPct: 80 })
+
+const data = chart.getData()
+console.log(data.categories.labels, Array.from(data.series[0].values)) // [ 'Q1', 'Q2', 'Q3', 'Q4' ] [ 120, 150, 90, 180 ]
+```
+
+```python run [Python]
+from formulon import ChartAxisKind, ChartBarDirection, ChartInput, ChartLegendPosition, ChartPlotType, DrawingAnchorInput, Workbook
+
+rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws.set_values('A1', rows)
+
+    chart = ws.add_chart(ChartInput(
+        type=ChartPlotType.BAR, bar_direction=ChartBarDirection.COLUMN, range='A1:B5',
+        title='Sales by quarter', legend=ChartLegendPosition.RIGHT,
+        anchor=DrawingAnchorInput(from_row=6, from_col=0),
+    ))
+
+    props = chart.get_properties()
+    series_id = props.plots[0].series[0].series_id
+    chart.update_series(0, series_id, fill={'color': '#2F6FED'})
+    chart.update_axis(ChartAxisKind.VALUE, title='Units', min=0)
+    chart.update_plot(0, gap_width_pct=80)
+
+    data = chart.get_data()
+    print(data.categories.labels, data.series[0].values)  # ['Q1', 'Q2', 'Q3', 'Q4'] [120.0, 150.0, 90.0, 180.0]
+```
+
+:::
+
+C の呼び出しは `fm_sheet_add_chart`、`fm_sheet_get_chart`、`fm_sheet_get_chart_data`、`fm_sheet_get_chart_preview`、`fm_sheet_set_chart_type`、`fm_sheet_set_chart_title`、`fm_sheet_set_chart_legend`、`fm_sheet_update_chart_legend`、`fm_sheet_update_chart_axis`、`fm_sheet_update_chart_display`、`fm_sheet_update_chart_series`、`fm_sheet_update_chart_point`、`fm_sheet_update_chart_plot`、`fm_sheet_set_chart_filter`、`fm_sheet_set_chart_source`、`fm_sheet_add_chart_series`、`fm_sheet_remove_chart_series` です。WASM と Native Node では `Chart` ハンドルのメソッド（`chart.setTitle`、`chart.getData`）として、Python では `Chart` クラスの snake_case のメソッドとして公開されています。
 
 ## グラフの指定方法
 
@@ -81,6 +150,12 @@ C では `fm_sheet_get_kind` と `fm_sheet_get_chartsheet_chart` です。
 グラフの内部では、プロットグループを `plots` のインデックス、系列を `seriesId`（`c:idx` の値。編集しても変わりません）、軸を `id` で指定します。
 
 ## グラフの読み取り
+
+### ファイルから読み込んだグラフ
+
+Excel が保存した `.xlsx` と `.xlsb` のグラフは型付きで読み取り・編集できます。ワークブックを保存すると、グラフ定義を編集していなくても、系列キャッシュはその時点で保持しているセル値から更新されます。
+
+`.xlsb` から読み込んだグラフは XLSX のグラフと同じように編集できます。リーダーが取り込めないシートの描画だけはバイト列のまま保持され、そのシートでは `ws.addChart` と、そのシートのグラフの各編集メソッドが `StatusCode.IoDrawingUnparseable` を投げます。拡張グラフ形式（`isExtended`）のグラフは読み取り専用で、ピボットグラフで編集できるのは、タイトルや書式など系列の構成を変えない操作に限られます。
 
 | `chart` のメソッド | 戻り値 |
 | --- | --- |
@@ -222,65 +297,3 @@ Python ではフィールド名が `transparency_pct`、`width_pt`、`head_end`�
 保存時には、系列キャッシュがその時点で保持しているセル値から更新されます。保存で再計算が行われることはないため、手動計算のブックには、現在キャッシュしている値が書き込まれます。
 
 行や列の挿入・削除、シート名の変更、シートの削除では、数式と同様にグラフ内の参照も書き換えられます。
-
-## 例
-
-小さな表を作り、縦棒グラフを挿入して書式を変え、解決済みのデータを読み戻します。
-
-::: code-group
-
-```js run [JavaScript]
-import createFormulon, { ChartAxisKind, ChartBarDirection, ChartLegendPosition, ChartPlotType } from '@libraz/formulon'
-
-const formulon = await createFormulon()
-using wb = formulon.Workbook.createDefault()
-const ws = wb.sheet(0)
-const rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
-ws.setValues('A1', rows)
-
-const chart = ws.addChart({
-  type: ChartPlotType.Bar,
-  barDirection: ChartBarDirection.Column,
-  range: 'A1:B5',
-  title: 'Sales by quarter',
-  legend: ChartLegendPosition.Right,
-  anchor: { fromRow: 6, fromCol: 0 },
-})
-
-const props = chart.getProperties()
-const seriesId = props.plots[0].series[0].seriesId
-chart.updateSeries(0, seriesId, { fill: { color: '#2F6FED' } })
-chart.updateAxis({ kind: ChartAxisKind.Value }, { title: 'Units', min: 0 })
-chart.updatePlot(0, { gapWidthPct: 80 })
-
-const data = chart.getData()
-console.log(data.categories.labels, Array.from(data.series[0].values)) // [ 'Q1', 'Q2', 'Q3', 'Q4' ] [ 120, 150, 90, 180 ]
-```
-
-```python run [Python]
-from formulon import ChartAxisKind, ChartBarDirection, ChartInput, ChartLegendPosition, ChartPlotType, DrawingAnchorInput, Workbook
-
-rows = [['Quarter', 'Sales'], ['Q1', 120], ['Q2', 150], ['Q3', 90], ['Q4', 180]]
-with Workbook.create_default() as wb:
-    ws = wb[0]
-    ws.set_values('A1', rows)
-
-    chart = ws.add_chart(ChartInput(
-        type=ChartPlotType.BAR, bar_direction=ChartBarDirection.COLUMN, range='A1:B5',
-        title='Sales by quarter', legend=ChartLegendPosition.RIGHT,
-        anchor=DrawingAnchorInput(from_row=6, from_col=0),
-    ))
-
-    props = chart.get_properties()
-    series_id = props.plots[0].series[0].series_id
-    chart.update_series(0, series_id, fill={'color': '#2F6FED'})
-    chart.update_axis(ChartAxisKind.VALUE, title='Units', min=0)
-    chart.update_plot(0, gap_width_pct=80)
-
-    data = chart.get_data()
-    print(data.categories.labels, data.series[0].values)  # ['Q1', 'Q2', 'Q3', 'Q4'] [120.0, 150.0, 90.0, 180.0]
-```
-
-:::
-
-C の呼び出しは `fm_sheet_add_chart`、`fm_sheet_get_chart`、`fm_sheet_get_chart_data`、`fm_sheet_get_chart_preview`、`fm_sheet_set_chart_type`、`fm_sheet_set_chart_title`、`fm_sheet_set_chart_legend`、`fm_sheet_update_chart_legend`、`fm_sheet_update_chart_axis`、`fm_sheet_update_chart_display`、`fm_sheet_update_chart_series`、`fm_sheet_update_chart_point`、`fm_sheet_update_chart_plot`、`fm_sheet_set_chart_filter`、`fm_sheet_set_chart_source`、`fm_sheet_add_chart_series`、`fm_sheet_remove_chart_series` です。WASM と Native Node では `Chart` ハンドルのメソッド（`chart.setTitle`、`chart.getData`）として、Python では `Chart` クラスの snake_case のメソッドとして公開されています。

@@ -4,7 +4,22 @@ description: 'Read the state a renderer needs: display text and number formats, 
 
 # Presentation, geometry, and pagination
 
-Formulon exposes the workbook state that a renderer needs. It does not draw cells or pages. Coordinates are zero-based; physical geometry is returned in points.
+Formulon exposes the workbook state that a renderer needs. It does not draw cells or pages.
+
+<CellFeatureDemo feature="presentation" />
+
+## What you can do
+
+- Freeze rows and columns, or split the view: [Freeze and split](#freeze-and-split).
+- Read and change the sheet view, including zoom and whether gridlines are drawn: [Sheet view](#sheet-view).
+- Read the text a cell displays, apart from its stored value and number format: [Display text](#display-text).
+- Get row and column sizes in points, with hidden rows and columns contributing zero: [Rectangles and sizes](#rectangles-and-sizes).
+- Read the effective style of a cell: [Effective styles](#effective-styles).
+- Paginate a sheet from its print settings: [Pagination](#pagination).
+
+## Display state {#display-state}
+
+Coordinates are zero-based; physical geometry is returned in points.
 
 The value stored in a cell, its number format, and its displayed text are separate layers. For example, a stored value of `0.25` with the number format `0%` remains the number `0.25`; `ws.getDisplayText(row, col)` returns `25%` for a renderer to draw.
 
@@ -15,10 +30,6 @@ The value stored in a cell, its number format, and its displayed text are separa
 | Display text | `25%` | `ws.getDisplayText()` or `wb.formatValue()` |
 | Rendered cell | Text, fill, grid, and selection drawn in a UI | A host renderer such as [formulon-cell](/cell/) |
 | Conditional format | A rule that changes how a matching cell should look | Evaluate with the conditional-format API; it is separate from the base effective style |
-
-Geometry uses different units from stored values. The saved column width is expressed in character units with padding; a renderer uses point geometry for physical layout. `ws.getColumnWidthPt()` and `ws.getCellRectPt()` return points.
-
-## Display state {#display-state}
 
 ### Display text
 
@@ -108,6 +119,8 @@ A resave keeps the view attributes the model does not expose: `windowProtection`
 Additional `<sheetView>` elements, which are extra workbook windows, are written after the modelled view and are read the way the first view is. A `<pivotSelection>` is neither read nor written, as Excel keeps it in neither format. Of two sheet views that name one workbook window the later is kept, and a `view` other than `pageBreakPreview` or `pageLayout` reads as normal.
 
 ## Geometry
+
+Geometry uses different units from stored values. The saved column width is expressed in character units with padding; a renderer uses point geometry for physical layout. `ws.getColumnWidthPt()` and `ws.getCellRectPt()` return points.
 
 ### Rectangles and sizes
 

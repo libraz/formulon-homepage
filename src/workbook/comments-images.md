@@ -4,7 +4,18 @@ description: Work with cell notes, threaded comments, and pictures in a workbook
 
 # Comments and images
 
-The workbook model separates cell notes, threaded discussions, people, and drawing objects, which include pictures, charts, shapes, and table slicers. This page covers notes, threaded comments and pictures; shapes, table slicers and sparkline groups are on [Shapes, slicers and sparklines](/workbook/shapes-sparklines). A drawing object is a `Drawing` handle, and `Picture`, `Chart`, `Shape` and `Slicer` are its subclasses; charts share the members below, and chart content is covered in [Charts](/workbook/charts). The APIs expose their stored metadata and media bytes; they do not render drawings.
+The workbook model separates cell notes, threaded discussions, people, and drawing objects, which include pictures, charts, shapes, and table slicers. This page covers notes, threaded comments and pictures; shapes, table slicers and sparkline groups are on [Shapes, slicers and sparklines](/workbook/shapes-sparklines).
+
+<CellFeatureDemo feature="comments" />
+
+## What you can do
+
+- Read threaded comments and their replies: [Reading threads](#reading-threads).
+- Add, update and remove comments: [Adding, updating and removing comments](#adding-updating-and-removing-comments).
+- Work with classic notes, and show or hide a note without hovering: [Notes](#notes), [Note visibility](#note-visibility).
+- Add a picture to a sheet: [Adding a picture](#adding-a-picture).
+- Place a picture in a cell: [Pictures in cells](#pictures-in-cells).
+- Remove or update a drawing: [Removing a drawing](#removing-a-drawing), [Updating a drawing](#updating-a-drawing).
 
 ## Threaded comments and people
 
@@ -106,6 +117,8 @@ Each thread keeps Excel's legacy note stub synchronized. Saving `.xlsx` writes t
 The C calls are `fm_sheet_get_threaded_comment_count`, `fm_sheet_get_threaded_comment_at`, `fm_sheet_add_threaded_comment`, `fm_sheet_update_threaded_comment`, `fm_sheet_remove_threaded_comment`, `fm_workbook_get_person_count`, `fm_workbook_get_person_at`, `fm_workbook_add_person`, and `fm_workbook_remove_person`. WASM and Native Node use the matching camelCase methods; Python uses snake_case.
 
 ## Image bytes and drawing anchors {#drawing-anchors}
+
+A drawing object is a `Drawing` handle, and `Picture`, `Chart`, `Shape` and `Slicer` are its subclasses; charts share the members below, and chart content is covered in [Charts](/workbook/charts). The APIs expose their stored metadata and media bytes; they do not render drawings.
 
 ### Image information
 

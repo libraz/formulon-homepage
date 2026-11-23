@@ -6,6 +6,16 @@ description: Draw and edit shapes, text boxes and connectors, create table slice
 
 A shape, a table slicer and a sparkline group are worksheet objects that sit beside pictures and charts without holding cell values. This page covers each one's handle and members; the shared drawing members and image bytes are in [Comments and images](/workbook/comments-images).
 
+<CellFeatureDemo feature="shapes-sparklines" />
+
+## What you can do
+
+- List the shapes, text boxes, connectors and groups on a sheet: [Reading shapes](#reading-shapes).
+- Add, update and remove a shape: [Adding a shape](#adding-a-shape), [Updating a shape](#updating-a-shape), [Removing a shape](#removing-a-shape).
+- Create, update and remove table slicers: [Creating a slicer](#creating-a-slicer).
+- Read sparkline groups and their source references: [Reading sparkline groups](#reading-sparkline-groups), [Source references](#source-references).
+- Add, update and remove sparkline groups: [Adding, updating and removing groups](#adding-updating-and-removing-groups).
+
 ## Drawing shapes
 
 ### Reading shapes

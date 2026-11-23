@@ -5,7 +5,22 @@ description: Convert localized formula text to the stored English form, inspect 
 
 # Formula language
 
-A spreadsheet application has three language settings to coordinate: the labels in its UI, the formula text a person reads or enters, and the profile used to calculate values. Formulon's engine handles the last two. [formulon-cell](/cell/language-switching) also supplies translated UI controls and coordinates their language with the workbook.
+A spreadsheet application has three language settings to coordinate: the labels in its UI, the formula text a person reads or enters, and the profile used to calculate values. Formulon's engine handles the last two.
+
+<CellFeatureDemo feature="language" />
+
+[formulon-cell](/cell/language-switching) also supplies translated UI controls and coordinates their language with the workbook.
+
+## What you can do
+
+- Convert a localized formula to the stored English form and back: [Translate an entire formula](#translate-an-entire-formula).
+- Translate a single function name: [Translate a function name](#translate-a-function-name).
+- Inspect separators and display rules: [Inspect separators and display rules](#inspect-separators-and-display-rules).
+- Choose calculation behavior separately from display: [Choose calculation behavior separately](#choose-calculation-behavior-separately).
+- Quote sheet names correctly in formula text: [Sheet-name quoting and formula text](#sheet-name-quoting-and-formula-text).
+- Switch the language of a live sheet and compare displayed and stored formulas: [Try dynamic language switching](#try-dynamic-language-switching).
+
+## Stored and displayed formulas
 
 The engine stores formulas with English function names, decimal points and invariant separators. Translate at the input and display boundaries; keep that stored form in files and application state.
 
