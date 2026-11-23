@@ -300,6 +300,13 @@ const onKeydown = (event: KeyboardEvent) => {
   }
 }
 
+// A list opening under a resting pointer gets a synthetic move with no movement; only a real
+// move takes the selection away from the keyboard.
+const hoverSuggestion = (event: PointerEvent, index: number) => {
+  if (event.movementX === 0 && event.movementY === 0) return
+  activeSuggestion.value = index
+}
+
 const onKeyup = (event: KeyboardEvent) => {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Escape') syncCaret()
 }
@@ -402,7 +409,7 @@ onBeforeUnmount(() => {
           @blur="onBlur"
         />
         <ul v-if="hasSuggestions" :id="suggestionsId" class="formula-input__suggestions" role="listbox" :aria-label="copy.suggestions">
-          <li v-for="(name, index) in suggestionMatches" :id="`${suggestionsId}-${index}`" :key="name" role="option" :aria-selected="index === activeSuggestion" @pointerenter="activeSuggestion = index" @pointerdown.prevent="acceptSuggestion(name)" @click.prevent="acceptSuggestion(name)">
+          <li v-for="(name, index) in suggestionMatches" :id="`${suggestionsId}-${index}`" :key="name" role="option" :aria-selected="index === activeSuggestion" @pointermove="hoverSuggestion($event, index)" @pointerdown.prevent="acceptSuggestion(name)" @click.prevent="acceptSuggestion(name)">
             <span class="formula-input__suggestion">
               <code>{{ name }}</code>
               <span class="formula-input__suggestion-detail">

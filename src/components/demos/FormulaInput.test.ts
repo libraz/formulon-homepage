@@ -185,6 +185,37 @@ describe('FormulaInput (real engine catalog)', () => {
     expect((wrapper.vm as unknown as { submitted: number }).submitted).toBe(0)
   })
 
+  it('keeps the keyboard selection when the list opens under a resting pointer', async () => {
+    const wrapper = await mountInput('=RO')
+    const input = inputOf(wrapper)
+    await userEvent.fill(input, '=RO')
+    await placeCaret(input, input.value.length)
+    const third = wrapper.findAll('[role="option"]')[2]?.element as HTMLElement
+    const spot = third.getBoundingClientRect()
+    await userEvent.keyboard('{Escape}')
+
+    // Park the pointer where the third option will open, then reopen the list under it.
+    const pad = document.createElement('div')
+    Object.assign(pad.style, {
+      position: 'fixed',
+      left: `${spot.left}px`,
+      top: `${spot.top}px`,
+      width: `${spot.width}px`,
+      height: `${spot.height}px`
+    })
+    document.body.append(pad)
+    await userEvent.hover(pad)
+    pad.remove()
+    await userEvent.fill(input, '=RO')
+    await placeCaret(input, input.value.length)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const options = wrapper.findAll('[role="option"]')
+    expect(options[0]?.attributes('aria-selected')).toBe('true')
+
+    await userEvent.hover(options[1]?.element as HTMLElement)
+    expect(options[1]?.attributes('aria-selected')).toBe('true')
+  })
+
   it('keeps the candidate panel within a narrow viewport', async () => {
     await page.viewport(390, 900)
     const wrapper = await mountInput('=XLO')
