@@ -26,6 +26,11 @@ export interface CompatCase {
 
 export type CompatGroup = 'float' | 'dates' | 'coercion' | 'text' | 'spill'
 
+/** Identifies a case across profiles: its formula and seed cells. The
+ *  per-profile captures in `src/data/compat-cases.json` use this key. */
+export const caseKey = (item: CompatCase): string =>
+  `${item.formula} ${JSON.stringify(item.cells ?? [])}`
+
 /** The formula under test always sits in Z1, where the goldens put it. */
 const ANCHOR = { row: 0, col: 25 } as const
 
@@ -43,6 +48,15 @@ const MIXED_EMPTIES: SeedCell[] = [
   ['A1', '=""'],
   ['A2', ''],
   ['A4', 'apple']
+]
+
+/** Unsorted keys: a bounded approximate MATCH and a whole-column one read
+ *  different rows. */
+const UNSORTED_KEYS: SeedCell[] = [
+  ['C1', 10],
+  ['C2', 20],
+  ['C3', 30],
+  ['C4', 1]
 ]
 
 export const COMPAT_CASES: Record<CompatGroup, CompatCase[]> = {
@@ -121,6 +135,12 @@ export const COMPAT_CASES: Record<CompatGroup, CompatCase[]> = {
       excel: '0.5416666666666666',
       plausible: '#VALUE!',
       profile: MAC_JA
+    },
+    {
+      formula: '=COUPPCD(1,DATE(1900,6,15),2,0)',
+      excel: '0',
+      plausible: '#NUM!',
+      profile: MAC_JA
     }
   ],
   coercion: [
@@ -154,7 +174,27 @@ export const COMPAT_CASES: Record<CompatGroup, CompatCase[]> = {
       ]
     },
     { formula: '=VALUE("¥1,234")', excel: '1234', plausible: '#VALUE!', profile: MAC_JA },
-    { formula: '=VALUE("23円")', excel: '#VALUE!', plausible: '23', profile: MAC_JA }
+    { formula: '=VALUE("23円")', excel: '#VALUE!', plausible: '23', profile: MAC_JA },
+    { formula: '=FLOOR("x",1/0)', excel: '#VALUE!', plausible: '#DIV/0!', profile: MAC_JA },
+    {
+      formula: '=GCD(A2:B2)',
+      excel: '#VALUE!',
+      plausible: '#DIV/0!',
+      profile: MAC_JA,
+      cells: [
+        ['A2', 'x'],
+        ['B2', '=1/0']
+      ]
+    },
+    {
+      formula: '=GCD(A3:B3)',
+      excel: '#DIV/0!',
+      profile: MAC_JA,
+      cells: [
+        ['A3', '=1/0'],
+        ['B3', 'x']
+      ]
+    }
   ],
   text: [
     {
@@ -175,26 +215,61 @@ export const COMPAT_CASES: Record<CompatGroup, CompatCase[]> = {
     { formula: '=LENB("â")', excel: '2', profile: MAC_JA },
     { formula: '=LENB("â")', excel: '1', plausible: '2', profile: WIN_JA },
     {
-      formula: '=COUNTIF(A1:A2,"12*")',
+      formula: '=COUNTIF(A1:A8,"12*")',
       excel: '1',
       plausible: '2',
       profile: MAC_JA,
       cells: [
         ['A1', '12 Oak Street'],
-        ['A2', 1213]
+        ['A7', 1213]
       ]
     },
-    { formula: '=ASC("ヴ")', excel: '"ヴ"', plausible: '"ｳﾞ"', profile: MAC_JA }
+    { formula: '=ASC("ヴ")', excel: '"ヴ"', plausible: '"ｳﾞ"', profile: MAC_JA },
+    {
+      formula: '=IF("ﾃﾞｰﾀ"<"データ","LT",IF("ﾃﾞｰﾀ"="データ","EQ","GT"))',
+      excel: '"LT"',
+      plausible: '"GT"',
+      profile: MAC_JA
+    }
   ],
   spill: [
     { formula: '=@A1:A5', excel: '42', plausible: '#VALUE!', profile: MAC_JA, cells: [['A1', 42]] },
-    { formula: '=@A3:A8', excel: '#VALUE!', plausible: '0', profile: MAC_JA, cells: [['A1', 42]] },
+    {
+      formula: '=@A3:A8',
+      excel: '#VALUE!',
+      plausible: '30',
+      profile: MAC_JA,
+      cells: [
+        ['A3', 30],
+        ['A4', 40],
+        ['A5', 50]
+      ]
+    },
     {
       formula: '=SEQUENCE(3)',
       excel: '#SPILL!',
       plausible: '1',
       profile: MAC_JA,
       cells: [['Z2', '=""']]
+    },
+    {
+      formula: '=MATCH(15,C1:C4,1)',
+      excel: '1',
+      profile: MAC_JA,
+      cells: UNSORTED_KEYS
+    },
+    {
+      formula: '=MATCH(15,C:C,1)',
+      excel: '4',
+      plausible: '1',
+      profile: MAC_JA,
+      cells: UNSORTED_KEYS
+    },
+    {
+      formula: '=SUM(ERROR.TYPE(ROW(IF({1;0;1}=1,{5;6;7},NA()))))',
+      excel: '13',
+      plausible: '#VALUE!',
+      profile: MAC_JA
     }
   ]
 }

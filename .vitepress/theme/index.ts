@@ -37,6 +37,7 @@ const ConditionalFormatDemo = defineAsyncComponent(
 )
 const TableDemo = defineAsyncComponent(() => import('@/components/demos/TableDemo.vue'))
 const CompatCasesDemo = defineAsyncComponent(() => import('@/components/demos/CompatCasesDemo.vue'))
+const CompatCaseSet = defineAsyncComponent(() => import('@/components/demos/CompatCaseSet.vue'))
 const DemoFrame = defineAsyncComponent(() => import('@/components/demos/DemoFrame.vue'))
 
 const SearchResultsView = defineAsyncComponent(
@@ -92,6 +93,7 @@ export default {
     app.component('ConditionalFormatDemo', ConditionalFormatDemo)
     app.component('TableDemo', TableDemo)
     app.component('CompatCasesDemo', CompatCasesDemo)
+    app.component('CompatCaseSet', CompatCaseSet)
     app.component('CellTokenCascade', CellTokenCascade)
     app.component('SearchResultsView', SearchResultsView)
   },
