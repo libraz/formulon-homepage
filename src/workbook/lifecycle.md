@@ -23,7 +23,7 @@ The in-memory representation of a workbook after parsing — sheets, cells, styl
 
 ## Create a profile-shaped workbook
 
-`createDefault()` / `create_default()` creates one `Sheet1` with the default runtime profile `win-365-en_US`.
+`createDefault()` / `create_default()` creates one `Sheet1` with the default runtime profile `win-365-en_US`. Its sheet declares no default row height, so rows lay out on screen at the Normal font's row height on the profile's host (15 pt for this workbook), and print layout uses 102/7 pt ([sheet defaults](/workbook/presentation#sheet-defaults)).
 
 To start with the locale-specific template Excel uses for a new workbook, call `Workbook.createForProfile(profileId)` in JavaScript (WASM and Native Node), or `Workbook.create_for_profile(profile_id)` in Python. The factory sets the profile, body font, localized Normal style and first sheet names, page margins, the Mac row and base-column metrics, and the Windows default row height. CJK locales also receive a phonetic font and vertically centred Normal style.
 

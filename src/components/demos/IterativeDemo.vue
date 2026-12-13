@@ -3,8 +3,8 @@
  * IterativeDemo — circular references solved iteratively, with the residual
  * stream plotted as it was reported.
  *
- * The two cells reference each other, so a normal recalculation would be a
- * cycle error. With `updateIterative()` the engine runs Gauss-Seidel sweeps until
+ * The two cells reference each other, so without iteration they would keep their
+ * earlier values. With `updateIterative()` the engine runs Gauss-Seidel sweeps until
  * the largest change falls under `maxChange` or the iteration cap is hit, and
  * `setIterativeProgress()` reports the residual after every sweep — that is
  * the series drawn below. Changing the tolerance visibly changes the curve.
@@ -159,6 +159,8 @@ const buildWorkbook = () => {
   if (!engine) return
   workbook?.dispose()
   workbook = engine.formulon.Workbook.createDefault()
+  // Manual mode keeps the settings change from solving the cycle before the progress callback is set.
+  workbook.setCalcMode(engine.formulon.CalcMode.Manual)
   const ws = workbook.sheet(0)
   for (const [row, col, formula] of SEED) ws.setFormula(row, col, formula)
 }

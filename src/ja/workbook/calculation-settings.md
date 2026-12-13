@@ -142,9 +142,103 @@ with Workbook.create_default() as wb:
 | 小数、有限でない値、32 ビットを超える値 | 小数、有限でない値、32 ビットを超える値に `RangeError` | 32 ビットを超える整数に `ValueError` |
 | 0、負数、32767 を超える値 | `StatusCode.InvalidArgument`（`Workbook.updateIterative maxIterations must be in 1..32767`） | `InvalidArgumentError` |
 
-::: warning 反復計算を無効にした循環は要確認
-反復計算が**無効**な場合、数式セルが 1 つだけの循環（例: `A1` に `=A1+1`）は `0` を保持し、複数セルを含む循環は `#REF!` になります。`OFFSET` や `INDIRECT` などの動的参照を通る循環では、直前のキャッシュ値が残る場合があります。これらはホスト側の例外ではなく、`recalc()` は例外を投げずに戻ります。循環参照を意図する場合は反復計算を明示的に有効にしてください。
+### 反復計算を無効にした循環参照 {#iteration-off}
+
+反復計算が無効なとき、循環参照に含まれるセルは再計算の前の値を保ち、値がまだなかったセルは `0` になります。循環を読む数式も値を保ち、循環の中にあるスピルの結果も同じです。循環を作った数式には以前の値がないため `0` になります。どのセルがそれに当たるかは、Excel と同じく数式を入力した順序で決まります。循環を解消すると、同じ再計算で循環を読むセルも計算し直されます。
+
+<SheetFigure figure="two-cell-cycle" />
+
+どの場合も例外は発生せず、`recalc()` も値の読み取りも通常どおり戻ります。循環の見つけ方は [循環に含まれるセルを調べる](#circular-references) にあります。循環を意図する場合は反復計算を有効にしてください。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setNumber('A1', 5)
+ws.setFormula('B1', '=A1+1')
+ws.setFormula('C1', '=B1*2')
+console.log(ws.getValue('B1'), ws.getValue('C1')) // 6 12
+ws.setFormula('A1', '=B1+1') // A1 -> B1 -> A1 の循環ができる
+console.log(ws.getValue('A1'), ws.getValue('B1'), ws.getValue('C1')) // 0 6 12
+ws.setFormula('A1', '=10') // 循環を解消する
+console.log(ws.getValue('A1'), ws.getValue('B1'), ws.getValue('C1')) // 10 11 22
+```
+
+```python run [Python]
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1"] = 5
+    ws["B1"] = "=A1+1"
+    ws["C1"] = "=B1*2"
+    print(ws["B1"], ws["C1"])  # 6.0 12.0
+    ws["A1"] = "=B1+1"  # A1 -> B1 -> A1 の循環ができる
+    print(ws["A1"], ws["B1"], ws["C1"])  # 0.0 6.0 12.0
+    ws["A1"] = "=10"  # 循環を解消する
+    print(ws["A1"], ws["B1"], ws["C1"])  # 10.0 11.0 22.0
+```
+
 :::
+
+### 循環参照を含むワークブックの計算 {#cycle-calculation}
+
+ワークブックに循環参照があり、計算モードが `Auto` か `AutoNoTable` の間は、ワークブックを変更する編集のたびに、戻る前に計算が行われます。Excel が編集ごとに計算するのと同じです。このため反復計算が有効なら、編集のたびに反復する循環が 1 回分解き進められます。対象の編集には、セルと範囲の書き込み、数式、行・列・シートの編集、名前の定義、テーブル、ピボット、ホスト関数の登録、ワークブックの設定（反復計算、計算モード、プロファイル、固定した時刻、日付システム、互換性バージョン、精度）が含まれます。循環参照のないワークブックは従来どおり、次の読み取り、保存、`recalc()` で計算します。
+
+明示的な再計算（`recalc()`、`recalcFull()` と並列版）は、再計算待ちのセルがなくても、反復する循環を設定した上限で 1 回ずつ解き進めます。`Auto` では、その前に保留中の編集を別の計算として処理します。値の読み取りと `save()` が循環を進めるのは、循環のセルが再計算待ちのときだけです。
+
+複数の編集を 1 回の計算にまとめるには、計算モードを控えてから `Manual` に切り替え、編集を済ませてモードを戻します。戻したときに 1 回だけ計算されます。`setValues`（Python は `set_values`）による一括書き込みは、すでに 1 回の編集として扱われます。
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon, { CalcMode } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+wb.updateIterative({ enabled: true, maxIterations: 1 })
+ws.setFormula('A1', '=A1+1')
+console.log(ws.getValue('A1')) // 1
+ws.setNumber('B1', 1) // どこを編集しても循環が進む
+console.log(ws.getValue('A1')) // 2
+wb.recalc()
+console.log(ws.getValue('A1')) // 3
+const mode = wb.getCalcMode()
+wb.setCalcMode(CalcMode.Manual)
+ws.setNumber('B2', 1)
+ws.setNumber('B3', 1)
+wb.setCalcMode(mode) // ここで 1 回だけ計算する
+console.log(ws.getValue('A1')) // 4
+```
+
+```python run [Python]
+from formulon import CalcMode, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    wb.update_iterative(enabled=True, max_iterations=1)
+    ws["A1"] = "=A1+1"
+    print(ws["A1"])  # 1.0
+    ws["B1"] = 1  # どこを編集しても循環が進む
+    print(ws["A1"])  # 2.0
+    wb.recalc()
+    print(ws["A1"])  # 3.0
+    mode = wb.get_calc_mode()
+    wb.set_calc_mode(CalcMode.MANUAL)
+    ws["B2"] = 1
+    ws["B3"] = 1
+    wb.set_calc_mode(mode)  # ここで 1 回だけ計算する
+    print(ws["A1"])  # 4.0
+```
+
+:::
+
+計算は編集の中で行われるため、変更を適用したあとに、その計算のエラーで編集が失敗することがあります。このとき計算のコードを持つ `FormulonError` が送出され（Python では `RecalcError` などのサブクラス）、エラーの `context` に `edit=applied` が含まれます。変更はワークブックに入っており、失敗したのは計算だけです。`OFFSET` や `INDIRECT` などの動的参照、スピル、`IF` の分岐の切り替わりだけで閉じる循環は、編集の中ではなく次の読み取りで計算されます。
 
 ### 循環に含まれるセルを調べる {#circular-references}
 
@@ -153,6 +247,8 @@ with Workbook.create_default() as wb:
 Excel のステータスバーは循環のセルを 1 つだけ示しますが、どのセルになるかは数式を入力した順序で決まり、その順序はワークブックに記録されません。そのため Formulon は循環のセルをすべて返します。
 
 循環を読むだけのセルは含みません。シートをまたぐ循環は、各シートでそのシートのセルだけを返します。`Auto` では先に計算し、反復計算が有効な間は何も返しません。描画のたびではなく、一覧を表示するときに呼んでください。
+
+読み込んだワークブックは、再計算の前から循環を返します。保存時には、Excel と同じく、循環参照のセルとそれを読むセルに常に計算する印（`.xlsx` では `ca="1"`、`.xlsb` では常時計算のフラグ）が付き、読み込み時にはその印から一覧を作ります。
 
 ::: code-group
 

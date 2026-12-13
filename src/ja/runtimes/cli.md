@@ -84,13 +84,15 @@ XLSB に書き出すと、XLSX なら保持できる機能が失われたり保�
 
 ## 反復計算
 
-意図的な循環参照を含むワークブックでは反復計算が必要です。指定しない場合、`recalc` は [計算設定と反復計算](/ja/workbook/calculation-settings#iterative-calculation) にある反復なしの規則で循環を処理します。
+意図的な循環参照を含むワークブックでは反復計算が必要です。指定しない場合、循環のセルとそれを参照する数式は、[反復計算を無効にした循環参照](/ja/workbook/calculation-settings#iteration-off) の規則に従ってファイルに保存された値を保ち、`recalc` は `0` で終了します。
 
 ```sh
 formulon recalc circular.xlsx -o circular.xlsx --iterative
 ```
 
 `--iterative` は反復計算を有効にし、ワークブックに設定された最大反復回数と収束しきい値を保持します。CLI にはこの 2 つのワークブック設定を上書きするフラグがないため、`recalc` の前にワークブック側で設定してください。
+
+反復する循環はファイルに保存された値から計算を続けます。そのため、`recalc --iterative` の出力に再び `recalc --iterative` を実行すると、Excel で開いたブックを再計算し直したときと同じく、循環がさらに進みます。
 
 ## CI での使い方
 

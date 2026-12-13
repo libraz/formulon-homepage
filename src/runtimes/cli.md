@@ -84,13 +84,15 @@ A malformed formula stored in the input file stays loadable and becomes a `#NAME
 
 ## Iterative calculation
 
-Workbooks with intentional circular references need iterative calculation. Without it, `recalc` settles cycles by the non-iterative rules in [Calculation settings and iteration](/workbook/calculation-settings#iterative-calculation):
+Workbooks with intentional circular references need iterative calculation. Without it, the cells of a cycle and the formulas that read them keep the values stored in the file, by the rules in [Circular references with iteration off](/workbook/calculation-settings#iteration-off), and `recalc` still exits `0`:
 
 ```sh
 formulon recalc circular.xlsx -o circular.xlsx --iterative
 ```
 
 `--iterative` enables iterative calculation and preserves the workbook's maximum-iteration and convergence-threshold settings. The CLI has no flags to override those two workbook settings; configure them in the workbook before invoking `recalc`.
+
+An iterating cycle continues from the values the file holds, so running `recalc --iterative` on its own output advances the cycle further, as recalculating the open workbook again does in Excel.
 
 ## CI usage
 

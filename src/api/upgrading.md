@@ -1,5 +1,5 @@
 ---
-description: 'How Formulon handles breaking changes before 1.0, and what JavaScript, Python, C and command-line code has to change to move to the 0.19 release.'
+description: 'How Formulon handles breaking changes before 1.0, and what JavaScript, Python, C and command-line code has to change to move to the 0.20 and 0.19 releases.'
 ---
 
 # Upgrading
@@ -11,6 +11,48 @@ Formulon is before 1.0. A minor release may change the API incompatibly, and a p
 Each minor release with breaking changes comes with an upgrade guide in the repository, `docs/releases/upgrading-<major>.<minor>.md`. A patch release has none. The [release notes index](https://github.com/libraz/formulon/blob/main/docs/releases/README.md) lists every guide, and the [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) marks each breaking change as BREAKING.
 
 Install an exact version, and read the guides between your version and the new one before you move.
+
+## Moving to 0.20 {#moving-to-0-20}
+
+0.20 removes and renames nothing, and a C caller does not need to recompile. The breaking changes are in behaviour: how a workbook that holds a circular reference calculates, and the default row height of a sheet that declares none. A program whose workbooks never hold a circular reference meets only the row height change.
+
+The [upgrade guide](https://github.com/libraz/formulon/blob/v0.20.0/docs/releases/upgrading-0.20.md#overview) explains each change with the conditions it applies under. This section lists what you have to act on.
+
+### Changes on every surface {#changes-0-20}
+
+- **Circular references with iteration off.** The cells of a cycle and the formulas that read them keep their previous values, or 0, where they read `#REF!` ([Circular references with iteration off](/workbook/calculation-settings#iteration-off)). Code that tested a cell for `#REF!` to find a cycle reads the cycle list instead: `listCircularReferences()` on a sheet (Python `list_circular_references()`, C `fm_sheet_get_circular_reference_count` and `_at`). A loaded workbook lists its cycles before any recalculation.
+- **Edits that calculate.** In a workbook that holds a circular reference, each edit in `Auto` or `AutoNoTable` calculates before it returns ([When a workbook with a cycle calculates](/workbook/calculation-settings#cycle-calculation)). To apply several edits as one calculation, set `Manual`, apply them and restore the mode; restoring it calculates once.
+- **Errors from an edit.** In that same workbook an edit can fail with the status of the calculation that follows it. The error's context includes `edit=applied`: the change is in the workbook and only the calculation failed.
+- **Explicit recalculation.** With iteration on, every `recalc()`, `recalcFull()` and their Python and C forms advance each iterating cycle by one solve, even when nothing is dirty. A program that called `recalc()` as a no-op refresh now moves the iteration forward each time. Right after loading a file whose cycles iterate, one recalculation advances them twice: once for the work pending at load and once for the recalculation.
+- **Row heights.** A sheet that declares no default row height lays rows out on screen at the Normal font's row height on the profile's host, 15 pt for Calibri 11 under a Windows profile, instead of 102/7 pt; print keeps 102/7 pt. An `.xlsb` save writes the screen figure, so a reloaded sheet declares it and its page breaks can move. Declare the default row height before saving when pagination must stay the same ([Sheet defaults](/workbook/presentation#sheet-defaults)).
+
+### JavaScript and Python {#js-python-0-20}
+
+- An edit whose calculation fails throws `FormulonError` with the calculation's code (`RecalcError` or another subclass in Python), and its `context` includes `edit=applied`. Sheet, table, pivot and pivot cache handles, the sheet list and the date system already reflect the applied change.
+- JavaScript: a value thrown by the iterative progress callback during an edit's calculation is rethrown as is.
+- A host function stays registered when the calculation after its registration fails.
+- Workbook methods called from a progress or host function callback were already refused with `StatusCode.GraphRecalcReentrant`; that is unchanged.
+
+### C {#c-abi-0-20}
+
+- An entry documented as a counted edit in `formulon_c.h` returns the calculation's status when the change was applied and the calculation failed, and `fm_get_last_error_context` then includes `edit=applied`. Before 0.20 these entries returned only the statuses of their own checks.
+- A counted edit called from inside a recalculation or a host function callback returns `FM_STATUS_GRAPH_RECALC_REENTRANT` (4005) in every calculation mode and applies nothing. In 0.19 such a call from a progress callback was applied; move the edit out of the callback.
+- A counted edit can run the iterative progress callback and host function callbacks on the calling thread before it returns.
+- `fm_workbook_set_calc_mode` is a counted edit: selecting `FM_CALC_MODE_AUTO` or `FM_CALC_MODE_AUTO_NO_TABLE` in a workbook that holds a circular reference calculates and can return a calculation status. The setters for iterative settings, profile, pinned time, date system, Compatibility Version and full precision calculate the same way while the mode is automatic.
+- `fm_workbook_recalc_parallel` and `fm_workbook_recalc_full_parallel` report in `out_stats` the work of both calculations when pending edits are calculated first. With iteration off, a recalculation that holds a circular reference runs on the calling thread whatever the `thread_count`.
+
+### Command line {#cli-0-20}
+
+- With iteration off, `formulon recalc` saves the previous values of a circular reference where it saved `#REF!`.
+- On a file whose cycles iterate, `recalc` advances them once for the work pending at load and once for the recalculation; `--iterative` adds one more step for the setting change.
+- `formulon eval` exits with the calculation's status when switching the loaded workbook to automatic mode fails, instead of a generic failure.
+
+### What 0.20 added {#added-0-20}
+
+- [Host functions](/tasks/host-functions): a program registers its own functions on a workbook from JavaScript, Python or C. They answer synchronously, asynchronously or as a stream, and a pending cell reads `#BUSY!` until a recalculation publishes the result.
+- A host function also answers add-in calls written `_xll.NAME(...)` and calls qualified with a linked workbook ([Formula engine](/workbook/formula-engine#qualified-built-in-calls)), and both are saved to `.xlsx` and `.xlsb` in the form Excel keeps. An `.xlsb` save keeps calls to add-in functions and other functions without a built-in ID ([XLSB](/workbook/xlsb)).
+- A workbook Formulon creates carries Excel 365's file version, calculation ID and calculation features, so Excel opens it with its cached values. Defined-name bodies are saved without a leading `=` ([File formats](/workbook/file-formats#calculation-state-in-a-saved-file)).
+- External links to Windows drive and UNC paths are saved with the targets Excel on Windows writes ([File formats](/workbook/file-formats#external-links-in-a-saved-file)).
 
 ## Moving to 0.19
 
@@ -582,7 +624,7 @@ Collisions and state conflicts return `FM_STATUS_ALREADY_EXISTS` and `FM_STATUS_
 
 See [Command line](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#command-line) for every output key that changed.
 
-## What was added
+## What 0.19 added {#what-was-added}
 
 - `Workbook.load(bytes, { profileId })` (Python `Workbook.load(source, profile_id=...)`, C `fm_load_options_spec_t.profile_id`) loads a workbook under a profile without making any formula stale, and the CLI applies `--profile` when it loads the file ([Workbook lifecycle](/workbook/lifecycle)).
 - A JavaScript `Date` and a Python `date`, `datetime` or `time` can be written to a cell. Written to a General cell, a `Date` takes the built-in short date (id 14, `m/d/yy` under en-US) at local midnight and the date and time (id 22) otherwise; a Python `date` takes 14, a `datetime` 22 and a `time` `h:mm:ss` (21).

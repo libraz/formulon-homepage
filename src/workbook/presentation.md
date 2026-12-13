@@ -168,9 +168,11 @@ Sheet defaults come from `ws.getFormatDefaults()`.
 | Field | Meaning |
 | --- | --- |
 | `effectiveDefaultColumnWidthChars` | The stored width the sheet actually lays out with |
-| `effectiveDefaultRowHeightPt` | Points; about 14.57 when unset, 0 while `zeroHeight` hides rows by default |
+| `effectiveDefaultRowHeightPt` | Points; when the sheet declares none, the Normal font's row height on the profile's host (15 for Calibri 11 under a Windows profile); 0 while `zeroHeight` hides rows by default |
 | `defaultColumnWidthChars` | When not explicit, the column width is derived from `baseColumnWidthChars` and the Normal font; Calibri 11 with the default base of 8 gives 9.140625 |
 | `customHeight` | Marks the default row height as an explicit override that Excel does not recompute from the Normal font |
+
+The on-screen figure is also what `getRowHeightPt` returns for a row without its own height, and what cell rectangles and drawing anchors use. Print layout keeps `102/7` points (about 14.57) for a sheet that declares no default row height. A save can turn the screen figure into a declared one: the `.xlsb` writer always writes it as the sheet's default row height, and the `.xlsx` writer writes it whenever it writes `<sheetFormatPr>` for another reason, such as a default column width. Once such a file is loaded again, print layout uses that figure too, and page breaks can move. Declare the default row height before saving when pagination must stay the same across a save and reload.
 
 On a sheet whose rows are hidden by default, a row the file lists without `hidden` loads visible, as Excel shows it, and only the rows the file leaves out take the hidden default.
 

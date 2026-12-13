@@ -123,7 +123,7 @@ A `struct_size` below the library's first layout of the record returns `FM_STATU
 
 `FM_VERSION_MAJOR`, `FM_VERSION_MINOR`, `FM_VERSION_PATCH` and `FM_VERSION_NUMBER` give the header's version at compile time, and `fm_get_version()` and `fm_get_version_number()` give the linked library's at run time. `FM_CHECK_VERSION()` is non-zero when the linked library has the same major and minor version as the header.
 
-The functions removed in this release and the ones whose signature changed are summarized under C ABI in the [upgrading guide](/api/upgrading#c-abi), which links to the full tables.
+The functions 0.19 removed and the ones whose signature it changed are summarized under C ABI in the [upgrading guide](/api/upgrading#c-abi), which links to the full tables.
 
 ## Sheet-scoped functions
 
@@ -171,6 +171,8 @@ Every call that returns an owned handle or buffer sets the output to `NULL` (and
 Cell-level Excel errors such as `#DIV/0!` are values (`FM_VALUE_KIND_ERROR`), not failed statuses. A non-zero `fm_status_t` reports a host-side failure such as invalid input, an invalid handle, or an I/O error.
 
 A value read recalculates first in Auto mode, so it can also return a recalculation status (`FM_STATUS_GRAPH_*`, 4000-4006). That includes `FM_STATUS_GRAPH_RECALC_REENTRANT` (4005) when the read is called from inside a progress callback. Cells the failed calculation did not finish stay dirty, so the next read tries again.
+
+An entry whose header documentation says `Counted edit` calculates after applying its change when the workbook holds a circular reference and the calculation mode it leaves is `FM_CALC_MODE_AUTO` or `FM_CALC_MODE_AUTO_NO_TABLE` (see [When a workbook with a cycle calculates](/workbook/calculation-settings#cycle-calculation)). Pending cells can be calculated before the change, even when the change is then refused. When the change was applied and the calculation fails, the entry returns the calculation's status, such as an `FM_STATUS_EVAL_*` or `FM_STATUS_GRAPH_*` code or `FM_STATUS_OUT_OF_MEMORY`; the change stays applied and `fm_get_last_error_context()` includes `edit=applied`. A counted edit can run the progress callback and host function callbacks on the calling thread. Called from inside a recalculation or a host function callback, it returns `FM_STATUS_GRAPH_RECALC_REENTRANT` (4005) after its argument checks, in every calculation mode, and applies nothing.
 
 Read `fm_get_last_error_message()` and `fm_get_last_error_context()` before making another API call on the same thread. Both views are thread-local and overwritten by that next call.
 
@@ -295,6 +297,18 @@ The fill and line colour of a chart or shape is an `fm_drawing_color_t`: an `fm_
 
 `fm_workbook_set_pinned_now()` pins the clock to an `fm_civil_time_t`, and passing `NULL` releases it.
 
+`fm_workbook_set_calc_mode()` and the setters for iterative settings, profile, pinned clock, date system, Compatibility Version and full precision are counted edits: in a workbook that holds a circular reference they calculate while the mode is automatic, and selecting `FM_CALC_MODE_AUTO` or `FM_CALC_MODE_AUTO_NO_TABLE` calculates too. Selecting `FM_CALC_MODE_MANUAL` does not. To apply several edits as one calculation, save the mode, select manual, make the edits and restore the mode:
+
+```c
+int32_t mode = 0;
+fm_workbook_get_calc_mode(wb, &mode);
+fm_workbook_set_calc_mode(wb, FM_CALC_MODE_MANUAL);
+/* edits */
+fm_status_t rc = fm_workbook_set_calc_mode(wb, mode); /* calculates once */
+```
+
+`fm_sheet_get_circular_reference_count()` and `fm_sheet_get_circular_reference_at()` list the cells of a sheet that sit in an unresolved circular reference, in row-major order. A loaded workbook fills the list before any recalculation.
+
 ### Workbook location
 
 `fm_workbook_get_location()` reads where the workbook is saved into an `fm_workbook_location_t` (`directory`, `NULL` without a folder, and `file_name`; `out_present` 0 when unset), and `fm_workbook_set_location()` sets it or, with `NULL`, unsets it. The folder is stored in a canonical POSIX, drive (`C:/a`) or UNC (`//server/share/a`) form.
@@ -370,7 +384,7 @@ A binding that mirrors a record in an FFI layout takes the field order, sizes an
 
 Column widths are stored widths with the column padding included, as `<col width>` holds them, and heights are points.
 
-`fm_sheet_get_format_defaults()` fills the effective fields using either the stored defaults or the values derived from `base_column_width_chars` and the Normal font (Calibri 11 with base width 8 stores `9.140625`, shown as 8.43, and the row height is `102/7` points).
+`fm_sheet_get_format_defaults()` fills the effective fields using either the stored defaults or the values derived from `base_column_width_chars` and the Normal font (Calibri 11 with base width 8 stores `9.140625`, shown as 8.43). Without a declared default row height, `effective_default_row_height_pt` is the Normal font's row height on the profile's host, 15 points for Calibri 11 under a Windows profile; print layout still uses `102/7` points for such a sheet, as [Presentation and geometry](/workbook/presentation#sheet-defaults) describes.
 
 `fm_sheet_update_format_defaults()` takes an `fm_sheet_format_defaults_patch_t` (a `_op` member beside each of `default_column_width_chars`, `default_row_height_pt`, `base_column_width_chars`, `custom_height` and `zero_height`) and rejects negative, NaN, or infinite stated values. The effective fields are output only.
 

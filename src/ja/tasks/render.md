@@ -130,8 +130,8 @@ try {
   ws.setColumnHidden('C', true)
 
   console.log(ws.getColumnWidthPt('A'), ws.getColumnWidthPt('B'), ws.getColumnWidthPt('C')) // 73.5 48 0
-  console.log(ws.getRowHeightPt('1'), ws.getRowHeightPt('2').toFixed(2)) // 24 14.57
-  console.log(JSON.stringify(ws.getCellRectPt('B2'))) // {"x":73.5,"y":24,"widthPt":48,"heightPt":14.571428571428571}
+  console.log(ws.getRowHeightPt('1'), ws.getRowHeightPt('2').toFixed(2)) // 24 15.00
+  console.log(JSON.stringify(ws.getCellRectPt('B2'))) // {"x":73.5,"y":24,"widthPt":48,"heightPt":15}
 } finally {
   wb.dispose()
 }
@@ -147,8 +147,8 @@ with Workbook.create_default() as wb:
     ws.set_column_hidden("C", True)
 
     print(ws.get_column_width_pt("A"), ws.get_column_width_pt("B"), ws.get_column_width_pt("C"))  # 73.5 48.0 0.0
-    print(ws.get_row_height_pt("1"), f"{ws.get_row_height_pt('2'):.2f}")  # 24.0 14.57
-    print(ws.get_cell_rect_pt("B2"))  # RectPt(x=73.5, y=24.0, width_pt=48.0, height_pt=14.571428571428571)
+    print(ws.get_row_height_pt("1"), f"{ws.get_row_height_pt('2'):.2f}")  # 24.0 15.00
+    print(ws.get_cell_rect_pt("B2"))  # RectPt(x=73.5, y=24.0, width_pt=48.0, height_pt=15.0)
 ```
 
 :::
@@ -261,7 +261,7 @@ try {
     const top = from.y + a.fromRowOffsetEmu / EMU_PER_PT
     const right = to.x + a.toColOffsetEmu / EMU_PER_PT
     const bottom = to.y + a.toRowOffsetEmu / EMU_PER_PT
-    console.log(drawing.name, left, top.toFixed(1), right - left, (bottom - top).toFixed(1)) // Chart 1 48 58.3 192 145.7
+    console.log(drawing.name, left, top.toFixed(1), right - left, (bottom - top).toFixed(1)) // Chart 1 48 60.0 192 150.0
   }
 } finally {
   wb.dispose()
@@ -290,7 +290,7 @@ with Workbook.create_default() as wb:
     top = start.y + a.from_row_offset_emu / EMU_PER_PT
     right = end.x + a.to_col_offset_emu / EMU_PER_PT
     bottom = end.y + a.to_row_offset_emu / EMU_PER_PT
-    print(drawing.name, left, f"{top:.1f}", right - left, f"{bottom - top:.1f}")  # Chart 1 48.0 58.3 192.0 145.7
+    print(drawing.name, left, f"{top:.1f}", right - left, f"{bottom - top:.1f}")  # Chart 1 48.0 60.0 192.0 150.0
 ```
 
 :::

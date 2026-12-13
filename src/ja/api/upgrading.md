@@ -1,5 +1,5 @@
 ---
-description: 1.0 より前の Formulon が破壊的な変更をどう扱うかと、JavaScript、Python、C、CLI のコードを 0.19 リリースへ移行するときに直す点をまとめます。
+description: 1.0 より前の Formulon が破壊的な変更をどう扱うかと、JavaScript、Python、C、CLI のコードを 0.20 と 0.19 の各リリースへ移行するときに直す点をまとめます。
 ---
 
 # アップグレード
@@ -11,6 +11,48 @@ Formulon は 1.0 より前の段階です。マイナーリリースでは API �
 破壊的な変更を含むマイナーリリースには、リポジトリーの `docs/releases/upgrading-<major>.<minor>.md` にアップグレードガイドが付きます。パッチリリースにはありません。ガイドの一覧は [リリースノートの目次](https://github.com/libraz/formulon/blob/main/docs/releases/README.md) にあり、破壊的な変更は [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) で BREAKING と示されます。
 
 正確なバージョンを指定してインストールし、移行の前に、今のバージョンから新しいバージョンまでのガイドを読んでください。
+
+## 0.20 への移行 {#moving-to-0-20}
+
+0.20 で削除や名前の変更はなく、C から使う場合も再コンパイルは不要です。破壊的な変更は挙動にあります。循環参照を含むブックの計算のしかたと、既定の行の高さを宣言しないシートの既定の行の高さです。循環参照を含まないブックだけを扱うプログラムに関係するのは、行の高さの変更だけです。
+
+[アップグレードガイド](https://github.com/libraz/formulon/blob/v0.20.0/docs/releases/upgrading-0.20.md#overview) は、各変更をそれが適用される条件とともに説明しています。この節では、利用者が対応しなければならない点を挙げます。
+
+### 全サーフェス共通の変更 {#changes-0-20}
+
+- **反復計算を無効にした循環参照。** 循環のセルとそれを参照する数式は、`#REF!` になる代わりに以前の値（値がなければ 0）を保ちます（[反復計算を無効にした循環参照](/ja/workbook/calculation-settings#iteration-off)）。循環を見つけるためにセルが `#REF!` かどうかを調べていたコードは、代わりに循環の一覧を読みます。シートの `listCircularReferences()`（Python は `list_circular_references()`、C は `fm_sheet_get_circular_reference_count` と `_at`）です。読み込んだブックは、再計算の前から循環を一覧に返します。
+- **計算を伴う編集。** 循環参照を含むブックでは、`Auto` または `AutoNoTable` での編集のたびに、戻る前に計算します（[循環のあるブックが計算するとき](/ja/workbook/calculation-settings#cycle-calculation)）。複数の編集を 1 回の計算にまとめるには、`Manual` に切り替えて編集し、元のモードに戻します。戻したときに 1 回だけ計算します。
+- **編集から返るエラー。** 同じブックでは、編集がその後の計算のステータスで失敗することがあります。エラーのコンテキストには `edit=applied` が入ります。変更はブックに反映済みで、失敗したのは計算だけです。
+- **明示的な再計算。** 反復計算が有効なとき、`recalc()`、`recalcFull()` と、その Python 版と C 版は、再計算待ちのセルがなくても、反復する循環をそれぞれ 1 回ずつ解き進めます。`recalc()` を何もしない更新として呼んでいたプログラムは、呼ぶたびに反復が進むようになります。反復する循環を含むファイルを読み込んだ直後は、1 回の再計算で循環が 2 回進みます。読み込み時に残った処理の分と、再計算の分です。
+- **行の高さ。** 既定の行の高さを宣言しないシートは、画面上の行を 102/7 pt ではなく、プロファイルのホストでの標準フォントの行の高さ（Windows プロファイルの Calibri 11 なら 15 pt）で並べます。印刷は 102/7 pt のままです。`.xlsb` への保存は画面上の値を書き出すため、再読み込みしたシートはその値を宣言し、改ページ位置が変わることがあります。改ページを保つ必要があるときは、保存の前に既定の行の高さを宣言してください（[シートの既定値](/ja/workbook/presentation#sheet-defaults)）。
+
+### JavaScript と Python {#js-python-0-20}
+
+- 計算が失敗した編集は、計算のコード付きで `FormulonError`（Python では `RecalcError` などのサブクラス）を送出し、その `context` には `edit=applied` が入ります。シート、テーブル、ピボット、ピボットキャッシュのハンドル、シートの一覧、日付システムは、適用された変更をすでに反映しています。
+- JavaScript では、編集に伴う計算の中で反復計算の進捗コールバックが投げた値を、そのまま投げ直します。
+- 登録の後の計算が失敗しても、ホスト関数は登録されたままです。
+- 進捗コールバックやホスト関数のコールバックから呼んだワークブックのメソッドは、以前から `StatusCode.GraphRecalcReentrant` で拒否されていました。この点は変わりません。
+
+### C {#c-abi-0-20}
+
+- `formulon_c.h` でカウント対象の編集（counted edit）と記された関数は、変更を適用した後の計算が失敗したとき、その計算のステータスを返します。このとき `fm_get_last_error_context` には `edit=applied` が入ります。0.20 より前は、各関数自身の検査のステータスだけを返していました。
+- 再計算の中やホスト関数のコールバックから呼んだカウント対象の編集は、計算モードにかかわらず `FM_STATUS_GRAPH_RECALC_REENTRANT`（4005）を返し、何も適用しません。0.19 では進捗コールバックからの呼び出しが適用されていました。編集はコールバックの外へ移してください。
+- カウント対象の編集は、戻る前に呼び出し元のスレッドで反復計算の進捗コールバックとホスト関数のコールバックを実行することがあります。
+- `fm_workbook_set_calc_mode` もカウント対象の編集です。循環参照を含むブックで `FM_CALC_MODE_AUTO` または `FM_CALC_MODE_AUTO_NO_TABLE` を選ぶと計算し、計算のステータスを返すことがあります。反復計算の設定、プロファイル、固定時刻、日付システム、互換性バージョン、表示桁数での計算の各設定関数も、自動モードの間は同じように計算します。
+- `fm_workbook_recalc_parallel` と `fm_workbook_recalc_full_parallel` は、残っていた編集を先に計算したとき、2 回の計算の分を合わせて `out_stats` に報告します。反復計算が無効なとき、循環参照を含む再計算は `thread_count` にかかわらず呼び出し元のスレッドで実行します。
+
+### コマンドライン {#cli-0-20}
+
+- 反復計算が無効なとき、`formulon recalc` は循環参照の箇所に `#REF!` ではなく以前の値を保存します。
+- 循環が反復するファイルでは、`recalc` は読み込み時に残った処理の分と再計算の分で 1 回ずつ循環を進めます。`--iterative` を付けると、設定の変更の分でさらに 1 回進みます。
+- `formulon eval` は、読み込んだブックを自動モードに切り替える計算が失敗したとき、汎用の失敗ではなくその計算のステータスで終了します。
+
+### 0.20 で追加されたもの {#added-0-20}
+
+- [ホスト関数](/ja/tasks/host-functions)：プログラムから JavaScript、Python、C のいずれかでワークブックに独自の関数を登録できます。応答は同期、非同期、ストリームのいずれでも返せ、結果を待つセルは再計算が結果を反映するまで `#BUSY!` になります。
+- ホスト関数は、`_xll.NAME(...)` と書かれたアドイン関数の呼び出しや、リンク先ブックで修飾した呼び出しにも応答し（[数式エンジン](/ja/workbook/formula-engine#qualified-built-in-calls)）、どちらも Excel が保持する形で `.xlsx` と `.xlsb` に保存します。`.xlsb` への保存では、アドイン関数など組み込み ID を持たない関数の呼び出しを保ちます（[XLSB](/ja/workbook/xlsb)）。
+- Formulon で作成したブックには、Excel 365 のファイルバージョン、計算 ID、計算機能の一覧が付くため、Excel はキャッシュ値のままファイルを開きます。定義名の本体は先頭の `=` を付けずに保存します（[ファイル形式](/ja/workbook/file-formats#calculation-state-in-a-saved-file)）。
+- Windows のドライブや UNC パスへの外部リンクを、Windows 版 Excel が書くターゲットで保存します（[ファイル形式](/ja/workbook/file-formats#external-links-in-a-saved-file)）。
 
 ## 0.19 への移行
 
@@ -582,7 +624,7 @@ C から使う場合は再コンパイルが必要です。すべてのレコー
 
 変わった出力のキーはガイドの [Command line](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.19.md#command-line) にあります。
 
-## 追加されたもの
+## 0.19 で追加されたもの {#what-was-added}
 
 - `Workbook.load(bytes, { profileId })`（Python は `Workbook.load(source, profile_id=...)`、C は `fm_load_options_spec_t.profile_id`）は、数式を再計算待ちにせずにプロファイルを指定してワークブックを読み込みます。CLI はファイルの読み込み時に `--profile` を適用します（[ワークブックの流れ](/ja/workbook/lifecycle)）。
 - JavaScript の `Date`、Python の `date`、`datetime`、`time` をセルに書き込めます。General のセルに書き込んだ `Date` は、ローカルの 0 時なら組み込みの短い日付（ID 14。en-US では `m/d/yy`）、それ以外は日付と時刻（ID 22）になります。Python の `date` は 14、`datetime` は 22、`time` は `h:mm:ss`（21）です。

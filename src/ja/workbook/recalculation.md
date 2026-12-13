@@ -41,7 +41,7 @@ description: 編集内容を最新の計算結果に反映する再計算の仕�
 
 `recalcViewport` は必要なセルを計算しますが再計算待ちの集合は縮まないため、指定した範囲の外に残った依存セルがあればフラグは `true` のままです。失敗した計算はフラグを残します。
 
-反復計算の進捗コールバックの中から `recalc()` を呼ぶと、ほかの `Workbook` メソッドと同じく `StatusCode.GraphRecalcReentrant` の `FormulonError` を投げます。
+反復計算の進捗コールバックや [ホスト関数](/ja/tasks/host-functions) のコールバックの中から `recalc()` を呼ぶと、ほかの `Workbook` メソッドと同じく `StatusCode.GraphRecalcReentrant` の `FormulonError` を投げます。
 
 ## 計算が行われるタイミング {#when-calculation-runs}
 
@@ -63,9 +63,11 @@ description: 編集内容を最新の計算結果に反映する再計算の仕�
 
 `recalcViewport` は 1 つの範囲に必要なセルだけを計算します。[全体再計算と部分再計算](#full-vs-partial-recalculation)を参照してください。
 
+循環参照を含むワークブックは、これより多く計算します。`Auto` と `AutoNoTable` では編集のたびに戻る前に計算し、`recalc()` は再計算待ちのセルがなくても反復する循環を 1 回ずつ解き進めます。詳しくは [循環参照を含むワークブックの計算](/ja/workbook/calculation-settings#cycle-calculation) を参照してください。
+
 `wb.recalcFull()`（Python は `recalc_full()`、C は `fm_workbook_recalc_full`）は、Excel の完全な再計算と同じく、計算モードにかかわらず、すべてのシートのすべての数式を再計算待ちかどうかに関係なく計算します。保存された値のまま開いたファイルは、何かが再計算するまでその値を保ちます。それらをすべて計算し直すのがこの呼び出しです。
 
-データテーブルは `recalc()` と同じく計算モードに従うので、`AutoNoTable` では `recalcDataTables()` を呼びます。失敗した呼び出しは、すべての数式を再計算待ちのまま残します。
+データテーブルは `recalc()` と同じく計算モードに従うので、`AutoNoTable` では `recalcDataTables()` を呼びます。失敗した呼び出しは、すべての数式を再計算待ちのまま残します。例外は `Auto` モードで循環参照を含むワークブックで、先に保留中の編集を計算します。その計算が失敗すると、すべての数式を再計算待ちにする前に戻ります。
 
 `wb.recalcFullParallel(threadCount)`（WASM と Native Node、C は `fm_workbook_recalc_full_parallel`）は、同じ計算を並列スケジューラーで実行し、`recalcParallel` と同じく統計を返します。
 

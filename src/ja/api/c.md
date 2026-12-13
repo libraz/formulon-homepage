@@ -123,7 +123,7 @@ fm_status_t status = fm_workbook_update_iterative(wb, &p);
 
 `FM_VERSION_MAJOR`、`FM_VERSION_MINOR`、`FM_VERSION_PATCH`、`FM_VERSION_NUMBER` はヘッダーのバージョンをコンパイル時に、`fm_get_version()` と `fm_get_version_number()` はリンクしたライブラリのバージョンを実行時に返します。`FM_CHECK_VERSION()` は、リンクしたライブラリのメジャーとマイナーがヘッダーと同じとき非 0 です。
 
-このリリースで削除した関数と、シグネチャが変わった関数は、[アップグレードガイド](/ja/api/upgrading#c-abi)の C ABI の節にまとめ、そこから全体の表にリンクしています。
+0.19 で削除した関数と、シグネチャが変わった関数は、[アップグレードガイド](/ja/api/upgrading#c-abi)の C ABI の節にまとめ、そこから全体の表にリンクしています。
 
 ## シート単位の関数
 
@@ -171,6 +171,8 @@ C ABI にはシートのハンドルがありません。名前が `fm_sheet_` �
 `#DIV/0!` のようなセルレベルの Excel エラーは `FM_VALUE_KIND_ERROR` という値であり、ステータスの失敗ではありません。非 0 の `fm_status_t` は、不正な入力、無効なハンドル、I/O エラーなどのホスト側の失敗を表します。
 
 Auto モードの値の読み取りは先に再計算するため、再計算のステータス（`FM_STATUS_GRAPH_*`、4000〜4006）を返すこともあります。進捗コールバックの中から呼ぶと `FM_STATUS_GRAPH_RECALC_REENTRANT`（4005）です。失敗した計算が終えていないセルは再計算待ちのまま残るので、次の読み取りで再試行されます。
+
+ヘッダーのドキュメントに `Counted edit` と書かれたエントリーは、ワークブックが循環参照を含み、呼び出し後の計算モードが `FM_CALC_MODE_AUTO` か `FM_CALC_MODE_AUTO_NO_TABLE` のとき、変更を適用したあとに計算します（[循環参照を含むワークブックの計算](/ja/workbook/calculation-settings#cycle-calculation) を参照）。変更の前に再計算待ちのセルが計算されることもあり、変更自体が拒否された場合も同じです。変更を適用したあとに計算が失敗すると、エントリーは計算のステータス（`FM_STATUS_EVAL_*` や `FM_STATUS_GRAPH_*` のコード、`FM_STATUS_OUT_OF_MEMORY` など）を返します。変更は適用されたままで、`fm_get_last_error_context()` には `edit=applied` が含まれます。counted edit は、呼び出したスレッドの上で進捗コールバックとホスト関数のコールバックを実行することがあります。再計算の中やホスト関数のコールバックの中から呼ぶと、計算モードにかかわらず、引数の検査のあとに `FM_STATUS_GRAPH_RECALC_REENTRANT`（4005）を返し、何も適用しません。
 
 `fm_get_last_error_message()` と `fm_get_last_error_context()` は同じスレッドの次の API 呼び出しで上書きされるため、その前に読み取ってください。
 
@@ -295,6 +297,18 @@ Auto モードの値の読み取りは先に再計算するため、再計算の
 
 `fm_workbook_set_pinned_now()` は時計を `fm_civil_time_t` に固定し、`NULL` を渡すと固定を解除します。
 
+`fm_workbook_set_calc_mode()` と、反復計算、プロファイル、固定した時刻、日付システム、互換性バージョン、完全精度の各 setter は counted edit です。循環参照を含むワークブックでは、計算モードが自動の間はこれらも計算し、`FM_CALC_MODE_AUTO` か `FM_CALC_MODE_AUTO_NO_TABLE` を選んだときも計算します。`FM_CALC_MODE_MANUAL` を選んだときは計算しません。複数の編集を 1 回の計算にまとめるには、計算モードを控えてから手動を選び、編集を済ませてモードを戻します。
+
+```c
+int32_t mode = 0;
+fm_workbook_get_calc_mode(wb, &mode);
+fm_workbook_set_calc_mode(wb, FM_CALC_MODE_MANUAL);
+/* edits */
+fm_status_t rc = fm_workbook_set_calc_mode(wb, mode); /* calculates once */
+```
+
+`fm_sheet_get_circular_reference_count()` と `fm_sheet_get_circular_reference_at()` は、シート上で解決されていない循環参照に含まれるセルを行優先の順に返します。読み込んだワークブックは、再計算の前からこの一覧を持っています。
+
 ### ワークブックの保存場所
 
 `fm_workbook_get_location()` はワークブックの保存場所を `fm_workbook_location_t`（`directory` はフォルダーがなければ `NULL`、それと `file_name`。未設定なら `out_present` が 0）に読み込み、`fm_workbook_set_location()` はそれを設定し、`NULL` で解除します。フォルダーは POSIX、ドライブ（`C:/a`）、UNC（`//server/share/a`）のいずれかの正規形で保持します。
@@ -370,7 +384,7 @@ FFI のレイアウトでレコードを写すバインディングは、フィ�
 
 列幅は、`<col width>` が持つのと同じ、列のパディングを含む保存幅で、高さはポイント単位です。
 
-`fm_sheet_get_format_defaults()` は、保存された既定値、または `base_column_width_chars` と標準フォントから導出した値から effective フィールドを埋めます（Calibri 11・基準幅 8 の保存幅は `9.140625` で、表示は 8.43、行の高さは `102/7` ポイントです）。
+`fm_sheet_get_format_defaults()` は、保存された既定値、または `base_column_width_chars` と標準フォントから導出した値から effective フィールドを埋めます（Calibri 11・基準幅 8 の保存幅は `9.140625` で、表示は 8.43 です）。既定の行の高さを持たないシートの `effective_default_row_height_pt` は、プロファイルのホストでの Normal フォントの行の高さで、Windows のプロファイルの Calibri 11 なら 15 ポイントです。そのシートの印刷レイアウトは引き続き `102/7` ポイントを使います。詳しくは [表示とジオメトリ](/ja/workbook/presentation#sheet-defaults) を参照してください。
 
 `fm_sheet_update_format_defaults()` は `fm_sheet_format_defaults_patch_t` を受け取り（`default_column_width_chars`、`default_row_height_pt`、`base_column_width_chars`、`custom_height`、`zero_height` のそれぞれに `_op` メンバーがあります）、負数・NaN・無限大の既定値を拒否します。effective フィールドは出力専用です。
 

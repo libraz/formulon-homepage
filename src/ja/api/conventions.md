@@ -58,7 +58,9 @@ with formulon.Workbook.create_default() as wb:
 
 `recalc()` は「再計算待ちのセルを今すぐ計算する」ための呼び出しです。`wb.hasDirtyCells()` で、再計算待ちのセルがあるかどうかを確認できます。`NOW()` や `RAND()` のような揮発性の関数は、変更か `recalc()` で再計算待ちになったときに再評価され、読み取りのたびには再評価されません。読み込んだファイルは数式が再計算待ちの状態で始まるので、`Auto` では最初の読み取りか保存でブック全体が再計算されます。ファイルに保存されている値をそのまま読むには、読み込み直後に `setCalcMode(CalcMode.Manual)` を呼びます。保存でも保つには、さらに `setCalcOnSave(false)` を呼びます。
 
-読み取りが計算を伴うことがあるので、再計算のステータス（`StatusCode.Graph*`）で失敗する場合があります。反復計算の進捗コールバックの中から読み取ると、`StatusCode.GraphRecalcReentrant` を投げます。
+読み取りが計算を伴うことがあるので、再計算のステータス（`StatusCode.Graph*`）で失敗する場合があります。反復計算の進捗コールバックやホスト関数のコールバックの中から読み取ると、`StatusCode.GraphRecalcReentrant` を投げます。
+
+循環参照を含むワークブックでは、`Auto` での編集も Excel と同じく戻る前に計算します。そのため、変更を適用したあとに計算のステータスで失敗することがあります。このときエラーの `context` には `edit=applied` が含まれ、バインディングが持つハンドルはすでに変更を反映しています。詳しくは [循環参照を含むワークブックの計算](/ja/workbook/calculation-settings#cycle-calculation) を参照してください。
 
 ### ネイティブ値とタグ付きの値 {#native-values-and-typed-values}
 

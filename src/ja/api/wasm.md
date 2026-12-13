@@ -258,6 +258,8 @@ try {
 | 参照として解釈できないテキストでの `parseReference` | パーサーの `code` と `parseError` を持つ `FormulonError` |
 | 名前や id が何にも解決されない場合（`removeTable('Missing')`、存在しない id での `ws.removeDrawing`、`ws.chart`） | `StatusCode.NotFound` の `FormulonError` |
 | エンジン独自の上限（Excel の制限ではないもの）を超える入力や範囲（予算を超えるファイル、134,217,728 セルを超える書式付きの範囲） | `StatusCode.SecurityResourceLimit`（6005）の `FormulonError`。コンテキストは `part=<name> requested=<n> limit=<n>` の形です |
+| 循環参照を含むワークブックで、`Auto` での編集を適用したあとに計算が失敗した | 計算のコードを持つ `FormulonError`。`context` に `edit=applied` が含まれます |
+| 反復計算の進捗コールバックやホスト関数のコールバックから `Workbook` のメソッドを呼んだ | `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError`。何も変更しません |
 
 どちらのパッケージも、欠落した引数を `0`、`""`、`false`、空オブジェクトで補いません。したがって `ws.setNumber(0, 0)` は `TypeError` になります。Excel のセルエラーは値です。`ws.getValue('A1')` は `code`（`ErrorCode`）と、`'#DIV/0!'` のような文字列を返す `toString()` を持つ `ExcelError` を返します。`ErrorDisplayName[formulon.ErrorCode.Div0]` でもワークブックなしに同じ表記を取得できます。未知のコードにはエントリがなく、`undefined` を読みます。`getTypedValue` は同じセルを `{ kind: ValueKind.Error, errorCode }` で報告します。
 
@@ -783,13 +785,13 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 シンクはイベントごとに `{ level, event, ...fields }` の形の `LogEvent` を 1 つ受け取ります。`level` は `LogLevel` の序数で、ほかのキーはそのイベント固有のフィールドです。オブジェクトは毎回新しく作られ、シンクが所有します。シンクが送出した例外は破棄されます。WASM パッケージでは同期的に配信され、Native Node ではエンジンのスレッドで発生した記録が、それを生んだネイティブ呼び出しが戻った後にシンクへ届きます。
 
-反復計算の進捗コールバックの中から `Workbook` のメソッドを呼ぶと、`code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` を送出し、何も変更しません。
+反復計算の進捗コールバックやホスト関数のコールバックの中から `Workbook` のメソッドを呼ぶと、`code` が `StatusCode.GraphRecalcReentrant`（4005）の `FormulonError` を送出し、何も変更しません。ホスト関数のコールバックから呼べるメソッドは `hasPendingHostCalls()` だけです。
 
-`wb.setCalcMode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` を呼んだときだけ計算します。`AutoNoTable` は `Auto` と同じですが、`wb.recalcDataTables()` を呼ぶまでデータテーブルの結果を飛ばします。`getFullPrecision()`、`getCalcOnSave()`、`getRefMode()`、`getDate1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ setter があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
+`wb.setCalcMode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`Auto` は読み取りや保存の前に再計算待ちのセルを計算し、`Manual` は `recalc()` を呼んだときだけ計算します。`AutoNoTable` は `Auto` と同じですが、`wb.recalcDataTables()` を呼ぶまでデータテーブルの結果を飛ばします。循環参照を含むワークブックでは、`Auto` か `AutoNoTable` での編集は戻る前に計算し、どちらかのモードを選んだときも計算します。詳しくは [循環参照を含むワークブックの計算](/ja/workbook/calculation-settings#cycle-calculation) を参照してください。`getFullPrecision()`、`getCalcOnSave()`、`getRefMode()`、`getDate1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ setter があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
 `wb.getCompatibilityVersion()` と `wb.setCompatibilityVersion(version)` は、Excel の互換性バージョンを読み取り、設定します。値は `CompatibilityVersion` で、ファイルに保存されます。`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` が文字単位で数えるか（新しいワークブックの `Version2`）、UTF-16 単位で数えるか（`Version1`。バージョンを持たないファイルから読み込んだワークブックもこれです）がこれで決まります。詳しくは[互換性バージョン](/ja/workbook/calculation-settings#compatibility-version)を参照してください。
 
-`ws.isCellStale(row, col)`（A1 形式のアドレスも可）は、`Manual` または `AutoNoTable` のもとで、数式セルの値が入力の変更より古いままかどうかを、再計算せずに返します。`Auto` では常に `false` です。`ws.listCircularReferences()` は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `CellAddress` で返します。`Auto` では先に計算し、反復計算が有効な間は何も返しません。詳しくは[再計算](/ja/workbook/calculation-settings#circular-references)を参照してください。
+`ws.isCellStale(row, col)`（A1 形式のアドレスも可）は、`Manual` または `AutoNoTable` のもとで、数式セルの値が入力の変更より古いままかどうかを、再計算せずに返します。`Auto` では常に `false` です。`ws.listCircularReferences()` は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `CellAddress` で返します。`Auto` では先に計算し、反復計算が有効な間は何も返しません。読み込んだワークブックは、再計算の前から循環を返します。詳しくは[再計算](/ja/workbook/calculation-settings#circular-references)を参照してください。
 
 `wb.getLocation()` はワークブックの保存場所を `WorkbookLocation` `{ directory, fileName }` で返します（名前だけが設定されているときは `directory` が `null`）。場所がなければ `null` で、バイト列から読み込んだ直後は未設定です。`wb.setLocation({ directory, fileName })` で設定し、`null` で解除します。`directory` が空か絶対パスでなければ `InvalidArgument` です。フォルダーは POSIX（`/a/b`）、ドライブ（`C:/a`）、UNC（`//server/share/a`）のいずれかの正規形で保持します。
 

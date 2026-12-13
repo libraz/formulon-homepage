@@ -10,11 +10,11 @@ The core repository's [`tests/divergence.yaml`](https://github.com/libraz/formul
 
 | Case | Excel | Formulon | Reason |
 | --- | --- | --- | --- |
-| Multi-cell cycle, iteration off | `A1=B1+1`, `B1=A1+1` gives 1 and 0, or 0 and 1, depending on entry order | `#REF!` in every cycle member | The saved workbook does not record the entry order needed to reproduce Excel's result. A self-cycle such as `A1=A1+1` holds 0 in both engines. |
-| Cells downstream of a cycle, iteration off | Values also depend on whether the cells were entered before or after the cycle closed | Propagates a multi-cell cycle's `#REF!`; computes from 0 downstream of a self-cycle | Excel's historical entry order cannot be recovered from the workbook. |
+| An edit that closes a cycle only through a dynamic reference (`OFFSET`, `INDIRECT`), a spill or a changed branch, in Auto mode | Calculates after the edit | Calculates at the next read | Those references are known only once the formula has been calculated, so the edit does not see the cycle it closes. |
+| Cells entered in Manual mode, then a switch back to Auto | Evaluates each cell as it is entered | Evaluates the pending work in one calculation at the switch back; with iteration off, a cycle closed in between can keep pending formulas at their cached values | Formulon calculates nothing in Manual mode until a recalculation or the mode change. |
+| Saving a workbook whose cycle iterates | Advances the cycle by one pass in Auto mode, and in Manual mode when `calcOnSave` is on | Advances it only when one of its cells is dirty | A Formulon save computes pending cells and runs no pass of its own. Cycle cells are saved with the always-calculate mark, so the next load and read advance each cycle once. |
+| Adding a three-row data table to a workbook whose cycle iterates | Advances the cycle by five passes | Advances it by one pass | Clearing the table advances the cycle by one pass in both. |
 | Calculation at open of a file that carries no Compatibility Version and has no cached values | Mac Excel: version 2 until the next full recalculation | No recalculation at open; cached values stay as written, and the first recalculation uses version 1 | Formulon evaluates a file without the version as version 1, matching Excel's full recalculation rather than its open-time pass. |
-
-<SheetFigure figure="two-cell-cycle" />
 
 ## Values Formulon cannot or does not reproduce
 

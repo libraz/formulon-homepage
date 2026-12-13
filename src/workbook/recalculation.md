@@ -41,7 +41,7 @@ Right after `load()` it reports `true` when the file loads with its formulas dir
 
 `recalcViewport` computes the cells it needs but does not shrink the dirty set, so a dependent left outside the requested rectangle keeps the flag `true`; a failed calculation leaves it set.
 
-Calling `recalc()` from inside the iterative-progress callback throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, like every other `Workbook` method.
+Calling `recalc()` from inside the iterative-progress callback or a [host function](/tasks/host-functions) callback throws `FormulonError` with `StatusCode.GraphRecalcReentrant`, like every other `Workbook` method.
 
 ## When calculation runs
 
@@ -63,9 +63,11 @@ Call `recalc()` when:
 
 `recalcViewport` computes the cells one rectangle needs and nothing more; see [Full vs partial recalculation](#full-vs-partial-recalculation).
 
+A workbook that holds a circular reference calculates more often. In `Auto` and `AutoNoTable`, every edit calculates before it returns, and each `recalc()` advances an iterating cycle by one solve even when nothing is dirty; [When a workbook with a cycle calculates](/workbook/calculation-settings#cycle-calculation) covers both.
+
 `wb.recalcFull()` (Python `recalc_full()`, C `fm_workbook_recalc_full`) computes every formula in every sheet, dirty or not, under any calc mode, as Excel's full calculation does. A file that opens with its stored values keeps them until something recomputes them, and this is the call that computes all of them afresh.
 
-Data tables follow the calc mode as in `recalc()`, so under `AutoNoTable` call `recalcDataTables()` for them. A call that fails leaves every formula dirty.
+Data tables follow the calc mode as in `recalc()`, so under `AutoNoTable` call `recalcDataTables()` for them. A call that fails leaves every formula dirty. The exception is a workbook with a circular reference in `Auto` mode, which first calculates its pending edits: when that calculation fails, the call returns before marking every formula dirty.
 
 `wb.recalcFullParallel(threadCount)` (WASM and Native Node, C `fm_workbook_recalc_full_parallel`) runs the same pass on the parallel scheduler and returns its statistics, as `recalcParallel` does.
 

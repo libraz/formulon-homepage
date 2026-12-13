@@ -33,6 +33,10 @@ No. Those functions require Microsoft 365 cloud services, the hosted Python runt
 
 Formulon recognizes the names so workbooks fail in a predictable, Excel-shaped way instead of falling through as unknown parser names. It does not embed or proxy those external services.
 
+### Can I add my own functions?
+
+Yes. A program registers a [host function](/tasks/host-functions) on a workbook from JavaScript, Python or C, and formulas call it by name. It can answer synchronously, asynchronously or as a stream, and it also answers the add-in calls (`_xll.NAME(...)`) and linked-workbook calls a file may hold. A host function cannot take the name of a built-in function, so it does not replace `WEBSERVICE` or the other service stubs.
+
 ### Do results exactly match Excel?
 
 Formulon checks behavior against Excel oracle data per profile, such as `win-365-ja_JP`. That is not a blanket guarantee for every workbook. Locale behavior, volatile functions, external-service dependencies, file structures, and undocumented Excel details can still produce differences.

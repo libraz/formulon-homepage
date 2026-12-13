@@ -47,6 +47,8 @@ Typed AutoFilters, data-validation checks, and picture editing are covered in [F
 
 External references entered in formulas create or reuse an external-link record, and both writers keep the link table, the relative location a link records beside its target, and the formula through a save and reload. The values still come only from the cache in the file.
 
+A link to a book on a Windows drive or a UNC share is saved with the targets Excel on Windows writes, chosen by where that book sits relative to the folder the workbook records as its own location: a book on the same drive gets a target without the drive letter, an absolute `file:///` URL and a relative URL; a book in the same folder gets its bare file name; a book on another drive or a UNC share gets the `file:///` form. The workbook's absolute-path record uses backslashes for such paths, and a UNC path reads as `\\server\share\...` in formula text. A link loaded from a file and left unchanged is written back as stored.
+
 A save writes only the links something in the workbook references, as Excel's save does, and numbers them again from 1, so the link parts and every `[n]` in formulas and defined names follow the new numbers. A link that only a defined name references is kept.
 
 Some content cannot be renumbered:
@@ -84,9 +86,16 @@ A sheet name that begins or ends with an apostrophe makes the file fail to load 
 
 ### Cached values on load
 
-::: tip Caching behavior
-On load, formula cells keep both the formula text and the cached value found in the file, and the formulas are marked dirty. In the default Auto calc mode the first read or save replaces the cached values with the engine's computed values, so the file written contains coherent formula / value pairs. To read the cached values as the file stores them, set `CalcMode.Manual` right after the load (see [Recalculation](/workbook/recalculation#reading-the-values-stored-in-a-file)).
-:::
+On load, formula cells keep both the formula text and the cached value found in the file. Whether the formulas start dirty depends on the file, as Excel decides it on open: a file that asks for a full calculation, or whose calculation ID differs from the current Excel's, is recomputed by the first read or save; any other file keeps its cached values, and only the formulas it marks for recalculation or leaves without a value start dirty. [Reading the values stored in a file](/workbook/recalculation#reading-the-values-stored-in-a-file) lists the cases and shows how to read a dirty file's stored values.
+
+### Calculation state in a saved file {#calculation-state-in-a-saved-file}
+
+A save records what Excel needs to open the file with its cached values:
+
+- A workbook Formulon creates carries the file version Excel 365 writes on the profile's host, its calculation ID and its calculation-feature list, so Mac and Windows Excel both open it with the values Formulon calculated. A loaded workbook keeps what its file held, absent values included.
+- The cells of a circular reference and the cells that read them are marked as always calculated (`ca="1"` in `.xlsx`, the always-calculate flag in `.xlsb`), as are stale formulas when the file would otherwise keep their cached values. Loading lists the [circular references](/workbook/calculation-settings#circular-references) from those marks.
+- Defined-name bodies are written without a leading `=`, including bodies loaded with one, since Excel refuses to open a file whose name body starts with `=`.
+- A formula that calls a [host function](/tasks/host-functions) is written in the form Excel keeps, with its cached result.
 
 ### Formatted blank cells
 

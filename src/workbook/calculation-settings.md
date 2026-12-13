@@ -142,9 +142,103 @@ A bad `maxIterations` fails as follows:
 | Fractional, non-finite or beyond 32 bits | `RangeError` for a fractional or non-finite one or one beyond 32 bits | `ValueError` for an integer beyond 32 bits |
 | 0, negative or above 32767 | `StatusCode.InvalidArgument` (`Workbook.updateIterative maxIterations must be in 1..32767`) | `InvalidArgumentError` |
 
-::: warning Cycles outside iteration need inspection
-If iterative calculation is **off**, a cycle containing a single formula cell (for example, `=A1+1` in `A1`) holds `0`; a cycle involving multiple cells produces `#REF!`. A cycle that closes through dynamic references such as `OFFSET` or `INDIRECT` may retain its prior cached values instead. These results are not host exceptions: `recalc()` returns normally. Turn iteration on explicitly when cycles are intentional.
+### Circular references with iteration off {#iteration-off}
+
+With iterative calculation off, the cells of a circular reference keep the values they had before the recalculation, and a cell that had none reads `0`. The formulas that read the cycle keep their values as well, and so does a spilled result inside it. The formula whose entry closes a cycle has no earlier value, so it reads `0`, and which member that is follows the order the formulas were entered, as in Excel. Breaking the cycle releases the cells that read it in the same recalculation.
+
+<SheetFigure figure="two-cell-cycle" />
+
+None of this throws: `recalc()` and value reads return normally. [Finding the cells in a cycle](#circular-references) shows how to detect one. Turn iteration on when a cycle is intentional.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+ws.setNumber('A1', 5)
+ws.setFormula('B1', '=A1+1')
+ws.setFormula('C1', '=B1*2')
+console.log(ws.getValue('B1'), ws.getValue('C1')) // 6 12
+ws.setFormula('A1', '=B1+1') // closes the cycle A1 -> B1 -> A1
+console.log(ws.getValue('A1'), ws.getValue('B1'), ws.getValue('C1')) // 0 6 12
+ws.setFormula('A1', '=10') // breaks it
+console.log(ws.getValue('A1'), ws.getValue('B1'), ws.getValue('C1')) // 10 11 22
+```
+
+```python run [Python]
+from formulon import Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    ws["A1"] = 5
+    ws["B1"] = "=A1+1"
+    ws["C1"] = "=B1*2"
+    print(ws["B1"], ws["C1"])  # 6.0 12.0
+    ws["A1"] = "=B1+1"  # closes the cycle A1 -> B1 -> A1
+    print(ws["A1"], ws["B1"], ws["C1"])  # 0.0 6.0 12.0
+    ws["A1"] = "=10"  # breaks it
+    print(ws["A1"], ws["B1"], ws["C1"])  # 10.0 11.0 22.0
+```
+
 :::
+
+### When a workbook with a cycle calculates {#cycle-calculation}
+
+While a workbook holds a circular reference and the calc mode is `Auto` or `AutoNoTable`, every edit that changes the workbook calculates before it returns, as Excel calculates after each edit. With iteration on, each such edit therefore advances an iterating cycle by one solve. The edits covered include cell and range writes, formulas, row, column and sheet edits, defined names, tables, pivots, host function registration and the workbook settings: iteration, calc mode, profile, pinned clock, date system, Compatibility Version and precision. A workbook without a circular reference calculates as before, at the next read, save or `recalc()`.
+
+An explicit recalculation (`recalc()`, `recalcFull()` and the parallel forms) gives each iterating cycle one solve with the configured limits, even when nothing is dirty, and in `Auto` first calculates pending edits as a separate calculation. Value reads and `save()` advance a cycle only when one of its cells is dirty.
+
+To apply several edits as one calculation, save the mode, switch to `Manual`, make the edits and restore the mode; restoring it calculates once. A bulk write with `setValues` (Python `set_values`) already counts as one edit.
+
+::: code-group
+
+```js run [JavaScript]
+import createFormulon, { CalcMode } from '@libraz/formulon'
+
+const formulon = await createFormulon()
+using wb = formulon.Workbook.createDefault()
+const ws = wb.sheet(0)
+wb.updateIterative({ enabled: true, maxIterations: 1 })
+ws.setFormula('A1', '=A1+1')
+console.log(ws.getValue('A1')) // 1
+ws.setNumber('B1', 1) // an edit anywhere advances the cycle
+console.log(ws.getValue('A1')) // 2
+wb.recalc()
+console.log(ws.getValue('A1')) // 3
+const mode = wb.getCalcMode()
+wb.setCalcMode(CalcMode.Manual)
+ws.setNumber('B2', 1)
+ws.setNumber('B3', 1)
+wb.setCalcMode(mode) // calculates once
+console.log(ws.getValue('A1')) // 4
+```
+
+```python run [Python]
+from formulon import CalcMode, Workbook
+
+with Workbook.create_default() as wb:
+    ws = wb[0]
+    wb.update_iterative(enabled=True, max_iterations=1)
+    ws["A1"] = "=A1+1"
+    print(ws["A1"])  # 1.0
+    ws["B1"] = 1  # an edit anywhere advances the cycle
+    print(ws["A1"])  # 2.0
+    wb.recalc()
+    print(ws["A1"])  # 3.0
+    mode = wb.get_calc_mode()
+    wb.set_calc_mode(CalcMode.MANUAL)
+    ws["B2"] = 1
+    ws["B3"] = 1
+    wb.set_calc_mode(mode)  # calculates once
+    print(ws["A1"])  # 4.0
+```
+
+:::
+
+Because the calculation runs inside the edit, an edit can fail with the calculation's error after the change was applied. It throws `FormulonError` with the calculation's code (Python raises `RecalcError` or another subclass), and the error's `context` includes `edit=applied`: the change is in the workbook, and only the calculation failed. A cycle that closes only through a dynamic reference such as `OFFSET` or `INDIRECT`, a spill or a changed `IF` branch is calculated at the next read rather than inside the edit.
 
 ### Finding the cells in a cycle {#circular-references}
 
@@ -153,6 +247,8 @@ If iterative calculation is **off**, a cycle containing a single formula cell (f
 Excel's status bar names one cell of a cycle, and which one depends on the order the formulas were entered, which a workbook does not record, so Formulon lists every member.
 
 A cell that only reads a cycle is not listed. A cycle that crosses sheets is listed on each sheet for that sheet's own cells. Under `Auto` the call calculates first; while iterative calculation is on, nothing is listed. Call it when the list is shown rather than on every render.
+
+A loaded workbook lists its cycles before any recalculation. Saving marks the cells of every circular reference, and the cells that read them, as always calculated (`ca="1"` in `.xlsx`, the always-calculate flag in `.xlsb`), as Excel does, and loading builds the list from those marks.
 
 ::: code-group
 

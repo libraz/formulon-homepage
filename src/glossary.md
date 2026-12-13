@@ -37,6 +37,7 @@ These terms describe workbook data, calculation, and the layers that expose the 
 | Spill / anchor | An array formula's output area / the cell containing that formula | [Dynamic arrays](/workbook/dynamic-arrays) |
 | Partial recalculation | Refreshes requested output cells and the formulas they need; other cells may remain dirty | [Recalculation](/workbook/recalculation) |
 | Calc mode | `CalcMode.Auto` (the default) computes dirty cells before a read or a save; `CalcMode.Manual` returns cached values until `recalc()` | [Recalculation](/workbook/recalculation) |
+| Host function | A function a program registers on a workbook and formulas call by name; a pending asynchronous call reads `#BUSY!` | [Host functions](/tasks/host-functions) |
 | `ExcelError` | The native value of an Excel cell error such as `#DIV/0!`, with a `code` and a text form; distinct from `FormulonError`, which reports a host failure | [Error model](/compatibility/errors) |
 | Parse error position | The `parseError` of a formula that does not parse: a code and the `start`, `end`, `line` and `column` of the problem, with offsets counted in UTF-16 units of the text you passed | [Error model](/compatibility/errors) |
 

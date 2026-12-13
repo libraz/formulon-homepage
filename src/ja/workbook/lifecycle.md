@@ -23,7 +23,7 @@ description: ワークブックを開いてから保存するまでの流れで�
 
 ## プロファイルに合わせたワークブックを作成する
 
-`createDefault()` / `create_default()` は、既定の実行時プロファイル `win-365-en_US` と `Sheet1` という 1 枚のシートを持つワークブックを作成します。
+`createDefault()` / `create_default()` は、既定の実行時プロファイル `win-365-en_US` と `Sheet1` という 1 枚のシートを持つワークブックを作成します。このシートは既定の行の高さを宣言しないため、画面上の行はプロファイルのホストでの標準フォントの行の高さ（このブックでは 15 pt）で並び、印刷レイアウトは 102/7 pt を使います（[シートの既定値](/ja/workbook/presentation#sheet-defaults)）。
 
 Excel が指定ロケールで新規作成するテンプレートから始める場合は、JavaScript（WASM と Native Node）で `Workbook.createForProfile(profileId)`、Python で `Workbook.create_for_profile(profile_id)` を呼び出します。このファクトリはプロファイル、本文フォント、ローカライズされた標準スタイル名と最初のシート名、ページ余白、Mac の行高と基準列幅、Windows の既定の行高を設定します。CJK ロケールには、ふりがなフォントと垂直方向中央揃えの標準スタイルも設定します。
 

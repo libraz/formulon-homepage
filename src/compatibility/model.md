@@ -52,7 +52,7 @@ Reproducible differences in rounding, coercion, formula entry, and other results
 
 The divergence registry records deliberate differences, Excel cases without a reproducible value, capture-tool limitations, and unresolved engine gaps. Read each entry's `cause`, profile scope, reason, and last-verified Excel build. `mode: skip-oracle` means the comparison does not run; it does not establish agreement. A comparison with a tolerance establishes agreement only within that tolerance.
 
-For example, a cycle through several cells with iteration disabled returns `#REF!` because its Excel result depends on entry order that the saved file does not record. A cell whose only cycle member is itself holds 0 as in Excel. Array memory limits and external services impose other boundaries. See [How far compatibility goes](/compatibility/edge-cases) for examples and [Oracle testing](/compatibility/oracle-testing) for classifications and release criteria.
+For example, saving a workbook whose circular reference iterates advances the cycle by one pass in Excel and not in Formulon, which computes only the pending cells; the registry records that as an accepted difference. Array memory limits and external services impose other boundaries. See [How far compatibility goes](/compatibility/edge-cases) for examples and [Oracle testing](/compatibility/oracle-testing) for classifications and release criteria.
 
 ## Practical rule
 

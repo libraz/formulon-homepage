@@ -617,11 +617,11 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 `wb.get_iterative()` は `IterativeSettings(enabled, max_iterations, max_change)` を返します。`max_iterations` は `1..32767` でなければならず、それ以外は `InvalidArgumentError` になります。`wb.update_iterative(enabled=..., max_iterations=..., max_change=...)` はキーワード引数を受け取り、省略した引数は保存済みの値を保ちます。
 
-`wb.set_calc_mode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` を呼んだときだけ計算します。`AUTO_NO_TABLE` は `AUTO` と同じですが、`wb.recalc_data_tables()` を呼ぶまでデータテーブルの結果を飛ばします。`get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ `set_` で始まる対の関数があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
+`wb.set_calc_mode(mode)` は `CalcMode` を受け取ります。これはファイルに保存される設定です。`AUTO` は読み取りや保存の前に再計算待ちのセルを計算し、`MANUAL` は `recalc()` を呼んだときだけ計算します。`AUTO_NO_TABLE` は `AUTO` と同じですが、`wb.recalc_data_tables()` を呼ぶまでデータテーブルの結果を飛ばします。循環参照を含むワークブックでは、`AUTO` か `AUTO_NO_TABLE` での編集は戻る前に計算し、どちらかのモードを選んだときも計算します。詳しくは [循環参照を含むワークブックの計算](/ja/workbook/calculation-settings#cycle-calculation) を参照してください。`get_full_precision()`、`get_calc_on_save()`、`get_ref_mode()`、`get_date1904()` は対応する `<calcPr>` と `<workbookPr>` の設定を読み、それぞれ `set_` で始まる対の関数があります。そのほかの `<calcPr>` 属性は再保存しても保たれます。
 
 `wb.get_compatibility_version()` と `wb.set_compatibility_version(version)` は、Excel の互換性バージョンを読み取り、設定します。値は `CompatibilityVersion` で、ファイルに保存されます。`LEN`、`MID`、`FIND`、`SEARCH`、`REPLACE` が文字単位で数えるか（新しいワークブックの `VERSION_2`）、UTF-16 単位で数えるか（`VERSION_1`。バージョンを持たないファイルから読み込んだワークブックもこれです）がこれで決まります。詳しくは[互換性バージョン](/ja/workbook/calculation-settings#compatibility-version)を参照してください。
 
-`ws.is_cell_stale(row, col)`（A1 形式のアドレスも可）は、`MANUAL` または `AUTO_NO_TABLE` のもとで、数式セルの値が入力の変更より古いままかどうかを、再計算せずに返します。`AUTO` では常に `False` です。`ws.list_circular_references()` は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `CellAddress` で返します。`AUTO` では先に計算し、反復計算が有効な間は何も返しません。詳しくは[再計算](/ja/workbook/calculation-settings#circular-references)を参照してください。
+`ws.is_cell_stale(row, col)`（A1 形式のアドレスも可）は、`MANUAL` または `AUTO_NO_TABLE` のもとで、数式セルの値が入力の変更より古いままかどうかを、再計算せずに返します。`AUTO` では常に `False` です。`ws.list_circular_references()` は、解決されていない循環参照に含まれるシート上のセルを、行優先の順に `CellAddress` で返します。`AUTO` では先に計算し、反復計算が有効な間は何も返しません。読み込んだワークブックは、再計算の前から循環を返します。詳しくは[再計算](/ja/workbook/calculation-settings#circular-references)を参照してください。
 
 ### ワークブックの保存場所
 
@@ -957,6 +957,8 @@ elif value.kind is ValueKind.ERROR:
 | `InvalidArgumentError` | `ValueError` | `StatusCode.INVALID_ARGUMENT`。空のワークブックのバイト列や不明なプロファイル ID など |
 | `NotFoundError` | `KeyError` | 何にも一致しない名前やキー。削除したシートのハンドル、テーブル・ピボット・ルール・保護範囲の名前、`ws.chart()`・`ws.drawing()`・`ws.remove_drawing()` に渡した存在しない id を含む |
 | `IndexOutOfRangeError` | `IndexError` | コレクションの末尾を超えたインデックス。シートのインデックスを含む |
+| `AlreadyExistsError` | `ValueError` | すでに使われている名前。登録済みのホスト関数名や、評価器がすでに意味を与えている名前など |
+| `RecalcError` | | 再計算の失敗（`StatusCode` 4000〜4999）。適用済みの編集に続く計算の失敗（`context` に `edit=applied` が入る）と、計算のコールバックの中からのワークブック呼び出し（`StatusCode.GRAPH_RECALC_REENTRANT`）を含む |
 | `SecurityError` | | `StatusCode.SECURITY_RESOURCE_LIMIT`（6005）。エンジン独自の上限（Excel の制限ではないもの）を超える入力や範囲。予算を超えるファイル、134,217,728 セルを超える書式付きの範囲など。エラーのコンテキストは `part=<name> requested=<n> limit=<n>` の形 |
 | `WorkbookClosedError` | `ValueError` | 閉じたワークブックや、その `Sheet` ハンドル、オブジェクトのハンドルに対する呼び出し |
 

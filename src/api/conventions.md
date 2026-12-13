@@ -58,7 +58,9 @@ with formulon.Workbook.create_default() as wb:
 
 `recalc()` is the verb for "compute the dirty cells now"; `wb.hasDirtyCells()` reports whether any are waiting. A volatile function such as `NOW()` or `RAND()` is evaluated again when a change or `recalc()` marks it dirty, not on every read. A loaded file starts with its formulas dirty, so under `Auto` the first read or save recomputes the workbook. To read the values the file carries instead, call `setCalcMode(CalcMode.Manual)` right after loading, and `setCalcOnSave(false)` as well to save them unchanged.
 
-Because a read can compute, it can fail with the recalculation statuses (`StatusCode.Graph*`), and a read made from inside an iterative-calculation progress callback throws `StatusCode.GraphRecalcReentrant`.
+Because a read can compute, it can fail with the recalculation statuses (`StatusCode.Graph*`), and a read made from inside an iterative-calculation progress callback or a host function callback throws `StatusCode.GraphRecalcReentrant`.
+
+In a workbook that holds a circular reference, an edit under `Auto` computes too, before it returns, as Excel does. Such an edit can fail with the calculation's status after the change was applied; the error's `context` then includes `edit=applied`, and the binding's own handles already reflect the change. [When a workbook with a cycle calculates](/workbook/calculation-settings#cycle-calculation) has the details.
 
 ### Native values and typed values
 

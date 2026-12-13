@@ -45,7 +45,7 @@ Handle a host failure through its channel, then retry or fix the integration. A 
 | `#BLOCKED!` | Action blocked by workbook or data-type policy |
 | `#CONNECT!` | External data connection failure |
 | `#EXTERNAL!` | External function or dependency error |
-| `#BUSY!` | Operation currently busy (e.g. a real-time-data provider) |
+| `#BUSY!` | Operation currently busy (e.g. a real-time-data provider); a cell calling an asynchronous or streaming [host function](/tasks/host-functions) reads it until a recalculation publishes the result |
 | `#PYTHON!` | Error raised while evaluating a `PY` cell |
 | `#UNKNOWN!` | Unrecognized or unmapped error code |
 
@@ -137,7 +137,7 @@ These are the `code` of the thrown `FormulonError`, written as `StatusCode` memb
 | `IoSheetCorrupt` (5012) | A loaded `.xlsx` or `.xlsb` carries a sheet name that begins or ends with an apostrophe. |
 | `IoFeatureNotWritable` (5028) | An `.xlsb` save meets a feature the XLSB writer cannot write, a save to the other format meets rich-value metadata kept as stored that does not convert while a cell names it, or `setCellPicture` is called on a workbook that keeps its rich values as stored. Nothing is written; the error's `context` names the feature with `kind=` and, for a sheet-scoped one, the sheet with `sheet_index=`. |
 | `SecurityResourceLimit` (6005) | An engine ceiling that is not an Excel limit is exceeded: a file over a [load limit](/compatibility/file-format-support#load-limits), such as an oversized part, too many parts or a pivot cache above 2^25 record slots, or a range-formatting call (`setRangeXfIndex`, `remapRangeXfs`, `setHyperlink`, `removeHyperlink`, `clearHyperlinks`) over 134,217,728 cells that is not a whole row or column. The context leads with `part=<name> requested=<n> limit=<n>` (`part=styled_range_cells requested=135266175 limit=134217728` for a styled range); the message is prose. [Engine ceilings](#engine-ceilings) lists the parts. Python raises `SecurityError`. The status 5002 is retired and never reused. |
-| `GraphRecalcReentrant` (4005) | A `Workbook` method is called from its own iterative progress callback; the JS packages throw it as a `FormulonError` and change nothing. |
+| `GraphRecalcReentrant` (4005) | A workbook method is called from a callback that runs inside a calculation: an iterative progress callback or a [host function](/tasks/host-functions) callback, where `hasPendingHostCalls()` is the only method allowed. The call changes nothing. The JS packages throw it as a `FormulonError` and Python raises `RecalcError`. In C, an edit made from such a callback is refused with it before anything is applied, in every calculation mode. |
 | `BindingUtf8EncodingError` (7002) | A C ABI text argument is not well-formed UTF-8. |
 
 ### Engine ceilings {#engine-ceilings}
