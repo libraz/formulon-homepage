@@ -59,7 +59,7 @@
     "vitest": "5.1.1"
   },
   "dependencies": {
-    "@libraz/formulon": "0.19.0",
+    "@libraz/formulon": "0.20.0",
     "@libraz/formulon-cell": "0.15.3",
     "@libraz/formulon-cell-vue": "0.15.3",
     "@libraz/suzume": "^0.10.0",
@@ -67,7 +67,7 @@
     "zustand": "^5.1.0"
   },
   "resolutions": {
-    "@libraz/formulon": "0.19.0",
+    "@libraz/formulon": "0.20.0",
     "@libraz/formulon-cell": "0.15.3",
     "@libraz/formulon-cell-vue": "0.15.3"
   }

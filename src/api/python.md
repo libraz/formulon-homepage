@@ -388,6 +388,12 @@ These tables are generated from the core source for documentation target {{ refe
 
 <ApiReferenceTable surface="python" family="calculation" kind="types" />
 
+### Host functions {#host-functions}
+
+<ApiReferenceTable surface="python" family="host-functions" />
+
+<ApiReferenceTable surface="python" family="host-functions" kind="types" />
+
 ### Read-only evaluation {#evaluation}
 
 <ApiReferenceTable surface="python" family="evaluation" />

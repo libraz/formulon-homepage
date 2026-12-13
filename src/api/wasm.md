@@ -548,6 +548,12 @@ These tables are generated from the core source for documentation target {{ refe
 
 <ApiReferenceTable surface="wasm" family="calculation" kind="types" />
 
+### Host functions {#host-functions}
+
+<ApiReferenceTable surface="wasm" family="host-functions" />
+
+<ApiReferenceTable surface="wasm" family="host-functions" kind="types" />
+
 ### Read-only evaluation {#evaluation}
 
 <ApiReferenceTable surface="wasm" family="evaluation" />

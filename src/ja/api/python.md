@@ -388,6 +388,12 @@ print(order, classes.class_ids, classes.class_count)  # -1 [0, 0] 1
 
 <ApiReferenceTable surface="python" family="calculation" kind="types" />
 
+### ホスト関数 {#host-functions}
+
+<ApiReferenceTable surface="python" family="host-functions" />
+
+<ApiReferenceTable surface="python" family="host-functions" kind="types" />
+
 ### 読み取り専用の評価 {#evaluation}
 
 <ApiReferenceTable surface="python" family="evaluation" />

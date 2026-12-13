@@ -548,6 +548,12 @@ console.log(wb.getProfileId()) // mac-365-de_DE
 
 <ApiReferenceTable surface="wasm" family="calculation" kind="types" />
 
+### ホスト関数 {#host-functions}
+
+<ApiReferenceTable surface="wasm" family="host-functions" />
+
+<ApiReferenceTable surface="wasm" family="host-functions" kind="types" />
+
 ### 読み取り専用の評価 {#evaluation}
 
 <ApiReferenceTable surface="wasm" family="evaluation" />

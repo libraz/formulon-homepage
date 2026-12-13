@@ -475,6 +475,12 @@ fm_get_locale_facts("mac-365-de_DE", &facts);
 
 <ApiReferenceTable surface="c" family="calculation" kind="types" />
 
+### ホスト関数 {#host-functions}
+
+<ApiReferenceTable surface="c" family="host-functions" />
+
+<ApiReferenceTable surface="c" family="host-functions" kind="types" />
+
 ### 読み取り専用の評価 {#evaluation}
 
 <ApiReferenceTable surface="c" family="evaluation" />

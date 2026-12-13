@@ -121,6 +121,7 @@ const FAMILIES = [
     match:
       /recalc|iterative|calc_mode|pinned_now|data_table|full_precision|calc_on_save|ref_mode|date1904|dirty_cells|circular_reference|cell_stale|compatibility_version/
   },
+  { id: 'host-functions', match: /host_/ },
   {
     id: 'evaluation',
     match: /^eval_formula$|^evaluate_(typed_)?(formula|conditional_formula|cf_formula)/
@@ -180,6 +181,7 @@ const FAMILIES = [
 // Match precedence: the first family in this order whose pattern matches wins.
 const MATCH_ORDER = [
   'library',
+  'host-functions',
   'pivot-caches',
   'pivots',
   'filters',
