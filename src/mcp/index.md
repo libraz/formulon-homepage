@@ -40,7 +40,7 @@ The agent normally chooses this route:
 1. Open a session with `formulon_open_workbook`.
 2. Inspect the sheet and read the target range.
 3. Apply a bounded mutation with `formulon_set_cells` or `formulon_set_range`.
-4. Recalculate when current formula values are needed.
+4. Recalculate when the workbook uses manual calculation, or with `full` to re-evaluate the results a loaded file cached.
 5. Call `formulon_preview_range` when visual layout matters.
 6. Save with an explicit `outputPath`, then close the session.
 

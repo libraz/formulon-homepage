@@ -144,7 +144,7 @@ When the finished report needs occupied or merged cells or runs past the sheet e
 
 The result's `spill` is the record `formulon_trace` with `spillInfo` returns at the anchor: `blocked`, `cause` (`occupied`, `merged` or `beyondEdge`, and `null` for a drawn report), `anchor`, `rows`, `cols` and `range`. The `range` includes the page-field rows above the anchor, and for a blocked report it is the range the report needs, clipped to the sheet.
 
-If the source contains formulas, the server recalculates it before reading the cache records. On failure, the server attempts to remove the cache and PivotTable created by that call. Cleanup is best effort, and the session remains dirty after the attempted mutation. Inspect remaining objects before saving or retrying.
+If the source contains formulas, the server calculates what manual calculation left pending before reading the cache records. On failure, the server attempts to remove the cache and PivotTable created by that call. Cleanup is best effort, and the session remains dirty after the attempted mutation. Inspect remaining objects before saving or retrying.
 
 ## End-to-end example: sales table and report PivotTable
 
@@ -342,7 +342,7 @@ This relabels the first column and keeps `sum` in the last. The toggles apply to
 
 ## Preview, save, and close
 
-Refresh the totals formulas before rendering or saving. `formulon_table_operation` does not recalculate them automatically.
+Under automatic calculation the totals formulas are current when a preview or a save reads them. Under manual calculation `formulon_table_operation` leaves them pending; recalculate before rendering or saving.
 
 #### `formulon_recalc_session`
 

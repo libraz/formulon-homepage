@@ -101,7 +101,7 @@ Outline groups use `formulon_dimension_operation`. `outline` sets the level, `hi
 | `scale` | `1`, constrained to `0.25` through `2`. |
 | `showGridLines` | `false`. |
 | `showPageBreaks` | `true`. |
-| `recalc` | `false`. If true, recalculation occurs before rendering and marks the session dirty. |
+| `recalc` | `false`. If true, what manual calculation left pending is calculated before rendering, and that calculation marks the session dirty. |
 | `outputPath` | Optional artifact path ending in `.png` or `.svg`. |
 
 The MCP response always puts the PNG image content first, with MIME type `image/png`. The second content item is JSON metadata. When `outputPath` is present, the server also writes the generated PNG or SVG to that path. An `.svg` output does not change the first response item: the response still begins with PNG image content. Use an explicit artifact path when another process needs a file.
@@ -149,7 +149,7 @@ The preview is a worksheet-range render, not a print renderer. It uses installed
 
 To check conditional formatting, [evaluate the rules](/mcp/conditional-formats-validation#evaluate) instead. The preview does not apply those rules.
 
-`recalc: true` obtains current formula values before rendering. Recalculation changes cached values and marks the session dirty, even though the preview itself is read-only afterward. Use `recalc: false` when the cached values are the intended comparison target.
+Under automatic calculation the rendered values are already current. Under manual calculation, `recalc: true` calculates what is pending before rendering; that calculation changes cached values and marks the session dirty, even though the preview itself is read-only. Use `recalc: false` when the cached values are the intended comparison target.
 
 ## End-to-end example: reproduce a form from a screenshot {#reproduce-a-form}
 

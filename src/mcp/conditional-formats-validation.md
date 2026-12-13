@@ -39,7 +39,7 @@ Call `formulon_open_workbook` to create a session, then call `formulon_set_range
 }
 ```
 
-The first call omits `path`, so it creates a new workbook. `formulon_set_range` writes the rectangle; its default recalculates the workbook.
+The first call omits `path`, so it creates a new workbook. `formulon_set_range` writes the rectangle as one calculation.
 
 ### 1. Add the rule
 

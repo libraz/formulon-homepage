@@ -39,7 +39,7 @@ The exact `formulon_audit_formulas` input is:
 | `minPeers` | `3` by default; an integer from `3` through `20`, and no greater than `2 * window`. |
 | `maxCells` | `50_000` by default; an integer from `1` through `50_000`. The selected rectangle must fit. |
 | `maxFindings` | `100` by default; an integer from `1` through `500`. |
-| `recalc` | `false` by default. When true, recalculate before reading values and mark the session dirty. |
+| `recalc` | `false` by default. When true, calculate what manual calculation left pending before reading values; that calculation marks the session dirty. |
 
 The complete stored used rectangle is not silently truncated when `range` is omitted. An explicit range is checked by area before scanning. Without an explicit range, discovering used bounds requires enumerating stored cells and is limited to 1,000,000 cells. An explicit range uses sparse engine reads inside that rectangle and bypasses the sheet-wide inventory cap.
 
@@ -251,6 +251,6 @@ Save the reviewed workbook to a separate output path, inspect `losses`, and clos
 
 ## Recalculation and failure boundaries
 
-With `recalc: false`, the audit reads current cached values. With `recalc: true`, the server marks the session dirty before calling the engine because recalculation can change cached results before reporting a failure. A failed recalculation therefore requires an inspection of the session before deciding whether to save or reopen the source.
+With `recalc: false`, the audit reads current cached values. Under automatic calculation those values are current and `recalc: true` changes nothing. Under manual calculation with pending work, `recalc: true` marks the session dirty before calling the engine, because the calculation can change cached results before reporting a failure. A failed recalculation therefore requires an inspection of the session before deciding whether to save or reopen the source.
 
 The audit itself does not write formulas. A successful read leaves the dirty flag unchanged. Saving to `.xlsx` is the usual choice for a reviewed workbook; inspect writer `losses` before treating the output as complete.

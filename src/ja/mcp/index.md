@@ -40,7 +40,7 @@ MCP（Model Context Protocol）は、Claude Code などの AI クライアント
 1. `formulon_open_workbook` でセッションを開きます。
 2. シートを調べ、対象範囲を読み取ります。
 3. `formulon_set_cells` または `formulon_set_range` で範囲を変更します。
-4. 現在の数式結果が必要な時点で再計算します。
+4. ワークブックが手動計算のとき、または読み込んだファイルのキャッシュ済みの結果を評価し直すとき（`full`）に再計算します。
 5. レイアウトを確認するときは `formulon_preview_range` を呼び出します。
 6. `outputPath` を明示して保存し、セッションを閉じます。
 

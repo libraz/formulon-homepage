@@ -8,16 +8,16 @@ description: 'The formulon-mcp session loop: open a workbook, inspect, edit cell
 
 <DiagramFlow
   :steps="[
-    { label: 'formulon_open_workbook', note: 'Returns session.id; recalculates once' },
+    { label: 'formulon_open_workbook', note: 'Returns session.id; keeps cached results' },
     { label: 'Inspect and read', note: 'formulon_inspect_workbook, get_range' },
-    { label: 'Mutate', note: 'set_cells recalculates by default' },
-    { label: 'formulon_recalc_session', note: 'Refreshes formula results explicitly' },
+    { label: 'Mutate', note: 'One calculation per call' },
+    { label: 'formulon_recalc_session', note: 'Calculates what is pending, or all with full' },
     { label: 'Preview', note: 'formulon_preview_range renders an image' },
     { label: 'formulon_save_session', note: 'Writes the file' },
     { label: 'formulon_close_workbook', note: 'Ends the session' }
   ]"
   label="Typical MCP session: open a workbook, inspect and read, mutate, recalculate, preview, save, then close the session"
-  caption="Under automatic calculation a save does not recalculate; call formulon_recalc_session first when the output needs every formula result refreshed."
+  caption="Under automatic calculation formula results are current after every call and a save writes them as they are; formulon_recalc_session with full re-evaluates the results a loaded file cached."
 />
 
 Open once, use the returned `session.id` for subsequent calls, and save to a new path with an explicit `outputPath`. A session is isolated from every other session. Its workbook, formula cache, dirty state, and dependency graph are not shared.
@@ -46,25 +46,25 @@ Open an existing workbook with a stable id when the agent will make several call
 
 ### When tools recalculate
 
-Some reads and writes recalculate automatically. Under automatic calculation a save serializes the current workbook state without running recalculation.
+One tool call is one calculation, so an iterating circular reference advances once per call. Under automatic calculation the workbook is always current: no tool recalculates after its edits or before a read, and a save serializes the workbook without recalculating. Under manual calculation `recalc` calculates what is pending.
 
 | Tool | Default `recalc` | Effect |
 | --- | --- | --- |
-| `formulon_set_cells`, `formulon_set_range` | `true` | Writes the values, then recalculates. Set `false` to defer calculation. |
-| `formulon_get_cell` | `true` | Recalculates before returning one cell. Set `false` to read the current cache. |
-| `formulon_get_range` | `false` | Reads the current cached values. Set `true` to recalculate first. |
-| `formulon_preview_range` | `false` | Renders current values. Set `true` to recalculate before rendering. |
-| `formulon_audit_formulas` | `false` | Audits the current formula and cached-value state. Set `true` to recalculate first. |
-| `formulon_recalc_session` | — | Recalculates the session explicitly. |
+| `formulon_set_cells`, `formulon_set_range`, `formulon_replace_cells` | `true` | The writes are one calculation. Under manual calculation `true` then calculates what they leave pending; set `false` to defer it. |
+| `formulon_get_cell` | `true` | Calculates what manual calculation left pending, then reads one cell. Set `false` to read the cached value. |
+| `formulon_get_range` | `false` | Reads the cached values. Set `true` to calculate what manual calculation left pending first. |
+| `formulon_preview_range` | `false` | Renders the cached values. Set `true` to calculate what manual calculation left pending first. |
+| `formulon_audit_formulas` | `false` | Audits the formulas and their cached values. Set `true` to calculate what manual calculation left pending first. |
+| `formulon_recalc_session` | — | Calculates what is pending, as Excel's F9 does, or every formula with `full: true`. |
 | `formulon_save_session` | — | Saves current state without recalculating. Under manual calculation it first computes the formulas left pending, unless the workbook's `calcOnSave` is off. |
 
-`dirty` means that the in-memory workbook may differ from the last successful lossless save. A write or recalculation can mark the session dirty.
+`dirty` means that the in-memory workbook may differ from the last successful lossless save. A write marks the session dirty, and so does a calculation: `formulon_recalc_session` always, and a `recalc` read only when manual calculation left something pending.
 
-This flag does not say whether every formula cache is current. Call `formulon_recalc_session` before saving when the output needs all formula results refreshed, because a partial recalculation or a save alone can leave unrelated cached values stale.
+This flag does not say whether every formula was evaluated in this session. A loaded file keeps the results it cached; call `formulon_recalc_session` with `full: true` before saving when the output needs every formula re-evaluated under the session's profile.
 
 ### Opening and new sessions
 
-Opening a file with automatic calculation recalculates it once, so the first formula read uses calculated values rather than a stale cached blank. A workbook stored in manual calculation keeps the values it cached.
+A loaded file keeps its cached formula results, as Excel does on open. Only the formulas the file marks for calculation are calculated: volatile and always-calculate formulas, or every formula of a file flagged for calculation on load. `formulon_recalc_session` with `full: true` re-evaluates every formula; calls to add-in functions then read `#NAME?`, and an iterating circular reference advances once.
 
 A newly created session has the first-sheet name selected by its Excel profile and no `sourcePath`. Workflows that refer to `Sheet1` should pass `profile: "win-365-en_US"` explicitly. Otherwise use the name returned by inspection for the selected profile.
 
@@ -111,7 +111,7 @@ Profile ids are `{mac|win}-365-<locale>`, where the locale is one of `en_US`, `j
 `formulon_open_workbook`, `formulon_inspect_workbook`, and `formulon_update_workbook` accept an optional `profile`.
 
 - For a new workbook it creates the workbook as Excel creates it in that locale: body font, Normal style, sheet names, and margins.
-- A loaded file is read under that profile, so a workbook stored in manual calculation keeps its cached values and the server computes only what the file left stale.
+- A loaded file keeps its cached results; the profile governs what calculates after the open.
 - When `profile` is omitted, the server environment variable `FORMULON_MCP_PROFILE` applies, then `win-365-en_US`.
 - An unknown id is an error, `InvalidArgument: unknown excel profile: <id>`, for a file as for a new workbook. When it comes from the environment variable, the message says so.
 
@@ -156,7 +156,8 @@ Use a bounded A1 range for a table or a single cell for a spot check:
 
 `formulon_get_cell` accepts exactly one of `sessionId` or `path`. Pass `a1`, or pass `row` and `col`. `sheet` defaults to index `0`.
 
-- Its default `recalc: true` recalculates a session before reading and therefore marks that session dirty. Set it to `false` for a read that must leave the cached calculation state untouched.
+- Its default `recalc: true` calculates what is pending before the read. In a session only manual calculation leaves anything pending, and that calculation marks the session dirty; set `false` for a read that must leave the calculation state untouched.
+- With `path`, `recalc: true` calculates what the file marks for calculation and `false` reads the values the file cached. `full: true` evaluates every formula of the file; a session call with `full` fails with `InvalidArgument`, because a session re-evaluates through `formulon_recalc_session`.
 - Under manual calculation a formula cell whose value is behind a change to its inputs then carries `stale: true`, in `formulon_get_range` as well. Saving the session computes such formulas and clears the mark, unless the workbook's `calcOnSave` is off.
 - A path read is one-shot, does not create a session, and loads without applying `FORMULON_MCP_PROFILE`. Use `sessionId` for a locale-dependent read.
 
@@ -289,11 +290,11 @@ This is a two-variable table over `C3:E8`. The formula goes in the corner cell `
 
 With only one input, the formula sits in the row above the range (`colInput`) or the column to its left (`rowInput`).
 
-Result cells refuse writes until the table is removed. `add` recalculates, so the results can be read at once. `recalc` recomputes every data table, including under the automatic-except-tables calculation mode.
+Result cells refuse writes until the table is removed. `add` fills the table's results without recalculating the workbook, so they can be read at once. `recalc` recomputes every data table, including under the automatic-except-tables calculation mode.
 
 ## Recalculate deliberately
 
-Open and mutation defaults already recalculate in common cases, but reads and inspection tools use different defaults. Recalculate explicitly when the next decision depends on current formula values:
+Under automatic calculation, formula results are current after every call. Recalculate explicitly under manual calculation, or to re-evaluate the results a loaded file cached:
 
 ```json
 {
@@ -301,14 +302,16 @@ Open and mutation defaults already recalculate in common cases, but reads and in
 }
 ```
 
-This call is `formulon_recalc_session`. It returns `{ "session": ..., "status": ..., "circularReferences": [...] }` and marks the session dirty because formula caches are workbook state. `circularReferences` lists every cell (`Sheet1!C1`) that sits in an unresolved circular reference; it is empty under iterative calculation. The following calls can also recalculate when requested:
+This call is `formulon_recalc_session`. Without `full` it calculates what is pending, as Excel's F9 does; `"full": true` evaluates every formula under the session's profile. Each call advances an iterating circular reference once. Without iterative calculation, the cells of a circular reference and the formulas that read them keep their previous values, or 0.
+
+It returns `{ "session": ..., "status": ..., "circularReferences": [...] }` and marks the session dirty because formula caches are workbook state. `circularReferences` lists every cell (`Sheet1!C1`) that sits in an unresolved circular reference; a cell that only reads a cycle is not listed, and the list is empty under iterative calculation. Under manual calculation, these calls also calculate what is pending when `recalc` is true:
 
 - `formulon_set_cells` and `formulon_set_range`: `recalc` defaults to `true`.
 - `formulon_replace_cells`: `recalc` defaults to `true`.
 - `formulon_get_cell`: `recalc` defaults to `true`.
 - `formulon_get_range`, `formulon_preview_range`, and `formulon_audit_formulas`: `recalc` defaults to `false`.
 
-An explicit `recalc: false` keeps a batch from doing repeated work. Apply several changes, call `formulon_recalc_session` once, then read the dependent range.
+Under manual calculation, `recalc: false` defers the work: apply several changes, call `formulon_recalc_session` once, then read the dependent range.
 
 ## Search and replace
 
@@ -326,13 +329,15 @@ Search text values, formula text, or both:
 }
 ```
 
-`formulon_find_cells` returns `results`, `count`, and `truncated`. Each result includes the sheet, A1 address, target kind (`text` or `formula`), and matched text. `target` defaults to `both`; `target: "texts"` also searches numeric and boolean constants as strings (for example `42`, `TRUE`, and `FALSE`), but does not search formula results. `maxResults` defaults to 1,000 and is capped at 10,000. Omit `sheet` to search all sheets.
+`formulon_find_cells` returns `results`, `count`, and `truncated`. Each result includes the sheet, A1 address, target kind (`text` or `formula`), and matched text. `target` defaults to `both`; `target: "texts"` searches the value of every cell that holds no formula, numeric and boolean values as strings (for example `42`, `TRUE`, and `FALSE`), including the cells a dynamic array spills into. A formula cell, including every cell of a legacy array formula, is searched by its formula text only. `maxResults` defaults to 1,000 and is capped at 10,000. Omit `sheet` to search all sheets.
 
 `formulon_replace_cells` adds `replacement` and uses the same matching options.
 
 - It changes only string cells and formula text. Numeric and boolean constants are not replaced.
+- It acts on stored content. Spilled cells and the cells of a legacy array formula other than its top-left are skipped; the anchor's formula is rewritten, and an array formula keeps its block.
+- Every match is found before anything is written, and the writes are one calculation.
 - `maxReplacements` defaults to the supplied `maxResults` (1,000 if both are omitted). When specified, `maxReplacements` is the replacement cap, and `maxResults` does not impose an additional cap.
-- A replacement writes the original text or formula back through the engine, returns `before`, `after`, and a status for each replacement, and recalculates by default.
+- A replacement writes the original text or formula back through the engine, returns `before`, `after`, and a status for each replacement. Under manual calculation its default `recalc: true` calculates what the writes leave pending.
 - A regex is compiled as global, with case sensitivity controlled by `matchCase`.
 - `wholeCell` applies only when `regex` is `false`. For a full-cell regex match, anchor the expression with `^` and `$`.
 
@@ -487,4 +492,4 @@ The important MCP calls are:
 }
 ```
 
-If the agent needs only a single write and no follow-up read, `formulon_update_workbook` combines load or create, zero-based mutations, optional recalculation, and save. It still requires an explicit `outputPath`, accepts 1 to 10,000 mutations, and returns a summary plus save diagnostics. `formulon_inspect_workbook` is the corresponding one-shot read and defaults to no recalculation.
+If the agent needs only a single write and no follow-up read, `formulon_update_workbook` combines load or create, zero-based mutations applied as one calculation, and save. It still requires an explicit `outputPath`, accepts 1 to 10,000 mutations, and returns a summary plus save diagnostics. `formulon_inspect_workbook` is the corresponding one-shot read and defaults to the values the file cached.

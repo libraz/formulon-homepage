@@ -8,16 +8,16 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 
 <DiagramFlow
   :steps="[
-    { label: 'formulon_open_workbook', note: 'session.id を返し、一度再計算' },
+    { label: 'formulon_open_workbook', note: 'session.id を返し、キャッシュ済みの結果を保つ' },
     { label: '調べて読む', note: 'formulon_inspect_workbook、get_range' },
-    { label: '変更する', note: 'set_cells は既定で再計算' },
-    { label: 'formulon_recalc_session', note: '数式の結果を明示的に更新' },
+    { label: '変更する', note: '1 回の呼び出しで 1 回計算' },
+    { label: 'formulon_recalc_session', note: '計算待ち、または full ですべてを計算' },
     { label: 'プレビュー', note: 'formulon_preview_range が画像を描画' },
     { label: 'formulon_save_session', note: '書き出す' },
     { label: 'formulon_close_workbook', note: 'セッションを終了' }
   ]"
   label="MCP セッションの典型的な流れ。ワークブックを開き、調べて読み、変更し、再計算し、プレビューし、保存してからセッションを閉じる"
-  caption="自動計算では保存時に再計算されないため、出力のすべての数式結果を最新にしたいときは、先に formulon_recalc_session を呼びます。"
+  caption="自動計算では呼び出しのたびに数式の結果が最新になり、保存はそのまま書き出します。読み込んだファイルのキャッシュ済みの結果は、formulon_recalc_session に full を指定すると評価し直します。"
 />
 
 最初に 1 度開き、返された `session.id` を後続の呼び出しで使います。保存先には `outputPath` を明示します。セッションは相互に分離され、ワークブック、数式キャッシュ、変更あり（dirty）の状態、依存関係グラフを共有しません。
@@ -46,25 +46,25 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 
 ### ツールが再計算するタイミング
 
-読み取りや書き込みの一部では自動で再計算します。自動計算では、保存は現在のワークブック状態を書き出し、再計算は実行しません。
+1 回のツール呼び出しは 1 回の計算で、反復する循環参照は呼び出しごとに 1 回進みます。自動計算ではワークブックは常に最新です。編集の後にも読み取りの前にも再計算するツールはなく、保存も再計算せずに書き出します。手動計算では `recalc` が計算待ちを計算します。
 
 | ツール | `recalc` の既定値 | 動作 |
 | --- | --- | --- |
-| `formulon_set_cells`、`formulon_set_range` | `true` | 値を書き込み、再計算します。`false` なら計算を後回しにします。 |
-| `formulon_get_cell` | `true` | 1 セルを返す前に再計算します。`false` なら現在のキャッシュを読みます。 |
-| `formulon_get_range` | `false` | 現在キャッシュされている値を読みます。`true` なら先に再計算します。 |
-| `formulon_preview_range` | `false` | 現在の値を描画します。`true` なら描画前に再計算します。 |
-| `formulon_audit_formulas` | `false` | 現在の数式と計算済み値を監査します。`true` なら先に再計算します。 |
-| `formulon_recalc_session` | — | セッションを明示的に再計算します。 |
+| `formulon_set_cells`、`formulon_set_range`、`formulon_replace_cells` | `true` | 書き込みは 1 回の計算です。手動計算では `true` で書き込みが残した計算待ちを計算します。`false` なら計算を後回しにします。 |
+| `formulon_get_cell` | `true` | 手動計算で残った計算待ちを計算してから 1 セルを読みます。`false` ならキャッシュされた値を読みます。 |
+| `formulon_get_range` | `false` | キャッシュされた値を読みます。`true` なら手動計算で残った計算待ちを先に計算します。 |
+| `formulon_preview_range` | `false` | キャッシュされた値を描画します。`true` なら手動計算で残った計算待ちを先に計算します。 |
+| `formulon_audit_formulas` | `false` | 数式とキャッシュされた値を監査します。`true` なら手動計算で残った計算待ちを先に計算します。 |
+| `formulon_recalc_session` | — | Excel の F9 と同じく計算待ちを計算します。`full: true` ではすべての数式を計算します。 |
 | `formulon_save_session` | — | 再計算せずに現在の状態を保存します。手動計算では、保留中の数式を先に計算します（`calcOnSave` が無効な場合を除く）。 |
 
-`dirty` は、メモリ上のワークブックが最後に損失なく保存できた状態と異なる可能性を示します。書き込みや再計算で `dirty` になる場合があります。
+`dirty` は、メモリ上のワークブックが最後に損失なく保存できた状態と異なる可能性を示します。書き込みで `dirty` になり、計算でも `dirty` になります。`formulon_recalc_session` では常に、`recalc` を指定した読み取りでは手動計算で計算待ちが残っていた場合だけです。
 
-このフラグだけでは、すべての数式キャッシュが最新かどうかは分かりません。すべての数式結果を更新してから保存するには、`formulon_recalc_session` を呼んでください。部分再計算や保存だけでは、対象外のキャッシュが古いまま残ることがあります。
+このフラグだけでは、すべての数式をこのセッションで評価したかどうかは分かりません。読み込んだファイルはキャッシュ済みの結果を保ちます。すべての数式をセッションのプロファイルで評価し直してから保存するには、`formulon_recalc_session` に `full: true` を指定します。
 
 ### 開いたときと新規セッション
 
-自動計算のファイルを開くと 1 度再計算するため、最初の数式の読み取りは、古いキャッシュの空白ではなく計算済みの値になります。手動計算で保存されたワークブックは、キャッシュ済みの値を保ちます。
+読み込んだファイルは、Excel で開いたときと同じくキャッシュ済みの数式結果を保ちます。計算するのは、ファイルが計算対象としている数式（揮発性の数式と常に計算する数式、または読み込み時の計算を指定したファイルのすべての数式）だけです。`formulon_recalc_session` に `full: true` を指定するとすべての数式を評価し直します。このときアドイン関数の呼び出しは `#NAME?` になり、反復する循環参照は 1 回進みます。
 
 新規セッションの最初のシート名は Excel プロファイルで決まり、`sourcePath` はありません。`Sheet1` を使う手順では `profile: "win-365-en_US"` を明示してください。それ以外では、選んだプロファイルについて inspect が返すシート名を使います。
 
@@ -111,7 +111,7 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 `formulon_open_workbook`、`formulon_inspect_workbook`、`formulon_update_workbook` は任意の `profile` を受け取ります。
 
 - 新規ワークブックでは、そのロケールで Excel が作るとおりに本文フォント、Normal スタイル、シート名、余白を設定します。
-- 読み込んだファイルはそのプロファイルで読まれるため、手動計算のワークブックはキャッシュ済みの値を保ち、サーバーはファイルが古いまま残した数式だけを計算します。
+- 読み込んだファイルはキャッシュ済みの結果を保ちます。プロファイルが決めるのは、開いた後に計算される内容です。
 - `profile` を省略すると、サーバーの環境変数 `FORMULON_MCP_PROFILE`、なければ `win-365-en_US` を使います。
 - 未知の ID は、ファイルでも新規ワークブックでも `InvalidArgument: unknown excel profile: <id>` のエラーです。環境変数の値が原因のときは、メッセージにそのことが示されます。
 
@@ -156,7 +156,8 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 
 `formulon_get_cell` は `sessionId` と `path` のどちらか一方だけを受け取ります。`a1`、または `row` と `col` を指定し、`sheet` の既定値は 0 です。
 
-- 既定の `recalc: true` はセッションを再計算してから読むため、セッションは変更あり（dirty）になります。計算キャッシュを変えずに読む場合は `false` を指定します。
+- 既定の `recalc: true` は、読む前に計算待ちを計算します。セッションで計算待ちが残るのは手動計算のときだけで、その計算でセッションは変更あり（dirty）になります。計算の状態を変えずに読む場合は `false` を指定します。
+- `path` では、`recalc: true` はファイルが計算対象としている数式を計算し、`false` はファイルにキャッシュされた値を読みます。`full: true` はファイルのすべての数式を評価します。セッションは `formulon_recalc_session` で評価し直すため、セッションで `full` を指定すると `InvalidArgument` で失敗します。
 - 手動計算では、入力の変更に値が追いついていない数式セルに `stale: true` が付きます（`formulon_get_range` も同じです）。セッションを保存するとそれらの数式が計算されて印が消えます（ワークブックの `calcOnSave` が無効な場合を除く）。
 - パス読み込みは 1 回限りで、セッションを作らず、`FORMULON_MCP_PROFILE` も適用しません。ロケールに依存する読み取りには `sessionId` を使います。
 
@@ -289,11 +290,11 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 
 入力が片方だけのときは、数式を範囲の上の行（`colInput`）または左の列（`rowInput`）に置きます。
 
-結果セルはテーブルを削除するまで書き込みを拒否します。`add` は再計算するので、結果をすぐ読めます。`recalc` は、自動（テーブルを除く）の計算モードでも、すべてのデータテーブルを再計算します。
+結果セルはテーブルを削除するまで書き込みを拒否します。`add` はワークブックを再計算せずにテーブルの結果を埋めるので、結果をすぐ読めます。`recalc` は、自動（テーブルを除く）の計算モードでも、すべてのデータテーブルを再計算します。
 
 ## 意図的に再計算する
 
-ワークブックを開く操作とセルの変更操作は、多くの場合すでに既定で再計算しますが、読み取りと検査ツールの既定値は異なります。次の判断が現在の数式結果に依存するときは、明示的に再計算します。
+自動計算では、呼び出しのたびに数式の結果が最新になります。明示的に再計算するのは、手動計算のときと、読み込んだファイルのキャッシュ済みの結果を評価し直すときです。
 
 ```json
 {
@@ -301,14 +302,16 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 }
 ```
 
-これは `formulon_recalc_session` の呼び出しです。`{ "session": ..., "status": ..., "circularReferences": [...] }` を返し、数式キャッシュはワークブックの状態なので、セッションを変更あり（dirty）にします。`circularReferences` は未解決の循環参照にあるセルすべて（`Sheet1!C1`）の一覧で、反復計算では空です。次の呼び出しも、指定すれば再計算します。
+これは `formulon_recalc_session` の呼び出しです。`full` なしでは Excel の F9 と同じく計算待ちを計算し、`"full": true` ではすべての数式をセッションのプロファイルで評価します。反復する循環参照は呼び出しごとに 1 回進みます。反復計算がない場合、循環参照のセルとそれを参照する数式は前の値（または 0）を保ちます。
+
+`{ "session": ..., "status": ..., "circularReferences": [...] }` を返し、数式キャッシュはワークブックの状態なので、セッションを変更あり（dirty）にします。`circularReferences` は未解決の循環参照にあるセルすべて（`Sheet1!C1`）の一覧です。循環を参照するだけのセルは含まず、反復計算では空です。手動計算では、次の呼び出しも `recalc` が true のときに計算待ちを計算します。
 
 - `formulon_set_cells` と `formulon_set_range`: `recalc` の既定値は `true` です。
 - `formulon_replace_cells`: `recalc` の既定値は `true` です。
 - `formulon_get_cell`: `recalc` の既定値は `true` です。
 - `formulon_get_range`、`formulon_preview_range`、`formulon_audit_formulas`: `recalc` の既定値は `false` です。
 
-`recalc: false` を明示すると、バッチ内の再計算の繰り返しを避けられます。複数の変更を適用し、`formulon_recalc_session` を 1 回呼んでから、依存する範囲を読みます。
+手動計算では、`recalc: false` で計算を後回しにできます。複数の変更を適用し、`formulon_recalc_session` を 1 回呼んでから、依存する範囲を読みます。
 
 ## 検索と置換
 
@@ -326,13 +329,15 @@ description: formulon-mcp のセッションの流れ（開く、確認、編集
 }
 ```
 
-`formulon_find_cells` の応答には `results`、`count`、`truncated` が入り、各結果にはシート、A1 参照、対象種別（`text` または `formula`）、一致した文字列が入ります。`target` の既定値は `both` です。`target: "texts"` は、数値と真偽値の定数も文字列として検索します（例: `42`、`TRUE`、`FALSE`）が、数式の計算結果は検索しません。`maxResults` の既定値は 1,000、上限は 10,000 です。`sheet` を省略すると全シートを検索します。
+`formulon_find_cells` の応答には `results`、`count`、`truncated` が入り、各結果にはシート、A1 参照、対象種別（`text` または `formula`）、一致した文字列が入ります。`target` の既定値は `both` です。`target: "texts"` は数式を持たないすべてのセルの値を検索します。数値と真偽値は文字列として扱い（例: `42`、`TRUE`、`FALSE`）、動的配列のスピル先のセルも含みます。数式セルは、従来の配列数式のすべてのセルも含め、数式の文字列だけを検索します。`maxResults` の既定値は 1,000、上限は 10,000 です。`sheet` を省略すると全シートを検索します。
 
 `formulon_replace_cells` は `replacement` を追加し、同じ照合オプションを使います。
 
 - 置換できるのは文字列セルと数式の文字列で、数値・真偽値の定数は置換しません。
+- 置換の対象は保存されている内容です。スピル先のセルと、従来の配列数式の左上以外のセルは飛ばし、起点の数式を書き換えます。配列数式はブロックを保ちます。
+- 一致はすべて書き込み前に見つけ、書き込みは 1 回の計算にまとめます。
 - `maxReplacements` を省略すると `maxResults` の値を使います。両方省略した場合は 1,000 件です。`maxReplacements` を指定した場合、その値が置換件数の上限になり、`maxResults` が追加の上限を課すことはありません。
-- 置換は元の文字列や数式をエンジン経由で書き戻し、置換ごとに `before`、`after`、ステータスを返します。既定では置換後に再計算します。
+- 置換は元の文字列や数式をエンジン経由で書き戻し、置換ごとに `before`、`after`、ステータスを返します。手動計算では、既定の `recalc: true` で書き込みが残した計算待ちを計算します。
 - 正規表現はグローバル指定でコンパイルされ、大文字と小文字の区別は `matchCase` で決まります。
 - `wholeCell` は `regex: false` の場合だけ有効です。正規表現でセル全体に一致させるには、`^` と `$` を使います。
 
@@ -487,4 +492,4 @@ NotFound: session not found (session=nope)
 }
 ```
 
-後続の読み取りが不要な単一の書き込みなら、`formulon_update_workbook` で読み込みまたは新規作成、0 始まりの変更、任意の再計算、保存をまとめられます。`outputPath` は必須で、変更は 1 から 10,000 件を受け付け、概要と保存時の診断を返します。対応する単発の読み取りは `formulon_inspect_workbook` で、再計算の既定値は `false` です。
+後続の読み取りが不要な単一の書き込みなら、`formulon_update_workbook` で読み込みまたは新規作成、1 回の計算にまとめた 0 始まりの変更、保存をまとめられます。`outputPath` は必須で、変更は 1 から 10,000 件を受け付け、概要と保存時の診断を返します。対応する単発の読み取りは `formulon_inspect_workbook` で、既定ではファイルにキャッシュされた値を読みます。
