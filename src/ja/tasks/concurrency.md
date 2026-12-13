@@ -37,6 +37,7 @@ if (isMainThread) {
   console.log(result.total) // 500500
   console.log(bytes.byteLength) // 0
 } else {
+  if (!parentPort) throw new Error('expected to run in a worker thread')
   const formulon = await createFormulon()
   const wb = formulon.Workbook.load(workerData)
   try {
