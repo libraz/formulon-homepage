@@ -244,9 +244,11 @@ with Workbook.create_default() as wb:
 
 いずれかの上限を超えた数式は、Excel が入力を拒否するのと同様に、切り詰められずに `StatusCode.ParserExcessiveNesting`（`ParseErrorCode.NestedFormulaTooDeep`）で丸ごと拒否されます。
 
-### 修飾付き組み込み関数の呼び出し
+### 修飾付き組み込み関数の呼び出し {#qualified-built-in-calls}
 
 `Sheet1!SUM(...)` や `[0]!LET(...)` のようにシートまたはワークブックで修飾した組み込み関数の呼び出しは、数式の入口で拒否されます。拒否は `ParseErrorCode.EntryQualifiedBuiltin` で報告され、セル、条件付き書式、定義名、入力規則を含むすべての入口に適用されます。ユーザー定義関数の修飾付き呼び出しは許可されます。
+
+リンク先のブックで修飾した呼び出し（入力では `Book.xlsx!NAME(...)` や `'C:\dir\Book.xlsx'!NAME(...)`、ファイル内ではリンク番号付きの `[1]!NAME(...)`）と、`_xll.NAME(...)` と書かれたアドイン関数の呼び出しには、`NAME` として登録した [ホスト関数](/ja/tasks/host-functions) が応答します。登録がなければ `#NAME?` になります。`Sheet1!NAME(...)` のようにシートで修飾した呼び出しは、同じ名前のホスト関数を登録していても `#NAME?` になります。
 
 ### 接頭辞なしで保存された新しい関数
 

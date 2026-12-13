@@ -31,6 +31,7 @@ description: 'Formulon のガイドの案内です。ファイル、数式、テ
 | [エラーを処理する](/ja/tasks/errors) — `FormulonError`・ステータスコード・エラー値 | [数式エンジン](/ja/workbook/formula-engine) — 値の種類・座標・関数挙動 |
 | [プロファイルとロケールを扱う](/ja/tasks/locale) — Excel プロファイル・翻訳・照合 | [数式の言語](/ja/workbook/language) — 数式の入力・表示の言語 |
 | [メインスレッドの外で動かす](/ja/tasks/concurrency) — Web Worker・Node ワーカー・Python プロセス |  |
+| [独自の関数を追加する](/ja/tasks/host-functions) — ホスト関数・非同期とストリームの結果・アドインの呼び出し |  |
 |  | [計算設定](/ja/workbook/calculation-settings) — 計算モード・互換性バージョン・反復計算 |
 
 ## テーブル・ピボット・入力規則 {#tables-pivots-rules}

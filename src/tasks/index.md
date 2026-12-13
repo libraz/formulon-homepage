@@ -31,6 +31,7 @@ Each table pairs a how-to page, which walks through a job with runnable examples
 | [Handle errors](/tasks/errors) — `FormulonError`, status codes, error values | [Formula engine](/workbook/formula-engine) — value kinds, coordinates, function behavior |
 | [Work with profiles and locales](/tasks/locale) — Excel profiles, translation, collation | [Formula language](/workbook/language) — localized formula input and display |
 | [Run off the main thread](/tasks/concurrency) — Web Workers, Node workers, Python processes |  |
+| [Add your own functions](/tasks/host-functions) — host functions, async and streaming results, add-in calls |  |
 |  | [Calculation settings](/workbook/calculation-settings) — calc mode, Compatibility Version, iteration |
 
 ## Tables, pivots and rules {#tables-pivots-rules}

@@ -248,6 +248,8 @@ A formula past any limit is refused whole with `StatusCode.ParserExcessiveNestin
 
 Formula entry rejects sheet- or workbook-qualified calls to built-in functions, such as `Sheet1!SUM(...)` or `[0]!LET(...)`, with `ParseErrorCode.EntryQualifiedBuiltin`. The rejection applies at every entry point, including cells, conditional formats, defined names, and validation formulas. Qualified calls to user-defined functions remain allowed.
 
+A call qualified with a linked workbook, typed as `Book.xlsx!NAME(...)` or `'C:\dir\Book.xlsx'!NAME(...)` and stored in the file as `[1]!NAME(...)` with the link's index, and an add-in call written `_xll.NAME(...)` are both answered by a [host function](/tasks/host-functions) registered as `NAME`. Without one they read `#NAME?`. A call qualified with a sheet, such as `Sheet1!NAME(...)`, reads `#NAME?` even when a host function of that name is registered.
+
 ### Future functions stored without their prefix
 
 An xlsx file stores a function added after Excel 2007 with its `_xlfn.` prefix, as in `_xlfn.XLOOKUP(...)`.

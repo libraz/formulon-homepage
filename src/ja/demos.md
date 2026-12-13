@@ -14,6 +14,7 @@ description: Formulon のドキュメントサイトにある対話型デモを�
 - [アドホック数式評価](/ja/workbook/operations#ad-hoc-formula-evaluation): 数式をセルに書き込まずに、単独で、またはサンプルシートに対して評価できます。
 - [依存関係の追跡](/ja/workbook/recalculation): 数式の連鎖でセルを選択し、先行セルと依存セルを深さを変えながら確認できます。
 - [反復計算](/ja/workbook/calculation-settings): 循環参照を解き、許容誤差を変えると残差の曲線がどう変わるかを見られます。
+- [ホスト関数](/ja/tasks/host-functions#async): 同期と非同期の関数を登録し、非同期のセルが答えの到着まで `#BUSY!` になり、再計算で反映される様子を確認できます。
 - [読む / 保存する](/ja/workbook/lifecycle): ワークブックを読み込むかサンプルを生成して再計算し、保存したバイト列をダウンロードできます。
 - [数式と関数名を翻訳する](/ja/tasks/locale): 言語を切り替えて、保存された 1 つの数式が各言語でどう表示されるかを確認できます。
 

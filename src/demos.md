@@ -14,6 +14,7 @@ Each demo runs the real engine in your browser; nothing is sent to a server. Eac
 - [Ad-hoc formula evaluation](/workbook/operations#ad-hoc-formula-evaluation): evaluate a formula standalone or against a seeded sheet without writing it to a cell.
 - [Dependency tracing](/workbook/recalculation): select a cell in a formula chain and see its precedents and dependents, with a depth control.
 - [Iterative calculation](/workbook/calculation-settings): solve a circular reference and watch the residual curve change as you adjust the tolerance.
+- [Host functions](/tasks/host-functions#async): register a synchronous and an asynchronous function, watch the asynchronous cell read `#BUSY!` until its answer arrives, and recalculate to publish it.
 - [Read or save](/workbook/lifecycle): load a workbook or generate a sample, recalculate it, and download the saved bytes.
 - [Translate formulas and function names](/tasks/locale): switch the locale and see one stored formula in each language.
 

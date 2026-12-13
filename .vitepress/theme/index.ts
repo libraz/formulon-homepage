@@ -23,6 +23,9 @@ const FunctionLookupDemo = defineAsyncComponent(
   () => import('@/components/demos/FunctionLookupDemo.vue')
 )
 const IterativeDemo = defineAsyncComponent(() => import('@/components/demos/IterativeDemo.vue'))
+const HostFunctionDemo = defineAsyncComponent(
+  () => import('@/components/demos/HostFunctionDemo.vue')
+)
 const StructureDemo = defineAsyncComponent(() => import('@/components/demos/StructureDemo.vue'))
 const FormatDemo = defineAsyncComponent(() => import('@/components/demos/FormatDemo.vue'))
 const ErrorsDemo = defineAsyncComponent(() => import('@/components/demos/ErrorsDemo.vue'))
@@ -84,6 +87,7 @@ export default {
     app.component('RecalcDemo', RecalcDemo)
     app.component('FunctionLookupDemo', FunctionLookupDemo)
     app.component('IterativeDemo', IterativeDemo)
+    app.component('HostFunctionDemo', HostFunctionDemo)
     app.component('StructureDemo', StructureDemo)
     app.component('FormatDemo', FormatDemo)
     app.component('ErrorsDemo', ErrorsDemo)
