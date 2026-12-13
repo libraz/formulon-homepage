@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Documentation site for Formulon",
   "type": "module",
-  "packageManager": "yarn@4.18.1",
+  "packageManager": "yarn@4.19.0",
   "homepage": "https://formulon.libraz.net",
   "repository": {
     "type": "git",
@@ -47,23 +47,23 @@
   "author": "libraz <libraz@libraz.net>",
   "license": "Apache-2.0",
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
-    "@vitejs/plugin-vue": "6.0.11",
-    "@vitest/browser-playwright": "5.1.1",
-    "@vue/compiler-dom": "^3.5.46",
+    "@biomejs/biome": "^2.6.10",
+    "@vitejs/plugin-vue": "6.1.1",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vue/compiler-dom": "^3.5.47",
     "@vue/test-utils": "2.6.0",
-    "playwright": "1.65.1",
+    "playwright": "1.66.0",
     "typescript": "^7.0.2",
-    "vite": "8.3.8",
+    "vite": "8.4.2",
     "vitepress": "^1.6.4",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   },
   "dependencies": {
     "@libraz/formulon": "0.20.0",
     "@libraz/formulon-cell": "0.15.3",
     "@libraz/formulon-cell-vue": "0.15.3",
-    "@libraz/suzume": "^0.10.0",
-    "vue": "^3.5.46",
+    "@libraz/suzume": "^0.10.1",
+    "vue": "^3.5.47",
     "zustand": "^5.1.0"
   },
   "resolutions": {
