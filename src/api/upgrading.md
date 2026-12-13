@@ -16,7 +16,7 @@ Install an exact version, and read the guides between your version and the new o
 
 0.20 removes and renames nothing, and a C caller does not need to recompile. The breaking changes are in behaviour: how a workbook that holds a circular reference calculates, and the default row height of a sheet that declares none. A program whose workbooks never hold a circular reference meets only the row height change.
 
-The [upgrade guide](https://github.com/libraz/formulon/blob/v0.20.0/docs/releases/upgrading-0.20.md#overview) explains each change with the conditions it applies under. This section lists what you have to act on.
+The [upgrade guide](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.20.md#overview) explains each change with the conditions it applies under. This section lists what you have to act on.
 
 ### Changes on every surface {#changes-0-20}
 

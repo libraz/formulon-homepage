@@ -1,5 +1,5 @@
 ---
-description: 'Register your own functions for formulas from JavaScript, Python or C: argument kinds, synchronous, asynchronous and streaming results, removal, and what a saved file keeps.'
+description: 'Register formula functions from JavaScript, Python or C: argument kinds, synchronous, asynchronous and streaming results, removal, and what a saved file keeps.'
 ---
 
 # Add your own functions
