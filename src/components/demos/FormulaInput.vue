@@ -240,6 +240,16 @@ const updateFromInput = (event: Event) => {
   activeSuggestion.value = 0
 }
 
+/** Moves focus and the caret once the accepted text has rendered into the input. */
+const placeCaret = async (position: number) => {
+  await nextTick()
+  const node = inputRef.value
+  if (!node) return
+  node.focus()
+  node.setSelectionRange(position, position)
+  caret.value = position
+}
+
 const acceptSuggestion = (name = activeSuggestionName.value) => {
   const current = suggestion.value
   if (!current || !name) return false
@@ -256,13 +266,7 @@ const acceptSuggestion = (name = activeSuggestionName.value) => {
   }
   emit('update:modelValue', `${text.slice(0, current.tokenStart)}${insertion}${suffix}`)
   dismissed.value = true
-  nextTick(() => {
-    const node = inputRef.value
-    if (!node) return
-    node.focus()
-    node.setSelectionRange(nextCaret, nextCaret)
-    caret.value = nextCaret
-  })
+  void placeCaret(nextCaret)
   return true
 }
 
@@ -354,10 +358,9 @@ watch(suggestion, () => {
   activeSuggestion.value = 0
 })
 
-watch(activeSuggestion, (index) => {
-  nextTick(() => {
-    document.getElementById(`${suggestionsId}-${index}`)?.scrollIntoView({ block: 'nearest' })
-  })
+watch(activeSuggestion, async (index) => {
+  await nextTick()
+  document.getElementById(`${suggestionsId}-${index}`)?.scrollIntoView({ block: 'nearest' })
 })
 
 watch(
