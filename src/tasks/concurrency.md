@@ -65,6 +65,7 @@ const formulon = await createFormulon()
 const wb = formulon.Workbook.createDefault()
 const ws = wb.sheet(0)
 
+/** @param {MessageEvent} event */
 self.onmessage = (event) => {
   const { id, op, cell, value } = event.data
   try {
@@ -88,6 +89,7 @@ const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'modu
 const pending = new Map()
 let nextId = 0
 
+/** @param {MessageEvent} event */
 worker.onmessage = (event) => {
   const { id, ok, value, message } = event.data
   const request = pending.get(id)
