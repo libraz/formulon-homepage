@@ -315,7 +315,7 @@ Under manual calculation, `recalc: false` defers the work: apply several changes
 
 ## Search and replace
 
-Search text values, formula text, or both:
+Search cell values, formula text, or both:
 
 ```json
 {
@@ -329,7 +329,7 @@ Search text values, formula text, or both:
 }
 ```
 
-`formulon_find_cells` returns `results`, `count`, and `truncated`. Each result includes the sheet, A1 address, target kind (`text` or `formula`), and matched text. `target` defaults to `both`; `target: "texts"` searches the value of every cell that holds no formula, numeric and boolean values as strings (for example `42`, `TRUE`, and `FALSE`), including the cells a dynamic array spills into. A formula cell, including every cell of a legacy array formula, is searched by its formula text only. `maxResults` defaults to 1,000 and is capped at 10,000. Omit `sheet` to search all sheets.
+`formulon_find_cells` returns `results`, `count`, and `truncated`. Each result includes the sheet, A1 address, target kind (`text` or `formula`), and matched text. `target` defaults to `both`. Each cell is searched by what it holds. A cell that holds a formula (an ordinary formula cell, the anchor of a dynamic array, the top-left cell of a legacy array formula) matches by its formula text under `formulas` or `both`, once, and its result is not searched. Every other cell matches by its value as unformatted text under `texts` or `both`: constants, with numbers and booleans as strings such as `42`, `TRUE`, and `FALSE`, spilled cells, and the other cells of a legacy array formula. For `{=ROW(C1:C2)*10}` in `C1:C2`, `"20"` under `texts` finds `C2` and the formula under `formulas` finds `C1`. `maxResults` defaults to 1,000 and is capped at 10,000. Omit `sheet` to search all sheets.
 
 `formulon_replace_cells` adds `replacement` and uses the same matching options.
 
