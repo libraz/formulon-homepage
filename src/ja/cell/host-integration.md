@@ -112,7 +112,7 @@ Watch Window に表示するセルは `instance.watches` で読み書きでき�
 
 ## ステータスバー {#status-bar}
 
-セル単位の変更には `cell`、まとめて適用された変更には `change` を使います。数式の再計算後に計算結果から作る状態をホストで表示する場合は、`recalc` が便利です。
+セル単位の変更には `cell`、まとめて適用された変更には `change` を使います。数式の再計算後に計算結果から作る状態をホストで表示する場合は、`recalc` が便利です。1 つのまとまりの `cell` イベントは計算の後に届くため、リスナーは計算済みの値を読み取ります。
 
 ```ts
 const offBatch = instance.on('change', (event) => {
@@ -165,7 +165,7 @@ instance.workbook.batch(() => {
 })
 ```
 
-マウント中のワークブックでは、`workbook.batch()` は再計算を 1 回にまとめ、元に戻す単位を 1 つ記録します。
+マウント中のワークブックでは、`workbook.batch()` は計算を 1 回にまとめ、元に戻す単位を 1 つ記録します。何も書き込まないまとまりは計算しません。
 
 ユーザーの編集と同じ基準で判定したい書き込みには `applyChanges()` を使います。各変更はセルを A1 形式の文字列か `{ row, col }` で指定し（`sheet` を省略するとアクティブなシート）、`input` の文字列か、型付きのエンジンの `Value`（任意で `formula` も）を持ちます。第 2 引数は必須です。`history` は `'record'` か `'reset'` で、`origin` は省略でき、`host:` に続けてラベルを書きます。
 
@@ -223,7 +223,7 @@ instance.print('pdf')
 
 `PrinterProfile.printableBounds` の単位はインチです。`printerProfileId` は使用するプロファイルを選び、省略するとページ設定に最も合うものが使われます。使用できる用紙サイズと向きの値は、エクスポートされている `PrinterProfile` 型を参照してください。
 
-`instance.refreshPrinterProfiles()` は `host.refreshPrinterProfiles` を呼び、使われている一覧の複製で解決します。ホストが新しい一覧を返せばその一覧、返さなければ前の一覧、一覧が一度も渡されていなければ `null` です。`printerProfilesFromHostDevices()` は、ネイティブ API が返す用紙の選択肢付きのデバイスをプロファイルに変換します。
+`instance.refreshPrinterProfiles()` は `host.refreshPrinterProfiles` を呼び、使われている一覧の複製で解決します。ホストが新しい一覧を返せばその一覧、返さなければ前の一覧、一覧が一度も渡されていなければ `null` です。`printerProfilesFromHostDevices(devices)` は、ネイティブ API が返すデバイスの一覧をプロファイルに変換します。用紙の選択肢ごとに 1 つ、選択肢のないデバイスは 1 つのプロファイルになります。一覧は省略できません。
 
 後からプロファイルの一覧や使用するプロファイルを変えるには、新しい `host` を `update()` に渡します。プロバイダーはまとめて置き換わります。プリンターの検出と一覧を更新するタイミングは、引き続きホストが判断します。
 

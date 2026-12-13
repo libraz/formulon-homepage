@@ -59,14 +59,18 @@ function closeView() {
 
 `createDefault({ locale, platform })` は `default` または `mac` プラットフォームの既定値でワークブックを作成し、`load(bytes, { locale, platform })` はそのホストプロファイルでファイルを開きます。詳しくは [プラットフォームと Mac UI](/ja/cell/platform#sheet-geometry) を参照してください。
 
-`workbook.sheet(ref)` は位置、名前、ファサードのいずれかで `Sheet` を返します。セル操作のメンバーは `sheet.setValue('B4', 100)`、`sheet.getValue('B4')` のように A1 形式の文字列を受け取り、エンジンの `Sheet` の同名メンバーと同じです。
+`workbook.sheet(ref)` は位置、名前、ファサードのいずれかで `Sheet` を返します。セル操作のメンバーは `sheet.setValue('B4', 100)`、`sheet.getValue('B4')` のように A1 形式の文字列を受け取り、エンジンの `Sheet` の同名メンバーと同じです。ワークブックには[ホスト関数](/ja/cell/custom-cells#host-functions)も登録できます。
 
-複数セルへの書き込みを `workbook.batch(() => { … })` で囲むと、セルごとではなく、再計算 1 回、元に戻す単位 1 つになります。
+複数セルへの書き込みを `workbook.batch(() => { … })` で囲むと、セルごとではなく、計算 1 回、元に戻す単位 1 つになります。貼り付けやフィルなどのユーザー操作と `applyChanges()` の呼び出しも、同じく 1 回の計算です。循環参照を含むワークブックでは、反復計算はセルごとではなくまとまりごとに 1 回進みます。何も書き込まないまとまりは計算しません。
 
 `workbook.on('change', listener)` は、操作ごとに変わったセルとその他の部分を、書き込みの `origin` とともに通知します。1 つのイベントが持つ `origin` は 1 つです。
 
 - `Workbook` や `Sheet` のセッターと `batch()` は、戻る前に同期的に通知します。
 - それ以外の書き込み、つまり `instance.applyChanges()` やグリッドでの編集は、1 マイクロタスク後に通知されます。そのときには書き込んだ値が読め、インスタンスの同期的な `cell` イベントと `change` イベントはすでに届いています。
+
+1 つのまとまりやユーザー操作で書き込んだセルの `cell` イベントは、計算の後に書き込み順で届き、計算済みの値を持ちます。手動計算のワークブックでは、書き込みのたびに届きます。
+
+`Workbook` や `Sheet` のセッターで書き込み後の計算が失敗した場合、書き込みは残り、元に戻す単位として記録され、通知されます。そのうえで、`context` に `edit=applied` を含むエンジンのエラーが投げられます。ユーザーの書き込み経路（`applyChanges()`、グリッドでの編集）では、エンジンが拒否した書き込みがあると、まとまり全体が何も書き込まれずに拒否されます。すべての書き込みが終わった後の計算が失敗した場合、まとまりは 1 つの元に戻す単位として適用されたままになり、その失敗は後から `source: 'engine'` の `error` イベントで通知されます。
 
 `workbook.engineVersion` はワークブックが動いている計算エンジンのバージョンです。`workbook.engine` は通常 `'wasm'` で、オプトインのスタブエンジンでは `'stub'` になり、そのとき `engineVersion` も `'stub'` です。インスタンスが破棄するワークブックは [インストール](/ja/cell/install#host-sizing) で説明しています。
 
@@ -114,8 +118,8 @@ instance.dispose()
 | `update(patch)` | `seed` と `signal` 以外のオプションを変更します。[オプション](/ja/cell/options#runtime-changes) を参照してください。 |
 | `applyChanges(changes, { history })` | ユーザーの編集と同じようにセルへ書き込みます。ポリシーとシートの保護が判定し、全部か無しかで適用します。 |
 | `importCsv(text, { at })` | ユーザーのインポートと同じように CSV を読み込みます。ポリシーが判定し、元に戻す単位は 1 つです。 |
-| `selection` | `get()` で現在の選択範囲を読み、A1 形式の文字列で `set(ref)`・`extend(ref)` し、`on('change')` で購読します。 |
-| `viewport` | `scrollTo(ref)`、アクティブシートの `zoomPercent`、現在の `options`。 |
+| `selection` | `get()` で現在の選択範囲を読み、A1 形式の文字列で `set(ref)`・`extend(ref)` し、`on('change')` で購読します。`set` と `extend` は、セルをクリックしたときと同じく、選択中のグラフ、図形、画像の選択を解除します。 |
+| `viewport` | `scrollTo(ref)`（`ref` をアクティブセルにし、選択中のオブジェクトの選択を解除します）、アクティブシートの `zoomPercent`、現在の `options`。 |
 | `history` | `undo()`、`redo()`、`repeat()`（F4）、`clear()`、`canUndo` / `canRedo` / `canRepeat`、`on('change')`。ワークブックへのファサードからの書き込みもここに入ります。 |
 | `commands` | リボンやセルのコマンドを `execute(id)` で実行し、`can(id)` または `can(intent)` で、そのコマンド、選択、コピー、編集が許可されるかを確かめます。 |
 | `dialogs` | 組み込みダイアログの `open(id, options?)`、`close(id)`、`canOpen(id)`。[モーダルとダイアログ](/ja/cell/modals#open-a-built-in-dialog-from-host-ui) を参照してください。 |
@@ -123,7 +127,7 @@ instance.dispose()
 | `watches` | Watch Window のセル。`add`、`remove`、`has`、`list`、`clear`、`on('change')`。ウォッチはスプレッドシートの表示状態で、保存されません。 |
 | `extensions` | `add(extension)`、`remove(id)`、`get(id)`、`list()`。[拡張](/ja/cell/extensions) を参照してください。 |
 | `i18n` | UI の `locale` と `strings`、`override(locale, strings)`、`on('change')`。[国際化](/ja/cell/i18n) を参照してください。 |
-| `cells`、`formulaHints` | 表示フォーマッターと、入力候補に出す名前。[セルの独自表示と数式ヒント](/ja/cell/custom-cells) を参照してください。 |
+| `cells`、`formulaHints` | 表示フォーマッターと、組み込み関数、LAMBDA、ホスト関数に加えて入力候補に出す名前。[セルの独自表示と数式ヒント](/ja/cell/custom-cells) を参照してください。 |
 | `clipboard`、`formatPainter`、`borderDraw` | コピーと貼り付け、書式のコピー、罫線の作成のハンドル。対応する機能が無効なときは `null` です。`clipboard.pasteSpecial(options)` は `ChangeBatchResult` を返します。 |
 | `toolbar` | `update({ toolbar: ribbon() })` でグリッドの上に置いたリボン。ない場合は `null` です。[リボンツールバー](/ja/cell/toolbar#toolbarinstance) を参照してください。 |
 | `measureColumnWidths(range)`、`measureRowHeights(range)` | A1 形式の範囲の列や行に合わせたサイズ（ピクセル）。シートのサイズは変えません。 |
@@ -169,7 +173,7 @@ offLocale()
 
 ## コマンドとダイアログ {#commands}
 
-`instance.commands.execute(id)` は、リボンのコマンドや `openHyperlink` などのセルのコマンドを現在の選択範囲に対して実行します。実行できない場合は `policy-denied` または `protected` を送出し、`commands.can(id)` で事前に確かめられます。
+`instance.commands.execute(id)` は、リボンのコマンドや `openHyperlink` などのセルのコマンドを現在の選択範囲に対して実行します。コマンドは、リボンと同じく選択中のグラフ、図形、画像の選択を保つため、オブジェクトに作用するコマンドはそのオブジェクトに対して実行されます。実行できない場合は `policy-denied` または `protected` を送出し、`commands.can(id)` で事前に確かめられます。
 
 `commands.can()` は `{ kind: 'select' }`、`{ kind: 'copy' }`、`{ kind: 'edit', operation, sheet?, at }` のような意図も受け取り、`edit` は同じセルに対する `applyChanges()` と同じ基準で判定されます。答えはポリシー、保護、選択範囲によって変わるため、`update`、`change`、選択範囲の変更の後には確かめ直してください。
 

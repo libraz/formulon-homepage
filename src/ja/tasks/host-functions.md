@@ -531,6 +531,7 @@ Excel で保存したブックは、`_xll.NAME(...)` として保存されたア
 
 ## 次に読む
 
+- [セルの独自表示と数式ヒント](/ja/cell/custom-cells#host-functions): マウントしたスプレッドシートのホスト関数。数式エディターの入力候補に表示され、結果が届くと再描画されます。
 - [WASM](/ja/api/wasm#host-functions)、[Python](/ja/api/python#host-functions)、[C](/ja/api/c#host-functions) の API: ホスト関数のすべてのメソッドと型。
 - [数式エンジン](/ja/workbook/formula-engine#qualified-built-in-calls): 修飾付きの呼び出しとアドインの接頭辞。
 - [エラーモデル](/ja/compatibility/errors): `#BUSY!` と `GraphRecalcReentrant`。

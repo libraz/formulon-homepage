@@ -94,7 +94,7 @@ The `setup()` context includes:
 
 - The host element and its chrome elements (`grid`, `formulabar`, `viewbar`, `statusbar`, `canvas`, a polite `a11y` live region).
 - The current `workbook`, `i18n`, and `spreadsheet` (the undo `history` and `on('workbook')` for workbook swaps).
-- `refreshCells()`, `invalidate()`, and `resolve(id)` for another extension's handle.
+- `refreshCells()`, `invalidate()`, and `resolve(id)`, which returns another extension's handle, or `null` when that extension is not loaded.
 
 Rules for using it:
 

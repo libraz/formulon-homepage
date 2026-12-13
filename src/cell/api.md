@@ -59,14 +59,18 @@ Use `Workbook.createDefault()` for a new workbook and `Workbook.load()` for `.xl
 
 `createDefault({ locale, platform })` creates a workbook with the defaults of the `default` or `mac` platform, and `load(bytes, { locale, platform })` opens a file under that host profile. See [Platform and Mac UI](/cell/platform#sheet-geometry).
 
-`workbook.sheet(ref)` returns a `Sheet` by position, name, or facade. Its cell members take A1 text, as in `sheet.setValue('B4', 100)` and `sheet.getValue('B4')`, and are the engine's `Sheet` members of the same name.
+`workbook.sheet(ref)` returns a `Sheet` by position, name, or facade. Its cell members take A1 text, as in `sheet.setValue('B4', 100)` and `sheet.getValue('B4')`, and are the engine's `Sheet` members of the same name. The workbook also registers [host functions](/cell/custom-cells#host-functions).
 
-Wrap a multi-cell write in `workbook.batch(() => { … })` to recalculate once and record one undo step instead of one per cell.
+Wrap a multi-cell write in `workbook.batch(() => { … })` to calculate once and record one undo step instead of one per cell. A user action, such as a paste or a fill, is one calculation in the same way, and so is an `applyChanges()` call; in a workbook with a circular reference, an iterating cycle advances once per batch, not once per cell. A batch that writes nothing calculates nothing.
 
 `workbook.on('change', listener)` reports the cells and other parts each operation changed, with the `origin` of its writes. One event carries one origin.
 
 - A `Workbook` or `Sheet` setter and `batch()` report it synchronously, before they return.
 - A write made outside them, by `instance.applyChanges()` or an edit in the grid, is reported one microtask later, after the write's own values and the instance's synchronous `cell` and `change` events.
+
+The instance's `cell` events for the writes of one batch or user action come after its calculation, in write order, and carry the calculated values. In a workbook set to manual calculation they come as the writes happen.
+
+A `Workbook` or `Sheet` setter whose calculation fails after the write keeps the write, records it for undo and announces it, then throws the engine error, whose `context` includes `edit=applied`. On the user's write path (`applyChanges()`, edits in the grid), a write the engine refuses returns the whole batch refused with nothing written. A calculation that fails after every write landed leaves the batch applied as one undo step and is reported afterwards as an `error` event with `source: 'engine'`.
 
 `workbook.engineVersion` is the version of the calc engine the workbook runs on, and `workbook.engine` is `'wasm'`, or `'stub'` for the opt-in stub engine, whose `engineVersion` is `'stub'`. [Install](/cell/install#host-sizing) explains which workbook the instance disposes.
 
@@ -114,8 +118,8 @@ The `SpreadsheetInstance` is the main host API:
 | `update(patch)` | Change any option except `seed` and `signal`; see [Options](/cell/options#runtime-changes). |
 | `applyChanges(changes, { history })` | Write cells as a user edit would: decided by the policy and sheet protection, all or nothing. |
 | `importCsv(text, { at })` | Import CSV as the user's import does, decided by the policy, one undo step. |
-| `selection` | `get()` the current selection, `set(ref)` or `extend(ref)` it with A1 text, and `on('change')`. |
-| `viewport` | `scrollTo(ref)`, the active sheet's `zoomPercent`, and the current `options`. |
+| `selection` | `get()` the current selection, `set(ref)` or `extend(ref)` it with A1 text, and `on('change')`. Setting or extending the selection releases a selected chart, shape, or picture, as clicking a cell does. |
+| `viewport` | `scrollTo(ref)`, which makes `ref` the active cell and releases a selected object, the active sheet's `zoomPercent`, and the current `options`. |
 | `history` | `undo()`, `redo()`, `repeat()` (F4), `clear()`, the `canUndo` / `canRedo` / `canRepeat` flags, and `on('change')`. Facade writes on the workbook land here too. |
 | `commands` | `execute(id)` a ribbon or cell command, and `can(id)` or `can(intent)` to ask whether it, a selection, a copy, or an edit would be allowed. |
 | `dialogs` | `open(id, options?)`, `close(id)`, and `canOpen(id)` for the built-in dialogs; see [Modals and dialogs](/cell/modals#open-a-built-in-dialog-from-host-ui). |
@@ -123,7 +127,7 @@ The `SpreadsheetInstance` is the main host API:
 | `watches` | The Watch Window's cells: `add`, `remove`, `has`, `list`, `clear`, and `on('change')`. Watches are a view of the spreadsheet and are not saved. |
 | `extensions` | `add(extension)`, `remove(id)`, `get(id)`, and `list()`; see [Extensions](/cell/extensions). |
 | `i18n` | The UI `locale` and `strings`, `override(locale, strings)`, and `on('change')`; see [Internationalization](/cell/i18n). |
-| `cells`, `formulaHints` | Display formatters and the names autocomplete offers; see [Custom cells and formula hints](/cell/custom-cells). |
+| `cells`, `formulaHints` | Display formatters and the extra names autocomplete offers, beside built-in, LAMBDA and host functions; see [Custom cells and formula hints](/cell/custom-cells). |
 | `clipboard`, `formatPainter`, `borderDraw` | The copy and paste, Format Painter, and Draw Borders handles; `null` when the matching feature is off. `clipboard.pasteSpecial(options)` returns a `ChangeBatchResult`. |
 | `toolbar` | The ribbon `update({ toolbar: ribbon() })` placed above the grid, or `null`; see [Ribbon toolbar](/cell/toolbar#toolbarinstance). |
 | `measureColumnWidths(range)`, `measureRowHeights(range)` | Fitted sizes of the columns or rows of an A1 range, in pixels, without resizing the sheet. |
@@ -169,7 +173,7 @@ For save flows and trusted updates, see [Host integration](/cell/host-integratio
 
 ## Commands and dialogs {#commands}
 
-`instance.commands.execute(id)` runs a ribbon command, or a cell command such as `openHyperlink`, on the current selection. It throws `policy-denied` or `protected` when the command may not run; `commands.can(id)` answers first.
+`instance.commands.execute(id)` runs a ribbon command, or a cell command such as `openHyperlink`, on the current selection. A command keeps a selected chart, shape, or picture, as the ribbon does, so a command that acts on the object runs on it. It throws `policy-denied` or `protected` when the command may not run; `commands.can(id)` answers first.
 
 `commands.can()` also takes an intent: `{ kind: 'select' }`, `{ kind: 'copy' }`, or `{ kind: 'edit', operation, sheet?, at }`, decided as `applyChanges()` decides a batch over the same cells. The answer follows the policy, the protection, and the selection, so ask again after an `update`, a `change`, or a selection change.
 

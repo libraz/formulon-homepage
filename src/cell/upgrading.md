@@ -1,11 +1,45 @@
 ---
 title: Upgrading formulon-cell
-description: 'Code changes for moving from formulon-cell 0.14: the mount, removed and moved exports, locale strings, command IDs, and the React and Vue adapters.'
+description: 'Code changes for moving from formulon-cell 0.15 or 0.14: calculation and events, row heights, changed types, exports, locale strings, command IDs and adapters.'
 ---
 
 # Upgrading
 
 formulon-cell is before 1.0, so a minor release may change the API incompatibly. The [CHANGELOG](https://github.com/libraz/formulon-cell/blob/main/packages/formulon-cell/CHANGELOG.md) marks each breaking change; this page sorts them by what a host has to edit.
+
+## Moving from 0.15 {#from-0-15}
+
+The release requires `@libraz/formulon` 0.20, whose changes to circular references, edit errors and recalculation are on [Upgrading](/api/upgrading#moving-to-0-20). `@libraz/formulon-cell-react` and `@libraz/formulon-cell-vue` are released at the same version.
+
+1. Pin `@libraz/formulon-cell` 0.16, the adapter you use, and `@libraz/formulon` 0.20.
+2. Run the TypeScript compiler, then search for comparisons with `undefined` on the values listed under [Changed types](#changed-types-0-16).
+3. Review `cell` listeners that re-read a cell or call `recalc()` after a write, and any loop that calls `recalc()` on a workbook with iterative calculation on.
+4. Run your tests.
+
+### Calculation and events {#calc-events-0-16}
+
+- A user action, an `applyChanges()` call and a `workbook.batch()` each calculate once, after the last write. A batch that writes nothing calculates nothing.
+- `cell` events for the writes of a batch arrive after that calculation, with the calculated values, in the same number and order. A listener that re-read a cell or called `recalc()` to see a formula's result can drop that step.
+- With iterative calculation off, the cells of a circular reference and the formulas that read them keep their previous values, or 0, instead of `#REF!`. With it on, every `workbook.recalc()` advances each iterating cycle by one step, so call it once per step rather than as a refresh.
+- A write whose calculation fails afterwards keeps the write. A `Workbook` or `Sheet` setter throws a `FormulonError` whose context includes `edit=applied`; `applyChanges()` and grid edits return `status: 'applied'`. The write's own result says whether the edit stands; an `error` event with `source: 'engine'` reports a calculation that failed, and can also accompany a refused batch whose repair calculation failed while it was rolled back. See [API surface](/cell/api) for the write contract.
+
+### Row heights {#row-heights-0-16}
+
+A loaded sheet that declares no default row height draws at the profile's Normal-font height: 20 px on English and 25 px on Japanese Windows profiles, where every language drew about 19.4 px. New workbooks declare their height and are unchanged. On Mac profiles a Normal font in the built-in height table keeps its height, and any other Normal font now takes the engine's default row height instead of 102/7 pt. To keep a fixed layout, declare the height with `sheet.updateFormatDefaults({ defaultRowHeightPt })`.
+
+### Changed types {#changed-types-0-16}
+
+| 0.15 | 0.16 |
+| --- | --- |
+| `ExtensionContext.resolve(id)` returns `undefined` for an extension that is not loaded | Returns `null` |
+| `printerProfilesFromHostDevices(devices)` returns `undefined` for an `undefined` list | The list is required and the result is always a list; check for a missing list before the call |
+
+### Additions {#added-0-16}
+
+- `Workbook` registers host functions: `addHostFunction()`, `removeHostFunction()`, `clearHostFunctions()`, `getHostFunction()`, `listHostFunctions()` and `hasPendingHostCalls()`. See [Host functions](/cell/custom-cells#host-functions). The formula editor offers them in autocomplete and argument help.
+- The root entry re-exports the engine's host-function types. They are types only; take `HostFunctionMode`'s runtime values from `@libraz/formulon`.
+- `selection.set()`, `selection.extend()` and `viewport.scrollTo()` release a selected chart, shape or picture.
+- An instance can be disposed, or given its next workbook, after the host disposed the workbook it passed in. See [Install](/cell/install#host-sizing).
 
 ## Moving from 0.14
 

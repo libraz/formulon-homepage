@@ -112,7 +112,7 @@ function renameWorkbook(name: string | null) {
 
 ## Status bar {#status-bar}
 
-Use `cell` for individual cell changes and `change` for applied batches. `recalc` is useful when the host displays a derived status after formulas are recalculated.
+Use `cell` for individual cell changes and `change` for applied batches. `recalc` is useful when the host displays a derived status after formulas are recalculated. The `cell` events of one applied batch arrive after its calculation, so a listener reads calculated values.
 
 ```ts
 const offBatch = instance.on('change', (event) => {
@@ -165,7 +165,7 @@ instance.workbook.batch(() => {
 })
 ```
 
-`workbook.batch()` recalculates once and records one undo step on a mounted workbook.
+`workbook.batch()` calculates once and records one undo step on a mounted workbook. A batch that writes nothing calculates nothing.
 
 When a write should be decided the way a user edit is, use `applyChanges()`. Each change names a cell as A1 text or a `{ row, col }` address (on `sheet`, the active sheet when omitted) and carries either `input` text or a typed engine `Value` with an optional `formula`. The second argument is required: `history` is `'record'` or `'reset'`, and `origin` is optional and takes `host:` followed by a label:
 
@@ -223,7 +223,7 @@ instance.print('pdf')
 
 `PrinterProfile.printableBounds` is expressed in inches. `printerProfileId` selects the active profile; when it is omitted, the best match for the page setup is used. See the exported `PrinterProfile` type for the accepted paper sizes and orientation values.
 
-`instance.refreshPrinterProfiles()` calls `host.refreshPrinterProfiles` and resolves with a copy of the list in effect: the host's new list, the previous one when the host returns none, or `null` when no list was ever supplied. `printerProfilesFromHostDevices()` converts a native API's devices with paper options into profiles.
+`instance.refreshPrinterProfiles()` calls `host.refreshPrinterProfiles` and resolves with a copy of the list in effect: the host's new list, the previous one when the host returns none, or `null` when no list was ever supplied. `printerProfilesFromHostDevices(devices)` converts a native API's device list into profiles: one per paper option, or one for a device without paper options. The list is required.
 
 To change the profile list or the active profile later, pass a new `host` to `update()`; it replaces the whole provider set. The host remains responsible for discovering printers and deciding when to refresh the list.
 

@@ -281,7 +281,7 @@ const viewport = {
 
 マウント後にレポートの表示範囲やフォームのページを切り替えるには `instance.update({ viewport })` を使います。`instance.viewport` には次のメンバーがあります。
 
-- `scrollTo(ref)` はセルを表示位置までスクロールします。
+- `scrollTo(ref)` はセルを表示位置までスクロールしてアクティブセルにし、選択中のオブジェクトの選択を解除します。
 - `zoomPercent` はアクティブシートのズームを返します。
 - `options` は現在の設定を返します。
 

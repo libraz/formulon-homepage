@@ -531,6 +531,7 @@ Every function the workbook calls must be registered. A call to one that is not 
 
 ## Read next
 
+- [Custom cells and formula hints](/cell/custom-cells#host-functions): host functions on a mounted spreadsheet, offered in the formula editor and repainted as results arrive.
 - [WASM](/api/wasm#host-functions), [Python](/api/python#host-functions) and [C](/api/c#host-functions) API: every host function method and type.
 - [Formula engine](/workbook/formula-engine#qualified-built-in-calls): qualified calls and add-in prefixes.
 - [Error model](/compatibility/errors): `#BUSY!` and `GraphRecalcReentrant`.

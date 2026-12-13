@@ -1,11 +1,45 @@
 ---
 title: formulon-cell のアップグレード
-description: formulon-cell 0.14 で書いたコードを次のリリースに合わせるために変更が必要な点を、マウント、削除・移動されたエクスポート、ロケールの文字列、コマンド ID、React と Vue のアダプターの順にまとめます。
+description: formulon-cell 0.15 と 0.14 からの移行に必要な変更です。計算とイベント、行の高さ、型、エクスポート、ロケールの文字列、コマンド ID、アダプターを扱います。
 ---
 
 # アップグレード
 
 formulon-cell は 1.0 より前のため、マイナーリリースで API が互換性なく変わることがあります。破壊的変更は [CHANGELOG](https://github.com/libraz/formulon-cell/blob/main/packages/formulon-cell/CHANGELOG.md) に印が付いています。このページでは、ホスト側で何を書き換えるかの単位で整理します。
+
+## 0.15 からの移行 {#from-0-15}
+
+このリリースには `@libraz/formulon` 0.20 が必要です。循環参照、編集エラー、再計算についてのエンジン側の変更は[アップグレード](/ja/api/upgrading#moving-to-0-20)を参照してください。`@libraz/formulon-cell-react` と `@libraz/formulon-cell-vue` も同じバージョンでリリースされています。
+
+1. `@libraz/formulon-cell` 0.16、使っているアダプター、`@libraz/formulon` 0.20 を指定します。
+2. TypeScript コンパイラを実行し、[型の変更](#changed-types-0-16)に挙げた値を `undefined` と比較している箇所を検索します。
+3. 書き込みの後にセルを読み直したり `recalc()` を呼んだりしている `cell` リスナーと、反復計算が有効なワークブックで `recalc()` を繰り返し呼んでいる箇所を確認します。
+4. テストを実行します。
+
+### 計算とイベント {#calc-events-0-16}
+
+- ユーザー操作、`applyChanges()` の呼び出し、`workbook.batch()` は、それぞれ最後の書き込みの後に 1 回だけ計算します。何も書き込まないまとまりは計算しません。
+- まとまりの中の書き込みに対する `cell` イベントは、その計算の後に、計算済みの値を持って、同じ数と順序で届きます。数式の結果を見るためにセルを読み直したり `recalc()` を呼んだりしていたリスナーは、その処理を省けます。
+- 反復計算が無効の場合、循環参照のセルとそれを読む数式は、`#REF!` ではなく前の値（なければ 0）を保ちます。有効な場合は、`workbook.recalc()` を呼ぶたびに各循環が 1 ステップ進みます。表示の更新のためではなく、1 ステップごとに 1 回呼んでください。
+- 書き込み後の計算が失敗しても、書き込みは残ります。`Workbook` や `Sheet` のセッターは、context に `edit=applied` を含む `FormulonError` を投げます。`applyChanges()` とグリッドでの編集は `status: 'applied'` を返します。編集が残ったかどうかは書き込みそのものの結果で判断します。`source: 'engine'` の `error` イベントは計算の失敗を通知するもので、ロールバック中の修復計算が失敗した場合は、拒否されたまとまりと一緒に届くこともあります。書き込みの約束事は [API 一覧](/ja/cell/api)にあります。
+
+### 行の高さ {#row-heights-0-16}
+
+既定の行の高さを宣言していない読み込み済みシートは、プロファイルの標準フォントの高さで描画されます。英語の Windows プロファイルでは 20 px、日本語では 25 px です。これまではどの言語でも約 19.4 px でした。新規ワークブックは高さを宣言しているため変わりません。Mac プロファイルでは、組み込みの高さの表にある標準フォントは高さを保ち、それ以外の標準フォントは 102/7 pt ではなくエンジンの既定の行の高さになります。レイアウトを固定するには、`sheet.updateFormatDefaults({ defaultRowHeightPt })` で高さを宣言してください。
+
+### 型の変更 {#changed-types-0-16}
+
+| 0.15 | 0.16 |
+| --- | --- |
+| `ExtensionContext.resolve(id)` は、読み込まれていない拡張に `undefined` を返す | `null` を返す |
+| `printerProfilesFromHostDevices(devices)` は、一覧が `undefined` なら `undefined` を返す | 一覧は必須で、結果は常に一覧。呼ぶ前に一覧がないケースを確認する |
+
+### 追加 {#added-0-16}
+
+- `Workbook` にホスト関数を登録できます。`addHostFunction()`、`removeHostFunction()`、`clearHostFunctions()`、`getHostFunction()`、`listHostFunctions()`、`hasPendingHostCalls()` です。[ホスト関数](/ja/cell/custom-cells#host-functions)を参照してください。数式エディターは、入力候補と引数のヘルプにホスト関数を表示します。
+- ルートのエントリーポイントは、エンジンのホスト関数の型を再エクスポートします。型のみのため、`HostFunctionMode` の実行時の値は `@libraz/formulon` から取得してください。
+- `selection.set()`、`selection.extend()`、`viewport.scrollTo()` は、選択中のグラフ、図形、画像の選択を解除します。
+- ホストが渡したワークブックを破棄した後でも、インスタンスを破棄したり、次のワークブックを渡したりできます。[インストール](/ja/cell/install#host-sizing)を参照してください。
 
 ## 0.14 からの移行
 

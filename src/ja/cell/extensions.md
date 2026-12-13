@@ -94,7 +94,7 @@ await mount(host, { extensions: [saveShortcut] })
 
 - ホスト要素とその内部要素（`grid`、`formulabar`、`viewbar`、`statusbar`、`canvas`、読み上げ用の `a11y` ライブリージョン）。
 - 現在の `workbook`、`i18n`、`spreadsheet`（元に戻す `history` と、ワークブックの差し替えを通知する `on('workbook')`）。
-- `refreshCells()`、`invalidate()`、ほかの拡張のハンドルを取得する `resolve(id)`。
+- `refreshCells()`、`invalidate()`、ほかの拡張のハンドルを返す `resolve(id)`。その拡張が読み込まれていなければ `null` を返します。
 
 使い方の規則です。
 

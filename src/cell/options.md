@@ -281,7 +281,7 @@ Pick From Drop-down List in the cell context menu, and `Alt+Down` on a cell with
 
 Use `instance.update({ viewport })` to switch a report area or form page after mount. The `instance.viewport` object provides:
 
-- `scrollTo(ref)` scrolls a cell into view.
+- `scrollTo(ref)` scrolls a cell into view and makes it the active cell, releasing a selected object.
 - `zoomPercent` reads the active sheet's zoom.
 - `options` returns the current configuration.
 

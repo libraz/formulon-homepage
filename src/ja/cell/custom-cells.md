@@ -1,11 +1,11 @@
 ---
 title: セルの独自表示と数式ヒント
-description: instance.cells で条件に合うセルの表示を変え、数式ヒントで入力候補に関数名を追加します。
+description: instance.cells で一致するセルの表示を変え、数式ヒントで関数名を補い、ワークブックにホスト関数を登録します。
 ---
 
 # セルの独自表示と数式ヒント
 
-セルレジストリは、セルの描画に使う文字列を変更します。数式、編集、保存に使う保存値はそのままです。数式ヒントは、数式の入力候補と引数ヘルパーに名前、引数ラベル、説明を追加します。ヒントは呼び出し方を説明するだけで、計算は行いません。
+セルレジストリは、セルの描画に使う文字列を変更します。数式、編集、保存に使う保存値はそのままです。数式ヒントは、数式の入力候補と引数ヘルパーに名前、引数ラベル、説明を追加します。ヒントは呼び出し方を説明するだけで、計算は行いません。ワークブックに登録するホスト関数は計算を行います。
 
 ```ts
 import { mount } from '@libraz/formulon-cell'
@@ -104,17 +104,17 @@ const removeNet = instance.formulaHints.add({
 
 名前は大文字小文字を区別せずに照合します。省略可能な引数は角かっこで囲みます（`'[step]'`）。ユーザーが `=` に続けて入力すると、入力候補と引数ヘルパーに `args` のシグネチャと説明が表示されます。`update({ formulaHints })` は一覧全体を置き換えます。
 
-ヒントはワークシート関数を追加せず、計算エンジンがヒントを呼び出すこともありません。ワークブックに独自の関数を持たせるには、デスクトップアプリと同じく、数式が `LAMBDA` の定義名を使います。定義名はワークブックに保存され、エンジンが評価します。同じ名前のヒントを登録すると、エディターでその関数に引数ラベルと説明が付きます。
+ヒントはワークシート関数を追加せず、計算エンジンがヒントを呼び出すこともありません。ワークブックに独自の関数を持たせる方法は 2 つあります。数式が `LAMBDA` の定義名はワークブックに保存され、エンジンが評価します。[ホスト関数](#host-functions)はホストが JavaScript で実装します。どちらにも同じ名前のヒントを登録すると、エディターで引数ラベルと説明が付きます。
 
 ## ワークブックの関数ヘルプ {#function-help}
 
-ホストが用意した数式の入力欄のために、ワークブックは、セルエディターのオートコンプリートと引数のヒントが使うのと同じ情報を返します。どのメソッドも、組み込み関数とワークブックの LAMBDA の定義名を対象にします。
+ホストが用意した数式の入力欄のために、ワークブックは、セルエディターのオートコンプリートと引数のヒントが使うのと同じ情報を返します。どのメソッドも、組み込み関数、ワークブックの LAMBDA の定義名、ホスト関数を対象にします。ホスト関数と LAMBDA の名前は、ワークブックでの綴りのまま返します。
 
 | メソッド | 戻り値 |
 | --- | --- |
 | `workbook.suggestFunctions(formula, caret, { sheet?, max? })` | `{ token, tokenStart, names }`。`caret` の前にある入力途中の名前、その開始位置、それを補完する名前を最大 `max` 件（既定は 8）返します。入力した文字で始まる名前が先に並びます。`caret` が関数名の位置にないとき、または直後に名前の文字が続く関数名の途中にあるときは `null` |
 | `workbook.functionCallAt(formula, caret, { sheet? })` | `{ name, args, argIndex }`。`caret` を囲むいちばん内側の呼び出しの正規の関数名、引数のラベル、`caret` がある引数の位置（0 から数えます）を返します。引数のラベルがない既知の関数では `args: []` になります。呼び出しの外や、知らない名前では `null` |
-| `workbook.describeFunction(name, { sheet? })` | 組み込み関数か LAMBDA の名前について `{ name, localizedName, args, description }` を返します。名前は正規の名前でも、ワークブックの言語の名前でも指定できます。それ以外の名前では `null` |
+| `workbook.describeFunction(name, { sheet? })` | 組み込み関数、LAMBDA の名前、ホスト関数について `{ name, localizedName, args, description }` を返します。名前は正規の名前でも、ワークブックの言語の名前でも指定できます。それ以外の名前では `null` |
 
 ```ts
 const typed = '=ROUND(SUM(A1:A3), 2) + VLO'
@@ -129,7 +129,30 @@ workbook.describeFunction('ROUND')
 //   description: 'Rounds a number to a given precision.' }
 ```
 
-`caret` と `tokenStart` は、数式の中の UTF-16 のオフセットです。入力欄の `selectionStart` がそのまま使えます。候補の名前、引数の区切り文字、説明はワークブックのロケールに従い、ロケールを指定するオプションはありません。たとえばドイツ語のワークブックでは、`=SU` の候補に `SUMME` が入り、`describeFunction('SUMME')` は `name: 'SUM'` と `localizedName: 'SUMME'` を返します。`sheet` を省くと、ワークブック全体が範囲の LAMBDA の名前だけが対象です。`sheet` を渡すと、そのシートが範囲の名前も加わります。LAMBDA の引数はそのパラメーターで、説明は空です。マウントしたスプレッドシートの `formulaHints` は、そのスプレッドシート自身のセルエディターにだけ加わり、これらのメソッドには反映されません。
+`caret` と `tokenStart` は、数式の中の UTF-16 のオフセットです。入力欄の `selectionStart` がそのまま使えます。候補の名前、引数の区切り文字、説明はワークブックのロケールに従い、ロケールを指定するオプションはありません。たとえばドイツ語のワークブックでは、`=SU` の候補に `SUMME` が入り、`describeFunction('SUMME')` は `name: 'SUM'` と `localizedName: 'SUMME'` を返します。`sheet` を省くと、ワークブック全体が範囲の LAMBDA の名前だけが対象です。`sheet` を渡すと、そのシートが範囲の名前も加わります。LAMBDA の引数はそのパラメーターで、説明は空です。ホスト関数の引数は宣言したパラメーターで、省略可能なものは角かっこで囲みます。説明は登録時の説明です。同じ綴りの LAMBDA の名前があれば、そちらが優先されます。マウントしたスプレッドシートの `formulaHints` は、そのスプレッドシート自身のセルエディターにだけ加わり、これらのメソッドには反映されません。
+
+## ホスト関数 {#host-functions}
+
+`instance.workbook` には、ホストが JavaScript で実装する関数を登録できます。メンバーはエンジンの `Workbook` の同名メンバーと同じです。数式はこの関数を名前で呼び出し、数式エディターは入力候補と引数ヘルパーに、ワークブックの LAMBDA の名前に続けて表示します。
+
+```ts
+instance.workbook.addHostFunction(
+  { name: 'TAX', description: 'Tax on an amount', params: [{ name: 'amount' }] },
+  (_call, amount) => Number(amount) * 0.1
+)
+instance.workbook.sheet(0).setFormula('B1', '=TAX(A1)')
+```
+
+| メンバー | 動作 |
+| --- | --- |
+| `addHostFunction(input, callback)` | 関数を登録し、登録された名前を返します。その名前をすでに呼び出しているセルは、登録した関数で計算されます。関数名として使えない名前（空、数字かアンダースコアで始まる、空白を含む）、`NOW2` のようにロケールでセル参照として読める名前、省略可能なパラメーターの後の必須パラメーターには `InvalidArgument` を、組み込み関数の名前、`TRUE` などの予約語、登録済みのホスト関数の名前には `AlreadyExists` を投げます。 |
+| `removeHostFunction(name)`、`clearHostFunctions()` | 関数を 1 つ、またはすべて削除します。削除した名前を呼び出すセルは、結果を待っているセルも含め、すぐに `#NAME?` になります。該当するホスト関数がない場合、`removeHostFunction` は `NotFound` を投げます。 |
+| `getHostFunction(name)`、`listHostFunctions()` | 登録内容を 1 つ、または登録順にすべて読み取ります。 |
+| `hasPendingHostCalls()` | 結果を待っている非同期の呼び出しがあるかどうかを返します。 |
+
+関数の登録と削除は計算の変更として `workbook.on('change')` で通知され、元に戻す単位にはなりません。非同期の結果やストリームの値は届いた時点で計算され、描画されます。`#BUSY!` を表示しているセルは、ホストが再計算しなくても更新されます。手動計算では、次の再計算まで `#BUSY!` のままです。
+
+保存したファイルには数式と最後の値が残り、登録は残りません。読み込んだワークブックで、登録されていない関数を呼ぶセルは、編集などでもう一度計算されるまで保存された値を保ち、計算後は `#NAME?` になります。`workbook.recalc()` だけでは再計算されません。コールバック、引数の種類、ストリームの結果は[独自の関数を追加する](/ja/tasks/host-functions)で説明しています。
 
 ## 新しいワークブックに初期値を入れる {#seed-a-new-workbook}
 
@@ -143,3 +166,4 @@ React と Vue では `formulaHints` と `seed` をプロパティとして渡せ
 - [ホスト統合](/ja/cell/host-integration) — `applyChanges()`、保存の流れ、ホストのプロバイダー。
 - [オプション](/ja/cell/options) — `autocomplete` を含む機能スイッチ。
 - [React / Vue アダプター](/ja/cell/frameworks) — `formulaHints` と `seed` のプロパティ。
+- [独自の関数を追加する](/ja/tasks/host-functions) — エンジンのホスト関数。

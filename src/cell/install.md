@@ -104,7 +104,7 @@ The grid fills the mounted element. Set a height on the host or on a containing 
 
 Call `instance.dispose()` when the host leaves the page. After `dispose()` every other member of the instance throws `disposed`; `dispose()` itself is idempotent and never throws. React and Vue adapters perform the mount and disposal as part of their component lifecycle.
 
-A workbook passed to `mount()` remains caller-owned: dispose it when the application no longer needs it. A workbook the instance created is disposed with the instance. `update({ workbook })` swaps in another caller-owned workbook; when the instance created the previous one, the swap disposes it. A workbook can be shown by only one live instance at a time.
+A workbook passed to `mount()` remains caller-owned: dispose it when the application no longer needs it. A workbook the instance created is disposed with the instance. `update({ workbook })` swaps in another caller-owned workbook; when the instance created the previous one, the swap disposes it. A workbook can be shown by only one live instance at a time. The caller may dispose its workbook while it is still mounted, but user input on the grid then throws from the event handler, so dispose the instance or pass the next workbook with `update({ workbook })` before returning to the event loop.
 
 ## Optional stub engine
 
