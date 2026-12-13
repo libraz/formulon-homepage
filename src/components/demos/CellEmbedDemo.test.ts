@@ -1,7 +1,8 @@
 import type { SpreadsheetInstance } from '@libraz/formulon-cell'
 import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { captureMounts, cellNumber, mountDemo, ready } from '../../test/cellHarness'
+import { captureMounts, cellNumber, drawnRowPitch, mountDemo, ready } from '../../test/cellHarness'
+import { lang } from '../../test/siteData'
 import CellEmbedDemo from './CellEmbedDemo.vue'
 import type { CellEmbedScenario } from './cellEmbedScenarios'
 
@@ -218,5 +219,51 @@ describe('CellEmbedDemo', () => {
 
     await userEvent.keyboard('{Escape}')
     await expect.poll(() => dialog.open).toBe(false)
+  })
+  it.each([
+    ['en', 20],
+    ['ja', 25]
+  ])('sizes the compact %s host from the row height the grid draws', async (locale, px) => {
+    lang.value = locale
+    const { captured, wrapper } = await mountScenario('form')
+    await ready(wrapper)
+    const instance = firstInstance(captured)
+    expect(await drawnRowPitch(wrapper, instance, 'B2')).toBeCloseTo(px, 0)
+    // 50 px of chrome above seven visible rows at the drawn pitch.
+    const frame = wrapper.find<HTMLElement>('.demo-frame').element
+    expect(frame.style.getPropertyValue('--cell-embed-height')).toBe(`${50 + 7 * px}px`)
+  })
+
+  it('reads calculated values in the first cell event of an edit', async () => {
+    const { captured, wrapper } = await mountScenario('form')
+    await ready(wrapper)
+    const instance = firstInstance(captured)
+    const seen: unknown[] = []
+    const stop = instance.on('cell', () => {
+      seen.push(instance.workbook.sheet(0).getValue('D2'))
+    })
+    instance.applyChanges([{ at: 'B2', input: '7' }], { history: 'record' })
+    stop()
+    expect(seen[0]).toBe(840)
+    await expect.poll(() => wrapper.text()).toContain('B2=7 · D2=840')
+  })
+
+  it('logs one cell line per written cell, then one applied batch', async () => {
+    const { captured, wrapper } = await mountScenario('host-sync')
+    await ready(wrapper)
+    const instance = firstInstance(captured)
+    let cells = 0
+    const stop = instance.on('cell', () => {
+      cells += 1
+    })
+    await page.getByRole('button', { name: /Apply host snapshot/i }).click()
+    await expect.poll(() => wrapper.text()).toContain('change: applied')
+    stop()
+    const lines = wrapper.findAll('.cell-embed-demo__events li').map((li) => li.text())
+    expect(lines[0]).toBe('change: applied')
+    expect(lines.filter((line) => line.startsWith('change:'))).toHaveLength(1)
+    expect(lines.slice(1, 1 + Math.min(cells, 5)).every((line) => line.startsWith('cell:'))).toBe(
+      true
+    )
   })
 })

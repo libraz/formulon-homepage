@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { captureMounts, cellNumber, mountDemo, ready } from '../../test/cellHarness'
+import { captureMounts, cellNumber, drawnRowPitch, mountDemo, ready } from '../../test/cellHarness'
 import { isDark, lang } from '../../test/siteData'
 import DemoSheet from './DemoSheet.vue'
 
@@ -44,4 +44,18 @@ it('reenables editing and context menus after leaving read-only mode', async () 
   await nextTick()
   expect(instance.i18n.locale).toBe('ja')
   expect(update).toHaveBeenCalledWith({ theme: 'ink' })
+})
+
+it.each([
+  ['en', 20],
+  ['ja', 25]
+])('draws %s rows at the workbook default row height', async (locale, px) => {
+  lang.value = locale
+  const { instances } = await captureMounts()
+  const wrapper = mountDemo(DemoSheet, { seed: () => {} })
+  await ready(wrapper)
+  const instance = instances[0]
+  const defaultPt = instance.workbook.sheet(0).getFormatDefaults().effectiveDefaultRowHeightPt
+  expect((defaultPt * 96) / 72).toBeCloseTo(px, 5)
+  expect(await drawnRowPitch(wrapper, instance, 'A2')).toBeCloseTo(px, 0)
 })

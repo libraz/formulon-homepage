@@ -1,6 +1,7 @@
 import type { SpreadsheetInstance } from '@libraz/formulon-cell'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { expect, onTestFinished, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import type { Component } from 'vue'
 import { cellAddress, getCellApi } from '../components/demos/engine'
 
@@ -57,4 +58,28 @@ export function requiredElement<T extends Element = HTMLElement>(selector: strin
   const element = document.querySelector<T>(selector)
   if (!element) throw new Error(`Missing rendered element: ${selector}`)
   return element
+}
+
+/** Top edge of the in-cell editor opened with F2 on `ref`, in viewport pixels. */
+async function editorTop(wrapper: VueWrapper, instance: SpreadsheetInstance, ref: string) {
+  instance.selection.set(ref)
+  await userEvent.keyboard('{F2}')
+  const editor = () => wrapper.element.querySelector<HTMLElement>('.fc-host__editor')
+  await expect.poll(() => editor()?.getClientRects().length ?? 0).toBeGreaterThan(0)
+  const top = editor()?.getBoundingClientRect().top ?? Number.NaN
+  await userEvent.keyboard('{Escape}')
+  return top
+}
+
+/** Drawn height of the row `ref` starts in, in CSS pixels, measured from the editor positions of it and the row below. */
+export async function drawnRowPitch(
+  wrapper: VueWrapper,
+  instance: SpreadsheetInstance,
+  ref: string
+) {
+  const [, col = 'A', row = '1'] = /^([A-Z]+)(\d+)$/.exec(ref) ?? []
+  await userEvent.click(wrapper.find('.fc-host__canvas').element)
+  const upper = await editorTop(wrapper, instance, ref)
+  const lower = await editorTop(wrapper, instance, `${col}${Number(row) + 1}`)
+  return lower - upper
 }
