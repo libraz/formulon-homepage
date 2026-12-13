@@ -37,6 +37,7 @@ description: 再計算待ちのセル、参照元・参照先、スピル、ラ�
 | スピル／アンカー | 配列数式の出力範囲／その数式が入っているセル | [動的配列](/ja/workbook/dynamic-arrays) |
 | 部分再計算 | 指定した出力セルとその計算に必要な数式を更新する処理。それ以外は再計算待ちのまま残ることがあります | [再計算](/ja/workbook/recalculation) |
 | 計算モード | `CalcMode.Auto`（既定）は読み取りと保存の前に再計算待ちのセルを計算します。`CalcMode.Manual` は `recalc()` までキャッシュ値を返します | [再計算](/ja/workbook/recalculation) |
+| ホスト関数 | プログラムがワークブックに登録し、数式から名前で呼び出す関数。結果を待っている非同期の呼び出しは `#BUSY!` になります | [ホスト関数](/ja/tasks/host-functions) |
 | `ExcelError` | `#DIV/0!` のような Excel のセルエラーを表すネイティブ値。`code` とテキスト表現を持ちます。ホスト側の失敗を表す `FormulonError` とは別のものです | [エラーモデル](/ja/compatibility/errors) |
 | 構文エラーの位置 | 構文として解釈できない数式の `parseError`。エラーコードと、問題箇所の `start`・`end`・`line`・`column` を持ち、オフセットは渡したテキストの UTF-16 単位で数えます | [エラーモデル](/ja/compatibility/errors) |
 
