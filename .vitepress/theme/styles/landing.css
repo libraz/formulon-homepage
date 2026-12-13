@@ -2446,6 +2446,7 @@ a.fln-stack-chip[data-status="unpublished"]:hover {
   height: 100%;
   display: grid;
   grid-template-rows: 44px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   border: 0;
   border-radius: 0;
