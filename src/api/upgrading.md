@@ -1,5 +1,5 @@
 ---
-description: 'How Formulon handles breaking changes before 1.0, and what JavaScript, Python, C and command-line code has to change to move to the 0.20 and 0.19 releases.'
+description: 'How Formulon handles breaking changes before 1.0, and what JavaScript, Python, C and command-line code changes to move to 0.21, 0.20 and 0.19.'
 ---
 
 # Upgrading
@@ -11,6 +11,50 @@ Formulon is before 1.0. A minor release may change the API incompatibly, and a p
 Each minor release with breaking changes comes with an upgrade guide in the repository, `docs/releases/upgrading-<major>.<minor>.md`. A patch release has none. The [release notes index](https://github.com/libraz/formulon/blob/main/docs/releases/README.md) lists every guide, and the [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) marks each breaking change as BREAKING.
 
 Install an exact version, and read the guides between your version and the new one before you move.
+
+## Moving to 0.21 {#moving-to-0-21}
+
+0.21 removes and renames nothing. Four C structs grew, so a C caller recompiles. The other breaking changes are in what an inserted shape looks like and is called, and in how a declared default row height behaves. A program that inserts no shapes and sets no default row height only recompiles its C code, if it has any.
+
+The [upgrade guide](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.21.md#overview) explains each change with the conditions it applies under. This section lists what you have to act on.
+
+### Changes on every surface {#changes-0-21}
+
+- **Shapes that must draw no fill or no line.** An inserted shape carries Excel's style, so an omitted fill or line now draws the style's, and a text box has a white fill and a grey outline. State `fill: { none: true }` or `line: { none: true }` (Python `ChartFill(none=True)`, `ChartLine(none=True)`; the `none` member in C) when inserting ([What an insert writes](/workbook/shapes#what-an-insert-writes)).
+- **Finding a shape by name.** An inserted text box, connector or gallery shape is named with the locale's word and the object id less one, `Rectangle 1` where it was `Shape 2`. Use the name or id returned by the insert, or pass your own `name`, which is kept as given ([Default names](/workbook/shapes#default-names)).
+- **Reading what a shape draws.** A shape's own `fill` and `line` read `null` when the paint comes from its style. Read `getEffectiveStyle()` (Python `get_effective_style()`, C `fm_sheet_get_shape_effective_style`) for the resolved fill, line and font ([Effective style](/workbook/shapes#effective-style)).
+- **Default row height.** Setting `defaultRowHeightPt` also sets `customHeight`, and clearing it clears the flag; pass `customHeight: false` in the same call to keep it clear. On `mac-*` profiles a declared default without `customHeight` gives way on screen to the Normal font's row height, so a program that keeps row heights, cell rectangles or drawing positions read from a loaded Mac-profile workbook reads them again ([Sheet defaults](/workbook/presentation#sheet-defaults)).
+
+### JavaScript and Python {#js-python-0-21}
+
+- TypeScript: `ShapeProperties` has eight more members (`textAnchor`, `textAlign`, `textInsetLeftPt`, `textInsetTopPt`, `textInsetRightPt`, `textInsetBottomPt`, `fontSizePt`, `fontColor`) and `SheetFormatDefaults` has `effectiveVisibleRowHeightPt`. An object literal typed as one of these, such as a test double, supplies them.
+- Python: `ShapeProperties` has the same eight fields (`text_anchor` … `font_color`) without defaults, so code that constructs one supplies them. `SheetFormatDefaults.effective_visible_row_height_pt` has a default.
+- JavaScript: `ShapeInput.textVert: null` states no direction, as omitting it does, where it threw.
+
+### C {#c-abi-0-21}
+
+Recompile against the 0.21 header. A binary compiled against 0.20 passes the old `struct_size`, and the calls that take these structs return `FM_STATUS_INVALID_ARGUMENT`.
+
+| Struct | New members, all at the end |
+| --- | --- |
+| `fm_sheet_format_defaults_t` | `effective_visible_row_height_pt` |
+| `fm_shape_info_t` | Text anchor, alignment, four insets, font size, font colour |
+| `fm_shape_spec_t` | The same keys, each with its `has_*` flag |
+| `fm_shape_patch_t` | The same keys, each with its `*_op` |
+
+A zero-initialised `fm_shape_spec_t` or `fm_shape_patch_t` states none of the new keys. `fm_sheet_update_format_defaults` sets `custom_height` with `default_row_height_pt` and clears it with it, unless the same patch states `custom_height`.
+
+### Command line {#cli-0-21}
+
+Nothing changes on the command line.
+
+### What 0.21 added {#added-0-21}
+
+- Shape text-frame keys, readable, settable on insert and patchable: vertical anchor, alignment, the four insets, font size and font colour, with the enums `ShapeTextAnchor` and `ShapeTextAlign` ([Shapes](/workbook/shapes#reading-shapes)).
+- `Shape.getEffectiveStyle()`: the fill, line, font scheme, font colour and font size a shape is drawn with after its style references are resolved against the theme.
+- `SheetFormatDefaults.effectiveVisibleRowHeightPt`: the height a row without its own height takes when it is shown.
+- Pasting or duplicating a shape that still has its default name renumbers the copy, and replacing a shape's text keeps the formatting of the last paragraph mark.
+- Mac profiles measure row heights and column widths for more Normal fonts: further sizes of Arial, Courier New and MS PGothic, and Microsoft JhengHei.
 
 ## Moving to 0.20 {#moving-to-0-20}
 

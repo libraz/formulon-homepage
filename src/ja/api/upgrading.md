@@ -1,5 +1,5 @@
 ---
-description: 1.0 より前の Formulon が破壊的な変更をどう扱うかと、JavaScript、Python、C、CLI のコードを 0.20 と 0.19 の各リリースへ移行するときに直す点をまとめます。
+description: 1.0 より前の Formulon が破壊的な変更をどう扱うかと、JavaScript、Python、C、CLI のコードを 0.21、0.20、0.19 の各リリースへ移行するときに直す点をまとめます。
 ---
 
 # アップグレード
@@ -11,6 +11,50 @@ Formulon は 1.0 より前の段階です。マイナーリリースでは API �
 破壊的な変更を含むマイナーリリースには、リポジトリーの `docs/releases/upgrading-<major>.<minor>.md` にアップグレードガイドが付きます。パッチリリースにはありません。ガイドの一覧は [リリースノートの目次](https://github.com/libraz/formulon/blob/main/docs/releases/README.md) にあり、破壊的な変更は [CHANGELOG](https://github.com/libraz/formulon/blob/main/CHANGELOG.md) で BREAKING と示されます。
 
 正確なバージョンを指定してインストールし、移行の前に、今のバージョンから新しいバージョンまでのガイドを読んでください。
+
+## 0.21 への移行 {#moving-to-0-21}
+
+0.21 で削除や名前の変更はありません。C の構造体が 4 つ大きくなったため、C から使う場合は再コンパイルが必要です。ほかの破壊的な変更は、挿入した図形の見た目と名前、そして宣言した既定の行の高さの扱いにあります。図形を挿入せず、既定の行の高さも設定しないプログラムでは、C のコードがあればそれを再コンパイルするだけです。
+
+[アップグレードガイド](https://github.com/libraz/formulon/blob/main/docs/releases/upgrading-0.21.md#overview) は、各変更をそれが適用される条件とともに説明しています。この節では、利用者が対応しなければならない点を挙げます。
+
+### 全サーフェス共通の変更 {#changes-0-21}
+
+- **塗りや線を描かない図形。** 挿入した図形は Excel のスタイルを持つため、塗りや線を省略するとスタイルのものが描かれ、テキストボックスは白い塗りと灰色の枠線を持ちます。挿入時に `fill: { none: true }` や `line: { none: true }`（Python は `ChartFill(none=True)`、`ChartLine(none=True)`、C は `none` メンバー）を指定してください（[挿入で書き込まれるもの](/ja/workbook/shapes#挿入で書き込まれるもの)）。
+- **名前による図形の検索。** 挿入したテキストボックス、コネクタ、ギャラリーの図形には、ロケールでの呼び名とオブジェクト ID から 1 を引いた番号が付き、`Shape 2` だったものは `Rectangle 1` になります。挿入が返す名前や ID を使うか、独自の `name` を渡してください。指定した名前はそのまま使われます（[既定の名前](/ja/workbook/shapes#既定の名前)）。
+- **図形が描くものの読み取り。** 塗りや線がスタイルから来る図形では、図形に固有の `fill` と `line` は `null` です。解決済みの塗り、線、フォントは `getEffectiveStyle()`（Python は `get_effective_style()`、C は `fm_sheet_get_shape_effective_style`）で読みます（[描画に使われるスタイル](/ja/workbook/shapes#描画に使われるスタイル)）。
+- **既定の行の高さ。** `defaultRowHeightPt` を設定すると `customHeight` も設定され、削除するとフラグも解除されます。フラグを解除したままにするには、同じ呼び出しで `customHeight: false` を渡します。`mac-*` のプロファイルでは、`customHeight` のない既定値は画面上で Normal フォントの行の高さに置き換わるため、読み込んだ Mac プロファイルのブックから得た行の高さ、セルの矩形、描画の位置を保持しているプログラムは、読み直してください（[シートの既定値](/ja/workbook/presentation#sheet-defaults)）。
+
+### JavaScript と Python {#js-python-0-21}
+
+- TypeScript：`ShapeProperties` にメンバーが 8 つ（`textAnchor`、`textAlign`、`textInsetLeftPt`、`textInsetTopPt`、`textInsetRightPt`、`textInsetBottomPt`、`fontSizePt`、`fontColor`）、`SheetFormatDefaults` に `effectiveVisibleRowHeightPt` が加わりました。テストダブルなど、これらの型を付けたオブジェクトリテラルではこれらも指定します。
+- Python：`ShapeProperties` に同じ 8 つのフィールド（`text_anchor` … `font_color`）が既定値なしで加わったため、自分で作るコードではこれらも渡します。`SheetFormatDefaults.effective_visible_row_height_pt` には既定値があります。
+- JavaScript：`ShapeInput.textVert: null` は例外を投げず、省略と同じく方向を指定しないことを表します。
+
+### C {#c-abi-0-21}
+
+0.21 のヘッダーで再コンパイルしてください。0.20 でコンパイルしたバイナリは古い `struct_size` を渡すため、これらの構造体を受け取る呼び出しは `FM_STATUS_INVALID_ARGUMENT` を返します。
+
+| 構造体 | 追加されたメンバー（すべて末尾） |
+| --- | --- |
+| `fm_sheet_format_defaults_t` | `effective_visible_row_height_pt` |
+| `fm_shape_info_t` | 文字の位置、配置、4 つの余白、文字サイズ、文字色 |
+| `fm_shape_spec_t` | 同じキーと、それぞれの `has_*` フラグ |
+| `fm_shape_patch_t` | 同じキーと、それぞれの `*_op` |
+
+ゼロで初期化した `fm_shape_spec_t` や `fm_shape_patch_t` は、新しいキーを何も指定しません。`fm_sheet_update_format_defaults` は、同じパッチで `custom_height` を指定しない限り、`default_row_height_pt` の設定とともに `custom_height` を設定し、削除とともに解除します。
+
+### コマンドライン {#cli-0-21}
+
+コマンドラインに変更はありません。
+
+### 0.21 で追加されたもの {#added-0-21}
+
+- 図形のテキストフレームのキー：文字の垂直方向の位置、配置、4 つの余白、文字サイズ、文字色を、読み取り、挿入時の指定、更新ができます。列挙型は `ShapeTextAnchor` と `ShapeTextAlign` です（[図形](/ja/workbook/shapes#図形の読み取り)）。
+- `Shape.getEffectiveStyle()`：図形のスタイル参照をテーマで解決したあとの、描画に使われる塗り、線、フォントスキーム、文字色、文字サイズ。
+- `SheetFormatDefaults.effectiveVisibleRowHeightPt`：高さを持たない行が表示されたときの高さ。
+- 名前が既定のままの図形を貼り付けたり複製したりすると、コピーの番号が振り直されます。図形のテキストを置き換えても、最後の段落記号の書式は保たれます。
+- Mac のプロファイルで行の高さと列幅を実測した Normal フォントが増えました。Arial、Courier New、MS PGothic のサイズの追加と、Microsoft JhengHei です。
 
 ## 0.20 への移行 {#moving-to-0-20}
 
