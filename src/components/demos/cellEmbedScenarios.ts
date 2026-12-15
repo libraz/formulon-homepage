@@ -2,12 +2,7 @@ import type { Workbook } from '@libraz/formulon-cell'
 
 /** The public scenario names used by the cell documentation pages. */
 export type CellEmbedScenario =
-  | 'viewer'
-  | 'form'
-  | 'profiles'
-  | 'host-sync'
-  | 'theme-locale'
-  | 'overlay'
+  'viewer' | 'form' | 'profiles' | 'host-sync' | 'theme-locale' | 'overlay'
 
 export const CELL_EMBED_LOCALES = ['en', 'ja', 'de', 'fr', 'zh', 'ko', 'th'] as const
 

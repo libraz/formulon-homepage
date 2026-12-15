@@ -47,14 +47,14 @@
   "author": "libraz <libraz@libraz.net>",
   "license": "Apache-2.0",
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@vitejs/plugin-vue": "6.1.1",
     "@vitest/browser-playwright": "5.1.2",
     "@vue/compiler-dom": "^3.5.47",
     "@vue/test-utils": "2.6.0",
     "playwright": "1.66.0",
     "typescript": "^7.0.2",
-    "vite": "8.4.2",
+    "vite": "8.4.3",
     "vitepress": "^1.6.4",
     "vitest": "5.1.2"
   },
