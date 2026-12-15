@@ -99,6 +99,10 @@ The result is `{session,sheet,anchor,source}`. `getInCell` returns the image fol
 
 `formulon_shape_operation` lists, inserts, updates, and removes shapes, text boxes, and connectors such as lines and arrows. Insert needs an unqualified cell `anchor`. With `width` and `height` the shape is a one-cell shape that keeps its size; with `to` (the bottom-right cell) it is a two-cell shape that stretches with rows and columns. `geometry` is a DrawingML preset (`rect` by default, or `roundRect`, `ellipse`, `rightArrow`, `line`, `straightConnector1`). Line and connector geometries hold no text. `fill` and `line` take an opaque `#RRGGBB` or `none`.
 
+An inserted shape is the shape Excel's Insert command makes. It carries Excel's shape style, so a shape inserted without `fill` or `line` draws the theme's accent fill and outline, and a text box draws a white fill and a grey outline. Pass `fill: "none"` or `line: "none"` to draw no paint. A shape inserted without a `name` takes the word Excel uses in the workbook locale and the object id less one, such as `Rectangle 1`, `TextBox 2` or `Straight Arrow Connector 3`; find a shape by the `objectId` the insert returns, or pass `name` ([Default names](/workbook/shapes#default-names)).
+
+The text frame takes `textAnchor` (`top`, `center`, `bottom`, `justify`, `distributed`), `textAlign` (`left`, `center`, `right`, `justify`, `distributed`, `justifyLow`, `thaiDistributed`), the four margins `textInsetLeft`, `textInsetTop`, `textInsetRight` and `textInsetBottom` as lengths, `fontSize` in points and `fontColor` as `#RRGGBB`. A key left unstated draws Excel's default: top, left, 7.2 pt side and 3.6 pt top and bottom margins, and 11 pt text in the style's colour.
+
 #### `formulon_shape_operation`: insert
 
 ```json
@@ -116,12 +120,12 @@ The result is `{session,sheet,anchor,source}`. `getInCell` returns the image fol
 }
 ```
 
-The response carries the new `objectId` and the resolved `placed` anchor. An update changes only the fields it states and keeps the anchor kind; a placement field moves or resizes the shape.
+The response carries the new `objectId` and `placed`, the shape as `list` describes it. Each described shape reports its own stated values, and `effective` holds what it is drawn with once its style resolves against the theme: `fill`, `line`, `lineWidth`, `fontColor`, `fontSize` and `fontScheme`. A group has no `effective`. An update changes only the fields it states and keeps the anchor kind; a placement field moves or resizes the shape. `null` clears `fill`, `line` or `lineWidth` back to the style's paint and a text-frame key back to Excel's default, while `none` states no paint; `line: null` together with `lineWidth` is refused.
 
 #### `formulon_shape_operation`: update
 
 ```json
-{ "sessionId": "form-layout", "sheet": "Sheet1", "operation": "update", "objectId": 3, "text": "Rejected", "fill": "#EEDDDD" }
+{ "sessionId": "form-layout", "sheet": "Sheet1", "operation": "update", "objectId": 3, "text": "Rejected", "fill": "#EEDDDD", "textAnchor": "center", "textAlign": "center", "fontSize": 14 }
 ```
 
 Shapes have no stacking-order control. Pictures and charts keep using `formulon_image_operation` for ordering. Shape edits mark the session dirty, and shapes are written to XLSB with the sheet drawing, as pictures are.

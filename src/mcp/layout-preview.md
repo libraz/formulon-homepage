@@ -32,7 +32,7 @@ The five operation shapes are:
 
 Column sizes default to Excel's stored character width, padding included, as `<col width>` holds it; a default Calibri 11 column is `9.140625`, not `8.43`. Row sizes default to points. `px` and `mm` convert through the 96-DPI display calibration and are stored in Excel's native character or point units. The result reports both stored values and `displayGeometry` with `points`, `pixels`, and `mm`.
 
-Column conversions use the engine's per-sheet display width model and Normal-font calibration. Row and column geometry comes from the engine, including sheet defaults and hidden dimensions.
+Column conversions use the engine's per-sheet display width model and Normal-font calibration. Row and column geometry comes from the engine, including sheet defaults and hidden dimensions. On `mac-*` profiles a loaded sheet that states a default row height without `customHeight` lays out at the Normal font's row height, as Excel for Mac draws it; previews, image anchors and display geometry follow, while print layout and the saved file keep the stated height ([Sheet defaults](/workbook/presentation#sheet-defaults)).
 
 The `style` object has `font` (`name`, `size`, `bold`, `italic`, `strike`, `underline`, `vertAlign`, `color`), `fill` (`color`, `bgColor`, `pattern`), `border` (`all`, `outline`, `left`, `right`, `top`, `bottom`), `numberFormat`, and `align` (`horizontal`, `vertical`, `wrapText`, `indent`, `textRotation`, `shrinkToFit`). Colors use `#RRGGBB` or `#AARRGGBB`. `border.all` rules every cell; `border.outline` draws only the outer edge.
 

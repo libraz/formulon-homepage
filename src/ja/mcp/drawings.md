@@ -99,6 +99,10 @@ description: MCP セッションで、画像の挿入・確認・移動、図形
 
 `formulon_shape_operation` は、図形、テキストボックス、線や矢印などのコネクタを一覧、挿入、更新、削除します。挿入にはシート名を付けないセル参照 `anchor` が必要です。`width` と `height` を指定するとサイズを保つ 1 セルアンカーの図形に、`to`（右下のセル）を指定すると行・列に追従して伸縮する 2 セルアンカーの図形になります。`geometry` は DrawingML のプリセットで、既定は `rect`、ほかに `roundRect`、`ellipse`、`rightArrow`、`line`、`straightConnector1` などがあります。線とコネクタのジオメトリはテキストを持てません。`fill` と `line` には不透明な `#RRGGBB` または `none` を指定します。
 
+挿入した図形は、Excel の挿入コマンドで作る図形と同じものになります。Excel の図形スタイルを持つため、`fill` や `line` を指定せずに挿入した図形はテーマのアクセントの塗りと枠線で描かれ、テキストボックスは白い塗りと灰色の枠線になります。何も描かないようにするには `fill: "none"` や `line: "none"` を渡します。`name` を指定せずに挿入した図形には、ブックのロケールで Excel が使う呼び名とオブジェクト ID から 1 を引いた番号が付きます（`Rectangle 1`、`TextBox 2`、`Straight Arrow Connector 3` など）。図形は挿入が返す `objectId` で探すか、`name` を渡してください（[既定の名前](/ja/workbook/shapes#既定の名前)）。
+
+テキストフレームには、`textAnchor`（`top`、`center`、`bottom`、`justify`、`distributed`）、`textAlign`（`left`、`center`、`right`、`justify`、`distributed`、`justifyLow`、`thaiDistributed`）、長さで指定する 4 つの余白 `textInsetLeft`、`textInsetTop`、`textInsetRight`、`textInsetBottom`、ポイント単位の `fontSize`、`#RRGGBB` の `fontColor` を指定できます。指定しないキーは Excel の既定で描かれます。上揃え、左揃え、左右 7.2 pt と上下 3.6 pt の余白、スタイルの色の 11 pt の文字です。
+
 #### `formulon_shape_operation`: insert
 
 ```json
@@ -116,12 +120,12 @@ description: MCP セッションで、画像の挿入・確認・移動、図形
 }
 ```
 
-応答には新しい `objectId` と、解決済みの配置 `placed` が入ります。更新は指定したフィールドだけを変更してアンカーの種類を保ち、配置のフィールドを指定すると図形を移動またはリサイズします。
+応答には新しい `objectId` と、`list` と同じ形で図形を表す `placed` が入ります。各図形は図形自身が指定している値を返し、`effective` には、スタイルをテーマで解決したあとに実際に描かれる `fill`、`line`、`lineWidth`、`fontColor`、`fontSize`、`fontScheme` が入ります。グループには `effective` がありません。更新は指定したフィールドだけを変更してアンカーの種類を保ち、配置のフィールドを指定すると図形を移動またはリサイズします。`null` は `fill`、`line`、`lineWidth` をスタイルの塗りや線に、テキストフレームのキーを Excel の既定に戻し、`none` は塗りや線がないことを指定します。`line: null` と `lineWidth` を同時に指定すると拒否されます。
 
 #### `formulon_shape_operation`: update
 
 ```json
-{ "sessionId": "form-layout", "sheet": "Sheet1", "operation": "update", "objectId": 3, "text": "Rejected", "fill": "#EEDDDD" }
+{ "sessionId": "form-layout", "sheet": "Sheet1", "operation": "update", "objectId": 3, "text": "Rejected", "fill": "#EEDDDD", "textAnchor": "center", "textAlign": "center", "fontSize": 14 }
 ```
 
 図形には重なり順の操作がありません。画像とグラフの順序は引き続き `formulon_image_operation` を使います。図形の編集はセッションを変更ありにし、XLSB 保存では画像と同様に図形もシートの描画として書き出されます。

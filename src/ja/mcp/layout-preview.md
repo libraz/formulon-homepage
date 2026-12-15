@@ -32,7 +32,7 @@ description: 画面の見本から編集可能なセル配置を作り、上限�
 
 列幅の既定単位は、パディングを含む Excel の保存幅（`<col width>` の値）で、既定の Calibri 11 の列は `8.43` ではなく `9.140625` です。行高の既定単位はポイントです。`px` と `mm` は 96 DPI の表示基準で変換し、Excel の文字単位またはポイントで保存します。結果には保存値と、`points`、`pixels`、`mm` を持つ `displayGeometry` が含まれます。
 
-列幅の変換は、エンジンのシートごとの表示用列幅モデルと Normal フォントの校正を使います。行・列の寸法もエンジンから取得し、シートの既定値と非表示状態を反映します。
+列幅の変換は、エンジンのシートごとの表示用列幅モデルと Normal フォントの校正を使います。行・列の寸法もエンジンから取得し、シートの既定値と非表示状態を反映します。`mac-*` のプロファイルでは、`customHeight` なしで既定の行の高さを指定したシートを読み込むと、Excel for Mac と同じく Normal フォントの行の高さでレイアウトされます。プレビュー、画像のアンカー、表示上の寸法もこれに従い、印刷レイアウトと保存したファイルは指定された高さを保ちます（[シートの既定値](/ja/workbook/presentation#sheet-defaults)）。
 
 `style` オブジェクトには `font`（`name`、`size`、`bold`、`italic`、`strike`、`underline`、`vertAlign`、`color`）、`fill`（`color`、`bgColor`、`pattern`）、`border`（`all`、`outline`、`left`、`right`、`top`、`bottom`）、`numberFormat`、`align`（`horizontal`、`vertical`、`wrapText`、`indent`、`textRotation`、`shrinkToFit`）を指定できます。色は `#RRGGBB` または `#AARRGGBB` です。`border.all` は各セルを囲み、`border.outline` は外周だけを描きます。
 
