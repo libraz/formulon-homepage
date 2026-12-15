@@ -1,11 +1,34 @@
 ---
 title: Upgrading formulon-cell
-description: 'Code changes for moving from formulon-cell 0.15 or 0.14: calculation and events, row heights, changed types, exports, locale strings, command IDs and adapters.'
+description: 'Code changes from formulon-cell 0.16, 0.15 or 0.14: drawing names and styles, row heights, calculation, types, exports, locale strings, command IDs, adapters.'
 ---
 
 # Upgrading
 
 formulon-cell is before 1.0, so a minor release may change the API incompatibly. The [CHANGELOG](https://github.com/libraz/formulon-cell/blob/main/packages/formulon-cell/CHANGELOG.md) marks each breaking change; this page sorts them by what a host has to edit.
+
+## Moving from 0.16 {#from-0-16}
+
+The release requires `@libraz/formulon` 0.21, whose changes to inserted shapes, shape names and default row heights are on [Upgrading](/api/upgrading#moving-to-0-21). `@libraz/formulon-cell-react` and `@libraz/formulon-cell-vue` are released at the same version.
+
+1. Pin `@libraz/formulon-cell` 0.17, the adapter you use, and `@libraz/formulon` 0.21.
+2. Search for code that finds a drawing by a default name, and read the name from the object instead.
+3. Run your tests.
+
+### Drawing names and styles {#drawings-0-17}
+
+- A shape, text box, picture or chart inserted from the ribbon takes the engine's name: the word for its kind in the workbook profile's language and the object id less one, so a rectangle, a text box and a picture inserted in that order are `Rectangle 1`, `TextBox 2` and `Picture 3`. Each kind was numbered on its own in the UI language. Ink objects take the engine's picture name.
+- A shape inserted from the ribbon is drawn and saved with the theme style the engine gives it, and a text box with the engine's white fill and grey outline, instead of colours the component wrote for it. A fill or outline the user sets is written as the shape's own and replaces only that part; clearing it returns the shape to its style.
+- Shape text is drawn with the shape's text anchor, alignment and insets, and in the font colour, size and theme font the shape draws with, where it was drawn top-left at 11 pt in the body font. [Drawings](/cell/api#drawings) lists what is not drawn yet.
+
+### Row heights {#row-heights-0-17}
+
+Rows without their own height take the engine's visible default row height. A workbook whose only sheet hides rows by default shows its rows at the Normal font's height (25 px on Japanese Windows profiles) instead of the 20 px platform default.
+
+### Additions {#added-0-17}
+
+- `Shape.getEffectiveStyle()` on the workbook facade: the fill, outline, font scheme, font colour and font size a shape is drawn with once its style is resolved against the theme.
+- `Shape.getProperties()` carries the engine's text-frame keys `textAnchor`, `textAlign`, `textInsetLeftPt`, `textInsetTopPt`, `textInsetRightPt`, `textInsetBottomPt`, `fontSizePt` and `fontColor`.
 
 ## Moving from 0.15 {#from-0-15}
 

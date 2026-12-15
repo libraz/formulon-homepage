@@ -61,7 +61,7 @@ A sheet may be named `History` on the `mac` platform; on `default` the name is r
 
 ### Row heights {#row-heights}
 
-A sheet that states no default row height is laid out at the engine's default for the profile: the Normal font's row height, 15 pt (20 px) for English and 18.75 pt (25 px) for Japanese on the `default` platform. On `mac`, unless the file pins its stated default, a Normal font in the built-in height table keeps its Mac height, and any other Normal font takes the engine's default row height. A sheet that hides rows by default shows them at another sheet's default height, or at 20 px (`default`) or 20 pt (`mac`) when no other sheet has one.
+A row without its own height is laid out at the engine's visible default row height for the sheet. A sheet that states no default takes the Normal font's row height: 15 pt (20 px) for English and 18.75 pt (25 px) for Japanese on the `default` platform. On `mac`, a stated default without `customHeight` gives way on screen to the Normal font's row height when that font has a measured row height ([Sheet defaults](/workbook/presentation#sheet-defaults)). A sheet that hides rows by default shows them at the height they would have if shown.
 
 A row without an explicit height grows to fit the largest font size in it, so a larger font does not clip and a smaller one leaves no extra space. The height follows font changes, including those made in the workbook, and is used for layout, painting, and hit-testing. A height stored in the file or set by the user is kept as is.
 

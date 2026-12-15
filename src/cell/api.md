@@ -263,6 +263,27 @@ Built-in themes are `paper`, `ink`, and `contrast`. A custom name selects host C
 
 Formulon-cell reads chart series from workbook cells and renders supported chart families. The workbook stores chart settings and data references; formulon-cell provides the browser UI. For a hands-on example, open the [full spreadsheet demo](/cell/demo), select `A1:C9`, then choose a chart from the Insert ribbon. The [Charts guide](/cell/charts) covers the data layout, chart settings, and implementation limits.
 
+## Drawings {#drawings}
+
+`sheet.listDrawings()` lists every object of a sheet's drawing in stacking order. `sheet.listShapes()`, `sheet.shape(ref)` and `sheet.addShape(spec)` reach its shapes, and `listPictures()`, `picture(ref)`, `addPicture()`, `listSlicers()`, `slicer(ref)` and `addSlicer()` its pictures and slicers. A `Shape` has the engine `Shape` members of the same name. `getProperties()` returns the shape's own properties, including the text-frame keys `textAnchor`, `textAlign`, `textInsetLeftPt`, `textInsetTopPt`, `textInsetRightPt`, `textInsetBottomPt`, `fontSizePt` and `fontColor`. `getEffectiveStyle()` returns the fill, outline, font scheme, font colour and font size the shape is drawn with once its style is resolved against the theme. [Shapes](/workbook/shapes) describes both records.
+
+A shape, text box, picture or chart inserted from the ribbon takes the name the engine gives it: the word for its kind in the workbook profile's language and the object id less one. A rectangle, a text box and a picture inserted in that order are `Rectangle 1`, `TextBox 2` and `Picture 3`. The word follows the workbook profile, not the UI language, and ink objects take the engine's picture name. Code that looks a drawing up by name reads the name from the object instead of assuming one ([Default names](/workbook/shapes#default-names)).
+
+A shape inserted from the ribbon is drawn and saved with the theme style the engine gives it: the accent fill, a darker outline and light text. A text box takes the engine's white fill and grey outline. A fill or outline the user sets is written as the shape's own and replaces only that part; clearing it returns the shape to its style.
+
+Shape text is drawn with the shape's text anchor, alignment and insets, in the font colour, size and theme font (heading or body) the shape draws with. The in-place text editor uses the same box, insets, anchor and line height, so text stays where it is when editing starts and ends.
+
+### Known limitations {#drawing-limitations}
+
+- A shape text anchor of justify (`just`) is drawn as top.
+- A shape text anchor of distributed (`dist`) is drawn as top.
+- A shape text alignment of distributed (`dist`) is drawn as left.
+- A shape text alignment of Thai distributed (`thaiDist`) is drawn as left.
+- A shape text alignment of justify (`just`) is drawn as left.
+- A shape text alignment of low justify (`justLow`) is drawn as left.
+- A shape's line spacing is drawn as a fixed 1.2 em line height.
+- A shape's second and later paragraphs are drawn with the first paragraph's alignment, size and colour.
+
 ## Read next
 
 - [Hooks and composables](/cell/hooks) — selection, edit notifications, and shared language controls.
