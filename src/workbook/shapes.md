@@ -11,6 +11,7 @@ A shape, text box, connector or group is a worksheet object that sits beside pic
 ## What you can do
 
 - List the shapes, text boxes, connectors and groups on a sheet: [Reading shapes](#reading-shapes).
+- Read the fill, outline and font a shape is drawn with: [Effective style](#effective-style).
 - Add, update and remove a shape: [Adding a shape](#adding-a-shape), [Updating a shape](#updating-a-shape), [Removing a shape](#removing-a-shape).
 
 ## Reading shapes
@@ -30,6 +31,9 @@ A shape, text box, connector or group is a worksheet object that sits beside pic
 | `rotationDeg`, `flipH`, `flipV` | The rotation and the flips |
 | `adjustValues` | The adjust guides |
 | `textVert` | The text direction |
+| `textAnchor`, `textAlign` | The vertical position of the text and the alignment of the first paragraph |
+| `textInsetLeftPt`, `textInsetTopPt`, `textInsetRightPt`, `textInsetBottomPt` | The text insets in points |
+| `fontSizePt`, `fontColor` | The character size and colour of the first run |
 | `startConnection`, `endConnection` | The connector glue |
 
 The rotation reads as stored, so 360 reads 360 and -90 reads -90. Excel's Flip command toggles a flip flag and sets the rotation to (360 − r) mod 360.
@@ -38,11 +42,38 @@ The rotation reads as stored, so 360 reads 360 and -90 reads -90. Excel's Flip c
 
 `textVert` is a `ShapeTextVert` (`Horz`, `Vert`, `Vert270`, `EaVert`, `WordArtVert`, `WordArtVertRtl`, `MongolianVert`), or `null` when the shape states none and Excel draws the text horizontally.
 
+The text-frame fields read `null` when the shape states none, and Excel then draws its default:
+
+| Field | Values | Drawn when `null` |
+| --- | --- | --- |
+| `textAnchor` | A `ShapeTextAnchor` (`Top`, `Center`, `Bottom`, `Justify`, `Distributed`) | Top |
+| `textAlign` | A `ShapeTextAlign` (`Left`, `Center`, `Right`, `Justify`, `Distributed`, `JustifyLow`, `ThaiDistributed`) | Left |
+| `textInsetLeftPt`, `textInsetRightPt` | Points | 7.2 |
+| `textInsetTopPt`, `textInsetBottomPt` | Points | 3.6 |
+| `fontSizePt` | Points | 11 |
+| `fontColor` | A `DrawingColor` | The style's colour |
+
+`fontSizePt` and `fontColor` come from the first run, or from the paragraph mark when the first paragraph has no run. `fontColor` is also `null` for text filled with something other than a solid colour. A connector or group reads `null` for every text-frame field, as do `textAnchor` and `textAlign` for a token the enum does not hold.
+
 On a connector, `startConnection` and `endConnection` are `{ objectId, siteIndex }`: the shape in the same drawing that end is glued to and its connection site, counted from 0. A free end, or any other kind of object, reads `null`.
 
 The fill and line are the [chart paint records](/workbook/charts#paint): a `color` that reads as a `DrawingColor` with its transforms and the colour Excel renders, `transparencyPct`, an explicit `none`, and line ends on a line. `other` is `true` for a paint the record cannot state (gradient, pattern or picture), which is read only.
 
 The name, description, visibility and anchor are read with `getDrawingProperties()`, as for every kind.
+
+### Effective style
+
+`fill` and `line` in `ShapeProperties` are the shape's own paint, so an inserted shape that draws its style's paint reads `null` for both. `shape.getEffectiveStyle()` returns `ShapeEffectiveStyle`, what the shape is drawn with after its style references are resolved against the workbook's current theme. None of its members reads as unstated.
+
+| Field | Meaning |
+| --- | --- |
+| `fill` | A `ChartFill`: `none: true` for no fill, `other: true` for a gradient, pattern, picture or group fill, else a solid colour |
+| `line` | A `ChartLine` with its width (0.75 pt when neither the shape nor its style states one), dash and ends; `widthPt` is `null` when `none` is `true` |
+| `fontScheme` | The font scheme the style references; `FontScheme.None` without a style font |
+| `fontColor` | The first run's solid colour, else the style's font colour, else black |
+| `fontSizePt` | The first run's size, else 11 |
+
+A theme without a format scheme is resolved against Excel's default one. `getEffectiveStyle()` returns `null` for a group, or when the object no longer exists.
 
 ## Adding a shape
 
@@ -53,16 +84,48 @@ An insert takes the common keys of `DrawingPlacementInput` (`name`, `description
 | Key | Default or rule |
 | --- | --- |
 | `presetGeometry` | `rect` |
-| `name` | `Shape <id>` |
+| `name` | The locale's word for the shape and the object id less one, as in [Default names](#default-names) |
 | `fill`, `line` | An omitted or `null` value leaves the shape drawing its style's paint; `none: true` writes an explicit no-fill or no-line |
 
 A `presetGeometry` that names a line or connector geometry makes a connector, which holds no text, and a straight connector may have a zero width or height.
+
+### What an insert writes
+
+An inserted shape is the shape Excel's Insert command produces. It carries a style reference and Excel's default text body, whose paragraph mark takes its language from the workbook profile's locale. A connector has no text body.
+
+| Shape | Style |
+| --- | --- |
+| A closed preset, such as `rect` or `roundRect` | The theme's accent fill, a darker outline and light text |
+| An open preset (`arc`, the bracket and brace presets) | An outline only, with dark text |
+| A connector | The accent outline |
+| A text box | A plain style, with a white fill and a grey outline of its own; `textVert` reads `Horz` |
+
+The style is written even when `fill` or `line` is given, and a stated fill or line replaces that member only: a shape inserted with a fill and no line draws the style's line. To draw nothing, pass `fill: { none: true }` or `line: { none: true }`. Loaded shapes, and shapes inserted by an earlier version, keep what they had.
+
+The text-frame keys of [Updating a shape](#updating-a-shape) can also be given on an insert. An omitted key, or `null`, states none.
+
+### Default names
+
+A shape inserted without a `name` is named with the word Excel uses for it in the workbook profile's locale, a space, and the object id less one. This covers text boxes, connectors and every preset of Excel's Shapes gallery. On the default profile:
+
+| Shape | First name in a new sheet |
+| --- | --- |
+| `rect` | `Rectangle 1` |
+| `ellipse` | `Oval 1` |
+| A text box | `TextBox 1` |
+| `straightConnector1` | `Straight Arrow Connector 1` |
+
+On a Japanese profile the rectangle is `正方形/長方形 1`. The `win-*` and `mac-*` profiles of a locale use the same word. Presets outside the gallery, such as the action buttons and gears, keep `Shape <id>` with the id unchanged. A stated `name` is kept as given.
+
+Pasting or duplicating a shape whose name is still a default one gives the copy the word with its own number, as Excel does, including shapes in workbooks saved by Excel. A name of the form `Shape <id>` is copied as it is.
+
+The words are confirmed against Excel for Mac in Japanese, English and German; in other locales, and on the Windows profiles, an individual word may differ from Excel's.
 
 Shapes the record cannot express are listed with `other` paint or empty fields and pass through a save unchanged. Shapes follow row and column edits as pictures do.
 
 ## Updating a shape
 
-`shape.update(patch)` applies only the keys `patch` names and keeps the rest of the shape's XML. It takes the shape keys (`presetGeometry`, `text`, `textBox`, `fill`, `line`, `rotationDeg`, `flipH`, `flipV`, `adjustValues`, `textVert`) and the common keys of `update`, which apply first.
+`shape.update(patch)` applies only the keys `patch` names and keeps the rest of the shape's XML. It takes the shape keys (`presetGeometry`, `text`, `textBox`, `fill`, `line`, `rotationDeg`, `flipH`, `flipV`, `adjustValues`, `textVert`, and the text-frame keys `textAnchor`, `textAlign`, `textInsetLeftPt`, `textInsetTopPt`, `textInsetRightPt`, `textInsetBottomPt`, `fontSizePt`, `fontColor`) and the common keys of `update`, which apply first.
 
 | Key | Effect |
 | --- | --- |
@@ -71,10 +134,22 @@ Shapes the record cannot express are listed with `other` paint or empty fields a
 | `textVert` | Sets the text direction; `null` removes it |
 | `fill`, `line` | The chart paint patches (`{ color, transparencyPct, none }`, and `widthPt`, `dash`, `headEnd` and `tailEnd` for a line), merged as a chart series' are; `null` removes the shape's own fill or outline |
 | `adjustValues` | Merges by guide name, as below |
+| `textAnchor` | A `ShapeTextAnchor` |
+| `textAlign` | A `ShapeTextAlign`, written to every paragraph |
+| `textInsetLeftPt` … `textInsetBottomPt` | Any finite number of points, negative included, whose rounding to EMU fits an int32 |
+| `fontSizePt` | 1 to 4000 points, to a hundredth of a point, written to every run and to the paragraph marks that exist |
+| `fontColor` | A colour string, a `Color` or a `DrawingColorInput`, written to every run and to the paragraph marks that exist; a `DrawingColor` read from a shape passes as is |
 
-A `rotationDeg` that is not finite or lies beyond about ±35791 degrees throws `StatusCode.InvalidArgument`.
+A `rotationDeg` that is not finite or lies beyond about ±35791 degrees throws `StatusCode.InvalidArgument`. So does a text-frame value outside the ranges above, a `textAnchor` or `textAlign` outside its enum, and an indexed or automatic `fontColor`.
 
-A key left out of an update is not applied. `fill: null` or `line: null` removes the shape's own fill or outline, `textVert: null` removes the direction, and no other key accepts `null`. An unknown key throws `TypeError`. `objectId`, `kind`, `startConnection` and `endConnection` are ignored, so a value read from `getProperties()` can be passed straight back.
+A key left out of an update is not applied. `fill: null` or `line: null` removes the shape's own fill or outline, `textVert: null` removes the direction, `null` on a text-frame key removes it so Excel's default is drawn, and no other key accepts `null`. An unknown key throws `TypeError`. `objectId`, `kind`, `startConnection` and `endConnection` are ignored.
+
+### Text updates
+
+- A shape that gets its first text takes Excel's default text body.
+- Replacing the text keeps the formatting of the last paragraph mark.
+- A `text`, `textBox`, `textVert` or text-frame key equal to what `getProperties()` reads for it writes nothing. Passing a shape's properties straight back, `shape.update(shape.getProperties())`, leaves any shape unchanged, including the runs of a loaded shape.
+- A connector or group accepts such an unchanged key and refuses a text key that differs from what it reads with `StatusCode.InvalidArgument`.
 
 ## Adjust values
 
@@ -137,9 +212,11 @@ const shape = ws.addShape({
   text: 'Review',
   fill: { color: '#FFF2CC' },
 })
-shape.update({ text: 'Approved', rotationDeg: 0 })
+shape.update({ text: 'Approved', rotationDeg: 0, fontSizePt: 14 })
 const props = shape.getProperties()
-console.log(props.text, props.fill.color.base.argb.toString(16)) // Approved fffff2cc
+console.log(shape.getDrawingProperties().name) // Rounded Rectangle 1
+console.log(props.text, props.fill.color.base.argb.toString(16), props.fontSizePt) // Approved fffff2cc 14
+console.log(props.line, shape.getEffectiveStyle().line.widthPt) // null 1.5
 ```
 
 ```python run [Python]
@@ -153,9 +230,11 @@ with Workbook.create_default() as wb:
         text="Review",
         fill=ChartFill(color="#FFF2CC"),
     ))
-    shape.update(text="Approved", rotation_deg=0)
+    shape.update(text="Approved", rotation_deg=0, font_size_pt=14)
     props = shape.get_properties()
-    print(props.text, hex(props.fill.color.base.argb))  # Approved 0xfffff2cc
+    print(shape.get_drawing_properties().name)  # Rounded Rectangle 1
+    print(props.text, hex(props.fill.color.base.argb), props.font_size_pt)  # Approved 0xfffff2cc 14.0
+    print(props.line, shape.get_effective_style().line.width_pt)  # None 1.5
 ```
 
 :::
@@ -166,7 +245,7 @@ A shape colour takes the inputs a chart colour does, a `'#RRGGBB'` string, a `Co
 
 ## Shape bindings
 
-Python takes a `ShapeInput` in `add_shape()` and keyword arguments in `shape.update()` (`preset_geometry`, `fill`, `line`, `adjust_values`, `text_vert`, `anchor`, and so on). The keyword arguments default to `UNCHANGED`, and `fill=None` removes the shape's own fill. `list_shapes()` returns a list of `Shape` handles, and `shape.get_properties()` returns `ShapeProperties`.
+Python takes a `ShapeInput` in `add_shape()` and keyword arguments in `shape.update()` (`preset_geometry`, `fill`, `line`, `adjust_values`, `text_vert`, `text_anchor`, `text_align`, `text_inset_left_pt` … `text_inset_bottom_pt`, `font_size_pt`, `font_color`, `anchor`, and so on). The keyword arguments default to `UNCHANGED`, and `fill=None` removes the shape's own fill. `ChartFill(none=True)` and `ChartLine(none=True)` draw no fill or no line. The enums are `ShapeTextAnchor` (`TOP` …) and `ShapeTextAlign` (`LEFT` …). `list_shapes()` returns a list of `Shape` handles, `shape.get_properties()` returns `ShapeProperties`, and `shape.get_effective_style()` returns `ShapeEffectiveStyle`, or `None` for a group or a removed object.
 
 The C calls are:
 
@@ -174,10 +253,11 @@ The C calls are:
 - `fm_sheet_get_shape`
 - `fm_sheet_add_shape`, with an `fm_shape_spec_t` that embeds an `fm_drawing_anchor_t`
 - `fm_sheet_update_shape`, with an `fm_shape_patch_t`
+- `fm_sheet_get_shape_effective_style`, which fills an `fm_shape_effective_style_info_t`
 - `fm_sheet_update_drawing` for the common fields
 - `fm_sheet_remove_drawing`
 
-The read record is `fm_shape_info_t`.
+The read record is `fm_shape_info_t`. Its text anchor and alignment are an `fm_shape_text_anchor_t` and an `fm_shape_text_align_t`, which read `FM_SHAPE_TEXT_ANCHOR_ABSENT` and `FM_SHAPE_TEXT_ALIGN_ABSENT` when the shape states none.
 
 ## Read next
 
