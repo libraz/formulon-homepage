@@ -1,6 +1,6 @@
 {
   "$comment": "Single source for numbers that appear on more than one page. Edited by hand; verified against the artefacts they describe by scripts/check-facts.mjs, which runs from `yarn build`. JSON rather than TypeScript so the check script can read it without a TS loader.",
-  "docsVersion": "0.20.0",
+  "docsVersion": "0.21.0",
   "functionCount": 527,
   "functionImplemented": 512,
   "functionEnvironmentBound": 2,
@@ -23,12 +23,12 @@
   "wasmShippedSize": {
     "$comment": "Sizes of the WASM binaries in the docsVersion npm package. scripts/check-facts.mjs compares the uncompressed sizes with the installed package when its version equals docsVersion.",
     "serial": {
-      "bytes": 5505198,
-      "brotliBytes": 1759183
+      "bytes": 5579840,
+      "brotliBytes": 1784922
     },
     "threads": {
-      "bytes": 5561501,
-      "brotliBytes": 1759990
+      "bytes": 5636301,
+      "brotliBytes": 1785043
     }
   }
 }
