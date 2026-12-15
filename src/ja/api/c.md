@@ -381,12 +381,13 @@ FFI のレイアウトでレコードを写すバインディングは、フィ�
 - `zero_height`
 - `effective_default_column_width_chars`
 - `effective_default_row_height_pt`
+- `effective_visible_row_height_pt`
 
 列幅は、`<col width>` が持つのと同じ、列のパディングを含む保存幅で、高さはポイント単位です。
 
-`fm_sheet_get_format_defaults()` は、保存された既定値、または `base_column_width_chars` と標準フォントから導出した値から effective フィールドを埋めます（Calibri 11・基準幅 8 の保存幅は `9.140625` で、表示は 8.43 です）。既定の行の高さを持たないシートの `effective_default_row_height_pt` は、プロファイルのホストでの Normal フォントの行の高さで、Windows のプロファイルの Calibri 11 なら 15 ポイントです。そのシートの印刷レイアウトは引き続き `102/7` ポイントを使います。詳しくは [表示とジオメトリ](/ja/workbook/presentation#sheet-defaults) を参照してください。
+`fm_sheet_get_format_defaults()` は、保存された既定値、または `base_column_width_chars` と標準フォントから導出した値から effective フィールドを埋めます（Calibri 11・基準幅 8 の保存幅は `9.140625` で、表示は 8.43 です）。既定の行の高さを持たないシートの `effective_default_row_height_pt` は、プロファイルのホストでの Normal フォントの行の高さで、Windows のプロファイルの Calibri 11 なら 15 ポイントです。そのシートの印刷レイアウトは引き続き `102/7` ポイントを使います。詳しくは、`custom_height` のない既定値についての Mac プロファイルの規則とあわせて [表示とジオメトリ](/ja/workbook/presentation#sheet-defaults) を参照してください。`effective_visible_row_height_pt` は高さを持たない行が表示されたときの高さで、`effective_default_row_height_pt` と異なるのは行が既定で非表示のシートだけです。
 
-`fm_sheet_update_format_defaults()` は `fm_sheet_format_defaults_patch_t` を受け取り（`default_column_width_chars`、`default_row_height_pt`、`base_column_width_chars`、`custom_height`、`zero_height` のそれぞれに `_op` メンバーがあります）、負数・NaN・無限大の既定値を拒否します。effective フィールドは出力専用です。
+`fm_sheet_update_format_defaults()` は `fm_sheet_format_defaults_patch_t` を受け取り（`default_column_width_chars`、`default_row_height_pt`、`base_column_width_chars`、`custom_height`、`zero_height` のそれぞれに `_op` メンバーがあります）、負数・NaN・無限大の既定値を拒否します。`default_row_height_pt` を設定すると `custom_height` も設定され、削除すると `custom_height` も解除されます。ただし同じパッチで `custom_height` を指定すればそちらが優先されます。effective フィールドは出力専用です。
 
 ### ロケールとテキスト
 

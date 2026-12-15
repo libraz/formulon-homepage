@@ -168,9 +168,14 @@ Mac の値は、よく使われる標準フォントとサイズについて Mac
 | フィールド | 意味 |
 | --- | --- |
 | `effectiveDefaultColumnWidthChars` | シートのレイアウトに実際に使われる保存幅 |
-| `effectiveDefaultRowHeightPt` | ポイント単位。シートが既定値を持たないときは、プロファイルのホストでの Normal フォントの行の高さ（Windows のプロファイルで Calibri 11 なら 15）。`zeroHeight` で行が既定で非表示のときは 0 |
+| `effectiveDefaultRowHeightPt` | ポイント単位。シートが持つ既定の行の高さ、または既定値を持たないときは、プロファイルのホストでの Normal フォントの行の高さ（Windows のプロファイルで Calibri 11 なら 15）。`zeroHeight` で行が既定で非表示のときは 0 |
+| `effectiveVisibleRowHeightPt` | 高さを持たない行が表示されたときの高さ（ポイント）。行が既定で非表示のシート以外では `effectiveDefaultRowHeightPt` と同じで、非表示のシートでは行を表示したときの値を保ちます |
 | `defaultColumnWidthChars` | 明示されていない場合、列幅は `baseColumnWidthChars` と Normal フォントから導出され、Calibri 11 と既定の基準値 8 なら 9.140625 になります |
 | `customHeight` | 既定の行高が Excel によって Normal フォントから再計算されない明示的な上書きであることを示します |
+
+`updateFormatDefaults` で `defaultRowHeightPt` を設定すると `customHeight` も設定され、削除すると `customHeight` も解除されます。ユーザーが選んだ既定の行の高さを Excel が保存するときと同じです。同じ呼び出しで `customHeight` を指定すればそちらが優先されるので、`{ defaultRowHeightPt: 18, customHeight: false }` ならフラグは解除されたままです。このあとで保存したシートは `customHeight="1"` を持ちます。
+
+`mac-*` のプロファイルでは、`customHeight` のない既定の行の高さは、Normal フォントが行の高さを実測済みのフォントであれば、画面上では Normal フォントの行の高さに置き換わります。Excel for Mac がそのシートをレイアウトするときと同じです。ほかの Normal フォントと、すべての `win-*` のプロファイルでは、指定された高さのままです。新しいブックの既定値はもともと Normal フォントの行の高さなので影響はなく、変わるのは、既定の行の高さが Normal フォントのものと異なる Mac プロファイルのブックを読み込んだときです。印刷レイアウトは指定された高さを使い、保存でもその値がそのまま書き込まれます。指定した高さを画面上でも保つには、フラグも設定する `updateFormatDefaults` で設定してください。
 
 画面上のこの値は、高さを持たない行に対する `getRowHeightPt` の戻り値でもあり、セルの矩形と描画オブジェクトのアンカーもこの値を使います。既定の行の高さを持たないシートの印刷レイアウトは、引き続き `102/7` ポイント（約 14.57）です。保存によって画面上の値が既定値として書き込まれることがあります。`.xlsb` のライターは常にシートの既定の行の高さとして書き込み、`.xlsx` のライターは既定の列幅など別の理由で `<sheetFormatPr>` を書くときに書き込みます。そのファイルを読み込み直すと印刷レイアウトもこの値を使うため、改ページの位置が変わることがあります。保存して読み込み直しても改ページを変えたくないときは、保存の前に既定の行の高さを設定してください。
 

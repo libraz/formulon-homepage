@@ -168,9 +168,14 @@ Sheet defaults come from `ws.getFormatDefaults()`.
 | Field | Meaning |
 | --- | --- |
 | `effectiveDefaultColumnWidthChars` | The stored width the sheet actually lays out with |
-| `effectiveDefaultRowHeightPt` | Points; when the sheet declares none, the Normal font's row height on the profile's host (15 for Calibri 11 under a Windows profile); 0 while `zeroHeight` hides rows by default |
+| `effectiveDefaultRowHeightPt` | Points; the declared default row height, or when the sheet declares none, the Normal font's row height on the profile's host (15 for Calibri 11 under a Windows profile); 0 while `zeroHeight` hides rows by default |
+| `effectiveVisibleRowHeightPt` | Points a row without its own height takes when it is shown; the same as `effectiveDefaultRowHeightPt` except on a sheet that hides rows by default, where it keeps the figure the row would show at |
 | `defaultColumnWidthChars` | When not explicit, the column width is derived from `baseColumnWidthChars` and the Normal font; Calibri 11 with the default base of 8 gives 9.140625 |
 | `customHeight` | Marks the default row height as an explicit override that Excel does not recompute from the Normal font |
+
+Setting `defaultRowHeightPt` through `updateFormatDefaults` also sets `customHeight`, and clearing it clears `customHeight`, as Excel stores a default row height the user chooses. A `customHeight` stated in the same call wins, so `{ defaultRowHeightPt: 18, customHeight: false }` keeps the flag clear. A sheet saved after such a call carries `customHeight="1"`.
+
+On a `mac-*` profile, a declared default row height without `customHeight` gives way on screen to the Normal font's row height when that font is one with a measured row height, as Excel for Mac lays such a sheet out. Other Normal fonts and every `win-*` profile keep the declared height. A new workbook is not affected, since its declared default is already the Normal font's row height; the sheets that change are loaded Mac-profile workbooks whose declared default differs from it. Print layout keeps the declared height, and a save writes it unchanged. To keep a declared height on screen, set it through `updateFormatDefaults`, which sets the flag.
 
 The on-screen figure is also what `getRowHeightPt` returns for a row without its own height, and what cell rectangles and drawing anchors use. Print layout keeps `102/7` points (about 14.57) for a sheet that declares no default row height. A save can turn the screen figure into a declared one: the `.xlsb` writer always writes it as the sheet's default row height, and the `.xlsx` writer writes it whenever it writes `<sheetFormatPr>` for another reason, such as a default column width. Once such a file is loaded again, print layout uses that figure too, and page breaks can move. Declare the default row height before saving when pagination must stay the same across a save and reload.
 

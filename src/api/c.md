@@ -381,12 +381,13 @@ A binding that mirrors a record in an FFI layout takes the field order, sizes an
 - `zero_height`
 - `effective_default_column_width_chars`
 - `effective_default_row_height_pt`
+- `effective_visible_row_height_pt`
 
 Column widths are stored widths with the column padding included, as `<col width>` holds them, and heights are points.
 
-`fm_sheet_get_format_defaults()` fills the effective fields using either the stored defaults or the values derived from `base_column_width_chars` and the Normal font (Calibri 11 with base width 8 stores `9.140625`, shown as 8.43). Without a declared default row height, `effective_default_row_height_pt` is the Normal font's row height on the profile's host, 15 points for Calibri 11 under a Windows profile; print layout still uses `102/7` points for such a sheet, as [Presentation and geometry](/workbook/presentation#sheet-defaults) describes.
+`fm_sheet_get_format_defaults()` fills the effective fields using either the stored defaults or the values derived from `base_column_width_chars` and the Normal font (Calibri 11 with base width 8 stores `9.140625`, shown as 8.43). Without a declared default row height, `effective_default_row_height_pt` is the Normal font's row height on the profile's host, 15 points for Calibri 11 under a Windows profile; print layout still uses `102/7` points for such a sheet, as [Presentation and geometry](/workbook/presentation#sheet-defaults) describes, along with the Mac-profile rule for a declared default without `custom_height`. `effective_visible_row_height_pt` is the height a row without its own height takes when it is shown, which differs from `effective_default_row_height_pt` only on a sheet that hides rows by default.
 
-`fm_sheet_update_format_defaults()` takes an `fm_sheet_format_defaults_patch_t` (a `_op` member beside each of `default_column_width_chars`, `default_row_height_pt`, `base_column_width_chars`, `custom_height` and `zero_height`) and rejects negative, NaN, or infinite stated values. The effective fields are output only.
+`fm_sheet_update_format_defaults()` takes an `fm_sheet_format_defaults_patch_t` (a `_op` member beside each of `default_column_width_chars`, `default_row_height_pt`, `base_column_width_chars`, `custom_height` and `zero_height`) and rejects negative, NaN, or infinite stated values. Setting `default_row_height_pt` also sets `custom_height`, and clearing it clears `custom_height`, unless the same patch states `custom_height`. The effective fields are output only.
 
 ### Locale and text
 
