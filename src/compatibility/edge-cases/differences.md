@@ -24,6 +24,7 @@ The core repository's [`tests/divergence.yaml`](https://github.com/libraz/formul
 | A picture in a cell read by a chart, a table's totals-row label, a What-If data table or a PivotTable refresh | The picture; a PivotTable row label shows it | `#VALUE!` | Formula reads carry the picture (`=A1`, `TYPE`, `ISERROR`, `COUNTA`); these readers do not. See [Pictures in cells](/workbook/images#pictures-in-cells). |
 | `=WEEKNUM(DATE(2024,1,1),99)` on Mac | Alternates between 1 and `#NUM!` across cells and runs | `#NUM!` for unsupported return types on every host | Classified as `excel-no-value`: there is no reproducible Mac value to capture. |
 | `ENCODEURL` on Mac | `#NAME?`: Mac Excel 365 does not register the function | Percent-encodes as UTF-8, as Windows Excel does | Classified as `excel-no-value`: the Mac target produces no value to compare against. |
+| `IMAGE`, `STOCKHISTORY`, `WEBSERVICE`, `TRANSLATE`, `DETECTLANGUAGE`, `PY` and `COPILOT` | Call a network service | Do no network I/O and return a fixed error | Formulon has no service connection; the error each one returns is listed in [Formula coverage](/compatibility/formula-coverage). |
 | `=CELL("address",Sheet2!A1)` in a book that was never saved | `[Book11]Sheet2!$A$1`, prefixed with the window name | `Sheet2!$A$1` | A workbook with no location has no window name in Formulon. |
 | Arrays up to Excel's size bound | Mac Excel 365 evaluates up to 107,374,182 elements (`A:CX+0` evaluates, `A:CY+0` and `SEQUENCE(1048576,103)` give the number 0); Windows Excel abandons some smaller arrays | Generated arrays are limited to 1,048,576 cells; derived arrays to 10,000,000 cells, with `#NUM!` or `#CALC!` when exceeded | Memory limits bound evaluation in WASM. The 107,374,182 bound applies under every profile, and above it the formula holds 0 in both engines. `SUM`, `AVERAGE`, `MIN`, `MAX`, `PRODUCT` and `COUNTA` fold whole-axis operation results without materializing them, and `ROWS` and `COLUMNS` can obtain shape without allocating the values. |
 
@@ -34,6 +35,14 @@ The core repository's [`tests/divergence.yaml`](https://github.com/libraz/formul
 | Built-in names after a book with a bare `_FilterDatabase` is opened | When a bare `_FilterDatabase` resolves to no local name where it is read, `.Formula`, `.FormulaLocal` and the Names list show every resolved built-in name with its prefix, such as `=AREAS(_xlnm.Print_Area)`, until the book is reopened | `=AREAS(Print_Area)` in every book | Formulon keeps the formula it reports enterable: Excel does not bind a typed `_xlnm.` name at entry. The stored text is the same in both. |
 | `COUNTBLANK` over a closed workbook, entered | Mac Excel reads the source file at entry and counts its populated cells, so `=COUNTBLANK([1]S!A1:A5)` is `3` for a source holding `A1` and `A2` | Counts from the cached link data: `4` when only `S!A1` is cached | Formulon has no file access at entry. Once the workbook Excel saved is loaded, the two agree. |
 | Windows print-scale captures | Existing captures can read the previous pagination before Excel settles the layout after a scale change | Geometric pagination agrees with the measured Mac cases | Classified as `harness-cannot-capture`; Windows requires a settled-layout recapture. The old readback is not evidence of a universal Excel pagination rule. |
+
+## Files, layout and drawings
+
+| Case | Excel | Formulon | Reason |
+| --- | --- | --- | --- |
+| Formulas on a macro sheet | Loaded and calculated | Not loaded; a worksheet formula that refers to the sheet reads the values the file stores there | The sheet's own formulas are neither loaded nor recalculated, and a 3-D span leaves it out. See [Charts](/workbook/charts). |
+| Page-break positions | Follow Excel's text measurement for the Normal font | Exact for the calibrated fonts and approximate for others | For a Normal font that is not calibrated, the width model uses Calibri 11's figures. See [Pagination](/workbook/presentation#pagination). |
+| Default names of inserted shapes | The word for the shape in the Excel locale | Default shape names are confirmed for Japanese, English and German on Excel for Mac; the other locales, and every Windows profile, may differ in individual words | See [Default names](/workbook/shapes#default-names). |
 
 ## How a difference is closed
 

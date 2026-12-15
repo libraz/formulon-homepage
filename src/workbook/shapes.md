@@ -119,7 +119,7 @@ On a Japanese profile the rectangle is `正方形/長方形 1`. The `win-*` and 
 
 Pasting or duplicating a shape whose name is still a default one gives the copy the word with its own number, as Excel does, including shapes in workbooks saved by Excel. A name of the form `Shape <id>` is copied as it is.
 
-The words are confirmed against Excel for Mac in Japanese, English and German; in other locales, and on the Windows profiles, an individual word may differ from Excel's.
+Default shape names are confirmed for Japanese, English and German on Excel for Mac; the other locales, and every Windows profile, may differ in individual words.
 
 Shapes the record cannot express are listed with `other` paint or empty fields and pass through a save unchanged. Shapes follow row and column edits as pictures do.
 
