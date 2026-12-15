@@ -59,7 +59,7 @@ The same server also supports these concrete tasks:
 
 ## What the server operates on
 
-The server loads `.xlsx` and `.xlsb` paths, or creates a workbook when no input path is supplied. New workbook defaults, including the sheet name, follow the selected [Excel profile](/mcp/workflow#excel-profile); the default profile creates `Sheet1`. It delegates workbook calculation and file parsing to `@libraz/formulon`, which is loaded as WASM by the MCP server. These pages cover server `0.13.0`; check the installed server and engine versions through `formulon_version`.
+The server loads `.xlsx` and `.xlsb` paths, or creates a workbook when no input path is supplied. New workbook defaults, including the sheet name, follow the selected [Excel profile](/mcp/workflow#excel-profile); the default profile creates `Sheet1`. It delegates workbook calculation and file parsing to `@libraz/formulon`, which is loaded as WASM by the MCP server. These pages cover server `0.14.0`; check the installed server and engine versions through `formulon_version`.
 
 Sheet references accept a zero-based sheet index or an exact sheet name. Cell and range coordinates are zero-based when sent as numeric `row` and `col` values. A1 addresses such as `Summary!B2` are easier to read and are accepted by the high-level cell tools. Range readers and preview tools require a bounded rectangular range on one sheet; whole-column, whole-row, and 3-D references are rejected by the MCP A1 parser, except that styling (`formulon_style_range` and the `style` operation of `formulon_apply_layout`) takes whole columns and rows.
 
