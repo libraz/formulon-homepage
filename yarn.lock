@@ -608,24 +608,24 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@libraz/formulon-cell-vue@npm:0.16.0":
-  version: 0.16.0
-  resolution: "@libraz/formulon-cell-vue@npm:0.16.0"
+"@libraz/formulon-cell-vue@npm:0.17.0":
+  version: 0.17.0
+  resolution: "@libraz/formulon-cell-vue@npm:0.17.0"
   dependencies:
-    "@libraz/formulon-cell": "npm:^0.16.0"
+    "@libraz/formulon-cell": "npm:^0.17.0"
   peerDependencies:
     vue: ^3.3
-  checksum: 10c0/bf28d17516379ec1eff388f3bc22f5c3f659f09b62c5af8cc8e2e61eefb9febdd8a8c1d18b52746c66eb504b26c59331b9c1c48874dc2b6334016418f682f4aa
+  checksum: 10c0/cd0bfab5c47e1088f26b1837312e615487a1f444696f004448063ab84f42bff15009163c4a71691b31c21b7164900f47e91fe1bee27a14c4c6cf519f0e90e163
   languageName: node
   linkType: hard
 
-"@libraz/formulon-cell@npm:0.16.0":
-  version: 0.16.0
-  resolution: "@libraz/formulon-cell@npm:0.16.0"
+"@libraz/formulon-cell@npm:0.17.0":
+  version: 0.17.0
+  resolution: "@libraz/formulon-cell@npm:0.17.0"
   dependencies:
-    "@libraz/formulon": "npm:0.20.0"
+    "@libraz/formulon": "npm:0.21.0"
     zustand: "npm:^5"
-  checksum: 10c0/f0db05ebed685b56fac9822171c73fe22c732cb6d8b6bc643c1dc94aaeb04ae243871cef9424c4d79401a7513f4b4068502d10ffb2781e3793e4e924d5349820
+  checksum: 10c0/dc766c2ced396ce545820529401466c34afe7917e986537a78bf640473d816dd6c73ebe85d5e2a8c95b5064bf6ad0b663e3dc7d8dd18758030ef69b480e57d0c
   languageName: node
   linkType: hard
 
@@ -1985,8 +1985,8 @@ __metadata:
   dependencies:
     "@biomejs/biome": "npm:^2.6.11"
     "@libraz/formulon": "npm:0.21.0"
-    "@libraz/formulon-cell": "npm:0.16.0"
-    "@libraz/formulon-cell-vue": "npm:0.16.0"
+    "@libraz/formulon-cell": "npm:0.17.0"
+    "@libraz/formulon-cell-vue": "npm:0.17.0"
     "@libraz/suzume": "npm:^0.10.1"
     "@vitejs/plugin-vue": "npm:6.1.1"
     "@vitest/browser-playwright": "npm:5.1.2"
