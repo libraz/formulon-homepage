@@ -138,6 +138,8 @@ instance.dispose()
 
 拒否された呼び出しは `FormulonError` を送出します。`spreadsheetFailureOf(error)` はその種類を返します。呼び出しに必要な機能が無効なら `feature-disabled`、ポリシーや保護が妨げたなら `policy-denied` または `protected`、プラットフォームのプロファイルにそのダイアログがなければ `unsupported-platform`、ほかに `limit-exceeded`、`workbook-in-use`、`disposed` があります。
 
+同じページにマウントしたスプレッドシートは、貼り付け時の区切り文字の記憶を共有します。どれか 1 つで区切り文字を指定して［区切り位置］を実行すると、それ以降はどのスプレッドシートにプレーンテキストを貼り付けても、その区切り文字で列に分割されます。デスクトップ版で開いている複数のブックと同じ動作です。
+
 ## 拡張 {#extensions}
 
 `ui.profile` は組み込み機能の初期構成を選び、`ui.features` は個々の機能を切り替えます。各プロファイルで有効になる機能は [オプション](/ja/cell/options#ui-profile-and-feature-switches) にあります。ファクトリー、独自の拡張、組み込み機能の置き換えは [拡張](/ja/cell/extensions) で説明します。

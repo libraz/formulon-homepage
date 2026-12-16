@@ -138,6 +138,8 @@ The `SpreadsheetInstance` is the main host API:
 
 A refused call throws a `FormulonError`; `spreadsheetFailureOf(error)` returns its kind: `feature-disabled` when the feature the call needs is off, `policy-denied` or `protected` when the policy or protection blocks it, `unsupported-platform` when the platform profile has no such dialog, `limit-exceeded`, `workbook-in-use`, or `disposed`.
 
+Spreadsheets mounted on the same page share one paste-delimiter memory: after a delimited Text to Columns run in any of them, plain text pasted into any of them splits on that run's delimiters, as it does across open workbooks in the desktop application.
+
 ## Extensions {#extensions}
 
 `ui.profile` chooses the starting set of built-in features and `ui.features` switches individual ones; [Options](/cell/options#ui-profile-and-feature-switches) lists what each profile turns on. [Extensions](/cell/extensions) covers the factories, custom extensions, and replacing a built-in.
